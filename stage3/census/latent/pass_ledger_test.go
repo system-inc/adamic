@@ -283,17 +283,17 @@ func TestLatentPassLedgerOnlyRecordsOmissionsPb47(test *testing.T) {
 			test.Fatal("incomplete ledger")
 		}
 		whole := 0
-		for i, entry := range entries {
+		for index, entry := range entries {
 			want := "not_run_scoped"
-			if table[i].WholeProgram {
+			if table[index].WholeProgram {
 				want = "not_run_whole_program"
 				whole++
 			}
 			if stopped {
 				want = "not_reached_lowering_stop"
 			}
-			if entry.Name != table[i].Name || entry.Status != want {
-				test.Fatalf("entry %d: %+v, want %s", i, entry, want)
+			if entry.Name != table[index].Name || entry.Status != want {
+				test.Fatalf("entry %d: %+v, want %s", index, entry, want)
 			}
 		}
 		// findCycles, checkRegExpServedValues, the Program-region gate, plan application and the

@@ -8,31 +8,31 @@ import "github.com/system-inc/adamic/internal/ir"
 // independently owned Stats/Date objects or primitive values. A Stats' four Dates are
 // independently owned too, and a read of its birthtime (ir.StatsFieldOperations) hands out
 // the Date the Stats holds, as a read of the field would.
-func (a *analysis) nodeFSFile(expression ir.NodeFSFile) value {
+func (analysis *analysis) nodeFSFile(expression ir.NodeFSFile) value {
 	held := []value{}
 	for _, argument := range expression.Arguments {
-		operand := a.value(argument)
+		operand := analysis.value(argument)
 		held = append(held, operand)
 		if expression.RetainsListener() {
-			a.state.escape(operand)
+			analysis.state.escape(operand)
 		}
 	}
 	if expression.Operation == "stat" {
-		mtime := a.fresh(anyField, value{})
-		atime := a.fresh(anyField, value{})
-		ctime := a.fresh(anyField, value{})
-		birthtime := a.fresh(anyField, value{})
-		result := a.fresh("mtime", mtime)
-		a.state.store(newestOf(result), "atime", atime)
-		a.state.store(newestOf(result), "ctime", ctime)
-		a.state.store(newestOf(result), "birthtime", birthtime)
+		mtime := analysis.fresh(anyField, value{})
+		atime := analysis.fresh(anyField, value{})
+		ctime := analysis.fresh(anyField, value{})
+		birthtime := analysis.fresh(anyField, value{})
+		result := analysis.fresh("mtime", mtime)
+		analysis.state.store(newestOf(result), "atime", atime)
+		analysis.state.store(newestOf(result), "ctime", ctime)
+		analysis.state.store(newestOf(result), "birthtime", birthtime)
 		return result
 	}
 	if expression.Operation == ir.StatsFieldOperations["birthtime"] && len(held) == 1 {
-		return a.load(held[0], "birthtime")
+		return analysis.load(held[0], "birthtime")
 	}
 	if mutable(expression.Type()) {
-		return a.fresh(anyField, value{})
+		return analysis.fresh(anyField, value{})
 	}
 	return value{}
 }

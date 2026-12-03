@@ -366,7 +366,7 @@ func overloadCertificateProbe(
 	}
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	var found, overload *ast.Node
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
@@ -391,7 +391,7 @@ func overloadCertificateProbe(
 	if found == nil {
 		test.Fatalf("no entry into %s in main.ts", name)
 	}
-	return l, found, overload
+	return lowering, found, overload
 }
 
 // The gate keys erasure to the call: each row enters overload 1, the one certificate A accepts, and its
@@ -455,8 +455,8 @@ func TestOverloadCertificateArrayGate(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, node, overload := overloadCertificateProbe(test, "arrayFrom", probe.modules)
-			if erase := l.overloadCertificateEntry(node, overload); erase != probe.direct {
+			lowering, node, overload := overloadCertificateProbe(test, "arrayFrom", probe.modules)
+			if erase := lowering.overloadCertificateEntry(node, overload); erase != probe.direct {
 				test.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
 			}
 			_, lowerModulesError := lowerModules(test, probe.modules)
@@ -484,7 +484,7 @@ func TestOverloadCertificateArrayGate(test *testing.T) {
 // reference to the set, the gate answers false, whatever stops that reference elsewhere.
 func TestOverloadCertificateArrayEntryRefusesANonCall(test *testing.T) {
 	test.Parallel()
-	l, call, overload := overloadCertificateProbe(
+	lowering, call, overload := overloadCertificateProbe(
 		test,
 		"arrayFrom",
 		map[string]string{"main.ts": overloadCertificateArrayFrom +
@@ -508,7 +508,7 @@ func TestOverloadCertificateArrayEntryRefusesANonCall(test *testing.T) {
 	if identifier == nil || !ast.IsIdentifier(identifier) {
 		test.Fatal("no identifier reference to arrayFrom")
 	}
-	if l.overloadCertificateEntry(identifier, overload) {
+	if lowering.overloadCertificateEntry(identifier, overload) {
 		test.Fatal("overloadCertificateEntry erased a non-call use of the set")
 	}
 }

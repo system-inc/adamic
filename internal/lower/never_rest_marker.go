@@ -26,7 +26,11 @@ import (
 // function and where it's declared, and the reader of a fence that fires knows which of tsc's helpers was
 // called (Diagnostics' should on 2848eb81).
 func neverRestMarkerCalled(name, where string) string {
-	return "the identity marker for " + name + " (" + where + ") was called; it stands for a function that is only ever passed as a mark"
+	return "the identity marker for " +
+		name +
+		" (" +
+		where +
+		") was called; it stands for a function that is only ever passed as a mark"
 }
 
 // neverRestMarks is the proof's and the markers' state for one lowering.
@@ -44,11 +48,15 @@ type neverRestMarks struct {
 }
 
 // neverRestState is l.neverRest, made the first time it's asked for, its reference index with it.
-func (l *lowering) neverRestState() *neverRestMarks {
-	if l.neverRest == nil {
-		l.neverRest = &neverRestMarks{references: l.neverRestReferenceIndex(), answers: map[*ast.Symbol]bool{}, markers: map[*ast.Symbol]int{}}
+func (lowering *lowering) neverRestState() *neverRestMarks {
+	if lowering.neverRest == nil {
+		lowering.neverRest = &neverRestMarks{
+			references: lowering.neverRestReferenceIndex(),
+			answers:    map[*ast.Symbol]bool{},
+			markers:    map[*ast.Symbol]int{},
+		}
 	}
-	return l.neverRest
+	return lowering.neverRest
 }
 
 // neverRestOnly reports whether every read of the function symbol names is one the identity marker
@@ -57,19 +65,19 @@ func (l *lowering) neverRestState() *neverRestMarks {
 // file's top level or in a top-level namespace's block (neverRestPlace), of the program's own, with a
 // body, or an overload set with its implementation, and with no this parameter, not a generator and not
 // async, is asked about; anything else answers no.
-func (l *lowering) neverRestOnly(symbol *ast.Symbol) bool {
-	if l.neverRestImplementation(symbol) == nil {
+func (lowering *lowering) neverRestOnly(symbol *ast.Symbol) bool {
+	if lowering.neverRestImplementation(symbol) == nil {
 		return false
 	}
-	marks := l.neverRestState()
+	marks := lowering.neverRestState()
 	if answer, known := marks.answers[symbol]; known {
 		return answer
 	}
 	// The proof reads the declared slots, the program's answer, never those of the instantiation being
 	// lowered when it's first asked, so the answer kept is the same wherever it's asked again.
-	outerMapper := l.typeMapper
-	l.typeMapper = nil
-	defer func() { l.typeMapper = outerMapper }()
+	outerMapper := lowering.typeMapper
+	lowering.typeMapper = nil
+	defer func() { lowering.typeMapper = outerMapper }()
 	// The walk is a greatest fixpoint. tsc's helpers hand the mark around in cycles (assertIsDefined
 	// hands it to fail, assertEachIsDefined to assertIsDefined), so a parameter already being proved in
 	// this walk answers yes where it's reached again, and a cycle whose only uses are on the list
@@ -79,7 +87,7 @@ func (l *lowering) neverRestOnly(symbol *ast.Symbol) bool {
 	visited := map[*ast.Symbol]bool{}
 	answer := true
 	for _, reference := range marks.references[symbol] {
-		if !l.neverRestReference(reference, visited) {
+		if !lowering.neverRestReference(reference, visited) {
 			answer = false
 			break
 		}
@@ -91,16 +99,21 @@ func (l *lowering) neverRestOnly(symbol *ast.Symbol) bool {
 // neverRestImplementation is the declaration with a body of a function the proof may be asked about, or
 // nil: every declaration is a function declaration in a place neverRestPlace admits, in a program file,
 // not a library's or the prelude's, none a generator, async or taking this, and exactly one has a body.
-func (l *lowering) neverRestImplementation(symbol *ast.Symbol) *ast.Node {
+func (lowering *lowering) neverRestImplementation(symbol *ast.Symbol) *ast.Node {
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsFunction == 0 {
 		return nil
 	}
 	var implementation *ast.Node
 	for _, declaration := range symbol.Declarations {
-		if declaration.Kind != ast.KindFunctionDeclaration || declaration.Name() == nil || !neverRestPlace(declaration) || !neverRestProgramFile(ast.GetSourceFileOfNode(declaration)) {
+		if declaration.Kind != ast.KindFunctionDeclaration ||
+			declaration.Name() == nil ||
+			!neverRestPlace(declaration) ||
+			!neverRestProgramFile(ast.GetSourceFileOfNode(declaration)) {
 			return nil
 		}
-		if generatorDeclaration(declaration) || ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) || neverRestThisParameter(declaration) {
+		if generatorDeclaration(declaration) ||
+			ast.HasSyntacticModifier(declaration, ast.ModifierFlagsAsync) ||
+			neverRestThisParameter(declaration) {
 			return nil
 		}
 		if declaration.Body() != nil {
@@ -135,7 +148,12 @@ func neverRestPlace(declaration *ast.Node) bool {
 		return false
 	}
 	namespace := parent.Parent
-	return namespace != nil && namespace.Kind == ast.KindModuleDeclaration && ast.IsIdentifier(namespace.Name()) && !ambientDeclaration(namespace) && namespace.Parent != nil && namespace.Parent.Kind == ast.KindSourceFile
+	return namespace != nil &&
+		namespace.Kind == ast.KindModuleDeclaration &&
+		ast.IsIdentifier(namespace.Name()) &&
+		!ambientDeclaration(namespace) &&
+		namespace.Parent != nil &&
+		namespace.Parent.Kind == ast.KindSourceFile
 }
 
 // neverRestProgramFile reports whether a file is one of the program's own sources: not a declaration
@@ -156,7 +174,7 @@ func neverRestThisParameter(declaration *ast.Node) bool {
 // isn't a read, and neither is a declaration's name or an import or export specifier's: export { f }
 // and import { f } read nothing, and the import's own reads are found where they're written. export
 // default f is a read, and the proof answers no for it.
-func (l *lowering) neverRestReferenceIndex() map[*ast.Symbol][]*ast.Node {
+func (lowering *lowering) neverRestReferenceIndex() map[*ast.Symbol][]*ast.Node {
 	references := map[*ast.Symbol][]*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -164,7 +182,9 @@ func (l *lowering) neverRestReferenceIndex() map[*ast.Symbol][]*ast.Node {
 			return false
 		}
 		if ast.IsIdentifier(node) {
-			if symbol := l.neverRestReferent(node); symbol != nil && symbol.Flags&ast.SymbolFlagsFunction != 0 && neverRestRead(node) {
+			if symbol := lowering.neverRestReferent(
+				node,
+			); symbol != nil && symbol.Flags&ast.SymbolFlagsFunction != 0 && neverRestRead(node) {
 				references[symbol] = append(references[symbol], node)
 			}
 			return false
@@ -172,7 +192,7 @@ func (l *lowering) neverRestReferenceIndex() map[*ast.Symbol][]*ast.Node {
 		node.ForEachChild(visit)
 		return false
 	}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if neverRestProgramFile(file) {
 			file.AsNode().ForEachChild(visit)
 		}
@@ -195,40 +215,46 @@ func neverRestRead(identifier *ast.Node) bool {
 
 // neverRestReferent is the symbol an identifier reads: l.symbol's, except that a shorthand property's
 // name reads the binding it names, not the field it makes, as shorthand's lowering reads it.
-func (l *lowering) neverRestReferent(identifier *ast.Node) *ast.Symbol {
-	if parent := identifier.Parent; parent != nil && parent.Kind == ast.KindShorthandPropertyAssignment && parent.Name() == identifier {
-		symbol := l.checker.GetShorthandAssignmentValueSymbol(parent)
+func (lowering *lowering) neverRestReferent(identifier *ast.Node) *ast.Symbol {
+	if parent := identifier.Parent; parent != nil &&
+		parent.Kind == ast.KindShorthandPropertyAssignment &&
+		parent.Name() == identifier {
+		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(parent)
 		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-			symbol = l.checker.GetAliasedSymbol(symbol)
+			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		if symbol == nil {
 			return nil
 		}
-		return l.checker.GetExportSymbolOfSymbol(symbol)
+		return lowering.checker.GetExportSymbolOfSymbol(symbol)
 	}
-	return l.symbol(identifier)
+	return lowering.symbol(identifier)
 }
 
 // neverRestReference reports whether one read of a root function is one the marker serves: the callee
 // of a direct call, through parentheses, f(...) or a module namespace's D.f(...), which is an ordinary
 // call lowered as it always is and never a value; or a bare value whose every use neverRestUse admits.
 // Read through a property access anywhere else, D.f not called, it answers no.
-func (l *lowering) neverRestReference(reference *ast.Node, visited map[*ast.Symbol]bool) bool {
+func (lowering *lowering) neverRestReference(reference *ast.Node, visited map[*ast.Symbol]bool) bool {
 	use := reference
-	if parent := reference.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Name() == reference {
+	if parent := reference.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Name() == reference {
 		use = parent
 	}
 	outer := use
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
 	}
-	if call := outer.Parent; call != nil && call.Kind == ast.KindCallExpression && call.AsCallExpression().Expression == outer {
+	if call := outer.Parent; call != nil &&
+		call.Kind == ast.KindCallExpression &&
+		call.AsCallExpression().Expression == outer {
 		return call.Flags&ast.NodeFlagsOptionalChain == 0
 	}
 	if use != reference {
 		return false
 	}
-	return l.neverRestUse(reference, visited)
+	return lowering.neverRestUse(reference, visited)
 }
 
 // neverRestUse reports whether the value at node, a read of a root function, of a followed parameter, or
@@ -239,7 +265,7 @@ func (l *lowering) neverRestReference(reference *ast.Node, visited map[*ast.Symb
 // second argument, on the library's Error. (d) is either operand of || or ??, whose whole is on this
 // list. Anything else answers no, failing closed: an initializer, an assignment, a field, a return, a
 // spread, a conditional's arm, typeof, !, a test, a property read, and any position not named here.
-func (l *lowering) neverRestUse(node *ast.Node, visited map[*ast.Symbol]bool) bool {
+func (lowering *lowering) neverRestUse(node *ast.Node, visited map[*ast.Symbol]bool) bool {
 	outer := node
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
@@ -258,7 +284,7 @@ func (l *lowering) neverRestUse(node *ast.Node, visited map[*ast.Symbol]bool) bo
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			return true
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
-			return l.neverRestUse(parent, visited)
+			return lowering.neverRestUse(parent, visited)
 		}
 	case ast.KindCallExpression:
 		if parent.Flags&ast.NodeFlagsOptionalChain != 0 || parent.AsCallExpression().Arguments == nil {
@@ -274,10 +300,10 @@ func (l *lowering) neverRestUse(node *ast.Node, visited map[*ast.Symbol]bool) bo
 				return false // A spread before it moves it off the parameter its place names.
 			}
 		}
-		if position == 1 && l.neverRestCaptureStackTrace(parent) {
+		if position == 1 && lowering.neverRestCaptureStackTrace(parent) {
 			return true
 		}
-		return l.neverRestParameter(parent, position, visited)
+		return lowering.neverRestParameter(parent, position, visited)
 	}
 	return false
 }
@@ -286,9 +312,11 @@ func (l *lowering) neverRestUse(node *ast.Node, visited map[*ast.Symbol]bool) bo
 // Error, as nodeCaptureStackTraceRefusal admits it. Its call evaluates its arguments and nothing else
 // (library_node_globals.go), so the marker given it is never called; a form that refusal stops still
 // stops there.
-func (l *lowering) neverRestCaptureStackTrace(call *ast.Node) bool {
+func (lowering *lowering) neverRestCaptureStackTrace(call *ast.Node) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-	return callee.Kind == ast.KindPropertyAccessExpression && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Error") && l.nodeLibraryMember(callee) == nodeCaptureStackTraceMember
+	return callee.Kind == ast.KindPropertyAccessExpression &&
+		lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Error") &&
+		lowering.nodeLibraryMember(callee) == nodeCaptureStackTraceMember
 }
 
 // neverRestParameter is neverRestUse's (a): the value given at position to call goes into a never-rest
@@ -298,7 +326,7 @@ func (l *lowering) neverRestCaptureStackTrace(call *ast.Node) bool {
 // parameter, or a rest, destructured or defaulted parameter at position answers no. A never-rest slot is
 // asked for so the slot's binding is never's (type_argument_bindings.go) and no call through it lowers
 // (callClosure).
-func (l *lowering) neverRestParameter(call *ast.Node, position int, visited map[*ast.Symbol]bool) bool {
+func (lowering *lowering) neverRestParameter(call *ast.Node, position int, visited map[*ast.Symbol]bool) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 	var named *ast.Node
 	switch callee.Kind {
@@ -309,7 +337,7 @@ func (l *lowering) neverRestParameter(call *ast.Node, position int, visited map[
 	default:
 		return false
 	}
-	symbol := l.symbol(named)
+	symbol := lowering.symbol(named)
 	if symbol == nil {
 		return false
 	}
@@ -323,7 +351,9 @@ func (l *lowering) neverRestParameter(call *ast.Node, position int, visited map[
 			implementation = declaration
 		}
 	}
-	if implementation == nil || !neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) || neverRestThisParameter(implementation) {
+	if implementation == nil ||
+		!neverRestProgramFile(ast.GetSourceFileOfNode(implementation)) ||
+		neverRestThisParameter(implementation) {
 		return false
 	}
 	parameters := implementation.Parameters()
@@ -331,49 +361,57 @@ func (l *lowering) neverRestParameter(call *ast.Node, position int, visited map[
 		return false
 	}
 	parameter := parameters[position]
-	if parameter.AsParameterDeclaration().DotDotDotToken != nil || parameter.AsParameterDeclaration().Initializer != nil || !ast.IsIdentifier(parameter.Name()) {
+	if parameter.AsParameterDeclaration().DotDotDotToken != nil ||
+		parameter.AsParameterDeclaration().Initializer != nil ||
+		!ast.IsIdentifier(parameter.Name()) {
 		return false
 	}
-	own := l.symbol(parameter.Name())
+	own := lowering.symbol(parameter.Name())
 	if own == nil {
 		return false
 	}
-	slot := l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(own))
+	slot := lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(own))
 	if slot.Flags()&checker.TypeFlagsObject == 0 {
 		return false // A type parameter's slot is what each call makes it, not a never-rest one.
 	}
-	signatures := l.checker.GetSignaturesOfType(slot, checker.SignatureKindCall)
-	if len(signatures) != 1 || !l.censusNeverRestSignature(signatures[0]) {
+	signatures := lowering.checker.GetSignaturesOfType(slot, checker.SignatureKindCall)
+	if len(signatures) != 1 || !lowering.censusNeverRestSignature(signatures[0]) {
 		return false
 	}
-	if l.neverRest.slot == nil {
-		l.neverRest.slot = slot
+	if lowering.neverRest.slot == nil {
+		lowering.neverRest.slot = slot
 	}
 	if visited[own] {
 		return true // Being proved in this walk: the greatest fixpoint neverRestOnly describes.
 	}
 	visited[own] = true
-	return l.neverRestParameterUses(implementation, parameter, own, visited)
+	return lowering.neverRestParameterUses(implementation, parameter, own, visited)
 }
 
 // neverRestParameterUses reports whether every use of a followed parameter, own, inside the function
 // declaring it is on neverRestUse's list. One assigned anywhere, or read from a nested function or class,
 // which captures it, answers no, and so does any read of arguments, which reads every parameter without
 // naming one.
-func (l *lowering) neverRestParameterUses(implementation, parameter *ast.Node, own *ast.Symbol, visited map[*ast.Symbol]bool) bool {
+func (lowering *lowering) neverRestParameterUses(
+	implementation, parameter *ast.Node,
+	own *ast.Symbol,
+	visited map[*ast.Symbol]bool,
+) bool {
 	var holds func(node *ast.Node, captured bool) bool
 	holds = func(node *ast.Node, captured bool) bool {
 		if ast.IsPartOfTypeNode(node) {
 			return true
 		}
 		if ast.IsIdentifier(node) {
-			if node.Text() == "arguments" && (node.Parent == nil || node.Parent.Kind != ast.KindPropertyAccessExpression || node.Parent.AsPropertyAccessExpression().Name() != node) {
+			if node.Text() == "arguments" && (node.Parent == nil ||
+				node.Parent.Kind != ast.KindPropertyAccessExpression ||
+				node.Parent.AsPropertyAccessExpression().Name() != node) {
 				return false
 			}
-			if node == parameter.Name() || l.neverRestReferent(node) != own {
+			if node == parameter.Name() || lowering.neverRestReferent(node) != own {
 				return true
 			}
-			return !captured && !ast.IsAssignmentTarget(node) && l.neverRestUse(node, visited)
+			return !captured && !ast.IsAssignmentTarget(node) && lowering.neverRestUse(node, visited)
 		}
 		inner := captured || ast.IsFunctionLike(node) || ast.IsClassLike(node)
 		every := true
@@ -400,26 +438,42 @@ func (l *lowering) neverRestParameterUses(implementation, parameter *ast.Node, o
 // type, where the proof sends it, rather than the declaration's, so a call through an ordinary slot of
 // the declaration's type never counts the marker as one of its targets (Lower's should on 4e89ac5). A
 // function only ever compared, which no slot receives, keeps its declaration's type.
-func (l *lowering) neverRestMarker(node *ast.Node, symbol *ast.Symbol) ir.Expression {
-	marks := l.neverRestState()
+func (lowering *lowering) neverRestMarker(node *ast.Node, symbol *ast.Symbol) ir.Expression {
+	marks := lowering.neverRestState()
 	if held, isMade := marks.markers[symbol]; isMade {
 		return ir.Read{Local: held, Of: ir.Closure}
 	}
-	implementation := l.neverRestImplementation(symbol)
-	source := l.sourceIdentity(implementation)
+	implementation := lowering.neverRestImplementation(symbol)
+	source := lowering.sourceIdentity(implementation)
 	source.Role = "identity_marker"
 	source.Declaration = append(append([]string{}, source.Declaration...), "identity_marker")
-	index := len(l.result.Functions)
-	called := ir.Panic{Message: ir.StringConstant{Index: l.constant(neverRestMarkerCalled(implementation.Name().Text(), l.program.Where(implementation.Name())))}}
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: implementation.Name().Text() + "_identity_marker", Source: source, Closure: true, Body: []ir.Statement{called}})
+	index := len(lowering.result.Functions)
+	called := ir.Panic{Message: ir.StringConstant{Index: lowering.constant(
+		neverRestMarkerCalled(implementation.Name().Text(), lowering.program.Where(implementation.Name())),
+	)}}
+	lowering.result.Functions = append(lowering.result.Functions, ir.Function{
+		Name:    implementation.Name().Text() + "_identity_marker",
+		Source:  source,
+		Closure: true,
+		Body:    []ir.Statement{called},
+	})
 	proven := marks.slot
 	if proven == nil {
-		proven = l.checker.GetTypeAtLocation(node)
+		proven = lowering.checker.GetTypeAtLocation(node)
 	}
-	l.closureRecords = append(l.closureRecords, closureRecord{proven: l.concrete(proven), function: index, node: node})
-	held := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "identity_marker", Source: source, Type: ir.Closure, Global: true, Function: -1})
-	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: held, Value: ir.MakeClosure{Function: index}})
+	lowering.closureRecords = append(
+		lowering.closureRecords,
+		closureRecord{proven: lowering.concrete(proven), function: index, node: node},
+	)
+	held := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
+		ir.Local{Name: "identity_marker", Source: source, Type: ir.Closure, Global: true, Function: -1},
+	)
+	lowering.forwarderValues = append(
+		lowering.forwarderValues,
+		ir.Declare{Local: held, Value: ir.MakeClosure{Function: index}},
+	)
 	marks.markers[symbol] = held
 	return ir.Read{Local: held, Of: ir.Closure}
 }

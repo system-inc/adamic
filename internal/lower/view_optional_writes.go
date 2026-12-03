@@ -15,17 +15,28 @@ import "github.com/microsoft/TypeScript/tsc/shim/ast"
 // allocation reaching it holds a slot for it (reachHoldsSlot, #w8nanzw), judged once lowering is done, since
 // a view lowered after the write can still make its field checked. A required field keeps its checked write,
 // since every value a view admits holds it.
-func (l *lowering) viewWriteReceiverTypeID(target, receiver *ast.Node, names ...string) int {
-	id := l.viewReceiverTypeID(l.checker.GetTypeAtLocation(receiver))
-	held := l.viewTypes[id]
+func (lowering *lowering) viewWriteReceiverTypeID(target, receiver *ast.Node, names ...string) int {
+	id := lowering.viewReceiverTypeID(lowering.checker.GetTypeAtLocation(receiver))
+	held := lowering.viewTypes[id]
 	// A class instance isn't set aside: its own fields each get a slot (fieldInitializers writes every
 	// property declaration), but an optional member an interface merged into the class declares has none.
 	if held == nil {
 		return id
 	}
 	for _, name := range names {
-		if property := l.checker.GetPropertyOfType(held, name); property != nil && property.Flags&ast.SymbolFlagsOptional != 0 {
-			l.recordSlotWrite(slotWrite{part: target, receiver: receiver, name: name, opening: "a write to optional field " + name + " through a checked view", written: l.checker.GetTypeOfSymbol(property), viewed: true, view: id})
+		if property := lowering.checker.GetPropertyOfType(
+			held,
+			name,
+		); property != nil && property.Flags&ast.SymbolFlagsOptional != 0 {
+			lowering.recordSlotWrite(slotWrite{
+				part:     target,
+				receiver: receiver,
+				name:     name,
+				opening:  "a write to optional field " + name + " through a checked view",
+				written:  lowering.checker.GetTypeOfSymbol(property),
+				viewed:   true,
+				view:     id,
+			})
 		}
 	}
 	return id

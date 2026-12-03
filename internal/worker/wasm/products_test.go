@@ -14,7 +14,7 @@ import (
 )
 
 // Select tools before parallel tests; no builds or verdicts live in TestMain.
-func TestMain(m *testing.M) { testtools.ConfigureWASI(); os.Exit(m.Run()) }
+func TestMain(suite *testing.M) { testtools.ConfigureWASI(); os.Exit(suite.Run()) }
 
 func wasiClang(test *testing.T) string {
 	test.Helper()
@@ -65,9 +65,9 @@ func commandRunner(test *testing.T, root string) func(string, ...string) []byte 
 	test.Helper()
 	return func(name string, args ...string) []byte {
 		test.Helper()
-		ctx, cancel := context.WithTimeout(test.Context(), 3*time.Minute)
+		timeoutContext, cancel := context.WithTimeout(test.Context(), 3*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, name, args...)
+		cmd := exec.CommandContext(timeoutContext, name, args...)
 		cmd.Dir = root
 		output, combinedOutputError := cmd.CombinedOutput()
 		if combinedOutputError != nil {

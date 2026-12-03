@@ -149,8 +149,8 @@ func TestViewDiagnosticAnyField(test *testing.T) {
 		CheckedFields:     map[string]bool{ir.CheckedFieldKey(2, "value"): true},
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
-	l := &lowering{result: program}
-	judgeCheckedViewReadsError := l.judgeCheckedViewReads(nil)
+	lowering := &lowering{result: program}
+	judgeCheckedViewReadsError := lowering.judgeCheckedViewReads(nil)
 	const want = "any.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported any contract; prove or implement the any contract before reading this field"
 	var refused *Refused
 	if !errors.As(judgeCheckedViewReadsError, &refused) || judgeCheckedViewReadsError.Error() != want {
@@ -234,8 +234,8 @@ func TestViewDiagnosticClassInstanceReceiverKeepsRefusal(test *testing.T) {
 		CheckedFields:     map[string]bool{ir.CheckedFieldKey(2, "value"): true},
 		Main:              []ir.Statement{ir.Evaluate{Value: read}},
 	}
-	l := &lowering{result: program}
-	judgeCheckedViewReadsError := l.judgeCheckedViewReads(nil)
+	lowering := &lowering{result: program}
+	judgeCheckedViewReadsError := lowering.judgeCheckedViewReads(nil)
 	const want = "receiver.ts:1:1: Adamic 0.1 refuses checked view read of field value with unsupported nominal class contract; prove or implement the nominal class contract before reading this field"
 	var refused *Refused
 	if !errors.As(judgeCheckedViewReadsError, &refused) || judgeCheckedViewReadsError.Error() != want {

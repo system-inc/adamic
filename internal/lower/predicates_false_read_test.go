@@ -139,7 +139,7 @@ function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => bool
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
-			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+			lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 			var call *ast.CallExpression
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
@@ -156,11 +156,11 @@ function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => bool
 			if call == nil {
 				test.Fatal("missing probe call")
 			}
-			claim := predicateOfSignature(l.checker, l.checker.GetResolvedSignature(call.AsNode()))
+			claim := predicateOfSignature(lowering.checker, lowering.checker.GetResolvedSignature(call.AsNode()))
 			if claim == nil {
 				test.Fatal("some's call claims no predicate")
 			}
-			directions := l.checkedPredicateDirections(call, claim)
+			directions := lowering.checkedPredicateDirections(call, claim)
 			if directions&predicateTrue == 0 {
 				test.Fatalf("directions %d: the true side isn't checked", directions)
 			}

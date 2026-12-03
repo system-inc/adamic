@@ -28,31 +28,31 @@ import (
 // own generic declaration it instantiated among them, ends as the stub too: lowerBody writes the function whole
 // as it returns, over the stub the trap put there while it ran, so its own index and every function lowered
 // while it ran inside a trapped unit are stubbed again here (#wavembw, wall 12).
-func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signed) error {
-	if stub, trapped := l.firstLinkTrappedAt(declaration); trapped {
-		if l.functionNodes == nil {
-			l.functionNodes = map[int]*ast.Node{}
+func (lowering *lowering) firstLinkBody(index int, declaration *ast.Node, pending signed) error {
+	if stub, trapped := lowering.firstLinkTrappedAt(declaration); trapped {
+		if lowering.functionNodes == nil {
+			lowering.functionNodes = map[int]*ast.Node{}
 		}
-		l.functionNodes[index] = declaration
-		l.result.Functions[index].Body = []ir.Statement{stub}
+		lowering.functionNodes[index] = declaration
+		lowering.result.Functions[index].Body = []ir.Statement{stub}
 		return nil
 	}
-	from := len(l.result.Functions)
-	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Body", declaration, func() error {
-		return l.lowerBody(index, declaration, pending.this, pending.defaults, pending.patterns)
+	from := len(lowering.result.Functions)
+	stub, trapped, firstLinkCatchError := lowering.firstLinkCatch("Body", declaration, func() error {
+		return lowering.lowerBody(index, declaration, pending.this, pending.defaults, pending.patterns)
 	})
-	l.firstLinkNoteHelpers(from, declaration)
+	lowering.firstLinkNoteHelpers(from, declaration)
 	if trapped {
-		l.firstLinkStubPlaced(declaration, stub)
-		l.result.Functions[index].Body = []ir.Statement{stub}
+		lowering.firstLinkStubPlaced(declaration, stub)
+		lowering.result.Functions[index].Body = []ir.Statement{stub}
 		return firstLinkCatchError
 	}
-	if stub, trappedSince := l.firstLinkTrappedAt(declaration); trappedSince {
-		l.result.Functions[index].Body = []ir.Statement{stub}
-		for lowered := from; lowered < len(l.result.Functions); lowered++ {
-			if inside := l.functionNodes[lowered]; inside != nil {
-				if stub, trapped := l.firstLinkTrappedAt(inside); trapped {
-					l.result.Functions[lowered].Body = []ir.Statement{stub}
+	if stub, trappedSince := lowering.firstLinkTrappedAt(declaration); trappedSince {
+		lowering.result.Functions[index].Body = []ir.Statement{stub}
+		for lowered := from; lowered < len(lowering.result.Functions); lowered++ {
+			if inside := lowering.functionNodes[lowered]; inside != nil {
+				if stub, trapped := lowering.firstLinkTrappedAt(inside); trapped {
+					lowering.result.Functions[lowered].Body = []ir.Statement{stub}
 				}
 			}
 		}
@@ -77,31 +77,31 @@ func (l *lowering) firstLinkBody(index int, declaration *ast.Node, pending signe
 // maximumGenericDepth refuses it in a body, which traps pick with pick_0 already made
 // (first_link_body_trap_stubs_test.go). A body still lowering writes itself whole as it returns, so firstLinkBody
 // stubs it again then. A helper is stubbed by its owners (first_link_helpers.go).
-func (l *lowering) firstLinkStubPlaced(unit *ast.Node, stub ir.Panic) {
-	for index, declaration := range l.functionNodes {
-		l.firstLinkStubDeclared(index, declaration, unit, stub)
+func (lowering *lowering) firstLinkStubPlaced(unit *ast.Node, stub ir.Panic) {
+	for index, declaration := range lowering.functionNodes {
+		lowering.firstLinkStubDeclared(index, declaration, unit, stub)
 	}
 }
 
 // firstLinkStatements lowers a module's top-level statements as statements does, each on its own, so a
 // statement that stops lowers as its trap and the statements before it still lower.
-func (l *lowering) firstLinkStatements(module *ast.SourceFile) ([]ir.Statement, error) {
-	lowered, nestedDeclarationsError := l.nestedDeclarations(module.Statements.Nodes)
+func (lowering *lowering) firstLinkStatements(module *ast.SourceFile) ([]ir.Statement, error) {
+	lowered, nestedDeclarationsError := lowering.nestedDeclarations(module.Statements.Nodes)
 	if nestedDeclarationsError != nil {
 		return nil, nestedDeclarationsError
 	}
 	// lowerWithElementKey appends this module's body to Main as it stands, so each statement's IR starts
 	// where Main ends now, past what the statements before it lowered to (firstLinkMainAt).
-	ahead := len(l.result.Main)
-	if l.firstLinkMain == nil {
-		l.firstLinkMain = map[*ast.Node]firstLinkMainRange{}
+	ahead := len(lowering.result.Main)
+	if lowering.firstLinkMain == nil {
+		lowering.firstLinkMain = map[*ast.Node]firstLinkMainRange{}
 	}
 	for _, node := range module.Statements.Nodes {
-		statements, firstLinkStatementError := l.firstLinkStatement(node)
+		statements, firstLinkStatementError := lowering.firstLinkStatement(node)
 		if firstLinkStatementError != nil {
 			return nil, firstLinkStatementError
 		}
-		l.firstLinkMain[node] = firstLinkMainRange{start: ahead + len(lowered), length: len(statements)}
+		lowering.firstLinkMain[node] = firstLinkMainRange{start: ahead + len(lowered), length: len(statements)}
 		lowered = append(lowered, statements...)
 	}
 	return lowered, nil
@@ -112,20 +112,20 @@ func (l *lowering) firstLinkStatements(module *ast.SourceFile) ([]ir.Statement, 
 // statement trapped already lowers as its stub. A function declaration's own unit is its body, which
 // firstLinkBody stubs, so its statement lowers as it always does. Each helper the statement's lowering made
 // outside any body is noted as the statement's (first_link_helpers.go).
-func (l *lowering) firstLinkStatement(node *ast.Node) ([]ir.Statement, error) {
-	if stub, trapped := l.firstLinkStubs[node]; trapped && !firstLinkFunctionUnit(node) {
+func (lowering *lowering) firstLinkStatement(node *ast.Node) ([]ir.Statement, error) {
+	if stub, trapped := lowering.firstLinkStubs[node]; trapped && !firstLinkFunctionUnit(node) {
 		return []ir.Statement{stub}, nil
 	}
 	var statements []ir.Statement
-	from := len(l.result.Functions)
-	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Statement", node, func() error {
+	from := len(lowering.result.Functions)
+	stub, trapped, firstLinkCatchError := lowering.firstLinkCatch("Statement", node, func() error {
 		var statementError error
-		statements, statementError = l.statement(node)
+		statements, statementError = lowering.statement(node)
 		return statementError
 	})
-	l.firstLinkNoteHelpers(from, node)
+	lowering.firstLinkNoteHelpers(from, node)
 	if trapped {
-		l.firstLinkStubPlaced(node, stub)
+		lowering.firstLinkStubPlaced(node, stub)
 		return []ir.Statement{stub}, nil
 	}
 	return statements, firstLinkCatchError
@@ -134,17 +134,19 @@ func (l *lowering) firstLinkStatement(node *ast.Node) ([]ir.Statement, error) {
 // firstLinkSignature writes the signature of a module function as declareModule does. When that stops, it
 // records the trap, makes the trap the function's body, and names the function in signatureTraps, so every
 // reference to it stops where it's met (signatureTrap) and declareModule never lowers its body.
-func (l *lowering) firstLinkSignature(index int, declaration *ast.Node) error {
-	stub, trapped, firstLinkCatchError := l.firstLinkCatch("Signature", declaration, func() error {
-		return l.signature(index, declaration, -1)
+func (lowering *lowering) firstLinkSignature(index int, declaration *ast.Node) error {
+	stub, trapped, firstLinkCatchError := lowering.firstLinkCatch("Signature", declaration, func() error {
+		return lowering.signature(index, declaration, -1)
 	})
 	if trapped {
-		if l.signatureTraps == nil {
-			l.signatureTraps = map[*ast.Symbol]string{}
+		if lowering.signatureTraps == nil {
+			lowering.signatureTraps = map[*ast.Symbol]string{}
 		}
 		// firstLinkCatch has just recorded the signature's row.
-		l.signatureTraps[l.symbol(declaration.Name())] = firstLinkMessage(l.traps[len(l.traps)-1])
-		l.result.Functions[index].Body = []ir.Statement{stub}
+		lowering.signatureTraps[lowering.symbol(
+			declaration.Name(),
+		)] = firstLinkMessage(lowering.traps[len(lowering.traps)-1])
+		lowering.result.Functions[index].Body = []ir.Statement{stub}
 	}
 	return firstLinkCatchError
 }
@@ -153,12 +155,12 @@ func (l *lowering) firstLinkSignature(index int, declaration *ast.Node) error {
 // is trapped, so main's run ends where the class is declared, and every function inside it lowers as the
 // stub. A class trapped already makes none: its row was written when it was trapped, and its code never
 // lowers (firstLinkInside).
-func (l *lowering) firstLinkStatics(statement *ast.Node) error {
-	if _, trapped := l.firstLinkTrappedAt(statement); trapped {
+func (lowering *lowering) firstLinkStatics(statement *ast.Node) error {
+	if _, trapped := lowering.firstLinkTrappedAt(statement); trapped {
 		return nil
 	}
-	_, _, firstLinkCatchError := l.firstLinkCatch("Statics", statement, func() error {
-		_, staticInstanceError := l.staticInstance(statement)
+	_, _, firstLinkCatchError := lowering.firstLinkCatch("Statics", statement, func() error {
+		_, staticInstanceError := lowering.staticInstance(statement)
 		return staticInstanceError
 	})
 	return firstLinkCatchError
@@ -166,35 +168,35 @@ func (l *lowering) firstLinkStatics(statement *ast.Node) error {
 
 // signatureTrap is the NotYet a reference to a module function whose signature trapped stops with, so the
 // unit holding the reference traps where it's met; nil for any other symbol.
-func (l *lowering) signatureTrap(node *ast.Node, symbol *ast.Symbol) error {
-	message, trapped := l.signatureTraps[symbol]
+func (lowering *lowering) signatureTrap(node *ast.Node, symbol *ast.Symbol) error {
+	message, trapped := lowering.signatureTraps[symbol]
 	if !trapped {
 		return nil
 	}
-	return l.notYet(node, "a reference to "+symbol.Name+", whose signature trapped: "+message)
+	return lowering.notYet(node, "a reference to "+symbol.Name+", whose signature trapped: "+message)
 }
 
 // firstLinkCatch runs one step of a unit's lowering. When it stops, by a NotYet, a Refused, any other error
 // or a Go panic, it records the row with phase, traps unit, and returns its stub. A context's cancellation
 // or deadline is returned, as main would return it.
-func (l *lowering) firstLinkCatch(
+func (lowering *lowering) firstLinkCatch(
 	phase string,
 	unit *ast.Node,
 	run func() error,
 ) (stub ir.Panic, trapped bool, firstLinkCatchError error) {
 	// The lowering puts these back when it returns an error, but not when it panics.
-	outer, outerThis, outerIndex, outerClosures := l.function, l.this, l.functionIndex, l.closures
+	outer, outerThis, outerIndex, outerClosures := lowering.function, lowering.this, lowering.functionIndex, lowering.closures
 	defer func() {
 		recovered := recover()
 		if recovered == nil && firstLinkCatchError == nil {
 			return
 		}
-		row, stopped := l.firstLinkRow(recovered, firstLinkCatchError, phase, unit, unit)
+		row, stopped := lowering.firstLinkRow(recovered, firstLinkCatchError, phase, unit, unit)
 		if !stopped {
 			return
 		}
-		l.function, l.this, l.functionIndex, l.closures = outer, outerThis, outerIndex, outerClosures
-		stub, trapped, firstLinkCatchError = l.firstLinkRecord(row, unit), true, nil
+		lowering.function, lowering.this, lowering.functionIndex, lowering.closures = outer, outerThis, outerIndex, outerClosures
+		stub, trapped, firstLinkCatchError = lowering.firstLinkRecord(row, unit), true, nil
 	}()
 	return ir.Panic{}, false, run()
 }
@@ -204,18 +206,23 @@ func (l *lowering) firstLinkCatch(
 // among them, is a stop of kind "Error" in a first-link lowering, a wall the run names rather than one that
 // ends it. A panic or such an error carries no site of its own, so it's at site. A context's cancellation or
 // deadline is no stop, and no row, so the caller returns it.
-func (l *lowering) firstLinkRow(recovered any, sourceError error, phase string, site, unit *ast.Node) (ir.Trap, bool) {
-	row := ir.Trap{Phase: phase, Suspect: l.firstLinkSuspect ||
-		l.firstLinkRewriteSkipped ||
-		l.firstLinkJudgmentAbandoned ||
-		l.firstLinkRepeatPassed}
+func (lowering *lowering) firstLinkRow(
+	recovered any,
+	sourceError error,
+	phase string,
+	site, unit *ast.Node,
+) (ir.Trap, bool) {
+	row := ir.Trap{Phase: phase, Suspect: lowering.firstLinkSuspect ||
+		lowering.firstLinkRewriteSkipped ||
+		lowering.firstLinkJudgmentAbandoned ||
+		lowering.firstLinkRepeatPassed}
 	var notYet *NotYet
 	var refused *Refused
 	switch {
 	case recovered != nil:
 		row.Kind, row.Reason = "Panic", fmt.Sprint(recovered)
 		if site != nil {
-			row.Site = l.program.Where(site)
+			row.Site = lowering.program.Where(site)
 		}
 	case errors.As(sourceError, &notYet):
 		row.Kind, row.Reason, row.Site = "NotYet", notYet.What, notYet.Where
@@ -228,11 +235,11 @@ func (l *lowering) firstLinkRow(recovered any, sourceError error, phase string, 
 	default:
 		row.Kind, row.Reason = "Error", sourceError.Error()
 		if site != nil {
-			row.Site = l.program.Where(site)
+			row.Site = lowering.program.Where(site)
 		}
 	}
 	if unit != nil {
-		row.Unit = l.firstLinkUnitName(unit)
+		row.Unit = lowering.firstLinkUnitName(unit)
 	}
 	return row, true
 }
@@ -240,21 +247,21 @@ func (l *lowering) firstLinkRow(recovered any, sourceError error, phase string, 
 // firstLinkRecord records row and, when the row has a unit, traps it: the unit and everything inside it
 // lower as the stub it returns from then on (firstLinkTrappedAt). A row with no unit is a measurement gap,
 // and its stub is never used.
-func (l *lowering) firstLinkRecord(row ir.Trap, unit *ast.Node) ir.Panic {
-	l.traps = append(l.traps, row)
+func (lowering *lowering) firstLinkRecord(row ir.Trap, unit *ast.Node) ir.Panic {
+	lowering.traps = append(lowering.traps, row)
 	if row.Kind == "Panic" || row.Kind == "Error" {
-		l.firstLinkSuspect = true
+		lowering.firstLinkSuspect = true
 	}
 	if unit == nil {
 		return ir.Panic{}
 	}
-	stub := ir.Panic{Message: ir.StringConstant{Index: l.constant(firstLinkMessage(row))}, Trap: true}
-	if l.firstLinkTrapped == nil {
-		l.firstLinkTrapped = map[*ast.Node]bool{}
-		l.firstLinkStubs = map[*ast.Node]ir.Panic{}
+	stub := ir.Panic{Message: ir.StringConstant{Index: lowering.constant(firstLinkMessage(row))}, Trap: true}
+	if lowering.firstLinkTrapped == nil {
+		lowering.firstLinkTrapped = map[*ast.Node]bool{}
+		lowering.firstLinkStubs = map[*ast.Node]ir.Panic{}
 	}
-	l.firstLinkTrapped[unit] = true
-	l.firstLinkStubs[unit] = stub
+	lowering.firstLinkTrapped[unit] = true
+	lowering.firstLinkStubs[unit] = stub
 	return stub
 }
 

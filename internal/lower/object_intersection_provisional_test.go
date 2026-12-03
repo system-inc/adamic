@@ -79,17 +79,17 @@ func TestObjectIntersectionWrappedTakesLinearSteps(test *testing.T) {
 	objectIntersectionSteps.Store(&steps)
 	test.Cleanup(func() { objectIntersectionSteps.Store(nil) })
 	measure := func(arms int) int64 {
-		l, node := representationReasonParameter(
+		lowering, node := representationReasonParameter(
 			test,
 			objectIntersectionWrapped(arms, objectIntersectionWrappedOptional, objectIntersectionWrappedProbe),
 		)
-		proven := l.checker.GetTypeAtLocation(node)
+		proven := lowering.checker.GetTypeAtLocation(node)
 		steps.Store(0)
-		if of, known, reason := l.representationReason(proven); of != ir.Object || !known || reason != "" {
+		if of, known, reason := lowering.representationReason(proven); of != ir.Object || !known || reason != "" {
 			test.Fatalf(
 				"%d arms: representationReason(%s) = (%v, %t, %q), want (%v, true, \"\")",
 				arms,
-				l.checker.TypeToString(proven),
+				lowering.checker.TypeToString(proven),
 				of,
 				known,
 				reason,
@@ -154,21 +154,21 @@ type objectIntersectionComparison struct {
 // reports.
 func (comparison *objectIntersectionComparison) install(test *testing.T) {
 	test.Helper()
-	compare := func(l *lowering, proven *checker.Type, kept objectIntersectionVerdict) {
+	compare := func(lowering *lowering, proven *checker.Type, kept objectIntersectionVerdict) {
 		// What's provisional rests on a walk in progress, and none is.
-		if len(l.objectIntersectionPending) != 0 || len(l.objectIntersectionProvisional) != 0 {
+		if len(lowering.objectIntersectionPending) != 0 || len(lowering.objectIntersectionProvisional) != 0 {
 			panic(fmt.Sprintf(
 				"objectIntersection (#abmdp8b): %d answers pending and %d provisional with no intersection being proven",
-				len(l.objectIntersectionPending),
-				len(l.objectIntersectionProvisional),
+				len(lowering.objectIntersectionPending),
+				len(lowering.objectIntersectionProvisional),
 			))
 		}
-		low := l.objectIntersectionLow
+		low := lowering.objectIntersectionLow
 		reference := &objectIntersectionReferenceWalk{budget: objectIntersectionReferenceBudget}
-		l.objectIntersectionReference = reference
-		held, known, reason := l.objectIntersection(proven)
-		l.objectIntersectionReference = nil
-		l.objectIntersectionLow = low
+		lowering.objectIntersectionReference = reference
+		held, known, reason := lowering.objectIntersection(proven)
+		lowering.objectIntersectionReference = nil
+		lowering.objectIntersectionLow = low
 		if reference.walks > reference.budget {
 			comparison.spent.Add(1)
 			return
@@ -177,7 +177,7 @@ func (comparison *objectIntersectionComparison) install(test *testing.T) {
 		if walked := (objectIntersectionVerdict{held: held, known: known, reason: reason}); walked != kept {
 			panic(fmt.Sprintf(
 				"objectIntersection (#abmdp8b) answered %s (%v, %t, %q), the reference walk (%v, %t, %q)",
-				l.checker.TypeToString(proven),
+				lowering.checker.TypeToString(proven),
 				kept.held,
 				kept.known,
 				kept.reason,
@@ -226,22 +226,22 @@ func TestObjectIntersectionKeepsTheReferenceWalksAnswers(test *testing.T) {
 	} {
 		test.Run("wrapped_"+row.name, func(test *testing.T) {
 			before := comparison.compared.Load()
-			l, node := representationReasonParameter(
+			lowering, node := representationReasonParameter(
 				test,
 				objectIntersectionWrapped(4, row.leaf, objectIntersectionWrappedProbe),
 			)
-			proven := l.checker.GetTypeAtLocation(node)
+			proven := lowering.checker.GetTypeAtLocation(node)
 			func() {
 				defer func() {
 					if failure := recover(); failure != nil {
 						test.Fatal(failure)
 					}
 				}()
-				_, known, reason := l.representationReason(proven)
+				_, known, reason := lowering.representationReason(proven)
 				if known != row.known || !row.known && !strings.Contains(reason, "never (no value has it)") {
 					test.Fatalf(
 						"representationReason(%s) = (%t, %q), want known %t",
-						l.checker.TypeToString(proven),
+						lowering.checker.TypeToString(proven),
 						known,
 						reason,
 						row.known,

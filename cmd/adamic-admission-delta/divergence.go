@@ -94,12 +94,12 @@ func readRuledBackendDivergences(path string) (ruledBackendDivergenceList, error
 // ran says a run is exactly this outcome: no execution error, and the same exit code, stdout and stderr, once the
 // outcome's {root} is the checkout the run judged, root, as a held stop's row writes it: a native stop that names its
 // program's file names it in the run's own scratch directory.
-func (outcome backendOutcome) ran(o observation, root string) bool {
+func (outcome backendOutcome) ran(observation observation, root string) bool {
 	rooted := func(output string) string { return strings.ReplaceAll(output, "{root}", root) }
-	return o.Error == "" &&
-		o.Exit == outcome.ExitCode &&
-		o.Stdout == rooted(outcome.Stdout) &&
-		o.Stderr == rooted(outcome.Stderr)
+	return observation.Error == "" &&
+		observation.Exit == outcome.ExitCode &&
+		observation.Stdout == rooted(outcome.Stdout) &&
+		observation.Stderr == rooted(outcome.Stderr)
 }
 
 // acceptsRuledBackendDivergence says a run that disagrees with Node is a ruled divergence. The program's path is a

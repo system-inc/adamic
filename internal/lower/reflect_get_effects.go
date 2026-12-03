@@ -4,24 +4,24 @@ import "github.com/system-inc/adamic/internal/ir"
 
 // keyedGetterReadsAndThrows checks the reachable code of a getter that exceeded
 // the syntax judgment. A back edge adds no effects to the current walk.
-func (l *lowering) keyedGetterReadsAndThrows(getter int) bool {
+func (lowering *lowering) keyedGetterReadsAndThrows(getter int) bool {
 	visited := make(map[int]bool)
 	var inspect func(int) bool
 	inspect = func(function int) bool {
-		if function < 0 || function >= len(l.result.Functions) {
+		if function < 0 || function >= len(lowering.result.Functions) {
 			return false
 		}
 		if visited[function] {
 			return true
 		}
 		visited[function] = true
-		body := l.result.Functions[function]
-		return !body.Async && !body.Generator && l.keyedGetterReadBody(body.Body, function, inspect)
+		body := lowering.result.Functions[function]
+		return !body.Async && !body.Generator && lowering.keyedGetterReadBody(body.Body, function, inspect)
 	}
 	return inspect(getter)
 }
 
-func (l *lowering) keyedGetterReadBody(body any, function int, inspect func(int) bool) bool {
+func (lowering *lowering) keyedGetterReadBody(body any, function int, inspect func(int) bool) bool {
 	allowed := true
 	walk(body, func(node any) bool {
 		if !allowed {
@@ -37,7 +37,7 @@ func (l *lowering) keyedGetterReadBody(body any, function int, inspect func(int)
 			ir.Narrow, ir.CheckedCast, ir.MaybeOf, ir.Effects, ir.RecordStorage:
 			// These operations read or organize their operands. The walk checks the operands.
 		case ir.Declare:
-			local := l.result.Locals[node.Local]
+			local := lowering.result.Locals[node.Local]
 			allowed = local.Function == function && !local.Global && !local.Captured &&
 				!node.Uninitialized && !node.CopyCell
 		case ir.RecordCall:
@@ -45,15 +45,15 @@ func (l *lowering) keyedGetterReadBody(body any, function int, inspect func(int)
 		case ir.Throw:
 			if made, ok := node.Value.(ir.MakeError); ok && node.DirectError {
 				// Exempt just the Error itself. Its message and name have to pass the ordinary proof.
-				allowed = l.keyedGetterReadBody([]ir.Expression{made.Message, made.Name}, function, inspect)
+				allowed = lowering.keyedGetterReadBody([]ir.Expression{made.Message, made.Name}, function, inspect)
 				return false
 			}
 		case ir.Box:
 			allowed = node.Value.Type() != ir.Number && node.Value.Type() != ir.MaybeNumber
 		case ir.Call:
-			allowed = !l.result.CallExpandsArguments(node)
+			allowed = !lowering.result.CallExpandsArguments(node)
 			if allowed {
-				for _, target := range l.result.CallTargets(node) {
+				for _, target := range lowering.result.CallTargets(node) {
 					if !inspect(target) {
 						allowed = false
 						break
@@ -62,7 +62,7 @@ func (l *lowering) keyedGetterReadBody(body any, function int, inspect func(int)
 			}
 		case ir.DynamicKeyedProperty:
 			allowed = node.Reflect
-			for _, target := range l.result.DynamicKeyedGetterTargets(node) {
+			for _, target := range lowering.result.DynamicKeyedGetterTargets(node) {
 				if !inspect(target) {
 					allowed = false
 					break

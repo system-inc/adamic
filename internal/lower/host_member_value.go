@@ -25,7 +25,7 @@ type hostMemberValue struct {
 // hostMemberReadable says whether node reads a host member (hostMemberDeclared) as a value: never written,
 // which hostMemberWritable takes where it's a plain `=` and main refuses otherwise, never deleted, and never
 // called, which methodValueStop doesn't refuse.
-func (l *lowering) hostMemberReadable(node *ast.Node) bool {
+func (lowering *lowering) hostMemberReadable(node *ast.Node) bool {
 	if ast.IsAssignmentTarget(node) || hostMemberAssignment(node) != nil {
 		return false
 	}
@@ -36,26 +36,26 @@ func (l *lowering) hostMemberReadable(node *ast.Node) bool {
 	if held.Parent != nil && held.Parent.Kind == ast.KindDeleteExpression {
 		return false
 	}
-	return l.hostMemberDeclared(node)
+	return lowering.hostMemberDeclared(node)
 }
 
 // deferHostMemberValue holds a read hostMemberReadable lets through to checkHostMemberValues, with stop,
 // main's refusal of it.
-func (l *lowering) deferHostMemberValue(read *ast.Node, stop error) {
-	for _, value := range l.hostMemberValues {
+func (lowering *lowering) deferHostMemberValue(read *ast.Node, stop error) {
+	for _, value := range lowering.hostMemberValues {
 		if value.read == read {
 			return
 		}
 	}
-	l.hostMemberValues = append(l.hostMemberValues, hostMemberValue{read: read, stop: stop})
-	if l.hostMemberFirst == nil {
-		l.hostMemberFirst = stop
+	lowering.hostMemberValues = append(lowering.hostMemberValues, hostMemberValue{read: read, stop: stop})
+	if lowering.hostMemberFirst == nil {
+		lowering.hostMemberFirst = stop
 	}
 }
 
 // hostMemberValueDeferred says whether node is a read deferHostMemberValue holds.
-func (l *lowering) hostMemberValueDeferred(node *ast.Node) bool {
-	for _, value := range l.hostMemberValues {
+func (lowering *lowering) hostMemberValueDeferred(node *ast.Node) bool {
+	for _, value := range lowering.hostMemberValues {
 		if value.read == node {
 			return true
 		}
@@ -65,25 +65,25 @@ func (l *lowering) hostMemberValueDeferred(node *ast.Node) bool {
 
 // hostMemberValueRead marks the read at node as lowered off object. A read lowered again, as a retried
 // lowering does, is marked with its latest receiver, the one the program holds.
-func (l *lowering) hostMemberValueRead(node *ast.Node, object ir.Expression) {
-	for index := range l.hostMemberValues {
-		if l.hostMemberValues[index].read == node {
-			l.hostMemberValues[index].object = object
+func (lowering *lowering) hostMemberValueRead(node *ast.Node, object ir.Expression) {
+	for index := range lowering.hostMemberValues {
+		if lowering.hostMemberValues[index].read == node {
+			lowering.hostMemberValues[index].object = object
 		}
 	}
 }
 
 // hostMemberValueHeld says whether node, through any parentheses, is a read deferHostMemberValue holds or a
 // const binding of one, followed through every alias as hostMemberValueBinding follows it.
-func (l *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool) bool {
+func (lowering *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	node = ast.SkipParentheses(node)
-	if l.hostMemberValueDeferred(node) {
+	if lowering.hostMemberValueDeferred(node) {
 		return true
 	}
 	if !ast.IsIdentifier(node) {
 		return false
 	}
-	symbol := l.symbol(node)
+	symbol := lowering.symbol(node)
 	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -95,7 +95,7 @@ func (l *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool
 		declaration.AsVariableDeclaration().Initializer == nil {
 		return false
 	}
-	return l.hostMemberValueHeld(declaration.AsVariableDeclaration().Initializer, seen)
+	return lowering.hostMemberValueHeld(declaration.AsVariableDeclaration().Initializer, seen)
 }
 
 // hostMemberValueCallThrough lowers f.call(t, ...args), f a host member value or a const binding of one
@@ -106,10 +106,12 @@ func (l *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool
 // (hostMemberThroughs), and checkHostMemberValues judges it with every other use of the value
 // (hostMemberValueThrough). A .call through ?., with a spread or with no thisArg isn't lowered here, so it
 // stops where main stops it.
-func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bool, error) {
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
-	if callee.Kind != ast.KindPropertyAccessExpression || callee.Name().Text() != "call" || !l.libraryMember(callee) {
+	if callee.Kind != ast.KindPropertyAccessExpression ||
+		callee.Name().Text() != "call" ||
+		!lowering.libraryMember(callee) {
 		return nil, false, nil
 	}
 	access := callee.AsPropertyAccessExpression()
@@ -121,35 +123,41 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 		return nil, false, nil
 	}
 	target := ast.SkipParentheses(access.Expression)
-	if !l.hostMemberValueHeld(target, map[*ast.Symbol]bool{}) {
+	if !lowering.hostMemberValueHeld(target, map[*ast.Symbol]bool{}) {
 		return nil, false, nil
 	}
-	proven := l.concrete(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(target)))
-	signatures := l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
-	if len(signatures) != 1 || predicateOfSignature(l.checker, signatures[0]) != nil {
-		return nil, true, l.notYet(node, "a call through .call of a method value without one plain declared signature")
+	proven := lowering.concrete(lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(target)))
+	signatures := lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
+	if len(signatures) != 1 || predicateOfSignature(lowering.checker, signatures[0]) != nil {
+		return nil, true, lowering.notYet(
+			node,
+			"a call through .call of a method value without one plain declared signature",
+		)
 	}
 	parameters := signatures[0].Parameters()
 	for _, parameter := range parameters {
 		for _, declaration := range parameter.Declarations {
 			if declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().DotDotDotToken != nil {
-				return nil, true, l.notYet(node, "a call through .call of a method value that collects rest arguments")
+				return nil, true, lowering.notYet(
+					node,
+					"a call through .call of a method value that collects rest arguments",
+				)
 			}
 		}
 	}
 	// Each of the function's parameters is passed, so the wrapper's are all set when it runs.
 	passed := call.Arguments.Nodes[1:]
 	if len(passed) != len(parameters) {
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			node,
 			"a call through .call of a method value that doesn't pass each of its parameters",
 		)
 	}
-	function, expressionError := l.expression(target)
+	function, expressionError := lowering.expression(target)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
-	this, expressionError := l.expression(call.Arguments.Nodes[0])
+	this, expressionError := lowering.expression(call.Arguments.Nodes[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
@@ -157,9 +165,9 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 		this = fit(this, ir.Object)
 	}
 	values := []ir.Expression{function, this}
-	types := []*checker.Type{proven, l.checker.GetTypeAtLocation(call.Arguments.Nodes[0])}
+	types := []*checker.Type{proven, lowering.checker.GetTypeAtLocation(call.Arguments.Nodes[0])}
 	// Bound to no fixed argument, the bound function's type is the target's own, as bind's is.
-	maker, returns, boundFactoryError := l.boundFactory(
+	maker, returns, boundFactoryError := lowering.boundFactory(
 		node,
 		target,
 		values,
@@ -174,27 +182,27 @@ func (l *lowering) hostMemberValueCallThrough(node *ast.Node) (ir.Expression, bo
 		return nil, true, boundFactoryError
 	}
 	if censusCallableSlotless(returns) {
-		return nil, true, l.notYet(node, "a function value returning "+typeName(returns))
+		return nil, true, lowering.notYet(node, "a function value returning "+typeName(returns))
 	}
 	arguments := []ir.Expression{}
 	for index, written := range passed {
-		argument, expressionError := l.expression(written)
+		argument, expressionError := lowering.expression(written)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
-		if of, known := l.bindParameterType(parameters[index]); known {
+		if of, known := lowering.bindParameterType(parameters[index]); known {
 			argument = fit(argument, of)
 		}
 		if censusCallableSlotless(argument.Type()) {
-			return nil, true, l.notYet(node, "passing "+typeName(argument.Type())+" to a function value")
+			return nil, true, lowering.notYet(node, "passing "+typeName(argument.Type())+" to a function value")
 		}
 		arguments = append(arguments, argument)
 	}
-	if l.hostMemberThroughs == nil {
-		l.hostMemberThroughs = map[*ast.Node]ir.Expression{}
+	if lowering.hostMemberThroughs == nil {
+		lowering.hostMemberThroughs = map[*ast.Node]ir.Expression{}
 	}
 	// A call lowered again, as a retried lowering does, keeps its latest thisArg, the one the program holds.
-	l.hostMemberThroughs[node] = this
+	lowering.hostMemberThroughs[node] = this
 	return ir.CallClosure{
 		Closure:      ir.Call{Function: maker, Arguments: values, Returns: ir.Closure},
 		Arguments:    arguments,
@@ -232,10 +240,10 @@ type hostMemberValueJudge struct {
 //     such an object, each under the one-site rule (hostMemberOneSite) and the layout rule
 //     (hostMemberLayout). Anything else, an argument, a return, a field of another object, an array
 //     element, a comparison, a binding that isn't const, is a NotYet at that use in its own words.
-func (l *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[int]ir.SetProperty) error {
+func (lowering *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[int]ir.SetProperty) error {
 	index := graph.projectionIndex()
-	for _, value := range l.hostMemberValues {
-		if l.firstLinkSkips(value.read) {
+	for _, value := range lowering.hostMemberValues {
+		if lowering.firstLinkSkips(value.read) {
 			continue
 		}
 		// A read lowering never made, or made off something other than a local, can't be asked about
@@ -244,7 +252,7 @@ func (l *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[
 			return value.stop
 		}
 		reaches := graph.ReachingAllocations(value.object)
-		if hostMemberReachError := l.hostMemberReach(value.stop, reaches, index); hostMemberReachError != nil {
+		if hostMemberReachError := lowering.hostMemberReach(value.stop, reaches, index); hostMemberReachError != nil {
 			return hostMemberReachError
 		}
 		for _, site := range reaches.Sites {
@@ -255,17 +263,17 @@ func (l *lowering) checkHostMemberValues(graph *allocationFlowGraph, stores map[
 			}
 		}
 	}
-	for _, value := range l.hostMemberValues {
-		if l.firstLinkSkips(value.read) {
+	for _, value := range lowering.hostMemberValues {
+		if lowering.firstLinkSkips(value.read) {
 			continue
 		}
 		judge := &hostMemberValueJudge{value: value, graph: graph, stores: stores, seen: map[*ast.Symbol]bool{}}
-		judge.functions, judge.known = l.hostMemberClosures(
+		judge.functions, judge.known = lowering.hostMemberClosures(
 			ir.Property{Object: value.object, Name: value.read.Name().Text()},
 			graph,
 			map[string]bool{},
 		)
-		if hostMemberValueUseError := l.hostMemberValueUse(judge, value.read); hostMemberValueUseError != nil {
+		if hostMemberValueUseError := lowering.hostMemberValueUse(judge, value.read); hostMemberValueUseError != nil {
 			return hostMemberValueUseError
 		}
 	}
@@ -279,7 +287,7 @@ func hostMemberValueNamed(judge *hostMemberValueJudge) string {
 
 // hostMemberValueUse judges one use of judge's value: use is the read itself, or a reference to a const
 // binding that holds it.
-func (l *lowering) hostMemberValueUse(judge *hostMemberValueJudge, use *ast.Node) error {
+func (lowering *lowering) hostMemberValueUse(judge *hostMemberValueJudge, use *ast.Node) error {
 	held := use
 	for held.Parent != nil && held.Parent.Kind == ast.KindParenthesizedExpression {
 		held = held.Parent
@@ -289,23 +297,23 @@ func (l *lowering) hostMemberValueUse(judge *hostMemberValueJudge, use *ast.Node
 	case held.Kind == ast.KindShorthandPropertyAssignment || parent == nil:
 		// { original } stores the value in a field, and a use with no parent is none of the list's.
 	case parent.Kind == ast.KindVariableDeclaration && parent.AsVariableDeclaration().Initializer == held:
-		return l.hostMemberValueBinding(judge, parent)
+		return lowering.hostMemberValueBinding(judge, parent)
 	case parent.Kind == ast.KindCallExpression &&
 		parent.AsCallExpression().Expression == held &&
 		parent.AsCallExpression().QuestionDotToken == nil:
-		return l.hostMemberValueCall(judge, use, parent)
+		return lowering.hostMemberValueCall(judge, use, parent)
 	case parent.Kind == ast.KindPropertyAccessExpression &&
 		parent.AsPropertyAccessExpression().Expression == held &&
 		parent.Name().Text() == "call" &&
 		called(parent) &&
-		l.libraryMember(parent):
-		return l.hostMemberValueThrough(judge, use, parent)
+		lowering.libraryMember(parent):
+		return lowering.hostMemberValueThrough(judge, use, parent)
 	case parent.Kind == ast.KindBinaryExpression &&
 		parent.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
 		parent.AsBinaryExpression().Right == held:
-		return l.hostMemberValueRestore(judge, parent)
+		return lowering.hostMemberValueRestore(judge, parent)
 	}
-	return l.notYet(use, hostMemberValueNamed(judge)+" "+hostMemberValueOther(held))
+	return lowering.notYet(use, hostMemberValueNamed(judge)+" "+hostMemberValueOther(held))
 }
 
 // hostMemberValueOther names a use outside the closed list, held the use through any parentheses.
@@ -344,15 +352,15 @@ func hostMemberValueOther(held *ast.Node) string {
 // hostMemberValueBinding follows a const binding of judge's value: every reference to it in its file is a
 // use, judged as the read is. A binding that isn't one const name, or is exported, may be read where no
 // reference shows it, so it stops. A binding of a binding (an alias) is followed the same way.
-func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declaration *ast.Node) error {
+func (lowering *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declaration *ast.Node) error {
 	name := declaration.Name()
 	if !ast.IsIdentifier(name) || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
-		return l.notYet(declaration, hostMemberValueNamed(judge)+" held in a binding that isn't one const name")
+		return lowering.notYet(declaration, hostMemberValueNamed(judge)+" held in a binding that isn't one const name")
 	}
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
-		return l.notYet(declaration, hostMemberValueNamed(judge)+" held in an exported const")
+		return lowering.notYet(declaration, hostMemberValueNamed(judge)+" held in an exported const")
 	}
-	symbol := l.symbol(name)
+	symbol := lowering.symbol(name)
 	if symbol == nil {
 		return judge.value.stop
 	}
@@ -364,12 +372,12 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindShorthandPropertyAssignment &&
-			l.checker.GetShorthandAssignmentValueSymbol(node) == symbol {
+			lowering.checker.GetShorthandAssignmentValueSymbol(node) == symbol {
 			// { original } reads the binding through a name that resolves to the property.
 			references = append(references, node)
 			return false
 		}
-		if ast.IsIdentifier(node) && node != name && !ast.IsPartOfTypeNode(node) && l.symbol(node) == symbol {
+		if ast.IsIdentifier(node) && node != name && !ast.IsPartOfTypeNode(node) && lowering.symbol(node) == symbol {
 			references = append(references, node)
 		}
 		node.ForEachChild(visit)
@@ -377,7 +385,7 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 	}
 	ast.GetSourceFileOfNode(declaration).AsNode().ForEachChild(visit)
 	for _, reference := range references {
-		if hostMemberValueUseError := l.hostMemberValueUse(judge, reference); hostMemberValueUseError != nil {
+		if hostMemberValueUseError := lowering.hostMemberValueUse(judge, reference); hostMemberValueUseError != nil {
 			return hostMemberValueUseError
 		}
 	}
@@ -389,18 +397,18 @@ func (l *lowering) hostMemberValueBinding(judge *hostMemberValueJudge, declarati
 // arrow property, or a function written to it without a this of its own. A literal's method-syntax member
 // would read its this from the call's first argument natively, where Node throws a TypeError reading off
 // undefined (Language's h2), so it stops, and so does a member whose functions can't be bounded.
-func (l *lowering) hostMemberValueCall(judge *hostMemberValueJudge, use, call *ast.Node) error {
+func (lowering *lowering) hostMemberValueCall(judge *hostMemberValueJudge, use, call *ast.Node) error {
 	held := "a call of " +
 		sourceExpression(use) +
 		" with no object, which holds " +
 		sourceExpression(judge.value.read) +
 		", a method"
 	if !judge.known {
-		return l.notYet(call, held+" whose functions can't all be known")
+		return lowering.notYet(call, held+" whose functions can't all be known")
 	}
 	for _, function := range judge.functions {
-		if l.result.Functions[function].Receiver {
-			return l.notYet(call, held+" whose function takes its object as this")
+		if lowering.result.Functions[function].Receiver {
+			return lowering.notYet(call, held+" whose function takes its object as this")
 		}
 	}
 	return nil
@@ -414,7 +422,7 @@ func (l *lowering) hostMemberValueCall(judge *hostMemberValueJudge, use, call *a
 // (hostMemberOneSite), and the layout rule holds the functions the value may hold there
 // (hostMemberLayout). A .call through ?., with a spread or with no thisArg, which lowering never makes, and
 // one lowering didn't make from a local's thisArg, stop.
-func (l *lowering) hostMemberValueThrough(judge *hostMemberValueJudge, use, member *ast.Node) error {
+func (lowering *lowering) hostMemberValueThrough(judge *hostMemberValueJudge, use, member *ast.Node) error {
 	call := member
 	for call.Parent != nil && call.Parent.Kind == ast.KindParenthesizedExpression {
 		call = call.Parent
@@ -423,31 +431,35 @@ func (l *lowering) hostMemberValueThrough(judge *hostMemberValueJudge, use, memb
 	held := "a call of " + sourceExpression(use) + " through .call"
 	switch {
 	case member.AsPropertyAccessExpression().QuestionDotToken != nil || call.AsCallExpression().QuestionDotToken != nil:
-		return l.notYet(member, held+" through ?.")
+		return lowering.notYet(member, held+" through ?.")
 	case len(call.AsCallExpression().Arguments.Nodes) == 0:
-		return l.notYet(member, held+" with no object")
+		return lowering.notYet(member, held+" with no object")
 	case hasSpread(call):
-		return l.notYet(member, held+" with a spread argument")
+		return lowering.notYet(member, held+" with a spread argument")
 	}
-	through, lowered := l.hostMemberThroughs[call]
+	through, lowered := lowering.hostMemberThroughs[call]
 	if !lowered {
 		// A call lowering never made, whose thisArg can't be asked about, fails closed.
 		return judge.value.stop
 	}
 	if _, isRead := through.(ir.Read); !isRead {
-		return l.notYet(member, held+" with an object that isn't held in a local")
+		return lowering.notYet(member, held+" with an object that isn't held in a local")
 	}
 	this := judge.graph.ReachingAllocations(through)
 	source := judge.graph.ReachingAllocations(judge.value.object)
 	if this.Unknown || source.Unknown || !judge.known {
-		return l.notYet(member, held+", where its object or what it holds can't all be known")
+		return lowering.notYet(member, held+", where its object or what it holds can't all be known")
 	}
 	site, one := hostMemberOneSite(source, this)
 	if !one {
-		return l.notYet(member, held+" with an object of another literal")
+		return lowering.notYet(member, held+" with an object of another literal")
 	}
-	if field, agrees := l.hostMemberLayout(judge.functions, []int{site}, judge.graph.projectionIndex()); !agrees {
-		return l.notYet(member, held+", "+hostMemberLayoutMisfit(field))
+	if field, agrees := lowering.hostMemberLayout(
+		judge.functions,
+		[]int{site},
+		judge.graph.projectionIndex(),
+	); !agrees {
+		return lowering.notYet(member, held+", "+hostMemberLayoutMisfit(field))
 	}
 	return nil
 }
@@ -477,8 +489,8 @@ func hostMemberOneSite(source, target ir.AllocationSet) (int, bool) {
 // is one checkHostMemberWrites has judged, by reach, shape and holders. A call through the written object
 // then hands that object to the value's function as this, so the value goes back only to an object of the
 // literal it was read off, and the layout rule holds its functions there too (hostMemberLayout).
-func (l *lowering) hostMemberValueRestore(judge *hostMemberValueJudge, assignment *ast.Node) error {
-	for _, write := range l.hostMemberWrites {
+func (lowering *lowering) hostMemberValueRestore(judge *hostMemberValueJudge, assignment *ast.Node) error {
+	for _, write := range lowering.hostMemberWrites {
 		if hostMemberAssignment(write.target) != assignment {
 			continue
 		}
@@ -495,19 +507,29 @@ func (l *lowering) hostMemberValueRestore(judge *hostMemberValueJudge, assignmen
 			" of " +
 			sourceExpression(write.target.AsPropertyAccessExpression().Expression)
 		if target.Unknown || source.Unknown || !judge.known {
-			return l.notYet(assignment, writing+", where what it's written to or what it holds can't all be known")
+			return lowering.notYet(
+				assignment,
+				writing+", where what it's written to or what it holds can't all be known",
+			)
 		}
 		// The value goes back only to an object of the literal it was read off (hostMemberOneSite).
 		site, one := hostMemberOneSite(source, target)
 		if !one {
-			return l.notYet(assignment, writing+", a method moved between objects of different literals")
+			return lowering.notYet(assignment, writing+", a method moved between objects of different literals")
 		}
-		if field, agrees := l.hostMemberLayout(judge.functions, []int{site}, judge.graph.projectionIndex()); !agrees {
-			return l.notYet(assignment, writing+", "+hostMemberLayoutMisfit(field))
+		if field, agrees := lowering.hostMemberLayout(
+			judge.functions,
+			[]int{site},
+			judge.graph.projectionIndex(),
+		); !agrees {
+			return lowering.notYet(assignment, writing+", "+hostMemberLayoutMisfit(field))
 		}
 		return nil
 	}
-	return l.notYet(assignment, hostMemberValueNamed(judge)+" written somewhere other than a method of a plain object")
+	return lowering.notYet(
+		assignment,
+		hostMemberValueNamed(judge)+" written somewhere other than a method of a plain object",
+	)
 }
 
 // hostMemberLayoutMisfit says why hostMemberLayout didn't admit, by the field it gave.
@@ -522,7 +544,7 @@ func hostMemberLayoutMisfit(field string) string {
 // a closure made of one, a local through every source the graph gives it, and a field of plain literals
 // through each literal's own value and every store the graph sees to it. Anything else, a closure no source
 // names, a parameter's, a call's result, a field an opaque store may write, is unbounded.
-func (l *lowering) hostMemberClosures(
+func (lowering *lowering) hostMemberClosures(
 	value ir.Expression,
 	graph *allocationFlowGraph,
 	seen map[string]bool,
@@ -576,7 +598,7 @@ func (l *lowering) hostMemberClosures(
 	}
 	functions := []int{}
 	for _, source := range sources {
-		found, known := l.hostMemberClosures(source, graph, seen)
+		found, known := lowering.hostMemberClosures(source, graph, seen)
 		if !known {
 			return nil, false
 		}
@@ -591,12 +613,12 @@ func (l *lowering) hostMemberClosures(
 // uniform offsets uniformFieldOffsets proves, over these literals alone). It gives the first field that
 // doesn't, and false. A function whose this goes anywhere but a field's object can't be judged, so it
 // fails closed, named as this.
-func (l *lowering) hostMemberLayout(functions []int, sites []int, index *allocationProjection) (string, bool) {
+func (lowering *lowering) hostMemberLayout(functions []int, sites []int, index *allocationProjection) (string, bool) {
 	for _, function := range functions {
-		if !l.result.Functions[function].Receiver {
+		if !lowering.result.Functions[function].Receiver {
 			continue
 		}
-		names, known := l.hostMemberThisFields(function)
+		names, known := lowering.hostMemberThisFields(function)
 		if !known {
 			return "", false
 		}
@@ -626,8 +648,8 @@ func (l *lowering) hostMemberLayout(functions []int, sites []int, index *allocat
 // hostMemberThisFields is every field function, one that takes its object as this, reads or writes off
 // that this, and false where its this is used any other way, in its own body or a closure's that captures
 // it: passed on, stored, returned, compared.
-func (l *lowering) hostMemberThisFields(function int) ([]string, bool) {
-	parameters := l.result.Functions[function].Parameters
+func (lowering *lowering) hostMemberThisFields(function int) ([]string, bool) {
+	parameters := lowering.result.Functions[function].Parameters
 	if len(parameters) == 0 {
 		return nil, false
 	}
@@ -653,8 +675,8 @@ func (l *lowering) hostMemberThisFields(function int) ([]string, bool) {
 		}
 		return true
 	}
-	walk(l.result.Main, inspect)
-	for _, body := range l.result.Functions {
+	walk(lowering.result.Main, inspect)
+	for _, body := range lowering.result.Functions {
 		walk(body.Body, inspect)
 	}
 	return names, reads == accounted

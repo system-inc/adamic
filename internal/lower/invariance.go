@@ -91,36 +91,36 @@ type widening struct {
 // above, and a fresh function expression here too through freshFunctionWidened's signatureless slot. A class
 // constructor, which has a construct signature, is a value of its own (#s03ndgw), and lib's Function, a
 // callable library target, or a target with no properties ({}) is left as it was.
-func (l *lowering) functionSeenAsObject(from, to *checker.Type) bool {
+func (lowering *lowering) functionSeenAsObject(from, to *checker.Type) bool {
 	if from.Flags()&checker.TypeFlagsObject == 0 || to.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) == 0 ||
-		len(l.checker.GetSignaturesOfType(from, checker.SignatureKindConstruct)) != 0 {
+	if len(lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) == 0 ||
+		len(lowering.checker.GetSignaturesOfType(from, checker.SignatureKindConstruct)) != 0 {
 		return false
 	}
-	if len(l.checker.GetPropertiesOfType(from)) != 0 {
+	if len(lowering.checker.GetPropertiesOfType(from)) != 0 {
 		// A callable interface with fields of its own (`interface Doc extends Node { (value: number): number }`)
 		// is an object type of its own, held and judged as one, never a bare function's closure.
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) != 0 ||
-		len(l.checker.GetSignaturesOfType(to, checker.SignatureKindConstruct)) != 0 {
+	if len(lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(to, checker.SignatureKindConstruct)) != 0 {
 		return false
 	}
-	if len(l.checker.GetPropertiesOfType(to)) == 0 {
+	if len(lowering.checker.GetPropertiesOfType(to)) == 0 {
 		return false
 	}
 	// lib's Function and its two apparent types are the callable library targets Adamic's ruling leaves as they
 	// are. Every other library type stops like the program's own: a mapped type over a program shape
 	// (Readonly<Shape> read name as undefined on the JavaScript backend, Compiler's probe on #ppkjh2p), and Object.
-	return !l.isLibraryType(to, "Function", "CallableFunction", "NewableFunction")
+	return !lowering.isLibraryType(to, "Function", "CallableFunction", "NewableFunction")
 }
 
 // widened finds the first mutable slot at which a value of type from, seen as type to, could be
 // written something it can't hold, or returns nil.
-func (l *lowering) widened(from *checker.Type, to *checker.Type, visited map[[2]*checker.Type]bool) *widening {
-	return l.widenedPast(from, to, nil, visited)
+func (lowering *lowering) widened(from *checker.Type, to *checker.Type, visited map[[2]*checker.Type]bool) *widening {
+	return lowering.widenedPast(from, to, nil, visited)
 }
 
 // viewCastSlot names one field of one holder type, as widenedProperties visits it: the holder is the type the
@@ -135,7 +135,7 @@ type viewCastSlot struct {
 // threaded only where the walk relates parts of the same value (a union's members, a type parameter's
 // constraint, a container's elements, a field's value), and every arm judges as it always has; a nil past
 // is widened.
-func (l *lowering) widenedPast(
+func (lowering *lowering) widenedPast(
 	from *checker.Type,
 	to *checker.Type,
 	past map[viewCastSlot]bool,
@@ -157,16 +157,16 @@ func (l *lowering) widenedPast(
 	// (narrowedArmView, from narrowedArmReadGap in narrowed_nullish.go, #qjcwp8v),
 	// so a stale arm stops loudly at the field it lacks. Keep this premise when
 	// lifting the floor to read the declared type (#3twb8ab).
-	if l.sameUnionView(from, to) {
+	if lowering.sameUnionView(from, to) {
 		return nil
 	}
-	from, to = l.withoutUndefined(from), l.withoutUndefined(to)
+	from, to = lowering.withoutUndefined(from), lowering.withoutUndefined(to)
 	if from == to || visited[[2]*checker.Type{from, to}] || from.Flags()&checker.TypeFlagsNever != 0 {
 		return nil
 	}
 	visited[[2]*checker.Type{from, to}] = true
 	if from.Flags()&checker.TypeFlagsTypeParameter != 0 && !slices.ContainsFunc(
-		l.definedMembers(to),
+		lowering.definedMembers(to),
 		func(member *checker.Type) bool { return member.Flags()&checker.TypeFlagsTypeParameter != 0 },
 	) {
 		// In a body a type parameter is known only by its constraint, and every value of it is a value of
@@ -178,13 +178,13 @@ func (l *lowering) widenedPast(
 		// and refused as number is (docs/rulings.md:247). A slot that is a type parameter, or a union naming
 		// one (T | null), is left to the arms that judge it, which relate the source by its own name: Narrow
 		// seen as T is a view of T's slot, which reading Narrow at its constraint would no longer name.
-		if constraint := l.checker.GetBaseConstraintOfType(from); constraint != nil {
-			return l.widenedPast(constraint, to, past, visited)
+		if constraint := lowering.checker.GetBaseConstraintOfType(from); constraint != nil {
+			return lowering.widenedPast(constraint, to, past, visited)
 		}
 	}
 	if from.Flags()&checker.TypeFlagsIndexedAccess != 0 &&
 		typeParameterAccess(from) &&
-		!slices.ContainsFunc(l.definedMembers(to), func(member *checker.Type) bool {
+		!slices.ContainsFunc(lowering.definedMembers(to), func(member *checker.Type) bool {
 			return member.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0
 		}) {
 		// An indexed access over a type parameter, T["kind"] with T extends Node, is read at its base constraint
@@ -195,43 +195,43 @@ func (l *lowering) widenedPast(
 		// Everything else fails closed to the arms below as on main: an access over anything but a bare type
 		// parameter, a constraint that is missing or generic (accessConstraint), and a slot that is, or names, a
 		// type variable, so T["kind"] seen as U["kind"], or as T, is judged by its own name.
-		if constraint := l.accessConstraint(from); constraint != nil {
-			return l.widened(constraint, to, visited)
+		if constraint := lowering.accessConstraint(from); constraint != nil {
+			return lowering.widened(constraint, to, visited)
 		}
 	}
-	if l.openNumericEnumType(to) {
-		for _, member := range l.definedMembers(from) {
-			if !l.enumAssignable(member, to) {
+	if lowering.openNumericEnumType(to) {
+		for _, member := range lowering.definedMembers(from) {
+			if !lowering.enumAssignable(member, to) {
 				return &widening{source: from, target: to, enum: true}
 			}
 		}
 		return nil
 	}
-	if to.Flags()&checker.TypeFlagsNumberLiteral != 0 && l.openNumericEnumType(from) {
+	if to.Flags()&checker.TypeFlagsNumberLiteral != 0 && lowering.openNumericEnumType(from) {
 		return &widening{source: from, target: to, enum: true}
 	}
-	if members := l.definedMembers(from); len(members) > 1 {
+	if members := lowering.definedMembers(from); len(members) > 1 {
 		// A union is any one of its members, each seen as the target.
 		for _, member := range members {
-			if found := l.widenedPast(member, to, past, visited); found != nil {
+			if found := lowering.widenedPast(member, to, past, visited); found != nil {
 				return found
 			}
 		}
 		return nil
 	}
-	if members := l.definedMembers(to); len(members) > 1 {
+	if members := lowering.definedMembers(to); len(members) > 1 {
 		// Seen as a union, a value is seen as each member it can be, and narrowing picks any of them
 		// to write through. For a declared key, a value entering a union that names its own type stays
 		// that member (#6c4swvt G2, records.go), and seeing the union as another member later is a view
 		// of its own, judged there.
-		if l.declaredKeys {
+		if lowering.declaredKeys {
 			for _, member := range members {
 				if member == from {
 					return nil
 				}
 			}
 		}
-		if from.Flags()&checker.TypeFlagsNumberLike != 0 && l.openEnumSlot(to) {
+		if from.Flags()&checker.TypeFlagsNumberLike != 0 && lowering.openEnumSlot(to) {
 			// A number's arm is judged against the slot's enum part alone, and a whole numeric enum there
 			// holds any number (rulings.md:243), as the open enum arm above says of the enum on its own. tsc
 			// lets a number into each of its member literals, so the walk below would pick the first and
@@ -240,15 +240,15 @@ func (l *lowering) widenedPast(
 		}
 		taken := false
 		for _, member := range members {
-			if !l.checker.IsTypeAssignableTo(from, member) {
+			if !lowering.checker.IsTypeAssignableTo(from, member) {
 				continue
 			}
 			taken = true
-			if found := l.widenedPast(from, member, past, visited); found != nil {
+			if found := lowering.widenedPast(from, member, past, visited); found != nil {
 				return found
 			}
 		}
-		if !taken && l.structured(from) {
+		if !taken && lowering.structured(from) {
 			// A value no one member takes is one tsc let in by decomposing a discriminated union: its
 			// whole open enum tag split into the members' literals, each slot then promising one literal
 			// the value may not hold (#egmxf20, openEnumTagDecomposed).
@@ -256,15 +256,15 @@ func (l *lowering) widenedPast(
 				if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 					continue
 				}
-				for _, viewed := range l.checker.GetPropertiesOfType(member) {
-					inside := l.checker.GetPropertyOfType(from, viewed.Name)
+				for _, viewed := range lowering.checker.GetPropertiesOfType(member) {
+					inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
 					if inside == nil || past[viewCastSlot{member, viewed.Name}] {
 						continue
 					}
-					source, slot := l.checker.GetTypeOfSymbol(
+					source, slot := lowering.checker.GetTypeOfSymbol(
 						inside,
-					), l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(viewed))
-					if l.openEnumTagDecomposed(source, slot) {
+					), lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(viewed))
+					if lowering.openEnumTagDecomposed(source, slot) {
 						return &widening{source: source, target: slot, enum: true}
 					}
 				}
@@ -273,12 +273,12 @@ func (l *lowering) widenedPast(
 		return nil
 	}
 	if to.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if l.narrowedFrom(from, to) {
+		if lowering.narrowedFrom(from, to) {
 			return nil
 		}
-		if constraint := l.checker.GetBaseConstraintOfType(
+		if constraint := lowering.checker.GetBaseConstraintOfType(
 			to,
-		); constraint != nil && l.canWrite(constraint, map[*checker.Type]bool{}) {
+		); constraint != nil && lowering.canWrite(constraint, map[*checker.Type]bool{}) {
 			return &widening{source: from, target: to}
 		}
 		return nil
@@ -287,61 +287,63 @@ func (l *lowering) widenedPast(
 		// What it can be is what its constraint allows: seen as anything wider, it's that seen so. A
 		// constrained one reaches here only through a slot that is or names a type parameter, which the
 		// read above leaves to the arms between.
-		constraint := l.checker.GetBaseConstraintOfType(from)
+		constraint := lowering.checker.GetBaseConstraintOfType(from)
 		if constraint == nil {
 			return nil
 		}
-		return l.widenedPast(constraint, to, past, visited)
+		return lowering.widenedPast(constraint, to, past, visited)
 	}
-	if !l.enumAssignable(from, to) {
+	if !lowering.enumAssignable(from, to) {
 		return &widening{source: from, target: to, enum: true}
 	}
-	if l.functionSeenAsObject(from, to) {
+	if lowering.functionSeenAsObject(from, to) {
 		return &widening{source: from, target: to, functionAsObject: true}
 	}
-	if !l.structured(from) || !l.structured(to) {
+	if !lowering.structured(from) || !lowering.structured(to) {
 		// A class instance target is walked as any object is: its fields are slots as a literal's
 		// are, so Box<Dog> seen as Box<Animal>, or a plain object seen as a class, is judged by them.
 		return nil
 	}
-	if l.declaredKeys {
-		if found := l.declaredKeyWidened(from, to, nil, false); found != nil {
+	if lowering.declaredKeys {
+		if found := lowering.declaredKeyWidened(from, to, nil, false); found != nil {
 			return found
 		}
 	}
-	if source, target := l.recordElement(from), l.recordElement(to); source != nil && target != nil {
+	if source, target := lowering.recordElement(from), lowering.recordElement(to); source != nil && target != nil {
 		// Nothing writes through a readonly index, so a record seen as a readonly record may widen what its
 		// values are read as (records_readonly.go), as a readonly array may widen its element. The way back
 		// is a widening whatever the two index types say: a readonly record may hold a narrower record (tsc's
 		// WatchOptions seen as Readonly<OptionsBase>), so seen as a writable record it could write what that
 		// record's own reads don't promise, and tsc, unlike for arrays, lets it.
-		fromReadonly, toReadonly := l.readonlyIndexType(l.concrete(from)), l.readonlyIndexType(l.concrete(to))
+		fromReadonly, toReadonly := lowering.readonlyIndexType(
+			lowering.concrete(from),
+		), lowering.readonlyIndexType(lowering.concrete(to))
 		if fromReadonly && !toReadonly {
 			return &widening{source: from, target: to}
 		}
-		if !toReadonly && !l.checker.IsTypeAssignableTo(target, source) {
+		if !toReadonly && !lowering.checker.IsTypeAssignableTo(target, source) {
 			return &widening{source: source, target: target}
 		}
-		if !toReadonly && l.writeHidesField(target, source) {
-			return l.hidingWrite(source, target, visited)
+		if !toReadonly && lowering.writeHidesField(target, source) {
+			return lowering.hidingWrite(source, target, visited)
 		}
-		return l.widened(source, target, visited)
+		return lowering.widened(source, target, visited)
 	}
-	fromSignatures := l.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
 	if len(fromSignatures) > 0 && len(toSignatures) > 0 {
 		// A function seen as another is handed the other's arguments, and its results are seen as
 		// the other's: each a view of its own.
-		if l.censusNeverRestSignature(toSignatures[0]) {
-			if l.censusDiscardedMarkerPredicate(fromSignatures[0], toSignatures[0]) {
+		if lowering.censusNeverRestSignature(toSignatures[0]) {
+			if lowering.censusDiscardedMarkerPredicate(fromSignatures[0], toSignatures[0]) {
 				return nil
 			}
-			source := l.checker.GetReturnTypeOfSignature(fromSignatures[0])
-			target := l.checker.GetReturnTypeOfSignature(toSignatures[0])
-			if !l.checker.IsTypeAssignableTo(source, target) {
+			source := lowering.checker.GetReturnTypeOfSignature(fromSignatures[0])
+			target := lowering.checker.GetReturnTypeOfSignature(toSignatures[0])
+			if !lowering.checker.IsTypeAssignableTo(source, target) {
 				return &widening{source: source, target: target}
 			}
-			return l.widened(source, target, visited)
+			return lowering.widened(source, target, visited)
 		}
 		if len(fromSignatures) == 1 &&
 			len(toSignatures) == 1 &&
@@ -356,41 +358,42 @@ func (l *lowering) widenedPast(
 			// would hand the walk an any it accepts anything into, so that instantiation stops instead.
 			target := toSignatures[0]
 			if len(target.TypeParameters()) > 0 {
-				target = checker.Checker_getCanonicalSignature(l.checker, target)
+				target = checker.Checker_getCanonicalSignature(lowering.checker, target)
 			}
-			instantiated := instantiateSignatureInContextOf(l.checker, fromSignatures[0], target, nil, nil)
-			if l.signatureAny(instantiated, target) != nil && l.signatureAny(fromSignatures[0], target) == nil {
+			instantiated := instantiateSignatureInContextOf(lowering.checker, fromSignatures[0], target, nil, nil)
+			if lowering.signatureAny(instantiated, target) != nil &&
+				lowering.signatureAny(fromSignatures[0], target) == nil {
 				return &widening{source: from, target: to, unfixedGeneric: true}
 			}
 			fromSignatures, toSignatures = []*checker.Signature{instantiated}, []*checker.Signature{target}
 		}
-		if found := l.widenedParameters(fromSignatures[0], toSignatures[0], visited); found != nil {
+		if found := lowering.widenedParameters(fromSignatures[0], toSignatures[0], visited); found != nil {
 			return found
 		}
-		return l.widened(
-			l.checker.GetReturnTypeOfSignature(fromSignatures[0]),
-			l.checker.GetReturnTypeOfSignature(toSignatures[0]),
+		return lowering.widened(
+			lowering.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			lowering.checker.GetReturnTypeOfSignature(toSignatures[0]),
 			visited,
 		)
 	}
-	fromContainers := l.containers(from)
-	for _, viewed := range l.containers(to) {
+	fromContainers := lowering.containers(from)
+	for _, viewed := range lowering.containers(to) {
 		for _, inside := range fromContainers {
-			if !l.sameContainer(inside, viewed) {
+			if !lowering.sameContainer(inside, viewed) {
 				continue
 			}
-			if found := l.widenedElements(inside, viewed, past, visited); found != nil {
+			if found := lowering.widenedElements(inside, viewed, past, visited); found != nil {
 				return found
 			}
 			break
 		}
 	}
-	if to.Flags()&checker.TypeFlagsObject != 0 && len(l.containers(to)) > 0 {
+	if to.Flags()&checker.TypeFlagsObject != 0 && len(lowering.containers(to)) > 0 {
 		// An array, tuple, map or set: its elements are its slots, and its own properties (length,
 		// size) are numbers on both sides.
 		return nil
 	}
-	return l.widenedProperties(from, to, nil, past, false, visited)
+	return lowering.widenedProperties(from, to, nil, past, false, visited)
 }
 
 // typeParameterAccess reports whether an indexed access's object is a bare type parameter, T in T["kind"]. A
@@ -406,11 +409,14 @@ func typeParameterAccess(access *checker.Type) bool {
 // access's own constraint, one step up, which T extends { kind: U } gives as U: the base constraint reads on
 // through U to U's own constraint, so it no longer names U, and an own constraint that holds no type variable is
 // its own base constraint already.
-func (l *lowering) accessConstraint(access *checker.Type) *checker.Type {
-	if own := constraintOfIndexedAccess(l.checker, access); own == nil || couldContainTypeVariables(l.checker, own) {
+func (lowering *lowering) accessConstraint(access *checker.Type) *checker.Type {
+	if own := constraintOfIndexedAccess(
+		lowering.checker,
+		access,
+	); own == nil || couldContainTypeVariables(lowering.checker, own) {
 		return nil
 	}
-	return l.checker.GetBaseConstraintOfType(access)
+	return lowering.checker.GetBaseConstraintOfType(access)
 }
 
 //go:linkname constraintOfIndexedAccess github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getConstraintOfIndexedAccess
@@ -422,7 +428,7 @@ func couldContainTypeVariables(receiver *checker.Checker, proven *checker.Type) 
 // widenedParameters is the half of widened's signature relation that judges what a function is handed:
 // each of from's parameters seen as taking to's at the same position. A literal's method judges its
 // parameters here and what it returns at its own return statements (literalMethodRefusal).
-func (l *lowering) widenedParameters(
+func (lowering *lowering) widenedParameters(
 	from *checker.Signature,
 	to *checker.Signature,
 	visited map[[2]*checker.Type]bool,
@@ -432,13 +438,13 @@ func (l *lowering) widenedParameters(
 	// tuple or array, so a listener `(seen: Error) => void` seen as `(...args: [error: Error]) =>
 	// void` is related Error to Error (#6xzs6gj).
 	for position := range anyRelatedPositions(from, to) {
-		takes, given := l.callableParameterTypeAt(from, position), l.callableParameterTypeAt(to, position)
-		if !l.enumAssignable(given, takes) || !l.checker.IsTypeAssignableTo(given, takes) {
+		takes, given := lowering.callableParameterTypeAt(from, position), lowering.callableParameterTypeAt(to, position)
+		if !lowering.enumAssignable(given, takes) || !lowering.checker.IsTypeAssignableTo(given, takes) {
 			// tsc relates a method's parameters both ways (method bivariance), so a method taking
 			// a Dog can be seen as one taking any Animal, and handed a Cat.
 			return &widening{source: takes, target: given, parameter: true}
 		}
-		if found := l.widened(given, takes, visited); found != nil {
+		if found := lowering.widened(given, takes, visited); found != nil {
 			return found
 		}
 	}
@@ -449,7 +455,7 @@ func (l *lowering) widenedParameters(
 // (widenedPast): each field a slot to can write unless it's readonly, and each method a function view of its
 // own. A copy's fields (fresh) are slots of their own, which nothing else writes, so only what they hold is
 // walked.
-func (l *lowering) widenedProperties(
+func (lowering *lowering) widenedProperties(
 	from *checker.Type,
 	to *checker.Type,
 	skip map[string]bool,
@@ -457,20 +463,20 @@ func (l *lowering) widenedProperties(
 	fresh bool,
 	visited map[[2]*checker.Type]bool,
 ) *widening {
-	for _, viewed := range l.checker.GetPropertiesOfType(to) {
-		inside := l.checker.GetPropertyOfType(from, viewed.Name)
+	for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
+		inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
 		if inside == nil || skip[viewed.Name] || past[viewCastSlot{to, viewed.Name}] {
 			continue
 		}
-		source, target := l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)
+		source, target := lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)
 		if viewed.Flags&ast.SymbolFlagsMethod == 0 &&
 			inside.Flags&ast.SymbolFlagsMethod != 0 &&
-			!l.hostDeclaredSymbol(inside) &&
+			!lowering.hostDeclaredSymbol(inside) &&
 			!fresh &&
-			!l.checker.IsReadonlySymbol(viewed) &&
-			(!l.enumAssignable(target, source) ||
-				!l.checker.IsTypeAssignableTo(target, source) ||
-				l.writeHidesField(target, source)) {
+			!lowering.checker.IsReadonlySymbol(viewed) &&
+			(!lowering.enumAssignable(target, source) ||
+				!lowering.checker.IsTypeAssignableTo(target, source) ||
+				lowering.writeHidesField(target, source)) {
 			// A method seen as a writable field is a slot the view writes: tsc admits
 			// `const view: { fail: () => void } = { fail(): never { ... } }`, and view.fail = () => {} then
 			// puts a returning function where the method's type promises never. A write to the method
@@ -489,7 +495,7 @@ func (l *lowering) widenedProperties(
 			if len(viewed.Declarations) == 0 || load.IsLibrary(ast.GetSourceFileOfNode(viewed.Declarations[0])) {
 				continue
 			}
-			if l.generic(target) || l.generic(source) {
+			if lowering.generic(target) || lowering.generic(source) {
 				// A generic method, on either side, has no one type to compare until its type parameters
 				// are related, and tsc relates a method's parameters both ways: a handle<T>(x: Dog) seen as
 				// handle<T>(x: Animal) is handed a Cat (#q6gs98r). Only a method type identical to the
@@ -502,28 +508,28 @@ func (l *lowering) widenedProperties(
 				// nodeProcessStorageABI's signature scan. A generic the view alone brings (process.chdir
 				// seen as chdir<T>(directory: string | number)) isn't the host's, so that view stops too.
 				if source == target ||
-					checker.Checker_isTypeIdenticalTo(l.checker, source, target) ||
-					l.hostDeclaredSymbol(inside) && l.generic(source) {
+					checker.Checker_isTypeIdenticalTo(lowering.checker, source, target) ||
+					lowering.hostDeclaredSymbol(inside) && lowering.generic(source) {
 					continue
 				}
-				if len(l.checker.GetSignaturesOfType(source, checker.SignatureKindCall)) != 1 ||
-					len(l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)) != 1 {
+				if len(lowering.checker.GetSignaturesOfType(source, checker.SignatureKindCall)) != 1 ||
+					len(lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)) != 1 {
 					// An overload set has no one signature to relate, so it stays unjudged and stops.
 					return &widening{source: source, target: target, genericMethod: viewed.Name}
 				}
 				// One signature on each side is related as a function value is (widened's rule G), so the
 				// parameters a view narrows are refused there, with the method's own types.
-				if found := l.widened(source, target, visited); found != nil {
+				if found := lowering.widened(source, target, visited); found != nil {
 					return found
 				}
 				continue
 			}
-			if found := l.widened(source, target, visited); found != nil {
+			if found := lowering.widened(source, target, visited); found != nil {
 				return found
 			}
 			continue
 		}
-		if !fresh && !l.checker.IsReadonlySymbol(viewed) && l.checker.IsReadonlySymbol(inside) {
+		if !fresh && !lowering.checker.IsReadonlySymbol(viewed) && lowering.checker.IsReadonlySymbol(inside) {
 			// tsc ignores readonly when it relates properties, so a readonly field, which may hold
 			// something narrower than its type says (it's covariant), can be seen as a writable one,
 			// and the wider type written into it. Only the identical type, which this walk never
@@ -531,14 +537,14 @@ func (l *lowering) widenedProperties(
 			return &widening{source: source, target: target, readonlyField: viewed.Name}
 		}
 		if !fresh &&
-			!l.checker.IsReadonlySymbol(viewed) &&
-			(!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
+			!lowering.checker.IsReadonlySymbol(viewed) &&
+			(!lowering.enumAssignable(target, source) || !lowering.checker.IsTypeAssignableTo(target, source)) {
 			return &widening{source: source, target: target}
 		}
-		if !fresh && !l.checker.IsReadonlySymbol(viewed) && l.writeHidesField(target, source) {
-			return l.hidingWrite(source, target, visited)
+		if !fresh && !lowering.checker.IsReadonlySymbol(viewed) && lowering.writeHidesField(target, source) {
+			return lowering.hidingWrite(source, target, visited)
 		}
-		if found := l.widenedPast(source, target, past, visited); found != nil {
+		if found := lowering.widenedPast(source, target, past, visited); found != nil {
 			return found
 		}
 	}
@@ -547,8 +553,8 @@ func (l *lowering) widenedProperties(
 
 // hostDeclaredSymbol reports whether every declaration of a symbol, through its roots, is in TypeScript's
 // bundled library or Node's types: a member the host implements, never a body the program wrote.
-func (l *lowering) hostDeclaredSymbol(symbol *ast.Symbol) bool {
-	roots := l.checker.GetRootSymbols(symbol)
+func (lowering *lowering) hostDeclaredSymbol(symbol *ast.Symbol) bool {
+	roots := lowering.checker.GetRootSymbols(symbol)
 	if len(roots) == 0 {
 		return false
 	}
@@ -569,20 +575,20 @@ func (l *lowering) hostDeclaredSymbol(symbol *ast.Symbol) bool {
 // signatureAny is the first position where a member typed any in from meets one in to that isn't any or
 // unknown, through the return (covariantly) and every parameter a caller of to passes (contravariantly),
 // as anyRelatedSignatures walks them, or nil.
-func (l *lowering) signatureAny(from, to *checker.Signature) *anyRelation {
+func (lowering *lowering) signatureAny(from, to *checker.Signature) *anyRelation {
 	seen := map[[2]*checker.Type]bool{}
-	if found := l.anyContained(
-		l.checker.GetReturnTypeOfSignature(from),
-		l.checker.GetReturnTypeOfSignature(to),
+	if found := lowering.anyContained(
+		lowering.checker.GetReturnTypeOfSignature(from),
+		lowering.checker.GetReturnTypeOfSignature(to),
 		0,
 		seen,
 	); found != nil {
 		return found
 	}
 	for position := range anyRelatedPositions(from, to) {
-		if found := l.anyContained(
-			l.checker.GetTypeAtPosition(to, position),
-			l.checker.GetTypeAtPosition(from, position),
+		if found := lowering.anyContained(
+			lowering.checker.GetTypeAtPosition(to, position),
+			lowering.checker.GetTypeAtPosition(from, position),
 			0,
 			seen,
 		); found != nil {
@@ -593,8 +599,8 @@ func (l *lowering) signatureAny(from, to *checker.Signature) *anyRelation {
 }
 
 // generic reports whether a function type has a type parameter of its own.
-func (l *lowering) generic(proven *checker.Type) bool {
-	for _, signature := range l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall) {
+func (lowering *lowering) generic(proven *checker.Type) bool {
+	for _, signature := range lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall) {
 		if len(signature.TypeParameters()) > 0 {
 			return true
 		}
@@ -604,31 +610,31 @@ func (l *lowering) generic(proven *checker.Type) bool {
 
 // widenedElements walks an array's, a tuple's, a map's or a set's type arguments in from against
 // to's, each a slot to can write unless it's read only.
-func (l *lowering) widenedElements(
+func (lowering *lowering) widenedElements(
 	from *checker.Type,
 	to *checker.Type,
 	past map[viewCastSlot]bool,
 	visited map[[2]*checker.Type]bool,
 ) *widening {
-	return l.widenedArguments(from, to, l.mutableContainer(to), past, visited)
+	return lowering.widenedArguments(from, to, lowering.mutableContainer(to), past, visited)
 }
 
 // mutableContainer is whether a container's own slots, its elements, can be written through it.
-func (l *lowering) mutableContainer(container *checker.Type) bool {
-	return !l.isLibraryType(container, "ReadonlyArray", "ReadonlyMap", "ReadonlySet") &&
+func (lowering *lowering) mutableContainer(container *checker.Type) bool {
+	return !lowering.isLibraryType(container, "ReadonlyArray", "ReadonlyMap", "ReadonlySet") &&
 		!(checker.IsTupleType(container) && container.TargetTupleType().IsReadonly())
 }
 
 // widenedArguments is widenedElements with whether to's own slots can be written given: a fresh
 // container's can't be written through anything else (freshValue).
-func (l *lowering) widenedArguments(
+func (lowering *lowering) widenedArguments(
 	from *checker.Type,
 	to *checker.Type,
 	mutable bool,
 	past map[viewCastSlot]bool,
 	visited map[[2]*checker.Type]bool,
 ) *widening {
-	fromArguments, toArguments := l.checker.GetTypeArguments(from), l.checker.GetTypeArguments(to)
+	fromArguments, toArguments := lowering.checker.GetTypeArguments(from), lowering.checker.GetTypeArguments(to)
 	if checker.IsTupleType(from) && !checker.IsTupleType(to) && len(toArguments) == 1 {
 		// A tuple seen as an array: every element of it is seen as the array's element.
 		widenedTo := make([]*checker.Type, len(fromArguments))
@@ -639,13 +645,14 @@ func (l *lowering) widenedArguments(
 	}
 	for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 		source, target := fromArguments[index], toArguments[index]
-		if mutable && (!l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source)) {
+		if mutable &&
+			(!lowering.enumAssignable(target, source) || !lowering.checker.IsTypeAssignableTo(target, source)) {
 			return &widening{source: source, target: target}
 		}
-		if mutable && l.writeHidesField(target, source) {
-			return l.hidingWrite(source, target, visited)
+		if mutable && lowering.writeHidesField(target, source) {
+			return lowering.hidingWrite(source, target, visited)
 		}
-		if found := l.widenedPast(source, target, past, visited); found != nil {
+		if found := lowering.widenedPast(source, target, past, visited); found != nil {
 			return found
 		}
 	}
@@ -662,8 +669,8 @@ func (l *lowering) widenedArguments(
 // element (widenedArguments), a writable field (widenedProperties), a method seen as a writable field, a
 // writable record's value, and a literal setter's parameter. It judges the type, never the value that flows,
 // so an honest Source is refused where a lying one would be, as the declared-keys rule judges (#npqr3sx).
-func (l *lowering) writeHidesField(written, read *checker.Type) bool {
-	return l.optionalWidened(written, read, nil, map[[2]*checker.Type]bool{}) != nil
+func (lowering *lowering) writeHidesField(written, read *checker.Type) bool {
+	return lowering.optionalWidened(written, read, nil, map[[2]*checker.Type]bool{}) != nil
 }
 
 // hidingWrite is the widening a write writeHidesField finds makes, a slot of type source written a target.
@@ -675,9 +682,9 @@ func (l *lowering) writeHidesField(written, read *checker.Type) bool {
 // otherwise, marked hiding, which refuses at the invariant-mutable rule as before unless a rule naming the
 // field's path names it first (provenRelation). It only picks which finding names the hazard: a write
 // writeHidesField found is refused either way.
-func (l *lowering) hidingWrite(source, target *checker.Type, visited map[[2]*checker.Type]bool) *widening {
-	if l.declaredKeys {
-		if found := l.widened(source, target, visited); found != nil && found.declaredKey != "" {
+func (lowering *lowering) hidingWrite(source, target *checker.Type, visited map[[2]*checker.Type]bool) *widening {
+	if lowering.declaredKeys {
+		if found := lowering.widened(source, target, visited); found != nil && found.declaredKey != "" {
 			return found
 		}
 	}
@@ -688,7 +695,7 @@ func (l *lowering) hidingWrite(source, target *checker.Type, visited map[[2]*che
 // are, when it's an intersection. A WeakMap's or WeakSet's type arguments are slots as a Map's are, so a
 // WeakSet<Keyed> seen as a WeakSet<object> stops here, as a Map does, where its methods would otherwise
 // take the wider type's keys.
-func (l *lowering) containers(proven *checker.Type) []*checker.Type {
+func (lowering *lowering) containers(proven *checker.Type) []*checker.Type {
 	members := []*checker.Type{proven}
 	if proven.Flags()&checker.TypeFlagsIntersection != 0 {
 		members = proven.Types()
@@ -696,9 +703,9 @@ func (l *lowering) containers(proven *checker.Type) []*checker.Type {
 	var found []*checker.Type
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsObject != 0 && member.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-			(l.isArrayType(member) ||
+			(lowering.isArrayType(member) ||
 				checker.IsTupleType(member) ||
-				l.isLibraryType(member, "Map", "ReadonlyMap", "Set", "ReadonlySet", "WeakMap", "WeakSet")) {
+				lowering.isLibraryType(member, "Map", "ReadonlyMap", "Set", "ReadonlySet", "WeakMap", "WeakSet")) {
 			found = append(found, member)
 		}
 	}
@@ -707,44 +714,44 @@ func (l *lowering) containers(proven *checker.Type) []*checker.Type {
 
 // sameContainer reports whether two containers are the same kind, whose type arguments pair up: two
 // arrays or tuples (readonly or not), two maps, two sets, two WeakMaps or two WeakSets.
-func (l *lowering) sameContainer(from *checker.Type, to *checker.Type) bool {
+func (lowering *lowering) sameContainer(from *checker.Type, to *checker.Type) bool {
 	switch {
-	case l.isArrayType(to) || checker.IsTupleType(to):
-		return l.isArrayType(from) || checker.IsTupleType(from)
-	case l.isLibraryType(to, "Map", "ReadonlyMap"):
-		return l.isLibraryType(from, "Map", "ReadonlyMap")
-	case l.isLibraryType(to, "WeakMap"):
-		return l.isLibraryType(from, "WeakMap")
-	case l.isLibraryType(to, "WeakSet"):
-		return l.isLibraryType(from, "WeakSet")
+	case lowering.isArrayType(to) || checker.IsTupleType(to):
+		return lowering.isArrayType(from) || checker.IsTupleType(from)
+	case lowering.isLibraryType(to, "Map", "ReadonlyMap"):
+		return lowering.isLibraryType(from, "Map", "ReadonlyMap")
+	case lowering.isLibraryType(to, "WeakMap"):
+		return lowering.isLibraryType(from, "WeakMap")
+	case lowering.isLibraryType(to, "WeakSet"):
+		return lowering.isLibraryType(from, "WeakSet")
 	default:
-		return l.isLibraryType(from, "Set", "ReadonlySet")
+		return lowering.isLibraryType(from, "Set", "ReadonlySet")
 	}
 }
 
 // canWrite reports whether something can be written through a value of a type, at any depth: an
 // array, tuple, map or set that isn't read only, or a property that isn't readonly, or one inside a
 // readonly one.
-func (l *lowering) canWrite(proven *checker.Type, visited map[*checker.Type]bool) bool {
-	proven = l.withoutUndefined(proven)
+func (lowering *lowering) canWrite(proven *checker.Type, visited map[*checker.Type]bool) bool {
+	proven = lowering.withoutUndefined(proven)
 	if proven == nil ||
 		visited[proven] ||
-		!l.structured(proven) ||
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 {
+		!lowering.structured(proven) ||
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 {
 		return false
 	}
 	visited[proven] = true
-	if l.recordElement(proven) != nil {
+	if lowering.recordElement(proven) != nil {
 		return true
 	}
-	containers := l.containers(proven)
+	containers := lowering.containers(proven)
 	for _, container := range containers {
-		if !l.isLibraryType(container, "ReadonlyArray", "ReadonlyMap", "ReadonlySet") &&
+		if !lowering.isLibraryType(container, "ReadonlyArray", "ReadonlyMap", "ReadonlySet") &&
 			!(checker.IsTupleType(container) && container.TargetTupleType().IsReadonly()) {
 			return true
 		}
-		for _, element := range l.checker.GetTypeArguments(container) {
-			if l.canWrite(element, visited) {
+		for _, element := range lowering.checker.GetTypeArguments(container) {
+			if lowering.canWrite(element, visited) {
 				return true
 			}
 		}
@@ -752,11 +759,12 @@ func (l *lowering) canWrite(proven *checker.Type, visited map[*checker.Type]bool
 	if proven.Flags()&checker.TypeFlagsObject != 0 && len(containers) > 0 {
 		return false
 	}
-	for _, property := range l.checker.GetPropertiesOfType(proven) {
+	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
 		if property.Flags&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
-		if !l.checker.IsReadonlySymbol(property) || l.canWrite(l.checker.GetTypeOfSymbol(property), visited) {
+		if !lowering.checker.IsReadonlySymbol(property) ||
+			lowering.canWrite(lowering.checker.GetTypeOfSymbol(property), visited) {
 			return true
 		}
 	}
@@ -765,7 +773,7 @@ func (l *lowering) canWrite(proven *checker.Type, visited map[*checker.Type]bool
 
 // narrowedFrom reports whether from is the type parameter to itself, or it narrowed: an intersection
 // with it among its members (T & {}, what a check against undefined leaves).
-func (l *lowering) narrowedFrom(from *checker.Type, to *checker.Type) bool {
+func (lowering *lowering) narrowedFrom(from *checker.Type, to *checker.Type) bool {
 	if from == to {
 		return true
 	}
@@ -780,7 +788,7 @@ func (l *lowering) narrowedFrom(from *checker.Type, to *checker.Type) bool {
 }
 
 // structured reports whether a type has parts to walk: an object or an intersection.
-func (l *lowering) structured(proven *checker.Type) bool {
+func (lowering *lowering) structured(proven *checker.Type) bool {
 	return proven.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0
 }
 
@@ -807,8 +815,8 @@ func (l *lowering) structured(proven *checker.Type) bool {
 // a literal tag. A shared tag fails the field check, and a tag only the added
 // arm declares is unreadable on the union without an in test, whose false
 // side keeps the source arms. There is no literal-tag road here.
-func (l *lowering) sameUnionView(from, to *checker.Type) bool {
-	from, to = l.concrete(from), l.concrete(to)
+func (lowering *lowering) sameUnionView(from, to *checker.Type) bool {
+	from, to = lowering.concrete(from), lowering.concrete(to)
 	if from.Flags()&checker.TypeFlagsUnion == 0 || to.Flags()&checker.TypeFlagsUnion == 0 {
 		return false
 	}
@@ -828,14 +836,15 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
 		}
 	}
 	if len(added) != 0 {
-		kept := filterUnionView(l.checker, to, func(member *checker.Type) bool {
+		kept := filterUnionView(lowering.checker, to, func(member *checker.Type) bool {
 			return member.Flags()&difference == 0 && !slices.Contains(added, member)
 		})
 		if kept != from {
 			return false
 		}
 		for _, member := range added {
-			if !l.unionAdditionHasNoSharedField(member, source) || !l.unionAdditionDistinguishable(member, source) {
+			if !lowering.unionAdditionHasNoSharedField(member, source) ||
+				!lowering.unionAdditionDistinguishable(member, source) {
 				return false
 			}
 		}
@@ -846,7 +855,7 @@ func (l *lowering) sameUnionView(from, to *checker.Type) bool {
 	}
 	// The subset check makes this filter a no-op on the source.
 	keep := func(member *checker.Type) bool { return member.Flags()&difference == 0 }
-	return filterUnionView(l.checker, from, keep) == filterUnionView(l.checker, to, keep)
+	return filterUnionView(lowering.checker, from, keep) == filterUnionView(lowering.checker, to, keep)
 }
 
 // unionAdditionPrimitive gives the flags a source arm of the same typeof may carry.
@@ -866,14 +875,14 @@ func unionAdditionPrimitive(member *checker.Type) checker.TypeFlags {
 	return 0
 }
 
-func (l *lowering) unionAdditionHasNoSharedField(added *checker.Type, source []*checker.Type) bool {
+func (lowering *lowering) unionAdditionHasNoSharedField(added *checker.Type, source []*checker.Type) bool {
 	if unionAdditionPrimitive(added) != 0 {
 		// The checker exposes boxed properties on primitive types. The added
 		// value itself has no fields.
 		return true
 	}
-	array := l.isArrayType(added)
-	for _, index := range l.checker.GetIndexInfosOfType(added) {
+	array := lowering.isArrayType(added)
+	for _, index := range lowering.checker.GetIndexInfosOfType(added) {
 		flags := index.KeyType().Flags()
 		// An array's own numeric index is checked against numeric names below.
 		if flags == checker.TypeFlagsString || (flags == checker.TypeFlagsNumber && !array) {
@@ -881,9 +890,9 @@ func (l *lowering) unionAdditionHasNoSharedField(added *checker.Type, source []*
 		}
 	}
 	for _, arm := range source {
-		for _, property := range l.checker.GetPropertiesOfType(arm) {
+		for _, property := range lowering.checker.GetPropertiesOfType(arm) {
 			name := property.Name
-			if l.checker.GetPropertyOfType(added, name) != nil ||
+			if lowering.checker.GetPropertyOfType(added, name) != nil ||
 				(array && (name == "length" || numericPropertyName(name))) {
 				return false
 			}
@@ -892,7 +901,7 @@ func (l *lowering) unionAdditionHasNoSharedField(added *checker.Type, source []*
 	return true
 }
 
-func (l *lowering) unionAdditionDistinguishable(added *checker.Type, source []*checker.Type) bool {
+func (lowering *lowering) unionAdditionDistinguishable(added *checker.Type, source []*checker.Type) bool {
 	// An unresolved arm may include values on either side of the test.
 	const unresolved = checker.TypeFlagsAnyOrUnknown | checker.TypeFlagsInstantiableNonPrimitive
 	if kind := unionAdditionPrimitive(added); kind != 0 {
@@ -903,11 +912,11 @@ func (l *lowering) unionAdditionDistinguishable(added *checker.Type, source []*c
 		}
 		return true
 	}
-	if l.unbranded(added) == added && !checker.IsTupleType(added) &&
-		(l.isArrayType(added) || l.isLibraryType(added, "ReadonlyArray")) {
+	if lowering.unbranded(added) == added && !checker.IsTupleType(added) &&
+		(lowering.isArrayType(added) || lowering.isLibraryType(added, "ReadonlyArray")) {
 		for _, arm := range source {
 			if arm.Flags()&(unresolved|checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive) != 0 ||
-				!l.arrayExcludedArm(arm) {
+				!lowering.arrayExcludedArm(arm) {
 				return false
 			}
 		}
@@ -929,15 +938,15 @@ func filterUnionView(receiver *checker.Checker, union *checker.Type, keep func(*
 
 // withoutUndefined is a type with undefined taken out of it: the one type left, or the union itself
 // when several are, whose members widened walks one by one (definedMembers).
-func (l *lowering) withoutUndefined(proven *checker.Type) *checker.Type {
-	if members := l.definedMembers(proven); len(members) == 1 {
+func (lowering *lowering) withoutUndefined(proven *checker.Type) *checker.Type {
+	if members := lowering.definedMembers(proven); len(members) == 1 {
 		return members[0]
 	}
 	return proven
 }
 
 // definedMembers is a union's members but undefined, or the type itself when it isn't a union.
-func (l *lowering) definedMembers(proven *checker.Type) []*checker.Type {
+func (lowering *lowering) definedMembers(proven *checker.Type) []*checker.Type {
 	if proven == nil {
 		return nil
 	}
@@ -1014,16 +1023,16 @@ func viewSite(node *ast.Node) bool {
 }
 
 // refuseWidening refuses a value seen through a type that can write what it can't hold.
-func (l *lowering) refuseWidening(node *ast.Node) error {
-	return l.refuseWideningAt(node, false)
+func (lowering *lowering) refuseWidening(node *ast.Node) error {
+	return lowering.refuseWideningAt(node, false)
 }
 
-func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) error {
-	if l.nodeFSFileReadOnlyArgument(node) || l.regexCallbackIntrinsicView(node) {
+func (lowering *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) error {
+	if lowering.nodeFSFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
 		return nil
 	}
 	if literalMember(node) && !judgedLiteralMembers[node.Kind] {
-		return l.unjudgedLiteralMember(node)
+		return lowering.unjudgedLiteralMember(node)
 	}
 	var own, contextual *checker.Type
 	var found *widening
@@ -1035,26 +1044,29 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 			as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
 			return nil
 		}
-		source, target := l.checker.GetTypeAtLocation(as.Expression), l.checker.GetTypeAtLocation(node)
-		if l.checker.IsTypeAssignableTo(source, target) ||
-			l.checker.IsTypeAssignableTo(l.checker.GetWidenedType(source), target) {
-			if provenRelationError := l.provenRelation(node, as.Expression, target); provenRelationError != nil {
+		source, target := lowering.checker.GetTypeAtLocation(as.Expression), lowering.checker.GetTypeAtLocation(node)
+		if lowering.checker.IsTypeAssignableTo(source, target) ||
+			lowering.checker.IsTypeAssignableTo(lowering.checker.GetWidenedType(source), target) {
+			if provenRelationError := lowering.provenRelation(node, as.Expression, target); provenRelationError != nil {
 				allClasses := true
-				for _, member := range slices.Concat(castMembers(l.concrete(source)), castMembers(l.concrete(target))) {
+				for _, member := range slices.Concat(
+					castMembers(lowering.concrete(source)),
+					castMembers(lowering.concrete(target)),
+				) {
 					allClasses = allClasses && isClassInstance(member)
 				}
 				if allClasses ||
-					!l.checkedAssertionSource(node) ||
-					!l.optionalOnlyRelationFailure(as.Expression, target) {
+					!lowering.checkedAssertionSource(node) ||
+					!lowering.optionalOnlyRelationFailure(as.Expression, target) {
 					return provenRelationError
 				}
 				if !beforeRelationViews {
-					if requireOptionalCastViewError := l.requireOptionalCastView(
+					if requireOptionalCastViewError := lowering.requireOptionalCastView(
 						node,
 						as.Expression,
 						source,
 						target,
-						l.concrete(target),
+						lowering.concrete(target),
 					); requireOptionalCastViewError != nil {
 						return requireOptionalCastViewError
 					}
@@ -1063,21 +1075,21 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 		} else {
 			// Preserve the existing checks on downcasts; their lowering belongs to cast.go.
 			own, contextual = source, target
-			if found = l.freshOrWidened(as.Expression, own, contextual); found != nil {
+			if found = lowering.freshOrWidened(as.Expression, own, contextual); found != nil {
 				break
 			}
 		}
-		own, contextual, found = l.castSlotWidened(node)
+		own, contextual, found = lowering.castSlotWidened(node)
 	case node.Kind == ast.KindSatisfiesExpression:
 		satisfies := node.AsSatisfiesExpression()
-		if provenRelationError := l.provenRelation(
+		if provenRelationError := lowering.provenRelation(
 			node,
 			satisfies.Expression,
-			l.checker.GetTypeAtLocation(satisfies.Type),
+			lowering.checker.GetTypeAtLocation(satisfies.Type),
 		); provenRelationError != nil {
 			return provenRelationError
 		}
-		own, contextual, found = l.castSlotWidened(node)
+		own, contextual, found = lowering.castSlotWidened(node)
 	case node.Kind == ast.KindShorthandPropertyAssignment:
 		// { pets } is { pets: pets }: the variable seen as the literal's property, judged exactly as the
 		// named form's initializer is, against the slot its name has (slotType). Reading the property off
@@ -1088,9 +1100,9 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 		// slot for the name but the literal has one, the property of each member the literal can sit in is
 		// judged instead, so a slot the checker can't name never lets the value through unjudged
 		// (literalMemberSlots). A shorthand's key is its name, which is always read.
-		slots, key, _ := l.literalMemberSlots(node)
-		own = l.checker.GetTypeAtLocation(node.Name())
-		contextual, found = l.literalMemberWidened(node, node.Name(), own, slots, key)
+		slots, key, _ := lowering.literalMemberSlots(node)
+		own = lowering.checker.GetTypeAtLocation(node.Name())
+		contextual, found = lowering.literalMemberWidened(node, node.Name(), own, slots, key)
 	case node.Kind == ast.KindGetAccessor && literalMember(node):
 		// { get p(): R { return r; } } is r seen as the literal's property p, judged exactly as { p: r } is:
 		// each value the getter returns against each slot of p. Nothing judged it before #wjqtypf, since a
@@ -1099,32 +1111,32 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 		// keeps its freshness (freshOrWidened): `get p(): { readonly t: number } { return { t: 1 }; }` is a
 		// new object at every read, which no other name holds. A getter judges what the property reads as; a
 		// setter beside it is judged in its own case, by what it takes.
-		slots, key, readable := l.literalMemberSlots(node)
+		slots, key, readable := lowering.literalMemberSlots(node)
 		if !readable {
-			return l.unreadableLiteralMember(node, "a getter")
+			return lowering.unreadableLiteralMember(node, "a getter")
 		}
 		for _, returned := range returnedExpressions(node) {
-			own = l.checker.GetTypeAtLocation(returned)
-			if contextual, found = l.literalMemberWidened(node, returned, own, slots, key); found != nil {
+			own = lowering.checker.GetTypeAtLocation(returned)
+			if contextual, found = lowering.literalMemberWidened(node, returned, own, slots, key); found != nil {
 				break
 			}
 		}
 	case node.Kind == ast.KindSetAccessor && literalMember(node):
-		return l.literalSetterRefusal(node)
+		return lowering.literalSetterRefusal(node)
 	case node.Kind == ast.KindMethodDeclaration && literalMember(node):
 		// { get(): R { return r; } } is a function seen as the literal's property, judged in
 		// literalMethodRefusal (#wjqtypf).
-		slots, _, readable := l.literalMemberSlots(node)
+		slots, _, readable := lowering.literalMemberSlots(node)
 		if !readable {
-			return l.unreadableLiteralMember(node, "a method")
+			return lowering.unreadableLiteralMember(node, "a method")
 		}
-		return l.literalMethodRefusal(node, slots)
+		return lowering.literalMethodRefusal(node, slots)
 	case node.Kind == ast.KindSpreadAssignment:
 		// { ...kennel } copies kennel's fields, not what they hold: each field not written again after
 		// it is kennel's value seen as the literal's field. It's judged against each member of the
 		// literal's slot the literal can sit in, since a union's own properties are only those every
 		// member has, and `{ p: W } | undefined` has none (#20nf0sm, Lower's neighbor).
-		literal := l.slotType(node.Parent)
+		literal := lowering.slotType(node.Parent)
 		if literal == nil {
 			return nil
 		}
@@ -1137,26 +1149,26 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 				skip[property.Name().Text()] = true
 			}
 		}
-		own = l.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression)
-		for _, member := range l.literalSlotMembers(node.Parent, literal) {
+		own = lowering.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression)
+		for _, member := range lowering.literalSlotMembers(node.Parent, literal) {
 			contextual = member
-			if l.declaredKeys {
+			if lowering.declaredKeys {
 				// A copy writes each of the spread's entries under its key, so a dictionary's can land
 				// under the literal's declared properties; its own declared properties are only copied.
-				found = l.declaredKeyWidened(own, member, skip, true)
+				found = lowering.declaredKeyWidened(own, member, skip, true)
 			}
 			if found == nil {
-				found = l.widenedProperties(own, member, skip, nil, true, map[[2]*checker.Type]bool{})
+				found = lowering.widenedProperties(own, member, skip, nil, true, map[[2]*checker.Type]bool{})
 			}
 			if found != nil {
 				break
 			}
 		}
 	default:
-		if node.Kind == ast.KindParenthesizedExpression || !l.isExpression(node) {
+		if node.Kind == ast.KindParenthesizedExpression || !lowering.isExpression(node) {
 			return nil
 		}
-		if l.genericFunction(node) {
+		if lowering.genericFunction(node) {
 			// same<Item> written where a (value: number) => number goes is instantiated to exactly
 			// that type, Item = number, so there's no wider view of it to judge.
 			return nil
@@ -1166,39 +1178,39 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 			// is read out and stored into its target, so each is the view, seen as its target's type,
 			// and the pattern isn't one.
 			if pattern.Kind == ast.KindObjectLiteralExpression {
-				return l.refuseFieldWidening(node, pattern)
+				return lowering.refuseFieldWidening(node, pattern)
 			}
-			return l.refuseElementWidening(node, pattern)
+			return lowering.refuseElementWidening(node, pattern)
 		}
 		if viewSite(node) {
-			contextual = l.slotType(node)
+			contextual = lowering.slotType(node)
 		}
 		read := false
-		if contextual == nil && !l.conditionalBranchInSlot(node) {
+		if contextual == nil && !lowering.conditionalBranchInSlot(node) {
 			// An operand of ||, ?? or ?: is judged where its expression lands (operandLanding): against a
 			// declared slot's type, or as a read where nothing holds it.
-			contextual, read = l.operandLanding(node)
+			contextual, read = lowering.operandLanding(node)
 			if contextual == nil {
 				// With no type written for it, a value can still be taken into a wider one tsc made: the
 				// union of a conditional's branches reduced to the wider (flag ? dogs : animals is an
 				// Animal[]), a literal's elements likewise, a function's returns likewise.
-				contextual = l.impliedTarget(node)
+				contextual = lowering.impliedTarget(node)
 			}
 		}
 		if contextual == nil {
 			return nil
 		}
-		own = l.checker.GetTypeAtLocation(node)
+		own = lowering.checker.GetTypeAtLocation(node)
 		if andLeftOperand(node) {
 			// Only the left's falsy arms reach an &&'s result: one that can only be an object never does.
-			if own = l.falsyArms(own); own == nil {
+			if own = lowering.falsyArms(own); own == nil {
 				return nil
 			}
 		}
 		if read {
-			found = l.readWidened(node, own, contextual)
+			found = lowering.readWidened(node, own, contextual)
 		} else {
-			found = l.freshOrWidened(node, own, contextual)
+			found = lowering.freshOrWidened(node, own, contextual)
 		}
 		if found == nil &&
 			node.Parent != nil &&
@@ -1206,8 +1218,8 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 			node.Parent.AsPropertyAssignment().Initializer == node {
 			if name := node.Parent.Name(); name != nil &&
 				(ast.IsIdentifier(name) || ast.IsStringLiteral(name) || ast.IsNumericLiteral(name)) {
-				if literal := l.slotType(node.Parent.Parent); literal != nil {
-					contextual, found = l.memberLiteralSlotWidened(
+				if literal := lowering.slotType(node.Parent.Parent); literal != nil {
+					contextual, found = lowering.memberLiteralSlotWidened(
 						node,
 						node.Parent.Parent,
 						own,
@@ -1222,7 +1234,7 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 	if found == nil {
 		return nil
 	}
-	return l.wideningRefusal(node, own, contextual, found)
+	return lowering.wideningRefusal(node, own, contextual, found)
 }
 
 // literalSlotMembers is each member of an object literal's slot the literal is judged against: the slot
@@ -1233,18 +1245,18 @@ func (l *lowering) refuseWideningAt(node *ast.Node, beforeRelationViews bool) er
 // splitting its discriminant (`{ ...h, k }` with k: 'x' | 'y', into `{ k: 'x'; p: W } | { k: 'y'; p: W }`),
 // so when no member passes the filter, every non-primitive member is judged, and the list is never empty
 // while the slot has an object member (#20nf0sm, Compiler's road on d2a29ebf).
-func (l *lowering) literalSlotMembers(literal *ast.Node, slot *checker.Type) []*checker.Type {
+func (lowering *lowering) literalSlotMembers(literal *ast.Node, slot *checker.Type) []*checker.Type {
 	if slot.Flags()&checker.TypeFlagsUnion == 0 {
 		return []*checker.Type{slot}
 	}
-	own := l.checker.GetTypeAtLocation(literal)
+	own := lowering.checker.GetTypeAtLocation(literal)
 	var members, objects []*checker.Type
 	for _, member := range slot.Types() {
 		if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 			continue
 		}
 		objects = append(objects, member)
-		if l.checker.IsTypeAssignableTo(own, member) {
+		if lowering.checker.IsTypeAssignableTo(own, member) {
 			members = append(members, member)
 		}
 	}
@@ -1277,12 +1289,12 @@ func literalMember(node *ast.Node) bool {
 // (judgedLiteralMembers), wherever a slot names its property: its value would go into that slot unjudged.
 // Where no slot names it, nothing sees it as anything, and it's let through, as is one whose key can't be
 // read into a slot with an index signature (literalSlotIndexed).
-func (l *lowering) unjudgedLiteralMember(member *ast.Node) error {
-	slots, _, readable := l.literalMemberSlots(member)
-	if readable && len(slots) == 0 || !readable && l.literalSlotIndexed(member) {
+func (lowering *lowering) unjudgedLiteralMember(member *ast.Node) error {
+	slots, _, readable := lowering.literalMemberSlots(member)
+	if readable && len(slots) == 0 || !readable && lowering.literalSlotIndexed(member) {
 		return nil
 	}
-	return l.notYet(member, describe(member)+
+	return lowering.notYet(member, describe(member)+
 		" in an object literal written where a slot names its property, which stage 0 judges for a property, a shorthand, a spread, a getter, a setter and a method only")
 }
 
@@ -1293,57 +1305,57 @@ func (l *lowering) unjudgedLiteralMember(member *ast.Node) error {
 // handed a Cat; a getter beside the setter judges the reads, never this road (#wjqtypf, Compiler's must on
 // 0ee9e50b). A setter with no getter beside it is not yet wherever a slot names its property, since the
 // property then reads as undefined where the slot says it holds the slot's type.
-func (l *lowering) literalSetterRefusal(member *ast.Node) error {
-	slots, key, readable := l.literalMemberSlots(member)
+func (lowering *lowering) literalSetterRefusal(member *ast.Node) error {
+	slots, key, readable := lowering.literalMemberSlots(member)
 	if !readable {
-		return l.unreadableLiteralMember(member, "a setter")
+		return lowering.unreadableLiteralMember(member, "a setter")
 	}
 	if len(slots) == 0 {
 		return nil
 	}
-	parameters := l.checker.GetSignatureFromDeclaration(member).Parameters()
+	parameters := lowering.checker.GetSignatureFromDeclaration(member).Parameters()
 	if len(parameters) != 1 {
-		return l.notYet(member, "a setter in an object literal without exactly one parameter")
+		return lowering.notYet(member, "a setter in an object literal without exactly one parameter")
 	}
-	takes := l.checker.GetTypeOfSymbol(parameters[0])
+	takes := lowering.checker.GetTypeOfSymbol(parameters[0])
 	for _, slot := range slots {
-		if !l.enumAssignable(slot, takes) ||
-			!l.checker.IsTypeAssignableTo(slot, takes) ||
-			l.writeHidesField(slot, takes) {
+		if !lowering.enumAssignable(slot, takes) ||
+			!lowering.checker.IsTypeAssignableTo(slot, takes) ||
+			lowering.writeHidesField(slot, takes) {
 			return &Refused{
-				Where: l.program.Where(member),
+				Where: lowering.program.Where(member),
 				What: "a setter of " +
 					key +
 					" taking " +
-					l.checker.TypeToString(takes) +
+					lowering.checker.TypeToString(takes) +
 					" seen as the property " +
 					key +
 					": " +
-					l.checker.TypeToString(slot) +
+					lowering.checker.TypeToString(slot) +
 					", so a write through it can hand the setter what it can't take",
 				Fix: "take " +
-					l.checker.TypeToString(slot) +
+					lowering.checker.TypeToString(slot) +
 					" in the setter, or make " +
 					key +
 					" readonly in the type it's seen as, which can't write (adamic/invariant-mutable)",
 			}
 		}
-		if found := l.widened(slot, takes, map[[2]*checker.Type]bool{}); found != nil {
-			return l.wideningRefusal(member, slot, takes, found)
+		if found := lowering.widened(slot, takes, map[[2]*checker.Type]bool{}); found != nil {
+			return lowering.wideningRefusal(member, slot, takes, found)
 		}
 	}
 	for _, sibling := range member.Parent.AsObjectLiteralExpression().Properties.Nodes {
 		if sibling.Kind != ast.KindGetAccessor {
 			continue
 		}
-		if siblingKey, siblingReadable := l.literalMemberKey(sibling); siblingReadable && siblingKey == key {
+		if siblingKey, siblingReadable := lowering.literalMemberKey(sibling); siblingReadable && siblingKey == key {
 			return nil
 		}
 	}
-	return l.notYet(
+	return lowering.notYet(
 		member,
 		"a setter with no getter in an object literal written where a slot names its property, which reads as undefined where the slot says it holds "+
-			l.checker.TypeToString(slots[0]),
+			lowering.checker.TypeToString(slots[0]),
 	)
 }
 
@@ -1365,71 +1377,77 @@ func (l *lowering) literalSetterRefusal(member *ast.Node) error {
 // async or generator method's return statements don't give what it returns, a promise or an iterator does,
 // so it's judged whole by widened. A slot with no call signature calls nothing through it, and judges
 // nothing here (#wjqtypf).
-func (l *lowering) literalMethodRefusal(method *ast.Node, slots []*checker.Type) error {
-	own := l.checker.GetTypeAtLocation(method)
+func (lowering *lowering) literalMethodRefusal(method *ast.Node, slots []*checker.Type) error {
+	own := lowering.checker.GetTypeAtLocation(method)
 	whole := generatorDeclaration(method) || ast.HasSyntacticModifier(method, ast.ModifierFlagsAsync)
-	signature := l.checker.GetSignatureFromDeclaration(method)
+	signature := lowering.checker.GetSignatureFromDeclaration(method)
 	for _, slot := range slots {
-		for _, member := range l.methodSlotMembers(own, slot) {
-			slotSignatures := l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)
+		for _, member := range lowering.methodSlotMembers(own, slot) {
+			slotSignatures := lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall)
 			if len(slotSignatures) == 0 {
 				continue
 			}
 			if len(slotSignatures) > 1 {
-				l.holdUnlowerable(l.notYet(
+				lowering.holdUnlowerable(lowering.notYet(
 					method,
 					"a method in an object literal seen as an overloaded method, which stage 0 doesn't judge",
 				))
 				return nil
 			}
 			if len(slotSignatures[0].TypeParameters()) > 0 {
-				l.holdUnlowerable(l.notYet(
+				lowering.holdUnlowerable(lowering.notYet(
 					method,
 					"a method in an object literal seen as a generic method, which stage 0 doesn't judge",
 				))
 				return nil
 			}
 			if whole {
-				if found := l.widened(own, member, map[[2]*checker.Type]bool{}); found != nil {
-					return l.wideningRefusal(method, own, member, found)
+				if found := lowering.widened(own, member, map[[2]*checker.Type]bool{}); found != nil {
+					return lowering.wideningRefusal(method, own, member, found)
 				}
 				continue
 			}
-			if l.censusDiscardedMarkerPredicate(signature, slotSignatures[0]) {
+			if lowering.censusDiscardedMarkerPredicate(signature, slotSignatures[0]) {
 				continue
 			}
 			judged := signature
 			if len(judged.TypeParameters()) > 0 {
-				judged = instantiateSignatureInContextOf(l.checker, judged, slotSignatures[0], nil, nil)
+				judged = instantiateSignatureInContextOf(lowering.checker, judged, slotSignatures[0], nil, nil)
 			}
-			result := l.checker.GetReturnTypeOfSignature(slotSignatures[0])
-			if l.censusNeverRestSignature(slotSignatures[0]) {
+			result := lowering.checker.GetReturnTypeOfSignature(slotSignatures[0])
+			if lowering.censusNeverRestSignature(slotSignatures[0]) {
 				// Handed nothing it can take, so only what it returns is a view (widened's census branch).
-				if source := l.checker.GetReturnTypeOfSignature(judged); !l.checker.IsTypeAssignableTo(source, result) {
-					return l.wideningRefusal(method, own, member, &widening{source: source, target: result})
+				if source := lowering.checker.GetReturnTypeOfSignature(
+					judged,
+				); !lowering.checker.IsTypeAssignableTo(source, result) {
+					return lowering.wideningRefusal(method, own, member, &widening{source: source, target: result})
 				}
-			} else if found := l.widenedParameters(
+			} else if found := lowering.widenedParameters(
 				judged,
 				slotSignatures[0],
 				map[[2]*checker.Type]bool{},
 			); found != nil {
-				return l.wideningRefusal(method, own, member, found)
+				return lowering.wideningRefusal(method, own, member, found)
 			}
 			if len(signature.TypeParameters()) > 0 {
 				// Its own type parameters type its return statements, and widened passes an unconstrained
 				// one, so its result as the slot instantiates it is judged instead.
-				if found := l.widened(
-					l.checker.GetReturnTypeOfSignature(judged),
+				if found := lowering.widened(
+					lowering.checker.GetReturnTypeOfSignature(judged),
 					result,
 					map[[2]*checker.Type]bool{},
 				); found != nil {
-					return l.wideningRefusal(method, own, member, found)
+					return lowering.wideningRefusal(method, own, member, found)
 				}
 				continue
 			}
 			for _, returned := range returnedExpressions(method) {
-				if found := l.freshOrWidened(returned, l.checker.GetTypeAtLocation(returned), result); found != nil {
-					return l.wideningRefusal(method, own, member, found)
+				if found := lowering.freshOrWidened(
+					returned,
+					lowering.checker.GetTypeAtLocation(returned),
+					result,
+				); found != nil {
+					return lowering.wideningRefusal(method, own, member, found)
 				}
 			}
 		}
@@ -1442,17 +1460,17 @@ func (l *lowering) literalMethodRefusal(method *ast.Node, slots []*checker.Type)
 // seen as a union. That filter only narrows which members are judged, so when none passes, every member
 // with a call signature is judged, and the list is never empty while one has one (literalSlotMembers'
 // fix, #20nf0sm, Lower's must on b3e90772).
-func (l *lowering) methodSlotMembers(own *checker.Type, slot *checker.Type) []*checker.Type {
-	members := l.definedMembers(slot)
+func (lowering *lowering) methodSlotMembers(own *checker.Type, slot *checker.Type) []*checker.Type {
+	members := lowering.definedMembers(slot)
 	if len(members) <= 1 {
 		return members
 	}
 	var assignable, callable []*checker.Type
 	for _, member := range members {
-		if len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) > 0 {
+		if len(lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) > 0 {
 			callable = append(callable, member)
 		}
-		if l.checker.IsTypeAssignableTo(own, member) {
+		if lowering.checker.IsTypeAssignableTo(own, member) {
 			assignable = append(assignable, member)
 		}
 	}
@@ -1503,35 +1521,35 @@ func siteResults(function *ast.Node) []*ast.Node {
 // does. A member with no call signature calls nothing through it, but can still see the function's own
 // properties (a Function's readonly name, seen as a writable one), so widened walks it as it did before
 // (#k8ed1f2, Adamic's ruling).
-func (l *lowering) freshFunctionWidened(
+func (lowering *lowering) freshFunctionWidened(
 	function *ast.Node,
 	own *checker.Type,
 	contextual *checker.Type,
 ) (*widening, bool) {
-	if !l.freshFunction(function) {
+	if !lowering.freshFunction(function) {
 		return nil, false
 	}
-	signature := l.checker.GetSignatureFromDeclaration(function)
+	signature := lowering.checker.GetSignatureFromDeclaration(function)
 	visited := map[[2]*checker.Type]bool{}
-	for _, member := range l.methodSlotMembers(own, contextual) {
-		slotSignatures := l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)
+	for _, member := range lowering.methodSlotMembers(own, contextual) {
+		slotSignatures := lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall)
 		if len(slotSignatures) == 0 {
-			if found := l.widened(own, member, visited); found != nil {
+			if found := lowering.widened(own, member, visited); found != nil {
 				return found, true
 			}
 			continue
 		}
 		if len(slotSignatures) > 1 ||
 			len(slotSignatures[0].TypeParameters()) > 0 ||
-			l.censusNeverRestSignature(slotSignatures[0]) {
+			lowering.censusNeverRestSignature(slotSignatures[0]) {
 			return nil, false
 		}
-		if found := l.widenedParameters(signature, slotSignatures[0], visited); found != nil {
+		if found := lowering.widenedParameters(signature, slotSignatures[0], visited); found != nil {
 			return found, true
 		}
-		result := l.checker.GetReturnTypeOfSignature(slotSignatures[0])
+		result := lowering.checker.GetReturnTypeOfSignature(slotSignatures[0])
 		for _, returned := range siteResults(function) {
-			if found := l.madeAtSiteWidened(returned, result, visited); found != nil {
+			if found := lowering.madeAtSiteWidened(returned, result, visited); found != nil {
 				return found, true
 			}
 		}
@@ -1555,20 +1573,20 @@ func (l *lowering) freshFunctionWidened(
 //     store itself (namesItself). An async function or a generator gives a promise or an iterator, not what
 //     its return statements give, so it's judged whole by its type, as is one with type parameters of its
 //     own, whose returns its own parameters type.
-func (l *lowering) freshFunction(function *ast.Node) bool {
+func (lowering *lowering) freshFunction(function *ast.Node) bool {
 	if function.Kind != ast.KindArrowFunction && function.Kind != ast.KindFunctionExpression {
 		return false
 	}
 	if generatorDeclaration(function) ||
 		ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) ||
-		len(l.checker.GetSignatureFromDeclaration(function).TypeParameters()) > 0 {
+		len(lowering.checker.GetSignatureFromDeclaration(function).TypeParameters()) > 0 {
 		return false
 	}
 	if function.Kind == ast.KindFunctionExpression && namesItself(function) {
 		return false
 	}
 	for _, returned := range siteResults(function) {
-		if !l.madeAtSite(returned) {
+		if !lowering.madeAtSite(returned) {
 			return false
 		}
 		if lendsItself(returned) {
@@ -1583,16 +1601,16 @@ func (l *lowering) freshFunction(function *ast.Node) bool {
 // (freshValue), or a conditional whose branches both are, through parentheses. A call, a name, a parameter
 // and a property read are not, nor are ||, ??, && and =, since each can give back what something else holds
 // (#k8ed1f2, Adamic's ruling).
-func (l *lowering) madeAtSite(value *ast.Node) bool {
+func (lowering *lowering) madeAtSite(value *ast.Node) bool {
 	value = ast.SkipParentheses(value)
 	switch value.Kind {
 	case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression:
 		return true
 	case ast.KindConditionalExpression:
 		conditional := value.AsConditionalExpression()
-		return l.madeAtSite(conditional.WhenTrue) && l.madeAtSite(conditional.WhenFalse)
+		return lowering.madeAtSite(conditional.WhenTrue) && lowering.madeAtSite(conditional.WhenFalse)
 	case ast.KindNewExpression, ast.KindCallExpression:
-		return l.freshValue(value)
+		return lowering.freshValue(value)
 	}
 	return false
 }
@@ -1628,7 +1646,7 @@ func lendsItself(value *ast.Node) bool {
 // checker types any other way, since it can't be shown to be the literal's own. A property's function
 // expression is read through every outer expression, parentheses, satisfies, as, <T> and ! alike
 // (#rj9wg3b): each leaves the function and its this as written.
-func (l *lowering) freshObjectLiteral(literal *ast.Node) bool {
+func (lowering *lowering) freshObjectLiteral(literal *ast.Node) bool {
 	for _, member := range literal.AsObjectLiteralExpression().Properties.Nodes {
 		switch member.Kind {
 		case ast.KindMethodDeclaration, ast.KindGetAccessor, ast.KindSetAccessor:
@@ -1645,7 +1663,7 @@ func (l *lowering) freshObjectLiteral(literal *ast.Node) bool {
 		}
 		if keyword := boundThis(
 			member,
-		); keyword != nil && !l.literalOwnThis(literal, l.checker.GetTypeAtLocation(keyword)) {
+		); keyword != nil && !lowering.literalOwnThis(literal, lowering.checker.GetTypeAtLocation(keyword)) {
 			return false
 		}
 	}
@@ -1655,12 +1673,12 @@ func (l *lowering) freshObjectLiteral(literal *ast.Node) bool {
 // literalOwnThis reports whether given, the type a member of literal is given as this, is the literal's own:
 // the literal's slot (slotType), or the literal's own type, fresh or regular. Only
 // identity counts, so a ThisType's narrower view, a union, or a type tsc made anew is never the literal's.
-func (l *lowering) literalOwnThis(literal *ast.Node, given *checker.Type) bool {
-	if given == l.slotType(literal) {
+func (lowering *lowering) literalOwnThis(literal *ast.Node, given *checker.Type) bool {
+	if given == lowering.slotType(literal) {
 		return true
 	}
-	own := l.checker.GetTypeAtLocation(literal)
-	return given == own || given == regularTypeOfObjectLiteral(l.checker, own)
+	own := lowering.checker.GetTypeAtLocation(literal)
+	return given == own || given == regularTypeOfObjectLiteral(lowering.checker, own)
 }
 
 // boundThis is the first this keyword in a literal's member that the member itself binds, or nil: not one
@@ -1724,24 +1742,24 @@ func namesItself(function *ast.Node) bool {
 // direct twin `handlers[key] = value` makes, which the registry's dictionary and declared-key rules judge,
 // so it's let through to them rather than stopped first by a rule that can't read it (#wjqtypf, w10).
 // Anywhere else it's not yet.
-func (l *lowering) unreadableLiteralMember(member *ast.Node, what string) error {
-	if l.literalSlotIndexed(member) {
+func (lowering *lowering) unreadableLiteralMember(member *ast.Node, what string) error {
+	if lowering.literalSlotIndexed(member) {
 		return nil
 	}
-	return l.notYet(member, what+
+	return lowering.notYet(member, what+
 		" in an object literal whose key can't be read off the literal's slot, where it would be judged against its property")
 }
 
 // literalSlotIndexed is whether a member of an object literal goes into a slot with a string or a number
 // index signature, in any member of it the literal can sit in (literalSlotMembers).
-func (l *lowering) literalSlotIndexed(member *ast.Node) bool {
-	literal := l.slotType(member.Parent)
+func (lowering *lowering) literalSlotIndexed(member *ast.Node) bool {
+	literal := lowering.slotType(member.Parent)
 	if literal == nil {
 		return false
 	}
-	for _, slotMember := range l.literalSlotMembers(member.Parent, literal) {
-		if l.checker.GetIndexTypeOfType(slotMember, l.checker.GetStringType()) != nil ||
-			l.checker.GetIndexTypeOfType(slotMember, l.checker.GetNumberType()) != nil {
+	for _, slotMember := range lowering.literalSlotMembers(member.Parent, literal) {
+		if lowering.checker.GetIndexTypeOfType(slotMember, lowering.checker.GetStringType()) != nil ||
+			lowering.checker.GetIndexTypeOfType(slotMember, lowering.checker.GetNumberType()) != nil {
 			return true
 		}
 	}
@@ -1755,23 +1773,23 @@ func (l *lowering) literalSlotIndexed(member *ast.Node) bool {
 // getter's or a method's name is a declaration's, never an expression the checker gives a slot, so theirs
 // are always read off the literal's (#wjqtypf). readable is false when the literal has a slot but the key
 // can't be read, and the caller fails closed.
-func (l *lowering) literalMemberSlots(member *ast.Node) (slots []*checker.Type, key string, readable bool) {
-	key, readable = l.literalMemberKey(member)
+func (lowering *lowering) literalMemberSlots(member *ast.Node) (slots []*checker.Type, key string, readable bool) {
+	key, readable = lowering.literalMemberKey(member)
 	if name := member.Name(); name != nil && ast.IsIdentifier(name) {
-		if slot := l.slotType(name); slot != nil {
+		if slot := lowering.slotType(name); slot != nil {
 			return []*checker.Type{slot}, key, true
 		}
 	}
-	literal := l.slotType(member.Parent)
+	literal := lowering.slotType(member.Parent)
 	if literal == nil {
 		return nil, key, true
 	}
 	if !readable {
 		return nil, key, false
 	}
-	for _, slotMember := range l.literalSlotMembers(member.Parent, literal) {
-		if property := l.checker.GetPropertyOfType(slotMember, key); property != nil {
-			slots = append(slots, l.checker.GetTypeOfSymbol(property))
+	for _, slotMember := range lowering.literalSlotMembers(member.Parent, literal) {
+		if property := lowering.checker.GetPropertyOfType(slotMember, key); property != nil {
+			slots = append(slots, lowering.checker.GetTypeOfSymbol(property))
 		}
 	}
 	return slots, key, true
@@ -1780,7 +1798,7 @@ func (l *lowering) literalMemberSlots(member *ast.Node) (slots []*checker.Type, 
 // literalMemberKey is the key a member of an object literal declares its property under: its name's text, or
 // for a computed name ([Symbol.iterator]), the name of the literal's own property it declares, the key tsc
 // binds it under. ok is false when it's neither.
-func (l *lowering) literalMemberKey(member *ast.Node) (key string, ok bool) {
+func (lowering *lowering) literalMemberKey(member *ast.Node) (key string, ok bool) {
 	name := member.Name()
 	if name == nil {
 		return "", false
@@ -1788,7 +1806,7 @@ func (l *lowering) literalMemberKey(member *ast.Node) (key string, ok bool) {
 	if ast.IsIdentifier(name) || ast.IsStringLiteral(name) || ast.IsNumericLiteral(name) {
 		return name.Text(), true
 	}
-	for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeAtLocation(member.Parent)) {
+	for _, property := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeAtLocation(member.Parent)) {
 		if slices.Contains(property.Declarations, member) {
 			return property.Name, true
 		}
@@ -1799,7 +1817,7 @@ func (l *lowering) literalMemberKey(member *ast.Node) (key string, ok bool) {
 // literalMemberWidened judges own, the value of a literal's member, against each slot of its property
 // (literalMemberSlots), as a property's initializer is judged against its own, and then, for a union slot,
 // against each member's literal slot (memberLiteralSlotWidened). value is the node the value is judged at.
-func (l *lowering) literalMemberWidened(
+func (lowering *lowering) literalMemberWidened(
 	member *ast.Node,
 	value *ast.Node,
 	own *checker.Type,
@@ -1809,12 +1827,12 @@ func (l *lowering) literalMemberWidened(
 	var contextual *checker.Type
 	for _, slot := range slots {
 		contextual = slot
-		if found := l.freshOrWidened(value, own, contextual); found != nil {
+		if found := lowering.freshOrWidened(value, own, contextual); found != nil {
 			return contextual, found
 		}
 	}
-	if literal := l.slotType(member.Parent); literal != nil && len(slots) > 0 {
-		return l.memberLiteralSlotWidened(value, member.Parent, own, literal, key, contextual)
+	if literal := lowering.slotType(member.Parent); literal != nil && len(slots) > 0 {
+		return lowering.memberLiteralSlotWidened(value, member.Parent, own, literal, key, contextual)
 	}
 	return contextual, nil
 }
@@ -1827,7 +1845,7 @@ func (l *lowering) literalMemberWidened(
 // a never[] seen as Comparator[][] that no reference ever holds at that type, where the slot is
 // readonly. A conditional with no slot keeps its implied target: in `const all = flag ? dogs :
 // animals` the variable holds the union, and a push through it writes into either branch.
-func (l *lowering) conditionalBranchInSlot(node *ast.Node) bool {
+func (lowering *lowering) conditionalBranchInSlot(node *ast.Node) bool {
 	child := node
 	for child.Parent != nil && child.Parent.Kind == ast.KindParenthesizedExpression {
 		child = child.Parent
@@ -1840,7 +1858,7 @@ func (l *lowering) conditionalBranchInSlot(node *ast.Node) bool {
 	if conditional.WhenTrue != child && conditional.WhenFalse != child {
 		return false
 	}
-	return viewSite(parent) && l.slotType(parent) != nil
+	return viewSite(parent) && lowering.slotType(parent) != nil
 }
 
 // operandLanding is where an operand of ||, ?? or ?: lands, read up through parentheses and the nested
@@ -1857,7 +1875,7 @@ func (l *lowering) conditionalBranchInSlot(node *ast.Node) bool {
 // binding, whose inferred type is the mutable one, a receiver ((a || empty).push(x)), an assignment or
 // an element write, a cast or a satisfies, an unannotated return. So does a declared slot the checker
 // gives no type, which fails closed. Every later handle is judged at its own site, as always.
-func (l *lowering) operandLanding(node *ast.Node) (slot *checker.Type, read bool) {
+func (lowering *lowering) operandLanding(node *ast.Node) (slot *checker.Type, read bool) {
 	value := node
 	for value.Parent != nil && value.Parent.Kind == ast.KindParenthesizedExpression {
 		value = value.Parent
@@ -1899,7 +1917,7 @@ func (l *lowering) operandLanding(node *ast.Node) (slot *checker.Type, read bool
 	if !declared {
 		return nil, false
 	}
-	return l.slotType(value), false
+	return lowering.slotType(value), false
 }
 
 // passesLanding is whether value, under its parentheses, is an operand of parent that the value passes
@@ -1924,16 +1942,16 @@ func passesLanding(parent, value *ast.Node) bool {
 // is kept by the reader, an element bound to the loop's name or copied into the new array, so that is
 // still walked as a view: `for (const list of dogLists || animalLists) list.push(cat)` writes a cat
 // among the dogs. An operand that isn't a container pairing one in the implied type is judged as before.
-func (l *lowering) readWidened(node *ast.Node, own *checker.Type, contextual *checker.Type) *widening {
-	source, target := l.withoutUndefined(own), l.withoutUndefined(contextual)
-	for _, viewed := range l.containers(target) {
-		for _, inside := range l.containers(source) {
-			if l.sameContainer(inside, viewed) {
-				return l.widenedArguments(inside, viewed, false, nil, map[[2]*checker.Type]bool{})
+func (lowering *lowering) readWidened(node *ast.Node, own *checker.Type, contextual *checker.Type) *widening {
+	source, target := lowering.withoutUndefined(own), lowering.withoutUndefined(contextual)
+	for _, viewed := range lowering.containers(target) {
+		for _, inside := range lowering.containers(source) {
+			if lowering.sameContainer(inside, viewed) {
+				return lowering.widenedArguments(inside, viewed, false, nil, map[[2]*checker.Type]bool{})
 			}
 		}
 	}
-	return l.freshOrWidened(node, own, contextual)
+	return lowering.freshOrWidened(node, own, contextual)
 }
 
 // castSlotWidened judges an as or satisfies at a view site as the value it is: the cast's own type
@@ -1941,11 +1959,11 @@ func (l *lowering) readWidened(node *ast.Node, own *checker.Type, contextual *ch
 // to its operand is judged apart from it, and passing that says nothing of the slot, so without this
 // inner satisfies string[] went into a (string | number)[] and wrote a number past the strings (#b6m00y7).
 // The operand under the casts decides freshness, so a literal made right there stays fresh.
-func (l *lowering) castSlotWidened(node *ast.Node) (*checker.Type, *checker.Type, *widening) {
+func (lowering *lowering) castSlotWidened(node *ast.Node) (*checker.Type, *checker.Type, *widening) {
 	if !viewSite(node) {
 		return nil, nil, nil
 	}
-	contextual := l.slotType(node)
+	contextual := lowering.slotType(node)
 	if contextual == nil {
 		return nil, nil, nil
 	}
@@ -1953,22 +1971,22 @@ func (l *lowering) castSlotWidened(node *ast.Node) (*checker.Type, *checker.Type
 	for operand.Kind == ast.KindAsExpression || operand.Kind == ast.KindSatisfiesExpression {
 		operand = ast.SkipParentheses(operand.Expression())
 	}
-	own := l.checker.GetTypeAtLocation(node)
-	return own, contextual, l.freshOrWidened(operand, own, contextual)
+	own := lowering.checker.GetTypeAtLocation(node)
+	return own, contextual, lowering.freshOrWidened(operand, own, contextual)
 }
 
 // castSlotRefusal refuses a cast whose own type goes into a slot that can write what it can't hold, the
 // judgment castSlotWidened makes, for a checked cast, whose relation to its operand stringWideningRefusal
 // leaves to cast.go.
-func (l *lowering) castSlotRefusal(node *ast.Node) error {
-	if l.nodeFSFileReadOnlyArgument(node) || l.regexCallbackIntrinsicView(node) {
+func (lowering *lowering) castSlotRefusal(node *ast.Node) error {
+	if lowering.nodeFSFileReadOnlyArgument(node) || lowering.regexCallbackIntrinsicView(node) {
 		return nil
 	}
-	own, contextual, found := l.castSlotWidened(node)
+	own, contextual, found := lowering.castSlotWidened(node)
 	if found == nil {
 		return nil
 	}
-	return l.wideningRefusal(node, own, contextual, found)
+	return lowering.wideningRefusal(node, own, contextual, found)
 }
 
 // An object literal written where a union goes is built as one of its members, so a property is
@@ -1979,7 +1997,7 @@ func (l *lowering) castSlotRefusal(node *ast.Node) error {
 // none of them refuses. A value no member's slot takes reaches one only by tsc decomposing the union,
 // and an open enum there is refused (openEnumTagDecomposed, #egmxf20), unless some member takes object,
 // the literal, whole: it's built as that member, and another member's literal slot promises it nothing.
-func (l *lowering) memberLiteralSlotWidened(
+func (lowering *lowering) memberLiteralSlotWidened(
 	node *ast.Node,
 	object *ast.Node,
 	own, literal *checker.Type,
@@ -1993,22 +2011,23 @@ func (l *lowering) memberLiteralSlotWidened(
 		if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 			continue
 		}
-		property := l.checker.GetPropertyOfType(member, name)
+		property := lowering.checker.GetPropertyOfType(member, name)
 		if property == nil {
 			continue
 		}
-		slot := l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(property))
-		if slot.Flags()&checker.TypeFlagsNumberLiteral == 0 && !l.numericEnum(l.enumIdentity(slot)) ||
-			l.openNumericEnumType(slot) {
+		slot := lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(property))
+		if slot.Flags()&checker.TypeFlagsNumberLiteral == 0 && !lowering.numericEnum(lowering.enumIdentity(slot)) ||
+			lowering.openNumericEnumType(slot) {
 			continue
 		}
-		if l.openEnumTagDecomposed(own, slot) && !l.takenWhole(l.checker.GetTypeAtLocation(object), literal) {
+		if lowering.openEnumTagDecomposed(own, slot) &&
+			!lowering.takenWhole(lowering.checker.GetTypeAtLocation(object), literal) {
 			return slot, &widening{source: own, target: slot, enum: true}
 		}
-		if !l.checker.IsTypeAssignableTo(own, slot) {
+		if !lowering.checker.IsTypeAssignableTo(own, slot) {
 			continue
 		}
-		if found := l.freshOrWidened(node, own, slot); found != nil {
+		if found := lowering.freshOrWidened(node, own, slot); found != nil {
 			return slot, found
 		}
 	}
@@ -2017,9 +2036,9 @@ func (l *lowering) memberLiteralSlotWidened(
 
 // takenWhole is whether some member of a union that isn't a primitive takes from as it is, so a value
 // of type from goes in as that member, never by tsc decomposing the union.
-func (l *lowering) takenWhole(from, union *checker.Type) bool {
+func (lowering *lowering) takenWhole(from, union *checker.Type) bool {
 	return slices.ContainsFunc(union.Types(), func(member *checker.Type) bool {
-		return member.Flags()&checker.TypeFlagsPrimitive == 0 && l.checker.IsTypeAssignableTo(from, member)
+		return member.Flags()&checker.TypeFlagsPrimitive == 0 && lowering.checker.IsTypeAssignableTo(from, member)
 	})
 }
 
@@ -2029,123 +2048,126 @@ func (l *lowering) takenWhole(from, union *checker.Type) bool {
 // A numeric enum holds any number (rulings.md, adamic/enum-literal), and narrowing that excludes members by
 // !== leaves the rest open too, so `kind !== Kind.Triangle` is still 7. One literal is the slot's own
 // promise, and a slot that is the whole enum (an enum of one member) takes any number.
-func (l *lowering) openEnumTagDecomposed(own, slot *checker.Type) bool {
-	slot = l.checker.GetNonNullableType(slot)
+func (lowering *lowering) openEnumTagDecomposed(own, slot *checker.Type) bool {
+	slot = lowering.checker.GetNonNullableType(slot)
 	if slot.Flags()&checker.TypeFlagsNumberLiteral == 0 ||
-		!l.numericEnum(l.enumIdentity(slot)) ||
-		l.openNumericEnumType(slot) {
+		!lowering.numericEnum(lowering.enumIdentity(slot)) ||
+		lowering.openNumericEnumType(slot) {
 		return false
 	}
-	own = l.withoutUndefined(own)
-	if l.openNumericEnumType(own) {
-		return l.enumIdentity(l.checker.GetNonNullableType(own)) == l.enumIdentity(slot)
+	own = lowering.withoutUndefined(own)
+	if lowering.openNumericEnumType(own) {
+		return lowering.enumIdentity(lowering.checker.GetNonNullableType(own)) == lowering.enumIdentity(slot)
 	}
-	members := l.definedMembers(own)
+	members := lowering.definedMembers(own)
 	if len(members) < 2 {
 		return false
 	}
 	for _, member := range members {
-		if member.Flags()&checker.TypeFlagsNumberLiteral == 0 || l.enumIdentity(member) != l.enumIdentity(slot) {
+		if member.Flags()&checker.TypeFlagsNumberLiteral == 0 ||
+			lowering.enumIdentity(member) != lowering.enumIdentity(slot) {
 			return false
 		}
 	}
 	return true
 }
 
-func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type, found *widening) error {
+func (lowering *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type, found *widening) error {
 	if found.declaredKey != "" {
-		return l.declaredKeyRefusal(node, own, contextual, found)
+		return lowering.declaredKeyRefusal(node, own, contextual, found)
 	}
 	if found.genericMethod != "" {
-		return l.notYet(node, "a generic method "+
+		return lowering.notYet(node, "a generic method "+
 			found.genericMethod+
 			" of type "+
-			l.checker.TypeToString(found.source)+
+			lowering.checker.TypeToString(found.source)+
 			" seen as "+
-			l.checker.TypeToString(found.target))
+			lowering.checker.TypeToString(found.target))
 	}
 	if found.unfixedGeneric {
-		return l.notYet(node, "a generic function of type "+
-			l.checker.TypeToString(found.source)+
+		return lowering.notYet(node, "a generic function of type "+
+			lowering.checker.TypeToString(found.source)+
 			" seen as "+
-			l.checker.TypeToString(found.target)+
+			lowering.checker.TypeToString(found.target)+
 			", which doesn't fix every type parameter it's instantiated with, so one falls back to a constraint holding any")
 	}
 	if found.functionAsObject {
 		// Adamic's ruling on #ppkjh2p: NotYet in .ts, where a view of a function's own properties could be built,
 		// and Refused in .a.
 		what := "a function value of type " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			" seen as " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			", an object type without a call signature, whose properties would be read off the function"
-		if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
+		if strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
 			return &Refused{
-				Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}),
+				Where: lowering.stopWhere(stopSite{node: node, function: -1, statement: -1}),
 				What:  what,
 				Fix:   "give the type the function's call signature, or hand an object holding the members it names (adamic/invariant-mutable)",
 			}
 		}
-		return l.notYet(node, what)
+		return lowering.notYet(node, what)
 	}
 	if found.enum {
 		if enumObjectSymbol(found.target) != nil {
 			return &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What: "a structural object seen as " +
-					l.checker.TypeToString(found.target) +
+					lowering.checker.TypeToString(found.target) +
 					"; the complete enum shape is unproven",
 				Fix: "use the enum's runtime object or a typeof alias, or give the ordinary object an explicit interface",
 			}
 		}
-		if l.flagEnum(l.enumIdentity(found.target)) && !l.numericEnum(l.enumIdentity(found.target)) {
-			return l.flagWriteRefusal(node, found.target)
+		if lowering.flagEnum(lowering.enumIdentity(found.target)) &&
+			!lowering.numericEnum(lowering.enumIdentity(found.target)) {
+			return lowering.flagWriteRefusal(node, found.target)
 		}
-		if l.numericEnum(l.enumIdentity(found.target)) || l.numericEnum(l.enumIdentity(found.source)) {
+		if lowering.numericEnum(lowering.enumIdentity(found.target)) ||
+			lowering.numericEnum(lowering.enumIdentity(found.source)) {
 			return &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What: "an unproven value assigned to a numeric literal or enum member slot " +
-					l.checker.TypeToString(found.target),
+					lowering.checker.TypeToString(found.target),
 				Fix: "compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)",
 			}
 		}
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What: "an arbitrary number or a value from another enum assigned to " +
-				l.checker.TypeToString(found.target) +
+				lowering.checker.TypeToString(found.target) +
 				"; its members are a closed union",
 			Fix: "use a declared member of this enum, or compare the number with its members and return the matching member (adamic/enum-members)",
 		}
 	}
 	what := "a value of type " +
-		l.checker.TypeToString(own) +
+		lowering.checker.TypeToString(own) +
 		" seen as " +
-		l.checker.TypeToString(contextual) +
+		lowering.checker.TypeToString(contextual) +
 		", which can write " +
-		l.checker.TypeToString(found.target) +
+		lowering.checker.TypeToString(found.target) +
 		" where " +
-		l.checker.TypeToString(found.source) +
+		lowering.checker.TypeToString(found.source) +
 		" is read"
 	fix := "make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)"
 	if found.parameter {
 		what = "a function taking " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			" seen as one taking " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			" (tsc relates a method's parameters both ways), so it can be handed what it can't take"
 		fix = "write the method as a property holding a function (handle: (animal: Animal) => void), which tsc checks one way, or take the wider type in the method (method-signature-style)"
 	}
 	if found.methodField != "" {
 		what = "a value of type " +
-			l.checker.TypeToString(own) +
+			lowering.checker.TypeToString(own) +
 			" seen as " +
-			l.checker.TypeToString(contextual) +
+			lowering.checker.TypeToString(contextual) +
 			", whose method " +
 			found.methodField +
 			" becomes a writable field: a write of " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			" would replace a method of type " +
-			l.checker.TypeToString(found.source)
+			lowering.checker.TypeToString(found.source)
 		fix = "make " +
 			found.methodField +
 			" readonly in the type it's seen as (readonly " +
@@ -2154,15 +2176,15 @@ func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type
 	}
 	if found.readonlyField != "" {
 		what = "a value of type " +
-			l.checker.TypeToString(own) +
+			lowering.checker.TypeToString(own) +
 			" seen as " +
-			l.checker.TypeToString(contextual) +
+			lowering.checker.TypeToString(contextual) +
 			", whose readonly field " +
 			found.readonlyField +
 			" becomes writable: a readonly field may hold something narrower than " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			", which a write of " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			" would replace"
 		fix = "keep " +
 			found.readonlyField +
@@ -2170,21 +2192,21 @@ func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type
 	}
 	if found.target.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		what = "a value of type " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			" seen as " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			", a type parameter whose constraint " +
-			l.checker.TypeToString(l.checker.GetBaseConstraintOfType(found.target)) +
+			lowering.checker.TypeToString(lowering.checker.GetBaseConstraintOfType(found.target)) +
 			" can be written, so it can write what " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			" can't hold"
 		fix = "take it as " +
-			l.checker.TypeToString(found.source) +
+			lowering.checker.TypeToString(found.source) +
 			", or constrain " +
-			l.checker.TypeToString(found.target) +
+			lowering.checker.TypeToString(found.target) +
 			" to something readonly, which can't write (adamic/invariant-mutable)"
 	}
-	return &Refused{Where: l.program.Where(node), What: what, Fix: fix}
+	return &Refused{Where: lowering.program.Where(node), What: what, Fix: fix}
 }
 
 // freshOrWidened is widened for a value at a site, but a fresh one: a container made right there and
@@ -2193,38 +2215,41 @@ func (l *lowering) wideningRefusal(node *ast.Node, own, contextual *checker.Type
 // there is fresh the same way for what each call returns, when its own body makes every result
 // (freshFunctionWidened), and so is the copy a native map makes with such a callback
 // (freshContainerWidened).
-func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual *checker.Type) *widening {
+func (lowering *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual *checker.Type) *widening {
 	node = ast.SkipParentheses(node)
-	own = l.contextualGenericType(node, own)
+	own = lowering.contextualGenericType(node, own)
 	// A numeric enum read narrowed to never has a non-returning IR check at this exact site.
 	// It cannot write a value into the contextual slot, including a closed string-enum slot.
-	if own.Flags()&checker.TypeFlagsNever != 0 && l.enumNeverIdentity(node, map[*ast.Node]bool{}) != nil {
+	if own.Flags()&checker.TypeFlagsNever != 0 && lowering.enumNeverIdentity(node, map[*ast.Node]bool{}) != nil {
 		return nil
 	}
 	// A slot is a literal one by its enum part alone (openEnumSlot), so a whole enum beside an object, as in
 	// `CompilerOptions | BuilderFileEmit`, is open.
 	targetLiteral := (contextual.Flags()&checker.TypeFlagsNumberLiteral != 0 ||
-		l.numericEnum(l.enumIdentity(contextual))) && !l.openEnumSlot(contextual)
+		lowering.numericEnum(lowering.enumIdentity(contextual))) && !lowering.openEnumSlot(contextual)
 	if targetLiteral {
 		// A const alias of a member proves it, and so does the program's own comparison of a const local
 		// before the write (enumComparedMember, Adamic's ruling of Nov 19 on #snypn8c).
-		if declared := l.enumStoredType(node); declared != nil {
-			if l.openNumericEnumType(declared) &&
-				!l.enumMemberOrigin(node, l.enumIdentity(declared), map[*ast.Node]bool{}) &&
-				!l.enumComparedMember(node, l.enumIdentity(declared), contextual) {
+		if declared := lowering.enumStoredType(node); declared != nil {
+			if lowering.openNumericEnumType(declared) &&
+				!lowering.enumMemberOrigin(node, lowering.enumIdentity(declared), map[*ast.Node]bool{}) &&
+				!lowering.enumComparedMember(node, lowering.enumIdentity(declared), contextual) {
 				return &widening{source: declared, target: contextual, enum: true}
 			}
 		}
 	}
-	if found := l.flagMemberWidened(node, contextual); found != nil && !l.numericEnum(l.enumIdentity(found.target)) {
+	if found := lowering.flagMemberWidened(
+		node,
+		contextual,
+	); found != nil && !lowering.numericEnum(lowering.enumIdentity(found.target)) {
 		return found
 	}
-	if target := l.flagTarget(contextual); target != nil && l.flagDomain(node, target) {
+	if target := lowering.flagTarget(contextual); target != nil && lowering.flagDomain(node, target) {
 		return nil
 	}
 	switch node.Kind {
 	case ast.KindObjectLiteralExpression:
-		if l.freshObjectLiteral(node) {
+		if lowering.freshObjectLiteral(node) {
 			return nil
 		}
 	case ast.KindArrayLiteralExpression:
@@ -2238,8 +2263,8 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 		// function is judged by its type below.
 		// Only where today's walk refuses: an arrow whose own type the slot already holds whole (one written
 		// `(): ScriptTargetFeatures =>`) is let through as before, and its returns stop at their own sites.
-		if l.widened(own, contextual, map[[2]*checker.Type]bool{}) != nil {
-			if found, judged := l.freshFunctionWidened(node, own, contextual); judged {
+		if lowering.widened(own, contextual, map[[2]*checker.Type]bool{}) != nil {
+			if found, judged := lowering.freshFunctionWidened(node, own, contextual); judged {
 				return found
 			}
 		}
@@ -2247,9 +2272,13 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 		// Either branch is the value: each judged as it is.
 		conditional := node.AsConditionalExpression()
 		for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
-			if found := l.freshOrWidened(branch, l.checker.GetTypeAtLocation(branch), contextual); found != nil {
+			if found := lowering.freshOrWidened(
+				branch,
+				lowering.checker.GetTypeAtLocation(branch),
+				contextual,
+			); found != nil {
 				if found.viewed == nil {
-					found.viewed = l.checker.GetTypeAtLocation(branch)
+					found.viewed = lowering.checker.GetTypeAtLocation(branch)
 				}
 				return found
 			}
@@ -2261,7 +2290,7 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 		case ast.KindEqualsToken:
 			// A fresh literal held only by the chain's targets, each declaring what the slot reads
 			// (freshAssignmentHandles). Anything else is judged by its own type below.
-			if l.freshAssignmentHandles(node, contextual) {
+			if lowering.freshAssignmentHandles(node, contextual) {
 				return nil
 			}
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
@@ -2269,9 +2298,13 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 			// a fresh one keeps its freshness (#r11wppy). The left keeps its own type: no truthy
 			// narrowing is invented for it, so a left that refuses on its own still refuses.
 			for _, operand := range []*ast.Node{binary.Left, binary.Right} {
-				if found := l.freshOrWidened(operand, l.checker.GetTypeAtLocation(operand), contextual); found != nil {
+				if found := lowering.freshOrWidened(
+					operand,
+					lowering.checker.GetTypeAtLocation(operand),
+					contextual,
+				); found != nil {
 					if found.viewed == nil {
-						found.viewed = l.checker.GetTypeAtLocation(operand)
+						found.viewed = lowering.checker.GetTypeAtLocation(operand)
 					}
 					return found
 				}
@@ -2285,24 +2318,24 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 			// there, or undefined. It's consulted only where today's walk of the whole value refuses: judging each
 			// operand on its own reaches operands that walk never judged (an enum literal, a field read), so an
 			// && the walk lets through is let through as before.
-			if l.widened(own, contextual, map[[2]*checker.Type]bool{}) == nil {
+			if lowering.widened(own, contextual, map[[2]*checker.Type]bool{}) == nil {
 				return nil
 			}
-			if falsy := l.falsyArms(l.checker.GetTypeAtLocation(binary.Left)); falsy != nil {
-				if found := l.freshOrWidened(binary.Left, falsy, contextual); found != nil {
+			if falsy := lowering.falsyArms(lowering.checker.GetTypeAtLocation(binary.Left)); falsy != nil {
+				if found := lowering.freshOrWidened(binary.Left, falsy, contextual); found != nil {
 					if found.viewed == nil {
 						found.viewed = falsy
 					}
 					return found
 				}
 			}
-			if found := l.freshOrWidened(
+			if found := lowering.freshOrWidened(
 				binary.Right,
-				l.checker.GetTypeAtLocation(binary.Right),
+				lowering.checker.GetTypeAtLocation(binary.Right),
 				contextual,
 			); found != nil {
 				if found.viewed == nil {
-					found.viewed = l.checker.GetTypeAtLocation(binary.Right)
+					found.viewed = lowering.checker.GetTypeAtLocation(binary.Right)
 				}
 				return found
 			}
@@ -2310,10 +2343,10 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 		}
 	}
 	visited := map[[2]*checker.Type]bool{}
-	if !l.freshValue(node) {
-		return l.widened(own, contextual, visited)
+	if !lowering.freshValue(node) {
+		return lowering.widened(own, contextual, visited)
 	}
-	return l.freshContainerWidened(own, contextual, l.freshMapCallback(node), visited)
+	return lowering.freshContainerWidened(own, contextual, lowering.freshMapCallback(node), visited)
 }
 
 // freshContainerWidened judges a container made at the site (freshValue, or an array literal a fresh
@@ -2325,42 +2358,42 @@ func (l *lowering) freshOrWidened(node *ast.Node, own *checker.Type, contextual 
 // by map's own element type, which tsc infers from the callback's return and not from the slot. Any other
 // copy (slice, filter, concat, Array.from, a new Map) holds elements something else holds too, and is
 // walked as a view of them (#k8ed1f2, Adamic's ruling).
-func (l *lowering) freshContainerWidened(
+func (lowering *lowering) freshContainerWidened(
 	own *checker.Type,
 	contextual *checker.Type,
 	mapped *ast.Node,
 	visited map[[2]*checker.Type]bool,
 ) *widening {
-	own, contextual = l.withoutUndefined(own), l.withoutUndefined(contextual)
-	for _, viewed := range l.containers(contextual) {
-		for _, inside := range l.containers(own) {
-			if !l.sameContainer(inside, viewed) {
+	own, contextual = lowering.withoutUndefined(own), lowering.withoutUndefined(contextual)
+	for _, viewed := range lowering.containers(contextual) {
+		for _, inside := range lowering.containers(own) {
+			if !lowering.sameContainer(inside, viewed) {
 				continue
 			}
 			if mapped != nil &&
 				!checker.IsTupleType(viewed) &&
-				len(l.checker.GetTypeArguments(viewed)) == 1 &&
-				l.widenedArguments(inside, viewed, false, nil, map[[2]*checker.Type]bool{}) != nil {
+				len(lowering.checker.GetTypeArguments(viewed)) == 1 &&
+				lowering.widenedArguments(inside, viewed, false, nil, map[[2]*checker.Type]bool{}) != nil {
 				// Only where today's walk of the copy's elements refuses, so a copy it already lets through
 				// is judged as before.
-				element := l.checker.GetTypeArguments(viewed)[0]
+				element := lowering.checker.GetTypeArguments(viewed)[0]
 				for _, returned := range siteResults(mapped) {
-					if found := l.madeAtSiteWidened(returned, element, visited); found != nil {
+					if found := lowering.madeAtSiteWidened(returned, element, visited); found != nil {
 						return found
 					}
 				}
 				return nil
 			}
-			return l.widenedArguments(inside, viewed, false, nil, visited)
+			return lowering.widenedArguments(inside, viewed, false, nil, visited)
 		}
 	}
-	return l.widened(own, contextual, visited)
+	return lowering.widened(own, contextual, visited)
 }
 
 // freshMapCallback is a native map's callback when it's written at the call and fresh for what each call
 // returns (freshFunction), or nil. Only freshValue's copies reach it, so a map here is already proved an
 // Array's or a ReadonlyArray's own (#k8ed1f2, Adamic's ruling).
-func (l *lowering) freshMapCallback(node *ast.Node) *ast.Node {
+func (lowering *lowering) freshMapCallback(node *ast.Node) *ast.Node {
 	if node.Kind != ast.KindCallExpression {
 		return nil
 	}
@@ -2372,7 +2405,7 @@ func (l *lowering) freshMapCallback(node *ast.Node) *ast.Node {
 		return nil
 	}
 	callback := ast.SkipParentheses(call.Arguments.Nodes[0])
-	if !l.freshFunction(callback) {
+	if !lowering.freshFunction(callback) {
 		return nil
 	}
 	return callback
@@ -2388,32 +2421,32 @@ func (l *lowering) freshMapCallback(node *ast.Node) *ast.Node {
 // `{ inner: Animal[] }[]` would judge h.dogs as a Dog[] and let a held Dog[] out as a writable Animal[].
 // Judged here, h.dogs is a view of Animal[], and refused. A slot member that isn't an object, or that
 // has an index signature, is judged by widened, the walk it had before (#k8ed1f2, Adamic's ruling).
-func (l *lowering) madeAtSiteWidened(
+func (lowering *lowering) madeAtSiteWidened(
 	value *ast.Node,
 	target *checker.Type,
 	visited map[[2]*checker.Type]bool,
 ) *widening {
 	value = ast.SkipParentheses(value)
-	own := l.checker.GetTypeAtLocation(value)
+	own := lowering.checker.GetTypeAtLocation(value)
 	switch value.Kind {
 	case ast.KindConditionalExpression:
 		conditional := value.AsConditionalExpression()
 		for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
-			if found := l.madeAtSiteWidened(branch, target, visited); found != nil {
+			if found := lowering.madeAtSiteWidened(branch, target, visited); found != nil {
 				return found
 			}
 		}
 		return nil
 	case ast.KindObjectLiteralExpression:
-		if !l.freshObjectLiteral(value) {
-			return l.widened(own, target, visited)
+		if !lowering.freshObjectLiteral(value) {
+			return lowering.widened(own, target, visited)
 		}
-		for _, member := range l.literalSlotMembers(value, target) {
+		for _, member := range lowering.literalSlotMembers(value, target) {
 			var found *widening
-			if !l.structured(member) || len(l.checker.GetIndexInfosOfType(member)) > 0 {
-				found = l.widened(own, member, visited)
+			if !lowering.structured(member) || len(lowering.checker.GetIndexInfosOfType(member)) > 0 {
+				found = lowering.widened(own, member, visited)
 			} else {
-				found = l.widenedProperties(own, member, nil, nil, true, visited)
+				found = lowering.widenedProperties(own, member, nil, nil, true, visited)
 			}
 			if found != nil {
 				return found
@@ -2421,20 +2454,20 @@ func (l *lowering) madeAtSiteWidened(
 		}
 		return nil
 	case ast.KindArrayLiteralExpression:
-		return l.freshContainerWidened(own, target, nil, visited)
+		return lowering.freshContainerWidened(own, target, nil, visited)
 	}
-	return l.freshOrWidened(value, own, target)
+	return lowering.freshOrWidened(value, own, target)
 }
 
 // freshValue reports whether an expression makes a container nothing else holds: a copy (slice,
 // filter, map, concat, Array.from) or a new Map, Set or Array.
-func (l *lowering) freshValue(node *ast.Node) bool {
+func (lowering *lowering) freshValue(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindNewExpression:
 		callee := node.AsNewExpression().Expression
-		return l.isLibraryGlobal(callee, "Map") ||
-			l.isLibraryGlobal(callee, "Set") ||
-			l.isLibraryGlobal(callee, "Array")
+		return lowering.isLibraryGlobal(callee, "Map") ||
+			lowering.isLibraryGlobal(callee, "Set") ||
+			lowering.isLibraryGlobal(callee, "Array")
 	case ast.KindCallExpression:
 		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 		if callee.Kind != ast.KindPropertyAccessExpression {
@@ -2443,7 +2476,7 @@ func (l *lowering) freshValue(node *ast.Node) bool {
 		access := callee.AsPropertyAccessExpression()
 		method := access.Name().Text()
 		if method == "from" {
-			return l.isLibraryGlobal(access.Expression, "Array")
+			return lowering.isLibraryGlobal(access.Expression, "Array")
 		}
 		switch method {
 		case "slice", "filter", "map", "concat":
@@ -2451,11 +2484,11 @@ func (l *lowering) freshValue(node *ast.Node) bool {
 			// x?.map(f) is undefined, which holds nothing, or native map's new array: the receiver is read
 			// without null and undefined, and is still an Array or a ReadonlyArray or it's no copy
 			// (#k8ed1f2, applying #7n03qzg).
-			receiver := l.checker.GetTypeAtLocation(access.Expression)
+			receiver := lowering.checker.GetTypeAtLocation(access.Expression)
 			if access.QuestionDotToken != nil {
-				receiver = l.checker.GetNonNullableType(receiver)
+				receiver = lowering.checker.GetNonNullableType(receiver)
 			}
-			return l.isArrayType(receiver) || l.isLibraryType(receiver, "ReadonlyArray")
+			return lowering.isArrayType(receiver) || lowering.isLibraryType(receiver, "ReadonlyArray")
 		}
 	}
 	return false
@@ -2463,7 +2496,7 @@ func (l *lowering) freshValue(node *ast.Node) bool {
 
 // isExpression reports whether a node is one a value can be: anything but a statement, a declaration,
 // a name being declared or a type.
-func (l *lowering) isExpression(node *ast.Node) bool {
+func (lowering *lowering) isExpression(node *ast.Node) bool {
 	return ast.IsExpression(node) && !ast.IsPartOfTypeNode(node)
 }
 
@@ -2500,7 +2533,7 @@ func hasTypeAncestor(node *ast.Node) bool {
 // impliedTarget is the type tsc gave what a value with no type written for it goes into, or nil: a
 // conditional's (or ??'s, ||'s, &&'s) own type for its branches, an array literal's element type for
 // its elements, and a function's inferred result for what it returns.
-func (l *lowering) impliedTarget(node *ast.Node) *checker.Type {
+func (lowering *lowering) impliedTarget(node *ast.Node) *checker.Type {
 	child := node
 	for child.Parent != nil && child.Parent.Kind == ast.KindParenthesizedExpression {
 		child = child.Parent
@@ -2511,26 +2544,28 @@ func (l *lowering) impliedTarget(node *ast.Node) *checker.Type {
 	}
 	switch parent.Kind {
 	case ast.KindConditionalExpression:
-		if context := l.callableContext(parent); context != nil {
+		if context := lowering.callableContext(parent); context != nil {
 			return context
 		}
 		if conditional := parent.AsConditionalExpression(); conditional.WhenTrue == child ||
 			conditional.WhenFalse == child {
-			return l.impliedExpressionTarget(parent)
+			return lowering.impliedExpressionTarget(parent)
 		}
 	case ast.KindBinaryExpression:
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
 		case ast.KindQuestionQuestionToken, ast.KindBarBarToken, ast.KindAmpersandAmpersandToken:
-			if context := l.callableContext(parent); context != nil {
+			if context := lowering.callableContext(parent); context != nil {
 				return context
 			}
-			if contextual := l.slotType(parent); contextual != nil && l.isArrayType(l.withoutUndefined(contextual)) {
+			if contextual := lowering.slotType(
+				parent,
+			); contextual != nil && lowering.isArrayType(lowering.withoutUndefined(contextual)) {
 				return contextual
 			}
-			return l.impliedExpressionTarget(parent)
+			return lowering.impliedExpressionTarget(parent)
 		}
 	case ast.KindArrayLiteralExpression:
-		return l.impliedExpressionTarget(parent)
+		return lowering.impliedExpressionTarget(parent)
 	case ast.KindReturnStatement, ast.KindArrowFunction:
 		if parent.Kind == ast.KindArrowFunction && parent.AsArrowFunction().Body != child {
 			return nil
@@ -2542,7 +2577,7 @@ func (l *lowering) impliedTarget(node *ast.Node) *checker.Type {
 		if function == nil {
 			return nil
 		}
-		return l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(function))
+		return lowering.checker.GetReturnTypeOfSignature(lowering.checker.GetSignatureFromDeclaration(function))
 	}
 	return nil
 }
@@ -2550,28 +2585,28 @@ func (l *lowering) impliedTarget(node *ast.Node) *checker.Type {
 // impliedExpressionTarget asks once per parent expression, even for nil tuple
 // element targets. The checker and source tree stay fixed for this lowering;
 // branches share the parent's type and array elements share its element type.
-func (l *lowering) impliedExpressionTarget(parent *ast.Node) *checker.Type {
-	if target, ok := l.slots.implied[parent]; ok {
+func (lowering *lowering) impliedExpressionTarget(parent *ast.Node) *checker.Type {
+	if target, ok := lowering.slots.implied[parent]; ok {
 		return target
 	}
-	query := l.impliedTargetQuery
+	query := lowering.impliedTargetQuery
 	if query == nil {
-		query = l.checker.GetTypeAtLocation
+		query = lowering.checker.GetTypeAtLocation
 	}
 	target := query(parent)
 	if parent.Kind == ast.KindArrayLiteralExpression {
 		literal := target
 		target = nil
-		if l.isArrayType(literal) {
-			if arguments := l.checker.GetTypeArguments(literal); len(arguments) == 1 {
+		if lowering.isArrayType(literal) {
+			if arguments := lowering.checker.GetTypeArguments(literal); len(arguments) == 1 {
 				target = arguments[0]
 			}
 		}
 	}
-	if l.slots.implied == nil {
-		l.slots.implied = make(map[*ast.Node]*checker.Type)
+	if lowering.slots.implied == nil {
+		lowering.slots.implied = make(map[*ast.Node]*checker.Type)
 	}
-	l.slots.implied[parent] = target
+	lowering.slots.implied[parent] = target
 	return target
 }
 
@@ -2590,35 +2625,35 @@ type slotTargets struct {
 // (TestRefusalRulesReadTheirSlotThroughSlotType), so a caller that judges a value against a slot the
 // checker doesn't give sets it and runs the whole registry over the value, and no rule is skipped
 // because a second list beside the registry forgot it (#b6m00y7).
-func (l *lowering) slotType(node *ast.Node) *checker.Type {
-	if len(l.slots.explicit) > 0 {
-		if slot, carried, _ := l.carriedSlot(node); carried {
+func (lowering *lowering) slotType(node *ast.Node) *checker.Type {
+	if len(lowering.slots.explicit) > 0 {
+		if slot, carried, _ := lowering.carriedSlot(node); carried {
 			return slot
 		}
 	}
-	return l.checker.GetContextualType(node, checker.ContextFlagsNone)
+	return lowering.checker.GetContextualType(node, checker.ContextFlagsNone)
 }
 
 // keepSlot sets slot as node's own for the rest of the lowering. refuseInSlot only judges, but lowering
 // has checks of its own at a value that read slotType (expression's weak or strong keep, a host object's
 // view, a tuple where an array goes), so a value written into a slot the checker doesn't give is lowered
 // with that slot kept, as what it's written into, the way a direct write's value is.
-func (l *lowering) keepSlot(node *ast.Node, slot *checker.Type) {
-	if l.slots.explicit == nil {
-		l.slots.explicit = map[*ast.Node]*checker.Type{}
+func (lowering *lowering) keepSlot(node *ast.Node, slot *checker.Type) {
+	if lowering.slots.explicit == nil {
+		lowering.slots.explicit = map[*ast.Node]*checker.Type{}
 	}
-	l.slots.explicit[node] = slot
+	lowering.slots.explicit[node] = slot
 }
 
 // slotSet is whether node's slot comes from one a caller set (carriedSlot). A rule that reads a site's
 // slot some other way than the contextual type, such as an argument's parameter from the call's resolved
 // signature, reads slotType instead when this holds: a delayed write's call is lib's, whose parameter is
 // any, and the slot the caller set is the one the value is written into.
-func (l *lowering) slotSet(node *ast.Node) bool {
-	if len(l.slots.explicit) == 0 {
+func (lowering *lowering) slotSet(node *ast.Node) bool {
+	if len(lowering.slots.explicit) == 0 {
 		return false
 	}
-	_, carried, _ := l.carriedSlot(node)
+	_, carried, _ := lowering.carriedSlot(node)
 	return carried
 }
 
@@ -2632,8 +2667,8 @@ func (l *lowering) slotSet(node *ast.Node) bool {
 // refuseInSlot fails closed rather than judging node by the checker's. Only the kinds tsc carries
 // nothing through are let go (slotIndependent), so a kind nobody listed fails closed (Compiler's must on
 // c06ed629).
-func (l *lowering) carriedSlot(node *ast.Node) (slot *checker.Type, carried bool, readable bool) {
-	if slot, set := l.slots.explicit[node]; set {
+func (lowering *lowering) carriedSlot(node *ast.Node) (slot *checker.Type, carried bool, readable bool) {
+	if slot, set := lowering.slots.explicit[node]; set {
 		return slot, true, true
 	}
 	parent := node.Parent
@@ -2642,81 +2677,81 @@ func (l *lowering) carriedSlot(node *ast.Node) (slot *checker.Type, carried bool
 	}
 	switch parent.Kind {
 	case ast.KindParenthesizedExpression, ast.KindNonNullExpression:
-		return l.carriedSlot(parent)
+		return lowering.carriedSlot(parent)
 	case ast.KindAsExpression:
 		// x as const keeps the slot x goes into; any other assertion gives x the asserted type.
 		if as := parent.AsAsExpression(); as.Type.Kind == ast.KindTypeReference &&
 			ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) &&
 			as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
-			return l.carriedSlot(parent)
+			return lowering.carriedSlot(parent)
 		}
 	case ast.KindConditionalExpression:
 		if conditional := parent.AsConditionalExpression(); conditional.WhenTrue == node ||
 			conditional.WhenFalse == node {
-			return l.carriedSlot(parent)
+			return lowering.carriedSlot(parent)
 		}
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
-			return l.carriedSlot(parent)
+			return lowering.carriedSlot(parent)
 		case ast.KindAmpersandAmpersandToken, ast.KindCommaToken:
 			// Only the right is the value; tsc gives the left no slot.
 			if binary.Right == node {
-				return l.carriedSlot(parent)
+				return lowering.carriedSlot(parent)
 			}
-			if _, carried, _ := l.carriedSlot(parent); carried {
+			if _, carried, _ := lowering.carriedSlot(parent); carried {
 				return nil, true, true
 			}
 		}
 	case ast.KindPropertyAssignment:
 		if parent.AsPropertyAssignment().Initializer == node {
-			literal, carried, readable := l.carriedSlot(parent.Parent)
+			literal, carried, readable := lowering.carriedSlot(parent.Parent)
 			if !carried || !readable {
 				return nil, carried, readable
 			}
-			property, readable := l.carriedProperty(literal, parent.Name())
+			property, readable := lowering.carriedProperty(literal, parent.Name())
 			return property, true, readable
 		}
 	case ast.KindObjectLiteralExpression:
 		// A member of the literal: a spread is the literal's whole slot, and a property, a shorthand, a
 		// method or an accessor is its property's.
 		if node.Kind == ast.KindSpreadAssignment {
-			return l.carriedSlot(parent)
+			return lowering.carriedSlot(parent)
 		}
-		if literal, carried, readable := l.carriedSlot(parent); carried {
+		if literal, carried, readable := lowering.carriedSlot(parent); carried {
 			if !readable {
 				return nil, true, false
 			}
-			property, readable := l.carriedProperty(literal, node.Name())
+			property, readable := lowering.carriedProperty(literal, node.Name())
 			return property, true, readable
 		}
 	case ast.KindShorthandPropertyAssignment:
 		// { p } is the variable written as the literal's property p.
 		if parent.Name() == node {
-			literal, carried, readable := l.carriedSlot(parent.Parent)
+			literal, carried, readable := lowering.carriedSlot(parent.Parent)
 			if !carried || !readable {
 				return nil, carried, readable
 			}
-			property, readable := l.carriedProperty(literal, node)
+			property, readable := lowering.carriedProperty(literal, node)
 			return property, true, readable
 		}
 	case ast.KindSpreadAssignment:
-		return l.carriedSlot(parent.Parent)
+		return lowering.carriedSlot(parent.Parent)
 	case ast.KindSpreadElement:
 		if parent.Parent.Kind == ast.KindArrayLiteralExpression {
-			return l.carriedSlot(parent.Parent)
+			return lowering.carriedSlot(parent.Parent)
 		}
 	case ast.KindArrayLiteralExpression:
-		array, carried, readable := l.carriedSlot(parent)
+		array, carried, readable := lowering.carriedSlot(parent)
 		if !carried || !readable || array == nil {
 			return nil, carried, readable
 		}
-		array = l.checker.GetNonNullableType(array)
+		array = lowering.checker.GetNonNullableType(array)
 		elements := parent.AsArrayLiteralExpression().Elements.Nodes
 		if checker.IsTupleType(array) {
 			index := slices.Index(elements, node)
-			arguments := l.checker.GetTypeArguments(array)
+			arguments := lowering.checker.GetTypeArguments(array)
 			if index < 0 || index >= len(arguments) || slices.ContainsFunc(
 				elements[:index],
 				func(element *ast.Node) bool { return element.Kind == ast.KindSpreadElement },
@@ -2725,15 +2760,15 @@ func (l *lowering) carriedSlot(node *ast.Node) (slot *checker.Type, carried bool
 			}
 			return arguments[index], true, true
 		}
-		if l.isArrayType(array) {
-			return l.elementTypeOfArray(array), true, true
+		if lowering.isArrayType(array) {
+			return lowering.elementTypeOfArray(array), true, true
 		}
 		return nil, true, false
 	}
 	if slotIndependent(parent, node) {
 		return nil, false, false
 	}
-	if _, carried, _ := l.carriedSlot(parent); carried {
+	if _, carried, _ := lowering.carriedSlot(parent); carried {
 		return nil, true, false
 	}
 	return nil, false, false
@@ -2765,7 +2800,7 @@ func slotIndependent(parent, node *ast.Node) bool {
 // carriedProperty is the slot tsc carries from a literal's slot to its property name: the property's
 // declared type, or the slot's string index signature. readable is false for a computed name or one
 // the slot doesn't declare, which Adamic can't read off it.
-func (l *lowering) carriedProperty(literal *checker.Type, name *ast.Node) (*checker.Type, bool) {
+func (lowering *lowering) carriedProperty(literal *checker.Type, name *ast.Node) (*checker.Type, bool) {
 	if literal == nil {
 		// No slot reaches the literal, so none reaches its property.
 		return nil, true
@@ -2773,11 +2808,11 @@ func (l *lowering) carriedProperty(literal *checker.Type, name *ast.Node) (*chec
 	if name == nil || !ast.IsIdentifier(name) && !ast.IsStringLiteral(name) && !ast.IsNumericLiteral(name) {
 		return nil, false
 	}
-	literal = l.checker.GetNonNullableType(literal)
-	if property := l.checker.GetPropertyOfType(literal, name.Text()); property != nil {
-		return l.checker.GetTypeOfSymbol(property), true
+	literal = lowering.checker.GetNonNullableType(literal)
+	if property := lowering.checker.GetPropertyOfType(literal, name.Text()); property != nil {
+		return lowering.checker.GetTypeOfSymbol(property), true
 	}
-	if index := l.checker.GetIndexTypeOfType(literal, l.checker.GetStringType()); index != nil {
+	if index := lowering.checker.GetIndexTypeOfType(literal, lowering.checker.GetStringType()); index != nil {
 		return index, true
 	}
 	return nil, false
@@ -2805,13 +2840,13 @@ func destructuringTarget(node *ast.Node) *ast.Node {
 // type, the way any other value at a view site is judged, for a value whose parts the pattern
 // doesn't read out one by one. A fresh literal, ({ x: options[name] } = { x: 3 }), keeps
 // freshOrWidened's exemption: it's made as the pattern's type and held by nothing else.
-func (l *lowering) refuseWholeWidening(node *ast.Node, own *checker.Type) error {
-	contextual := l.slotType(node)
+func (lowering *lowering) refuseWholeWidening(node *ast.Node, own *checker.Type) error {
+	contextual := lowering.slotType(node)
 	if contextual == nil {
 		return nil
 	}
-	if found := l.freshOrWidened(node, own, contextual); found != nil {
-		return l.wideningRefusal(node, own, contextual, found)
+	if found := lowering.freshOrWidened(node, own, contextual); found != nil {
+		return lowering.wideningRefusal(node, own, contextual, found)
 	}
 	return nil
 }
@@ -2819,28 +2854,28 @@ func (l *lowering) refuseWholeWidening(node *ast.Node, own *checker.Type) error 
 // refuseElementWidening refuses [a, b] = tuple when an element is seen through its name's type as
 // a view that can write what the element can't hold: [animals] = [dogs] puts a Dog[] in an
 // Animal[]. A value that isn't a tuple is judged whole, as anywhere.
-func (l *lowering) refuseElementWidening(node *ast.Node, pattern *ast.Node) error {
-	own := l.checker.GetTypeAtLocation(node)
+func (lowering *lowering) refuseElementWidening(node *ast.Node, pattern *ast.Node) error {
+	own := lowering.checker.GetTypeAtLocation(node)
 	if !checker.IsTupleType(own) {
-		return l.refuseWholeWidening(node, own)
+		return lowering.refuseWholeWidening(node, own)
 	}
-	elements := l.checker.GetTypeArguments(own)
+	elements := lowering.checker.GetTypeArguments(own)
 	for index, target := range pattern.AsArrayLiteralExpression().Elements.Nodes {
 		if index >= len(elements) || target.Kind == ast.KindOmittedExpression {
 			continue
 		}
-		to := l.checker.GetTypeAtLocation(target)
-		if found := l.widened(elements[index], to, map[[2]*checker.Type]bool{}); found != nil {
+		to := lowering.checker.GetTypeAtLocation(target)
+		if found := lowering.widened(elements[index], to, map[[2]*checker.Type]bool{}); found != nil {
 			return &Refused{
-				Where: l.program.Where(target),
+				Where: lowering.program.Where(target),
 				What: "a value of type " +
-					l.checker.TypeToString(elements[index]) +
+					lowering.checker.TypeToString(elements[index]) +
 					" seen as " +
-					l.checker.TypeToString(to) +
+					lowering.checker.TypeToString(to) +
 					", which can write " +
-					l.checker.TypeToString(found.target) +
+					lowering.checker.TypeToString(found.target) +
 					" where " +
-					l.checker.TypeToString(found.source) +
+					lowering.checker.TypeToString(found.source) +
 					" is read",
 				Fix: "make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)",
 			}
@@ -2863,24 +2898,24 @@ type patternField struct {
 // as a view that can write what the field can't hold: ({ pets } = kennel()) puts kennel's Dog[] in
 // an Animal[]. A default is judged against its target too. A value the pattern can't read field by
 // field is judged whole, as anywhere.
-func (l *lowering) refuseFieldWidening(node *ast.Node, pattern *ast.Node) error {
-	own := l.checker.GetTypeAtLocation(node)
-	fields, readable := l.patternFields(own, pattern)
+func (lowering *lowering) refuseFieldWidening(node *ast.Node, pattern *ast.Node) error {
+	own := lowering.checker.GetTypeAtLocation(node)
+	fields, readable := lowering.patternFields(own, pattern)
 	if !readable {
-		return l.refuseWholeWidening(node, own)
+		return lowering.refuseWholeWidening(node, own)
 	}
 	for _, field := range fields {
-		if found := l.widened(field.source, field.targetType, map[[2]*checker.Type]bool{}); found != nil {
+		if found := lowering.widened(field.source, field.targetType, map[[2]*checker.Type]bool{}); found != nil {
 			return &Refused{
-				Where: l.program.Where(field.target),
+				Where: lowering.program.Where(field.target),
 				What: "a value of type " +
-					l.checker.TypeToString(field.source) +
+					lowering.checker.TypeToString(field.source) +
 					" seen as " +
-					l.checker.TypeToString(field.targetType) +
+					lowering.checker.TypeToString(field.targetType) +
 					", which can write " +
-					l.checker.TypeToString(found.target) +
+					lowering.checker.TypeToString(found.target) +
 					" where " +
-					l.checker.TypeToString(found.source) +
+					lowering.checker.TypeToString(found.source) +
 					" is read",
 				Fix: "make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)",
 			}
@@ -2888,18 +2923,18 @@ func (l *lowering) refuseFieldWidening(node *ast.Node, pattern *ast.Node) error 
 		if field.defaultValue == nil {
 			continue
 		}
-		fallback := l.checker.GetTypeAtLocation(field.defaultValue)
-		if found := l.widened(fallback, field.targetType, map[[2]*checker.Type]bool{}); found != nil {
+		fallback := lowering.checker.GetTypeAtLocation(field.defaultValue)
+		if found := lowering.widened(fallback, field.targetType, map[[2]*checker.Type]bool{}); found != nil {
 			return &Refused{
-				Where: l.program.Where(field.defaultValue),
+				Where: lowering.program.Where(field.defaultValue),
 				What: "a value of type " +
-					l.checker.TypeToString(fallback) +
+					lowering.checker.TypeToString(fallback) +
 					" seen as " +
-					l.checker.TypeToString(field.targetType) +
+					lowering.checker.TypeToString(field.targetType) +
 					", which can write " +
-					l.checker.TypeToString(found.target) +
+					lowering.checker.TypeToString(found.target) +
 					" where " +
-					l.checker.TypeToString(found.source) +
+					lowering.checker.TypeToString(found.source) +
 					" is read",
 				Fix: "make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)",
 			}
@@ -2913,7 +2948,7 @@ func (l *lowering) refuseFieldWidening(node *ast.Node, pattern *ast.Node) error 
 // union or an intersection, an element is a rest or has a computed key, a target is a nested
 // pattern, an element access or carries its own default ({ a: b = 1 }), or own doesn't declare
 // the name.
-func (l *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields []patternField, readable bool) {
+func (lowering *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields []patternField, readable bool) {
 	if own.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
 		return nil, false
 	}
@@ -2922,12 +2957,12 @@ func (l *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields [
 		switch property.Kind {
 		case ast.KindShorthandPropertyAssignment:
 			// { a } and { a = 1 }: the field goes into the variable a names.
-			symbol := l.checker.GetShorthandAssignmentValueSymbol(property)
+			symbol := lowering.checker.GetShorthandAssignmentValueSymbol(property)
 			if symbol == nil {
 				return nil, false
 			}
 			field.target = property.Name()
-			field.targetType = l.checker.GetTypeOfSymbol(symbol)
+			field.targetType = lowering.checker.GetTypeOfSymbol(symbol)
 			field.defaultValue = property.AsShorthandPropertyAssignment().ObjectAssignmentInitializer
 		case ast.KindPropertyAssignment:
 			// { a: b } and { a: this.b }: an assignment target's type is its declared type.
@@ -2936,7 +2971,7 @@ func (l *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields [
 				return nil, false
 			}
 			field.target = initializer
-			field.targetType = l.checker.GetTypeAtLocation(initializer)
+			field.targetType = lowering.checker.GetTypeAtLocation(initializer)
 		default:
 			return nil, false
 		}
@@ -2944,11 +2979,11 @@ func (l *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields [
 		if name == nil || !ast.IsIdentifier(name) && !ast.IsStringLiteral(name) && !ast.IsNumericLiteral(name) {
 			return nil, false
 		}
-		symbol := l.checker.GetPropertyOfType(own, name.Text())
+		symbol := lowering.checker.GetPropertyOfType(own, name.Text())
 		if symbol == nil || field.targetType == nil {
 			return nil, false
 		}
-		field.source = l.checker.GetTypeOfSymbol(symbol)
+		field.source = lowering.checker.GetTypeOfSymbol(symbol)
 		fields = append(fields, field)
 	}
 	return fields, true
@@ -2956,9 +2991,9 @@ func (l *lowering) patternFields(own *checker.Type, pattern *ast.Node) (fields [
 
 // genericFunction reports whether an expression is a function with type parameters of its own,
 // which tsc instantiates to the type it's written into rather than viewing it through that type.
-func (l *lowering) genericFunction(node *ast.Node) bool {
-	for _, signature := range l.checker.GetSignaturesOfType(
-		l.checker.GetTypeAtLocation(node),
+func (lowering *lowering) genericFunction(node *ast.Node) bool {
+	for _, signature := range lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetTypeAtLocation(node),
 		checker.SignatureKindCall,
 	) {
 		if len(signature.TypeParameters()) > 0 {

@@ -181,7 +181,7 @@ func TestClosedKindFunctionConstructorUsesUnderAnotherName(test *testing.T) {
 			}
 			checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 			defer release()
-			l := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
+			lowering := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
 			var open *ast.Node
 			for _, file := range loaded.Files() {
 				for _, statement := range file.Statements.Nodes {
@@ -193,8 +193,8 @@ func TestClosedKindFunctionConstructorUsesUnderAnotherName(test *testing.T) {
 			if open == nil {
 				test.Fatal("no interface Open")
 			}
-			_, closed, reason := l.closedKinds(
-				l.checker.GetDeclaredTypeOfSymbol(l.checker.GetSymbolOfDeclaration(open)),
+			_, closed, reason := lowering.closedKinds(
+				lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(open)),
 				"kind",
 			)
 			if closed != probe.closed {

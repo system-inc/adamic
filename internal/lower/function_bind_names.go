@@ -33,17 +33,17 @@ func boundMemberTarget(node *ast.Node) *ast.Node {
 // Build once per lowering, alongside boundValueReach. Writes of the same name elsewhere only
 // add candidates, whether or not fresh proved them acyclic. Memory's writtenFunctionCells walk
 // (ec73cab9) supplies the assignment reading; literal initializations and methods complete it.
-func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
+func (lowering *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 	names := map[string]*boundNameFunctions{}
-	for _, record := range l.closureRecords {
-		if l.result.Functions[record.function].Source.Role == "bound_function" {
+	for _, record := range lowering.closureRecords {
+		if lowering.result.Functions[record.function].Source.Role == "bound_function" {
 			if target := boundMemberTarget(record.node); target != nil {
 				names[target.Name().Text()] = &boundNameFunctions{}
 			}
 		}
 	}
 	unknown := false
-	for _, write := range fresh.ProveWrites(l.result) {
+	for _, write := range fresh.ProveWrites(lowering.result) {
 		if write.Kind == fresh.WriteUnknown {
 			unknown = true
 		}
@@ -51,11 +51,11 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 		if write.Kind != fresh.WriteField || entry == nil {
 			continue
 		}
-		if write.Site <= 0 || write.Site > len(l.writeSites) {
+		if write.Site <= 0 || write.Site > len(lowering.writeSites) {
 			entry.unreadable = true
 			continue
 		}
-		functions, readable := l.boundAssignedFunction(l.writeSites[write.Site-1].node)
+		functions, readable := lowering.boundAssignedFunction(lowering.writeSites[write.Site-1].node)
 		entry.functions = append(entry.functions, functions...)
 		entry.unreadable = entry.unreadable || !readable
 	}
@@ -77,16 +77,16 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 		}
 		return true
 	}
-	walk(l.result.Main, visit)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, visit)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, visit)
 	}
 	// Whole-object readers, including bind's receiver lookup, do not write a copy. Actual copies
 	// retain the copied type even when their IR no longer spells out the inherited fields.
-	for _, copied := range l.wholeObjectCopies {
+	for _, copied := range lowering.wholeObjectCopies {
 		if copied.reader == "" {
 			for name, entry := range names {
-				if l.boundReceiverHolds(copied.copied, name) {
+				if lowering.boundReceiverHolds(copied.copied, name) {
 					entry.unreadable = true
 				}
 			}
@@ -104,12 +104,13 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 			if callee.Kind == ast.KindPropertyAccessExpression && call.Arguments != nil {
 				host, member := callee.AsPropertyAccessExpression().Expression, callee.Name().Text()
 				if len(call.Arguments.Nodes) >= 2 && ((member == "defineProperty" &&
-					l.isLibraryGlobal(host, "Object")) || (member == "set" && l.isLibraryGlobal(host, "Reflect"))) {
+					lowering.isLibraryGlobal(host, "Object")) ||
+					(member == "set" && lowering.isLibraryGlobal(host, "Reflect"))) {
 					receiver, key = call.Arguments.Nodes[0], call.Arguments.Nodes[1]
 				}
-				if member == "assign" && l.isLibraryGlobal(host, "Object") {
+				if member == "assign" && lowering.isLibraryGlobal(host, "Object") {
 					for name, entry := range names {
-						if l.boundReceiverHolds(l.checker.GetTypeAtLocation(node), name) {
+						if lowering.boundReceiverHolds(lowering.checker.GetTypeAtLocation(node), name) {
 							entry.unreadable = true
 						}
 					}
@@ -117,12 +118,12 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 			}
 		}
 		if receiver != nil {
-			keyType := l.checker.GetTypeAtLocation(key)
+			keyType := lowering.checker.GetTypeAtLocation(key)
 			// Finite keys already produce named SetProperty writes (LogicalAssignment.KeyNames).
 			// Other computed writes must be charged only to the shaped members they can hold.
-			if !l.boundFiniteKey(keyType) {
+			if !lowering.boundFiniteKey(keyType) {
 				for name, entry := range names {
-					if l.boundReceiverHolds(l.checker.GetTypeAtLocation(receiver), name) {
+					if lowering.boundReceiverHolds(lowering.checker.GetTypeAtLocation(receiver), name) {
 						entry.unreadable = true
 					}
 				}
@@ -135,7 +136,7 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 	// holds only the roots: a defineProperty in an imported module writes the name as surely as one
 	// in the entry (Lower's must on #x909e6q, the same shape as readsStdoutHandle's on #0bxc4jh).
 	// Where moduleOrder refused, the program never lowers, and the answer fails closed.
-	modules, moduleOrderError := l.moduleOrder(l.entry)
+	modules, moduleOrderError := lowering.moduleOrder(lowering.entry)
 	if moduleOrderError != nil {
 		unknown = true
 	}
@@ -143,15 +144,15 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 		module.AsNode().ForEachChild(scan)
 	}
 	for name, entry := range names {
-		entry.functions = append(entry.functions, l.result.MethodsNamed(name)...)
+		entry.functions = append(entry.functions, lowering.result.MethodsNamed(name)...)
 	}
 	return func(target *ast.Node) ([]int, bool) {
 		if target == nil || unknown {
 			return nil, false
 		}
 		entry := names[target.Name().Text()]
-		if entry == nil || entry.unreadable || l.boundMemberUnreadable(
-			l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
+		if entry == nil || entry.unreadable || lowering.boundMemberUnreadable(
+			lowering.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
 			target.Name().Text(),
 		) {
 			return nil, false
@@ -162,7 +163,7 @@ func (l *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 
 // A plain assignment's site is its receiver. Neither an alias holding a closure nor a call's
 // result is read as a function here: losing either's possibilities would fail open.
-func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
+func (lowering *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 	if receiver == nil || receiver.Parent == nil {
 		return nil, false
 	}
@@ -191,8 +192,8 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 		return nil, true
 	}
 	if ast.IsIdentifier(written) && written.Text() == "undefined" {
-		symbol := l.symbol(written)
-		if symbol == nil || len(symbol.Declarations) == 0 || l.isLibraryGlobal(written, "undefined") {
+		symbol := lowering.symbol(written)
+		if symbol == nil || len(symbol.Declarations) == 0 || lowering.isLibraryGlobal(written, "undefined") {
 			return nil, true
 		}
 	}
@@ -200,7 +201,7 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 	switch written.Kind {
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 	case ast.KindIdentifier:
-		symbol := l.symbol(written)
+		symbol := lowering.symbol(written)
 		if symbol == nil ||
 			len(symbol.Declarations) != 1 ||
 			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
@@ -211,7 +212,7 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 		return nil, false
 	}
 	functions := []int{}
-	for _, closure := range l.closureRecords {
+	for _, closure := range lowering.closureRecords {
 		if closure.node == target {
 			functions = append(functions, closure.function)
 		}
@@ -219,16 +220,16 @@ func (l *lowering) boundAssignedFunction(receiver *ast.Node) ([]int, bool) {
 	return functions, len(functions) != 0
 }
 
-func (l *lowering) boundFiniteKey(proven *checker.Type) bool {
+func (lowering *lowering) boundFiniteKey(proven *checker.Type) bool {
 	if proven == nil {
 		return false
 	}
 	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return l.boundFiniteKey(l.checker.GetBaseConstraintOfType(proven))
+		return lowering.boundFiniteKey(lowering.checker.GetBaseConstraintOfType(proven))
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if !l.boundFiniteKey(member) {
+			if !lowering.boundFiniteKey(member) {
 				return false
 			}
 		}
@@ -239,45 +240,46 @@ func (l *lowering) boundFiniteKey(proven *checker.Type) bool {
 
 // An index-signature view writes record storage, never a shaped object's field. A union may
 // contain a shaped receiver as well; a type parameter inherits its constraint, or any without one.
-func (l *lowering) boundReceiverHolds(proven *checker.Type, name string) bool {
+func (lowering *lowering) boundReceiverHolds(proven *checker.Type, name string) bool {
 	if proven == nil || proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return true
 	}
 	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return l.boundReceiverHolds(l.checker.GetBaseConstraintOfType(proven), name)
+		return lowering.boundReceiverHolds(lowering.checker.GetBaseConstraintOfType(proven), name)
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if l.boundReceiverHolds(member, name) {
+			if lowering.boundReceiverHolds(member, name) {
 				return true
 			}
 		}
 		return false
 	}
-	return len(l.checker.GetIndexInfosOfType(proven)) == 0 && l.checker.GetPropertyOfType(proven, name) != nil
+	return len(lowering.checker.GetIndexInfosOfType(proven)) == 0 &&
+		lowering.checker.GetPropertyOfType(proven, name) != nil
 }
 
 // Record literals and indexed writes do not enter the shaped-field name table. A bind through
 // that storage keeps its type-wide candidates, as does a member the host can fill from a .d.ts.
-func (l *lowering) boundMemberUnreadable(proven *checker.Type, name string) bool {
+func (lowering *lowering) boundMemberUnreadable(proven *checker.Type, name string) bool {
 	if proven == nil || proven.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return true
 	}
 	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return l.boundMemberUnreadable(l.checker.GetBaseConstraintOfType(proven), name)
+		return lowering.boundMemberUnreadable(lowering.checker.GetBaseConstraintOfType(proven), name)
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if l.boundMemberUnreadable(member, name) {
+			if lowering.boundMemberUnreadable(member, name) {
 				return true
 			}
 		}
 		return false
 	}
-	if len(l.checker.GetIndexInfosOfType(proven)) != 0 {
+	if len(lowering.checker.GetIndexInfosOfType(proven)) != 0 {
 		return true
 	}
-	property := l.checker.GetPropertyOfType(proven, name)
+	property := lowering.checker.GetPropertyOfType(proven, name)
 	if property == nil {
 		return true
 	}

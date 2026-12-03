@@ -165,18 +165,18 @@ func (token goModToken) is(mark string) bool {
 func goModTokens(line string) ([]goModToken, error) {
 	var tokens []goModToken
 	for index := 0; index < len(line); {
-		switch c := line[index]; {
-		case c == ' ' || c == '\t' || c == '\r':
+		switch character := line[index]; {
+		case character == ' ' || character == '\t' || character == '\r':
 			index++
 		case strings.HasPrefix(line[index:], "//"):
 			return tokens, nil
-		case strings.ContainsRune("()[]{},", rune(c)):
-			tokens = append(tokens, goModToken{text: string(c), punctuation: true})
+		case strings.ContainsRune("()[]{},", rune(character)):
+			tokens = append(tokens, goModToken{text: string(character), punctuation: true})
 			index++
-		case c == '"' || c == '`':
+		case character == '"' || character == '`':
 			end := index + 1
-			for end < len(line) && line[end] != c {
-				if c == '"' && line[end] == '\\' {
+			for end < len(line) && line[end] != character {
+				if character == '"' && line[end] == '\\' {
 					end++
 				}
 				end++

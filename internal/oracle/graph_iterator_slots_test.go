@@ -50,11 +50,11 @@ func TestGraphIteratorSlotsByAssignability(test *testing.T) {
 			"type Holder = { size: number };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { size: 0 };\nmap.set('a'.repeat(2), holder);\nholder.size = map.size;\nconsole.log(`${map.size}`);\n",
 		},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

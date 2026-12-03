@@ -17,53 +17,56 @@ const (
 	nodeWatchOnName    = "node:fs.FSWatcher.on"
 )
 
-func (l *lowering) nodeWatch(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeWatch(node *ast.Node) (ir.Expression, bool, error) {
 	if node.Kind != ast.KindCallExpression {
 		return nil, false, nil
 	}
-	if l.nodeLibraryMember(node) == nodeWatchName {
-		value, nodeWatchCallError := l.nodeWatchCall(node)
+	if lowering.nodeLibraryMember(node) == nodeWatchName {
+		value, nodeWatchCallError := lowering.nodeWatchCall(node)
 		return value, true, nodeWatchCallError
 	}
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 	if callee.Kind == ast.KindPropertyAccessExpression &&
 		callee.Name().Text() == "on" &&
-		l.nodeHostOwnedMember(callee) == nodeWatchOnName {
-		value, nodeWatchOnError := l.nodeWatchOn(node)
+		lowering.nodeHostOwnedMember(callee) == nodeWatchOnName {
+		value, nodeWatchOnError := lowering.nodeWatchOn(node)
 		return value, true, nodeWatchOnError
 	}
 	return nil, false, nil
 }
 
-func (l *lowering) nodeWatchCall(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) nodeWatchCall(node *ast.Node) (ir.Expression, error) {
 	call := node.AsCallExpression()
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
-		return nil, l.notYet(node, nodeWatchName+" through an optional call; use a direct call")
+		return nil, lowering.notYet(node, nodeWatchName+" through an optional call; use a direct call")
 	}
 	written := call.Arguments.Nodes
 	for _, argument := range written {
 		if argument.Kind == ast.KindSpreadElement {
-			return nil, l.notYet(argument, nodeWatchName+" with spread arguments; write the arguments explicitly")
+			return nil, lowering.notYet(
+				argument,
+				nodeWatchName+" with spread arguments; write the arguments explicitly",
+			)
 		}
 	}
 	if len(written) != 3 {
-		return nil, l.notYet(node, nodeWatchName+" outside fs.watch(path, options, listener)")
+		return nil, lowering.notYet(node, nodeWatchName+" outside fs.watch(path, options, listener)")
 	}
-	path, expressionError := l.expression(written[0])
+	path, expressionError := lowering.expression(written[0])
 	if expressionError != nil {
 		return nil, expressionError
 	}
 	if path.Type() != ir.String {
-		return nil, l.notYet(
+		return nil, lowering.notYet(
 			written[0],
 			nodeWatchName+" with a non-string path (Buffer and URL paths aren't bound yet)",
 		)
 	}
-	persistent, recursive, nodeWatchOptionsError := l.nodeWatchOptions(written[1])
+	persistent, recursive, nodeWatchOptionsError := lowering.nodeWatchOptions(written[1])
 	if nodeWatchOptionsError != nil {
 		return nil, nodeWatchOptionsError
 	}
-	listener, nodeWatchCallbackError := l.nodeWatchCallback(written[2], nodeWatchName, 2)
+	listener, nodeWatchCallbackError := lowering.nodeWatchCallback(written[2], nodeWatchName, 2)
 	if nodeWatchCallbackError != nil {
 		return nil, nodeWatchCallbackError
 	}
@@ -78,44 +81,44 @@ func (l *lowering) nodeWatchCall(node *ast.Node) (ir.Expression, error) {
 // process.platform, or either literal alone. persistent is a boolean literal, the same in both arms,
 // and recursive any boolean, false where an arm leaves it out. Only the chosen arm's recursive is
 // evaluated, as JavaScript builds only the chosen literal.
-func (l *lowering) nodeWatchOptions(node *ast.Node) (ir.Expression, ir.Expression, error) {
+func (lowering *lowering) nodeWatchOptions(node *ast.Node) (ir.Expression, ir.Expression, error) {
 	options := ast.SkipParentheses(node)
 	if options.Kind != ast.KindConditionalExpression {
-		persistent, recursive, nodeWatchLiteralError := l.nodeWatchLiteral(options)
+		persistent, recursive, nodeWatchLiteralError := lowering.nodeWatchLiteral(options)
 		return ir.BooleanConstant{Value: persistent}, recursive, nodeWatchLiteralError
 	}
 	conditional := options.AsConditionalExpression()
-	condition, conditionError := l.condition(conditional.Condition)
+	condition, conditionError := lowering.condition(conditional.Condition)
 	if conditionError != nil {
 		return nil, nil, conditionError
 	}
-	persistent, whenTrue, nodeWatchLiteralError := l.nodeWatchLiteral(conditional.WhenTrue)
+	persistent, whenTrue, nodeWatchLiteralError := lowering.nodeWatchLiteral(conditional.WhenTrue)
 	if nodeWatchLiteralError != nil {
 		return nil, nil, nodeWatchLiteralError
 	}
-	otherwise, whenNot, nodeWatchLiteralError := l.nodeWatchLiteral(conditional.WhenFalse)
+	otherwise, whenNot, nodeWatchLiteralError := lowering.nodeWatchLiteral(conditional.WhenFalse)
 	if nodeWatchLiteralError != nil {
 		return nil, nil, nodeWatchLiteralError
 	}
 	if persistent != otherwise {
-		return nil, nil, l.notYet(options, nodeWatchName+" with options arms whose persistent differs")
+		return nil, nil, lowering.notYet(options, nodeWatchName+" with options arms whose persistent differs")
 	}
 	return ir.BooleanConstant{
 		Value: persistent,
 	}, ir.Conditional{Condition: condition, WhenTrue: whenTrue, WhenNot: whenNot}, nil
 }
 
-func (l *lowering) nodeWatchLiteral(node *ast.Node) (bool, ir.Expression, error) {
+func (lowering *lowering) nodeWatchLiteral(node *ast.Node) (bool, ir.Expression, error) {
 	literal := ast.SkipParentheses(node)
 	if literal.Kind != ast.KindObjectLiteralExpression {
-		return false, nil, l.notYet(literal, nodeWatchName+
+		return false, nil, lowering.notYet(literal, nodeWatchName+
 			" with options other than a {persistent} or {persistent, recursive} literal, or a conditional of two")
 	}
 	var persistent *bool
 	var recursive ir.Expression
 	for _, field := range literal.AsObjectLiteralExpression().Properties.Nodes {
 		if field.Kind != ast.KindPropertyAssignment || field.Name() == nil || field.Name().Kind != ast.KindIdentifier {
-			return false, nil, l.notYet(
+			return false, nil, lowering.notYet(
 				field,
 				nodeWatchName+" with options other than plain persistent and recursive fields",
 			)
@@ -125,28 +128,28 @@ func (l *lowering) nodeWatchLiteral(node *ast.Node) (bool, ir.Expression, error)
 		case name == "persistent" && persistent == nil:
 			given := ast.SkipParentheses(value)
 			if given.Kind != ast.KindTrueKeyword && given.Kind != ast.KindFalseKeyword {
-				return false, nil, l.notYet(value, nodeWatchName+" with a persistent other than true or false")
+				return false, nil, lowering.notYet(value, nodeWatchName+" with a persistent other than true or false")
 			}
 			held := given.Kind == ast.KindTrueKeyword
 			persistent = &held
 		case name == "recursive" && recursive == nil:
-			lowered, expressionError := l.expression(value)
+			lowered, expressionError := lowering.expression(value)
 			if expressionError != nil {
 				return false, nil, expressionError
 			}
 			if lowered.Type() != ir.Boolean {
-				return false, nil, l.notYet(value, nodeWatchName+" with a non-boolean recursive")
+				return false, nil, lowering.notYet(value, nodeWatchName+" with a non-boolean recursive")
 			}
 			recursive = lowered
 		default:
-			return false, nil, l.notYet(
+			return false, nil, lowering.notYet(
 				field,
 				nodeWatchName+" with the option "+name+" (only persistent and recursive are bound)",
 			)
 		}
 	}
 	if persistent == nil {
-		return false, nil, l.notYet(literal, nodeWatchName+" without a literal persistent")
+		return false, nil, lowering.notYet(literal, nodeWatchName+" without a literal persistent")
 	}
 	if recursive == nil {
 		recursive = ir.BooleanConstant{Value: false}
@@ -159,21 +162,24 @@ func (l *lowering) nodeWatchLiteral(node *ast.Node) (bool, ir.Expression, error)
 // and the file name for a change, the Error for 'error'), and undefined past them, so each
 // parameter must hold what it's handed as a reference: a string or union where a string goes, an
 // object or union where the Error goes, and undefined as NULL past Node's count.
-func (l *lowering) nodeWatchCallback(node *ast.Node, member string, handed int) (ir.Expression, error) {
-	signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeAtLocation(node), checker.SignatureKindCall)
+func (lowering *lowering) nodeWatchCallback(node *ast.Node, member string, handed int) (ir.Expression, error) {
+	signatures := lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetTypeAtLocation(node),
+		checker.SignatureKindCall,
+	)
 	if len(signatures) != 1 {
-		return nil, l.notYet(node, member+" with a listener that isn't one plain function")
+		return nil, lowering.notYet(node, member+" with a listener that isn't one plain function")
 	}
 	signature := signatures[0]
 	if len(signature.TypeParameters()) != 0 || signature.ThisParameter() != nil || signature.HasRestParameter() {
-		return nil, l.notYet(node, member+" with a generic, this-typed or rest-parameter listener")
+		return nil, lowering.notYet(node, member+" with a generic, this-typed or rest-parameter listener")
 	}
 	parameters := signature.Parameters()
 	if len(parameters) > 3 {
-		return nil, l.notYet(node, member+" with a listener of more than three parameters")
+		return nil, lowering.notYet(node, member+" with a listener of more than three parameters")
 	}
 	for index, parameter := range parameters {
-		of, known := l.representation(l.checker.GetTypeOfSymbol(parameter))
+		of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(parameter))
 		admitted := known && of.IsReference() && of != ir.Weak && of != ir.Record
 		switch {
 		case index >= handed:
@@ -183,18 +189,18 @@ func (l *lowering) nodeWatchCallback(node *ast.Node, member string, handed int) 
 			admitted = admitted && (of == ir.Object || of == ir.Union)
 		}
 		if !admitted {
-			return nil, l.notYet(
+			return nil, lowering.notYet(
 				node,
 				member+" with a listener whose parameter "+parameter.Name+" can't hold what Node hands it",
 			)
 		}
 	}
-	listener, expressionError := l.expression(node)
+	listener, expressionError := lowering.expression(node)
 	if expressionError != nil {
 		return nil, expressionError
 	}
 	if listener.Type() != ir.Closure {
-		return nil, l.notYet(node, member+" with a non-closure listener")
+		return nil, lowering.notYet(node, member+" with a non-closure listener")
 	}
 	return listener, nil
 }
@@ -202,35 +208,38 @@ func (l *lowering) nodeWatchCallback(node *ast.Node, member string, handed int) 
 // nodeWatchOn lowers watcher.on("error", listener) on an FSWatcher, its receiver's own type, which is
 // how it's told from the same inherited declaration on every other host type (Library's must on
 // #j71fn59). Node returns the watcher, so the call gives its receiver back.
-func (l *lowering) nodeWatchOn(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) nodeWatchOn(node *ast.Node) (ir.Expression, error) {
 	call := node.AsCallExpression()
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
-		return nil, l.notYet(node, nodeWatchOnName+" through an optional chain; call it directly")
+		return nil, lowering.notYet(node, nodeWatchOnName+" through an optional chain; call it directly")
 	}
 	written := call.Arguments.Nodes
 	for _, argument := range written {
 		if argument.Kind == ast.KindSpreadElement {
-			return nil, l.notYet(argument, nodeWatchOnName+" with spread arguments; write the arguments explicitly")
+			return nil, lowering.notYet(
+				argument,
+				nodeWatchOnName+" with spread arguments; write the arguments explicitly",
+			)
 		}
 	}
 	if len(written) != 2 {
-		return nil, l.notYet(node, nodeWatchOnName+" outside on(event, listener)")
+		return nil, lowering.notYet(node, nodeWatchOnName+" outside on(event, listener)")
 	}
 	event := ast.SkipParentheses(written[0])
 	if event.Kind != ast.KindStringLiteral && event.Kind != ast.KindNoSubstitutionTemplateLiteral ||
 		event.Text() != "error" {
-		return nil, l.notYet(written[0], nodeWatchOnName+` with an event other than the literal "error"`)
+		return nil, lowering.notYet(written[0], nodeWatchOnName+` with an event other than the literal "error"`)
 	}
-	receiver, expressionError := l.expression(
+	receiver, expressionError := lowering.expression(
 		ast.SkipParentheses(call.Expression).AsPropertyAccessExpression().Expression,
 	)
 	if expressionError != nil {
 		return nil, expressionError
 	}
 	if receiver.Type() != ir.Object {
-		return nil, l.notYet(node, nodeWatchOnName+" on a receiver that isn't held as an object")
+		return nil, lowering.notYet(node, nodeWatchOnName+" on a receiver that isn't held as an object")
 	}
-	listener, nodeWatchCallbackError := l.nodeWatchCallback(written[1], nodeWatchOnName, 1)
+	listener, nodeWatchCallbackError := lowering.nodeWatchCallback(written[1], nodeWatchOnName, 1)
 	if nodeWatchCallbackError != nil {
 		return nil, nodeWatchCallbackError
 	}
@@ -240,7 +249,7 @@ func (l *lowering) nodeWatchOn(node *ast.Node) (ir.Expression, error) {
 // nodeWatchUseRefusal is the refusal visitor's view of an FSWatcher's close and on: called through
 // the watcher, the call, its property access and the property's name are admitted, and anywhere
 // else they're NotYet. Node's are prototype methods, so a detached one runs without its watcher.
-func (l *lowering) nodeWatchUseRefusal(node *ast.Node) (bool, error) {
+func (lowering *lowering) nodeWatchUseRefusal(node *ast.Node) (bool, error) {
 	access := ast.SkipParentheses(node)
 	if access.Kind == ast.KindCallExpression {
 		access = ast.SkipParentheses(access.AsCallExpression().Expression)
@@ -255,7 +264,7 @@ func (l *lowering) nodeWatchUseRefusal(node *ast.Node) (bool, error) {
 		access.Name().Text() != "close" && access.Name().Text() != "on" {
 		return false, nil
 	}
-	member := l.nodeHostOwnedMember(access)
+	member := lowering.nodeHostOwnedMember(access)
 	if member != nodeWatchCloseName && member != nodeWatchOnName {
 		return false, nil
 	}
@@ -271,7 +280,7 @@ func (l *lowering) nodeWatchUseRefusal(node *ast.Node) (bool, error) {
 		ast.SkipParentheses(outer.Parent.AsCallExpression().Expression) == access {
 		return true, nil
 	}
-	return true, l.notYet(access, member+" used other than called on its watcher")
+	return true, lowering.notYet(access, member+" used other than called on its watcher")
 }
 
 func init() { RegisterNodeLibraryMembers(nodeWatchName, nodeWatchCloseName, nodeWatchOnName) }

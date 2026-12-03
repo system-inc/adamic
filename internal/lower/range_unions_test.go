@@ -359,13 +359,15 @@ func TestRangeTypeHeldAsUnionWithNodeArrayLayout(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			program, checked, parameters := rangeProgram(test, probe.source)
-			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
-			if of, known := l.representation(
+			lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
+			if of, known := lowering.representation(
 				checked.GetTypeAtLocation(parameters["range"]),
 			); !known || of != probe.want {
 				test.Errorf("TextRange is held as %v (known %t), want %v", of, known, probe.want)
 			}
-			if of, known := l.representation(checked.GetTypeAtLocation(parameters["node"])); !known || of != ir.Object {
+			if of, known := lowering.representation(
+				checked.GetTypeAtLocation(parameters["node"]),
+			); !known || of != ir.Object {
 				test.Errorf("Node is held as %v (known %t), want an object", of, known)
 			}
 		})
@@ -448,18 +450,20 @@ func TestRangeUnionNarrowStops(test *testing.T) {
 		rangeNodeArray+
 		"export function width(range: TextRange, node: Node): number { return node.kind + range.end - range.pos; }\n")
 	narrowed := func(typed *checker.Type) error {
-		l := &lowering{program: program, checker: checked, result: &ir.Program{Source: "main.ts"}}
-		l.result.Locals = []ir.Local{{Name: "held", Type: ir.Union, Function: -1}}
+		lowering := &lowering{program: program, checker: checked, result: &ir.Program{Source: "main.ts"}}
+		lowering.result.Locals = []ir.Local{{Name: "held", Type: ir.Union, Function: -1}}
 		if typed != nil {
-			l.localTypes = map[int]*checker.Type{0: typed}
+			lowering.localTypes = map[int]*checker.Type{0: typed}
 		}
-		l.result.Main = []ir.Statement{
+		lowering.result.Main = []ir.Statement{
 			ir.Evaluate{Value: ir.Narrow{Value: ir.Read{Local: 0, Of: ir.Union}, To: ir.Object}},
 		}
-		if held, known := l.representation(checked.GetTypeAtLocation(parameters["range"])); !known || held != ir.Union {
+		if held, known := lowering.representation(
+			checked.GetTypeAtLocation(parameters["range"]),
+		); !known || held != ir.Union {
 			test.Fatalf("TextRange is held as %v, want a union", held)
 		}
-		return l.checkRangeUnionReads()
+		return lowering.checkRangeUnionReads()
 	}
 	stops := func(name string, narrowedError error) {
 		var notYet *NotYet

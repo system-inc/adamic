@@ -16,8 +16,8 @@ import (
 // object is: (XA & { tag: 1 }) | YA stores a as XA's string and YA's number all the same (Compiler's must). A
 // primitive, a branded primitive (string & { brand }), an array and a tuple are another read's, and are
 // skipped; any other member, one this can't name, fails closed.
-func (l *lowering) unionFieldStorageDiffers(receiver *checker.Type, name string) string {
-	receiver = l.checker.GetNonNullableType(l.concrete(receiver))
+func (lowering *lowering) unionFieldStorageDiffers(receiver *checker.Type, name string) string {
+	receiver = lowering.checker.GetNonNullableType(lowering.concrete(receiver))
 	if receiver.Flags()&checker.TypeFlagsUnion == 0 {
 		return ""
 	}
@@ -27,26 +27,33 @@ func (l *lowering) unionFieldStorageDiffers(receiver *checker.Type, name string)
 		switch {
 		case member.Flags()&checker.TypeFlagsPrimitive != 0 || unionFieldBranded(member):
 			continue
-		case member.Flags()&checker.TypeFlagsObject != 0 && (l.isArrayType(member) || checker.IsTupleType(member)):
+		case member.Flags()&checker.TypeFlagsObject != 0 &&
+			(lowering.isArrayType(member) || checker.IsTupleType(member)):
 			continue
 		case member.Flags()&checker.TypeFlagsObject != 0, unionFieldObjectIntersection(member):
 		default:
-			return l.checker.TypeToString(member) + " can't be judged here"
+			return lowering.checker.TypeToString(member) + " can't be judged here"
 		}
-		property := l.checker.GetPropertyOfType(member, name)
+		property := lowering.checker.GetPropertyOfType(member, name)
 		if property == nil {
 			continue
 		}
-		stored, known := l.representation(l.checker.GetTypeOfSymbol(property))
+		stored, known := lowering.representation(lowering.checker.GetTypeOfSymbol(property))
 		if !known {
-			return l.checker.TypeToString(member) + " stores it in a representation not known here"
+			return lowering.checker.TypeToString(member) + " stores it in a representation not known here"
 		}
 		if firstMember == nil {
 			first, firstMember = stored, member
 			continue
 		}
 		if stored != first {
-			return l.checker.TypeToString(firstMember) + " as " + typeName(first) + ", " + l.checker.TypeToString(member) + " as " + typeName(stored)
+			return lowering.checker.TypeToString(firstMember) +
+				" as " +
+				typeName(first) +
+				", " +
+				lowering.checker.TypeToString(member) +
+				" as " +
+				typeName(stored)
 		}
 	}
 	return ""

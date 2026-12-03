@@ -51,26 +51,26 @@ type firstLinkMainRange struct {
 // relation budget is read after each of its runs, the first included, and once more before each run again,
 // and a pass that finds it spent is abandoned and never runs again (firstLinkBudgetSpent). The held stops
 // come here before the budget's baseline is read, so it isn't read for them.
-func (l *lowering) firstLinkPass(name string, rewrites bool, sourceError error, run func() error) error {
-	if !l.firstLinkTraps {
+func (lowering *lowering) firstLinkPass(name string, rewrites bool, sourceError error, run func() error) error {
+	if !lowering.firstLinkTraps {
 		return sourceError
 	}
 	// spent abandons the pass, its row made here, in firstLinkPass's own body, so the row carries the pass's
 	// name as every other row this pass makes does (firstlinkphases reads a phase only where it can).
 	spent := func() bool {
-		if !l.firstLinkBudgetSpent() {
+		if !lowering.firstLinkBudgetSpent() {
 			return false
 		}
-		row, _ := l.firstLinkRow(
+		row, _ := lowering.firstLinkRow(
 			nil,
-			errors.New("the checker's relation budget is spent: "+l.firstLinkOverflow),
+			errors.New("the checker's relation budget is spent: "+lowering.firstLinkOverflow),
 			name,
 			nil,
 			nil,
 		)
-		l.firstLinkRecord(row, nil)
-		l.firstLinkRewriteSkip(name, rewrites)
-		l.firstLinkJudgmentAbandon(name, rewrites, row)
+		lowering.firstLinkRecord(row, nil)
+		lowering.firstLinkRewriteSkip(name, rewrites)
+		lowering.firstLinkJudgmentAbandon(name, rewrites, row)
 		return true
 	}
 	seen := map[string]bool{}
@@ -91,20 +91,20 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, sourceError error, 
 		// trapped is each unit this run's stops have trapped.
 		trapped := map[*ast.Node]bool{}
 		for index, stop := range stops {
-			row, stopped := l.firstLinkRow(nil, stop, name, nil, nil)
+			row, stopped := lowering.firstLinkRow(nil, stop, name, nil, nil)
 			if !stopped {
 				return stop
 			}
 			row.Suspect = row.Suspect || index > 0
 			if row.Kind == "Error" {
 				// It names no site to place, and running the pass again could meet it again.
-				l.firstLinkRecord(row, nil)
-				l.firstLinkRewriteSkip(name, rewrites)
-				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				lowering.firstLinkRecord(row, nil)
+				lowering.firstLinkRewriteSkip(name, rewrites)
+				lowering.firstLinkJudgmentAbandon(name, rewrites, row)
 				rerun = false
 				continue
 			}
-			unit := l.firstLinkPassUnit(row.Site)
+			unit := lowering.firstLinkPassUnit(row.Site)
 			if firstLinkWithin(unit, trapped) {
 				continue
 			}
@@ -118,36 +118,36 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, sourceError error, 
 			// new finding at a recorded site is recorded, as the unit's own row, its unit trapped already.
 			if isGathered && seen[row.Site] && unit != nil {
 				if recorded[key] {
-					l.firstLinkRepeatPassedOver(name, row.Site, words)
+					lowering.firstLinkRepeatPassedOver(name, row.Site, words)
 					continue
 				}
 				recorded[key], recordedNew = true, true
-				row.Unit = l.firstLinkUnitName(unit)
-				l.firstLinkRecord(row, nil)
+				row.Unit = lowering.firstLinkUnitName(unit)
+				lowering.firstLinkRecord(row, nil)
 				continue
 			}
-			_, echo := l.firstLinkTrappedAt(unit)
+			_, echo := lowering.firstLinkTrappedAt(unit)
 			switch {
 			case unit == nil || seen[row.Site]:
 				row.Kind, row.Reason = "Gap", row.Kind+": "+row.Reason
-				l.firstLinkRecord(row, nil)
-				l.firstLinkRewriteSkip(name, rewrites)
-				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				lowering.firstLinkRecord(row, nil)
+				lowering.firstLinkRewriteSkip(name, rewrites)
+				lowering.firstLinkJudgmentAbandon(name, rewrites, row)
 				rerun = false
 				continue
 			case echo:
-				row.Unit, row.Echo = l.firstLinkUnitName(unit), true
-				l.firstLinkRecord(row, nil)
-				l.firstLinkRewriteSkip(name, rewrites)
-				l.firstLinkJudgmentAbandon(name, rewrites, row)
+				row.Unit, row.Echo = lowering.firstLinkUnitName(unit), true
+				lowering.firstLinkRecord(row, nil)
+				lowering.firstLinkRewriteSkip(name, rewrites)
+				lowering.firstLinkJudgmentAbandon(name, rewrites, row)
 				rerun = false
 				continue
 			}
 			seen[row.Site] = true
 			recorded[key], recordedNew = true, true
 			trapped[unit] = true
-			row.Unit = l.firstLinkUnitName(unit)
-			l.firstLinkStubUnit(unit, l.firstLinkRecord(row, unit))
+			row.Unit = lowering.firstLinkUnitName(unit)
+			lowering.firstLinkStubUnit(unit, lowering.firstLinkRecord(row, unit))
 		}
 		// A gathered run that recorded nothing new met only what earlier runs recorded, so a run again would too.
 		if isGathered && !recordedNew {
@@ -157,7 +157,7 @@ func (l *lowering) firstLinkPass(name string, rewrites bool, sourceError error, 
 			return nil
 		}
 		if rewrites || run == nil {
-			l.firstLinkRewriteSkip(name, rewrites)
+			lowering.firstLinkRewriteSkip(name, rewrites)
 			return nil
 		}
 		if spent() {
@@ -223,14 +223,14 @@ func firstLinkWithin(node *ast.Node, units map[*ast.Node]bool) bool {
 // before the first judging pass runs. Spent already, it's the program's and no pass's: it's recorded once as
 // the RelationOverflow row with no unit, as lowerCheckedWithCycleTypes records one, and every judging pass
 // after it abandons (firstLinkBudgetSpent).
-func (l *lowering) firstLinkBudgetBaseline() {
-	if !l.firstLinkTraps {
+func (lowering *lowering) firstLinkBudgetBaseline() {
+	if !lowering.firstLinkTraps {
 		return
 	}
-	l.firstLinkBudgetRead = true
-	l.firstLinkOverflow = l.firstLinkOverflowNow()
-	if l.firstLinkOverflow != "" {
-		l.firstLinkProgramStop("RelationOverflow", l.relationOverflowStop(l.firstLinkOverflow))
+	lowering.firstLinkBudgetRead = true
+	lowering.firstLinkOverflow = lowering.firstLinkOverflowNow()
+	if lowering.firstLinkOverflow != "" {
+		lowering.firstLinkProgramStop("RelationOverflow", lowering.relationOverflowStop(lowering.firstLinkOverflow))
 	}
 }
 
@@ -248,27 +248,27 @@ func (l *lowering) firstLinkBudgetBaseline() {
 //
 // A read between runs doesn't bound one run that overflows partway: that run goes on, as long as it takes,
 // before anything here reads the budget, and would be its own wall.
-func (l *lowering) firstLinkBudgetSpent() bool {
-	if !l.firstLinkBudgetRead {
+func (lowering *lowering) firstLinkBudgetSpent() bool {
+	if !lowering.firstLinkBudgetRead {
 		return false
 	}
-	if l.firstLinkOverflow == "" {
-		l.firstLinkOverflow = l.firstLinkOverflowNow()
+	if lowering.firstLinkOverflow == "" {
+		lowering.firstLinkOverflow = lowering.firstLinkOverflowNow()
 	}
-	return l.firstLinkOverflow != ""
+	return lowering.firstLinkOverflow != ""
 }
 
 // firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's: the
 // lowering's own firstLinkOverflowCheck, or relationOverflowStandIn for every lowering. It's the lowering's one read of
 // the relation budget, in a first link and in countTypeTargets' asks in any lowering (countTypeBudgetSpent).
-func (l *lowering) firstLinkOverflowNow() string {
-	if l.firstLinkOverflowCheck != nil {
-		return l.firstLinkOverflowCheck()
+func (lowering *lowering) firstLinkOverflowNow() string {
+	if lowering.firstLinkOverflowCheck != nil {
+		return lowering.firstLinkOverflowCheck()
 	}
 	if standIn := relationOverflowStandIn.Load(); standIn != nil {
 		return (*standIn)()
 	}
-	return l.program.RelationOverflow(l.checker)
+	return lowering.program.RelationOverflow(lowering.checker)
 }
 
 // relationOverflowStandIn, set only by tests, stands in for RelationOverflow in firstLinkOverflowNow for every lowering
@@ -278,33 +278,33 @@ func (l *lowering) firstLinkOverflowNow() string {
 var relationOverflowStandIn atomic.Pointer[func() string]
 
 // firstLinkRewriteSkip notes that a pass that rewrites the IR skipped its work past a stop.
-func (l *lowering) firstLinkRewriteSkip(name string, rewrites bool) {
+func (lowering *lowering) firstLinkRewriteSkip(name string, rewrites bool) {
 	if !rewrites {
 		return
 	}
-	l.firstLinkRewriteSkipped = true
-	l.result.TrapRewritesSkipped = append(l.result.TrapRewritesSkipped, name)
+	lowering.firstLinkRewriteSkipped = true
+	lowering.result.TrapRewritesSkipped = append(lowering.result.TrapRewritesSkipped, name)
 }
 
 // firstLinkRepeatPassedOver counts a stop a gathered pass met again and passed over (Program.TrapRepeatsPassedOver),
 // once for each time, and makes every row after it Suspect.
-func (l *lowering) firstLinkRepeatPassedOver(name, site, words string) {
-	l.firstLinkRepeatPassed = true
-	for index, repeat := range l.result.TrapRepeatsPassedOver {
+func (lowering *lowering) firstLinkRepeatPassedOver(name, site, words string) {
+	lowering.firstLinkRepeatPassed = true
+	for index, repeat := range lowering.result.TrapRepeatsPassedOver {
 		if repeat.Pass == name && repeat.Site == site && repeat.Words == words {
-			l.result.TrapRepeatsPassedOver[index].Count++
+			lowering.result.TrapRepeatsPassedOver[index].Count++
 			return
 		}
 	}
-	l.result.TrapRepeatsPassedOver = append(
-		l.result.TrapRepeatsPassedOver,
+	lowering.result.TrapRepeatsPassedOver = append(
+		lowering.result.TrapRepeatsPassedOver,
 		ir.TrapRepeatPassedOver{Pass: name, Site: site, Words: words, Count: 1},
 	)
 }
 
 // firstLinkJudgmentAbandon notes that a pass that only judges the IR gave up past row, its stop: a Gap, an
 // Echo or an Error, by row's own kind. A rewriting pass's skip is firstLinkRewriteSkip's to note.
-func (l *lowering) firstLinkJudgmentAbandon(name string, rewrites bool, row ir.Trap) {
+func (lowering *lowering) firstLinkJudgmentAbandon(name string, rewrites bool, row ir.Trap) {
 	if rewrites {
 		return
 	}
@@ -312,9 +312,9 @@ func (l *lowering) firstLinkJudgmentAbandon(name string, rewrites bool, row ir.T
 	if row.Echo {
 		why = "Echo"
 	}
-	l.firstLinkJudgmentAbandoned = true
-	l.result.TrapJudgmentsAbandoned = append(
-		l.result.TrapJudgmentsAbandoned,
+	lowering.firstLinkJudgmentAbandoned = true
+	lowering.result.TrapJudgmentsAbandoned = append(
+		lowering.result.TrapJudgmentsAbandoned,
 		ir.TrapJudgmentAbandoned{Pass: name, Site: row.Site, Why: why},
 	)
 }
@@ -322,20 +322,20 @@ func (l *lowering) firstLinkJudgmentAbandon(name string, rewrites bool, row ir.T
 // firstLinkPassUnit places a whole-program pass's stop, by its Where, in the unit it lies in. A unit
 // trapped already is placed too, so its stop is an Echo. A top-level statement whose IR can't be found
 // in Main can't be trapped there, so its stop is unplaced.
-func (l *lowering) firstLinkPassUnit(where string) *ast.Node {
-	modules, moduleOrderError := l.moduleOrder(l.entry)
+func (lowering *lowering) firstLinkPassUnit(where string) *ast.Node {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.entry)
 	if moduleOrderError != nil {
 		return nil
 	}
 	for _, module := range modules {
-		unit := l.firstLinkPlace(module, where)
+		unit := lowering.firstLinkPlace(module, where)
 		if unit == nil {
 			continue
 		}
-		if _, trapped := l.firstLinkTrappedAt(unit); trapped {
+		if _, trapped := lowering.firstLinkTrappedAt(unit); trapped {
 			return unit
 		}
-		if _, _, placed := l.firstLinkMainAt(unit); !firstLinkFunctionUnit(unit) && !placed {
+		if _, _, placed := lowering.firstLinkMainAt(unit); !firstLinkFunctionUnit(unit) && !placed {
 			return nil
 		}
 		return unit
@@ -347,17 +347,17 @@ func (l *lowering) firstLinkPassUnit(where string) *ast.Node {
 // as MainModules counts them, behind forwarderValues once they're put ahead of it. A Main of any other
 // length was reshaped by a pass, as NormalizeAsync moves module bodies into its scheduler entry, so no
 // statement is placed in it.
-func (l *lowering) firstLinkMainAt(unit *ast.Node) (start, length int, placed bool) {
-	at, recorded := l.firstLinkMain[unit]
-	if !recorded || l.result.AsyncEntry > 0 {
+func (lowering *lowering) firstLinkMainAt(unit *ast.Node) (start, length int, placed bool) {
+	at, recorded := lowering.firstLinkMain[unit]
+	if !recorded || lowering.result.AsyncEntry > 0 {
 		return 0, 0, false
 	}
 	bodies := 0
-	for _, module := range l.result.MainModules {
+	for _, module := range lowering.result.MainModules {
 		bodies += module.Statements
 	}
-	shift := len(l.result.Main) - bodies
-	if shift != 0 && shift != len(l.forwarderValues) || at.start+shift+at.length > len(l.result.Main) {
+	shift := len(lowering.result.Main) - bodies
+	if shift != 0 && shift != len(lowering.forwarderValues) || at.start+shift+at.length > len(lowering.result.Main) {
 		return 0, 0, false
 	}
 	return at.start + shift, at.length, true
@@ -367,26 +367,26 @@ func (l *lowering) firstLinkMainAt(unit *ast.Node) (start, length int, placed bo
 // it, the unit itself included, every generic instance among them, has the stub for its body, and a
 // top-level statement's own statements in Main become the stub, then empty blocks, so Main keeps its
 // length. Then every helper whose owners are all trapped now is stubbed too (firstLinkStubHelpers).
-func (l *lowering) firstLinkStubUnit(unit *ast.Node, stub ir.Panic) {
-	defer l.firstLinkStubHelpers()
-	l.firstLinkStubPlaced(unit, stub)
+func (lowering *lowering) firstLinkStubUnit(unit *ast.Node, stub ir.Panic) {
+	defer lowering.firstLinkStubHelpers()
+	lowering.firstLinkStubPlaced(unit, stub)
 	if firstLinkFunctionUnit(unit) {
 		return
 	}
-	if start, length, placed := l.firstLinkMainAt(unit); placed && length > 0 {
-		l.result.Main[start] = stub
+	if start, length, placed := lowering.firstLinkMainAt(unit); placed && length > 0 {
+		lowering.result.Main[start] = stub
 		for index := start + 1; index < start+length; index++ {
-			l.result.Main[index] = ir.Block{}
+			lowering.result.Main[index] = ir.Block{}
 		}
 	}
 }
 
 // firstLinkStubDeclared stubs the function at index, lowered from declaration, when the declaration lies inside
 // unit, unit itself included.
-func (l *lowering) firstLinkStubDeclared(index int, declaration, unit *ast.Node, stub ir.Panic) {
+func (lowering *lowering) firstLinkStubDeclared(index int, declaration, unit *ast.Node, stub ir.Panic) {
 	for ancestor := declaration; ancestor != nil; ancestor = ancestor.Parent {
 		if ancestor == unit {
-			l.result.Functions[index].Body = []ir.Statement{stub}
+			lowering.result.Functions[index].Body = []ir.Statement{stub}
 			return
 		}
 	}
@@ -396,12 +396,12 @@ func (l *lowering) firstLinkStubDeclared(index int, declaration, unit *ast.Node,
 // l.unlowerable, which any lowering but a first-link one returns once every module has lowered. A first-link
 // lowering holds every one, in the order met, so each traps its own unit (firstLinkHeldStops): holding the
 // first alone left every later one untrapped, its unit lowered as it was, once the first's unit trapped.
-func (l *lowering) holdUnlowerable(stop error) {
-	if l.unlowerable == nil {
-		l.unlowerable = stop
+func (lowering *lowering) holdUnlowerable(stop error) {
+	if lowering.unlowerable == nil {
+		lowering.unlowerable = stop
 	}
-	if l.firstLinkTraps {
-		l.firstLinkUnlowerables = append(l.firstLinkUnlowerables, stop)
+	if lowering.firstLinkTraps {
+		lowering.firstLinkUnlowerables = append(lowering.firstLinkUnlowerables, stop)
 	}
 }
 
@@ -413,18 +413,18 @@ func (l *lowering) holdUnlowerable(stop error) {
 // that's neither a NotYet nor a Refused stays held, so it's returned as it always is. First, every helper whose
 // owners the bodies' and statements' traps left all trapped is stubbed with them (firstLinkStubHelpers),
 // before any pass judges its code.
-func (l *lowering) firstLinkHeldStops() {
-	if !l.firstLinkTraps {
+func (lowering *lowering) firstLinkHeldStops() {
+	if !lowering.firstLinkTraps {
 		return
 	}
-	l.firstLinkStubHelpers()
-	if l.unlowerable != nil {
+	lowering.firstLinkStubHelpers()
+	if lowering.unlowerable != nil {
 		var kept error
-		for _, stop := range l.firstLinkUnlowerables {
-			if l.firstLinkSkipsAt(firstLinkStopSite(stop)) {
+		for _, stop := range lowering.firstLinkUnlowerables {
+			if lowering.firstLinkSkipsAt(firstLinkStopSite(stop)) {
 				continue
 			}
-			if firstLinkPassError := l.firstLinkPass(
+			if firstLinkPassError := lowering.firstLinkPass(
 				"unlowerable",
 				false,
 				stop,
@@ -433,11 +433,11 @@ func (l *lowering) firstLinkHeldStops() {
 				kept = firstLinkPassError
 			}
 		}
-		l.unlowerable = kept
+		lowering.unlowerable = kept
 	}
 	var held []error
-	for _, failure := range l.asyncPayloadFailures {
-		if firstLinkPassError := l.firstLinkPass(
+	for _, failure := range lowering.asyncPayloadFailures {
+		if firstLinkPassError := lowering.firstLinkPass(
 			"asyncPayloadFailures",
 			false,
 			failure,
@@ -446,7 +446,7 @@ func (l *lowering) firstLinkHeldStops() {
 			held = append(held, firstLinkPassError)
 		}
 	}
-	l.asyncPayloadFailures = held
+	lowering.asyncPayloadFailures = held
 }
 
 // firstLinkStopSite is the Where of a NotYet or a Refused, or "" for any other error.
@@ -465,27 +465,27 @@ func firstLinkStopSite(stop error) string {
 // firstLinkProgramStop records, in a first-link lowering, a stop that names the whole program, never a
 // unit, as a row with phase and no unit, and reports whether it did, so the caller goes on. Any other
 // lowering, or an error that's neither a NotYet nor a Refused, is returned by the caller as it always is.
-func (l *lowering) firstLinkProgramStop(phase string, stop error) bool {
-	if !l.firstLinkTraps {
+func (lowering *lowering) firstLinkProgramStop(phase string, stop error) bool {
+	if !lowering.firstLinkTraps {
 		return false
 	}
-	row, stopped := l.firstLinkRow(nil, stop, phase, nil, nil)
+	row, stopped := lowering.firstLinkRow(nil, stop, phase, nil, nil)
 	if !stopped {
 		return false
 	}
-	l.firstLinkRecord(row, nil)
+	lowering.firstLinkRecord(row, nil)
 	// lowerWithElementKey hands its rows over as it returns, which may be before this stop.
-	l.result.Traps = l.traps
+	lowering.result.Traps = lowering.traps
 	return true
 }
 
 // firstLinkSuspectEvery marks every row recorded so far Suspect, and every row after it (firstLinkSuspect),
 // for a stop that may have changed what lowering read anywhere in the program, before its row as well as
 // after: a relation the checker gave up on (RelationOverflow).
-func (l *lowering) firstLinkSuspectEvery() {
-	l.firstLinkSuspect = true
-	for index := range l.traps {
-		l.traps[index].Suspect = true
+func (lowering *lowering) firstLinkSuspectEvery() {
+	lowering.firstLinkSuspect = true
+	for index := range lowering.traps {
+		lowering.traps[index].Suspect = true
 	}
-	l.result.Traps = l.traps
+	lowering.result.Traps = lowering.traps
 }

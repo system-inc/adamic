@@ -32,15 +32,17 @@ var unionViewStrictMutations = []unionViewStrictMutation{
 	},
 }
 
-func unionViewStrictMutantBinary(test *testing.T, m unionViewStrictMutation) string {
+func unionViewStrictMutantBinary(test *testing.T, mutation unionViewStrictMutation) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"union-view-strict-"+m.name+".test",
+		"union-view-strict-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: "internal/lower/interface_cast.go", Before: m.before, After: m.after}},
+		[]buildcache.Mutation{
+			{File: "internal/lower/interface_cast.go", Before: mutation.before, After: mutation.after},
+		},
 	)
 }
 
@@ -58,14 +60,14 @@ func TestProduct_UnionViewStrictRegisteredMutant(test *testing.T) {
 // small box. Each pin fails fast under its mutant, so the walk stays far inside the test budget.
 func TestUnionViewStrictMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range unionViewStrictMutations {
-		test.Run(m.name, func(test *testing.T) {
-			binary := unionViewStrictMutantBinary(test, m)
+	for _, unionViewStrictMutation := range unionViewStrictMutations {
+		test.Run(unionViewStrictMutation.name, func(test *testing.T) {
+			binary := unionViewStrictMutantBinary(test, unionViewStrictMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$",
+				"^"+strings.ReplaceAll(unionViewStrictMutation.pin, "/", "$/^")+"$",
 				"-test.count=1",
 				"-test.v",
 			)
@@ -74,19 +76,24 @@ func TestUnionViewStrictMutantsAreCaught(test *testing.T) {
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
 				test.Fatalf(
 					"%s union view strict mutant missed %s: %v\n%s\n%s",
-					m.name,
-					m.pin,
+					unionViewStrictMutation.name,
+					unionViewStrictMutation.pin,
 					captureError,
 					stdout,
 					stderr,
 				)
 			}
-			for _, row := range m.rows {
+			for _, row := range unionViewStrictMutation.rows {
 				if !strings.Contains(string(stdout), "union view strict row "+row) {
-					test.Fatalf("%s union view strict mutant missed %s:\n%s", m.name, row, stdout)
+					test.Fatalf("%s union view strict mutant missed %s:\n%s", unionViewStrictMutation.name, row, stdout)
 				}
 			}
-			test.Logf("%s union view strict mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf(
+				"%s union view strict mutant caught by %s:\n%s",
+				unionViewStrictMutation.name,
+				unionViewStrictMutation.pin,
+				stdout,
+			)
 		})
 	}
 }

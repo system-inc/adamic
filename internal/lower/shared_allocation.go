@@ -49,11 +49,11 @@ import (
 
 // mayShareAllocation reports whether one value could be seen as both types, for selection only: true unless both
 // are plain and neither's required names are all held by the other.
-func (f *cycleFinder) mayShareAllocation(one, other *checker.Type) bool {
+func (finder *cycleFinder) mayShareAllocation(one, other *checker.Type) bool {
 	if one == other {
 		return true
 	}
-	oneShape, otherShape := f.allocationShapeOf(one), f.allocationShapeOf(other)
+	oneShape, otherShape := finder.allocationShapeOf(one), finder.allocationShapeOf(other)
 	if !oneShape.plain || !otherShape.plain {
 		return true
 	}
@@ -62,11 +62,11 @@ func (f *cycleFinder) mayShareAllocation(one, other *checker.Type) bool {
 
 // mayBeSeenAs is mayShareAllocation's one-way form: whether a value of source could be seen as target, true unless
 // both are plain and source lacks one of target's required names.
-func (f *cycleFinder) mayBeSeenAs(source, target *checker.Type) bool {
+func (finder *cycleFinder) mayBeSeenAs(source, target *checker.Type) bool {
 	if source == target {
 		return true
 	}
-	sourceShape, targetShape := f.allocationShapeOf(source), f.allocationShapeOf(target)
+	sourceShape, targetShape := finder.allocationShapeOf(source), finder.allocationShapeOf(target)
 	if !sourceShape.plain || !targetShape.plain {
 		return true
 	}
@@ -94,21 +94,21 @@ func allocationHolds(source, target *allocationShape) bool {
 }
 
 // allocationShapeOf reads a type's allocationShape once per finder.
-func (f *cycleFinder) allocationShapeOf(proven *checker.Type) *allocationShape {
-	if shape := f.allocationShapes[proven]; shape != nil {
+func (finder *cycleFinder) allocationShapeOf(proven *checker.Type) *allocationShape {
+	if shape := finder.allocationShapes[proven]; shape != nil {
 		return shape
 	}
-	if f.allocationShapes == nil {
-		f.allocationShapes = map[*checker.Type]*allocationShape{}
+	if finder.allocationShapes == nil {
+		finder.allocationShapes = map[*checker.Type]*allocationShape{}
 	}
 	shape := &allocationShape{}
-	read := f.l.relatedShape(proven)
-	if f.allocationPlain(read) {
+	read := finder.l.relatedShape(proven)
+	if finder.allocationPlain(read) {
 		shape.plain = true
 		shape.held = map[string]bool{}
-		universal := f.allocationUniversal()
+		universal := finder.allocationUniversal()
 		held := []string{}
-		for _, property := range f.l.checker.GetPropertiesOfType(read) {
+		for _, property := range finder.l.checker.GetPropertiesOfType(read) {
 			shape.held[property.Name] = true
 			held = append(held, property.Name)
 			if property.Flags&ast.SymbolFlagsOptional == 0 && !universal[property.Name] {
@@ -126,36 +126,41 @@ func (f *cycleFinder) allocationShapeOf(proven *checker.Type) *allocationShape {
 		}
 		shape.key = quote(held) + "|" + quote(shape.required)
 	}
-	f.allocationShapes[proven] = shape
+	finder.allocationShapes[proven] = shape
 	return shape
 }
 
 // allocationUniversal is the global Object type's member names, which getPropertyOfType finds on every object type
 // that doesn't list them itself, so no object type lacks one. With no Object in the program's library the checker's
 // global Object type is empty, and so is this.
-func (f *cycleFinder) allocationUniversal() map[string]bool {
-	if f.allocationUniversalNames != nil {
-		return f.allocationUniversalNames
+func (finder *cycleFinder) allocationUniversal() map[string]bool {
+	if finder.allocationUniversalNames != nil {
+		return finder.allocationUniversalNames
 	}
-	f.allocationUniversalNames = map[string]bool{}
-	if symbol := f.l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil); symbol != nil {
-		for _, property := range f.l.checker.GetPropertiesOfType(f.l.checker.GetDeclaredTypeOfSymbol(symbol)) {
-			f.allocationUniversalNames[property.Name] = true
+	finder.allocationUniversalNames = map[string]bool{}
+	if symbol := finder.l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil); symbol != nil {
+		for _, property := range finder.l.checker.GetPropertiesOfType(
+			finder.l.checker.GetDeclaredTypeOfSymbol(symbol),
+		) {
+			finder.allocationUniversalNames[property.Name] = true
 		}
 	}
-	return f.allocationUniversalNames
+	return finder.allocationUniversalNames
 }
 
 // allocationPlain is whether a type's listed properties are all the relation needs to read (the comment above).
-func (f *cycleFinder) allocationPlain(proven *checker.Type) bool {
-	if proven.Flags()&checker.TypeFlagsObject == 0 || f.template(proven) || proven.ObjectFlags()&checker.ObjectFlagsReverseMapped != 0 {
+func (finder *cycleFinder) allocationPlain(proven *checker.Type) bool {
+	if proven.Flags()&checker.TypeFlagsObject == 0 ||
+		finder.template(proven) ||
+		proven.ObjectFlags()&checker.ObjectFlagsReverseMapped != 0 {
 		return false
 	}
 	// The checker's own isGenericObjectType (class.go's allocationGeneric).
-	if allocationGeneric(f.l.checker, proven) {
+	if allocationGeneric(finder.l.checker, proven) {
 		return false
 	}
-	return len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 && len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
+	return len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
 }
 
 // allocationIndex is one findCycles run's index for the two sweeps, so a node asks only the candidates whose names
@@ -199,13 +204,24 @@ type allocationGroup struct {
 // allocationView is whether the sweep may link a candidate at all: an object type that isn't weak, a template or a
 // function's. deriveRelated answers false for any pair with a function's type in it, and so the sweep linked none,
 // so a function's type stays out here too and the sweep relates a superset of the pairs it related before.
-func (f *cycleFinder) allocationView(proven *checker.Type) bool {
-	return proven != nil && proven.Flags()&checker.TypeFlagsObject != 0 && !f.weak(proven) && !f.template(proven) && !f.isFunction(proven)
+func (finder *cycleFinder) allocationView(proven *checker.Type) bool {
+	return proven != nil &&
+		proven.Flags()&checker.TypeFlagsObject != 0 &&
+		!finder.weak(proven) &&
+		!finder.template(proven) &&
+		!finder.isFunction(proven)
 }
 
 // allocationIndexOf builds the index for graphTypes' candidates and the finder's shapes.
-func (f *cycleFinder) allocationIndexOf(candidates []cycleNode) *allocationIndex {
-	index := &allocationIndex{shapeCount: len(f.shapes), groupOf: map[string]int{}, requiring: map[string][]int{}, holding: map[string][]int{}, related: map[string][]int{}, seen: map[string][]int{}}
+func (finder *cycleFinder) allocationIndexOf(candidates []cycleNode) *allocationIndex {
+	index := &allocationIndex{
+		shapeCount: len(finder.shapes),
+		groupOf:    map[string]int{},
+		requiring:  map[string][]int{},
+		holding:    map[string][]int{},
+		related:    map[string][]int{},
+		seen:       map[string][]int{},
+	}
 	group := func(shape *allocationShape) *allocationGroup {
 		if at, known := index.groupOf[shape.key]; known {
 			return index.groups[at]
@@ -228,25 +244,25 @@ func (f *cycleFinder) allocationIndexOf(candidates []cycleNode) *allocationIndex
 	// indexed once, and a node's links name each view once.
 	indexed := map[cycleNode]bool{}
 	for _, candidate := range candidates {
-		if !f.allocationView(candidate.proven) || indexed[candidate] {
+		if !finder.allocationView(candidate.proven) || indexed[candidate] {
 			continue
 		}
 		indexed[candidate] = true
 		index.views = append(index.views, candidate)
-		if shape := f.allocationShapeOf(candidate.proven); shape.plain {
+		if shape := finder.allocationShapeOf(candidate.proven); shape.plain {
 			group(shape).views = append(group(shape).views, candidate)
 		} else {
 			index.looseViews = append(index.looseViews, candidate)
 		}
 	}
 	shaped := map[*checker.Type]bool{}
-	for _, shape := range f.shapes {
+	for _, shape := range finder.shapes {
 		if shaped[shape] {
 			continue
 		}
 		shaped[shape] = true
 		index.shapes = append(index.shapes, shape)
-		if read := f.allocationShapeOf(shape); read.plain {
+		if read := finder.allocationShapeOf(shape); read.plain {
 			group(read).shapes = append(group(read).shapes, shape)
 		} else {
 			index.looseShapes = append(index.looseShapes, shape)
@@ -260,15 +276,15 @@ func (f *cycleFinder) allocationIndexOf(candidates []cycleNode) *allocationIndex
 // allocationViews is every sweep candidate mayShareAllocation relates to proven: all of them when proven isn't
 // plain; else the groups whose required names proven holds, the groups holding proven's required names, and every
 // candidate that isn't plain.
-func (f *cycleFinder) allocationViews(proven *checker.Type) []cycleNode {
-	index := f.allocation
-	shape := f.allocationShapeOf(proven)
+func (finder *cycleFinder) allocationViews(proven *checker.Type) []cycleNode {
+	index := finder.allocation
+	shape := finder.allocationShapeOf(proven)
 	if !shape.plain {
 		return index.views
 	}
 	groups, known := index.related[shape.key]
 	if !known {
-		groups = index.holdersOf(f, shape, index.requiredBy(f, shape, nil))
+		groups = index.holdersOf(finder, shape, index.requiredBy(finder, shape, nil))
 		index.related[shape.key] = groups
 	}
 	views := append([]cycleNode{}, index.looseViews...)
@@ -281,22 +297,22 @@ func (f *cycleFinder) allocationViews(proven *checker.Type) []cycleNode {
 // allocationShapesSeenAs is every shape but proven itself that mayBeSeenAs proven, for graphLinks' shapes road: all
 // of them when proven isn't plain; else the shapes whose names hold proven's required names, and every shape that
 // isn't plain.
-func (f *cycleFinder) allocationShapesSeenAs(proven *checker.Type) []*checker.Type {
-	if f.allocation == nil || f.allocation.shapeCount != len(f.shapes) {
+func (finder *cycleFinder) allocationShapesSeenAs(proven *checker.Type) []*checker.Type {
+	if finder.allocation == nil || finder.allocation.shapeCount != len(finder.shapes) {
 		var views []cycleNode
-		if f.allocation != nil {
-			views = f.allocation.views
+		if finder.allocation != nil {
+			views = finder.allocation.views
 		}
-		f.allocation = f.allocationIndexOf(views)
+		finder.allocation = finder.allocationIndexOf(views)
 	}
-	index := f.allocation
+	index := finder.allocation
 	shapes := []*checker.Type{}
 	add := func(shape *checker.Type) {
 		if shape != proven {
 			shapes = append(shapes, shape)
 		}
 	}
-	shape := f.allocationShapeOf(proven)
+	shape := finder.allocationShapeOf(proven)
 	if !shape.plain {
 		for _, each := range index.shapes {
 			add(each)
@@ -305,7 +321,7 @@ func (f *cycleFinder) allocationShapesSeenAs(proven *checker.Type) []*checker.Ty
 	}
 	groups, known := index.seen[shape.key]
 	if !known {
-		groups = index.holdersOf(f, shape, nil)
+		groups = index.holdersOf(finder, shape, nil)
 		index.seen[shape.key] = groups
 	}
 	for _, each := range index.looseShapes {
@@ -321,12 +337,12 @@ func (f *cycleFinder) allocationShapesSeenAs(proven *checker.Type) []*checker.Ty
 
 // requiredBy adds to groups, once each, every group whose required names shape holds, counting, for each name shape
 // holds, the groups requiring it: a group is reached when the count meets its required names.
-func (index *allocationIndex) requiredBy(f *cycleFinder, shape *allocationShape, groups []int) []int {
+func (index *allocationIndex) requiredBy(finder *cycleFinder, shape *allocationShape, groups []int) []int {
 	index.query++
 	touched := []int{}
 	for name := range shape.held {
 		for _, at := range index.requiring[name] {
-			f.allocationTests++
+			finder.allocationTests++
 			if index.counts[at] == 0 {
 				touched = append(touched, at)
 			}
@@ -351,7 +367,7 @@ func (index *allocationIndex) requiredBy(f *cycleFinder, shape *allocationShape,
 
 // holdersOf adds to groups every group holding all of shape's required names, not already among them, read from
 // the fewest groups holding one of those names.
-func (index *allocationIndex) holdersOf(f *cycleFinder, shape *allocationShape, groups []int) []int {
+func (index *allocationIndex) holdersOf(finder *cycleFinder, shape *allocationShape, groups []int) []int {
 	index.query++
 	for _, at := range groups {
 		index.marks[at] = index.query
@@ -375,7 +391,7 @@ func (index *allocationIndex) holdersOf(f *cycleFinder, shape *allocationShape, 
 		}
 	}
 	for _, at := range fewest {
-		f.allocationTests++
+		finder.allocationTests++
 		if allocationHolds(index.groups[at].shape, shape) {
 			add(at)
 		}

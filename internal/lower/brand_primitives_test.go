@@ -95,9 +95,9 @@ func TestBrandPrimitivesReadUsesPhantomProof(test *testing.T) {
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			read := file.Statements.Nodes[0].Body().AsBlock().Statements.Nodes[0].AsExpressionStatement().Expression
-			if got := l.brandRead(read); got != probe.brand {
+			if got := lowering.brandRead(read); got != probe.brand {
 				test.Fatalf("brandRead(%s) = %v, want %v from phantomBase", probe.receiver, got, probe.brand)
 			}
 		})

@@ -62,9 +62,9 @@ func spreadAccessorReadMismatch(expression, kind string) string {
 }
 
 // spreadAccessorNames is every name spreadAccessorRead may read by name, found once a lowering.
-func (l *lowering) spreadAccessorNames() map[string]bool {
-	if l.spreadAccessorNamesFound != nil {
-		return l.spreadAccessorNamesFound
+func (lowering *lowering) spreadAccessorNames() map[string]bool {
+	if lowering.spreadAccessorNamesFound != nil {
+		return lowering.spreadAccessorNamesFound
 	}
 	passed := map[string]bool{}
 	excluded := map[string]bool{}
@@ -83,7 +83,10 @@ func (l *lowering) spreadAccessorNames() map[string]bool {
 			}
 		case ast.KindSpreadAssignment:
 			members := map[string]prototypeMember{}
-			l.spreadPassedMembers(l.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression), members)
+			lowering.spreadPassedMembers(
+				lowering.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression),
+				members,
+			)
 			for name, member := range members {
 				if member.kind == "getter" || member.kind == "setter" {
 					passed[name] = true
@@ -92,16 +95,16 @@ func (l *lowering) spreadAccessorNames() map[string]bool {
 		}
 		return node.ForEachChild(visit)
 	}
-	for _, file := range l.programFiles() {
+	for _, file := range lowering.programFiles() {
 		file.AsNode().ForEachChild(visit)
 	}
-	l.spreadAccessorNamesFound = map[string]bool{}
+	lowering.spreadAccessorNamesFound = map[string]bool{}
 	for name := range passed {
 		if !excluded[name] && !strings.HasPrefix(name, "#") && !strings.HasPrefix(name, "__#") {
-			l.spreadAccessorNamesFound[name] = true
+			lowering.spreadAccessorNamesFound[name] = true
 		}
 	}
-	return l.spreadAccessorNamesFound
+	return lowering.spreadAccessorNamesFound
 }
 
 // spreadPassedMembers adds to members the prototype members of each program class a spread of a value of type
@@ -109,24 +112,24 @@ func (l *lowering) spreadAccessorNames() map[string]bool {
 // constraint, whose copy is typed as what the type parameter stands for, and every class assignable to an
 // object type that doesn't name it (hiddenClassMembers). A class instance's own type names none, since the
 // checker types its copy without the class's accessors and methods (probe J-qy3z2fy).
-func (l *lowering) spreadPassedMembers(written *checker.Type, members map[string]prototypeMember) {
-	if l.mentionsTypeParameter(written, map[*checker.Type]bool{}) {
-		constraint := l.checker.GetBaseConstraintOfType(written)
-		for _, class := range l.declaredClasses() {
-			if constraint == nil || l.checker.IsTypeAssignableTo(class, constraint) {
-				l.prototypeMembers(class, members)
+func (lowering *lowering) spreadPassedMembers(written *checker.Type, members map[string]prototypeMember) {
+	if lowering.mentionsTypeParameter(written, map[*checker.Type]bool{}) {
+		constraint := lowering.checker.GetBaseConstraintOfType(written)
+		for _, class := range lowering.declaredClasses() {
+			if constraint == nil || lowering.checker.IsTypeAssignableTo(class, constraint) {
+				lowering.prototypeMembers(class, members)
 			}
 		}
 		return
 	}
 	if written.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range written.Types() {
-			l.spreadPassedMembers(member, members)
+			lowering.spreadPassedMembers(member, members)
 		}
 		return
 	}
 	if !isClassInstance(written) {
-		l.hiddenClassMembers(written, members)
+		lowering.hiddenClassMembers(written, members)
 	}
 }
 
@@ -143,51 +146,55 @@ type spreadAccessorRecord struct {
 // spreadAccessorRead lowers node, a read of name from object, when it's one the comment above may read by name:
 // as main lowers it (propertyRead, its branch here skipped), wrapped as the field's type or undefined, and
 // recorded for spreadAccessorReads. handled says so; every other read is propertyRead's as before.
-func (l *lowering) spreadAccessorRead(node *ast.Node, object ir.Expression, name string) (ir.Expression, bool, error) {
-	if l.spreadAccessorPlain == node || node.Kind != ast.KindPropertyAccessExpression {
+func (lowering *lowering) spreadAccessorRead(
+	node *ast.Node,
+	object ir.Expression,
+	name string,
+) (ir.Expression, bool, error) {
+	if lowering.spreadAccessorPlain == node || node.Kind != ast.KindPropertyAccessExpression {
 		return nil, false, nil
 	}
 	access := node.AsPropertyAccessExpression()
 	receiver := ast.SkipParentheses(access.Expression)
 	if object.Type() != ir.Object ||
-		l.questionDot(node) ||
+		lowering.questionDot(node) ||
 		receiver.Kind == ast.KindThisKeyword ||
 		receiver.Kind == ast.KindSuperKeyword {
 		return nil, false, nil
 	}
-	if !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") ||
-		!l.spreadAccessorNames()[name] ||
-		!l.acceptsUndefined(node) {
+	if !strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") ||
+		!lowering.spreadAccessorNames()[name] ||
+		!lowering.acceptsUndefined(node) {
 		return nil, false, nil
 	}
-	field := l.checker.GetSymbolAtLocation(node.Name())
+	field := lowering.checker.GetSymbolAtLocation(node.Name())
 	if field == nil || field.Flags&ast.SymbolFlagsOptional != 0 {
 		return nil, false, nil
 	}
 	// A number's or a boolean's maybe is a type of its own, which every consumer reads. A string's is the string,
 	// undefined a null reference, and a consumer keyed on the checker's string, a template span's, reads it as
 	// present (read_title.ts ended in UBSan on a null string, J-65ewf3z), so a string read stays as it was.
-	of, typeOfError := l.typeOf(node)
+	of, typeOfError := lowering.typeOf(node)
 	if typeOfError != nil || (of != ir.Number && of != ir.Boolean) {
 		return nil, false, nil
 	}
-	if stored, known := l.representation(l.checker.GetTypeOfSymbol(field)); !known || stored != of {
+	if stored, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field)); !known || stored != of {
 		return nil, false, nil
 	}
-	held := l.concrete(l.checker.GetTypeAtLocation(access.Expression))
-	if isClassInstance(held) || !l.mayHideClassInstance(held) {
+	held := lowering.concrete(lowering.checker.GetTypeAtLocation(access.Expression))
+	if isClassInstance(held) || !lowering.mayHideClassInstance(held) {
 		return nil, false, nil
 	}
-	outer := l.spreadAccessorPlain
-	l.spreadAccessorPlain = node
-	plain, propertyReadError := l.propertyRead(node, object, name)
-	l.spreadAccessorPlain = outer
+	outer := lowering.spreadAccessorPlain
+	lowering.spreadAccessorPlain = node
+	plain, propertyReadError := lowering.propertyRead(node, object, name)
+	lowering.spreadAccessorPlain = outer
 	if propertyReadError != nil || plain.Type() != of {
 		return plain, true, propertyReadError
 	}
 	lowered := fit(plain, ir.Maybe(of))
-	l.spreadAccessorRecords = append(
-		l.spreadAccessorRecords,
+	lowering.spreadAccessorRecords = append(
+		lowering.spreadAccessorRecords,
 		spreadAccessorRecord{node: node, object: object, name: name, of: of, lowered: lowered},
 	)
 	return lowered, true, nil
@@ -200,17 +207,17 @@ func (l *lowering) spreadAccessorRead(node *ast.Node, object ir.Expression, name
 // them sees the read it would have seen: main's read, or the read by name, which is no ir.Property. A read
 // whose getters the run-time key read can't take by their syntax, or whose lowered expression a pass since
 // changed, stays main's and stops as it did.
-func (l *lowering) spreadAccessorReads() {
-	if len(l.spreadAccessorRecords) == 0 {
+func (lowering *lowering) spreadAccessorReads() {
+	if len(lowering.spreadAccessorRecords) == 0 {
 		return
 	}
-	reach := l.newAccessorReach(l.result)
-	copied, failure := l.spreadCopiedGetters()
+	reach := lowering.newAccessorReach(lowering.result)
+	copied, failure := lowering.spreadCopiedGetters()
 	var stopped []int
-	for index, record := range l.spreadAccessorRecords {
+	for index, record := range lowering.spreadAccessorRecords {
 		if failure == nil &&
-			l.spreadAccessorStops(reach, copied, record) &&
-			l.checkDynamicKeyedGetterSyntax(record.node) == nil {
+			lowering.spreadAccessorStops(reach, copied, record) &&
+			lowering.checkDynamicKeyedGetterSyntax(record.node) == nil {
 			stopped = append(stopped, index)
 		}
 	}
@@ -227,34 +234,34 @@ func (l *lowering) spreadAccessorReads() {
 	byName := map[int]ir.Expression{}
 	wrappers := map[reflect.Type]bool{}
 	for _, index := range stopped {
-		wrappers[reflect.TypeOf(l.spreadAccessorRecords[index].lowered)] = true
+		wrappers[reflect.TypeOf(lowering.spreadAccessorRecords[index].lowered)] = true
 	}
 	rewrite := func(node any) any {
 		if !wrappers[reflect.TypeOf(node)] {
 			return node
 		}
 		for _, index := range stopped {
-			record := l.spreadAccessorRecords[index]
+			record := lowering.spreadAccessorRecords[index]
 			if !reflect.DeepEqual(node, record.lowered) {
 				continue
 			}
 			if byName[index] == nil {
-				byName[index] = l.spreadAccessorByName(record)
-				if l.reflectKeyedSite == nil {
-					l.reflectKeyedSite = record.node
+				byName[index] = lowering.spreadAccessorByName(record)
+				if lowering.reflectKeyedSite == nil {
+					lowering.reflectKeyedSite = record.node
 				}
-				l.graphDynamicSite = record.node
+				lowering.graphDynamicSite = record.node
 			}
 			return byName[index]
 		}
 		return node
 	}
-	l.result.Main = rewriteShapeStatements(l.result.Main, rewrite)
+	lowering.result.Main = rewriteShapeStatements(lowering.result.Main, rewrite)
 	// A helper the rewrite makes is appended after the bodies it walks, and holds no recorded read.
-	count := len(l.result.Functions)
+	count := len(lowering.result.Functions)
 	for index := 0; index < count; index++ {
-		body := rewriteShapeStatements(l.result.Functions[index].Body, rewrite)
-		l.result.Functions[index].Body = body
+		body := rewriteShapeStatements(lowering.result.Functions[index].Body, rewrite)
+		lowering.result.Functions[index].Body = body
 	}
 }
 
@@ -263,22 +270,27 @@ func (l *lowering) spreadAccessorReads() {
 // program class may lack, a setter's included, by checkGenericSpreadCopyReads' rule (generic_spread_copy_reads.go):
 // a receiver whose allocations may hold such a copy, and one whose reach the graph can't close while any spread in
 // the program may copy such a member.
-func (l *lowering) spreadAccessorStops(
+func (lowering *lowering) spreadAccessorStops(
 	reach *accessorReach,
 	copied map[string]string,
 	record spreadAccessorRecord,
 ) bool {
-	if l.spreadCopyRead(reach, copied, ir.Property{Object: record.object, Name: record.name}, record.name) != nil {
+	if lowering.spreadCopyRead(
+		reach,
+		copied,
+		ir.Property{Object: record.object, Name: record.name},
+		record.name,
+	) != nil {
 		return true
 	}
-	if len(l.genericSpreadSites) == 0 {
+	if len(lowering.genericSpreadSites) == 0 {
 		return false
 	}
 	records := reach.graph.projectionIndex().records
 	// As checkGenericSpreadCopyReads' plainSource: a spread that isn't generic whose source the graph proves is only
 	// plain literals the program built hides no class.
 	plainSource := func(literal ir.ObjectLiteral) bool {
-		if l.genericSpreadSites[literal.SpreadSite] == genericSpreadCopy {
+		if lowering.genericSpreadSites[literal.SpreadSite] == genericSpreadCopy {
 			return false
 		}
 		sources := reach.graph.ReachingAllocations(literal.Spread)
@@ -296,11 +308,11 @@ func (l *lowering) spreadAccessorStops(
 	// lacks is whether literal's copy may lack the member, as that pass's judge says, a getter from a spread that
 	// isn't generic left to spreadCopyRead (leftToSpreadCopyRead).
 	lacks := func(literal ir.ObjectLiteral) bool {
-		copy := l.genericSpreadSites[literal.SpreadSite]
+		copy := lowering.genericSpreadSites[literal.SpreadSite]
 		if literal.Spread == nil || copy == "" || plainSource(literal) {
 			return false
 		}
-		member, left := l.genericSpreadMembers(literal)[record.name]
+		member, left := lowering.genericSpreadMembers(literal)[record.name]
 		return left && !(member.kind == "getter" && copy == hiddenClassSpreadCopy)
 	}
 	allocations := reach.graph.ReachingAllocations(record.object)
@@ -312,8 +324,8 @@ func (l *lowering) spreadAccessorStops(
 			}
 			return !found
 		}
-		walk(l.result.Main, collect)
-		for _, function := range l.result.Functions {
+		walk(lowering.result.Main, collect)
+		for _, function := range lowering.result.Functions {
 			walk(function.Body, collect)
 		}
 		return found
@@ -330,35 +342,37 @@ func (l *lowering) spreadAccessorStops(
 // the tag it gives before narrowing it to the field's type or undefined. The stop names the read and the kind it
 // wants, the tag the check tests rather than the field's type as written, since a number of a literal type
 // passes the check too, and the kind it found, as recordReadDeclared's does: typeof's word, or null.
-func (l *lowering) spreadAccessorByName(record spreadAccessorRecord) ir.Expression {
+func (lowering *lowering) spreadAccessorByName(record spreadAccessorRecord) ir.Expression {
 	read := ir.DynamicKeyedProperty{
 		Object:  fit(record.object, ir.Union),
-		Key:     ir.StringConstant{Index: l.constant(record.name)},
+		Key:     ir.StringConstant{Index: lowering.constant(record.name)},
 		Reflect: true,
 	}
-	b := l.libraryArrayBuilder([]ir.Expression{read})
-	value := b.read(b.parameters[0])
+	builder := lowering.libraryArrayBuilder([]ir.Expression{read})
+	value := builder.read(builder.parameters[0])
 	kind := map[ir.Type]string{ir.Number: "number", ir.Boolean: "boolean"}[record.of]
 	matches := ir.Binary{Operator: ir.Or, Left: ir.Binary{
 		Operator: ir.Equal,
 		Left:     ir.TypeOf{Value: value},
-		Right:    ir.StringConstant{Index: l.constant(kind)},
+		Right:    ir.StringConstant{Index: lowering.constant(kind)},
 	}, Right: ir.IsUndefined{Value: value}}
 	found := ir.Conditional{
 		Condition: ir.IsNull{Value: value},
-		WhenTrue:  ir.StringConstant{Index: l.constant("null")},
+		WhenTrue:  ir.StringConstant{Index: lowering.constant("null")},
 		WhenNot:   ir.TypeOf{Value: value},
 		Of:        ir.String,
 	}
 	message := ir.Concat{Parts: []ir.Expression{
-		ir.StringConstant{Index: l.constant(spreadAccessorReadMismatch(recordReadExpression(record.node), kind))},
+		ir.StringConstant{
+			Index: lowering.constant(spreadAccessorReadMismatch(recordReadExpression(record.node), kind)),
+		},
 		found,
 	}}
-	b.body = append(b.body, ir.If{
+	builder.body = append(builder.body, ir.If{
 		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
 		Then:      []ir.Statement{ir.Panic{Message: message}},
 	})
-	result := b.finish("spread_accessor_read", ir.Narrow{Value: value, To: ir.Maybe(record.of)})
-	l.result.Functions[b.function].CheckedUnionNarrow = true
+	result := builder.finish("spread_accessor_read", ir.Narrow{Value: value, To: ir.Maybe(record.of)})
+	lowering.result.Functions[builder.function].CheckedUnionNarrow = true
 	return result
 }

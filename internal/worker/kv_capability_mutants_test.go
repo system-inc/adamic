@@ -103,15 +103,18 @@ func TestProduct_WorkerKVPurityMutant(test *testing.T) {
 }
 func TestWorkerKVCapabilityMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, i := range []int{0, 1, 2, 3, 4, 5, 6, 7} {
-		m := kvCapabilityMutants[i]
-		test.Run(m.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, m) })
+	for _, index := range []int{0, 1, 2, 3, 4, 5, 6, 7} {
+		kvCapabilityMutant := kvCapabilityMutants[index]
+		test.Run(
+			kvCapabilityMutant.name,
+			func(test *testing.T) { test.Parallel(); runWorkerMutant(test, kvCapabilityMutant) },
+		)
 	}
 	test.Run("slot-callback", func(test *testing.T) {
 		test.Parallel()
-		m := kvCapabilityMutants[0]
-		m.check = "TestWorkerKVCapabilityStops/callback"
-		m.witness = "KV capability boundary callback"
-		runWorkerMutant(test, m)
+		kvCapabilityMutant := kvCapabilityMutants[0]
+		kvCapabilityMutant.check = "TestWorkerKVCapabilityStops/callback"
+		kvCapabilityMutant.witness = "KV capability boundary callback"
+		runWorkerMutant(test, kvCapabilityMutant)
 	})
 }

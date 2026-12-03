@@ -123,7 +123,7 @@ func TestHostBindingTracingWritablePidStops(test *testing.T) {
 		tracing := program.Files()[0]
 		checked, release := program.Checker(test.Context(), tracing)
 		defer release()
-		l := &lowering{program: program, checker: checked}
+		lowering := &lowering{program: program, checker: checked}
 		declaration := tracing.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
 		row := hostBindingNamed("process", "tracing.ts")
 		if row == nil {
@@ -131,7 +131,7 @@ func TestHostBindingTracingWritablePidStops(test *testing.T) {
 		}
 		const want = "whose field pid is writable where its model export node:process.process's is read only,"
 		var notYet *NotYet
-		if hostBindingModelRefusalError := l.hostBindingModelRefusal(
+		if hostBindingModelRefusalError := lowering.hostBindingModelRefusal(
 			declaration,
 			*row,
 		); !errors.As(hostBindingModelRefusalError, &notYet) || !strings.Contains(notYet.What, want) {

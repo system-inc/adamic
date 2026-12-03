@@ -306,7 +306,7 @@ const appleImplementations = "/node_modules/apple/"
 type appleFS struct{ vfs.FS }
 
 // implementation is the embedded Adamic source behind a path the resolver tries, when there is one.
-func (s *appleFS) implementation(path string) (string, bool) {
+func (appleFs *appleFS) implementation(path string) (string, bool) {
 	at := strings.LastIndex(path, appleImplementations)
 	if at < 0 || !strings.HasSuffix(path, ".ts") {
 		return "", false
@@ -316,35 +316,35 @@ func (s *appleFS) implementation(path string) (string, bool) {
 	return string(source), readFileError == nil
 }
 
-func (s *appleFS) FileExists(path tspath.RootedFilePath) bool {
-	if _, found := s.implementation(path.AsString()); found {
+func (appleFs *appleFS) FileExists(path tspath.RootedFilePath) bool {
+	if _, found := appleFs.implementation(path.AsString()); found {
 		return true
 	}
-	return s.FS.FileExists(path)
+	return appleFs.FS.FileExists(path)
 }
 
-func (s *appleFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
-	if source, found := s.implementation(path.AsString()); found {
+func (appleFs *appleFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
+	if source, found := appleFs.implementation(path.AsString()); found {
 		return source, true
 	}
-	return s.FS.ReadFile(path)
+	return appleFs.FS.ReadFile(path)
 }
 
-func (s *appleFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+func (appleFs *appleFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	if at := strings.LastIndex(path.AsString()+"/", appleImplementations); at >= 0 {
 		return true
 	}
 	if strings.HasSuffix(path.AsString(), "/node_modules") {
 		return true
 	}
-	return s.FS.DirectoryExists(path)
+	return appleFs.FS.DirectoryExists(path)
 }
 
-func (s *appleFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
-	if _, found := s.implementation(path.AsString()); found {
+func (appleFs *appleFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
+	if _, found := appleFs.implementation(path.AsString()); found {
 		return tspath.RootedPathFromAbsolute(path.AsString()[strings.LastIndex(path.AsString(), appleImplementations):])
 	}
-	return s.FS.Realpath(path)
+	return appleFs.FS.Realpath(path)
 }
 
 // IsApple reports whether a declaration comes from one of Apple's binding files, so its calls are

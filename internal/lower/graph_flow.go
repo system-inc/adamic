@@ -44,8 +44,8 @@ func graphAllocationSites(value reflect.Value, next *int) reflect.Value {
 			return result
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.NumField(); i++ {
-				result.Field(i).Set(sites(value.Field(i)))
+			for index := 0; index < value.NumField(); index++ {
+				result.Field(index).Set(sites(value.Field(index)))
 			}
 			if field := result.FieldByName("GraphTypes"); field.IsValid() && field.Type() == reflect.TypeOf([]int{}) {
 				*next--
@@ -57,16 +57,16 @@ func graphAllocationSites(value reflect.Value, next *int) reflect.Value {
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(sites(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(sites(value.Index(index)))
 			}
 			return result
 		case reflect.Array:
 			// A fixed array of expressions, as MapNew's [key, value] entries are, holds allocations too:
 			// left uncopied, they had no site and follow stopped on them (#dnb0yhj, s1).
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(sites(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(sites(value.Index(index)))
 			}
 			return result
 		default:
@@ -105,7 +105,8 @@ func graphUnknownWriters(node any, unknown map[int]string) {
 	case ir.ForOf:
 		if _, isLiteral := value.Iterable.(ir.ArrayLiteral); isLiteral {
 			for _, binding := range value.Pattern {
-				unknown[binding.Local+1] = "a graph value a for-of pattern takes from an array literal, which the plan doesn't follow"
+				unknown[binding.Local+
+					1] = "a graph value a for-of pattern takes from an array literal, which the plan doesn't follow"
 			}
 		}
 	}
@@ -123,15 +124,18 @@ func graphUnknownWriters(node any, unknown map[int]string) {
 // passed to a function value whose targets are Unknown is followed too, quietly: it plans what it
 // reaches and never stops (#41vb71c). One whose every type can't reach a graph type (mayReachGraph)
 // holds no graph value and isn't followed (#x490w4a).
-func (f *cycleFinder) graphFlows() error {
-	program := f.l.result
+func (finder *cycleFinder) graphFlows() error {
+	program := finder.l.result
 	next := 0
 	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
-	for i := range program.Functions {
-		program.Functions[i].Body = graphAllocationSites(reflect.ValueOf(program.Functions[i].Body), &next).Interface().([]ir.Statement)
+	for index := range program.Functions {
+		program.Functions[index].Body = graphAllocationSites(
+			reflect.ValueOf(program.Functions[index].Body),
+			&next,
+		).Interface().([]ir.Statement)
 	}
 	// Every node holds one site id more now, which a run again of findCycles drops (findCyclesFromStart).
-	f.l.resultSitings++
+	finder.l.resultSitings++
 
 	// Positive nodes are locals, then function results, then generator functions' yields.
 	resultNode := func(function int) int { return len(program.Locals) + function + 1 }
@@ -158,14 +162,14 @@ func (f *cycleFinder) graphFlows() error {
 			quietQueue = append(quietQueue, node)
 		}
 	}
-	for local, proven := range f.l.localTypes {
-		if f.graphType(proven) {
+	for local, proven := range finder.l.localTypes {
+		if finder.graphType(proven) {
 			demand(local + 1)
 		}
 	}
-	for local, types := range f.l.localAlso {
+	for local, types := range finder.l.localAlso {
 		for _, proven := range types {
-			if f.graphType(proven) {
+			if finder.graphType(proven) {
 				demand(local + 1)
 			}
 		}
@@ -185,11 +189,11 @@ func (f *cycleFinder) graphFlows() error {
 	quietly := []ir.Expression{}
 	judged := map[*checker.Type]bool{}
 	mayHold := func(id int) bool {
-		if id <= 0 || id > len(f.l.argumentTypes) || len(f.l.argumentTypes[id-1]) == 0 {
+		if id <= 0 || id > len(finder.l.argumentTypes) || len(finder.l.argumentTypes[id-1]) == 0 {
 			return true
 		}
-		for _, proven := range f.l.argumentTypes[id-1] {
-			if f.mayReachGraph(proven, judged) {
+		for _, proven := range finder.l.argumentTypes[id-1] {
+			if finder.mayReachGraph(proven, judged) {
 				return true
 			}
 		}
@@ -198,72 +202,75 @@ func (f *cycleFinder) graphFlows() error {
 	// Site retains the checker view of the actual slot being written. slotType is that slot's type,
 	// or nil, and slot says whether it's a graph type.
 	slotType := func(site int, name string, argument int) *checker.Type {
-		if site <= 0 || site > len(f.l.writeSites) {
+		if site <= 0 || site > len(finder.l.writeSites) {
 			return nil
 		}
-		holder := f.l.writeSites[site-1].holder
+		holder := finder.l.writeSites[site-1].holder
 		if holder == nil {
 			return nil
 		}
 		if name != "" {
-			for _, field := range f.fields(holder) {
-				if f.l.cycleFieldMatches(holder, field.Name, name) {
-					return f.l.checker.GetTypeOfSymbol(field)
+			for _, field := range finder.fields(holder) {
+				if finder.l.cycleFieldMatches(holder, field.Name, name) {
+					return finder.l.checker.GetTypeOfSymbol(field)
 				}
 			}
 			return nil
 		}
-		args := f.graphArguments(holder)
+		args := finder.graphArguments(holder)
 		if argument < len(args) {
 			return args[argument]
 		}
 		return nil
 	}
 	slot := func(site int, name string, argument int) bool {
-		return f.graphType(slotType(site, name, argument))
+		return finder.graphType(slotType(site, name, argument))
 	}
 	// recordSlot is the value type of the record a write site writes into, or nil when its holder isn't
 	// a record (#1vb0x5s).
 	recordSlot := func(site int) *checker.Type {
-		if site <= 0 || site > len(f.l.writeSites) {
+		if site <= 0 || site > len(finder.l.writeSites) {
 			return nil
 		}
-		return f.l.recordElement(f.l.writeSites[site-1].holder)
+		return finder.l.recordElement(finder.l.writeSites[site-1].holder)
 	}
 	// A counted aggregate can have graph-typed fields/elements. Seed those
 	// initializer slots individually, rather than promoting its whole payload.
 	returns := map[int]*checker.Type{}
-	for symbol, index := range f.l.functions {
-		signatures := f.l.checker.GetSignaturesOfType(f.l.checker.GetTypeOfSymbol(symbol), checker.SignatureKindCall)
+	for symbol, index := range finder.l.functions {
+		signatures := finder.l.checker.GetSignaturesOfType(
+			finder.l.checker.GetTypeOfSymbol(symbol),
+			checker.SignatureKindCall,
+		)
 		if len(signatures) > 0 {
-			returns[index] = f.l.checker.GetReturnTypeOfSignature(signatures[0])
+			returns[index] = finder.l.checker.GetReturnTypeOfSignature(signatures[0])
 		}
 	}
-	for _, closure := range f.l.closureRecords {
-		signatures := f.l.checker.GetSignaturesOfType(closure.proven, checker.SignatureKindCall)
+	for _, closure := range finder.l.closureRecords {
+		signatures := finder.l.checker.GetSignaturesOfType(closure.proven, checker.SignatureKindCall)
 		if len(signatures) > 0 {
-			returns[closure.function] = f.l.checker.GetReturnTypeOfSignature(signatures[0])
+			returns[closure.function] = finder.l.checker.GetReturnTypeOfSignature(signatures[0])
 		}
 	}
 	var members func(ir.Expression, *checker.Type, graphDemand)
 	members = func(expression ir.Expression, proven *checker.Type, at graphDemand) {
-		if expression == nil || proven == nil || f.weak(proven) {
+		if expression == nil || proven == nil || finder.weak(proven) {
 			return
 		}
-		if f.graphType(proven) {
+		if finder.graphType(proven) {
 			pending = append(pending, graphPending{expression, at})
 		}
 		switch value := expression.(type) {
 		case ir.ObjectLiteral:
-			for _, field := range f.fields(proven) {
+			for _, field := range finder.fields(proven) {
 				for _, initializer := range value.Fields {
-					if f.l.cycleFieldMatches(proven, field.Name, initializer.Name) {
-						members(initializer.Value, f.l.checker.GetTypeOfSymbol(field), at)
+					if finder.l.cycleFieldMatches(proven, field.Name, initializer.Name) {
+						members(initializer.Value, finder.l.checker.GetTypeOfSymbol(field), at)
 					}
 				}
 			}
 		case ir.ArrayLiteral:
-			arguments := f.graphArguments(proven)
+			arguments := finder.graphArguments(proven)
 			if len(arguments) > 0 {
 				for _, element := range value.Elements {
 					members(element, arguments[0], at)
@@ -271,7 +278,7 @@ func (f *cycleFinder) graphFlows() error {
 			}
 		case ir.MapNew:
 			// A new Map's entries are written into it as it's made (#dnb0yhj, s1).
-			arguments := f.graphArguments(proven)
+			arguments := finder.graphArguments(proven)
 			if len(arguments) == 2 {
 				for _, entry := range value.Entries {
 					members(entry[0], arguments[0], at)
@@ -282,7 +289,7 @@ func (f *cycleFinder) graphFlows() error {
 			// A new record's entries are written into it as it's made, each by the value type of the record
 			// it's held as, every record arm's of a union; its spread's values were planned where they were
 			// stored (#1vb0x5s).
-			for _, element := range f.recordElements(proven) {
+			for _, element := range finder.recordElements(proven) {
 				for _, entry := range value.Entries {
 					members(entry.Value, element, at)
 				}
@@ -297,10 +304,10 @@ func (f *cycleFinder) graphFlows() error {
 			graphUnknownWriters(node, unknownWriter)
 			switch value := node.(type) {
 			case ir.Declare:
-				members(value.Value, f.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
+				members(value.Value, finder.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
 				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
 			case ir.Assign:
-				members(value.Value, f.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
+				members(value.Value, finder.l.localTypes[value.Local], graphDemand{node: value.Local + 1})
 				sources[value.Local+1] = append(sources[value.Local+1], value.Value)
 			case ir.Return:
 				at := graphDemand{}
@@ -319,9 +326,9 @@ func (f *cycleFinder) graphFlows() error {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
-					for i, param := range program.Functions[target].Parameters {
-						if i < len(value.Arguments) {
-							sources[param+1] = append(sources[param+1], value.Arguments[i])
+					for index, param := range program.Functions[target].Parameters {
+						if index < len(value.Arguments) {
+							sources[param+1] = append(sources[param+1], value.Arguments[index])
 						}
 					}
 				}
@@ -329,17 +336,17 @@ func (f *cycleFinder) graphFlows() error {
 				targets := program.ClosureTargets(value)
 				if targets.Unknown {
 					// A spread argument is its array, the operand followed here like any other, and its id is 0.
-					for i, argument := range value.Arguments {
-						if i >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[i]) {
+					for index, argument := range value.Arguments {
+						if index >= len(value.ArgumentTypeIDs) || mayHold(value.ArgumentTypeIDs[index]) {
 							quietly = append(quietly, argument)
 						}
 					}
 					break
 				}
 				for _, target := range targets.Functions {
-					for i, param := range program.Functions[target].Parameters {
-						if i < len(value.Arguments) {
-							sources[param+1] = append(sources[param+1], value.Arguments[i])
+					for index, param := range program.Functions[target].Parameters {
+						if index < len(value.Arguments) {
+							sources[param+1] = append(sources[param+1], value.Arguments[index])
 						}
 					}
 				}
@@ -419,33 +426,35 @@ func (f *cycleFinder) graphFlows() error {
 		})
 	}
 	collect(program.Main, -1)
-	for i, function := range program.Functions {
-		collect(function.Body, i)
+	for index, function := range program.Functions {
+		collect(function.Body, index)
 	}
 	// where is a demand's place in the source: the write, the local's declaration, or the function's.
 	where := func(at graphDemand) string {
 		if at.site > 0 {
-			return f.l.writeSiteWhere(at.site)
+			return finder.l.writeSiteWhere(at.site)
 		}
 		var node *ast.Node
 		switch locals, functions := len(program.Locals), len(program.Functions); {
 		case at.node > 0 && at.node <= locals:
-			node = f.l.localNodes[at.node-1]
+			node = finder.l.localNodes[at.node-1]
 		case at.node > locals && at.node <= locals+functions:
-			node = f.l.functionNodes[at.node-locals-1]
+			node = finder.l.functionNodes[at.node-locals-1]
 		case at.node > locals+functions && at.node <= locals+2*functions:
-			node = f.l.functionNodes[at.node-locals-functions-1]
+			node = finder.l.functionNodes[at.node-locals-functions-1]
 		}
 		if node == nil {
 			return program.Source
 		}
-		return f.l.program.Where(node)
+		return finder.l.program.Where(node)
 	}
 	// The stop reported is the least by place and words, so it doesn't hang on map order.
 	var stopped *NotYet
 	stop := func(at graphDemand, what string) {
 		failure := &NotYet{Where: where(at), What: what}
-		if stopped == nil || failure.Where < stopped.Where || failure.Where == stopped.Where && failure.What < stopped.What {
+		if stopped == nil ||
+			failure.Where < stopped.Where ||
+			failure.Where == stopped.Where && failure.What < stopped.What {
 			stopped = failure
 		}
 	}
@@ -515,16 +524,16 @@ func (f *cycleFinder) graphFlows() error {
 
 // graphType is whether graphTypes selected a type, or a member of its union or intersection. A
 // Weak<Target> holds nothing, so it's never one.
-func (f *cycleFinder) graphType(proven *checker.Type) bool {
-	if proven == nil || f.weak(proven) {
+func (finder *cycleFinder) graphType(proven *checker.Type) bool {
+	if proven == nil || finder.weak(proven) {
 		return false
 	}
-	if f.l.result.GraphTypes[int(proven.Id())] {
+	if finder.l.result.GraphTypes[int(proven.Id())] {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range proven.Types() {
-			if f.graphType(member) {
+			if finder.graphType(member) {
 				return true
 			}
 		}
@@ -548,7 +557,7 @@ const graphReachScalar = checker.TypeFlagsStringLike | checker.TypeFlagsNumberLi
 // holding nothing of the instance, so its fields alone are its parts (cycles.go's fields). judged keeps
 // each answer: a type asked about, and every type a type that reaches none reached, since a part of it
 // reaches none either (#x490w4a).
-func (f *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*checker.Type]bool) bool {
+func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*checker.Type]bool) bool {
 	if proven == nil {
 		return true
 	}
@@ -576,33 +585,44 @@ func (f *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*checker.Ty
 		}
 		flags := node.proven.Flags()
 		switch {
-		case f.weak(node.proven):
+		case finder.weak(node.proven):
 			// A Weak holds nothing.
-		case f.graphType(node.proven):
+		case finder.graphType(node.proven):
 			reaches = true
 		case flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
 			for _, member := range node.proven.Types() {
 				queue = append(queue, cycleNode{proven: member})
 			}
 		case flags&graphReachScalar != 0:
-		case flags&checker.TypeFlagsObject == 0 || f.template(node.proven) || f.isFunction(node.proven) || f.l.isLibraryType(node.proven, "Promise"):
+		case flags&checker.TypeFlagsObject == 0 ||
+			finder.template(node.proven) ||
+			finder.isFunction(node.proven) ||
+			finder.l.isLibraryType(node.proven, "Promise"):
 			reaches = true
 		default:
-			queue = append(queue, f.reachLinks(node)...)
-			for _, info := range f.l.checker.GetIndexInfosOfType(node.proven) {
+			queue = append(queue, finder.reachLinks(node)...)
+			for _, info := range finder.l.checker.GetIndexInfosOfType(node.proven) {
 				queue = append(queue, cycleNode{proven: info.ValueType()})
 			}
-			if f.l.isArrayType(node.proven) || checker.IsTupleType(node.proven) || f.l.isLibraryType(node.proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "MapIterator", "SetIterator") || f.l.recordElement(node.proven) != nil {
+			if finder.l.isArrayType(node.proven) || checker.IsTupleType(node.proven) || finder.l.isLibraryType(
+				node.proven,
+				"Map",
+				"ReadonlyMap",
+				"Set",
+				"ReadonlySet",
+				"MapIterator",
+				"SetIterator",
+			) || finder.l.recordElement(node.proven) != nil {
 				continue
 			}
-			for _, property := range f.l.checker.GetPropertiesOfType(node.proven) {
+			for _, property := range finder.l.checker.GetPropertiesOfType(node.proven) {
 				if graphReachMethod(property) {
 					reaches = true
 					break
 				}
 				// An accessor's value is what reachLinks' fields leave out; a class method holds nothing.
 				if property.Flags&ast.SymbolFlagsMethod == 0 {
-					queue = append(queue, cycleNode{proven: f.l.checker.GetTypeOfSymbol(property)})
+					queue = append(queue, cycleNode{proven: finder.l.checker.GetTypeOfSymbol(property)})
 				}
 			}
 		}
@@ -625,7 +645,9 @@ func graphReachMethod(property *ast.Symbol) bool {
 		return false
 	}
 	for _, declaration := range property.Declarations {
-		if declaration.Kind != ast.KindMethodDeclaration || declaration.Parent == nil || !ast.IsClassLike(declaration.Parent) {
+		if declaration.Kind != ast.KindMethodDeclaration ||
+			declaration.Parent == nil ||
+			!ast.IsClassLike(declaration.Parent) {
 			return true
 		}
 	}
@@ -633,10 +655,10 @@ func graphReachMethod(property *ast.Symbol) bool {
 }
 
 // argumentTypeIDs is argumentTypeID of each argument of a call, in order.
-func (l *lowering) argumentTypeIDs(arguments []*ast.Node) []int {
+func (lowering *lowering) argumentTypeIDs(arguments []*ast.Node) []int {
 	ids := make([]int, len(arguments))
 	for index, argument := range arguments {
-		ids[index] = l.argumentTypeID(argument)
+		ids[index] = lowering.argumentTypeID(argument)
 	}
 	return ids
 }
@@ -646,11 +668,11 @@ func (l *lowering) argumentTypeIDs(arguments []*ast.Node) []int {
 // can hold more than the value's own type says: a { n: undefined } passed as a { n: Node | undefined } can
 // be written a graph pointer. The number is lowering's own, never the checker's id, which the checker hands
 // out lazily, so the same program numbers the same however its cycle finder asked (#x490w4a).
-func (l *lowering) argumentTypeID(argument *ast.Node, views ...*checker.Type) int {
+func (lowering *lowering) argumentTypeID(argument *ast.Node, views ...*checker.Type) int {
 	if argument == nil || argument.Kind == ast.KindSpreadElement {
 		return 0
 	}
-	proven := l.concrete(l.checker.GetTypeAtLocation(argument))
+	proven := lowering.concrete(lowering.checker.GetTypeAtLocation(argument))
 	if proven == nil {
 		return 0
 	}
@@ -660,14 +682,14 @@ func (l *lowering) argumentTypeID(argument *ast.Node, views ...*checker.Type) in
 			kept = append(kept, each)
 		}
 	}
-	if slot := l.slotType(argument); slot != nil {
-		keep(l.concrete(slot))
+	if slot := lowering.slotType(argument); slot != nil {
+		keep(lowering.concrete(slot))
 	}
 	for _, view := range views {
 		if view != nil {
-			keep(l.concrete(view))
+			keep(lowering.concrete(view))
 		}
 	}
-	l.argumentTypes = append(l.argumentTypes, kept)
-	return len(l.argumentTypes)
+	lowering.argumentTypes = append(lowering.argumentTypes, kept)
+	return len(lowering.argumentTypes)
 }

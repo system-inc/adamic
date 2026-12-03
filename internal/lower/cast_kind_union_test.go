@@ -621,11 +621,11 @@ mark(cell, cell);
 		file := program.Files()[0]
 		check, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{checker: check, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
+		lowering := &lowering{checker: check, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindDeleteExpression {
-				return l.kindUnionWriteEffect(node)
+				return lowering.kindUnionWriteEffect(node)
 			}
 			return node.ForEachChild(visit)
 		}

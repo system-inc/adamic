@@ -39,15 +39,15 @@ type enumerationAccessorReach struct {
 // reads: when what it reads is unknown, when the accessor's owner can't be named, or when an owner is
 // assignable (the checker's IsTypeAssignableTo) to a type it reads. Subclasses and interface views come
 // out of the assignability: a class whose getter implements interface I reaches an operand typed I.
-func (l *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumerationAccessorReach) bool {
+func (lowering *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumerationAccessorReach) bool {
 	if !reach.read {
 		reach.read = true
-		reach.unknown, reach.types = l.enumerationReadTypes(reach.operand, reach.deep)
+		reach.unknown, reach.types = lowering.enumerationReadTypes(reach.operand, reach.deep)
 	}
 	if reach.unknown {
 		return true
 	}
-	owners, known := l.enumerationAccessorOwners(accessor, reach)
+	owners, known := lowering.enumerationAccessorOwners(accessor, reach)
 	if !known {
 		return true
 	}
@@ -56,7 +56,7 @@ func (l *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumera
 	// owner isn't assignable to ({ a, get g } seen as { a, g, c }).
 	for _, owner := range owners {
 		for _, read := range reach.types {
-			if l.checker.IsTypeAssignableTo(owner, read) || l.checker.IsTypeAssignableTo(read, owner) {
+			if lowering.checker.IsTypeAssignableTo(owner, read) || lowering.checker.IsTypeAssignableTo(read, owner) {
 				return true
 			}
 		}
@@ -70,19 +70,19 @@ func (l *lowering) enumerationAccessorReaches(accessor *ast.Node, reach *enumera
 // unknown, object, {}, a type parameter or another instantiable type, an index signature whose values
 // can be objects, a type nested past enumerationReachDepth, and anything else that isn't an object
 // type, a union or intersection of them, or a primitive, make it unknown.
-func (l *lowering) enumerationReadTypes(operand *ast.Node, deep bool) (bool, []*checker.Type) {
+func (lowering *lowering) enumerationReadTypes(operand *ast.Node, deep bool) (bool, []*checker.Type) {
 	if operand == nil {
 		return true, nil
 	}
-	return l.enumerationReadTypesOf(l.concrete(l.checker.GetTypeAtLocation(operand)), deep)
+	return lowering.enumerationReadTypesOf(lowering.concrete(lowering.checker.GetTypeAtLocation(operand)), deep)
 }
 
 // enumerationReadTypesOf is enumerationReadTypes from a type rather than an operand, so a checked view's
 // source is classified as an operand is (checkEnumerationReachViews).
-func (l *lowering) enumerationReadTypesOf(proven *checker.Type, deep bool) (bool, []*checker.Type) {
+func (lowering *lowering) enumerationReadTypesOf(proven *checker.Type, deep bool) (bool, []*checker.Type) {
 	// A type that mentions a type parameter anywhere it holds relates by assignability for no
 	// instantiation in particular, so what can reach it can't be told.
-	if l.eachReached(proven, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
+	if lowering.eachReached(proven, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
 		return reached.Flags()&checker.TypeFlagsInstantiable != 0
 	}) {
 		return true, nil
@@ -131,14 +131,17 @@ func (l *lowering) enumerationReadTypesOf(proven *checker.Type, deep bool) (bool
 		case flags&checker.TypeFlagsObject == 0:
 			return true, nil
 		}
-		properties := l.checker.GetPropertiesOfType(next.proven)
-		indexes := l.checker.GetIndexInfosOfType(next.proven)
+		properties := lowering.checker.GetPropertiesOfType(next.proven)
+		indexes := lowering.checker.GetIndexInfosOfType(next.proven)
 		// {} and an empty interface are any object at all.
-		if len(properties) == 0 && len(indexes) == 0 && len(l.checker.GetSignaturesOfType(next.proven, checker.SignatureKindCall)) == 0 && len(l.checker.GetSignaturesOfType(next.proven, checker.SignatureKindConstruct)) == 0 {
+		if len(properties) == 0 &&
+			len(indexes) == 0 &&
+			len(lowering.checker.GetSignaturesOfType(next.proven, checker.SignatureKindCall)) == 0 &&
+			len(lowering.checker.GetSignaturesOfType(next.proven, checker.SignatureKindConstruct)) == 0 {
 			return true, nil
 		}
 		for _, index := range indexes {
-			if !l.enumerationPrimitive(index.ValueType()) {
+			if !lowering.enumerationPrimitive(index.ValueType()) {
 				return true, nil
 			}
 		}
@@ -146,23 +149,26 @@ func (l *lowering) enumerationReadTypesOf(proven *checker.Type, deep bool) (bool
 		if !deep {
 			continue
 		}
-		for _, argument := range l.typeArguments(next.proven) {
+		for _, argument := range lowering.typeArguments(next.proven) {
 			queue = append(queue, step{proven: argument, depth: next.depth + 1})
 		}
-		if l.isArrayType(next.proven) || checker.IsTupleType(next.proven) {
+		if lowering.isArrayType(next.proven) || checker.IsTupleType(next.proven) {
 			continue
 		}
 		for _, property := range properties {
-			queue = append(queue, step{proven: l.checker.GetTypeOfSymbol(property), depth: next.depth + 1})
+			queue = append(queue, step{proven: lowering.checker.GetTypeOfSymbol(property), depth: next.depth + 1})
 		}
 	}
 	return false, types
 }
 
 // enumerationPrimitive reports whether every value of a type is a primitive, which holds no accessor.
-func (l *lowering) enumerationPrimitive(proven *checker.Type) bool {
+func (lowering *lowering) enumerationPrimitive(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		return !slices.ContainsFunc(proven.Types(), func(member *checker.Type) bool { return !l.enumerationPrimitive(member) })
+		return !slices.ContainsFunc(
+			proven.Types(),
+			func(member *checker.Type) bool { return !lowering.enumerationPrimitive(member) },
+		)
 	}
 	return proven.Flags()&(checker.TypeFlagsPrimitive|checker.TypeFlagsNever) != 0
 }
@@ -179,20 +185,23 @@ func (l *lowering) enumerationPrimitive(proven *checker.Type) bool {
 // accessor's name is declared by it. Inside type parameters an owner relates for no instantiation in
 // particular, and an accessor held anywhere else has no owner to name: both are not known. A class's
 // own type parameters are the exception, taken at any (enumerationAnyInstance).
-func (l *lowering) enumerationAccessorOwners(accessor *ast.Node, reach *enumerationAccessorReach) ([]*checker.Type, bool) {
+func (lowering *lowering) enumerationAccessorOwners(
+	accessor *ast.Node,
+	reach *enumerationAccessorReach,
+) ([]*checker.Type, bool) {
 	holder := accessor.Parent
 	if holder == nil {
 		return nil, false
 	}
 	if holder.Kind == ast.KindObjectLiteralExpression {
-		if declared, named := l.enumerationLiteralDeclaredOwner(holder); named {
+		if declared, named := lowering.enumerationLiteralDeclaredOwner(holder); named {
 			return []*checker.Type{declared}, true
 		}
-		if contextual := l.enumerationLiteralContextualOwners(holder); contextual != nil {
+		if contextual := lowering.enumerationLiteralContextualOwners(holder); contextual != nil {
 			return contextual, true
 		}
-		owner := regularTypeOfObjectLiteral(l.checker, l.checker.GetTypeAtLocation(holder))
-		if l.eachReached(owner, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
+		owner := regularTypeOfObjectLiteral(lowering.checker, lowering.checker.GetTypeAtLocation(holder))
+		if lowering.eachReached(owner, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
 			return reached.Flags()&checker.TypeFlagsInstantiable != 0
 		}) {
 			return nil, false
@@ -206,18 +215,18 @@ func (l *lowering) enumerationAccessorOwners(accessor *ast.Node, reach *enumerat
 	}
 	switch holder.Kind {
 	case ast.KindInterfaceDeclaration:
-		symbol := l.checker.GetSymbolOfDeclaration(holder)
+		symbol := lowering.checker.GetSymbolOfDeclaration(holder)
 		if symbol == nil {
 			return nil, false
 		}
-		return []*checker.Type{l.checker.GetDeclaredTypeOfSymbol(symbol)}, true
+		return []*checker.Type{lowering.checker.GetDeclaredTypeOfSymbol(symbol)}, true
 	case ast.KindTypeLiteral:
-		return []*checker.Type{l.checker.GetTypeAtLocation(holder)}, true
+		return []*checker.Type{lowering.checker.GetTypeAtLocation(holder)}, true
 	case ast.KindClassDeclaration, ast.KindClassExpression:
 	default:
 		return nil, false
 	}
-	symbol := l.checker.GetSymbolOfDeclaration(accessor)
+	symbol := lowering.checker.GetSymbolOfDeclaration(accessor)
 	if symbol == nil {
 		return nil, false
 	}
@@ -238,22 +247,22 @@ func (l *lowering) enumerationAccessorOwners(accessor *ast.Node, reach *enumerat
 	var owners []*checker.Type
 	own := false
 	for _, class := range reach.classes {
-		classSymbol := l.checker.GetSymbolOfDeclaration(class)
+		classSymbol := lowering.checker.GetSymbolOfDeclaration(class)
 		if classSymbol == nil {
 			continue
 		}
-		side := l.checker.GetDeclaredTypeOfSymbol(classSymbol)
+		side := lowering.checker.GetDeclaredTypeOfSymbol(classSymbol)
 		if static {
-			side = l.checker.GetTypeOfSymbol(classSymbol)
+			side = lowering.checker.GetTypeOfSymbol(classSymbol)
 		}
-		property := l.checker.GetPropertyOfType(side, symbol.Name)
+		property := lowering.checker.GetPropertyOfType(side, symbol.Name)
 		if property == nil || !slices.Contains(property.Declarations, accessor) {
 			continue
 		}
 		if enumerationGenericContext(class.Parent) {
 			return nil, false
 		}
-		owners = append(owners, l.enumerationAnyInstance(side, static))
+		owners = append(owners, lowering.enumerationAnyInstance(side, static))
 		own = own || class == holder
 	}
 	// The accessor's own class must be found among them, or its name doesn't lead back to it, and its
@@ -271,7 +280,7 @@ func (l *lowering) enumerationAccessorOwners(accessor *ast.Node, reach *enumerat
 // through NodeFactory's generic methods, read as mentioning a type parameter (J-6b476xq on 0b1ae257). A
 // typeof query, a this type or an infer in the annotation, or a name that can't be resolved, leaves it
 // unnamed, and the literal's own type is judged as before.
-func (l *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.Type, bool) {
+func (lowering *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.Type, bool) {
 	around := literal.Parent
 	for around != nil && around.Kind == ast.KindParenthesizedExpression {
 		around = around.Parent
@@ -280,7 +289,9 @@ func (l *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.
 		return nil, false
 	}
 	declaration := around.AsVariableDeclaration()
-	if declaration.Type == nil || declaration.Initializer == nil || ast.SkipParentheses(declaration.Initializer) != literal {
+	if declaration.Type == nil ||
+		declaration.Initializer == nil ||
+		ast.SkipParentheses(declaration.Initializer) != literal {
 		return nil, false
 	}
 	open := false
@@ -290,7 +301,7 @@ func (l *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.
 		case ast.KindTypeQuery, ast.KindThisType, ast.KindInferType:
 			open = true
 		case ast.KindTypeReference:
-			symbol := l.symbol(node.AsTypeReferenceNode().TypeName)
+			symbol := lowering.symbol(node.AsTypeReferenceNode().TypeName)
 			if symbol == nil || symbol.Flags&ast.SymbolFlagsTypeParameter != 0 {
 				open = true
 				break
@@ -305,7 +316,7 @@ func (l *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.
 	if open {
 		return nil, false
 	}
-	return l.checker.GetTypeAtLocation(around.Name()), true
+	return lowering.checker.GetTypeAtLocation(around.Name()), true
 }
 
 // enumerationAnyInstance is a class's instance side with each of its own type parameters taken at any, so
@@ -313,7 +324,7 @@ func (l *lowering) enumerationLiteralDeclaredOwner(literal *ast.Node) (*checker.
 // a static side as it is, since no static member can name the class's type parameters. tsc's
 // IdentifierNameMap<V> (transformers/utilities.ts) is the case: its size getter kept family 17's sites
 // unknown until the class was read at V = any (J-x8teca6).
-func (l *lowering) enumerationAnyInstance(side *checker.Type, static bool) *checker.Type {
+func (lowering *lowering) enumerationAnyInstance(side *checker.Type, static bool) *checker.Type {
 	// A class's declared type carries ObjectFlagsClass, not ObjectFlagsInterface (J-w9vdbtp read Box<T>
 	// uninstantiated when only the interface bit was asked).
 	if static || side.ObjectFlags()&checker.ObjectFlagsClassOrInterface == 0 || side.AsInterfaceType() == nil {
@@ -325,9 +336,9 @@ func (l *lowering) enumerationAnyInstance(side *checker.Type, static bool) *chec
 	}
 	anys := make([]*checker.Type, len(parameters))
 	for index := range anys {
-		anys[index] = l.checker.GetAnyType()
+		anys[index] = lowering.checker.GetAnyType()
 	}
-	return instantiateType(l.checker, side, newTypeMapper(parameters, anys))
+	return instantiateType(lowering.checker, side, newTypeMapper(parameters, anys))
 }
 
 // enumerationLiteralContextualOwners is a literal's slot type (slotType), and each member when it's a union,
@@ -339,7 +350,7 @@ func (l *lowering) enumerationAnyInstance(side *checker.Type, static bool) *chec
 // case (J-0fqbg07). Without enclosing type parameters the type is taken without a walk, since
 // eachReached reads library generic methods (IteratorObject's map<U>) as mentioning one; with them, a
 // walk that meets one of them, or runs past its depth, leaves the literal to its own type.
-func (l *lowering) enumerationLiteralContextualOwners(literal *ast.Node) []*checker.Type {
+func (lowering *lowering) enumerationLiteralContextualOwners(literal *ast.Node) []*checker.Type {
 	around := literal.Parent
 	for around != nil && around.Kind == ast.KindParenthesizedExpression {
 		around = around.Parent
@@ -352,27 +363,34 @@ func (l *lowering) enumerationLiteralContextualOwners(literal *ast.Node) []*chec
 	}
 	// The slot the literal goes into, read the way every refusal rule reads it: a slot a caller set, or the
 	// checker's contextual type (TestRefusalRulesReadTheirSlotThroughSlotType).
-	contextual := l.slotType(literal)
+	contextual := lowering.slotType(literal)
 	if contextual == nil {
 		return nil
 	}
 	enclosing := map[*ast.Symbol]bool{}
 	for node := literal.Parent; node != nil; node = node.Parent {
-		if !ast.IsFunctionLike(node) && node.Kind != ast.KindClassDeclaration && node.Kind != ast.KindClassExpression && node.Kind != ast.KindInterfaceDeclaration && node.Kind != ast.KindTypeAliasDeclaration {
+		if !ast.IsFunctionLike(node) &&
+			node.Kind != ast.KindClassDeclaration &&
+			node.Kind != ast.KindClassExpression &&
+			node.Kind != ast.KindInterfaceDeclaration &&
+			node.Kind != ast.KindTypeAliasDeclaration {
 			continue
 		}
 		if ast.IsFunctionLike(node) && node.FunctionLikeData() == nil {
 			continue
 		}
 		for _, parameter := range node.TypeParameters() {
-			if symbol := l.checker.GetSymbolOfDeclaration(parameter); symbol != nil {
+			if symbol := lowering.checker.GetSymbolOfDeclaration(parameter); symbol != nil {
 				enclosing[symbol] = true
 			}
 		}
 	}
-	if len(enclosing) != 0 && l.eachReached(contextual, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
-		return reached.Flags()&checker.TypeFlagsTypeParameter != 0 && reached.Symbol() != nil && enclosing[reached.Symbol()]
-	}) {
+	if len(enclosing) != 0 &&
+		lowering.eachReached(contextual, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
+			return reached.Flags()&checker.TypeFlagsTypeParameter != 0 &&
+				reached.Symbol() != nil &&
+				enclosing[reached.Symbol()]
+		}) {
 		return nil
 	}
 	owners := []*checker.Type{contextual}
@@ -385,7 +403,11 @@ func (l *lowering) enumerationLiteralContextualOwners(literal *ast.Node) []*chec
 // enumerationGenericContext reports whether a declaration, or anything it's inside, has type parameters.
 func enumerationGenericContext(node *ast.Node) bool {
 	for around := node; around != nil; around = around.Parent {
-		if ast.IsFunctionLike(around) && around.FunctionLikeData() != nil || around.Kind == ast.KindClassDeclaration || around.Kind == ast.KindClassExpression || around.Kind == ast.KindInterfaceDeclaration || around.Kind == ast.KindTypeAliasDeclaration {
+		if ast.IsFunctionLike(around) && around.FunctionLikeData() != nil ||
+			around.Kind == ast.KindClassDeclaration ||
+			around.Kind == ast.KindClassExpression ||
+			around.Kind == ast.KindInterfaceDeclaration ||
+			around.Kind == ast.KindTypeAliasDeclaration {
 			if len(around.TypeParameters()) != 0 {
 				return true
 			}
@@ -419,17 +441,18 @@ type enumerationReachSite struct {
 // viewsReaching see it, add D's types, and find C related to D (Platforms' read of 35128199). A road that
 // moves a value to an unrelated type without recording a view would admit here, so any new one must record
 // its view, as the kind-alias rule names family 3's premise.
-func (l *lowering) checkEnumerationReachViews() error {
-	for _, site := range l.enumerationReachSites {
-		if l.firstLinkSkips(site.where) {
+func (lowering *lowering) checkEnumerationReachViews() error {
+	for _, site := range lowering.enumerationReachSites {
+		if lowering.firstLinkSkips(site.where) {
 			continue
 		}
 		reach := site.reach
-		reach.unknown, reach.types = l.enumerationViewedReadTypes(site.reach.types, site.reach.deep)
+		reach.unknown, reach.types = lowering.enumerationViewedReadTypes(site.reach.types, site.reach.deep)
 		reached := false
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
-			if (node.Kind == ast.KindGetAccessor || node.Kind == ast.KindSetAccessor) && l.enumerationAccessorReaches(node, &reach) {
+			if (node.Kind == ast.KindGetAccessor || node.Kind == ast.KindSetAccessor) &&
+				lowering.enumerationAccessorReaches(node, &reach) {
 				reached = true
 			}
 			return reached || node.ForEachChild(visit)
@@ -440,7 +463,11 @@ func (l *lowering) checkEnumerationReachViews() error {
 			}
 		}
 		if reached {
-			return &Refused{Where: l.program.Where(site.where), What: "Object enumeration with getter or accessor descriptors", Fix: "use own data properties for this first reflection implementation"}
+			return &Refused{
+				Where: lowering.program.Where(site.where),
+				What:  "Object enumeration with getter or accessor descriptors",
+				Fix:   "use own data properties for this first reflection implementation",
+			}
 		}
 	}
 	return nil
@@ -452,7 +479,7 @@ func (l *lowering) checkEnumerationReachViews() error {
 // none adds one. Each cast of a chain is a view of its own, so the walk follows a chain back to the
 // slot the object was held at. A view with no source to name, or a source the classifier can't read,
 // makes the site unknown, failing closed.
-func (l *lowering) enumerationViewedReadTypes(read []*checker.Type, deep bool) (bool, []*checker.Type) {
+func (lowering *lowering) enumerationViewedReadTypes(read []*checker.Type, deep bool) (bool, []*checker.Type) {
 	types := slices.Clone(read)
 	held := map[*checker.Type]bool{}
 	for _, proven := range types {
@@ -462,7 +489,7 @@ func (l *lowering) enumerationViewedReadTypes(read []*checker.Type, deep bool) (
 	classified := map[*checker.Type]bool{}
 	// types grows as it's walked, so its length is asked again each turn.
 	for index := 0; index < len(types); index++ {
-		for _, view := range l.viewsReaching(types[index]) {
+		for _, view := range lowering.viewsReaching(types[index]) {
 			if view.source == nil {
 				return true, nil
 			}
@@ -470,7 +497,7 @@ func (l *lowering) enumerationViewedReadTypes(read []*checker.Type, deep bool) (
 				continue
 			}
 			classified[view.source] = true
-			unknown, sourced := l.enumerationReadTypesOf(view.source, deep)
+			unknown, sourced := lowering.enumerationReadTypesOf(view.source, deep)
 			if unknown {
 				return true, nil
 			}

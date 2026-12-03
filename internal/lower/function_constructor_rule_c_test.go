@@ -152,15 +152,15 @@ function G(this: S): void { this.flag = undefined; }
 	requireFunctionConstructorRuleCNotYet(test, lowerSourceAsError, "this outside a method")
 
 	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", source))
-	l := viewedElementsLowering(program, check, nil)
+	lowering := viewedElementsLowering(program, check, nil)
 	declaration := program.Files()[0].Statements.Nodes[1]
 	statement := declaration.Body().AsBlock().Statements.Nodes[0]
 	target := statement.AsExpressionStatement().Expression.AsBinaryExpression().Left
-	if _, judgeViewAccessError := l.judgeViewAccess(target, true); judgeViewAccessError != nil {
+	if _, judgeViewAccessError := lowering.judgeViewAccess(target, true); judgeViewAccessError != nil {
 		test.Fatal(judgeViewAccessError)
 	}
-	l.loweredStatements = map[*ast.Node]bool{statement: true}
-	requireFunctionConstructorRuleCNotYet(test, l.checkSourceSlotPending(), functionConstructorRuleCStop)
+	lowering.loweredStatements = map[*ast.Node]bool{statement: true}
+	requireFunctionConstructorRuleCNotYet(test, lowering.checkSourceSlotPending(), functionConstructorRuleCStop)
 }
 
 const functionConstructorRuleCStop = "writing undefined or null into a checked field, whose checked write can't change the representation its slot holds"

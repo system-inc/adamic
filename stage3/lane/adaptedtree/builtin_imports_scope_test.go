@@ -20,7 +20,7 @@ import (
 func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	test.Parallel()
 	product := Product(test)
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	defer cancel()
 	root, absolutePathError := filepath.Abs(repositoryFromLane)
 	if absolutePathError != nil {
@@ -28,7 +28,7 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 	}
 	scratch := test.TempDir()
 	for _, side := range []string{"before", "after"} {
-		command := toolchain.CommandContextIn(ctx, filepath.Join(product, "tree"), "git",
+		command := toolchain.CommandContextIn(timeoutContext, filepath.Join(product, "tree"), "git",
 			"archive", "refs/stage3/93-builtin-imports-"+side, "src")
 		command.Env = append(command.Env, toolchain.GitEnv()...)
 		data, outputError := command.Output()
@@ -74,7 +74,7 @@ func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
 		if mode != "" {
 			args = append(args, mode)
 		}
-		command := toolchain.CommandContextIn(ctx, "", "node", args...)
+		command := toolchain.CommandContextIn(timeoutContext, "", "node", args...)
 		command.Env = append(command.Env, "NODE_PATH="+filepath.Join(root, "stage3/api/node_modules"))
 		output, combinedOutputError := command.CombinedOutput()
 		if want == "" {

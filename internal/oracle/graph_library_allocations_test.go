@@ -63,11 +63,11 @@ const grouped = Map.groupBy(counts, (n) => (n > 1 ? 'big' : 'small'));
 console.log(` + "`${a.name} ${sorted.join()} ${reversed.join()} ${grouped.size}`" + `);
 `},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

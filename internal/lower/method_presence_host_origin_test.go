@@ -358,16 +358,16 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// (alwaysPresentMethod), so methodPresence doesn't meet it today; this holds the check that would
 	// answer if it did.
 	test.Run("timeOrigin is not a method", func(test *testing.T) {
-		l, file := hostOriginWalk(test, hostOriginCore(test, hostOriginGetter("performance")+
+		lowering, file := hostOriginWalk(test, hostOriginCore(test, hostOriginGetter("performance")+
 			"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n    return typeof performance.timeOrigin === \"function\" || typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n"))
 		timeOrigin := hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.timeOrigin")
-		if l.hostOrigin(timeOrigin.AsPropertyAccessExpression().Expression, nil, map[*ast.Node]bool{}) == nil {
+		if lowering.hostOrigin(timeOrigin.AsPropertyAccessExpression().Expression, nil, map[*ast.Node]bool{}) == nil {
 			test.Fatal("the walk doesn't prove the destructured local the host object, so this row proves nothing")
 		}
-		if l.hostOriginMethod(timeOrigin) {
+		if lowering.hostOriginMethod(timeOrigin) {
 			test.Error("timeOrigin, a field, answers as a method")
 		}
-		if !l.hostOriginMethod(hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.now")) {
+		if !lowering.hostOriginMethod(hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.now")) {
 			test.Error("now doesn't answer as a method")
 		}
 	})
@@ -376,19 +376,19 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// unknown. tsc refuses reading performance off a Generator, so this asks the walk itself, beside the
 	// same literal from a plain function, which it follows.
 	test.Run("a generator's result", func(test *testing.T) {
-		l, file := hostOriginWalk(test, hostOriginCore(test, tscPerformanceGetter+
+		lowering, file := hostOriginWalk(test, hostOriginCore(test, tscPerformanceGetter+
 			"function* tryGetGenerated(): Generator<never, "+
 			hostOriginReturnType+
 			", unknown> {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    const g = tryGetGenerated();\n    return !p ? \"absent\" : !g ? \"never\" : \"present\";\n}\n"))
 		read := []string{"performance"}
-		if l.hostOrigin(
+		if lowering.hostOrigin(
 			hostOriginNode(test, file, ast.KindPrefixUnaryExpression, "!p").AsPrefixUnaryExpression().Operand,
 			read,
 			map[*ast.Node]bool{},
 		) == nil {
 			test.Fatal("the plain function's literal isn't followed, so this row proves nothing")
 		}
-		if l.hostOrigin(
+		if lowering.hostOrigin(
 			hostOriginNode(test, file, ast.KindPrefixUnaryExpression, "!g").AsPrefixUnaryExpression().Operand,
 			read,
 			map[*ast.Node]bool{},

@@ -14,12 +14,12 @@ type destructuredMethodProof struct {
 	active  map[*ast.Node]bool
 }
 
-func (l *lowering) detachableDestructuredMethod(where *ast.Node, field string) bool {
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+func (lowering *lowering) detachableDestructuredMethod(where *ast.Node, field string) bool {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil || where.Parent == nil || where.Parent.Parent == nil {
 		return false
 	}
-	proof := destructuredMethodProof{l, modules, make(map[*ast.Node]bool)}
+	proof := destructuredMethodProof{lowering, modules, make(map[*ast.Node]bool)}
 	owner := where.Parent.Parent
 	if proof.mayReplaceMember(field) && !proof.freshParameterSource(owner) {
 		return false
@@ -39,7 +39,7 @@ func (l *lowering) detachableDestructuredMethod(where *ast.Node, field string) b
 // A direct write through any view naming the field must be considered. An
 // unbounded element write or a library bulk write keeps the original stop.
 // We do not infer that an alias is unmodified from its declared type alone.
-func (p *destructuredMethodProof) mayReplaceMember(name string) bool {
+func (proof *destructuredMethodProof) mayReplaceMember(name string) bool {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		write := ast.IsAssignmentTarget(node) || node.Parent != nil && node.Parent.Kind == ast.KindDeleteExpression
@@ -58,11 +58,11 @@ func (p *destructuredMethodProof) mayReplaceMember(name string) bool {
 		case ast.KindCallExpression:
 			call := node.AsCallExpression()
 			callee := ast.SkipParentheses(call.Expression)
-			if callee.Kind == ast.KindPropertyAccessExpression && p.libraryMember(callee) {
+			if callee.Kind == ast.KindPropertyAccessExpression && proof.libraryMember(callee) {
 				object := callee.AsPropertyAccessExpression().Expression
 				switch callee.Name().Text() {
 				case "assign", "set", "defineProperty", "defineProperties", "setPrototypeOf":
-					if p.isLibraryGlobal(object, "Object") || p.isLibraryGlobal(object, "Reflect") {
+					if proof.isLibraryGlobal(object, "Object") || proof.isLibraryGlobal(object, "Reflect") {
 						return true
 					}
 				}
@@ -70,7 +70,7 @@ func (p *destructuredMethodProof) mayReplaceMember(name string) bool {
 		}
 		return node.ForEachChild(visit)
 	}
-	for _, module := range p.modules {
+	for _, module := range proof.modules {
 		if module.AsNode().ForEachChild(visit) {
 			return true
 		}
@@ -80,16 +80,16 @@ func (p *destructuredMethodProof) mayReplaceMember(name string) bool {
 
 // A nonempty field selects a member of the value. An empty field asks whether
 // the value itself is detachable. Cycles and unrecognized value roads fail closed.
-func (p *destructuredMethodProof) value(node *ast.Node, field string) bool {
+func (proof *destructuredMethodProof) value(node *ast.Node, field string) bool {
 	if node == nil {
 		return false
 	}
 	node = ast.SkipParentheses(node)
-	if p.active[node] {
+	if proof.active[node] {
 		return false
 	}
-	p.active[node] = true
-	defer delete(p.active, node)
+	proof.active[node] = true
+	defer delete(proof.active, node)
 
 	switch node.Kind {
 	case ast.KindArrowFunction:
@@ -99,26 +99,26 @@ func (p *destructuredMethodProof) value(node *ast.Node, field string) bool {
 		if field == "" &&
 			callee.Kind == ast.KindPropertyAccessExpression &&
 			callee.Name().Text() == "bind" &&
-			p.libraryMember(callee) {
+			proof.libraryMember(callee) {
 			return true // Ordinary lowering still judges the bind and its arguments.
 		}
-		fn := p.directFunction(callee)
-		return fn != nil && p.results(fn.Body(), field)
+		fn := proof.directFunction(callee)
+		return fn != nil && proof.results(fn.Body(), field)
 	case ast.KindObjectLiteralExpression:
-		return field != "" && p.literalMember(node, field)
+		return field != "" && proof.literalMember(node, field)
 	case ast.KindNewExpression:
-		return field != "" && p.instanceMember(node, field)
+		return field != "" && proof.instanceMember(node, field)
 	case ast.KindIdentifier:
-		symbol := p.valueSymbol(node)
-		if symbol == nil || len(symbol.Declarations) != 1 || p.assignedSymbol(symbol) {
+		symbol := proof.valueSymbol(node)
+		if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 			return false
 		}
 		declaration := symbol.Declarations[0]
 		switch declaration.Kind {
 		case ast.KindVariableDeclaration:
-			return p.value(declaration.Initializer(), field)
+			return proof.value(declaration.Initializer(), field)
 		case ast.KindParameter:
-			return p.patternSource(declaration, field)
+			return proof.patternSource(declaration, field)
 		case ast.KindBindingElement:
 			if field != "" || declaration.Initializer() != nil {
 				return false
@@ -134,20 +134,20 @@ func (p *destructuredMethodProof) value(node *ast.Node, field string) bool {
 			if !ast.IsIdentifier(name) && name.Kind != ast.KindStringLiteral {
 				return false
 			}
-			return p.patternSource(declaration.Parent.Parent, name.Text())
+			return proof.patternSource(declaration.Parent.Parent, name.Text())
 		}
 	case ast.KindConditionalExpression:
 		choice := node.AsConditionalExpression()
-		return p.value(choice.WhenTrue, field) && p.value(choice.WhenFalse, field)
+		return proof.value(choice.WhenTrue, field) && proof.value(choice.WhenFalse, field)
 	case ast.KindAsExpression:
-		return p.value(node.AsAsExpression().Expression, field)
+		return proof.value(node.AsAsExpression().Expression, field)
 	case ast.KindNonNullExpression:
-		return p.value(node.AsNonNullExpression().Expression, field)
+		return proof.value(node.AsNonNullExpression().Expression, field)
 	}
 	return false
 }
 
-func (p *destructuredMethodProof) literalMember(node *ast.Node, field string) bool {
+func (proof *destructuredMethodProof) literalMember(node *ast.Node, field string) bool {
 	var provider *ast.Node
 	for _, member := range node.AsObjectLiteralExpression().Properties.Nodes {
 		name, named := memberKeyText(member)
@@ -162,16 +162,16 @@ func (p *destructuredMethodProof) literalMember(node *ast.Node, field string) bo
 			provider = member
 		}
 	}
-	return p.member(provider)
+	return proof.member(provider)
 }
 
-func (p *destructuredMethodProof) instanceMember(node *ast.Node, field string) bool {
+func (proof *destructuredMethodProof) instanceMember(node *ast.Node, field string) bool {
 	ctor := node.AsNewExpression().Expression
 	if !ast.IsIdentifier(ctor) {
 		return false
 	}
-	symbol := p.symbol(ctor)
-	if symbol == nil || len(symbol.Declarations) != 1 || p.assignedSymbol(symbol) {
+	symbol := proof.symbol(ctor)
+	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 		return false
 	}
 	class := symbol.Declarations[0]
@@ -183,35 +183,35 @@ func (p *destructuredMethodProof) instanceMember(node *ast.Node, field string) b
 			return false
 		}
 	}
-	slots := p.checker.GetPropertyOfType(p.checker.GetTypeAtLocation(node), field)
+	slots := proof.checker.GetPropertyOfType(proof.checker.GetTypeAtLocation(node), field)
 	if slots == nil {
 		return false
 	}
-	roots := p.checker.GetRootSymbols(slots)
-	return len(roots) == 1 && len(roots[0].Declarations) == 1 && p.member(roots[0].Declarations[0])
+	roots := proof.checker.GetRootSymbols(slots)
+	return len(roots) == 1 && len(roots[0].Declarations) == 1 && proof.member(roots[0].Declarations[0])
 }
 
-func (p *destructuredMethodProof) member(node *ast.Node) bool {
+func (proof *destructuredMethodProof) member(node *ast.Node) bool {
 	if node == nil || load.IsLibrary(ast.GetSourceFileOfNode(node)) {
 		return false
 	}
 	switch node.Kind {
 	case ast.KindPropertyAssignment, ast.KindPropertyDeclaration:
-		return p.value(node.Initializer(), "")
+		return proof.value(node.Initializer(), "")
 	case ast.KindShorthandPropertyAssignment:
-		return p.value(node.Name(), "")
+		return proof.value(node.Name(), "")
 	case ast.KindGetAccessor:
-		return p.results(node.Body(), "")
+		return proof.results(node.Body(), "")
 	}
 	return false
 }
 
-func (p *destructuredMethodProof) directFunction(callee *ast.Node) *ast.Node {
+func (proof *destructuredMethodProof) directFunction(callee *ast.Node) *ast.Node {
 	if !ast.IsIdentifier(callee) {
 		return nil
 	}
-	symbol := p.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 || p.assignedSymbol(symbol) {
+	symbol := proof.symbol(callee)
+	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 		return nil
 	}
 	declaration := symbol.Declarations[0]
@@ -224,12 +224,12 @@ func (p *destructuredMethodProof) directFunction(callee *ast.Node) *ast.Node {
 	return declaration
 }
 
-func (p *destructuredMethodProof) results(body *ast.Node, field string) bool {
+func (proof *destructuredMethodProof) results(body *ast.Node, field string) bool {
 	if body == nil {
 		return false
 	}
 	if body.Kind != ast.KindBlock {
-		return p.value(body, field)
+		return proof.value(body, field)
 	}
 	statements := body.AsBlock().Statements.Nodes
 	if len(statements) == 0 || statements[len(statements)-1].Kind != ast.KindReturnStatement {
@@ -241,7 +241,7 @@ func (p *destructuredMethodProof) results(body *ast.Node, field string) bool {
 			return false
 		}
 		if node.Kind == ast.KindReturnStatement {
-			return !p.value(node.AsReturnStatement().Expression, field)
+			return !proof.value(node.AsReturnStatement().Expression, field)
 		}
 		return node.ForEachChild(invalid)
 	}
@@ -251,11 +251,11 @@ func (p *destructuredMethodProof) results(body *ast.Node, field string) bool {
 // An inline data literal given straight to an object parameter pattern has
 // no alias before its reads. This is the only exemption from the global write
 // check. Accessors and spreads could expose or replace the original slots.
-func (p *destructuredMethodProof) freshParameterSource(owner *ast.Node) bool {
+func (proof *destructuredMethodProof) freshParameterSource(owner *ast.Node) bool {
 	if owner.Kind != ast.KindParameter || owner.Name().Kind != ast.KindObjectBindingPattern {
 		return false
 	}
-	return p.parameterArguments(owner, func(argument *ast.Node) bool {
+	return proof.parameterArguments(owner, func(argument *ast.Node) bool {
 		argument = ast.SkipParentheses(argument)
 		if argument.Kind != ast.KindObjectLiteralExpression {
 			return false
@@ -271,41 +271,41 @@ func (p *destructuredMethodProof) freshParameterSource(owner *ast.Node) bool {
 	})
 }
 
-func (p *destructuredMethodProof) patternSource(owner *ast.Node, field string) bool {
+func (proof *destructuredMethodProof) patternSource(owner *ast.Node, field string) bool {
 	if owner.Kind == ast.KindVariableDeclaration {
-		return !p.mayReplaceMember(field) && p.value(owner.Initializer(), field)
+		return !proof.mayReplaceMember(field) && proof.value(owner.Initializer(), field)
 	}
 	if owner.Kind != ast.KindParameter {
 		return false
 	}
 	// This also covers a field selected from a forwarded destructured binding.
-	if p.mayReplaceMember(field) && !p.freshParameterSource(owner) {
+	if proof.mayReplaceMember(field) && !proof.freshParameterSource(owner) {
 		return false
 	}
-	return p.parameterArguments(owner, func(argument *ast.Node) bool {
-		return p.value(argument, field)
+	return proof.parameterArguments(owner, func(argument *ast.Node) bool {
+		return proof.value(argument, field)
 	})
 }
 
-func (p *destructuredMethodProof) parameterArguments(owner *ast.Node, prove func(*ast.Node) bool) bool {
+func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove func(*ast.Node) bool) bool {
 	if owner.Initializer() != nil || owner.AsParameterDeclaration().DotDotDotToken != nil {
 		return false
 	}
-	if name := owner.Name(); ast.IsIdentifier(name) && p.assignedSymbol(p.symbol(name)) {
+	if name := owner.Name(); ast.IsIdentifier(name) && proof.assignedSymbol(proof.symbol(name)) {
 		return false
 	}
 	fn := owner.Parent
 	if fn.Kind != ast.KindFunctionDeclaration || fn.Name() == nil {
 		return false
 	}
-	symbol := p.valueSymbol(fn.Name())
-	if symbol == nil || len(symbol.Declarations) != 1 || p.assignedSymbol(symbol) {
+	symbol := proof.valueSymbol(fn.Name())
+	if symbol == nil || len(symbol.Declarations) != 1 || proof.assignedSymbol(symbol) {
 		return false
 	}
-	entry := p.program.Files()[0].AsNode().Symbol()
+	entry := proof.program.Files()[0].AsNode().Symbol()
 	if entry != nil {
-		for _, exported := range p.checker.GetExportsOfModule(entry) {
-			if p.resolvedExport(exported) == symbol {
+		for _, exported := range proof.checker.GetExportsOfModule(entry) {
+			if proof.resolvedExport(exported) == symbol {
 				return false
 			}
 		}
@@ -316,9 +316,9 @@ func (p *destructuredMethodProof) parameterArguments(owner *ast.Node, prove func
 		return false
 	}
 	index := -1
-	for i, param := range parameters {
+	for parameterIndex, param := range parameters {
 		if param == owner {
-			index = i
+			index = parameterIndex
 			break
 		}
 	}
@@ -331,7 +331,7 @@ func (p *destructuredMethodProof) parameterArguments(owner *ast.Node, prove func
 		if node.Kind == ast.KindCallExpression {
 			call := node.AsCallExpression()
 			callee := ast.SkipParentheses(call.Expression)
-			if ast.IsIdentifier(callee) && p.valueSymbol(callee) == symbol {
+			if ast.IsIdentifier(callee) && proof.valueSymbol(callee) == symbol {
 				found = true
 				if len(call.Arguments.Nodes) <= index || hasSpread(node) || !prove(call.Arguments.Nodes[index]) {
 					return true
@@ -344,12 +344,15 @@ func (p *destructuredMethodProof) parameterArguments(owner *ast.Node, prove func
 				return false
 			}
 		}
-		if ast.IsIdentifier(node) && node != fn.Name() && !ast.IsPartOfTypeNode(node) && p.valueSymbol(node) == symbol {
+		if ast.IsIdentifier(node) &&
+			node != fn.Name() &&
+			!ast.IsPartOfTypeNode(node) &&
+			proof.valueSymbol(node) == symbol {
 			return true // Aliasing or an opaque call can add another provider.
 		}
 		return node.ForEachChild(invalid)
 	}
-	for _, module := range p.modules {
+	for _, module := range proof.modules {
 		if module.AsNode().ForEachChild(invalid) {
 			return false
 		}

@@ -19,33 +19,33 @@ type reapWatch struct {
 	afterReap []bool
 }
 
-func (w *reapWatch) signal(leader int) {
+func (watch *reapWatch) signal(leader int) {
 	reaped := errors.Is(waitid(leader, syscall.WEXITED|syscall.WNOWAIT|syscall.WNOHANG), syscall.ECHILD)
-	w.Lock()
-	w.afterReap = append(w.afterReap, reaped)
-	w.Unlock()
+	watch.Lock()
+	watch.afterReap = append(watch.afterReap, reaped)
+	watch.Unlock()
 	if !reaped {
 		killGroup(leader)
 	}
 }
 
 // kills returns each signal so far, true where it came after the reap.
-func (w *reapWatch) kills() []bool {
-	w.Lock()
-	defer w.Unlock()
-	return append([]bool(nil), w.afterReap...)
+func (watch *reapWatch) kills() []bool {
+	watch.Lock()
+	defer watch.Unlock()
+	return append([]bool(nil), watch.afterReap...)
 }
 
 // The group is killed once the leader exits, before it is reaped, and never after: the kill still reaches the
 // descendant the leader left, and none lands once the leader's pid is free for another process to take.
 func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	var watch reapWatch
 	var stdout strings.Builder
 	if captureToError := captureTo(
-		ctx,
+		timeoutContext,
 		child("descendant"),
 		&stdout,
 		nil,
@@ -62,10 +62,10 @@ func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 // signals the group after the reap.
 func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	var watch reapWatch
-	captureToError := captureTo(ctx, child("silent"), nil, nil, watch.signal)
+	captureToError := captureTo(timeoutContext, child("silent"), nil, nil, watch.signal)
 	var exit *exec.ExitError
 	if !errors.As(captureToError, &exit) {
 		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", captureToError)
@@ -76,9 +76,9 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
 	}
 	// ctx ending around the leader's exit, at steps across a short child's life, races its kill with the reap.
 	for step := range 20 {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(step)*10*time.Millisecond)
+		timeoutContext, cancel := context.WithTimeout(context.Background(), time.Duration(step)*10*time.Millisecond)
 		var watch reapWatch
-		_ = captureTo(ctx, child("finish"), nil, nil, watch.signal)
+		_ = captureTo(timeoutContext, child("finish"), nil, nil, watch.signal)
 		cancel()
 		// A kill started as stop() ran may still be waiting on the lock; it must find the leader reaped and do nothing.
 		time.Sleep(10 * time.Millisecond)

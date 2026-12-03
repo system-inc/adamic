@@ -59,7 +59,7 @@ func TestTypeParameterSourceIsReadAtItsConstraint(test *testing.T) {
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{checker: typeChecker, program: program}
+	lowering := &lowering{checker: typeChecker, program: program}
 	var kind, open *checker.Type
 	for _, statement := range file.Statements.Nodes {
 		switch {
@@ -72,17 +72,17 @@ func TestTypeParameterSourceIsReadAtItsConstraint(test *testing.T) {
 	if kind == nil || open == nil {
 		test.Fatalf("no TKind (%v) or SyntaxKind (%v) in the source", kind, open)
 	}
-	if kind.Flags()&checker.TypeFlagsTypeParameter == 0 || !l.openNumericEnumType(open) {
+	if kind.Flags()&checker.TypeFlagsTypeParameter == 0 || !lowering.openNumericEnumType(open) {
 		test.Fatalf(
 			"TKind is %s and SyntaxKind %s, want a type parameter and an open numeric enum",
 			typeChecker.TypeToString(kind),
 			typeChecker.TypeToString(open),
 		)
 	}
-	if l.enumAssignable(kind, open) {
+	if lowering.enumAssignable(kind, open) {
 		test.Fatalf("enumAssignable(TKind, SyntaxKind) holds, so this pin no longer proves the constraint read")
 	}
-	if found := l.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
+	if found := lowering.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
 		test.Fatalf(
 			"TKind seen as SyntaxKind: widened found %s seen as %s, want nothing",
 			typeChecker.TypeToString(found.source),

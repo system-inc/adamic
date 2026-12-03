@@ -40,10 +40,10 @@ func TestTimerWarningNamesItsOwnProcess(test *testing.T) {
 	if buildError := Build(C(program), binary, native_runtime.Options{}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	command := programCommand(ctx, directory, binary)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	command := programCommand(timeoutContext, directory, binary)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	if captureError != nil {
 		test.Fatalf("%v\n%s", captureError, stderr)
 	}

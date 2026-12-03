@@ -203,21 +203,21 @@ func TestFirstLinkSpentBudgetIsNamedOnThePassThatSpentIt(test *testing.T) {
 // stop, and its row and its abandonment are missing.
 func TestFirstLinkBudgetSpentAtTheBaselineAbandonsEveryPass(test *testing.T) {
 	test.Parallel()
-	ctx := context.Background()
+	backgroundContext := context.Background()
 	checked, loadError := load.Load(
 		[]string{writeAgreementSource(test, "main.a", "const total: number = 1 + 2;\nconsole.log(String(total));\n")},
 	)
 	if loadError != nil {
 		test.Fatalf("Load: %v", loadError)
 	}
-	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
+	typeChecker, release := checked.Checker(backgroundContext, checked.Files()[0])
 	defer release()
 	markRelationOverflow(test, typeChecker)
 	overflow := checked.RelationOverflow(typeChecker)
 	if overflow == "" {
 		test.Fatal("the planted mark isn't read as an overflow")
 	}
-	program, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	program, lowerWithOptionsError := LowerWithOptions(backgroundContext, checked, Options{FirstLinkTraps: true})
 	if lowerWithOptionsError != nil {
 		test.Fatalf("a first-link lowering with an overflow marked: %v, want its rows", lowerWithOptionsError)
 	}

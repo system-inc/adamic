@@ -292,9 +292,9 @@ type objectSpreadRun struct {
 
 func objectSpreadExecute(test *testing.T, binary, mode string) objectSpreadRun {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(test.Context(), 2*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 2*time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary, mode)
+	command := exec.CommandContext(timeoutContext, binary, mode)
 	command.Env = append(
 		os.Environ(),
 		"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1",

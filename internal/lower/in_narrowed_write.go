@@ -25,7 +25,7 @@ import (
 // narrowed type holds it through the library's Record<K, unknown>, the member tsc's narrowTypeByInKeyword
 // intersects in, and the type the receiver is declared with doesn't (inNarrowedDeclaredType). A receiver
 // declared Plain & Record<"extra", unknown> by its own annotation isn't this road.
-func (l *lowering) inNarrowedWriteGap(node *ast.Node) error {
+func (lowering *lowering) inNarrowedWriteGap(node *ast.Node) error {
 	var receiver *ast.Node
 	var names []string
 	switch node.Kind {
@@ -34,23 +34,23 @@ func (l *lowering) inNarrowedWriteGap(node *ast.Node) error {
 		names = []string{node.AsPropertyAccessExpression().Name().Text()}
 	case ast.KindElementAccessExpression:
 		receiver = node.AsElementAccessExpression().Expression
-		names = l.unionWriteKeys(ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression))
+		names = lowering.unionWriteKeys(ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression))
 	default:
 		return nil
 	}
 	if !ast.IsAssignmentTarget(node) {
 		return nil
 	}
-	narrowed := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(receiver))
-	declared := l.inNarrowedDeclaredType(receiver)
+	narrowed := lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(receiver))
+	declared := lowering.inNarrowedDeclaredType(receiver)
 	for _, name := range names {
-		if name == "" || !l.inNarrowingAdds(narrowed, name) {
+		if name == "" || !lowering.inNarrowingAdds(narrowed, name) {
 			continue // An index key names no property a Record member could add.
 		}
-		if declared != nil && l.checker.GetPropertyOfType(declared, name) != nil {
+		if declared != nil && lowering.checker.GetPropertyOfType(declared, name) != nil {
 			continue
 		}
-		return l.notYet(node, "a write to '"+name+"', which only an `in` test added to the type")
+		return lowering.notYet(node, "a write to '"+name+"', which only an `in` test added to the type")
 	}
 	return nil
 }
@@ -62,38 +62,42 @@ func init() {
 // inNarrowingAdds reports whether a part of a receiver's narrowed type, through its unions and
 // intersections, is the library's Record<K, unknown> holding name: the member an in test on a single
 // object type intersects in for a key no part of the type declares.
-func (l *lowering) inNarrowingAdds(narrowed *checker.Type, name string) bool {
+func (lowering *lowering) inNarrowingAdds(narrowed *checker.Type, name string) bool {
 	if narrowed.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, part := range narrowed.Types() {
-			if l.inNarrowingAdds(part, name) {
+			if lowering.inNarrowingAdds(part, name) {
 				return true
 			}
 		}
 		return false
 	}
 	alias := narrowed.Alias()
-	if alias == nil || alias.Symbol().Name != "Record" || !l.librarySymbol(alias.Symbol()) || len(alias.TypeArguments()) != 2 {
+	if alias == nil ||
+		alias.Symbol().Name != "Record" ||
+		!lowering.librarySymbol(alias.Symbol()) ||
+		len(alias.TypeArguments()) != 2 {
 		return false
 	}
-	return alias.TypeArguments()[1].Flags()&checker.TypeFlagsUnknown != 0 && l.checker.GetPropertyOfType(narrowed, name) != nil
+	return alias.TypeArguments()[1].Flags()&checker.TypeFlagsUnknown != 0 &&
+		lowering.checker.GetPropertyOfType(narrowed, name) != nil
 }
 
 // inNarrowedDeclaredType is the type a narrowable reference has before flow narrows it: a variable's or
 // a parameter's declared type, or a property's, read through the name that reaches it. Nil for any other
 // receiver, `this` among them, and then a write the Record member gives stops, failing closed.
-func (l *lowering) inNarrowedDeclaredType(reference *ast.Node) *checker.Type {
+func (lowering *lowering) inNarrowedDeclaredType(reference *ast.Node) *checker.Type {
 	reference = ast.SkipParentheses(reference)
 	var symbol *ast.Symbol
 	switch reference.Kind {
 	case ast.KindIdentifier:
-		symbol = l.symbol(reference)
+		symbol = lowering.symbol(reference)
 	case ast.KindPropertyAccessExpression:
-		symbol = l.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
+		symbol = lowering.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
 	default:
 		return nil
 	}
 	if symbol == nil || symbol.Flags&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty) == 0 {
 		return nil
 	}
-	return l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(symbol))
+	return lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(symbol))
 }

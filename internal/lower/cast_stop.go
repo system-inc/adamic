@@ -68,126 +68,278 @@ const (
 // since item 8 refuses every checked downcast there and keptCheckDowncastRefusal names the narrowing. In
 // .ts each cause says what stopped it: a Refused names its own fix, and a NotYet names the check it needs.
 // source and target are the cast's as written; field is the field castUnionWrite or castFieldRefinement names.
-func (l *lowering) castStop(node *ast.Node, cause castCause, source, target *checker.Type, field string) error {
-	if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") || cause == castUnnamed {
-		return &Refused{Where: l.program.Where(node), What: "a cast the runtime can't check", Fix: l.castRepair(node)}
+func (lowering *lowering) castStop(node *ast.Node, cause castCause, source, target *checker.Type, field string) error {
+	if strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") || cause == castUnnamed {
+		return &Refused{
+			Where: lowering.program.Where(node),
+			What:  "a cast the runtime can't check",
+			Fix:   lowering.castRepair(node),
+		}
 	}
-	from, to := l.checker.TypeToString(source), l.checker.TypeToString(target)
+	from, to := lowering.checker.TypeToString(source), lowering.checker.TypeToString(target)
 	// fix ends in its rule, as castRepair's does.
 	refused := func(what, fix string) error {
-		return &Refused{Where: l.program.Where(node), What: "a cast the runtime can't check: " + what, Fix: fix}
+		return &Refused{Where: lowering.program.Where(node), What: "a cast the runtime can't check: " + what, Fix: fix}
 	}
 	const rule = " (adamic/no-unchecked-cast)"
 	switch cause {
 	case castDouble:
-		return refused("an `as unknown as` pair from "+from+" to "+to+" proves nothing about the value", "write a checked view, a cast to "+to+" from the value's own type, or a phantom brand's mint"+rule)
+		return refused(
+			"an `as unknown as` pair from "+from+" to "+to+" proves nothing about the value",
+			"write a checked view, a cast to "+to+" from the value's own type, or a phantom brand's mint"+rule,
+		)
 	case castAny:
-		return refused("a cast from "+from+" to "+to+", where any has no type to check", "type it: give the value its type where it's made, and cast from that type (adamic/no-explicit-any)")
+		return refused(
+			"a cast from "+from+" to "+to+", where any has no type to check",
+			"type it: give the value its type where it's made, and cast from that type (adamic/no-explicit-any)",
+		)
 	case castFromUnknown:
-		return refused("a cast from unknown to "+to, "narrow it first with a type predicate or a typeof and in test, then cast from what they prove"+rule)
+		return refused(
+			"a cast from unknown to "+to,
+			"narrow it first with a type predicate or a typeof and in test, then cast from what they prove"+rule,
+		)
 	case castPrimitive:
-		if !castPrimitiveMember(l.checker.GetNonNullableType(target)) {
-			return refused("a cast from "+from+", which holds a primitive, to the object type "+to, l.castRepair(node))
+		if !castPrimitiveMember(lowering.checker.GetNonNullableType(target)) {
+			return refused(
+				"a cast from "+from+", which holds a primitive, to the object type "+to,
+				lowering.castRepair(node),
+			)
 		}
-		return refused("a cast from "+from+" to "+to+", which holds a primitive no view can check", "compare the primitive's typeof first (`if (typeof value !== 'string') panic('why')`), or convert it (`String(value)`)"+rule)
+		return refused(
+			"a cast from "+from+" to "+to+", which holds a primitive no view can check",
+			"compare the primitive's typeof first (`if (typeof value !== 'string') panic('why')`), or convert it (`String(value)`)"+
+				rule,
+		)
 	case castClassArguments:
-		return refused("a downcast from "+from+" to "+to+" whose type arguments "+from+"'s class ancestry doesn't fix, so its identity test can't tell "+to+" from another instantiation", "downcast to a class whose type parameters "+from+"'s ancestry passes through, or narrow by a field only "+to+" holds"+rule)
+		return refused("a downcast from "+
+			from+
+			" to "+
+			to+
+			" whose type arguments "+
+			from+
+			"'s class ancestry doesn't fix, so its identity test can't tell "+
+			to+
+			" from another instantiation", "downcast to a class whose type parameters "+
+			from+
+			"'s ancestry passes through, or narrow by a field only "+
+			to+
+			" holds"+
+			rule)
 	case castRefinement:
-		return refused("a cast from "+from+" to "+to+", which is narrower than a member of "+from+" without being one, and a tag test can't prove what makes it narrower", "cast to the member itself and test the rest, or declare "+to+" as a member with a tag of its own"+rule)
+		return refused(
+			"a cast from "+
+				from+
+				" to "+
+				to+
+				", which is narrower than a member of "+
+				from+
+				" without being one, and a tag test can't prove what makes it narrower",
+			"cast to the member itself and test the rest, or declare "+to+" as a member with a tag of its own"+rule,
+		)
 	case castUnionWrite:
-		return refused("a cast over "+from+", whose writable field "+field+" some member can't hold every value of, so a write through the cast could break that member", "declare "+field+" readonly in "+from+"'s members, or cast from one member at a time"+rule)
+		return refused(
+			"a cast over "+
+				from+
+				", whose writable field "+
+				field+
+				" some member can't hold every value of, so a write through the cast could break that member",
+			"declare "+field+" readonly in "+from+"'s members, or cast from one member at a time"+rule,
+		)
 	case castAmbiguousTag:
-		return refused("a cast from "+from+" to "+to+", whose tag field "+field+" holds a literal in every member but doesn't tell each apart (a value two members share, two enums' members equal at run time, or a member that holds any number)", "give each member of "+from+" a "+field+" of its own, one literal per member"+rule)
+		return refused(
+			"a cast from "+
+				from+
+				" to "+
+				to+
+				", whose tag field "+
+				field+
+				" holds a literal in every member but doesn't tell each apart (a value two members share, two enums' members equal at run time, or a member that holds any number)",
+			"give each member of "+from+" a "+field+" of its own, one literal per member"+rule,
+		)
 	case castCallable:
-		return refused("a cast from "+from+" to "+to+", which asserts a call signature", "prove the callable body rather than asserting its signature"+rule)
+		return refused(
+			"a cast from "+from+" to "+to+", which asserts a call signature",
+			"prove the callable body rather than asserting its signature"+rule,
+		)
 	case castWidenedMember:
-		return refused("a cast from "+from+" to "+to+", whose member "+field, "declare the field readonly in both, or cast to a member whose fields "+from+" holds as written"+rule)
+		return refused(
+			"a cast from "+from+" to "+to+", whose member "+field,
+			"declare the field readonly in both, or cast to a member whose fields "+from+" holds as written"+rule,
+		)
 	case castWidenedTarget:
-		return refused("a cast from "+from+" to "+to+", "+field, "declare the field readonly in both, or build the value as a "+to+rule)
+		return refused(
+			"a cast from "+from+" to "+to+", "+field,
+			"declare the field readonly in both, or build the value as a "+to+rule,
+		)
 	case castMutableArray:
-		return refused("a cast from "+from+" to the mutable array "+to+", which a write through "+from+" could break later", "cast to a readonly array, or build a new "+to+" of the checked elements (adamic/invariant-mutable)")
+		return refused(
+			"a cast from "+from+" to the mutable array "+to+", which a write through "+from+" could break later",
+			"cast to a readonly array, or build a new "+to+" of the checked elements (adamic/invariant-mutable)",
+		)
 	case castTupleFromArray:
-		return refused("a cast from "+from+" to the tuple "+to+", whose length a check at the cast can't hold, since another alias of the array can still change it", "build the tuple from the checked elements ([first, ...rest]), or keep the array and check its length where it's read"+rule)
+		return refused(
+			"a cast from "+
+				from+
+				" to the tuple "+
+				to+
+				", whose length a check at the cast can't hold, since another alias of the array can still change it",
+			"build the tuple from the checked elements ([first, ...rest]), or keep the array and check its length where it's read"+
+				rule,
+		)
 	case castIndexSignature:
-		return l.notYet(node, "a checked dictionary view of "+to+" over "+from)
+		return lowering.notYet(node, "a checked dictionary view of "+to+" over "+from)
 	case castTypeParameter:
-		constraint := l.checker.GetBaseConstraintOfType(source)
-		if constraint == nil || constraint == source || constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 || castPrimitiveMember(constraint) {
-			return refused("a cast from the type parameter "+from+" to "+to+", which nothing at run time can test, since "+from+" may be any type", "constrain "+from+" to an object type (`"+from+" extends object`), or cast from the value's concrete type"+rule)
+		constraint := lowering.checker.GetBaseConstraintOfType(source)
+		if constraint == nil ||
+			constraint == source ||
+			constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 ||
+			castPrimitiveMember(constraint) {
+			return refused(
+				"a cast from the type parameter "+
+					from+
+					" to "+
+					to+
+					", which nothing at run time can test, since "+
+					from+
+					" may be any type",
+				"constrain "+
+					from+
+					" to an object type (`"+
+					from+
+					" extends object`), or cast from the value's concrete type"+
+					rule,
+			)
 		}
-		return l.notYet(node, "a checked view of "+to+" over the type parameter "+from+", constrained to "+l.checker.TypeToString(constraint))
+		return lowering.notYet(node, "a checked view of "+
+			to+
+			" over the type parameter "+
+			from+
+			", constrained to "+
+			lowering.checker.TypeToString(constraint))
 	case castIntersection:
 		// A member castProof refuses alone keeps that refusal, in the member's own words and fix.
-		for _, member := range l.checker.GetNonNullableType(target).Types() {
-			if cause := l.objectCastCause(source, member); cause <= castCallable {
-				return l.castStop(node, cause, source, member, "")
+		for _, member := range lowering.checker.GetNonNullableType(target).Types() {
+			if cause := lowering.objectCastCause(source, member); cause <= castCallable {
+				return lowering.castStop(node, cause, source, member, "")
 			}
 		}
-		return l.notYet(node, "a checked view of the intersection "+to+" over "+from)
+		return lowering.notYet(node, "a checked view of the intersection "+to+" over "+from)
 	case castUntaggedUnion:
-		return l.notYet(node, "a checked view of "+to+" over the union "+from+", whose members no literal tag tells apart")
+		return lowering.notYet(
+			node,
+			"a checked view of "+to+" over the union "+from+", whose members no literal tag tells apart",
+		)
 	case castUnionTarget:
-		if l.distinctTagField(castMembers(l.checker.GetNonNullableType(target))) {
-			return l.notYet(node, "a checked view of the union "+to+" over "+from+", whose tag the kind-union road can't test from "+from)
+		if lowering.distinctTagField(castMembers(lowering.checker.GetNonNullableType(target))) {
+			return lowering.notYet(
+				node,
+				"a checked view of the union "+to+" over "+from+", whose tag the kind-union road can't test from "+from,
+			)
 		}
-		return l.notYet(node, "a checked view of the union "+to+" over "+from+", whose members no literal tag tells apart")
+		return lowering.notYet(
+			node,
+			"a checked view of the union "+to+" over "+from+", whose members no literal tag tells apart",
+		)
 	case castIntersectionMember:
-		return l.notYet(node, "a checked view of the union "+to+" over "+from+", whose member "+field+" is an intersection")
+		return lowering.notYet(
+			node,
+			"a checked view of the union "+to+" over "+from+", whose member "+field+" is an intersection",
+		)
 	case castDropsNullish:
-		return l.notYet(node, "a checked cast from "+from+" to "+to+", which removes "+l.castKeptNullish(source))
+		return lowering.notYet(
+			node,
+			"a checked cast from "+from+" to "+to+", which removes "+lowering.castKeptNullish(source),
+		)
 	case castKeepsNullish:
-		return l.notYet(node, "a checked cast from "+from+" to "+to+", which keeps "+l.castKeptNullish(target))
+		return lowering.notYet(
+			node,
+			"a checked cast from "+from+" to "+to+", which keeps "+lowering.castKeptNullish(target),
+		)
 	case castSideways:
-		return l.notYet(node, "a checked view of "+to+" over "+from+", which "+to+" doesn't extend")
+		return lowering.notYet(node, "a checked view of "+to+" over "+from+", which "+to+" doesn't extend")
 	case castFieldRefinement:
-		return l.notYet(node, "a checked view of "+to+" over "+from+", which reads the field "+field+" of "+from+" narrower")
+		return lowering.notYet(
+			node,
+			"a checked view of "+to+" over "+from+", which reads the field "+field+" of "+from+" narrower",
+		)
 	case castFromObject:
-		return l.notYet(node, "a checked view of "+to+" over a value typed "+from+", which names no fields")
+		return lowering.notYet(node, "a checked view of "+to+" over a value typed "+from+", which names no fields")
 	case castTargetTypeParameter:
-		present := l.checker.GetNonNullableType(target)
-		constraint := l.checker.GetBaseConstraintOfType(present)
-		if constraint == nil || constraint == present || constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 || castPrimitiveMember(constraint) {
-			return refused("a cast from "+from+" to the type parameter "+to+", which nothing at run time can test, since "+to+" may be any type", "constrain "+to+" to an object type, or return the value at its own type"+rule)
+		present := lowering.checker.GetNonNullableType(target)
+		constraint := lowering.checker.GetBaseConstraintOfType(present)
+		if constraint == nil ||
+			constraint == present ||
+			constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 ||
+			castPrimitiveMember(constraint) {
+			return refused("a cast from "+
+				from+
+				" to the type parameter "+
+				to+
+				", which nothing at run time can test, since "+
+				to+
+				" may be any type", "constrain "+to+" to an object type, or return the value at its own type"+rule)
 		}
-		return l.notYet(node, "a checked view of the type parameter "+to+", constrained to "+l.checker.TypeToString(constraint)+", over "+from)
+		return lowering.notYet(node, "a checked view of the type parameter "+
+			to+
+			", constrained to "+
+			lowering.checker.TypeToString(constraint)+
+			", over "+
+			from)
 	case castArrayArm:
-		return l.notYet(node, "a checked cast from "+from+" to "+to+", which needs Array.isArray to tell "+from+"'s arrays from its other members")
+		return lowering.notYet(node, "a checked cast from "+
+			from+
+			" to "+
+			to+
+			", which needs Array.isArray to tell "+
+			from+
+			"'s arrays from its other members")
 	case castTuple:
-		return l.notYet(node, "a checked cast from "+from+" to the tuple "+to+", which needs its length checked")
+		return lowering.notYet(node, "a checked cast from "+from+" to the tuple "+to+", which needs its length checked")
 	case castArrayElements:
-		return l.notYet(node, "a checked view of the readonly array "+to+"'s elements over "+from)
+		return lowering.notYet(node, "a checked view of the readonly array "+to+"'s elements over "+from)
 	case castFromEmpty:
-		return l.notYet(node, "a checked view of "+to+" over a value typed {}, which holds anything but null and undefined")
+		return lowering.notYet(
+			node,
+			"a checked view of "+to+" over a value typed {}, which holds anything but null and undefined",
+		)
 	case castClassAncestry, castClassTarget:
-		return l.notYet(node, "a checked class cast from "+from+" to "+to+" by instanceof")
+		return lowering.notYet(node, "a checked class cast from "+from+" to "+to+" by instanceof")
 	case castMixedSource:
-		return l.notYet(node, "a checked cast from "+from+", which holds primitives, to "+to+", which needs a typeof test before its view")
+		return lowering.notYet(node, "a checked cast from "+
+			from+
+			", which holds primitives, to "+
+			to+
+			", which needs a typeof test before its view")
 	}
-	return &Refused{Where: l.program.Where(node), What: "a cast the runtime can't check", Fix: l.castRepair(node)}
+	return &Refused{
+		Where: lowering.program.Where(node),
+		What:  "a cast the runtime can't check",
+		Fix:   lowering.castRepair(node),
+	}
 }
 
 // arrayCastCause is why a cast with an array on either side found no road (#53amvnn), source given by its
 // members and target without its nullish members. A union of arrays and other members cast to one side is told
 // by Array.isArray, when the side it picks holds no element downcast; a cast to a tuple needs its length; a
 // downcast of elements is refused, readonly or mutable, since another alias can still write the array.
-func (l *lowering) arrayCastCause(members []*checker.Type, present *checker.Type) castCause {
+func (lowering *lowering) arrayCastCause(members []*checker.Type, present *checker.Type) castCause {
 	arrays, others := []*checker.Type{}, 0
 	for _, member := range members {
 		switch {
 		case member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) != 0:
-		case l.castArrayLike(member):
+		case lowering.castArrayLike(member):
 			arrays = append(arrays, member)
 		default:
 			others++
 		}
 	}
-	targetArray := l.castArrayLike(present)
+	targetArray := lowering.castArrayLike(present)
 	switch {
 	case targetArray && checker.IsTupleType(present) && len(arrays) > 0:
 		// A tuple or readonly array source is decided by a length and element check at each read; a mutable
 		// array's length can still change through another alias, so it's refused.
 		for _, member := range arrays {
-			if !checker.IsTupleType(member) && !l.isLibraryType(member, "ReadonlyArray") {
+			if !checker.IsTupleType(member) && !lowering.isLibraryType(member, "ReadonlyArray") {
 				return castTupleFromArray
 			}
 		}
@@ -196,7 +348,7 @@ func (l *lowering) arrayCastCause(members []*checker.Type, present *checker.Type
 		return castArrayArm
 	case targetArray && others > 0:
 		for _, member := range arrays {
-			if l.castAssignable(member, present) && l.castAssignable(present, member) {
+			if lowering.castAssignable(member, present) && lowering.castAssignable(present, member) {
 				return castArrayArm
 			}
 		}
@@ -205,7 +357,7 @@ func (l *lowering) arrayCastCause(members []*checker.Type, present *checker.Type
 		return castUnnamed
 	}
 	// The checker's array question answers for ReadonlyArray too, so readonly is asked by name.
-	if l.isArrayType(present) && !l.isLibraryType(present, "ReadonlyArray") {
+	if lowering.isArrayType(present) && !lowering.isLibraryType(present, "ReadonlyArray") {
 		return castMutableArray
 	}
 	return castArrayElements
@@ -213,17 +365,18 @@ func (l *lowering) arrayCastCause(members []*checker.Type, present *checker.Type
 
 // castSignatures is whether proven has a call or construct signature: a function type holds no properties, so
 // the {} source cause must ask before calling one empty.
-func (l *lowering) castSignatures(proven *checker.Type) bool {
-	return len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
+func (lowering *lowering) castSignatures(proven *checker.Type) bool {
+	return len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
 }
 
 // castArrayLike is whether some member of proven, nullish aside, is an array or a tuple. A cast between
 // arrays isn't named yet: its own cause, an element checked one by one, is a later commit, so it keeps main's
 // sentence rather than borrow a field's words (an array's methods read as writable fields to castUnionWrites,
 // and its number index as an index signature).
-func (l *lowering) castArrayLike(proven *checker.Type) bool {
-	for _, member := range castMembers(l.checker.GetNonNullableType(proven)) {
-		if l.arrayLikeType(member) || checker.IsTupleType(member) {
+func (lowering *lowering) castArrayLike(proven *checker.Type) bool {
+	for _, member := range castMembers(lowering.checker.GetNonNullableType(proven)) {
+		if lowering.arrayLikeType(member) || checker.IsTupleType(member) {
 			return true
 		}
 	}
@@ -237,9 +390,9 @@ func (l *lowering) castArrayLike(proven *checker.Type) bool {
 // Node runs it over an array (#2v3xtgm, Compiler's ruling). It's asked only where a cause is chosen, never in
 // arrayLikeType, whose other readers would move. A chain the checker can't read gives nodeArrayBase nil, so
 // the cast keeps the cause it had: it's never read as an array, or as a dictionary, on a guess.
-func (l *lowering) castExtendsArray(proven *checker.Type) bool {
-	for _, member := range castMembers(l.checker.GetNonNullableType(proven)) {
-		if l.nodeArrayBase(member, map[*checker.Type]bool{}) != nil {
+func (lowering *lowering) castExtendsArray(proven *checker.Type) bool {
+	for _, member := range castMembers(lowering.checker.GetNonNullableType(proven)) {
+		if lowering.nodeArrayBase(member, map[*checker.Type]bool{}) != nil {
 			return true
 		}
 	}
@@ -247,8 +400,8 @@ func (l *lowering) castExtendsArray(proven *checker.Type) bool {
 }
 
 // castKeptNullish names what a target keeps beside its objects: undefined, null, or both.
-func (l *lowering) castKeptNullish(target *checker.Type) string {
-	switch undefined, null := l.includesUndefined(target), l.includesNull(target); {
+func (lowering *lowering) castKeptNullish(target *checker.Type) string {
+	switch undefined, null := lowering.includesUndefined(target), lowering.includesNull(target); {
 	case undefined && null:
 		return "undefined and null"
 	case null:
@@ -260,7 +413,8 @@ func (l *lowering) castKeptNullish(target *checker.Type) string {
 // castPrimitiveMember is whether some member of proven, nullish members aside, is a primitive.
 func castPrimitiveMember(proven *checker.Type) bool {
 	for _, member := range castMembers(proven) {
-		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) == 0 && member.Flags()&checker.TypeFlagsPrimitive != 0 {
+		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) == 0 &&
+			member.Flags()&checker.TypeFlagsPrimitive != 0 {
 			return true
 		}
 	}
@@ -270,8 +424,8 @@ func castPrimitiveMember(proven *checker.Type) bool {
 // objectCastCause is why castProof's one-object branch found no road: no tag the target declares, no kind
 // union, no structural view. The order puts a ledger refusal before a NotYet, so a cast that is both (a
 // primitive target that keeps undefined) keeps its refusal.
-func (l *lowering) objectCastCause(source, target *checker.Type) castCause {
-	present := l.checker.GetNonNullableType(target)
+func (lowering *lowering) objectCastCause(source, target *checker.Type) castCause {
+	present := lowering.checker.GetNonNullableType(target)
 	switch {
 	case castPrimitiveMember(present):
 		return castPrimitive
@@ -281,9 +435,17 @@ func (l *lowering) objectCastCause(source, target *checker.Type) castCause {
 	// (#2v3xtgm): arrayCastCause, which counts only real arrays, answers castUnnamed for it. The mutant:
 	// castExtendsArray answers false, and TestCastStopNamesItsCause/missing_list goes red, a NotYet dictionary view
 	// where the array's refusal is wanted.
-	case l.castArrayLike(source) || l.castArrayLike(present) || l.castExtendsArray(source) || l.castExtendsArray(present):
-		return l.arrayCastCause(castMembers(source), present)
-	case source.Flags()&checker.TypeFlagsObject != 0 && len(l.checker.GetPropertiesOfType(source)) == 0 && !l.castSignatures(source) && present.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(present) && !l.castSignatures(present):
+	case lowering.castArrayLike(source) ||
+		lowering.castArrayLike(present) ||
+		lowering.castExtendsArray(source) ||
+		lowering.castExtendsArray(present):
+		return lowering.arrayCastCause(castMembers(source), present)
+	case source.Flags()&checker.TypeFlagsObject != 0 &&
+		len(lowering.checker.GetPropertiesOfType(source)) == 0 &&
+		!lowering.castSignatures(source) &&
+		present.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(present) &&
+		!lowering.castSignatures(present):
 		return castFromEmpty
 	case source.Flags()&checker.TypeFlagsUnknown != 0:
 		return castFromUnknown
@@ -291,26 +453,35 @@ func (l *lowering) objectCastCause(source, target *checker.Type) castCause {
 		return castPrimitive
 	case source.Flags()&checker.TypeFlagsTypeParameter != 0:
 		return castTypeParameter
-	case source.Flags()&checker.TypeFlagsNonPrimitive != 0 && present.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(present) && len(l.checker.GetIndexInfosOfType(present)) == 0 && len(l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) == 0 && !l.includesUndefined(target) && !l.includesNull(target):
+	case source.Flags()&checker.TypeFlagsNonPrimitive != 0 &&
+		present.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(present) &&
+		len(lowering.checker.GetIndexInfosOfType(present)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) == 0 &&
+		!lowering.includesUndefined(target) &&
+		!lowering.includesNull(target):
 		return castFromObject
 	case present.Flags()&checker.TypeFlagsIntersection != 0:
 		return castIntersection
-	case len(l.checker.GetIndexInfosOfType(present)) != 0:
+	case len(lowering.checker.GetIndexInfosOfType(present)) != 0:
 		return castIndexSignature
 	case isClassInstance(present):
 		return castClassTarget
-	case len(l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(source, checker.SignatureKindCall)) != 0:
+	case len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(source, checker.SignatureKindCall)) != 0:
 		return castCallable
-	case l.includesUndefined(target) || l.includesNull(target):
+	case lowering.includesUndefined(target) || lowering.includesNull(target):
 		return castKeepsNullish
 	case present.Flags()&checker.TypeFlagsUnion != 0:
-		cause, _ := l.unionTargetCause(source, present)
+		cause, _ := lowering.unionTargetCause(source, present)
 		return cause
-	case present.Flags()&checker.TypeFlagsObject != 0 && l.checker.IsTypeAssignableTo(present, source) && l.widened(present, source, map[[2]*checker.Type]bool{}) != nil:
+	case present.Flags()&checker.TypeFlagsObject != 0 &&
+		lowering.checker.IsTypeAssignableTo(present, source) &&
+		lowering.widened(present, source, map[[2]*checker.Type]bool{}) != nil:
 		return castWidenedTarget
-	case present.Flags()&checker.TypeFlagsObject != 0 && !l.checker.IsTypeAssignableTo(present, source):
+	case present.Flags()&checker.TypeFlagsObject != 0 && !lowering.checker.IsTypeAssignableTo(present, source):
 		return castSideways
-	case l.refinedField(source, present) != "":
+	case lowering.refinedField(source, present) != "":
 		return castFieldRefinement
 	}
 	return castUnnamed
@@ -328,8 +499,11 @@ func (l *lowering) objectCastCause(source, target *checker.Type) castCause {
 // source writes the wider value. tsc's toBuilderStateFileInfoForMultiEmit (builder.ts:2233 in TypeScript 6.0.3) is
 // one: its source is an Omit<...> & { readonly signature } in the adapted tree, which castRoad's structural view
 // doesn't take, since that view wants a source that is one object.
-func (l *lowering) refinedField(source, present *checker.Type) string {
-	if present.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(present) || len(l.checker.GetIndexInfosOfType(present)) != 0 || l.castSignatures(present) {
+func (lowering *lowering) refinedField(source, present *checker.Type) string {
+	if present.Flags()&checker.TypeFlagsObject == 0 ||
+		isClassInstance(present) ||
+		len(lowering.checker.GetIndexInfosOfType(present)) != 0 ||
+		lowering.castSignatures(present) {
 		return ""
 	}
 	if source.Flags()&checker.TypeFlagsIntersection != 0 {
@@ -341,21 +515,21 @@ func (l *lowering) refinedField(source, present *checker.Type) string {
 	} else if source.Flags()&checker.TypeFlagsObject == 0 {
 		return ""
 	}
-	if !l.checker.IsTypeAssignableTo(present, source) {
+	if !lowering.checker.IsTypeAssignableTo(present, source) {
 		return ""
 	}
 	const notField = ast.SymbolFlagsMethod | ast.SymbolFlagsGetAccessor | ast.SymbolFlagsSetAccessor
 	field := ""
-	for _, property := range l.checker.GetPropertiesOfType(present) {
-		inside := l.checker.GetPropertyOfType(source, property.Name)
+	for _, property := range lowering.checker.GetPropertiesOfType(present) {
+		inside := lowering.checker.GetPropertyOfType(source, property.Name)
 		if property.Flags&notField != 0 || inside != nil && inside.Flags&notField != 0 {
 			return ""
 		}
 		if inside == nil || field != "" {
 			continue
 		}
-		read, held := l.checker.GetTypeOfSymbol(property), l.checker.GetTypeOfSymbol(inside)
-		if l.checker.IsTypeAssignableTo(read, held) && !l.checker.IsTypeAssignableTo(held, read) {
+		read, held := lowering.checker.GetTypeOfSymbol(property), lowering.checker.GetTypeOfSymbol(inside)
+		if lowering.checker.IsTypeAssignableTo(read, held) && !lowering.checker.IsTypeAssignableTo(held, read) {
 			field = property.Name
 		}
 	}
@@ -364,12 +538,12 @@ func (l *lowering) refinedField(source, present *checker.Type) string {
 
 // distinctTagField is whether some field holds a literal in every member, each apart from the others, as
 // unionMemberProof's tag must.
-func (l *lowering) distinctTagField(members []*checker.Type) bool {
-	for _, property := range l.checker.GetPropertiesOfType(members[0]) {
+func (lowering *lowering) distinctTagField(members []*checker.Type) bool {
+	for _, property := range lowering.checker.GetPropertiesOfType(members[0]) {
 		literals := []*checker.Type{}
 		for _, member := range members {
-			literal := l.fieldLiteral(member, property.Name)
-			if literal == nil || l.tagHoldsAnyNumber(literal) {
+			literal := lowering.fieldLiteral(member, property.Name)
+			if literal == nil || lowering.tagHoldsAnyNumber(literal) {
 				literals = nil
 				break
 			}
@@ -392,8 +566,8 @@ func (l *lowering) distinctTagField(members []*checker.Type) bool {
 
 // unionCastCause is why unionMemberProof found no road for a union source's members cast to target, once a
 // writable field and a refinement are ruled out.
-func (l *lowering) unionCastCause(members []*checker.Type, target *checker.Type) castCause {
-	present := l.checker.GetNonNullableType(target)
+func (lowering *lowering) unionCastCause(members []*checker.Type, target *checker.Type) castCause {
+	present := lowering.checker.GetNonNullableType(target)
 	if castPrimitiveMember(present) {
 		return castPrimitive
 	}
@@ -403,8 +577,8 @@ func (l *lowering) unionCastCause(members []*checker.Type, target *checker.Type)
 	// As in objectCastCause, an interface extending an array is kept out of castIndexSignature (#2v3xtgm). The
 	// mutant: castExtendsArray answers false, and TestCastStopNamesItsCause/node_or_node_array goes red.
 	for _, member := range append(append([]*checker.Type{}, members...), present) {
-		if l.castArrayLike(member) || l.castExtendsArray(member) {
-			return l.arrayCastCause(members, present)
+		if lowering.castArrayLike(member) || lowering.castExtendsArray(member) {
+			return lowering.arrayCastCause(members, present)
 		}
 	}
 	primitive := false
@@ -416,11 +590,11 @@ func (l *lowering) unionCastCause(members []*checker.Type, target *checker.Type)
 		return castPrimitive
 	case present.Flags()&checker.TypeFlagsIntersection != 0:
 		return castIntersection
-	case len(l.checker.GetIndexInfosOfType(present)) != 0:
+	case len(lowering.checker.GetIndexInfosOfType(present)) != 0:
 		return castIndexSignature
 	case primitive:
 		return castMixedSource
-	case l.includesUndefined(target) || l.includesNull(target):
+	case lowering.includesUndefined(target) || lowering.includesNull(target):
 		return castKeepsNullish
 	}
 	nullish, others := false, []*checker.Type{}
@@ -434,7 +608,7 @@ func (l *lowering) unionCastCause(members []*checker.Type, target *checker.Type)
 	if nullish && len(others) > 0 {
 		dropped := true
 		for _, member := range others {
-			dropped = dropped && l.castAssignable(member, present)
+			dropped = dropped && lowering.castAssignable(member, present)
 		}
 		if dropped {
 			return castDropsNullish
@@ -445,15 +619,27 @@ func (l *lowering) unionCastCause(members []*checker.Type, target *checker.Type)
 
 // widenedWords says how a target seen as the source widens a writable field, for castWidenedTarget and
 // castWidenedMember alike.
-func (l *lowering) widenedWords(member, source *checker.Type) string {
-	found := l.widened(member, source, map[[2]*checker.Type]bool{})
+func (lowering *lowering) widenedWords(member, source *checker.Type) string {
+	found := lowering.widened(member, source, map[[2]*checker.Type]bool{})
 	if found == nil {
-		return "which " + l.checker.TypeToString(source) + " can write wider"
+		return "which " + lowering.checker.TypeToString(source) + " can write wider"
 	}
 	if found.readonlyField != "" {
-		return "whose field " + found.readonlyField + " " + l.checker.TypeToString(member) + " keeps readonly and " + l.checker.TypeToString(source) + " can write"
+		return "whose field " +
+			found.readonlyField +
+			" " +
+			lowering.checker.TypeToString(member) +
+			" keeps readonly and " +
+			lowering.checker.TypeToString(source) +
+			" can write"
 	}
-	return "which " + l.checker.TypeToString(source) + " can write " + l.checker.TypeToString(found.target) + " where " + l.checker.TypeToString(found.source) + " is read"
+	return "which " +
+		lowering.checker.TypeToString(source) +
+		" can write " +
+		lowering.checker.TypeToString(found.target) +
+		" where " +
+		lowering.checker.TypeToString(found.source) +
+		" is read"
 }
 
 // unionTargetCause is why kindUnionCast took no cast from an object source to the union target present,
@@ -465,20 +651,38 @@ func (l *lowering) widenedWords(member, source *checker.Type) string {
 // declined for another reason, a widened field or no shared tag. Each keeps this stop (#sm4tzrn): the
 // widened and untagged roads aren't built for an intersection member, and reaching them from here would
 // turn its NotYet into another cause's answer. detail words the member for castStop.
-func (l *lowering) unionTargetCause(source, present *checker.Type) (castCause, string) {
+func (lowering *lowering) unionTargetCause(source, present *checker.Type) (castCause, string) {
 	for _, member := range present.Types() {
 		if member.Flags()&checker.TypeFlagsIntersection != 0 {
-			return castIntersectionMember, l.checker.TypeToString(member)
+			return castIntersectionMember, lowering.checker.TypeToString(member)
 		}
 	}
 	for _, member := range present.Types() {
-		if member.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(member) || !l.checker.IsTypeAssignableTo(member, source) {
+		if member.Flags()&checker.TypeFlagsObject == 0 ||
+			isClassInstance(member) ||
+			!lowering.checker.IsTypeAssignableTo(member, source) {
 			continue
 		}
-		if found := l.widened(member, source, map[[2]*checker.Type]bool{}); found != nil {
-			detail := l.checker.TypeToString(member) + " can't be seen as " + l.checker.TypeToString(source) + ", which can write " + l.checker.TypeToString(found.target) + " where " + l.checker.TypeToString(found.source) + " is read"
+		if found := lowering.widened(member, source, map[[2]*checker.Type]bool{}); found != nil {
+			detail := lowering.checker.TypeToString(member) +
+				" can't be seen as " +
+				lowering.checker.TypeToString(source) +
+				", which can write " +
+				lowering.checker.TypeToString(found.target) +
+				" where " +
+				lowering.checker.TypeToString(found.source) +
+				" is read"
 			if found.readonlyField != "" {
-				detail = l.checker.TypeToString(member) + " can't be seen as " + l.checker.TypeToString(source) + ", whose field " + found.readonlyField + " " + l.checker.TypeToString(member) + " keeps readonly and " + l.checker.TypeToString(source) + " can write"
+				detail = lowering.checker.TypeToString(member) +
+					" can't be seen as " +
+					lowering.checker.TypeToString(source) +
+					", whose field " +
+					found.readonlyField +
+					" " +
+					lowering.checker.TypeToString(member) +
+					" keeps readonly and " +
+					lowering.checker.TypeToString(source) +
+					" can write"
 			}
 			return castWidenedMember, detail
 		}

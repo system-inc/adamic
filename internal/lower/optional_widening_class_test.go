@@ -171,7 +171,7 @@ func TestOptionalWideningClassMixinConstraint(test *testing.T) {
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	l := lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := lowering{program: program, checker: checked, result: &ir.Program{}}
 	var instance *checker.Type
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -194,8 +194,8 @@ func TestOptionalWideningClassMixinConstraint(test *testing.T) {
 	if len(bases) != 1 || checked.TypeToString(bases[0]) != "Base" {
 		test.Fatalf("want the Base constraint, got %v", bases)
 	}
-	l.noteOptionalClasses()
-	if !l.optionalClasses.unknown[bases[0].Symbol()] {
+	lowering.noteOptionalClasses()
+	if !lowering.optionalClasses.unknown[bases[0].Symbol()] {
 		test.Fatal("constraint was treated as the runtime constructor")
 	}
 }

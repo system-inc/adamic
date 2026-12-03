@@ -61,11 +61,11 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 			{"never", "false"},
 		} {
 			snapshot := append([]native_runtime.RuntimeFile(nil), files...)
-			for i := range snapshot {
-				if snapshot[i].Name != "heap.c" {
+			for index := range snapshot {
+				if snapshot[index].Name != "heap.c" {
 					continue
 				}
-				text := string(snapshot[i].Contents)
+				text := string(snapshot[index].Contents)
 				for _, edit := range [][2]string{
 					{
 						"static void drain_remote(chunk *each);",
@@ -88,7 +88,7 @@ func remoteScanProduct(test *testing.T, sanitized bool) string {
 					}
 					text = strings.Replace(text, old, variant.guard, 1)
 				}
-				snapshot[i].Contents = []byte(text)
+				snapshot[index].Contents = []byte(text)
 			}
 			library := baseline
 			if variant.guard == "" {
@@ -156,13 +156,13 @@ func TestProduct_RemoteScanSanitized(test *testing.T) { test.Parallel(); remoteS
 func checkRemoteScan(test *testing.T, sanitized bool, variant string) {
 	test.Helper()
 	binary := filepath.Join(remoteScanProduct(test, sanitized), variant)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary)
+	command := exec.CommandContext(timeoutContext, binary)
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
-	if ctx.Err() != nil || command.ProcessState == nil {
+	if timeoutContext.Err() != nil || command.ProcessState == nil {
 		test.Fatalf("%s did not finish: %v", variant, runError)
 	}
 	got := command.ProcessState.ExitCode()

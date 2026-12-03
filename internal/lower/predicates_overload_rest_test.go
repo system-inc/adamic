@@ -84,7 +84,7 @@ func overloadRestJudgments(test *testing.T, source string) string {
 	file := loaded.Files()[0]
 	checked, release := loaded.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
 	var judgments []string
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -94,9 +94,9 @@ func overloadRestJudgments(test *testing.T, source string) string {
 			parameter := node.Parent.Parent
 			if parameter.Parent.Kind == ast.KindFunctionDeclaration && parameter.Parent.Body() == nil {
 				judgment := "refused"
-				if l.predicateParameter(node) != nil {
+				if lowering.predicateParameter(node) != nil {
 					judgment = "trusted"
-				} else if l.checkedFunctionTypeClaim(node) {
+				} else if lowering.checkedFunctionTypeClaim(node) {
 					judgment = "checked"
 				}
 				judgments = append(judgments, parameter.Name().Text()+" "+judgment)

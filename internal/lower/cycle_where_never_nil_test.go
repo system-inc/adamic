@@ -17,7 +17,7 @@ import (
 func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"list", "pair"} {
-		f, types := cycleIndexTypes(
+		finder, types := cycleIndexTypes(
 			test,
 			`interface Node { kids: Node[] } declare const list: Node[]; declare const pair: [Node];`,
 		)
@@ -25,8 +25,8 @@ func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(test *testing.T) {
 		if holder == nil {
 			test.Fatalf("no type for %s", name)
 		}
-		f.where[holder] = nil
-		f.writes = []fresh.Write{{Kind: fresh.WriteElement, Function: -1, Why: "a write the test plants"}}
+		finder.where[holder] = nil
+		finder.writes = []fresh.Write{{Kind: fresh.WriteElement, Function: -1, Why: "a write the test plants"}}
 		var refused *Refused
 		func() {
 			defer func() {
@@ -34,7 +34,7 @@ func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(test *testing.T) {
 					test.Errorf("slotsOf(%s) panicked with the holder met with no node: %v", name, recovered)
 				}
 			}()
-			if slotsOfError := f.slotsOf(holder); !errors.As(slotsOfError, &refused) {
+			if slotsOfError := finder.slotsOf(holder); !errors.As(slotsOfError, &refused) {
 				test.Errorf("slotsOf(%s): got %v, want the cycle refusal", name, slotsOfError)
 			}
 		}()

@@ -10,8 +10,8 @@ import (
 // (including its arguments) only when it is present. Optional function calls need a
 // different guard and ABI, and a chain that continues past the call is
 // optionalChain's (optional_chain.go).
-func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error) {
-	if l.questionDot(node) {
+func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error) {
+	if lowering.questionDot(node) {
 		return nil, false, nil
 	}
 	// `(x?.m)()` with m a library method calls what the chain gives, undefined when x is, and throws. The
@@ -24,8 +24,9 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 	// (J-g1zw2ta).
 	if parenthesizedOptionalCallee(node) {
 		inner := ast.SkipParentheses(node.AsCallExpression().Expression)
-		if inner.Kind == ast.KindPropertyAccessExpression && (l.libraryMember(inner) || l.nodeFSEntryMethod(inner)) {
-			return nil, true, l.notYet(
+		if inner.Kind == ast.KindPropertyAccessExpression &&
+			(lowering.libraryMember(inner) || lowering.nodeFSEntryMethod(inner)) {
+			return nil, true, lowering.notYet(
 				node,
 				"a call of a parenthesized optional chain, whose parentheses end the chain",
 			)
@@ -35,7 +36,7 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 		return nil, false, nil
 	}
 	// The callee as written: `(x?.m)()` isn't x?.m(), since the parentheses end the chain (optionalCallee).
-	callee := l.optionalCallee(node)
+	callee := lowering.optionalCallee(node)
 	spread := hasSpread(node)
 	// Rulings.md:212, family 92: only the library array insertions already pack
 	// spread arguments. Keep that packing inside the guard's present branch.
@@ -43,63 +44,65 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 	// callee, so a parenthesized callee has already stopped with that stop's words and is never admitted.
 	if spread && (callee == nil ||
 		(callee.Name().Text() != "push" && callee.Name().Text() != "unshift") ||
-		!l.libraryMember(callee) ||
-		!l.isArrayType(l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(callee.Expression()))))) {
+		!lowering.libraryMember(callee) ||
+		!lowering.isArrayType(lowering.checker.GetNonNullableType(
+			lowering.concrete(lowering.checker.GetTypeAtLocation(callee.Expression())),
+		))) {
 		return nil, false, nil
 	}
 	// join already owns its receiver guard and effect-local lifetime.
-	if l.isOptionalJoin(node) {
+	if lowering.isOptionalJoin(node) {
 		return nil, false, nil
 	}
-	if value, handled, optionalMapGetError := l.optionalMapGet(node); handled {
+	if value, handled, optionalMapGetError := lowering.optionalMapGet(node); handled {
 		return value, true, optionalMapGetError
 	}
-	if callee == nil || (!l.libraryMember(callee) && !l.nodeFSEntryMethod(callee)) {
+	if callee == nil || (!lowering.libraryMember(callee) && !lowering.nodeFSEntryMethod(callee)) {
 		return nil, false, nil
 	}
 	access := callee.AsPropertyAccessExpression()
-	receiver, err := l.expression(access.Expression)
+	receiver, err := lowering.expression(access.Expression)
 	if err != nil {
 		return nil, true, err
 	}
 	function := -1
-	if l.function != nil {
-		function = l.functionIndex
+	if lowering.function != nil {
+		function = lowering.functionIndex
 	}
-	local := len(l.result.Locals)
+	local := len(lowering.result.Locals)
 	read := ir.Read{Local: local, Of: receiver.Type()}
 	bound := ir.Expression(read)
 	if spread && receiver.Type() == ir.Union {
 		// The type check above leaves only the array after the nullish test.
 		bound = ir.Narrow{Value: read, To: ir.Array}
 	}
-	l.result.Locals = append(l.result.Locals, ir.Local{
+	lowering.result.Locals = append(lowering.result.Locals, ir.Local{
 		Name:               "optional_intrinsic_receiver",
 		Type:               receiver.Type(),
 		Function:           function,
 		ExpressionAssigned: true,
 	})
 	lowered, known, uses, err := func() (ir.Expression, bool, int, error) {
-		previousCall, previousBinding := l.optionalReceiverCall, l.optionalReceiverBinding
-		l.optionalReceiverCall = node
-		l.optionalReceiverBinding = optionalReceiverBinding{call: node, receiver: access.Expression, read: bound}
+		previousCall, previousBinding := lowering.optionalReceiverCall, lowering.optionalReceiverBinding
+		lowering.optionalReceiverCall = node
+		lowering.optionalReceiverBinding = optionalReceiverBinding{call: node, receiver: access.Expression, read: bound}
 		defer func() {
-			l.optionalReceiverCall, l.optionalReceiverBinding = previousCall, previousBinding
+			lowering.optionalReceiverCall, lowering.optionalReceiverBinding = previousCall, previousBinding
 		}()
-		value, known, builtinError := l.builtin(node)
-		return value, known, l.optionalReceiverBinding.uses, builtinError
+		value, known, builtinError := lowering.builtin(node)
+		return value, known, lowering.optionalReceiverBinding.uses, builtinError
 	}()
 	if !known || err != nil {
 		return nil, known, err
 	}
 	if !receiver.Type().IsReference() {
-		return nil, true, l.notYet(node, "an optional intrinsic without a reference receiver")
+		return nil, true, lowering.notYet(node, "an optional intrinsic without a reference receiver")
 	}
 	if uses == 0 {
-		return nil, true, l.notYet(node, "an optional intrinsic whose receiver is not an explicit operand")
+		return nil, true, lowering.notYet(node, "an optional intrinsic whose receiver is not an explicit operand")
 	}
 	if uses > 1 {
-		return nil, true, l.notYet(node, "an optional intrinsic that reads its receiver more than once")
+		return nil, true, lowering.notYet(node, "an optional intrinsic that reads its receiver more than once")
 	}
 	body := []ir.Statement{ir.Declare{Local: local, Value: receiver}}
 	present := ir.Unary{
@@ -110,7 +113,7 @@ func (l *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error
 		body = append(body, ir.If{Condition: present, Then: []ir.Statement{ir.Evaluate{Value: lowered}}})
 		return ir.Effects{Body: body, Result: ir.Undefined{}}, true, nil
 	}
-	of, err := l.typeOf(node)
+	of, err := lowering.typeOf(node)
 	if err != nil {
 		return nil, true, err
 	}
@@ -160,12 +163,12 @@ func optionalIntrinsicContinues(node *ast.Node) bool {
 // A guarded builtin sees the same generic receiver type as its plain call after
 // narrowing, a guarded optional chain's steps included (optionalChainOperandType).
 // Other type queries retain the checker's original nullish members.
-func (l *lowering) intrinsicReceiverType(node *ast.Node) *checker.Type {
-	proven := l.optionalChainOperandType(node)
-	if call := l.optionalReceiverCall; call != nil {
+func (lowering *lowering) intrinsicReceiverType(node *ast.Node) *checker.Type {
+	proven := lowering.optionalChainOperandType(node)
+	if call := lowering.optionalReceiverCall; call != nil {
 		callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 		if callee.Kind == ast.KindPropertyAccessExpression && callee.AsPropertyAccessExpression().Expression == node {
-			return l.checker.GetNonNullableType(proven)
+			return lowering.checker.GetNonNullableType(proven)
 		}
 	}
 	return proven

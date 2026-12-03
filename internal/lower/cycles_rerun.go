@@ -43,19 +43,19 @@ type findCyclesStart struct {
 // state the first did: the first takes it, every later one puts it back and drops the allocation site ids the
 // earlier runs numbered into the IR. A local the first run's tail added, an argument count, has no mark, as
 // lowering makes it. Any other lowering runs findCycles once and has nothing put back, so it lowers as before.
-func (l *lowering) findCyclesFromStart() {
-	if !l.firstLinkTraps {
+func (lowering *lowering) findCyclesFromStart() {
+	if !lowering.firstLinkTraps {
 		return
 	}
-	program := l.result
-	start := l.findCyclesStart
+	program := lowering.result
+	start := lowering.findCyclesStart
 	if start == nil {
 		start = &findCyclesStart{
 			graphTypes:     maps.Clone(program.GraphTypes),
 			programTypes:   maps.Clone(program.ProgramTypes),
 			restGraphTypes: maps.Clone(program.RestGraphTypes),
-			programPlan:    l.programPlan,
-			sitings:        l.resultSitings,
+			programPlan:    lowering.programPlan,
+			sitings:        lowering.resultSitings,
 		}
 		for _, local := range program.Locals {
 			start.graphCells = append(start.graphCells, local.GraphCell)
@@ -69,13 +69,13 @@ func (l *lowering) findCyclesFromStart() {
 			start.graphClasses = append(start.graphClasses, class.Graph)
 			start.programClasses = append(start.programClasses, class.ProgramRegion)
 		}
-		l.findCyclesStart = start
+		lowering.findCyclesStart = start
 		return
 	}
 	program.GraphTypes = maps.Clone(start.graphTypes)
 	program.ProgramTypes = maps.Clone(start.programTypes)
 	program.RestGraphTypes = maps.Clone(start.restGraphTypes)
-	l.programPlan = start.programPlan
+	lowering.programPlan = start.programPlan
 	for index := range program.Locals {
 		program.Locals[index].GraphCell = index < len(start.graphCells) && start.graphCells[index]
 		program.Locals[index].ProgramRegion = index < len(start.programCells) && start.programCells[index]
@@ -88,12 +88,15 @@ func (l *lowering) findCyclesFromStart() {
 		program.Classes[index].Graph = index < len(start.graphClasses) && start.graphClasses[index]
 		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
 	}
-	if dropped := l.resultSitings - start.sitings; dropped > 0 {
+	if dropped := lowering.resultSitings - start.sitings; dropped > 0 {
 		program.Main = droppedAllocationSites(reflect.ValueOf(program.Main), dropped).Interface().([]ir.Statement)
 		for index := range program.Functions {
-			program.Functions[index].Body = droppedAllocationSites(reflect.ValueOf(program.Functions[index].Body), dropped).Interface().([]ir.Statement)
+			program.Functions[index].Body = droppedAllocationSites(
+				reflect.ValueOf(program.Functions[index].Body),
+				dropped,
+			).Interface().([]ir.Statement)
 		}
-		l.resultSitings = start.sitings
+		lowering.resultSitings = start.sitings
 	}
 }
 

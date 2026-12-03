@@ -175,9 +175,9 @@ func dispatchSignatureInstantiation(
 // dispatchCasts walks every module once for dispatch lookups and judges each (the comment at the top). A
 // candidate's own conditions are judged first, then the proof's references, which ask whether each other
 // lookup of the same table passes its own: a lookup's own reference is its own to judge, by its own conditions.
-func (l *lowering) dispatchCasts() *dispatchCastRoads {
-	if l.dispatchCastScan != nil {
-		return l.dispatchCastScan
+func (lowering *lowering) dispatchCasts() *dispatchCastRoads {
+	if lowering.dispatchCastScan != nil {
+		return lowering.dispatchCastScan
 	}
 	roads := &dispatchCastRoads{
 		sites:    map[*ast.Node]*dispatchSite{},
@@ -185,8 +185,8 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 		callees:  map[*ast.Symbol]*dispatchSite{},
 		uses:     map[*ast.Node]*dispatchSite{},
 	}
-	l.dispatchCastScan = roads
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	lowering.dispatchCastScan = roads
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		// A program whose modules can't be ordered is one the scan can't read whole, so nothing is admitted.
 		return roads
@@ -194,7 +194,7 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 	candidates := []*dispatchSite{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if site := l.dispatchCandidate(node); site != nil {
+		if site := lowering.dispatchCandidate(node); site != nil {
 			candidates = append(candidates, site)
 		}
 		node.ForEachChild(visit)
@@ -205,10 +205,10 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 	}
 	tableReasons, own := map[*ast.Node]string{}, map[*ast.Node]string{}
 	for _, site := range candidates {
-		tableReasons[site.assertion] = l.dispatchTableReason(site)
+		tableReasons[site.assertion] = lowering.dispatchTableReason(site)
 		own[site.assertion] = tableReasons[site.assertion]
 		if own[site.assertion] == "" {
-			own[site.assertion] = l.dispatchUseReason(site)
+			own[site.assertion] = lowering.dispatchUseReason(site)
 		}
 	}
 	references := map[*ast.Symbol][]*ast.Node{}
@@ -216,9 +216,9 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 		reason := tableReasons[site.assertion]
 		if reason == "" {
 			if _, walked := references[site.table]; !walked {
-				references[site.table] = l.dispatchTableReferences(site.table)
+				references[site.table] = lowering.dispatchTableReferences(site.table)
 			}
-			reason = l.dispatchProofReference(site, references[site.table], own)
+			reason = lowering.dispatchProofReference(site, references[site.table], own)
 		}
 		if reason == "" {
 			reason = own[site.assertion]
@@ -241,7 +241,7 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 
 // dispatchCastOperand reports whether node, parentheses aside, is the operand of an admitted dispatch lookup's
 // assertion: refuseAnyRelation leaves that relation to the dispatch's proof.
-func (l *lowering) dispatchCastOperand(node *ast.Node) bool {
+func (lowering *lowering) dispatchCastOperand(node *ast.Node) bool {
 	operand := node
 	for operand.Parent != nil && operand.Parent.Kind == ast.KindParenthesizedExpression {
 		operand = operand.Parent
@@ -250,14 +250,14 @@ func (l *lowering) dispatchCastOperand(node *ast.Node) bool {
 	if assertion == nil || assertion.Kind != ast.KindAsExpression || assertion.AsAsExpression().Expression != operand {
 		return false
 	}
-	_, admitted := l.dispatchCasts().sites[assertion]
+	_, admitted := lowering.dispatchCasts().sites[assertion]
 	return admitted
 }
 
 // dispatchCandidate is node's dispatch site where node is a candidate, nil anywhere else: an element access, with
 // no ?., whose object, parentheses aside, is an as-expression whose operand is a name, and whose key, parentheses
 // aside, is x.kind, with no ?., on a name. Every other assertion is no candidate and keeps today's road.
-func (l *lowering) dispatchCandidate(node *ast.Node) *dispatchSite {
+func (lowering *lowering) dispatchCandidate(node *ast.Node) *dispatchSite {
 	if node.Kind != ast.KindElementAccessExpression || node.AsElementAccessExpression().QuestionDotToken != nil {
 		return nil
 	}
@@ -278,14 +278,18 @@ func (l *lowering) dispatchCandidate(node *ast.Node) *dispatchSite {
 		lookup:      node,
 		assertion:   assertion,
 		subjectKind: key,
-		table:       l.symbol(ast.SkipParentheses(assertion.AsAsExpression().Expression)),
-		subject:     l.symbol(ast.SkipParentheses(key.AsPropertyAccessExpression().Expression)),
+		table:       lowering.symbol(ast.SkipParentheses(assertion.AsAsExpression().Expression)),
+		subject:     lowering.symbol(ast.SkipParentheses(key.AsPropertyAccessExpression().Expression)),
 	}
 }
 
 // dispatchTableReason is the first of the shape, the numeric keys and the proof's binding to fail, "" where all hold.
-func (l *lowering) dispatchTableReason(site *dispatchSite) string {
-	for _, condition := range []func(*dispatchSite) string{l.dispatchShape, l.dispatchNumericKeys, l.dispatchBinding} {
+func (lowering *lowering) dispatchTableReason(site *dispatchSite) string {
+	for _, condition := range []func(*dispatchSite) string{
+		lowering.dispatchShape,
+		lowering.dispatchNumericKeys,
+		lowering.dispatchBinding,
+	} {
 		if reason := condition(site); reason != "" {
 			return reason
 		}
@@ -295,18 +299,18 @@ func (l *lowering) dispatchTableReason(site *dispatchSite) string {
 
 // dispatchUseReason is the first of the conditions after the proof to fail, in their order, "" where all hold. Each
 // may fill site as it holds: the entries its keys, the escapes its callee and uses.
-func (l *lowering) dispatchUseReason(site *dispatchSite) string {
+func (lowering *lowering) dispatchUseReason(site *dispatchSite) string {
 	for _, condition := range []func(*dispatchSite) string{
-		l.dispatchFunctionType,
-		l.dispatchSingleSignature,
-		l.dispatchEntries,
-		l.dispatchNoAny,
-		l.dispatchEntriesCount,
-		l.dispatchSubjectFixed,
-		l.dispatchPlainKind,
-		l.dispatchEscapes,
-		l.dispatchCallCondition,
-		l.dispatchCallGuarded,
+		lowering.dispatchFunctionType,
+		lowering.dispatchSingleSignature,
+		lowering.dispatchEntries,
+		lowering.dispatchNoAny,
+		lowering.dispatchEntriesCount,
+		lowering.dispatchSubjectFixed,
+		lowering.dispatchPlainKind,
+		lowering.dispatchEscapes,
+		lowering.dispatchCallCondition,
+		lowering.dispatchCallGuarded,
 	} {
 		if reason := condition(site); reason != "" {
 			return reason
@@ -318,11 +322,11 @@ func (l *lowering) dispatchUseReason(site *dispatchSite) string {
 // dispatchShape is the shape: the table's declared type is a mapped type whose as clause is its member's kind, over
 // a union whose members each hold one literal kind. A library alias (Record, Partial), a type that isn't mapped and
 // a mapped type with no as clause each name what they are.
-func (l *lowering) dispatchShape(site *dispatchSite) string {
+func (lowering *lowering) dispatchShape(site *dispatchSite) string {
 	if site.table == nil {
 		return "shape: the table's name binds no symbol"
 	}
-	declared := l.checker.GetTypeOfSymbol(site.table)
+	declared := lowering.checker.GetTypeOfSymbol(site.table)
 	if alias := declared.Alias(); alias != nil && dispatchLibrarySymbol(alias.Symbol()) {
 		switch alias.Symbol().Name {
 		case "Record":
@@ -333,13 +337,13 @@ func (l *lowering) dispatchShape(site *dispatchSite) string {
 		return "shape: the table's declared type is the library's " + alias.Symbol().Name
 	}
 	if declared.Flags()&checker.TypeFlagsObject == 0 || declared.ObjectFlags()&checker.ObjectFlagsMapped == 0 {
-		if len(l.checker.GetIndexInfosOfType(declared)) != 0 {
+		if len(lowering.checker.GetIndexInfosOfType(declared)) != 0 {
 			return "shape: the table's declared type is an index signature"
 		}
 		return "shape: the table's declared type isn't a mapped type"
 	}
 	mapped := declared.AsMappedType()
-	mapped.ResolveComponents(l.checker, declared)
+	mapped.ResolveComponents(lowering.checker, declared)
 	field := site.subjectKind.Name().Text()
 	name := mapped.NameType()
 	if name == nil {
@@ -359,7 +363,7 @@ func (l *lowering) dispatchShape(site *dispatchSite) string {
 		if member.Flags()&checker.TypeFlagsObject == 0 {
 			return "shape: a member of the mapped type's union isn't an object"
 		}
-		kind := l.checker.GetTypeOfPropertyOfType(member, field)
+		kind := lowering.checker.GetTypeOfPropertyOfType(member, field)
 		if kind == nil || kind.Flags()&checker.TypeFlagsUnion != 0 || kind.Flags()&checker.TypeFlagsLiteral == 0 {
 			return "shape: a member of the mapped type's union doesn't hold one literal " + field
 		}
@@ -370,16 +374,16 @@ func (l *lowering) dispatchShape(site *dispatchSite) string {
 // dispatchNumericKeys is Language's numeric-keys should: each member of the mapped type's union, which names its
 // key, holds a number kind, and each member of x's declared type holds only number kinds. It's asked once the shape
 // holds.
-func (l *lowering) dispatchNumericKeys(site *dispatchSite) string {
-	declared := l.checker.GetTypeOfSymbol(site.table)
+func (lowering *lowering) dispatchNumericKeys(site *dispatchSite) string {
+	declared := lowering.checker.GetTypeOfSymbol(site.table)
 	if declared.Flags()&checker.TypeFlagsObject == 0 || declared.ObjectFlags()&checker.ObjectFlagsMapped == 0 {
 		return "numeric keys: the table's declared type isn't a mapped type"
 	}
 	mapped := declared.AsMappedType()
-	mapped.ResolveComponents(l.checker, declared)
+	mapped.ResolveComponents(lowering.checker, declared)
 	field := site.subjectKind.Name().Text()
 	for _, member := range flattenedMembers(mapped.ConstraintType()) {
-		if kind := l.checker.GetTypeOfPropertyOfType(
+		if kind := lowering.checker.GetTypeOfPropertyOfType(
 			member,
 			field,
 		); kind == nil || kind.Flags()&checker.TypeFlagsNumberLiteral == 0 {
@@ -389,8 +393,8 @@ func (l *lowering) dispatchNumericKeys(site *dispatchSite) string {
 	if site.subject == nil {
 		return "numeric keys: x binds no symbol"
 	}
-	for _, member := range flattenedMembers(l.checker.GetTypeOfSymbol(site.subject)) {
-		kind := l.checker.GetTypeOfPropertyOfType(member, field)
+	for _, member := range flattenedMembers(lowering.checker.GetTypeOfSymbol(site.subject)) {
+		kind := lowering.checker.GetTypeOfPropertyOfType(member, field)
 		if kind == nil {
 			return "numeric keys: a member of x's type has no " + field
 		}
@@ -405,7 +409,7 @@ func (l *lowering) dispatchNumericKeys(site *dispatchSite) string {
 
 // dispatchBinding is the proof's binding: the table is one name a const declares, initialized, and exported by no
 // modifier (numericKeyBinding), so every way to the object is a reference to that name.
-func (l *lowering) dispatchBinding(site *dispatchSite) string {
+func (lowering *lowering) dispatchBinding(site *dispatchSite) string {
 	declaration := site.table.ValueDeclaration
 	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() == nil {
 		return "the proof: the table isn't a variable with an initializer"
@@ -427,8 +431,8 @@ func (l *lowering) dispatchBinding(site *dispatchSite) string {
 // dispatchTableReferences is every reference to symbol, a table dispatchBinding holds, in every module, by the
 // checker's symbol, in the order the modules and their text give them: read as a value, through a shorthand, or as
 // an export specifier's local (numericKeyReference). Its declaration's name and a name in a type are none.
-func (l *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+func (lowering *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return nil
 	}
@@ -440,7 +444,7 @@ func (l *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
 			node != name &&
 			!ast.IsPartOfTypeNode(node) &&
 			!inTypeQuery(node) &&
-			l.numericKeyReference(node, symbol) {
+			lowering.numericKeyReference(node, symbol) {
 			references = append(references, node)
 		}
 		node.ForEachChild(visit)
@@ -454,7 +458,11 @@ func (l *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
 
 // dispatchProofReference is the proof's references for site: "" where every reference to the table is site's own
 // operand or another candidate's whose own conditions hold (own), and otherwise the first other, by its kind.
-func (l *lowering) dispatchProofReference(site *dispatchSite, references []*ast.Node, own map[*ast.Node]string) string {
+func (lowering *lowering) dispatchProofReference(
+	site *dispatchSite,
+	references []*ast.Node,
+	own map[*ast.Node]string,
+) string {
 	for _, reference := range references {
 		assertion := dispatchAssertionOf(reference)
 		if assertion == site.assertion {
@@ -540,10 +548,10 @@ func dispatchUseKind(reference *ast.Node) string {
 
 // dispatchFunctionType is Adamic's function-type condition: every call signature of every key's property, a union's
 // members' included, is declared by a function type.
-func (l *lowering) dispatchFunctionType(site *dispatchSite) string {
-	for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeOfSymbol(site.table)) {
-		for _, member := range flattenedMembers(l.checker.GetTypeOfSymbol(property)) {
-			for _, signature := range l.checker.GetSignaturesOfType(member, checker.SignatureKindCall) {
+func (lowering *lowering) dispatchFunctionType(site *dispatchSite) string {
+	for _, property := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeOfSymbol(site.table)) {
+		for _, member := range flattenedMembers(lowering.checker.GetTypeOfSymbol(property)) {
+			for _, signature := range lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall) {
 				declaration := signature.Declaration()
 				if declaration != nil && declaration.Kind == ast.KindMethodSignature {
 					return "function type: key " + property.Name + "'s call signature comes from a method signature"
@@ -559,13 +567,13 @@ func (l *lowering) dispatchFunctionType(site *dispatchSite) string {
 
 // dispatchSingleSignature is Language's single-signature condition: every key's property is no union and has
 // exactly one call signature.
-func (l *lowering) dispatchSingleSignature(site *dispatchSite) string {
-	for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeOfSymbol(site.table)) {
-		slot := l.checker.GetTypeOfSymbol(property)
+func (lowering *lowering) dispatchSingleSignature(site *dispatchSite) string {
+	for _, property := range lowering.checker.GetPropertiesOfType(lowering.checker.GetTypeOfSymbol(site.table)) {
+		slot := lowering.checker.GetTypeOfSymbol(property)
 		if slot.Flags()&checker.TypeFlagsUnion != 0 {
 			return "single signature: key " + property.Name + "'s property is a union, not one function type"
 		}
-		if len(l.checker.GetSignaturesOfType(slot, checker.SignatureKindCall)) != 1 {
+		if len(lowering.checker.GetSignaturesOfType(slot, checker.SignatureKindCall)) != 1 {
 			return "single signature: key " + property.Name + "'s property doesn't have exactly one call signature"
 		}
 	}
@@ -575,14 +583,14 @@ func (l *lowering) dispatchSingleSignature(site *dispatchSite) string {
 // dispatchEntries is Language's entries point with Adamic's entries condition, and fills site's literal and keys:
 // every element of the initializer is a property assignment, keyed by a key numericKey names that the table's type
 // has, holding an arrow, a function expression or an identifier dispatchIdentifierEntry admits.
-func (l *lowering) dispatchEntries(site *dispatchSite) string {
+func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
 	initializer := ast.SkipParentheses(site.table.ValueDeclaration.Initializer())
 	if initializer.Kind != ast.KindObjectLiteralExpression {
 		return "entries: the table's initializer isn't an object literal"
 	}
 	site.literal = initializer
 	site.keys = nil
-	declared := l.checker.GetTypeOfSymbol(site.table)
+	declared := lowering.checker.GetTypeOfSymbol(site.table)
 	for _, element := range initializer.AsObjectLiteralExpression().Properties.Nodes {
 		switch element.Kind {
 		case ast.KindPropertyAssignment:
@@ -597,11 +605,11 @@ func (l *lowering) dispatchEntries(site *dispatchSite) string {
 		default:
 			return "entries: an element that's a " + strings.TrimPrefix(element.Kind.String(), "Kind")
 		}
-		name, named := l.numericKey(element.Name())
+		name, named := lowering.numericKey(element.Name())
 		if !named {
 			return "entries: an entry whose key isn't a numeric computed key"
 		}
-		property := l.checker.GetPropertyOfType(declared, name)
+		property := lowering.checker.GetPropertyOfType(declared, name)
 		if property == nil {
 			return "entries: key " + name + " isn't a key of the table's type"
 		}
@@ -609,23 +617,23 @@ func (l *lowering) dispatchEntries(site *dispatchSite) string {
 		function := value
 		switch {
 		case ast.IsIdentifier(value):
-			if reason := l.dispatchIdentifierEntry(value); reason != "" {
+			if reason := lowering.dispatchIdentifierEntry(value); reason != "" {
 				return "entries: key " + name + "'s entry " + reason
 			}
-			function = l.checker.GetSymbolAtLocation(value).Declarations[0]
+			function = lowering.checker.GetSymbolAtLocation(value).Declarations[0]
 		case !ast.IsFunctionExpressionOrArrowFunction(value):
 			return "entries: key " + name + "'s entry holds a " + strings.TrimPrefix(value.Kind.String(), "Kind")
 		}
 		// numericKey spells an integer from 0 to 2^53 - 1 by its digits, which parse back to it exactly.
 		number, _ := strconv.ParseFloat(name, 64)
 		key := dispatchKey{name: name, value: number, entry: element, function: function}
-		if signatures := l.checker.GetSignaturesOfType(
-			l.checker.GetTypeOfSymbol(property),
+		if signatures := lowering.checker.GetSignaturesOfType(
+			lowering.checker.GetTypeOfSymbol(property),
 			checker.SignatureKindCall,
 		); len(signatures) == 1 {
 			key.signature = signatures[0]
 			if len(signatures[0].Parameters()) != 0 {
-				key.members = l.checker.GetTypeAtPosition(signatures[0], 0)
+				key.members = lowering.checker.GetTypeAtPosition(signatures[0], 0)
 			}
 		}
 		site.keys = append(site.keys, key)
@@ -636,8 +644,8 @@ func (l *lowering) dispatchEntries(site *dispatchSite) string {
 // dispatchIdentifierEntry is Adamic's entries condition for an identifier entry: "" where the checker's symbol for
 // it, unresolved, is no import alias and its one declaration is a function declaration with a body, so the
 // signature tsc related at the initializer is the implementation's own; otherwise what it binds instead.
-func (l *lowering) dispatchIdentifierEntry(value *ast.Node) string {
-	symbol := l.checker.GetSymbolAtLocation(value)
+func (lowering *lowering) dispatchIdentifierEntry(value *ast.Node) string {
+	symbol := lowering.checker.GetSymbolAtLocation(value)
 	if symbol == nil {
 		return "binds no symbol"
 	}
@@ -664,18 +672,20 @@ func (l *lowering) dispatchIdentifierEntry(value *ast.Node) string {
 
 // dispatchNoAny is Adamic's no-any condition: no entry's own type is any, and no parameter its signature declares,
 // its this among them, is typed any. It's asked once the entries hold.
-func (l *lowering) dispatchNoAny(site *dispatchSite) string {
+func (lowering *lowering) dispatchNoAny(site *dispatchSite) string {
 	for _, key := range site.keys {
-		if l.checker.GetTypeAtLocation(ast.SkipParentheses(key.entry.Initializer())).Flags()&checker.TypeFlagsAny != 0 {
+		if lowering.checker.GetTypeAtLocation(
+			ast.SkipParentheses(key.entry.Initializer()),
+		).Flags()&checker.TypeFlagsAny != 0 {
 			return "no any: key " + key.name + "'s entry is typed any"
 		}
-		signature := l.checker.GetSignatureFromDeclaration(key.function)
+		signature := lowering.checker.GetSignatureFromDeclaration(key.function)
 		parameters := signature.Parameters()
 		if this := signature.ThisParameter(); this != nil {
 			parameters = append([]*ast.Symbol{this}, parameters...)
 		}
 		for _, parameter := range parameters {
-			if l.checker.GetTypeOfSymbol(parameter).Flags()&checker.TypeFlagsAny != 0 {
+			if lowering.checker.GetTypeOfSymbol(parameter).Flags()&checker.TypeFlagsAny != 0 {
 				return "no any: key " + key.name + "'s entry has a parameter typed any"
 			}
 		}
@@ -686,12 +696,12 @@ func (l *lowering) dispatchNoAny(site *dispatchSite) string {
 // dispatchEntriesCount is Adamic's entries count: no rest parameter in a key's call signature or in its entry, and
 // no entry declaring more parameters than its key's call signature, each counted from the checker's signature (an
 // arrow's or a function expression's own, an identifier entry's declaration's). It's asked once the entries hold.
-func (l *lowering) dispatchEntriesCount(site *dispatchSite) string {
+func (lowering *lowering) dispatchEntriesCount(site *dispatchSite) string {
 	for _, key := range site.keys {
 		if key.signature == nil {
 			return "entries count: key " + key.name + " has no one call signature"
 		}
-		entry := l.checker.GetSignatureFromDeclaration(key.function)
+		entry := lowering.checker.GetSignatureFromDeclaration(key.function)
 		switch {
 		case key.signature.HasRestParameter():
 			return "entries count: key " + key.name + "'s call signature has a rest parameter"
@@ -710,11 +720,11 @@ func (l *lowering) dispatchEntriesCount(site *dispatchSite) string {
 }
 
 // dispatchSubjectFixed is Language's condition 1: x is a const or a parameter its function never assigns.
-func (l *lowering) dispatchSubjectFixed(site *dispatchSite) string {
+func (lowering *lowering) dispatchSubjectFixed(site *dispatchSite) string {
 	if site.subject == nil || site.subject.ValueDeclaration == nil {
 		return "condition 1: x binds no declaration"
 	}
-	if !l.kindUnionFixedBinding(site.subject) {
+	if !lowering.kindUnionFixedBinding(site.subject) {
 		return "condition 1: x is neither a const nor a never-assigned parameter"
 	}
 	return ""
@@ -722,12 +732,12 @@ func (l *lowering) dispatchSubjectFixed(site *dispatchSite) string {
 
 // dispatchPlainKind is Language's condition 3: x's kind is a data field on every member its read can see, and no
 // getter the program writes by that name may answer it.
-func (l *lowering) dispatchPlainKind(site *dispatchSite) string {
+func (lowering *lowering) dispatchPlainKind(site *dispatchSite) string {
 	field := site.subjectKind.Name().Text()
-	if !l.plainDataLink(site.subjectKind) {
+	if !lowering.plainDataLink(site.subjectKind) {
 		return "condition 3: x's " + field + " is an accessor or a method on some member"
 	}
-	if l.accessorName(field) {
+	if lowering.accessorName(field) {
 		return "condition 3: the program writes a getter or setter that may be named " + field
 	}
 	return ""
@@ -736,7 +746,7 @@ func (l *lowering) dispatchPlainKind(site *dispatchSite) string {
 // dispatchEscapes is the escapes, and fills site's callee and uses: the lookup is the whole initializer of a const
 // no modifier exports, and every reference to it in its own function (or module, at the top), outside a nested
 // function, is a presence test or a call whose first argument is x (dispatchCalleeUse).
-func (l *lowering) dispatchEscapes(site *dispatchSite) string {
+func (lowering *lowering) dispatchEscapes(site *dispatchSite) string {
 	outer := site.lookup
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
@@ -756,7 +766,7 @@ func (l *lowering) dispatchEscapes(site *dispatchSite) string {
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
 		return "escapes: fn is exported"
 	}
-	site.callee, site.calleeDeclaration = l.symbol(declaration.Name()), declaration
+	site.callee, site.calleeDeclaration = lowering.symbol(declaration.Name()), declaration
 	site.presenceTests, site.calls = nil, nil
 	if site.callee == nil {
 		return "escapes: fn binds no symbol"
@@ -775,8 +785,8 @@ func (l *lowering) dispatchEscapes(site *dispatchSite) string {
 			node != declaration.Name() &&
 			!ast.IsPartOfTypeNode(node) &&
 			!inTypeQuery(node) &&
-			l.numericKeyReference(node, site.callee) {
-			reason = l.dispatchCalleeUse(site, node, nested)
+			lowering.numericKeyReference(node, site.callee) {
+			reason = lowering.dispatchCalleeUse(site, node, nested)
 			return reason != ""
 		}
 		inner := nested || ast.IsFunctionLike(node) || ast.IsClassLike(node)
@@ -790,7 +800,7 @@ func (l *lowering) dispatchEscapes(site *dispatchSite) string {
 // dispatchCalleeUse judges one reference to fn, "" for an admitted use, which it records on site: one operand of
 // === whose other operand is undefined, the global's own symbol, or the callee of a call or an optional call, with
 // no spread, whose first argument is x by its symbol.
-func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, nested bool) string {
+func (lowering *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, nested bool) string {
 	if nested {
 		return "escapes: fn is read inside a nested function"
 	}
@@ -808,7 +818,7 @@ func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, ne
 		other = ast.SkipParentheses(other)
 		if comparison.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken &&
 			ast.IsIdentifier(other) &&
-			l.valueSymbol(other) == l.checker.GetUndefinedSymbol() {
+			lowering.valueSymbol(other) == lowering.checker.GetUndefinedSymbol() {
 			site.presenceTests = append(site.presenceTests, parent)
 			return ""
 		}
@@ -830,7 +840,7 @@ func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, ne
 		}
 		if first := ast.SkipParentheses(
 			call.Arguments.Nodes[0],
-		); !ast.IsIdentifier(first) || l.valueSymbol(first) != site.subject {
+		); !ast.IsIdentifier(first) || lowering.valueSymbol(first) != site.subject {
 			return "escapes: a call of fn whose first argument isn't x"
 		}
 		site.calls = append(site.calls, dispatchCall{node: parent, optional: call.QuestionDotToken != nil})
@@ -855,7 +865,7 @@ func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, ne
 // more arguments than the key's call signature declares and at least its required count, and each argument after x
 // is assignable to the signature's parameter at its position once the signature's own type parameters are inferred
 // from the call (dispatchSlotAtCall). It's asked once the entries count and the escapes hold.
-func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
+func (lowering *lowering) dispatchCallCondition(site *dispatchSite) string {
 	for _, call := range site.calls {
 		arguments := call.node.AsCallExpression().Arguments.Nodes
 		for _, key := range site.keys {
@@ -884,11 +894,11 @@ func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
 			if len(arguments) < 2 {
 				continue
 			}
-			slot := l.dispatchSlotAtCall(call.node, key.signature, arguments)
+			slot := lowering.dispatchSlotAtCall(call.node, key.signature, arguments)
 			for position := 1; position < len(arguments); position++ {
-				if !l.checker.IsTypeAssignableTo(
-					l.checker.GetTypeAtLocation(arguments[position]),
-					l.checker.GetTypeAtPosition(slot, position),
+				if !lowering.checker.IsTypeAssignableTo(
+					lowering.checker.GetTypeAtLocation(arguments[position]),
+					lowering.checker.GetTypeAtPosition(slot, position),
 				) {
 					return "the call condition: a call's argument " +
 						strconv.Itoa(position+1) +
@@ -907,7 +917,7 @@ func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
 // inference, as chooseOverload infers a generic candidate's (an inference context, inferTypeArguments, then
 // getSignatureInstantiation). Nothing here picks a type or erases one to any. The inferred type parameters
 // getSignatureInstantiation takes last change only a returned function's signature, which no condition reads.
-func (l *lowering) dispatchSlotAtCall(
+func (lowering *lowering) dispatchSlotAtCall(
 	call *ast.Node,
 	signature *checker.Signature,
 	arguments []*ast.Node,
@@ -919,16 +929,29 @@ func (l *lowering) dispatchSlotAtCall(
 	if ast.IsInJSFile(call) {
 		flags = checker.InferenceFlagsAnyDefault
 	}
-	context := dispatchInferenceContext(l.checker, signature.TypeParameters(), signature, flags, nil)
-	inferred := dispatchInferTypeArguments(l.checker, call, signature, arguments, checker.CheckModeNormal, context)
-	return dispatchSignatureInstantiation(l.checker, signature, inferred, ast.IsInJSFile(signature.Declaration()), nil)
+	context := dispatchInferenceContext(lowering.checker, signature.TypeParameters(), signature, flags, nil)
+	inferred := dispatchInferTypeArguments(
+		lowering.checker,
+		call,
+		signature,
+		arguments,
+		checker.CheckModeNormal,
+		context,
+	)
+	return dispatchSignatureInstantiation(
+		lowering.checker,
+		signature,
+		inferred,
+		ast.IsInJSFile(signature.Declaration()),
+		nil,
+	)
 }
 
 // dispatchCallGuarded is the lowering's guard: every plain call of fn, parentheses aside, is the false arm of a
 // conditional expression whose condition, parentheses aside, is one of fn's presence tests, so the call runs only
 // where some entry's key is x's kind, and the lowering's arms cover every kind that reaches it. An optional call
 // lowers its own undefined for a kind no entry names, so it needs no guard. It's asked once the escapes hold.
-func (l *lowering) dispatchCallGuarded(site *dispatchSite) string {
+func (lowering *lowering) dispatchCallGuarded(site *dispatchSite) string {
 	for _, call := range site.calls {
 		if call.optional {
 			continue

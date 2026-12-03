@@ -14,41 +14,41 @@ import (
 // A let's require comes only from a doomed-binding write rooted at a const
 // require call this scan accepts; outside-arm-only writes leave require nil,
 // which inspectorDoomedUse drops.
-func (l *lowering) inspectorProgramHasRequire() bool {
-	if !l.inspectorRequireKnown {
+func (lowering *lowering) inspectorProgramHasRequire() bool {
+	if !lowering.inspectorRequireKnown {
 		// A partial analysis without a program cannot establish absence.
-		if l.program == nil {
+		if lowering.program == nil {
 			return true
 		}
-		l.inspectorRequireKnown = true
+		lowering.inspectorRequireKnown = true
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindCallExpression &&
 				nodeInspectorRequireThrows(node) &&
-				l.nodeCommonJSRequireRoot(node) == node {
+				lowering.nodeCommonJSRequireRoot(node) == node {
 				return true
 			}
 			return node.ForEachChild(visit)
 		}
-		for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+		for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 			if !file.IsDeclarationFile && file.AsNode().ForEachChild(visit) {
-				l.inspectorRequirePresent = true
+				lowering.inspectorRequirePresent = true
 				break
 			}
 		}
 	}
-	return l.inspectorRequirePresent
+	return lowering.inspectorRequirePresent
 }
 
 // A const roots at the throwing require. A function-local let also qualifies
 // when every write is either rooted there or typed undefined or a string literal.
 // The second result records let provenance through const aliases as well.
-func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]bool) (*ast.Node, bool) {
+func (lowering *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]bool) (*ast.Node, bool) {
 	node = ast.SkipOuterExpressions(node, ast.OEKAll)
 	if !ast.IsIdentifier(node) {
 		return nil, false
 	}
-	symbol := l.symbol(node)
+	symbol := lowering.symbol(node)
 	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 		return nil, false
 	}
@@ -69,12 +69,12 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 		}
 		initializer = ast.SkipOuterExpressions(initializer, ast.OEKAll)
 		if initializer.Kind == ast.KindCallExpression &&
-			l.nodeLibraryMember(initializer) == nodeRequireMember &&
+			lowering.nodeLibraryMember(initializer) == nodeRequireMember &&
 			nodeInspectorRequireThrows(initializer) {
-			return l.nodeCommonJSRequireRoot(initializer), false
+			return lowering.nodeCommonJSRequireRoot(initializer), false
 		}
 		if root := inspectorReceiverRoot(initializer); root != nil {
-			return l.inspectorDoomedBinding(root, seen)
+			return lowering.inspectorDoomedBinding(root, seen)
 		}
 		return nil, false
 	}
@@ -87,7 +87,7 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 		return nil, false
 	}
 	// A bare declaration writes undefined only when its declared type includes it.
-	if initializer == nil && !inspectorDeclaredUndefined(l.checker.GetTypeOfSymbol(symbol)) {
+	if initializer == nil && !inspectorDeclaredUndefined(lowering.checker.GetTypeOfSymbol(symbol)) {
 		return nil, false
 	}
 	var require *ast.Node
@@ -95,7 +95,7 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 	// A derived value is judged by its type; const-rooted chains still throw.
 	classify := func(value *ast.Node) bool {
 		if root := inspectorReceiverRoot(value); root != nil {
-			if doomed, viaLet := l.inspectorDoomedBinding(
+			if doomed, viaLet := lowering.inspectorDoomedBinding(
 				root,
 				seen,
 			); doomed != nil && (!viaLet || ast.IsIdentifier(ast.SkipOuterExpressions(value, ast.OEKAll))) {
@@ -103,7 +103,7 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 				return true
 			}
 		}
-		return inspectorOutsideArm(l.checker.GetTypeAtLocation(value))
+		return inspectorOutsideArm(lowering.checker.GetTypeAtLocation(value))
 	}
 	if initializer != nil && !classify(initializer) {
 		return nil, false
@@ -117,11 +117,11 @@ func (l *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]b
 		if reference.Kind == ast.KindIdentifier &&
 			reference != declaration.Name() &&
 			ast.IsAssignmentTarget(reference) {
-			targetSymbol := l.symbol(reference)
+			targetSymbol := lowering.symbol(reference)
 			// Shorthand names have property symbols; the assignment writes their value
 			// symbol, as in the existing realpath reference walk.
 			if reference.Parent != nil && ast.IsShorthandPropertyAssignment(reference.Parent) {
-				targetSymbol = l.checker.GetShorthandAssignmentValueSymbol(reference.Parent)
+				targetSymbol = lowering.checker.GetShorthandAssignmentValueSymbol(reference.Parent)
 			}
 			if targetSymbol != symbol {
 				return reference.ForEachChild(visit)
@@ -199,7 +199,7 @@ func inspectorReceiverRoot(node *ast.Node) *ast.Node {
 
 // One admission predicate, shared by rule 800, merged-field contracts, and the
 // trap builder. Registered profile data and every other library stay unchanged.
-func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) {
+func (lowering *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) {
 	node = inspectorContractNode(node)
 	if node == nil {
 		return nil, nil
@@ -209,8 +209,8 @@ func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) 
 	default:
 		return nil, nil
 	}
-	if !strings.HasPrefix(l.nodeLibraryMember(node), "node:inspector.") ||
-		nodeLibraryMemberImplemented(l.nodeLibrarySymbol(node)) {
+	if !strings.HasPrefix(lowering.nodeLibraryMember(node), "node:inspector.") ||
+		nodeLibraryMemberImplemented(lowering.nodeLibrarySymbol(node)) {
 		return nil, nil
 	}
 	root = inspectorReceiverRoot(node)
@@ -218,7 +218,7 @@ func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) 
 		return nil, nil
 	}
 	var viaLet bool
-	require, viaLet = l.inspectorDoomedBinding(root, map[*ast.Symbol]bool{})
+	require, viaLet = lowering.inspectorDoomedBinding(root, map[*ast.Symbol]bool{})
 	if require == nil {
 		return nil, nil
 	}
@@ -236,7 +236,7 @@ func (l *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) 
 				// The checker must have narrowed the receiver to its inspector object arm.
 				// Keep casts and non-null assertions in the ordinary read, so their own
 				// checks run before the trap rather than reading through an erased hatch.
-				if l.checker.GetTypeAtLocation(receiver).Flags()&checker.TypeFlagsObject == 0 {
+				if lowering.checker.GetTypeAtLocation(receiver).Flags()&checker.TypeFlagsObject == 0 {
 					return nil, nil
 				}
 				if inspectorReceiverRoot(receiver) == root {
@@ -265,54 +265,54 @@ func inspectorContractNode(node *ast.Node) *ast.Node {
 // Scans admit syntax, including deferred generic bodies that may never be built.
 // Only a lowering entry records an obligation. The same helper is used by the
 // trap and by direct member/call/builtin roads that could bypass it.
-func (l *lowering) inspectorRecordBuiltUse(node *ast.Node) (root, require *ast.Node) {
-	if !l.inspectorProgramHasRequire() {
+func (lowering *lowering) inspectorRecordBuiltUse(node *ast.Node) (root, require *ast.Node) {
+	if !lowering.inspectorProgramHasRequire() {
 		return nil, nil
 	}
 	node = inspectorContractNode(node)
-	root, require = l.inspectorDoomedUse(node)
+	root, require = lowering.inspectorDoomedUse(node)
 	if root == nil {
 		return nil, nil
 	}
-	if l.inspectorSkippedContracts == nil {
-		l.inspectorSkippedContracts = map[*ast.Node]int{}
+	if lowering.inspectorSkippedContracts == nil {
+		lowering.inspectorSkippedContracts = map[*ast.Node]int{}
 	}
-	if _, known := l.inspectorSkippedContracts[node]; !known {
-		l.inspectorSkippedContracts[node] = 0
+	if _, known := lowering.inspectorSkippedContracts[node]; !known {
+		lowering.inspectorSkippedContracts[node] = 0
 	}
 	return root, require
 }
 
 // Every admitted expression goes through this constructor. Its ordinary read
 // may refuse, or throw the caught TDZ ReferenceError, before the terminal Panic.
-func (l *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, error) {
-	if !l.inspectorProgramHasRequire() {
+func (lowering *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, error) {
+	if !lowering.inspectorProgramHasRequire() {
 		return nil, false, nil
 	}
 	node = inspectorContractNode(node)
-	root, require := l.inspectorRecordBuiltUse(node)
+	root, require := lowering.inspectorRecordBuiltUse(node)
 	if root == nil {
 		return nil, false, nil
 	}
-	read, expressionError := l.expression(root)
+	read, expressionError := lowering.expression(root)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
 	of := ir.Object
-	if held, known := l.representation(l.checker.GetTypeAtLocation(node)); known {
+	if held, known := lowering.representation(lowering.checker.GetTypeAtLocation(node)); known {
 		of = held
 	}
 	// The read retains hatches; the diagnostic names only the binding identifier.
 	name := inspectorReceiverRoot(root)
-	message := l.nodeLibraryMember(node) +
+	message := lowering.nodeLibraryMember(node) +
 		" was reached through " +
 		name.Text() +
 		", whose require(\"" +
 		nodeCommonJSRequireArgument(require).Text() +
 		"\") throws on every host Adamic targets"
 	// A fresh string slot identifies this actual construction, not just its text.
-	index := len(l.result.Strings)
-	l.result.Strings = append(l.result.Strings, message)
+	index := len(lowering.result.Strings)
+	lowering.result.Strings = append(lowering.result.Strings, message)
 	value := ir.Effects{
 		Body:   []ir.Statement{ir.Evaluate{Value: read}, ir.Panic{Message: ir.StringConstant{Index: index}}},
 		Result: unreachablePlaceholder(of),
@@ -322,8 +322,8 @@ func (l *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, er
 	var cover ast.Visitor
 	cover = func(child *ast.Node) bool {
 		if key := inspectorContractNode(child); key != nil {
-			if _, skipped := l.inspectorSkippedContracts[key]; skipped {
-				l.inspectorSkippedContracts[key] = index + 1
+			if _, skipped := lowering.inspectorSkippedContracts[key]; skipped {
+				lowering.inspectorSkippedContracts[key] = index + 1
 			}
 		}
 		return child.ForEachChild(cover)
@@ -335,8 +335,8 @@ func (l *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, bool, er
 // Fail closed unless every skipped contract has its trap in the actual final
 // IR. The marker map is owned by the paired lowering snapshot, not carried as a
 // program fact into a different IR. Falling through cannot admit an ordinary call.
-func (l *lowering) checkInspectorDoomedContracts() error {
-	if len(l.inspectorSkippedContracts) == 0 {
+func (lowering *lowering) checkInspectorDoomedContracts() error {
+	if len(lowering.inspectorSkippedContracts) == 0 {
 		return nil
 	}
 	present := map[int]bool{}
@@ -348,18 +348,18 @@ func (l *lowering) checkInspectorDoomedContracts() error {
 		}
 		return true
 	}
-	walk(l.result.Main, scan)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, scan)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, scan)
 	}
-	for node, marker := range l.inspectorSkippedContracts {
-		if l.firstLinkSkips(node) {
+	for node, marker := range lowering.inspectorSkippedContracts {
+		if lowering.firstLinkSkips(node) {
 			continue
 		}
 		if marker == 0 || !present[marker] {
 			return fmt.Errorf(
 				"compiler bug: skipped inspector contract without its doomed-use Panic at %s",
-				l.program.Where(node),
+				lowering.program.Where(node),
 			)
 		}
 	}

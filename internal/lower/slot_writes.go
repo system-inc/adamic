@@ -14,9 +14,9 @@ import (
 // object carries the shape it was built with, a literal that leaves f out has no slot for it, and no store
 // adds one: a write of a name the shape lacks panics in adamic_object_find (object.c), where Node runs on. So
 // the slot is the allocation's own, never the type a view or a cast sees it at. A class instance holds a slot
-// for every field its class or a base declares or reserves for an interface merge. An object literal holds f only where it wrote f, `f: undefined` and a
-// reserved Absent field among them, or where it spreads a value every allocation reaching which holds f. An
-// array, a closure, a record and an object this can't find hold none.
+// for every field its class or a base declares or reserves for an interface merge. An object literal holds f only where
+// it wrote f, `f: undefined` and a reserved Absent field among them, or where it spreads a value every allocation
+// reaching which holds f. An array, a closure, a record and an object this can't find hold none.
 //
 // A slot that's there must take the store too. A literal built with no contextual type as `{ count: undefined }`
 // holds an undefined-represented slot, which only a reference may be stored over (object.c's checked write), and
@@ -38,8 +38,8 @@ import (
 //
 // A field held in a Union is refused where it's written (absentOptionalFieldWrite), and writing undefined or
 // null into a checked slot that may hold an object stays Rule C's NotYet (recordSourceSlotWrite), since the
-// checked write can't change the representation its slot holds. Reach exists only once the program is lowered, so each write is recorded where it's lowered and judged
-// by checkSlotWrites after, as checkBoundArguments judges a bind.
+// checked write can't change the representation its slot holds. Reach exists only once the program is lowered, so each
+// write is recorded where it's lowered and judged by checkSlotWrites after, as checkBoundArguments judges a bind.
 
 // slotWrite is a write recordSlotWrite keeps for checkSlotWrites: part is the write's target, where its NotYet
 // stands, receiver its object's node, which writeSite gives every store the write lowers to, name the field
@@ -60,17 +60,17 @@ type slotWrite struct {
 // recordSlotWrite keeps write for checkSlotWrites, once: a write lowered again, in another instance of a
 // generic body, keeps nothing twice, and every cast of a union walks the program's writes again, each with a
 // proof of its own whose members are that one union's, so the first proof is the one kept.
-func (l *lowering) recordSlotWrite(write slotWrite) {
+func (lowering *lowering) recordSlotWrite(write slotWrite) {
 	kept := write
 	kept.proof = nil
-	if l.slotWritesKept[kept] {
+	if lowering.slotWritesKept[kept] {
 		return
 	}
-	if l.slotWritesKept == nil {
-		l.slotWritesKept = map[slotWrite]bool{}
+	if lowering.slotWritesKept == nil {
+		lowering.slotWritesKept = map[slotWrite]bool{}
 	}
-	l.slotWritesKept[kept] = true
-	l.slotWrites = append(l.slotWrites, write)
+	lowering.slotWritesKept[kept] = true
+	lowering.slotWrites = append(lowering.slotWrites, write)
 }
 
 // slotReach is what a slot write is judged on once the program is lowered: the allocation graph, each
@@ -90,23 +90,23 @@ type slotReach struct {
 // target narrowed to never, which one instance of a generic body can take while another stores), and the
 // roads that build no SetProperty, a foreign send, a private static's call and super's accessor, never find a
 // slot by name. So a store found in one lowering never stands in for one unjudged in another, and a write with
-// no store at all is NotYet. lower.go calls it after checkBoundArguments and before checkViewLogicalWrites, so a logical
-// assignment through a view is held to the slot first, and the scanning reference makes the same call.
-func (l *lowering) checkSlotWrites() error {
+// no store at all is NotYet. lower.go calls it after checkBoundArguments and before checkViewLogicalWrites, so a
+// logical assignment through a view is held to the slot first, and the scanning reference makes the same call.
+func (lowering *lowering) checkSlotWrites() error {
 	var writes []slotWrite
-	for _, write := range l.slotWrites {
-		if l.firstLinkSkips(write.part) {
+	for _, write := range lowering.slotWrites {
+		if lowering.firstLinkSkips(write.part) {
 			continue
 		}
 		// A view lowered after the write can still make its field checked, so the view is asked only now.
-		if !write.viewed || l.result.CheckedField(write.view, write.name) {
+		if !write.viewed || lowering.result.CheckedField(write.view, write.name) {
 			writes = append(writes, write)
 		}
 	}
 	if len(writes) == 0 {
 		return nil
 	}
-	assignAllocationSites(l.result)
+	assignAllocationSites(lowering.result)
 	reach := &slotReach{literals: map[int]ir.ObjectLiteral{}, stores: map[*ast.Node][]ir.SetProperty{}}
 	inspect := func(visited any) bool {
 		switch value := visited.(type) {
@@ -115,22 +115,22 @@ func (l *lowering) checkSlotWrites() error {
 				reach.literals[value.GraphTypes[len(value.GraphTypes)-1]] = value
 			}
 		case ir.SetProperty:
-			if value.Site > 0 && value.Site <= len(l.writeSites) {
-				receiver := ast.SkipParentheses(l.writeSites[value.Site-1].node)
+			if value.Site > 0 && value.Site <= len(lowering.writeSites) {
+				receiver := ast.SkipParentheses(lowering.writeSites[value.Site-1].node)
 				reach.stores[receiver] = append(reach.stores[receiver], value)
 			}
 		}
 		return true
 	}
-	walk(l.result.Main, inspect)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, inspect)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, inspect)
 	}
-	reach.graph = l.flowGraph(l.result)
+	reach.graph = lowering.flowGraph(lowering.result)
 	for _, write := range writes {
 		// Every object reaching the write is asked what head 2 asks, its built type's and its own type's field.
 		each := func(literal ir.ObjectLiteral) string {
-			return l.slotWriteSite(write.name, write.written, literal)
+			return lowering.slotWriteSite(write.name, write.written, literal)
 		}
 		lowered := false
 		judged := map[int]bool{}
@@ -139,12 +139,18 @@ func (l *lowering) checkSlotWrites() error {
 				continue
 			}
 			lowered = true
-			if where := l.reachHoldsSlot(reach, write.name, reach.graph.ReachingAllocations(store.Object), judged, each); where != "" {
-				return l.notYet(write.part, write.opening+where)
+			if where := lowering.reachHoldsSlot(
+				reach,
+				write.name,
+				reach.graph.ReachingAllocations(store.Object),
+				judged,
+				each,
+			); where != "" {
+				return lowering.notYet(write.part, write.opening+where)
 			}
 		}
 		if !lowered {
-			return l.notYet(write.part, write.opening+", where what reaches its receiver isn't known")
+			return lowering.notYet(write.part, write.opening+", where what reaches its receiver isn't known")
 		}
 	}
 	return nil
@@ -155,7 +161,13 @@ func (l *lowering) checkSlotWrites() error {
 // literal again is judged by the allocations it was first built from. each is asked of every object holding the
 // slot, a spread's sources among them (slotWriteSite, whether the slot takes the write's type), and its words
 // stop the write too.
-func (l *lowering) reachHoldsSlot(reach *slotReach, name string, reaches ir.AllocationSet, judged map[int]bool, each func(ir.ObjectLiteral) string) string {
+func (lowering *lowering) reachHoldsSlot(
+	reach *slotReach,
+	name string,
+	reaches ir.AllocationSet,
+	judged map[int]bool,
+	each func(ir.ObjectLiteral) string,
+) string {
 	if reaches.Unknown {
 		// A parameter with unseen callers, a closure's call, an opaque call's result, a host value.
 		return ", where what reaches its receiver isn't known"
@@ -178,25 +190,31 @@ func (l *lowering) reachHoldsSlot(reach *slotReach, name string, reaches ir.Allo
 			return ", where a value reaching it isn't an object the program builds with a field layout"
 		}
 		holds := holdsSlot(literal.Fields, name)
-		if !holds && literal.Class != 0 && (literal.Class > len(l.result.Classes) || !l.result.Classes[literal.Class-1].Literal) {
-			for class := literal.Class; class > 0 && class <= len(l.result.Classes); class = l.result.Classes[class-1].Base {
-				if words := l.missingMergedSlots[class][name]; words != "" {
+		if !holds &&
+			literal.Class != 0 &&
+			(literal.Class > len(lowering.result.Classes) || !lowering.result.Classes[literal.Class-1].Literal) {
+			for class := literal.Class; class > 0 &&
+				class <= len(lowering.result.Classes); class = lowering.result.Classes[class-1].Base {
+				if words := lowering.missingMergedSlots[class][name]; words != "" {
 					return ", " + words
 				}
 			}
 			class := "a class"
-			if literal.Class <= len(l.result.Classes) {
-				class = l.result.Classes[literal.Class-1].Name
+			if literal.Class <= len(lowering.result.Classes) {
+				class = lowering.result.Classes[literal.Class-1].Name
 			}
 			return ", where a value reaching it is an instance of " + class + ", whose class holds no " + name
 		}
 		if !holds && literal.Spread == nil {
-			return ", where a value reaching it is " + l.builtWords(literal) + " without " + name
+			return ", where a value reaching it is " + lowering.builtWords(literal) + " without " + name
 		}
 		if !holds && literal.SpreadMaybeUndefined && !holdsSlot(literal.Empty, name) {
 			// A spread of undefined makes the literal's own fields and an undefined one for each field its
 			// source's type declares, so a name the type doesn't declare has no slot there.
-			return ", where a value reaching it is " + l.builtWords(literal) + " from a spread that may be undefined, without " + name
+			return ", where a value reaching it is " +
+				lowering.builtWords(literal) +
+				" from a spread that may be undefined, without " +
+				name
 		}
 		if where := each(literal); where != "" {
 			return where
@@ -204,7 +222,13 @@ func (l *lowering) reachHoldsSlot(reach *slotReach, name string, reaches ir.Allo
 		// A literal that didn't write the field copies its source's slot, so what reaches the source is judged as
 		// the literal's own; one that did is judged by its sources' types too, as head 2 always judged them.
 		if literal.Spread != nil {
-			if where := l.reachHoldsSlot(reach, name, reach.graph.ReachingAllocations(literal.Spread), judged, each); where != "" {
+			if where := lowering.reachHoldsSlot(
+				reach,
+				name,
+				reach.graph.ReachingAllocations(literal.Spread),
+				judged,
+				each,
+			); where != "" {
 				return where
 			}
 		}
@@ -220,10 +244,10 @@ func holdsSlot(fields []ir.Field, name string) bool {
 
 // builtWords names the object literal a slot write's NotYet stops at, by the type graphAllocation noted it
 // built at where it has one (noteBuiltType).
-func (l *lowering) builtWords(literal ir.ObjectLiteral) string {
+func (lowering *lowering) builtWords(literal ir.ObjectLiteral) string {
 	if len(literal.GraphTypes) > 1 {
-		if built := l.builtTypes[literal.GraphTypes[0]]; built.layout != nil {
-			return "built as " + l.checker.TypeToString(built.layout)
+		if built := lowering.builtTypes[literal.GraphTypes[0]]; built.layout != nil {
+			return "built as " + lowering.checker.TypeToString(built.layout)
 		}
 	}
 	return "an object literal built"
@@ -234,23 +258,24 @@ func (l *lowering) builtWords(literal ir.ObjectLiteral) string {
 // at a type written relates to both ways, and its own type, beside, holds a value of written's type. It is empty
 // when it does, and the NotYet's words after the write's otherwise. A class instance is built at its instance
 // type, whose declared fields are its layout.
-func (l *lowering) slotWriteSite(name string, written *checker.Type, literal ir.ObjectLiteral) string {
+func (lowering *lowering) slotWriteSite(name string, written *checker.Type, literal ir.ObjectLiteral) string {
 	var built builtType
-	if literal.Class != 0 && (literal.Class > len(l.result.Classes) || !l.result.Classes[literal.Class-1].Literal) {
-		built.layout = l.classHolders[literal.Class]
+	if literal.Class != 0 &&
+		(literal.Class > len(lowering.result.Classes) || !lowering.result.Classes[literal.Class-1].Literal) {
+		built.layout = lowering.classHolders[literal.Class]
 	} else if len(literal.GraphTypes) > 1 {
 		// An object literal, an accessor literal's class among them, built where graphAllocation noted it.
-		built = l.builtTypes[literal.GraphTypes[0]]
+		built = lowering.builtTypes[literal.GraphTypes[0]]
 	}
 	if built.layout == nil {
 		return ", where a value reaching it is an object built at a type this can't name"
 	}
-	if where := l.slotWriteBuilt(name, written, built.layout, true); where != "" {
+	if where := lowering.slotWriteBuilt(name, written, built.layout, true); where != "" {
 		return where
 	}
 	if built.own != nil {
 		// The literal's own type, beside the slot it's built in: what it holds must be one of written's.
-		return l.slotWriteBuilt(name, written, built.own, false)
+		return lowering.slotWriteBuilt(name, written, built.own, false)
 	}
 	return ""
 }
@@ -263,17 +288,32 @@ func (l *lowering) slotWriteSite(name string, written *checker.Type, literal ir.
 // number | undefined is a packed word against a plain one, and undefined alone against number | undefined is an
 // undefined-represented slot. A field built declares optional is judged alike, its slot being reachHoldsSlot's
 // to say. It is empty when built holds the field so, and the NotYet's words after the write's otherwise.
-func (l *lowering) slotWriteBuilt(name string, written, built *checker.Type, layout bool) string {
-	property := l.checker.GetPropertyOfType(built, name)
+func (lowering *lowering) slotWriteBuilt(name string, written, built *checker.Type, layout bool) string {
+	property := lowering.checker.GetPropertyOfType(built, name)
 	if property == nil || property.Flags&ast.SymbolFlagsProperty == 0 {
-		return ", where a value reaching it is built as " + l.checker.TypeToString(built) + ", whose layout holds no " + name
+		return ", where a value reaching it is built as " +
+			lowering.checker.TypeToString(built) +
+			", whose layout holds no " +
+			name
 	}
-	if layout && l.checker.IsReadonlySymbol(property) {
-		return ", where a value reaching it is built as " + l.checker.TypeToString(built) + ", which declares " + name + " readonly"
+	if layout && lowering.checker.IsReadonlySymbol(property) {
+		return ", where a value reaching it is built as " +
+			lowering.checker.TypeToString(built) +
+			", which declares " +
+			name +
+			" readonly"
 	}
-	held := l.checker.GetTypeOfSymbol(property)
-	if held == written || l.castAssignable(held, written) && (!layout || l.castAssignable(written, held)) {
+	held := lowering.checker.GetTypeOfSymbol(property)
+	if held == written ||
+		lowering.castAssignable(held, written) && (!layout || lowering.castAssignable(written, held)) {
 		return ""
 	}
-	return ", where a value reaching it is built as " + l.checker.TypeToString(built) + ", whose " + name + " is " + l.checker.TypeToString(held) + ", not " + l.checker.TypeToString(written)
+	return ", where a value reaching it is built as " +
+		lowering.checker.TypeToString(built) +
+		", whose " +
+		name +
+		" is " +
+		lowering.checker.TypeToString(held) +
+		", not " +
+		lowering.checker.TypeToString(written)
 }

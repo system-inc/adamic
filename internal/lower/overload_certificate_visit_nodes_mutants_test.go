@@ -268,15 +268,17 @@ var visitNodesMutations = []visitNodesMutation{
 // visitNodesMutantBinary builds the named mutant's test binary, a product.
 func visitNodesMutantBinary(test *testing.T, name string) string {
 	test.Helper()
-	for _, m := range visitNodesMutations {
-		if m.name == name {
+	for _, visitNodesMutation := range visitNodesMutations {
+		if visitNodesMutation.name == name {
 			return buildcache.GoTestMutated(
 				test,
 				"",
-				"visit-nodes-"+m.name+".test",
+				"visit-nodes-"+visitNodesMutation.name+".test",
 				"./internal/lower",
 				nil,
-				[]buildcache.Mutation{{File: m.file, Before: m.before, After: m.after}},
+				[]buildcache.Mutation{
+					{File: visitNodesMutation.file, Before: visitNodesMutation.before, After: visitNodesMutation.after},
+				},
 			)
 		}
 	}
@@ -362,46 +364,59 @@ func TestProduct_VisitNodesFieldlessMatchMutant(test *testing.T) {
 
 func TestVisitNodesMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range visitNodesMutations {
-		test.Run(m.name, func(test *testing.T) {
+	for _, visitNodesMutation := range visitNodesMutations {
+		test.Run(visitNodesMutation.name, func(test *testing.T) {
 			test.Parallel()
-			binary := visitNodesMutantBinary(test, m.name)
+			binary := visitNodesMutantBinary(test, visitNodesMutation.name)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+m.pin+"$",
+				"^"+visitNodesMutation.pin+"$",
 				"-test.count=1",
 				"-test.v",
 			)
 			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
-				test.Fatalf("%s mutant missed %s: %v\n%s\n%s", m.name, m.pin, captureError, stdout, stderr)
+				test.Fatalf(
+					"%s mutant missed %s: %v\n%s\n%s",
+					visitNodesMutation.name,
+					visitNodesMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			for _, row := range m.rows {
-				if !strings.Contains(string(stdout), "--- FAIL: "+m.pin+"/"+row+" ") {
-					test.Fatalf("%s mutant left %s/%s green:\n%s", m.name, m.pin, row, stdout)
+			for _, row := range visitNodesMutation.rows {
+				if !strings.Contains(string(stdout), "--- FAIL: "+visitNodesMutation.pin+"/"+row+" ") {
+					test.Fatalf(
+						"%s mutant left %s/%s green:\n%s",
+						visitNodesMutation.name,
+						visitNodesMutation.pin,
+						row,
+						stdout,
+					)
 				}
 			}
-			if m.lowered && !strings.Contains(string(stdout), "got <nil>") {
+			if visitNodesMutation.lowered && !strings.Contains(string(stdout), "got <nil>") {
 				test.Fatalf(
 					"%s mutant turned %s red without lowering its program, so another road holds it:\n%s",
-					m.name,
-					m.pin,
+					visitNodesMutation.name,
+					visitNodesMutation.pin,
 					stdout,
 				)
 			}
-			if m.words != "" && !strings.Contains(string(stdout), m.words) {
+			if visitNodesMutation.words != "" && !strings.Contains(string(stdout), visitNodesMutation.words) {
 				test.Fatalf(
 					"%s mutant turned %s red without its words %q, so another road holds it:\n%s",
-					m.name,
-					m.pin,
-					m.words,
+					visitNodesMutation.name,
+					visitNodesMutation.pin,
+					visitNodesMutation.words,
 					stdout,
 				)
 			}
-			test.Logf("%s mutant caught by %s", m.name, m.pin)
+			test.Logf("%s mutant caught by %s", visitNodesMutation.name, visitNodesMutation.pin)
 		})
 	}
 }

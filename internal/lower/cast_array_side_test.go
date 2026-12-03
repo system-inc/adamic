@@ -187,7 +187,7 @@ func TestArrayArmOperandFitIsExemptOnlyWhereProved(test *testing.T) {
 			}
 			checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 			test.Cleanup(release)
-			l := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
+			lowering := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
 			var operand *ast.Node
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
@@ -201,17 +201,22 @@ func TestArrayArmOperandFitIsExemptOnlyWhereProved(test *testing.T) {
 			if operand == nil {
 				test.Fatal("no cast in the probe")
 			}
-			slot := l.slotType(operand)
-			judged := l.arrayArmOperandType(operand)
-			if exempted := judged != l.checker.GetTypeAtLocation(operand); exempted != probe.exempt {
-				test.Fatalf("exempted %v (judged %s), want %v", exempted, l.checker.TypeToString(judged), probe.exempt)
+			slot := lowering.slotType(operand)
+			judged := lowering.arrayArmOperandType(operand)
+			if exempted := judged != lowering.checker.GetTypeAtLocation(operand); exempted != probe.exempt {
+				test.Fatalf(
+					"exempted %v (judged %s), want %v",
+					exempted,
+					lowering.checker.TypeToString(judged),
+					probe.exempt,
+				)
 			}
-			if stop := l.containerWhereOtherGoes(judged, slot, false); stop != probe.stop {
+			if stop := lowering.containerWhereOtherGoes(judged, slot, false); stop != probe.stop {
 				test.Fatalf("the walk says %q at the operand, want %q", stop, probe.stop)
 			}
 			if probe.exempt {
-				if stop := l.containerWhereOtherGoes(
-					l.checker.GetTypeAtLocation(operand),
+				if stop := lowering.containerWhereOtherGoes(
+					lowering.checker.GetTypeAtLocation(operand),
 					slot,
 					false,
 				); stop != shapeFitArrayStop {

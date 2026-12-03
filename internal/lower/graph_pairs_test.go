@@ -53,19 +53,19 @@ console.log(held[0]);
 		test.Fatal("the readonly tuple is the pair's own type: the test needs two")
 	}
 	boundary := func(selected []*checker.Type, planned bool, sites ...graphPairSite) error {
-		l := &lowering{
+		lowering := &lowering{
 			program:    program,
 			checker:    checked,
 			result:     &ir.Program{GraphTypes: map[int]bool{}},
 			graphPairs: sites,
 		}
 		for _, each := range selected {
-			l.result.GraphTypes[int(each.Id())] = true
+			lowering.result.GraphTypes[int(each.Id())] = true
 		}
 		if planned {
-			l.result.GraphTypes[l.cycleTypeID(pairType)] = true
+			lowering.result.GraphTypes[lowering.cycleTypeID(pairType)] = true
 		}
-		return (&cycleFinder{l: l, selected: selected}).graphAdoptionBoundary()
+		return (&cycleFinder{l: lowering, selected: selected}).graphAdoptionBoundary()
 	}
 	stops := func(name string, boundaryError error, want string) {
 		var notYet *NotYet

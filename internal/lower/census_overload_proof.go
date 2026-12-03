@@ -5,7 +5,7 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/checker"
 )
 
-func (l *lowering) censusHasUndefined(proven *checker.Type) bool {
+func (lowering *lowering) censusHasUndefined(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsUndefined != 0 {
 		return true
 	}
@@ -22,13 +22,13 @@ func (l *lowering) censusHasUndefined(proven *checker.Type) bool {
 
 // Presence checks are sufficient only when all present members already satisfy
 // the promise. They must not bless a brand or a mutable representation change.
-func (l *lowering) censusNullableOverloadResult(produced, promised *checker.Type) bool {
-	produced, promised = l.concrete(produced), l.concrete(promised)
-	if !l.censusHasUndefined(produced) || l.censusHasUndefined(promised) {
+func (lowering *lowering) censusNullableOverloadResult(produced, promised *checker.Type) bool {
+	produced, promised = lowering.concrete(produced), lowering.concrete(promised)
+	if !lowering.censusHasUndefined(produced) || lowering.censusHasUndefined(promised) {
 		return false
 	}
 	for _, member := range produced.Types() {
-		if member.Flags()&checker.TypeFlagsUndefined == 0 && !l.censusRelated(member, promised) {
+		if member.Flags()&checker.TypeFlagsUndefined == 0 && !lowering.censusRelated(member, promised) {
 			return false
 		}
 	}
@@ -39,29 +39,29 @@ func (l *lowering) censusNullableOverloadResult(produced, promised *checker.Type
 // Only bare parameter tests supply flow facts. A write anywhere, including a
 // captured write in a nested function, disables the proof. Unknown control flow
 // keeps the call-site check rather than guessing that the annotation is true.
-func (l *lowering) censusProveOverloadResult(implementation, overload *ast.Node) bool {
-	return l.censusReturnProof(implementation, overload, nil, nil)
+func (lowering *lowering) censusProveOverloadResult(implementation, overload *ast.Node) bool {
+	return lowering.censusReturnProof(implementation, overload, nil, nil)
 }
 
-func (l *lowering) censusReturnProof(
+func (lowering *lowering) censusReturnProof(
 	implementation, overload *ast.Node,
 	admitted []*checker.Type,
 	target *checker.Type,
 ) bool {
-	outer := l.typeMapper
-	defer func() { l.typeMapper = outer }()
+	outer := lowering.typeMapper
+	defer func() { lowering.typeMapper = outer }()
 	sources, targets := []*checker.Type{}, []*checker.Type{}
 	for index, parameter := range implementation.TypeParameters() {
 		if index >= len(overload.TypeParameters()) {
 			return false
 		}
-		sources = append(sources, l.checker.GetTypeAtLocation(parameter.Name()))
-		targets = append(targets, l.checker.GetTypeAtLocation(overload.TypeParameters()[index].Name()))
+		sources = append(sources, lowering.checker.GetTypeAtLocation(parameter.Name()))
+		targets = append(targets, lowering.checker.GetTypeAtLocation(overload.TypeParameters()[index].Name()))
 	}
 	if len(sources) > 0 {
-		l.typeMapper = newTypeMapper(sources, targets)
+		lowering.typeMapper = newTypeMapper(sources, targets)
 	}
-	promised := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload))
+	promised := lowering.checker.GetReturnTypeOfSignature(lowering.checker.GetSignatureFromDeclaration(overload))
 	if target != nil {
 		promised = target
 	}
@@ -73,16 +73,16 @@ func (l *lowering) censusReturnProof(
 			parameter.AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}
-		given, _, rest, censusOverloadParameterError := l.censusOverloadParameter(overload.Parameters(), index)
+		given, _, rest, censusOverloadParameterError := lowering.censusOverloadParameter(overload.Parameters(), index)
 		if censusOverloadParameterError != nil || rest {
 			return false
 		}
 		if given == nil {
-			given = l.checker.GetUndefinedType()
+			given = lowering.checker.GetUndefinedType()
 		}
 		initial[index] = given
 		if admitted != nil {
-			initial[index] = l.checker.GetUndefinedType()
+			initial[index] = lowering.checker.GetUndefinedType()
 			if index < len(admitted) {
 				initial[index] = admitted[index]
 			}
@@ -95,12 +95,12 @@ func (l *lowering) censusReturnProof(
 			// A shorthand name is the property to GetSymbolAtLocation, so ({ x } = other) is found through
 			// the variable it writes, or the write would go unseen and a reassigned parameter be taken for
 			// the argument the overload typed.
-			written := l.symbol(node)
+			written := lowering.symbol(node)
 			if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment {
-				written = l.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+				written = lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
 			}
 			for _, parameter := range parameters {
-				if written == l.symbol(parameter.Name()) {
+				if written == lowering.symbol(parameter.Name()) {
 					unchanged = false
 				}
 			}
@@ -114,9 +114,9 @@ func (l *lowering) censusReturnProof(
 	}
 	narrowed := func(index int, flow *ast.FlowNode) *checker.Type {
 		parameter := parameters[index]
-		declared := l.checker.GetTypeAtLocation(parameter.Name())
-		return l.concrete(
-			predicateFlowType(l.checker, parameter.Name(), declared, initial[index], implementation, flow),
+		declared := lowering.checker.GetTypeAtLocation(parameter.Name())
+		return lowering.concrete(
+			predicateFlowType(lowering.checker, parameter.Name(), declared, initial[index], implementation, flow),
 		)
 	}
 	reachable := func(flow *ast.FlowNode) bool {
@@ -132,24 +132,24 @@ func (l *lowering) censusReturnProof(
 			return true
 		}
 		if expression == nil {
-			return l.censusRelated(l.checker.GetUndefinedType(), promised)
+			return lowering.censusRelated(lowering.checker.GetUndefinedType(), promised)
 		}
 		expression = ast.SkipParentheses(expression)
 		if ast.IsIdentifier(expression) {
 			for index, parameter := range parameters {
-				if l.symbol(expression) == l.symbol(parameter.Name()) {
-					return l.censusRelated(narrowed(index, flow), promised)
+				if lowering.symbol(expression) == lowering.symbol(parameter.Name()) {
+					return lowering.censusRelated(narrowed(index, flow), promised)
 				}
 			}
 			// Local aliases can be rebound by a call; they are not flow evidence.
-			if l.symbol(expression) != l.checker.GetUndefinedSymbol() {
+			if lowering.symbol(expression) != lowering.checker.GetUndefinedSymbol() {
 				return false
 			}
 		}
 		if predicateEffects(expression) {
 			return false
 		}
-		return l.censusRelated(l.checker.GetTypeAtLocation(expression), promised)
+		return lowering.censusRelated(lowering.checker.GetTypeAtLocation(expression), promised)
 	}
 	var statement func(*ast.Node, []*ast.FlowNode) ([]*ast.FlowNode, bool)
 	statement = func(node *ast.Node, flows []*ast.FlowNode) ([]*ast.FlowNode, bool) {
@@ -186,7 +186,7 @@ func (l *lowering) censusReturnProof(
 			return flows, true
 		case ast.KindIfStatement:
 			branch := node.AsIfStatement()
-			if !l.censusTrustedTest(branch.Expression, parameters, initial) {
+			if !lowering.censusTrustedTest(branch.Expression, parameters, initial) {
 				return nil, false
 			}
 			then, otherwise := []*ast.FlowNode{}, []*ast.FlowNode{}
@@ -271,12 +271,12 @@ func censusHoldsCast(node *ast.Node) bool {
 // proof, and a write inside the test is the body's, which the proof's scan already refuses (#z5d0jye step 2,
 // tsc's getSupportedExtensions and concatenate). predicateFlowProof.check (predicates.go) walks the same
 // tree for a predicate's body proof over its own leaves.
-func (l *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, initial []*checker.Type) bool {
+func (lowering *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, initial []*checker.Type) bool {
 	test = ast.SkipParentheses(test)
 	parameterOf := func(node *ast.Node) int {
 		node = ast.SkipParentheses(node)
 		for index, parameter := range parameters {
-			proof := predicateFlowProof{l: l, parameter: parameter}
+			proof := predicateFlowProof{l: lowering, parameter: parameter}
 			if proof.reference(node) {
 				return index
 			}
@@ -288,26 +288,27 @@ func (l *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, ini
 		return parameterOf(test) >= 0
 	case ast.KindPrefixUnaryExpression:
 		unary := test.AsPrefixUnaryExpression()
-		return unary.Operator == ast.KindExclamationToken && l.censusTrustedTest(unary.Operand, parameters, initial)
+		return unary.Operator == ast.KindExclamationToken &&
+			lowering.censusTrustedTest(unary.Operand, parameters, initial)
 	case ast.KindBinaryExpression:
 		binary := test.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
-			return l.censusTrustedTest(binary.Left, parameters, initial) &&
-				l.censusTrustedTest(binary.Right, parameters, initial)
+			return lowering.censusTrustedTest(binary.Left, parameters, initial) &&
+				lowering.censusTrustedTest(binary.Right, parameters, initial)
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			for _, parameter := range parameters {
-				proof := predicateFlowProof{l: l, parameter: parameter}
+				proof := predicateFlowProof{l: lowering, parameter: parameter}
 				if proof.reference(ast.SkipParentheses(binary.Left)) && proof.literal(binary.Right) ||
 					proof.reference(ast.SkipParentheses(binary.Right)) && proof.literal(binary.Left) {
 					return true
 				}
 			}
 			starts := func(index int) []*checker.Type {
-				return []*checker.Type{l.checker.GetTypeAtLocation(parameters[index].Name()), initial[index]}
+				return []*checker.Type{lowering.checker.GetTypeAtLocation(parameters[index].Name()), initial[index]}
 			}
-			return l.censusLengthLeaf(binary.Left, binary.Right, parameterOf, starts) ||
-				l.censusLengthLeaf(binary.Right, binary.Left, parameterOf, starts)
+			return lowering.censusLengthLeaf(binary.Left, binary.Right, parameterOf, starts) ||
+				lowering.censusLengthLeaf(binary.Right, binary.Left, parameterOf, starts)
 		}
 	}
 	return false
@@ -323,7 +324,7 @@ func (l *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, ini
 // getDiscriminantPropertyAccess), so an overload's tuple union narrows by length over an array
 // implementation (Lower's must on 1fdc8083).
 // p?.length narrows p and isn't this leaf.
-func (l *lowering) censusLengthLeaf(
+func (lowering *lowering) censusLengthLeaf(
 	side, other *ast.Node,
 	parameterOf func(*ast.Node) int,
 	starts func(int) []*checker.Type,
@@ -341,7 +342,7 @@ func (l *lowering) censusLengthLeaf(
 		return false
 	}
 	for _, start := range starts(index) {
-		if !l.censusLengthPlain(start, 0) {
+		if !lowering.censusLengthPlain(start, 0) {
 			return false
 		}
 	}
@@ -351,7 +352,7 @@ func (l *lowering) censusLengthLeaf(
 // censusLengthPlain says whether every member of of, through unions, intersections and a type
 // parameter's constraint, has a length whose type is exactly number. A nullish member has no length to
 // narrow by. Anything it can't read fails closed.
-func (l *lowering) censusLengthPlain(of *checker.Type, depth int) bool {
+func (lowering *lowering) censusLengthPlain(of *checker.Type, depth int) bool {
 	if of == nil || depth > 16 {
 		return false
 	}
@@ -359,10 +360,10 @@ func (l *lowering) censusLengthPlain(of *checker.Type, depth int) bool {
 	case of.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
 		return true
 	case of.Flags()&checker.TypeFlagsTypeParameter != 0:
-		return l.censusLengthPlain(l.checker.GetBaseConstraintOfType(of), depth+1)
+		return lowering.censusLengthPlain(lowering.checker.GetBaseConstraintOfType(of), depth+1)
 	case of.Flags()&checker.TypeFlagsUnion != 0:
 		for _, member := range of.Types() {
-			if !l.censusLengthPlain(member, depth+1) {
+			if !lowering.censusLengthPlain(member, depth+1) {
 				return false
 			}
 		}
@@ -370,24 +371,24 @@ func (l *lowering) censusLengthPlain(of *checker.Type, depth int) bool {
 	case of.Flags()&checker.TypeFlagsIntersection != 0:
 		found := false
 		for _, part := range of.Types() {
-			if l.checker.GetPropertyOfType(part, "length") == nil {
+			if lowering.checker.GetPropertyOfType(part, "length") == nil {
 				continue
 			}
-			if !l.censusLengthPlain(part, depth+1) {
+			if !lowering.censusLengthPlain(part, depth+1) {
 				return false
 			}
 			found = true
 		}
 		return found
 	}
-	property := l.checker.GetPropertyOfType(of, "length")
-	return property != nil && l.checker.GetTypeOfSymbol(property).Flags() == checker.TypeFlagsNumber
+	property := lowering.checker.GetPropertyOfType(of, "length")
+	return property != nil && lowering.checker.GetTypeOfSymbol(property).Flags() == checker.TypeFlagsNumber
 }
 
 // The checker retains the overload's declared result even when every admitted
 // return is undefined. JSON needs no container metadata for that proven case,
 // but still evaluates the original call, including its arguments and effects.
-func (l *lowering) censusCallReturnsUndefined(node *ast.Node) bool {
+func (lowering *lowering) censusCallReturnsUndefined(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind != ast.KindCallExpression {
 		return false
@@ -396,12 +397,12 @@ func (l *lowering) censusCallReturnsUndefined(node *ast.Node) bool {
 	if !ast.IsIdentifier(ast.SkipParentheses(call.Expression)) {
 		return false
 	}
-	resolved := l.checker.GetResolvedSignature(node)
+	resolved := lowering.checker.GetResolvedSignature(node)
 	if resolved == nil || resolved.Declaration() == nil {
 		return false
 	}
 	overload := resolved.Declaration()
-	implementation := l.censusImplementation(overload)
+	implementation := lowering.censusImplementation(overload)
 	if implementation == nil {
 		return false
 	}
@@ -410,10 +411,10 @@ func (l *lowering) censusCallReturnsUndefined(node *ast.Node) bool {
 		if argument.Kind == ast.KindSpreadElement {
 			return false
 		}
-		admitted[index] = l.checker.GetTypeAtLocation(argument)
+		admitted[index] = lowering.checker.GetTypeAtLocation(argument)
 		if admitted[index].Flags()&checker.TypeFlagsUndefined == 0 {
 			return false
 		}
 	}
-	return l.censusReturnProof(implementation, overload, admitted, l.checker.GetUndefinedType())
+	return lowering.censusReturnProof(implementation, overload, admitted, lowering.checker.GetUndefinedType())
 }

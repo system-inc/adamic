@@ -120,11 +120,11 @@ func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 					declared[declaration.Name().Text()] = checked.GetTypeAtLocation(declaration.Name())
 				}
 			}
-			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+			lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 			var judged atomic.Int64
 			containerFitPairsJudged.Store(&judged)
 			defer containerFitPairsJudged.Store(nil)
-			got := l.containerWhereOtherGoes(declared["value"], declared["target"], false)
+			got := lowering.containerWhereOtherGoes(declared["value"], declared["target"], false)
 			test.Logf("%s: %d pairs judged, stop %q", probe.name, judged.Load(), got)
 			if got != probe.want {
 				test.Fatalf("got the stop %q, want %q", got, probe.want)

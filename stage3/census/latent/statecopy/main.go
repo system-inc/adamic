@@ -105,67 +105,67 @@ var loweringFieldPolicies = map[string]loweringFieldPolicy{
 	"entriesProgramRecordsKnown": programFact,
 }
 
-func printed(n ast.Node) string {
-	var b bytes.Buffer
-	if nodeError := format.Node(&b, token.NewFileSet(), n); nodeError != nil {
+func printed(node ast.Node) string {
+	var buffer bytes.Buffer
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
 		panic(nodeError)
 	}
-	return b.String()
+	return buffer.String()
 }
-func (g *generator) copy(t ast.Expr, value string) string {
-	switch t := t.(type) {
+func (generator *generator) copy(expression ast.Expr, value string) string {
+	switch typed := expression.(type) {
 	case *ast.Ident:
-		if _, ok := g.types[t.Name].(*ast.StructType); ok {
-			g.needed[t.Name] = true
-			return "latentCopy_" + t.Name + "(" + value + ", seen)"
+		if _, ok := generator.types[typed.Name].(*ast.StructType); ok {
+			generator.needed[typed.Name] = true
+			return "latentCopy_" + typed.Name + "(" + value + ", seen)"
 		}
-		if underlying, ok := g.types[t.Name]; ok {
+		if underlying, ok := generator.types[typed.Name]; ok {
 			switch underlying := underlying.(type) {
 			case *ast.ArrayType:
-				if g.fixedArrayCopiesByValue(underlying) {
+				if generator.fixedArrayCopiesByValue(underlying) {
 					return value
 				}
-				panic("state copy: mutable named container " + t.Name + " requires an explicit copier")
+				panic("state copy: mutable named container " + typed.Name + " requires an explicit copier")
 			case *ast.MapType:
-				panic("state copy: mutable named container " + t.Name + " requires an explicit copier")
+				panic("state copy: mutable named container " + typed.Name + " requires an explicit copier")
 			}
 		}
 		return value
 	case *ast.SelectorExpr:
-		if printed(t.X) == "ir" {
+		if printed(typed.X) == "ir" {
 			return "latentCopyIR(" + value + ", seen)"
 		}
-		if printed(t.X) != "ast" && printed(t.X) != "checker" {
-			panic("state copy: foreign state type " + printed(t) + " requires an explicit copier")
+		if printed(typed.X) != "ast" && printed(typed.X) != "checker" {
+			panic("state copy: foreign state type " + printed(typed) + " requires an explicit copier")
 		}
 		return value
 	case *ast.StarExpr:
 		// The opaque mapper belongs to the checker; copying its empty facade loses identity.
-		if printed(t.X) == "typeMapper" {
+		if printed(typed.X) == "typeMapper" {
 			return value
 		}
-		if name, ok := t.X.(*ast.Ident); ok {
-			if _, ok := g.types[name.Name].(*ast.StructType); ok {
-				g.needed[name.Name] = true
+		if name, ok := typed.X.(*ast.Ident); ok {
+			if _, ok := generator.types[name.Name].(*ast.StructType); ok {
+				generator.needed[name.Name] = true
 				return "latentCopyPointer_" + name.Name + "(" + value + ", seen)"
 			}
 		}
-		if name, ok := t.X.(*ast.SelectorExpr); ok && printed(name.X) == "ir" {
+		if name, ok := typed.X.(*ast.SelectorExpr); ok && printed(name.X) == "ir" {
 			return "latentCopyIR(" + value + ", seen)"
 		}
-		if name, ok := t.X.(*ast.SelectorExpr); ok &&
+		if name, ok := typed.X.(*ast.SelectorExpr); ok &&
 			(printed(name.X) == "ast" || printed(name.X) == "checker" || printed(name) == "load.Program") {
 			return value
 		}
-		panic("state copy: foreign or unrecognized pointer " + printed(t) + " requires an explicit copier")
+		panic("state copy: foreign or unrecognized pointer " + printed(typed) + " requires an explicit copier")
 	case *ast.ArrayType:
-		if t.Len != nil {
-			if g.fixedArrayCopiesByValue(t) {
+		if typed.Len != nil {
+			if generator.fixedArrayCopiesByValue(typed) {
 				return value
 			}
-			panic("state copy: fixed array " + printed(t) + " requires an explicit copier")
+			panic("state copy: fixed array " + printed(typed) + " requires an explicit copier")
 		}
-		ty := printed(t)
+		ty := printed(typed)
 		return "func(value " +
 			ty +
 			") " +
@@ -173,38 +173,38 @@ func (g *generator) copy(t ast.Expr, value string) string {
 			" {if value==nil{return nil}; result:=make(" +
 			ty +
 			",len(value)); for i,item:=range value {result[i]=" +
-			g.copy(t.Elt, "item") +
+			generator.copy(typed.Elt, "item") +
 			"}; return result}(" +
 			value +
 			")"
 	case *ast.MapType:
-		ty := printed(t)
-		return g.copyMap(ty, t.Key, t.Value, value)
+		ty := printed(typed)
+		return generator.copyMap(ty, typed.Key, typed.Value, value)
 	case *ast.IndexListExpr:
-		selector, ok := t.X.(*ast.SelectorExpr)
+		selector, ok := typed.X.(*ast.SelectorExpr)
 		if ok &&
 			printed(selector.X) == "ir" &&
 			selector.Sel.Name == "SortedMap" &&
-			len(t.Indices) == 2 &&
-			g.sortedMap != nil {
-			definition, ok := g.sortedMap.Type.(*ast.MapType)
+			len(typed.Indices) == 2 &&
+			generator.sortedMap != nil {
+			definition, ok := generator.sortedMap.Type.(*ast.MapType)
 			if !ok || printed(definition.Key) != "K" || printed(definition.Value) != "V" {
 				panic("state copy: ir.SortedMap definition is no longer map[K]V")
 			}
-			return g.copyMap(printed(t), t.Indices[0], t.Indices[1], value)
+			return generator.copyMap(printed(typed), typed.Indices[0], typed.Indices[1], value)
 		}
-		panic("state copy: unsupported field type " + printed(t))
+		panic("state copy: unsupported field type " + printed(typed))
 	case *ast.InterfaceType:
 		panic("state copy: anonymous interface requires an explicit copier")
 	default:
-		panic("state copy: unsupported field type " + printed(t))
+		panic("state copy: unsupported field type " + printed(typed))
 	}
 }
 
 // A fixed array is a value copy only when its element copier preserves the value.
 // This does not carry containerFits across units: it stays an ordinary owned map,
 // copied in each snapshot. Making it a programFact needs a later, audited change.
-func (g *generator) fixedArrayCopiesByValue(array *ast.ArrayType) (same bool) {
+func (generator *generator) fixedArrayCopiesByValue(array *ast.ArrayType) (same bool) {
 	if array.Len == nil {
 		return false
 	}
@@ -214,18 +214,18 @@ func (g *generator) fixedArrayCopiesByValue(array *ast.ArrayType) (same bool) {
 			same = false
 		}
 	}()
-	return g.copy(array.Elt, "item") == "item"
+	return generator.copy(array.Elt, "item") == "item"
 }
 
-func (g *generator) copyField(owner string, id *ast.Ident, field *ast.Field) (result string) {
+func (generator *generator) copyField(owner string, id *ast.Ident, field *ast.Field) (result string) {
 	defer func() {
 		if failure := recover(); failure != nil {
-			panic(fmt.Sprintf("%s: %s.%s: %v", g.positions.Position(field.Pos()), owner, id.Name, failure))
+			panic(fmt.Sprintf("%s: %s.%s: %v", generator.positions.Position(field.Pos()), owner, id.Name, failure))
 		}
 	}()
-	return g.copy(field.Type, "value."+id.Name)
+	return generator.copy(field.Type, "value."+id.Name)
 }
-func (g *generator) copyMap(ty string, key, item ast.Expr, value string) string {
+func (generator *generator) copyMap(ty string, key, item ast.Expr, value string) string {
 	return "func(value " +
 		ty +
 		") " +
@@ -233,15 +233,15 @@ func (g *generator) copyMap(ty string, key, item ast.Expr, value string) string 
 		" {if value==nil{return nil}; result:=make(" +
 		ty +
 		",len(value)); for key,item:=range value {result[" +
-		g.copy(key, "key") +
+		generator.copy(key, "key") +
 		"]=" +
-		g.copy(item, "item") +
+		generator.copy(item, "item") +
 		"}; return result}(" +
 		value +
 		")"
 }
 func loadGenerator(repository, lowerInput string) generator {
-	g := generator{
+	generator := generator{
 		irTypes:   map[string]ast.Expr{},
 		types:     map[string]ast.Expr{},
 		needed:    map[string]bool{"lowering": true},
@@ -268,9 +268,9 @@ func loadGenerator(repository, lowerInput string) generator {
 					if !ok {
 						continue
 					}
-					g.irTypes[spec.Name.Name] = spec.Type
+					generator.irTypes[spec.Name.Name] = spec.Type
 					if spec.Name.Name == "SortedMap" {
-						g.sortedMap = spec
+						generator.sortedMap = spec
 					}
 					// An unexported struct is reached only through an unexported field, which this table names.
 					structure, isStruct := spec.Type.(*ast.StructType)
@@ -290,14 +290,14 @@ func loadGenerator(repository, lowerInput string) generator {
 									key,
 								))
 							}
-							g.privateIRFields = append(g.privateIRFields, key)
+							generator.privateIRFields = append(generator.privateIRFields, key)
 						}
 					}
 				}
 			}
 		}
 	}
-	g.checkIRFields(irPositions, irSpecFields)
+	generator.checkIRFields(irPositions, irSpecFields)
 	paths, globError := filepath.Glob(filepath.Join(repository, "internal/lower/*.go"))
 	if globError != nil {
 		panic(globError)
@@ -310,7 +310,7 @@ func loadGenerator(repository, lowerInput string) generator {
 		if filepath.Base(path) == "lower.go" {
 			input = lowerInput
 		}
-		file, parseFileError := parser.ParseFile(g.positions, input, nil, 0)
+		file, parseFileError := parser.ParseFile(generator.positions, input, nil, 0)
 		if parseFileError != nil {
 			panic(parseFileError)
 		}
@@ -318,24 +318,24 @@ func loadGenerator(repository, lowerInput string) generator {
 			if group, ok := decl.(*ast.GenDecl); ok {
 				for _, spec := range group.Specs {
 					if spec, ok := spec.(*ast.TypeSpec); ok {
-						g.types[spec.Name.Name] = spec.Type
+						generator.types[spec.Name.Name] = spec.Type
 					}
 				}
 			}
 		}
 	}
-	return g
+	return generator
 }
 func generate(repository, lowerInput string) []byte {
-	g := loadGenerator(repository, lowerInput)
-	if _, ok := g.types["lowering"].(*ast.StructType); !ok {
+	generator := loadGenerator(repository, lowerInput)
+	if _, ok := generator.types["lowering"].(*ast.StructType); !ok {
 		panic("state copy: lowering: expected a struct")
 	}
 	var body strings.Builder
 	done := map[string]bool{}
 	for {
 		names := []string{}
-		for name := range g.needed {
+		for name := range generator.needed {
 			if !done[name] {
 				names = append(names, name)
 			}
@@ -346,7 +346,7 @@ func generate(repository, lowerInput string) []byte {
 		}
 		for _, name := range names {
 			done[name] = true
-			fields := g.types[name].(*ast.StructType).Fields.List
+			fields := generator.types[name].(*ast.StructType).Fields.List
 			fmt.Fprintf(&body, "func latentCopy_%s(value %s, seen map[any]any) %s {result:=value;", name, name, name)
 			for _, field := range fields {
 				if len(field.Names) == 0 {
@@ -442,7 +442,7 @@ func generate(repository, lowerInput string) []byte {
 						// sharing the holder can't write into another lowering's answer.
 						expr = "value." + id.Name
 					} else {
-						expr = g.copyField(name, id, field)
+						expr = generator.copyField(name, id, field)
 					}
 					if expr != "value."+id.Name {
 						fmt.Fprintf(&body, "result.%s=%s;", id.Name, expr)
@@ -465,7 +465,7 @@ func generate(repository, lowerInput string) []byte {
 	// Capture/install only the fields explicitly marked as carried program facts.
 	// The ordinary typed snapshot above retains these scalars through rollback.
 	facts := []string{}
-	for _, field := range g.types["lowering"].(*ast.StructType).Fields.List {
+	for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
 		for _, id := range field.Names {
 			if loweringFieldPolicies[id.Name] == programFact {
 				if ty := printed(field.Type); ty != "bool" && ty != "map[*ast.Node]bool" && ty != "map[string]bool" {
@@ -479,7 +479,7 @@ func generate(repository, lowerInput string) []byte {
 	if len(facts) > 0 {
 		body.WriteString("type latentProgramFacts struct {")
 		for _, name := range facts {
-			for _, field := range g.types["lowering"].(*ast.StructType).Fields.List {
+			for _, field := range generator.types["lowering"].(*ast.StructType).Fields.List {
 				for _, id := range field.Names {
 					if id.Name == name {
 						fmt.Fprintf(&body, "%s %s;", name, printed(field.Type))
@@ -536,8 +536,8 @@ func generate(repository, lowerInput string) []byte {
 		}
 	}
 	body.WriteString("return false}\n")
-	g.specFunctionCopy(&body)
-	g.specMutableFields(&body)
+	generator.specFunctionCopy(&body)
+	generator.specMutableFields(&body)
 	// Only imports actually mentioned in generated field types are needed.
 	var header strings.Builder
 	header.WriteString("package lower\nimport(\n\"reflect\"\n")

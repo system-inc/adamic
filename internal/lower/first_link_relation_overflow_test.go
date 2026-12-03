@@ -18,7 +18,7 @@ import (
 // Mutant: lowerCheckedWithCycleTypes' firstLinkSuspectEvery dropped, and no row is Suspect.
 func TestFirstLinkRelationOverflowMarksEveryRowSuspect(test *testing.T) {
 	test.Parallel()
-	ctx := context.Background()
+	backgroundContext := context.Background()
 	checked, loadError := load.Load([]string{writeAgreementSource(
 		test,
 		"main.a",
@@ -27,12 +27,12 @@ func TestFirstLinkRelationOverflowMarksEveryRowSuspect(test *testing.T) {
 	if loadError != nil {
 		test.Fatalf("Load: %v", loadError)
 	}
-	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
+	typeChecker, release := checked.Checker(backgroundContext, checked.Files()[0])
 	defer release()
-	control, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	control, lowerWithOptionsError := LowerWithOptions(backgroundContext, checked, Options{FirstLinkTraps: true})
 	firstLinkStopsPartway(test, control, lowerWithOptionsError, "main.a host")
 	markRelationOverflow(test, typeChecker)
-	program, lowerWithOptionsError := LowerWithOptions(ctx, checked, Options{FirstLinkTraps: true})
+	program, lowerWithOptionsError := LowerWithOptions(backgroundContext, checked, Options{FirstLinkTraps: true})
 	if lowerWithOptionsError != nil {
 		test.Fatalf(
 			"a first-link lowering with an overflow marked: %v, want the RelationOverflow row",

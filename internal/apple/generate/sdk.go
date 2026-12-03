@@ -55,7 +55,7 @@ func SDKBuild(sdk string) (string, error) {
 
 // FromSDK generates bindings for frameworks from Apple's SDK selected by sdk, through the SDK's own
 // clang, for platform (macos, ios, ...; empty takes the SDK's).
-func FromSDK(ctx context.Context, sdk, platform string, frameworks []string) (Output, error) {
+func FromSDK(callerContext context.Context, sdk, platform string, frameworks []string) (Output, error) {
 	if platform == "" {
 		platform = map[string]string{
 			"macosx":           "macos",
@@ -123,7 +123,7 @@ func FromSDK(ctx context.Context, sdk, platform string, frameworks []string) (Ou
 		return Output{}, closeError
 	}
 	arguments := append(ClangArguments(), "-isysroot", sdkPath, "-target", target, "-F", headerRoot, umbrella.Name())
-	return RunClang(ctx, strings.TrimSpace(string(clangData)), arguments, configuration)
+	return RunClang(callerContext, strings.TrimSpace(string(clangData)), arguments, configuration)
 }
 
 // ClangArguments are the arguments every run of clang for the generator starts with.
@@ -169,9 +169,9 @@ func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (C
 // CheckSDK compiles the check file written into directory against Apple's SDK selected by sdk,
 // in the bridge's own mode, so a binding whose tag disagrees with its header never reaches a
 // program.
-func CheckSDK(ctx context.Context, sdk, directory string) error {
+func CheckSDK(callerContext context.Context, sdk, directory string) error {
 	command := exec.CommandContext(
-		ctx,
+		callerContext,
 		"xcrun",
 		"--sdk",
 		sdk,

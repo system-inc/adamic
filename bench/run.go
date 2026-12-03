@@ -594,9 +594,9 @@ func clockResolution() time.Duration {
 
 // counts runs the counted build once and reads the line it writes last.
 func counts(program program, timeout time.Duration) string {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	process := exec.CommandContext(ctx, program.counted)
+	process := exec.CommandContext(timeoutContext, program.counted)
 	process.Env = benchmark.Environment()
 	if program.adamic {
 		process.Env = append(process.Env, "ADAMIC_THREADS=1")
@@ -605,7 +605,7 @@ func counts(program program, timeout time.Duration) string {
 	process.Stderr = &stderr
 	process.Stdout = nil
 	_ = process.Run()
-	if ctx.Err() != nil {
+	if timeoutContext.Err() != nil {
 		return fmt.Sprintf("| %s | did not finish in %s | | | | | |", program.name, timeout)
 	}
 	match := countsLine.FindStringSubmatch(stderr.String())

@@ -25,7 +25,7 @@ type GeneratorNext struct {
 	Of        Type
 }
 
-func (g GeneratorNext) Type() Type { return g.Of }
+func (next GeneratorNext) Type() Type { return next.Of }
 
 // IteratorNext is a hand-driven `x.next()` through an IterableIterator<T> parameter a generator
 // feeds (#qk8rztp S2c-2b): the result object iterator.next() gives, owned by the caller, as Node's
@@ -98,8 +98,8 @@ type GeneratorDone struct {
 func (GeneratorDone) Type() Type { return Boolean }
 
 // HasGenerators is a program with a generator function.
-func (p *Program) HasGenerators() bool {
-	for _, function := range p.Functions {
+func (program *Program) HasGenerators() bool {
+	for _, function := range program.Functions {
 		if function.Generator {
 			return true
 		}
@@ -109,9 +109,9 @@ func (p *Program) HasGenerators() bool {
 
 // GeneratorNextMayThrow is a step that can leave a throw pending: one where a throw can leave the body
 // of any function its frame may have been made by, since which one it was is known only at run time.
-func (p *Program) GeneratorNextMayThrow(next GeneratorNext) bool {
+func (program *Program) GeneratorNextMayThrow(next GeneratorNext) bool {
 	for _, function := range next.Functions {
-		if p.Functions[function].ResumeMayThrow {
+		if program.Functions[function].ResumeMayThrow {
 			return true
 		}
 	}
@@ -120,6 +120,6 @@ func (p *Program) GeneratorNextMayThrow(next GeneratorNext) bool {
 
 // IteratorNextMayThrow is a hand-driven next() that can leave a throw pending: one whose generator's
 // body a throw can leave. A collection's iterator's next throws nothing.
-func (p *Program) IteratorNextMayThrow(next IteratorNext) bool {
-	return p.Functions[next.Function].ResumeMayThrow
+func (program *Program) IteratorNextMayThrow(next IteratorNext) bool {
+	return program.Functions[next.Function].ResumeMayThrow
 }

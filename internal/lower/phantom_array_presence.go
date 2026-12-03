@@ -39,33 +39,33 @@ import (
 // no brand and answer the truth, false, and the checker never narrows a branded type from them. The roads
 // still held only by later stops (for-in, Reflect, destructuring the brand member, delete, Object.keys
 // through object or a generic) are pinned with those stops in TestUnbrandedPresenceHeldElsewhere.
-func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
+func (lowering *lowering) phantomPresenceRefusal(node *ast.Node) error {
 	switch node.Kind {
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
 		if binary.OperatorToken.Kind == ast.KindInKeyword {
-			return l.phantomPresenceKeyed(node, binary.Right, binary.Left, "an `in` test")
+			return lowering.phantomPresenceKeyed(node, binary.Right, binary.Left, "an `in` test")
 		}
 		if ast.IsAssignmentOperator(binary.OperatorToken.Kind) {
 			target := ast.SkipParentheses(binary.Left)
 			if binary.OperatorToken.Kind == ast.KindEqualsToken && target.Kind == ast.KindObjectLiteralExpression {
-				if phantomObjectAssignmentReadError := l.phantomObjectAssignmentRead(
+				if phantomObjectAssignmentReadError := lowering.phantomObjectAssignmentRead(
 					target,
 					binary.Right,
-					l.checker.GetTypeAtLocation(binary.Right),
+					lowering.checker.GetTypeAtLocation(binary.Right),
 				); phantomObjectAssignmentReadError != nil {
 					return phantomObjectAssignmentReadError
 				}
 			}
-			return l.phantomPresenceWrite(node, target)
+			return lowering.phantomPresenceWrite(node, target)
 		}
 	case ast.KindPropertyAccessExpression:
-		if l.isExpression(node) && !ast.IsAssignmentTarget(node) {
+		if lowering.isExpression(node) && !ast.IsAssignmentTarget(node) {
 			access := node.AsPropertyAccessExpression()
-			return l.phantomObjectRead(
+			return lowering.phantomObjectRead(
 				node,
 				access.Expression,
-				l.checker.GetTypeAtLocation(access.Expression),
+				lowering.checker.GetTypeAtLocation(access.Expression),
 				access.Name().Text(),
 			)
 		}
@@ -89,11 +89,16 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 			if name != nil && (name.Kind == ast.KindIdentifier ||
 				name.Kind == ast.KindStringLiteral ||
 				name.Kind == ast.KindNumericLiteral) {
-				return l.phantomObjectRead(node, origin, l.checker.GetTypeAtLocation(node.Parent), name.Text())
+				return lowering.phantomObjectRead(
+					node,
+					origin,
+					lowering.checker.GetTypeAtLocation(node.Parent),
+					name.Text(),
+				)
 			}
 		}
 	case ast.KindSpreadAssignment:
-		return l.phantomPresenceWhole(node, node.AsSpreadAssignment().Expression, "an object spread")
+		return lowering.phantomPresenceWhole(node, node.AsSpreadAssignment().Expression, "an object spread")
 	case ast.KindCallExpression:
 		call := node.AsCallExpression()
 		callee := ast.SkipParentheses(call.Expression)
@@ -104,15 +109,15 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 		arguments := call.Arguments.Nodes
 		name := access.Name().Text()
 		switch {
-		case l.isLibraryGlobal(access.Expression, "Object") && name == "hasOwn" && len(arguments) == 2:
-			return l.phantomPresenceKeyed(node, arguments[0], arguments[1], "Object.hasOwn")
-		case l.isLibraryGlobal(access.Expression, "Object") && (name == "keys" ||
+		case lowering.isLibraryGlobal(access.Expression, "Object") && name == "hasOwn" && len(arguments) == 2:
+			return lowering.phantomPresenceKeyed(node, arguments[0], arguments[1], "Object.hasOwn")
+		case lowering.isLibraryGlobal(access.Expression, "Object") && (name == "keys" ||
 			name == "values" ||
 			name == "entries" ||
 			name == "getOwnPropertyNames" ||
 			name == "assign"):
 			for _, argument := range arguments {
-				if phantomPresenceWholeError := l.phantomPresenceWhole(
+				if phantomPresenceWholeError := lowering.phantomPresenceWhole(
 					node,
 					argument,
 					"Object."+name,
@@ -120,21 +125,21 @@ func (l *lowering) phantomPresenceRefusal(node *ast.Node) error {
 					return phantomPresenceWholeError
 				}
 			}
-		case l.isLibraryGlobal(access.Expression, "JSON") && name == "stringify" && len(arguments) > 0:
-			return l.phantomPresenceWhole(node, arguments[0], "JSON.stringify")
-		case l.holdsArrayBrand(access.Expression) &&
-			!l.arrayOwnMember(callee) &&
-			slices.ContainsFunc(arguments, l.propertyKeyArgument):
-			return l.phantomPresenceWhole(node, access.Expression, name)
-		case l.objectPrototypeKeyMember(callee) && len(arguments) > 0:
+		case lowering.isLibraryGlobal(access.Expression, "JSON") && name == "stringify" && len(arguments) > 0:
+			return lowering.phantomPresenceWhole(node, arguments[0], "JSON.stringify")
+		case lowering.holdsArrayBrand(access.Expression) &&
+			!lowering.arrayOwnMember(callee) &&
+			slices.ContainsFunc(arguments, lowering.propertyKeyArgument):
+			return lowering.phantomPresenceWhole(node, access.Expression, name)
+		case lowering.objectPrototypeKeyMember(callee) && len(arguments) > 0:
 			// Object keys include numbers. The array road above deliberately
 			// keeps its element-key exception, so select only object brands here.
-			brand, _ := l.phantomBrandMatching(
-				l.checker.GetTypeAtLocation(access.Expression),
-				func(base *checker.Type, members []string) bool { return !l.phantomArrayBase(base, members) },
+			brand, _ := lowering.phantomBrandMatching(
+				lowering.checker.GetTypeAtLocation(access.Expression),
+				func(base *checker.Type, members []string) bool { return !lowering.phantomArrayBase(base, members) },
 			)
 			if brand != nil {
-				return l.phantomPresenceKeyed(node, access.Expression, arguments[0], name)
+				return lowering.phantomPresenceKeyed(node, access.Expression, arguments[0], name)
 			}
 		}
 	}
@@ -145,39 +150,39 @@ func init() {
 	refusalRules.register(450, "phantomPresenceRefusal", (*lowering).phantomPresenceRefusal)
 }
 
-// phantomBrandIn finds an extension or branded supertype in t, its union arms or
+// phantomBrandIn finds an extension or branded supertype in `subjectType`, its union arms or
 // a type parameter's constraint. The returned names are its phantom members.
-func (l *lowering) phantomBrandIn(t *checker.Type) (*checker.Type, []string) {
-	return l.phantomBrandMatching(t, nil)
+func (lowering *lowering) phantomBrandIn(subjectType *checker.Type) (*checker.Type, []string) {
+	return lowering.phantomBrandMatching(subjectType, nil)
 }
 
 // A keyed observation must find the arm that owns its key, rather than let an
 // earlier brand with another name hide it. Array methods select array bases only.
-func (l *lowering) phantomBrandMatching(
-	t *checker.Type,
+func (lowering *lowering) phantomBrandMatching(
+	subjectType *checker.Type,
 	match func(*checker.Type, []string) bool,
 ) (*checker.Type, []string) {
 	var arms []*checker.Type
-	var add func(t *checker.Type, depth int)
-	add = func(t *checker.Type, depth int) {
+	var add func(subjectType *checker.Type, depth int)
+	add = func(subjectType *checker.Type, depth int) {
 		switch {
-		case t == nil || depth > 8:
-		case t.Flags()&checker.TypeFlagsUnion != 0:
-			for _, part := range t.Types() {
+		case subjectType == nil || depth > 8:
+		case subjectType.Flags()&checker.TypeFlagsUnion != 0:
+			for _, part := range subjectType.Types() {
 				add(part, depth+1)
 			}
-		case t.Flags()&checker.TypeFlagsTypeParameter != 0:
+		case subjectType.Flags()&checker.TypeFlagsTypeParameter != 0:
 			// Judged by its constraint: `T extends SortedArray<number> | { n: number }` narrows on the brand.
-			add(l.checker.GetBaseConstraintOfType(t), depth+1)
+			add(lowering.checker.GetBaseConstraintOfType(subjectType), depth+1)
 		default:
-			arms = append(arms, t)
+			arms = append(arms, subjectType)
 		}
 	}
-	add(t, 0)
+	add(subjectType, 0)
 	for _, arm := range arms {
-		base, members := l.phantomExtension(arm)
+		base, members := lowering.phantomExtension(arm)
 		for base != nil {
-			next, more := l.phantomExtension(base)
+			next, more := lowering.phantomExtension(base)
 			if next == nil {
 				break
 			}
@@ -186,12 +191,12 @@ func (l *lowering) phantomBrandMatching(
 		// Nominal classes keep real fields, as brandedMembership also requires.
 		supertype := arm.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) != 0 &&
 			!isClassInstance(arm) &&
-			l.brandedSupertype(arm)
+			lowering.brandedSupertype(arm)
 		if supertype {
-			for _, property := range l.checker.GetPropertiesOfType(arm) {
+			for _, property := range lowering.checker.GetPropertiesOfType(arm) {
 				if property.Flags&ast.SymbolFlagsOptional == 0 &&
 					!checker.IsKnownSymbol(property) &&
-					phantomField(l.checker.GetTypeOfSymbol(property)) &&
+					phantomField(lowering.checker.GetTypeOfSymbol(property)) &&
 					!slices.Contains(members, property.Name) {
 					members = append(members, property.Name)
 				}
@@ -206,7 +211,7 @@ func (l *lowering) phantomBrandMatching(
 
 // phantomPresenceKeyed refuses a keyed test of value's presence (road 1 or 2): a key that's a literal
 // naming a brand member, or a key that isn't a literal, which may name one.
-func (l *lowering) phantomPresenceKeyed(node, value, key *ast.Node, road string) error {
+func (lowering *lowering) phantomPresenceKeyed(node, value, key *ast.Node, road string) error {
 	key = ast.SkipParentheses(key)
 	if key.Kind == ast.KindPrivateIdentifier {
 		return nil
@@ -218,19 +223,19 @@ func (l *lowering) phantomPresenceKeyed(node, value, key *ast.Node, road string)
 	if literal {
 		match = func(_ *checker.Type, members []string) bool { return slices.Contains(members, key.Text()) }
 	}
-	brand, members := l.phantomBrandMatching(l.checker.GetTypeAtLocation(value), match)
+	brand, members := lowering.phantomBrandMatching(lowering.checker.GetTypeAtLocation(value), match)
 	if brand == nil {
 		return nil
 	}
 	if literal {
 		members = []string{key.Text()}
 	}
-	return l.phantomPresenceRefused(node, brand, members, road)
+	return lowering.phantomPresenceRefused(node, brand, members, road)
 }
 
 // Nested assignment patterns read each field from the value at that path, not
 // from the outer holder. Follow the source's member types just as binding patterns do.
-func (l *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiver *checker.Type) error {
+func (lowering *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiver *checker.Type) error {
 	if receiver == nil {
 		return nil
 	}
@@ -244,7 +249,7 @@ func (l *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiv
 			name.Kind != ast.KindNumericLiteral) {
 			continue
 		}
-		if phantomObjectReadError := l.phantomObjectRead(
+		if phantomObjectReadError := lowering.phantomObjectRead(
 			property,
 			origin,
 			receiver,
@@ -254,10 +259,10 @@ func (l *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiv
 		}
 		if property.Kind == ast.KindPropertyAssignment &&
 			property.Initializer().Kind == ast.KindObjectLiteralExpression {
-			if phantomObjectAssignmentReadError := l.phantomObjectAssignmentRead(
+			if phantomObjectAssignmentReadError := lowering.phantomObjectAssignmentRead(
 				property.Initializer(),
 				nil,
-				l.checker.GetTypeOfPropertyOfType(receiver, name.Text()),
+				lowering.checker.GetTypeOfPropertyOfType(receiver, name.Text()),
 			); phantomObjectAssignmentReadError != nil {
 				return phantomObjectAssignmentReadError
 			}
@@ -269,64 +274,64 @@ func (l *lowering) phantomObjectAssignmentRead(pattern, origin *ast.Node, receiv
 // Only object brands take the read road. Their checked field reads require a
 // stored member that a phantom extension or supertype deliberately does not hold.
 // A const literal explicitly carrying the field already reads correctly and keeps doing so.
-func (l *lowering) phantomObjectRead(node, origin *ast.Node, receiver *checker.Type, field string) error {
-	brand, _ := l.phantomBrandMatching(receiver, func(base *checker.Type, members []string) bool {
-		return !l.phantomArrayBase(base, members) && slices.Contains(members, field)
+func (lowering *lowering) phantomObjectRead(node, origin *ast.Node, receiver *checker.Type, field string) error {
+	brand, _ := lowering.phantomBrandMatching(receiver, func(base *checker.Type, members []string) bool {
+		return !lowering.phantomArrayBase(base, members) && slices.Contains(members, field)
 	})
 	if brand == nil {
 		return nil
 	}
 	// An optional read already maps an absent member to undefined. A literal
 	// explicitly carrying the field already has the storage its read requires.
-	if member := l.checker.GetPropertyOfType(
+	if member := lowering.checker.GetPropertyOfType(
 		receiver,
 		field,
 	); member != nil && member.Flags&ast.SymbolFlagsOptional != 0 {
 		return nil
 	}
-	if origin != nil && l.literalReceiverGivesField(origin, field) {
+	if origin != nil && lowering.literalReceiverGivesField(origin, field) {
 		return nil
 	}
-	return l.phantomPresenceRefused(node, brand, []string{field}, "a read")
+	return lowering.phantomPresenceRefused(node, brand, []string{field}, "a read")
 }
 
 // phantomPresenceWhole refuses a road that observes every own member of value at once (3 to 5).
-func (l *lowering) phantomPresenceWhole(node, value *ast.Node, road string) error {
-	brand, members := l.phantomBrandIn(l.checker.GetTypeAtLocation(value))
+func (lowering *lowering) phantomPresenceWhole(node, value *ast.Node, road string) error {
+	brand, members := lowering.phantomBrandIn(lowering.checker.GetTypeAtLocation(value))
 	if brand == nil {
 		return nil
 	}
-	return l.phantomPresenceRefused(node, brand, members, road)
+	return lowering.phantomPresenceRefused(node, brand, members, road)
 }
 
 // phantomPresenceWrite refuses a write that makes a brand member present (road 6): an element write
 // whose key is a literal naming one, or a key that's neither a literal nor a number, and a property write
 // naming one. A write at a number is an element's.
-func (l *lowering) phantomPresenceWrite(node, target *ast.Node) error {
+func (lowering *lowering) phantomPresenceWrite(node, target *ast.Node) error {
 	switch target.Kind {
 	case ast.KindPropertyAccessExpression:
 		access := target.AsPropertyAccessExpression()
-		brand, _ := l.phantomBrandMatching(
-			l.checker.GetTypeAtLocation(access.Expression),
+		brand, _ := lowering.phantomBrandMatching(
+			lowering.checker.GetTypeAtLocation(access.Expression),
 			func(_ *checker.Type, members []string) bool { return slices.Contains(members, access.Name().Text()) },
 		)
 		if brand == nil {
 			return nil
 		}
-		return l.phantomPresenceRefused(node, brand, []string{access.Name().Text()}, "a write")
+		return lowering.phantomPresenceRefused(node, brand, []string{access.Name().Text()}, "a write")
 	case ast.KindElementAccessExpression:
 		access := target.AsElementAccessExpression()
 		key := ast.SkipParentheses(access.ArgumentExpression)
 		if key.Kind != ast.KindStringLiteral &&
 			key.Kind != ast.KindNoSubstitutionTemplateLiteral &&
 			key.Kind != ast.KindNumericLiteral &&
-			l.checker.GetTypeAtLocation(key).Flags()&checker.TypeFlagsNumberLike != 0 {
+			lowering.checker.GetTypeAtLocation(key).Flags()&checker.TypeFlagsNumberLike != 0 {
 			// An array's numeric write is an element's. An object brand may name
 			// a numeric phantom member, so that exception cannot apply to it.
-			brand, members := l.phantomBrandMatching(l.checker.GetTypeAtLocation(
+			brand, members := lowering.phantomBrandMatching(lowering.checker.GetTypeAtLocation(
 				access.Expression,
 			), func(base *checker.Type, members []string) bool {
-				return !l.phantomArrayBase(base, members) && slices.ContainsFunc(
+				return !lowering.phantomArrayBase(base, members) && slices.ContainsFunc(
 					members,
 					func(name string) bool { _, parseError := strconv.ParseFloat(name, 64); return parseError == nil },
 				)
@@ -334,21 +339,26 @@ func (l *lowering) phantomPresenceWrite(node, target *ast.Node) error {
 			if brand == nil {
 				return nil
 			}
-			return l.phantomPresenceRefused(node, brand, members, "a write")
+			return lowering.phantomPresenceRefused(node, brand, members, "a write")
 		}
-		return l.phantomPresenceKeyed(node, access.Expression, key, "a write")
+		return lowering.phantomPresenceKeyed(node, access.Expression, key, "a write")
 	}
 	return nil
 }
 
 // phantomPresenceRefused is the refusal, in the words Diagnostics gave (#gb0fqaa).
-func (l *lowering) phantomPresenceRefused(node *ast.Node, brand *checker.Type, members []string, road string) error {
+func (lowering *lowering) phantomPresenceRefused(
+	node *ast.Node,
+	brand *checker.Type,
+	members []string,
+	road string,
+) error {
 	fix := "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
-	if array, _ := l.phantomBrandMatching(brand, l.phantomArrayBase); array != nil {
+	if array, _ := lowering.phantomBrandMatching(brand, lowering.phantomArrayBase); array != nil {
 		fix = "a phantom brand is never present at run time, so test or copy the value as its base array (`readonly T[]`), or test the other arm's own field (rulings.md:31)"
 	}
-	return &Refused{Where: l.program.Where(node), What: "an observation of " +
-		l.checker.TypeToString(brand) +
+	return &Refused{Where: lowering.program.Where(node), What: "an observation of " +
+		lowering.checker.TypeToString(brand) +
 		"'s phantom member " +
 		strings.Join(members, ", ") +
 		" (" +
@@ -359,12 +369,12 @@ func (l *lowering) phantomPresenceRefused(node *ast.Node, brand *checker.Type, m
 // arrayOwnMember is whether a method call's member is declared by Array or ReadonlyArray itself, the base a
 // phantom array brand is held as, by the checker's symbol: every root, every declaration, in the library.
 // Object.prototype's members (hasOwnProperty, propertyIsEnumerable) aren't.
-func (l *lowering) arrayOwnMember(callee *ast.Node) bool {
-	symbol := l.memberSymbol(callee)
+func (lowering *lowering) arrayOwnMember(callee *ast.Node) bool {
+	symbol := lowering.memberSymbol(callee)
 	if symbol == nil {
 		return false
 	}
-	roots := l.checker.GetRootSymbols(symbol)
+	roots := lowering.checker.GetRootSymbols(symbol)
 	if len(roots) == 0 {
 		return false
 	}
@@ -387,8 +397,8 @@ func (l *lowering) arrayOwnMember(callee *ast.Node) bool {
 
 // propertyKeyArgument is whether an argument could name a property: a string or symbol, or a type that
 // might be one (any, unknown, a type parameter), judged on every union arm.
-func (l *lowering) propertyKeyArgument(argument *ast.Node) bool {
-	argumentType := l.checker.GetTypeAtLocation(argument)
+func (lowering *lowering) propertyKeyArgument(argument *ast.Node) bool {
+	argumentType := lowering.checker.GetTypeAtLocation(argument)
 	if argumentType.Flags()&checker.TypeFlagsUnion != 0 {
 		return slices.ContainsFunc(argumentType.Types(), func(part *checker.Type) bool {
 			return part.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsESSymbolLike|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0
@@ -398,24 +408,24 @@ func (l *lowering) propertyKeyArgument(argument *ast.Node) bool {
 }
 
 // holdsArrayBrand is whether value's type is, or holds, a phantom array brand.
-func (l *lowering) holdsArrayBrand(value *ast.Node) bool {
-	brand, _ := l.phantomBrandMatching(l.checker.GetTypeAtLocation(value), l.phantomArrayBase)
+func (lowering *lowering) holdsArrayBrand(value *ast.Node) bool {
+	brand, _ := lowering.phantomBrandMatching(lowering.checker.GetTypeAtLocation(value), lowering.phantomArrayBase)
 	return brand != nil
 }
 
 // Object brands may have real methods taking keys. Only the library Object's
 // key-taking prototype members observe presence; a same-named own method does not.
 // Array brands retain the broader arrayOwnMember road above.
-func (l *lowering) objectPrototypeKeyMember(callee *ast.Node) bool {
+func (lowering *lowering) objectPrototypeKeyMember(callee *ast.Node) bool {
 	if name := callee.Name().Text(); name != "hasOwnProperty" && name != "propertyIsEnumerable" {
 		return false
 	}
 
-	symbol := l.memberSymbol(callee)
+	symbol := lowering.memberSymbol(callee)
 	if symbol == nil {
 		return false
 	}
-	roots := l.checker.GetRootSymbols(symbol)
+	roots := lowering.checker.GetRootSymbols(symbol)
 	if len(roots) == 0 {
 		return false
 	}
@@ -436,6 +446,6 @@ func (l *lowering) objectPrototypeKeyMember(callee *ast.Node) bool {
 	return true
 }
 
-func (l *lowering) phantomArrayBase(base *checker.Type, _ []string) bool {
-	return base != nil && l.arrayLikeType(base)
+func (lowering *lowering) phantomArrayBase(base *checker.Type, _ []string) bool {
+	return base != nil && lowering.arrayLikeType(base)
 }

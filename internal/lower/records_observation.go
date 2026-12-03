@@ -8,7 +8,7 @@ import (
 
 // A plain dictionary read has no getter effects. Its receiver and key still run,
 // but a value discarded before any observation need not fetch an inherited member.
-func (l *lowering) recordReadDiscarded(node *ast.Node) bool {
+func (lowering *lowering) recordReadDiscarded(node *ast.Node) bool {
 	at := node
 	for at.Parent != nil && at.Parent.Kind == ast.KindParenthesizedExpression {
 		at = at.Parent
@@ -28,7 +28,7 @@ func (l *lowering) recordReadDiscarded(node *ast.Node) bool {
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}
-	symbol := l.checker.GetSymbolAtLocation(declaration.Name())
+	symbol := lowering.checker.GetSymbolAtLocation(declaration.Name())
 	if symbol == nil || ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
 		return false
 	}
@@ -42,10 +42,10 @@ func (l *lowering) recordReadDiscarded(node *ast.Node) bool {
 	statement := list.Parent
 	if statement != nil && statement.Parent != nil && statement.Parent.Kind == ast.KindBlock {
 		statements := statement.Parent.AsBlock().Statements.Nodes
-		for i, sibling := range statements {
-			if sibling == statement && i+1 < len(statements) && statements[i+1].Kind == ast.KindIfStatement {
-				check := statements[i+1].AsIfStatement()
-				if l.recordOwnCheck(check.Expression, node) {
+		for index, sibling := range statements {
+			if sibling == statement && index+1 < len(statements) && statements[index+1].Kind == ast.KindIfStatement {
+				check := statements[index+1].AsIfStatement()
+				if lowering.recordOwnCheck(check.Expression, node) {
 					guarded = check.ThenStatement
 				}
 			}
@@ -54,7 +54,7 @@ func (l *lowering) recordReadDiscarded(node *ast.Node) bool {
 	safe := true
 	var visit ast.Visitor
 	visit = func(use *ast.Node) bool {
-		if ast.IsIdentifier(use) && use != declaration.Name() && l.valueSymbol(use) == symbol {
+		if ast.IsIdentifier(use) && use != declaration.Name() && lowering.valueSymbol(use) == symbol {
 			inside := false
 			for parent := use.Parent; parent != nil; parent = parent.Parent {
 				if parent == guarded {
@@ -75,7 +75,7 @@ func (l *lowering) recordReadDiscarded(node *ast.Node) bool {
 // A guard can also dominate the read itself. Walk only evaluation paths with
 // no intervening side effect: the first statement, a return or binding, and the
 // first argument of a call whose callee is a plain identifier or console.
-func (l *lowering) recordReadOwnGuarded(node *ast.Node) bool {
+func (lowering *lowering) recordReadOwnGuarded(node *ast.Node) bool {
 	at := node
 	for at.Parent != nil {
 		parent := at.Parent
@@ -86,7 +86,7 @@ func (l *lowering) recordReadOwnGuarded(node *ast.Node) bool {
 			callee := ast.SkipParentheses(call.Expression)
 			if len(call.Arguments.Nodes) == 0 ||
 				call.Arguments.Nodes[0] != at ||
-				(!ast.IsIdentifier(callee) && !l.isConsole(callee)) {
+				(!ast.IsIdentifier(callee) && !lowering.isConsole(callee)) {
 				return false
 			}
 		case ast.KindReturnStatement, ast.KindExpressionStatement:
@@ -106,7 +106,7 @@ func (l *lowering) recordReadOwnGuarded(node *ast.Node) bool {
 			}
 		case ast.KindIfStatement:
 			check := parent.AsIfStatement()
-			return check.ThenStatement == at && l.recordOwnCheck(check.Expression, node)
+			return check.ThenStatement == at && lowering.recordOwnCheck(check.Expression, node)
 		default:
 			return false
 		}
@@ -115,7 +115,7 @@ func (l *lowering) recordReadOwnGuarded(node *ast.Node) bool {
 	return false
 }
 
-func (l *lowering) recordOwnCheck(condition, read *ast.Node) bool {
+func (lowering *lowering) recordOwnCheck(condition, read *ast.Node) bool {
 	condition = ast.SkipParentheses(condition)
 	if condition.Kind != ast.KindCallExpression || read.Kind != ast.KindElementAccessExpression {
 		return false
@@ -124,31 +124,31 @@ func (l *lowering) recordOwnCheck(condition, read *ast.Node) bool {
 	callee := ast.SkipParentheses(call.Expression)
 	ordinary := callee.Kind == ast.KindPropertyAccessExpression &&
 		callee.Name().Text() == "hasOwn" &&
-		l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object")
-	if (!ordinary && l.detachedOwnCallReceiver(condition) == nil) || len(call.Arguments.Nodes) != 2 {
+		lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object")
+	if (!ordinary && lowering.detachedOwnCallReceiver(condition) == nil) || len(call.Arguments.Nodes) != 2 {
 		return false
 	}
 	access := read.AsElementAccessExpression()
-	same := func(a, b *ast.Node) bool {
-		a, b = ast.SkipParentheses(a), ast.SkipParentheses(b)
+	same := func(left, right *ast.Node) bool {
+		left, right = ast.SkipParentheses(left), ast.SkipParentheses(right)
 		// Reading an identifier itself cannot call or mutate anything between the
 		// snapshot and the immediately following library ownership check.
-		if ast.IsIdentifier(a) && ast.IsIdentifier(b) {
-			return l.checker.GetSymbolAtLocation(a) == l.checker.GetSymbolAtLocation(b)
+		if ast.IsIdentifier(left) && ast.IsIdentifier(right) {
+			return lowering.checker.GetSymbolAtLocation(left) == lowering.checker.GetSymbolAtLocation(right)
 		}
-		literal := func(n *ast.Node) bool {
-			return n.Kind == ast.KindStringLiteral ||
-				n.Kind == ast.KindNoSubstitutionTemplateLiteral ||
-				n.Kind == ast.KindNumericLiteral
+		literal := func(node *ast.Node) bool {
+			return node.Kind == ast.KindStringLiteral ||
+				node.Kind == ast.KindNoSubstitutionTemplateLiteral ||
+				node.Kind == ast.KindNumericLiteral
 		}
-		return literal(a) && literal(b) && a.Text() == b.Text()
+		return literal(left) && literal(right) && left.Text() == right.Text()
 	}
 	return same(call.Arguments.Nodes[0], access.Expression) && same(call.Arguments.Nodes[1], access.ArgumentExpression)
 }
 
-func (l *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.Expression {
-	b := l.libraryArrayBuilder([]ir.Expression{record, key})
-	r, k := b.read(b.parameters[0]), b.read(b.parameters[1])
+func (lowering *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.Expression {
+	builder := lowering.libraryArrayBuilder([]ir.Expression{record, key})
+	r, k := builder.read(builder.parameters[0]), builder.read(builder.parameters[1])
 	of := ir.Maybe(element)
 	own := ir.Expression(ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{r, k}, Returns: ir.Boolean})
 	if element == ir.Union {
@@ -156,7 +156,7 @@ func (l *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.
 		// optimization can skip a lookup on a real record.
 		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(r, ir.Union)}, Right: own}
 	}
-	return b.finish("record_own_read", ir.Conditional{
+	return builder.finish("record_own_read", ir.Conditional{
 		Condition: own,
 		WhenTrue: ir.RecordCall{
 			Method:    "get",
@@ -172,7 +172,7 @@ func (l *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.
 // Strict equality with a present primitive cannot observe any Object.prototype
 // value: those members are functions or the prototype object. This proves the
 // compareDataObjects scalar bucket without guessing at any-valued object reads.
-func (l *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, error) {
 	if node.Kind != ast.KindBinaryExpression {
 		return nil, false, nil
 	}
@@ -183,26 +183,26 @@ func (l *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, 
 	}
 	access, other := comparison.Left, comparison.Right
 	reversed := false
-	if !l.recordTarget(access) {
+	if !lowering.recordTarget(access) {
 		access, other, reversed = other, access, true
 	}
-	if !l.recordTarget(access) {
+	if !lowering.recordTarget(access) {
 		return nil, false, nil
 	}
-	proven := l.checker.GetTypeAtLocation(other)
+	proven := lowering.checker.GetTypeAtLocation(other)
 	if proven.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike) == 0 ||
-		l.includesUndefined(proven) {
+		lowering.includesUndefined(proven) {
 		return nil, false, nil
 	}
-	if _, element := l.recordOptionalChain(ast.SkipParentheses(access)); element != nil {
+	if _, element := lowering.recordOptionalChain(ast.SkipParentheses(access)); element != nil {
 		// The ordinary comparison must receive the result of the whole chain.
 		return nil, false, nil
 	}
-	r, k, element, recordAccessError := l.recordAccess(access, recordKeyUnchecked, nil)
+	r, k, element, recordAccessError := lowering.recordAccess(access, recordKeyUnchecked, nil)
 	if recordAccessError != nil {
 		return nil, true, recordAccessError
 	}
-	value, expressionError := l.expression(other)
+	value, expressionError := lowering.expression(other)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
@@ -210,19 +210,19 @@ func (l *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, 
 	if reversed {
 		arguments = []ir.Expression{value, r, k}
 	}
-	b := l.libraryArrayBuilder(arguments)
+	builder := lowering.libraryArrayBuilder(arguments)
 	offset := 0
 	if reversed {
 		offset = 1
 	}
-	record, key := b.read(b.parameters[offset]), b.read(b.parameters[offset+1])
+	record, key := builder.read(builder.parameters[offset]), builder.read(builder.parameters[offset+1])
 	own := ir.Expression(ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{record, key}, Returns: ir.Boolean})
 	if element == ir.Union {
 		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(record, ir.Union)}, Right: own}
 	}
-	present := b.declare("own", own)
+	present := builder.declare("own", own)
 	// Snapshot before evaluating the right operand, which may delete or overwrite.
-	observed := b.declare("value", ir.Conditional{Condition: b.read(present), WhenTrue: ir.RecordCall{
+	observed := builder.declare("value", ir.Conditional{Condition: builder.read(present), WhenTrue: ir.RecordCall{
 		Method:    "get",
 		OwnOnly:   true,
 		Arguments: []ir.Expression{record, key},
@@ -231,16 +231,16 @@ func (l *lowering) recordScalarComparison(node *ast.Node) (ir.Expression, bool, 
 	}, WhenNot: fit(ir.Undefined{}, ir.Maybe(element)), Of: ir.Maybe(element)})
 	var otherRead ir.Expression
 	if reversed {
-		otherRead = b.read(b.parameters[0])
+		otherRead = builder.read(builder.parameters[0])
 	} else {
-		otherRead = b.read(b.declare("other", value))
+		otherRead = builder.read(builder.declare("other", value))
 	}
-	result, combineError := l.combine(node, operator, b.read(observed), otherRead)
+	result, combineError := lowering.combine(node, operator, builder.read(observed), otherRead)
 	if combineError != nil {
 		return nil, true, combineError
 	}
-	return b.finish("record_scalar_comparison", ir.Conditional{
-		Condition: b.read(present),
+	return builder.finish("record_scalar_comparison", ir.Conditional{
+		Condition: builder.read(present),
 		WhenTrue:  result,
 		WhenNot:   ir.BooleanConstant{Value: operator == ast.KindExclamationEqualsEqualsToken},
 		Of:        ir.Boolean,

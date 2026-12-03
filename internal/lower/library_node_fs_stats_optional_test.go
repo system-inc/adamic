@@ -28,7 +28,7 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 	func() {
 		checked, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{
+		lowering := &lowering{
 			program:       program,
 			checker:       checked,
 			result:        &ir.Program{Locals: []ir.Local{{Name: "stat", Type: ir.Object, Global: true, Function: -1}}},
@@ -43,8 +43,10 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 				if callee.Kind == ast.KindPropertyAccessExpression &&
 					callee.AsPropertyAccessExpression().QuestionDotToken != nil {
 					calls++
-					l.locals = map[*ast.Symbol]int{l.symbol(callee.AsPropertyAccessExpression().Expression): 0}
-					value, handled, nodeFsFileError := l.nodeFSFile(node)
+					lowering.locals = map[*ast.Symbol]int{
+						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
+					}
+					value, handled, nodeFsFileError := lowering.nodeFSFile(node)
 					var refused *NotYet
 					if !handled ||
 						!errors.As(nodeFsFileError, &refused) ||
@@ -106,11 +108,11 @@ func TestNodeFSStatsOptionalReceiverMarkMutantIsCaught(test *testing.T) {
 
 func checkEntryReceiverMarkMutant(test *testing.T, lower, direct, catch string) {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
 	stdout, stderr, captureError := childguard.Capture(
-		ctx,
-		exec.CommandContext(ctx, lower, "-test.run", "^"+direct+"$", "-test.count=1", "-test.v"),
+		timeoutContext,
+		exec.CommandContext(timeoutContext, lower, "-test.run", "^"+direct+"$", "-test.count=1", "-test.v"),
 	)
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), catch) {

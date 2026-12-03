@@ -19,18 +19,18 @@ import (
 // sources too. A counted build runs here, not in internal/lower, which builds no binaries.
 func TestGraphFlowReboundBinding(test *testing.T) {
 	test.Parallel()
-	for _, c := range []struct{ name, iterable string }{
+	for _, testCase := range []struct{ name, iterable string }{
 		{"over a local array", "cells"},
 		{"over an array literal", "[a, b]"},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			source := `interface Cell { name: string; next: Cell | undefined }
 const a: Cell = { name: 'a' + '', next: undefined };
 const b: Cell = { name: 'b' + '', next: a };
 a.next = b; // a cycle: the program is a graph program
 const cells: Cell[] = [a, b];
-for (let cell of ` + c.iterable + `) {
+for (let cell of ` + testCase.iterable + `) {
 	cell = { name: cell.name + '!', next: a };
 	b.next = cell;
 }

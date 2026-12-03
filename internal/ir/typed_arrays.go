@@ -1,8 +1,8 @@
 package ir
 
 // IsTypedArray reports whether the counted value holds an unboxed numeric buffer.
-func (t Type) IsTypedArray() bool {
-	return t == Uint8Array || t == Uint16Array || t == Int32Array || t == Float64Array
+func (irType Type) IsTypedArray() bool {
+	return irType == Uint8Array || irType == Uint16Array || irType == Int32Array || irType == Float64Array
 }
 
 // TypedArrayNew converts Source, a length or number[], to an owned typed array.
@@ -35,8 +35,8 @@ type TypedArraySubarray struct {
 	Arguments []Expression
 }
 
-func (v TypedArrayNew) Type() Type      { return v.Of }
-func (v TypedArrayFill) Type() Type     { return v.Array.Type() }
-func (v TypedArraySort) Type() Type     { return v.Array.Type() }
-func (TypedArraySet) Type() Type        { return 0 }
-func (v TypedArraySubarray) Type() Type { return v.Array.Type() }
+func (arrayNew TypedArrayNew) Type() Type      { return arrayNew.Of }
+func (fill TypedArrayFill) Type() Type         { return fill.Array.Type() }
+func (arraySort TypedArraySort) Type() Type    { return arraySort.Array.Type() }
+func (TypedArraySet) Type() Type               { return 0 }
+func (subarray TypedArraySubarray) Type() Type { return subarray.Array.Type() }

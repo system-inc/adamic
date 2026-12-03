@@ -38,9 +38,9 @@ func firstLinkUnitOf(node *ast.Node) *ast.Node {
 }
 
 // firstLinkTrappedAt is the stub of the trapped unit node lies in, node itself included, if any is.
-func (l *lowering) firstLinkTrappedAt(node *ast.Node) (ir.Panic, bool) {
+func (lowering *lowering) firstLinkTrappedAt(node *ast.Node) (ir.Panic, bool) {
 	for ancestor := node; ancestor != nil; ancestor = ancestor.Parent {
-		if stub, trapped := l.firstLinkStubs[ancestor]; trapped {
+		if stub, trapped := lowering.firstLinkStubs[ancestor]; trapped {
 			return stub, true
 		}
 	}
@@ -51,12 +51,12 @@ func (l *lowering) firstLinkTrappedAt(node *ast.Node) (ir.Panic, bool) {
 // pass or an earlier stop trapped never lowers by a road other than its body's, a class's field
 // initializers among them, and the unit lowering it traps in its turn. A function that is itself the
 // trapped unit is let through, since making its value is outside it, and its body lowers as its stub.
-func (l *lowering) firstLinkInside(node *ast.Node) error {
+func (lowering *lowering) firstLinkInside(node *ast.Node) error {
 	for ancestor := node; ancestor != nil; ancestor = ancestor.Parent {
-		if ancestor == node && firstLinkFunctionUnit(node) || !l.firstLinkTrapped[ancestor] {
+		if ancestor == node && firstLinkFunctionUnit(node) || !lowering.firstLinkTrapped[ancestor] {
 			continue
 		}
-		return l.notYet(node, "code inside "+l.firstLinkUnitName(ancestor)+", a unit already trapped")
+		return lowering.notYet(node, "code inside "+lowering.firstLinkUnitName(ancestor)+", a unit already trapped")
 	}
 	return nil
 }
@@ -65,26 +65,26 @@ func (l *lowering) firstLinkInside(node *ast.Node) error {
 // lowered or lowered as the trap. A whole-program pass that ranges over a table lowering recorded, or over
 // the AST, passes over what such a unit left there, so it judges on past the unit rather than stopping at
 // it again (first_link_passes.go). A pass over the IR needs none: the trap replaced the unit's IR.
-func (l *lowering) firstLinkSkips(node *ast.Node) bool {
-	if !l.firstLinkTraps || node == nil {
+func (lowering *lowering) firstLinkSkips(node *ast.Node) bool {
+	if !lowering.firstLinkTraps || node == nil {
 		return false
 	}
-	_, trapped := l.firstLinkTrappedAt(node)
+	_, trapped := lowering.firstLinkTrappedAt(node)
 	return trapped
 }
 
 // firstLinkSkipsAt is firstLinkSkips for an entry that names its site only by its Where.
-func (l *lowering) firstLinkSkipsAt(where string) bool {
-	if !l.firstLinkTraps {
+func (lowering *lowering) firstLinkSkipsAt(where string) bool {
+	if !lowering.firstLinkTraps {
 		return false
 	}
-	return l.firstLinkSkips(l.firstLinkPassUnit(where))
+	return lowering.firstLinkSkips(lowering.firstLinkPassUnit(where))
 }
 
 // firstLinkUnitName names a unit as a Trap's Unit does: its module's path, then its declaration chain, or
 // "module" for a top-level statement that declares nothing.
-func (l *lowering) firstLinkUnitName(unit *ast.Node) string {
-	source := l.sourceIdentity(unit)
+func (lowering *lowering) firstLinkUnitName(unit *ast.Node) string {
+	source := lowering.sourceIdentity(unit)
 	if len(source.Declaration) == 0 {
 		return source.Module + " module"
 	}
@@ -95,10 +95,10 @@ func (l *lowering) firstLinkUnitName(unit *ast.Node) string {
 // file:line:col in load.Program's form: the line counted by ECMAScript's line terminators, the column in
 // UTF-16 units, both from 1. It's nil for a site in another file, one the module doesn't hold, or one in
 // no unit, a file-level directive's among them.
-func (l *lowering) firstLinkPlace(module *ast.SourceFile, where string) *ast.Node {
+func (lowering *lowering) firstLinkPlace(module *ast.SourceFile, where string) *ast.Node {
 	file, line, column, parsed := firstLinkSite(where)
 	// The module's own Where names its file as every site in it does.
-	own, _, _, ownParsed := firstLinkSite(l.program.Where(module.AsNode()))
+	own, _, _, ownParsed := firstLinkSite(lowering.program.Where(module.AsNode()))
 	if !parsed || !ownParsed || file != own {
 		return nil
 	}

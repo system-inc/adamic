@@ -78,15 +78,15 @@ const result = decodeJson<{ readonly name: string; readonly count: number }>('{"
 console.log(result.kind === 'Error' ? result.message : ` + "`${result.value.name} ${result.value.count} ${x.kids.length}`" + `);
 `, false},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
-			if c.stopped {
+			if testCase.stopped {
 				var notYet *lower.NotYet
 				if !errors.As(loweredError, &notYet) ||
 					!strings.Contains(notYet.What, "decodeJson<Tree> in a graph program") {

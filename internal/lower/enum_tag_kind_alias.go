@@ -13,11 +13,11 @@ import (
 
 // switchField is the field a switch statement's expression reads off the reference: directField's,
 // or a const alias's (kindAliasField).
-func (w *enumTagWalk) switchField(statement *ast.Node) string {
-	if field := w.directField(statement.AsSwitchStatement().Expression); field != "" {
+func (walk *enumTagWalk) switchField(statement *ast.Node) string {
+	if field := walk.directField(statement.AsSwitchStatement().Expression); field != "" {
 		return field
 	}
-	return w.kindAliasField(statement)
+	return walk.kindAliasField(statement)
 }
 
 // kindAliasField is f when statement switches on a name that is a const alias of the reference's
@@ -36,31 +36,38 @@ func (w *enumTagWalk) switchField(statement *ast.Node) string {
 // refused at the call (family 4), and over a mutable one a wider view that can write, family 3's. If
 // either rule is ever narrowed, this road opens, and
 // TestKindAliasTagWriteThroughWiderViewIsRefused is where it shows first.
-func (w *enumTagWalk) kindAliasField(statement *ast.Node) string {
+func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
 	name := ast.SkipParentheses(statement.AsSwitchStatement().Expression)
-	if name.Kind != ast.KindIdentifier || w.reference.Kind != ast.KindIdentifier {
+	if name.Kind != ast.KindIdentifier || walk.reference.Kind != ast.KindIdentifier {
 		return ""
 	}
-	symbol := w.l.symbol(name)
+	symbol := walk.l.symbol(name)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return ""
 	}
 	declaration := symbol.Declarations[0]
 	list := declaration.Parent
-	if declaration.Kind != ast.KindVariableDeclaration || list == nil || list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		list == nil ||
+		list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
 		return ""
 	}
 	variable := declaration.AsVariableDeclaration()
-	if variable.Name().Kind != ast.KindIdentifier || variable.Type != nil || variable.Initializer == nil || ast.SkipParentheses(variable.Initializer).Kind != ast.KindPropertyAccessExpression {
+	if variable.Name().Kind != ast.KindIdentifier ||
+		variable.Type != nil ||
+		variable.Initializer == nil ||
+		ast.SkipParentheses(variable.Initializer).Kind != ast.KindPropertyAccessExpression {
 		return ""
 	}
-	if list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement || !kindAliasRunsFirst(list.Parent, statement) {
+	if list.Parent == nil ||
+		list.Parent.Kind != ast.KindVariableStatement ||
+		!kindAliasRunsFirst(list.Parent, statement) {
 		return ""
 	}
-	if w.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {
+	if walk.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {
 		return ""
 	}
-	return w.fieldRead(variable.Initializer)
+	return walk.fieldRead(variable.Initializer)
 }
 
 // kindAliasRunsFirst is whether alias, a variable statement, is an earlier statement of a list on the
@@ -88,8 +95,8 @@ func kindAliasRunsFirst(alias, statement *ast.Node) bool {
 // Each name there that is the binding must be a plain read: never an assignment's target (plain,
 // compound or destructuring), a ++ or --, or a declaration. A nested function there counts too, and
 // arguments or eval, which can write a parameter in sloppy code, fail closed.
-func (w *enumTagWalk) kindAliasRewritten(container *ast.Node, from, to int) bool {
-	binding := w.l.valueSymbol(w.reference)
+func (walk *enumTagWalk) kindAliasRewritten(container *ast.Node, from, to int) bool {
+	binding := walk.l.valueSymbol(walk.reference)
 	if container == nil || binding == nil {
 		return true
 	}
@@ -105,7 +112,8 @@ func (w *enumTagWalk) kindAliasRewritten(container *ast.Node, from, to int) bool
 				return true
 			}
 			shorthand := node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment
-			if w.l.valueSymbol(node) == binding && (ast.IsAssignmentTarget(node) || (ast.IsDeclarationName(node) && !shorthand)) {
+			if walk.l.valueSymbol(node) == binding &&
+				(ast.IsAssignmentTarget(node) || (ast.IsDeclarationName(node) && !shorthand)) {
 				written = true
 				return true
 			}

@@ -34,25 +34,25 @@ type hostMemberWrite struct {
 // program is lowered and gives that stop back where it can't admit it (#fj0vqtf, wave 1).
 // A class's own method, a library's or a host's, a logical or compound assignment, and a write used as a
 // value are untouched by this and stay refused where they were.
-func (l *lowering) hostMemberWritable(target *ast.Node) bool {
-	return hostMemberAssignment(target) != nil && l.hostMemberDeclared(target)
+func (lowering *lowering) hostMemberWritable(target *ast.Node) bool {
+	return hostMemberAssignment(target) != nil && lowering.hostMemberDeclared(target)
 }
 
 // hostMemberDeclared says whether node, a property access by a name, never ?., names a method member every
 // declaration of which is a method signature of an interface or a type literal the program wrote, never
 // TypeScript's library, Node's types or the prelude, and never optional: the member a write
 // (hostMemberWritable) or a read as a value (hostMemberReadable) defers its stop for.
-func (l *lowering) hostMemberDeclared(node *ast.Node) bool {
+func (lowering *lowering) hostMemberDeclared(node *ast.Node) bool {
 	if node.Kind != ast.KindPropertyAccessExpression ||
 		node.AsPropertyAccessExpression().QuestionDotToken != nil ||
 		!ast.IsIdentifier(node.Name()) {
 		return false
 	}
-	member := l.checker.GetSymbolAtLocation(node)
+	member := lowering.checker.GetSymbolAtLocation(node)
 	if member == nil || member.Flags&ast.SymbolFlagsMethod == 0 || member.Flags&ast.SymbolFlagsOptional != 0 {
 		return false
 	}
-	roots := l.checker.GetRootSymbols(member)
+	roots := lowering.checker.GetRootSymbols(member)
 	if len(roots) == 0 {
 		return false
 	}
@@ -104,27 +104,27 @@ func hostMemberAssignment(target *ast.Node) *ast.Node {
 // deferHostMemberWrite holds a write hostMemberWritable lets through to checkHostMemberWrites, with stop,
 // the error main gives for it there. The first stop recorded for a write is main's, since main stops at
 // it: methodValueRefusal's, in refuse's walk, comes before setProperty's, which then records nothing.
-func (l *lowering) deferHostMemberWrite(target *ast.Node, stop error) {
-	for _, write := range l.hostMemberWrites {
+func (lowering *lowering) deferHostMemberWrite(target *ast.Node, stop error) {
+	for _, write := range lowering.hostMemberWrites {
 		if write.target == target {
 			return
 		}
 	}
-	l.hostMemberWrites = append(
-		l.hostMemberWrites,
+	lowering.hostMemberWrites = append(
+		lowering.hostMemberWrites,
 		hostMemberWrite{target: target, value: hostMemberAssignment(target).AsBinaryExpression().Right, stop: stop},
 	)
-	if l.hostMemberFirst == nil {
-		l.hostMemberFirst = stop
+	if lowering.hostMemberFirst == nil {
+		lowering.hostMemberFirst = stop
 	}
 }
 
 // hostMemberStored marks the write at target as lowered to the store at site. A write lowered again, as a
 // retried lowering does, is marked with its latest store, the one the program holds.
-func (l *lowering) hostMemberStored(target *ast.Node, site int) {
-	for index := range l.hostMemberWrites {
-		if l.hostMemberWrites[index].target == target {
-			l.hostMemberWrites[index].site = site
+func (lowering *lowering) hostMemberStored(target *ast.Node, site int) {
+	for index := range lowering.hostMemberWrites {
+		if lowering.hostMemberWrites[index].target == target {
+			lowering.hostMemberWrites[index].site = site
 		}
 	}
 }
@@ -134,11 +134,11 @@ func (l *lowering) hostMemberStored(target *ast.Node, site int) {
 // one was deferred, since main stops there, before whatever stopped this lowering later (a refusal later
 // in refuse's walk, a stop in a later pass), and err otherwise. Once checkHostMemberWrites has judged
 // them, a later stop is the program's own.
-func (l *lowering) hostMemberPending(regexpServedPendingError error) error {
-	if regexpServedPendingError == nil || l.hostMemberJudged || l.hostMemberFirst == nil {
+func (lowering *lowering) hostMemberPending(regexpServedPendingError error) error {
+	if regexpServedPendingError == nil || lowering.hostMemberJudged || lowering.hostMemberFirst == nil {
 		return regexpServedPendingError
 	}
-	return l.hostMemberFirst
+	return lowering.hostMemberFirst
 }
 
 // checkHostMemberWrites judges each write hostMemberWritable let through, on the shared allocation graph
@@ -164,12 +164,12 @@ func (l *lowering) hostMemberPending(regexpServedPendingError error) error {
 // TypeError where Object.freeze reached it (ir.Program's FrozenWriteMayThrow). A write any rule can't
 // admit stops as main stops it (hostMemberWrite's stop), but for rule 3's value that doesn't fit, a new
 // NotYet at the write in its own words, since that's the one stop main never reaches.
-func (l *lowering) checkHostMemberWrites() error {
-	l.hostMemberJudged = true
-	if len(l.hostMemberWrites) == 0 && len(l.hostMemberValues) == 0 {
+func (lowering *lowering) checkHostMemberWrites() error {
+	lowering.hostMemberJudged = true
+	if len(lowering.hostMemberWrites) == 0 && len(lowering.hostMemberValues) == 0 {
 		return nil
 	}
-	assignAllocationSites(l.result)
+	assignAllocationSites(lowering.result)
 	stores := map[int]ir.SetProperty{}
 	inspect := func(node any) bool {
 		if store, isStore := node.(ir.SetProperty); isStore && store.Site > 0 {
@@ -177,13 +177,13 @@ func (l *lowering) checkHostMemberWrites() error {
 		}
 		return true
 	}
-	walk(l.result.Main, inspect)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, inspect)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, inspect)
 	}
-	graph := l.flowGraph(l.result)
-	for _, write := range l.hostMemberWrites {
-		if l.firstLinkSkips(write.target) {
+	graph := lowering.flowGraph(lowering.result)
+	for _, write := range lowering.hostMemberWrites {
+		if lowering.firstLinkSkips(write.target) {
 			continue
 		}
 		// A write lowering never stored, as setProperty wrote it (another road lowered it, or a retried
@@ -193,14 +193,14 @@ func (l *lowering) checkHostMemberWrites() error {
 			return write.stop
 		}
 		reaches := graph.ReachingAllocations(store.Object)
-		if hostMemberReachError := l.hostMemberReach(
+		if hostMemberReachError := lowering.hostMemberReach(
 			write.stop,
 			reaches,
 			graph.projectionIndex(),
 		); hostMemberReachError != nil {
 			return hostMemberReachError
 		}
-		if hostMemberLiteralsError := l.hostMemberLiterals(
+		if hostMemberLiteralsError := lowering.hostMemberLiterals(
 			write,
 			store,
 			reaches,
@@ -211,12 +211,12 @@ func (l *lowering) checkHostMemberWrites() error {
 	}
 	// The values read off the same literals are judged on the same graph, once every write is
 	// (host_member_value.go, wave 2).
-	return l.checkHostMemberValues(graph, stores)
+	return lowering.checkHostMemberValues(graph, stores)
 }
 
 // hostMemberWriting is how hostMemberHolder's stop begins: the member and the receiver it's written
 // through, as the source spells it.
-func (l *lowering) hostMemberWriting(write hostMemberWrite, store ir.SetProperty) string {
+func (lowering *lowering) hostMemberWriting(write hostMemberWrite, store ir.SetProperty) string {
 	return "a write to method " +
 		store.Name +
 		" of " +
@@ -226,7 +226,7 @@ func (l *lowering) hostMemberWriting(write hostMemberWrite, store ir.SetProperty
 // hostMemberReach is checkHostMemberWrites' first rule, and checkHostMemberValues' too: every allocation
 // reaching the receiver is a plain program object literal, and an unknown reach fails closed. Each road it
 // stops ends in stop, main's stop at the write or the value read.
-func (l *lowering) hostMemberReach(stop error, reaches ir.AllocationSet, index *allocationProjection) error {
+func (lowering *lowering) hostMemberReach(stop error, reaches ir.AllocationSet, index *allocationProjection) error {
 	if reaches.Unknown {
 		// An object not known to be one of the program's literals: a closure's parameter, an opaque
 		// call's result, a host value.
@@ -238,7 +238,9 @@ func (l *lowering) hostMemberReach(stop error, reaches ir.AllocationSet, index *
 		case !isLiteral:
 			// Something other than an object literal.
 			return stop
-		case literal.Class > 0 && literal.Class <= len(l.result.Classes) && l.result.Classes[literal.Class-1].Literal:
+		case literal.Class > 0 &&
+			literal.Class <= len(lowering.result.Classes) &&
+			lowering.result.Classes[literal.Class-1].Literal:
 			// An object literal with an accessor, whose setter a write may run.
 			return stop
 		case literal.Class != 0:
@@ -254,13 +256,13 @@ func (l *lowering) hostMemberReach(stop error, reaches ir.AllocationSet, index *
 // hostMemberLiterals is checkHostMemberWrites' second and third rules, over each plain object literal
 // reaching the receiver (hostMemberReach stopped every other site): the literal holds the member as a field
 // of its own, and the value fits the member in every type the literal is held as.
-func (l *lowering) hostMemberLiterals(
+func (lowering *lowering) hostMemberLiterals(
 	write hostMemberWrite,
 	store ir.SetProperty,
 	reaches ir.AllocationSet,
 	index *allocationProjection,
 ) error {
-	value := l.checker.GetTypeAtLocation(write.value)
+	value := lowering.checker.GetTypeAtLocation(write.value)
 	for _, site := range reaches.Sites {
 		literal, isLiteral := index.records[site]
 		if !isLiteral || literal.Class != 0 || literal.Record {
@@ -275,17 +277,22 @@ func (l *lowering) hostMemberLiterals(
 			// The literal doesn't hold the member as a field of its own.
 			return write.stop
 		}
-		node := l.hostMemberLiteralNode(held)
+		node := lowering.hostMemberLiteralNode(held)
 		if node == nil {
 			// The member isn't a function written in the literal, so the types it's held as can't be named.
 			return write.stop
 		}
-		holders := l.entriesRecordHandles(node)
+		holders := lowering.entriesRecordHandles(node)
 		if len(holders) == 0 {
 			return write.stop
 		}
 		for _, holder := range holders {
-			if hostMemberHolderError := l.hostMemberHolder(write, store, value, holder); hostMemberHolderError != nil {
+			if hostMemberHolderError := lowering.hostMemberHolder(
+				write,
+				store,
+				value,
+				holder,
+			); hostMemberHolderError != nil {
 				return hostMemberHolderError
 			}
 		}
@@ -308,12 +315,12 @@ func hostMemberField(literal ir.ObjectLiteral, name string) ir.Expression {
 // hostMemberLiteralNode is the object literal a literal's field value was written in, found through the
 // closure it holds: a method-syntax member's function, or an arrow's or a function expression's written as
 // a property's whole initializer. Any other value names no literal, and is nil.
-func (l *lowering) hostMemberLiteralNode(held ir.Expression) *ast.Node {
+func (lowering *lowering) hostMemberLiteralNode(held ir.Expression) *ast.Node {
 	made, isMade := held.(ir.MakeClosure)
 	if !isMade {
 		return nil
 	}
-	declaration := l.functionNodes[made.Function]
+	declaration := lowering.functionNodes[made.Function]
 	if declaration == nil {
 		return nil
 	}
@@ -344,7 +351,11 @@ func (l *lowering) hostMemberLiteralNode(held ir.Expression) *ast.Node {
 // by the field rule #9dmh4em uses for a method seen as a writable field. A member that doesn't have it
 // never reads it. An any or unknown holder can't be judged, and fails closed to main's stop. A value that
 // doesn't fit is the one stop that's checkHostMemberWrites' own (Language's must on #fj0vqtf, her h1).
-func (l *lowering) hostMemberHolder(write hostMemberWrite, store ir.SetProperty, value, holder *checker.Type) error {
+func (lowering *lowering) hostMemberHolder(
+	write hostMemberWrite,
+	store ir.SetProperty,
+	value, holder *checker.Type,
+) error {
 	members := []*checker.Type{holder}
 	if holder.Flags()&checker.TypeFlagsUnion != 0 {
 		members = holder.Types()
@@ -353,21 +364,21 @@ func (l *lowering) hostMemberHolder(write hostMemberWrite, store ir.SetProperty,
 		if member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 			return write.stop
 		}
-		property := l.checker.GetPropertyOfType(member, store.Name)
+		property := lowering.checker.GetPropertyOfType(member, store.Name)
 		if property == nil {
 			continue
 		}
-		slot := l.checker.GetTypeOfSymbol(property)
-		if !l.enumAssignable(value, slot) || !l.checker.IsTypeAssignableTo(value, slot) {
-			return l.notYet(write.target, l.hostMemberWriting(write, store)+
+		slot := lowering.checker.GetTypeOfSymbol(property)
+		if !lowering.enumAssignable(value, slot) || !lowering.checker.IsTypeAssignableTo(value, slot) {
+			return lowering.notYet(write.target, lowering.hostMemberWriting(write, store)+
 				" of a value of type "+
-				l.checker.TypeToString(value)+
+				lowering.checker.TypeToString(value)+
 				", which the object, also held as "+
-				l.checker.TypeToString(member)+
+				lowering.checker.TypeToString(member)+
 				", can't hold: its "+
 				store.Name+
 				" there is "+
-				l.checker.TypeToString(slot))
+				lowering.checker.TypeToString(slot))
 		}
 	}
 	return nil

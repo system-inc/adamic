@@ -252,7 +252,7 @@ func TestCanonicalModuleOrder(test *testing.T) {
 	if !sort.StringsAreSorted(paths) {
 		test.Fatalf("noncanonical module order: %v", paths)
 	}
-	for i := 0; i < 4; i++ {
+	for index := 0; index < 4; index++ {
 		next := fixtureOutput(test)
 		if !reflect.DeepEqual(first, next) {
 			test.Fatal("identical SDK produced different bytes")
@@ -322,7 +322,7 @@ func TestDocumentOrderFileDelta(test *testing.T) {
 	var files []string
 	if readAstError := readAST(
 		strings.NewReader(input),
-		func(n *node) error { files = append(files, n.Location.File); return nil },
+		func(node *node) error { files = append(files, node.Location.File); return nil },
 	); readAstError != nil {
 		test.Fatal(readAstError)
 	}
@@ -336,12 +336,12 @@ type oneByteReader struct {
 	consumed int
 }
 
-func (r *oneByteReader) Read(data []byte) (int, error) {
+func (reader *oneByteReader) Read(data []byte) (int, error) {
 	if len(data) > 1 {
 		data = data[:1]
 	}
-	n, readError := r.reader.Read(data)
-	r.consumed += n
+	n, readError := reader.reader.Read(data)
+	reader.consumed += n
 	return n, readError
 }
 func TestStreamVisitsBeforeEOF(test *testing.T) {
@@ -349,7 +349,7 @@ func TestStreamVisitsBeforeEOF(test *testing.T) {
 	input := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"First"},{"kind":"ObjCInterfaceDecl","name":"Second"}]}`
 	reader := &oneByteReader{reader: strings.NewReader(input)}
 	count := 0
-	if readAstError := readAST(reader, func(n *node) error {
+	if readAstError := readAST(reader, func(node *node) error {
 		count++
 		if count == 1 && reader.consumed >= len(input) {
 			test.Error("whole AST buffered before first declaration")
@@ -547,7 +547,7 @@ func TestDelegateRefusals(test *testing.T) {
 // The deprecation reader takes each way Apple's headers write it, for the platform generated.
 func TestDeprecatedIn(test *testing.T) {
 	test.Parallel()
-	g := &generator{configuration: Configuration{Platform: "macos"}}
+	generator := &generator{configuration: Configuration{Platform: "macos"}}
 	for text, want := range map[string]bool{
 		`API_DEPRECATED("Use NSURLSession", macos(10.0, 10.4), ios(2.0, 9.0))`:              true,
 		`API_DEPRECATED("x", ios(2.0, 9.0))`:                                                false,
@@ -566,7 +566,7 @@ func TestDeprecatedIn(test *testing.T) {
 		`availability(ios, introduced=2.0, deprecated=9.0)`:                                 false,
 		`API_AVAILABLE(macos(10.0))`:                                                        false,
 	} {
-		if got := g.deprecatedIn(text, ""); got != want {
+		if got := generator.deprecatedIn(text, ""); got != want {
 			test.Errorf("deprecatedIn(%s) = %t, want %t", text, got, want)
 		}
 	}
@@ -576,7 +576,7 @@ func TestDeprecatedIn(test *testing.T) {
 		"APPKIT_API_DEPRECATED_BEGIN_MACOS": true,
 		"API_TO_BE_DEPRECATED_BEGIN":        false,
 	} {
-		if got := g.deprecatedByName(macro); got != want {
+		if got := generator.deprecatedByName(macro); got != want {
 			test.Errorf("deprecatedByName(%s) = %t, want %t", macro, got, want)
 		}
 	}
@@ -598,14 +598,14 @@ func TestImportNameCollision(test *testing.T) {
 	); generateError == nil || !strings.Contains(generateError.Error(), "already exports") {
 		test.Fatal("import replaced local type silently", generateError)
 	}
-	g := &generator{types: map[string]*definition{}}
+	generator := &generator{types: map[string]*definition{}}
 	module := &module{imports: map[string]string{"View": "apple/appkit/view"}}
-	g.addImport(
+	generator.addImport(
 		module,
 		"apple/foundation/host",
 		&definition{output: naming.Output{Name: "View", Module: "apple/uikit/view"}},
 	)
-	if g.importError == nil {
+	if generator.importError == nil {
 		test.Fatal("one import replaced another silently")
 	}
 }
@@ -624,7 +624,7 @@ func TestWrittenTagTypeSpellings(test *testing.T) {
 		members:     []string{"'Calm'"},
 		values:      []string{"0"},
 	}
-	g := &generator{types: map[string]*definition{"CGRect": rectangle, "NSFixtureMode": mode}}
+	generator := &generator{types: map[string]*definition{"CGRect": rectangle, "NSFixtureMode": mode}}
 	for _, written := range []string{"struct CGRect", "enum NSFixtureMode"} {
 		declaration := &node{
 			Name:      "consume:",
@@ -632,7 +632,7 @@ func TestWrittenTagTypeSpellings(test *testing.T) {
 			Result:    writtenType{Qual: "void"},
 			Children:  []*node{{Kind: "ParmVarDecl", Name: "value", Type: writtenType{Qual: written}}},
 		}
-		_, output, natives, _, reason, callableError := g.callable(
+		_, output, natives, _, reason, callableError := generator.callable(
 			declaration,
 			naming.InstanceMethod,
 			"NSFixtureOwner",

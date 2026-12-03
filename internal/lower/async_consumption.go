@@ -18,25 +18,25 @@ import (
 // (Adamic's ruling on #c3bk0fp). A stop the proof makes only because of those edges is its own
 // NotYet, named for its cause and reported at the template or concatenation: the proof is run again
 // with them set aside, and when that run goes through, the first run's stop is the limit's.
-func (l *lowering) checkPromiseConsumption() error {
+func (lowering *lowering) checkPromiseConsumption() error {
 	graphs := map[int]*flow.Function{}
-	for index, function := range l.result.Functions {
+	for index, function := range lowering.result.Functions {
 		if function.Async {
-			graphs[index] = flow.Build(l.result, index)
+			graphs[index] = flow.Build(lowering.result, index)
 		}
 	}
-	stop := l.promiseConsumption(graphs, true)
+	stop := lowering.promiseConsumption(graphs, true)
 	if stop == nil {
 		return nil
 	}
-	if l.promiseConsumption(graphs, false) != nil {
-		return l.notYet(stop.node, "a promise not awaited in the same function before an escaping completion")
+	if lowering.promiseConsumption(graphs, false) != nil {
+		return lowering.notYet(stop.node, "a promise not awaited in the same function before an escaping completion")
 	}
 	node := stop.node
 	if stop.site > 0 {
-		node = l.stringSites[stop.site-1]
+		node = lowering.stringSites[stop.site-1]
 	}
-	return l.notYet(node, stringLengthConsumption)
+	return lowering.notYet(node, stringLengthConsumption)
 }
 
 // stringLengthConsumption is the NotYet of a promise the consumption proof can't see awaited only
@@ -51,12 +51,12 @@ type consumptionStop struct {
 	site int
 }
 
-// firstSite is the lowest positive site of a and b, or 0.
-func firstSite(a, b int) int {
-	if a == 0 || (b != 0 && b < a) {
-		return b
+// firstSite is the lowest positive site of a and `right`, or 0.
+func firstSite(left, right int) int {
+	if left == 0 || (right != 0 && right < left) {
+		return right
 	}
-	return a
+	return left
 }
 
 // lengthSite is the first site of a concatenation in value that can throw past V8's longest, or 0.
@@ -79,7 +79,7 @@ type asyncCompletion struct {
 	site             int
 }
 
-func (l *lowering) asyncCompletion(graph *flow.Function) asyncCompletion {
+func (lowering *lowering) asyncCompletion(graph *flow.Function) asyncCompletion {
 	var thrown flow.BlockId
 	found := false
 	for _, block := range graph.Blocks {
@@ -98,7 +98,7 @@ func (l *lowering) asyncCompletion(graph *flow.Function) asyncCompletion {
 				continue
 			}
 			instruction := graph.Instructions[block.Instructions[len(block.Instructions)-1]]
-			if flow.CanThrowBeyondStringLength(l.result, instruction) {
+			if flow.CanThrowBeyondStringLength(lowering.result, instruction) {
 				completion.lengthOnly = false
 			} else {
 				completion.site = firstSite(completion.site, lengthSite(instruction.Expression))
@@ -112,7 +112,9 @@ func (l *lowering) asyncCompletion(graph *flow.Function) asyncCompletion {
 		case *flow.Suspend:
 			completion.lengthOnly = completion.lengthOnly && terminal.Rejected != thrown && terminal.Fulfilled != thrown
 		case *flow.If:
-			completion.lengthOnly = completion.lengthOnly && terminal.Consequent != thrown && terminal.Alternate != thrown
+			completion.lengthOnly = completion.lengthOnly &&
+				terminal.Consequent != thrown &&
+				terminal.Alternate != thrown
 		}
 	}
 	return completion
@@ -120,7 +122,7 @@ func (l *lowering) asyncCompletion(graph *flow.Function) asyncCompletion {
 
 // promiseConsumption is the proof, keeping string-length edges when lengths is true and setting
 // them aside when it's false, and where it stops, or nil.
-func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths bool) *consumptionStop {
+func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths bool) *consumptionStop {
 	initializers := map[int]ir.Expression{}
 	mutable := map[int]bool{}
 	collect := func(statements []ir.Statement) {
@@ -138,8 +140,8 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 			return true
 		})
 	}
-	collect(l.result.Main)
-	for _, function := range l.result.Functions {
+	collect(lowering.result.Main)
+	for _, function := range lowering.result.Functions {
 		collect(function.Body)
 	}
 	var origin func(int, map[int]bool) int
@@ -159,7 +161,7 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 	safeFunctions := map[int]bool{}
 	lengthSites := map[int]int{}
 	for index, graph := range graphs {
-		completion := l.asyncCompletion(graph)
+		completion := lowering.asyncCompletion(graph)
 		safeFunctions[index] = completion.safe || !lengths && completion.lengthOnly
 		if !completion.safe && completion.lengthOnly {
 			lengthSites[index] = completion.site
@@ -181,7 +183,7 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 			seen[value.Local] = true
 			return fulfilled(initializers[value.Local], seen)
 		case ir.Call:
-			targets := l.result.CallTargets(value)
+			targets := lowering.result.CallTargets(value)
 			if len(targets) == 0 {
 				return false
 			}
@@ -206,7 +208,9 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 				expression = value.Value
 			case ir.Return:
 				read, ok := value.Value.(ir.Read)
-				return ok && read.Of == ir.Promise && origin(read.Local, map[int]bool{}) == origin(local, map[int]bool{})
+				return ok &&
+					read.Of == ir.Promise &&
+					origin(read.Local, map[int]bool{}) == origin(local, map[int]bool{})
 			case ir.Block:
 				if consumedAfter(value.Body, local) {
 					return true
@@ -224,7 +228,8 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 			// each operand evaluated before it, so an await is only ever a declaration's whole value or a
 			// void one evaluated alone, and that statement consumes its promise.
 			if awaited, ok := expression.(ir.Await); ok {
-				if read, ok := awaited.Value.(ir.Read); ok && origin(read.Local, map[int]bool{}) == origin(local, map[int]bool{}) {
+				if read, ok := awaited.Value.(ir.Read); ok &&
+					origin(read.Local, map[int]bool{}) == origin(local, map[int]bool{}) {
 					return true
 				}
 			}
@@ -245,8 +250,8 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 				near = firstSite(near, lengthSite(statement))
 				return false
 			}
-			if flow.CanThrow(l.result, instruction) {
-				if !flow.CanThrowBeyondStringLength(l.result, instruction) {
+			if flow.CanThrow(lowering.result, instruction) {
+				if !flow.CanThrowBeyondStringLength(lowering.result, instruction) {
 					near = firstSite(near, lengthSite(expression))
 					if !lengths {
 						continue
@@ -260,13 +265,17 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 	var checkScope func([]ir.Statement, *ast.Node) *consumptionStop
 	checkScope = func(statements []ir.Statement, where *ast.Node) *consumptionStop {
 		for index, statement := range statements {
-			if declared, ok := statement.(ir.Declare); ok && declared.Value != nil && declared.Value.Type() == ir.Promise {
+			if declared, ok := statement.(ir.Declare); ok &&
+				declared.Value != nil &&
+				declared.Value.Type() == ir.Promise {
 				node := where
-				if original := l.localNodes[declared.Local]; original != nil {
+				if original := lowering.localNodes[declared.Local]; original != nil {
 					node = original
 				}
 				site, near = 0, 0
-				if !fulfilled(declared.Value, map[int]bool{}) && (mutable[declared.Local] || l.result.Locals[declared.Local].Captured || !consumedAfter(statements[index+1:], declared.Local)) {
+				if !fulfilled(declared.Value, map[int]bool{}) && (mutable[declared.Local] ||
+					lowering.result.Locals[declared.Local].Captured ||
+					!consumedAfter(statements[index+1:], declared.Local)) {
 					if near > 0 {
 						site = near
 					}
@@ -328,13 +337,13 @@ func (l *lowering) promiseConsumption(graphs map[int]*flow.Function, lengths boo
 		}
 		return nil
 	}
-	if stop := checkScope(l.result.Main, l.entry.AsNode()); stop != nil {
+	if stop := checkScope(lowering.result.Main, lowering.entry.AsNode()); stop != nil {
 		return stop
 	}
-	for _, function := range l.result.Functions {
-		where := l.entry.AsNode()
+	for _, function := range lowering.result.Functions {
+		where := lowering.entry.AsNode()
 		if function.AsyncSite > 0 {
-			where = l.asyncSites[function.AsyncSite-1]
+			where = lowering.asyncSites[function.AsyncSite-1]
 		}
 		if stop := checkScope(function.Body, where); stop != nil {
 			return stop

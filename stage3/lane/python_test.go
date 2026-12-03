@@ -131,9 +131,9 @@ func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("apply wrapper %s has no test names", group)
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := boundedPython(ctx, filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
+	command := boundedPython(timeoutContext, filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
 import json, unittest, test_apply
 def names(suite):
     for test in suite:
@@ -329,9 +329,16 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			test.Errorf("generator wrapper %s has no test names", group)
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := boundedPython(ctx, filepath.Join(repositoryRoot(test), "stage3/lane"), "-E", "-S", "-B", "-c", `
+	command := boundedPython(
+		timeoutContext,
+		filepath.Join(repositoryRoot(test), "stage3/lane"),
+		"-E",
+		"-S",
+		"-B",
+		"-c",
+		`
 import json, unittest, test_generate_api
 def names(suite):
     for test in suite:
@@ -340,7 +347,8 @@ def names(suite):
         else:
             yield test.id()
 print(json.dumps(list(names(unittest.defaultTestLoader.loadTestsFromModule(test_generate_api)))))
-`)
+`,
+	)
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("discover generator tests: %v\n%s", combinedOutputError, output)
@@ -536,8 +544,8 @@ func pythonUnitBudget(directory string) time.Duration {
 
 func pythonUnitContext(directory string) (context.Context, context.CancelFunc, time.Duration) {
 	limit := pythonUnitBudget(directory)
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	return ctx, cancel, limit
+	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
+	return timeoutContext, cancel, limit
 }
 
 func TestPythonUnitBudget(test *testing.T) {
@@ -577,8 +585,8 @@ type expiredPythonUnit struct {
 	contextBudget time.Duration
 }
 
-func (unit *expiredPythonUnit) observePythonUnitContext(ctx context.Context) {
-	if deadline, ok := ctx.Deadline(); ok {
+func (unit *expiredPythonUnit) observePythonUnitContext(callerContext context.Context) {
+	if deadline, ok := callerContext.Deadline(); ok {
 		unit.contextBudget = time.Until(deadline)
 	}
 	if unit.contextBudget != 30*time.Second {
@@ -654,18 +662,18 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 }
 
 // Capture the streams within the same deadline as the command and its descendants.
-func capturePythonCommand(ctx context.Context, command *exec.Cmd) ([]byte, error) {
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
 	return append(stdout, stderr...), captureError
 }
 
 func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
 	test.Parallel()
 	const marker = "child inherited stderr"
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 	command := exec.CommandContext(
-		ctx,
+		timeoutContext,
 		"sh",
 		"-c",
 		`(printf '%s\n' "$1" >&2; exec sleep 4) & wait`,
@@ -673,15 +681,15 @@ func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
 		marker,
 	)
 	start := time.Now()
-	output, capturePythonCommandError := capturePythonCommand(ctx, command)
+	output, capturePythonCommandError := capturePythonCommand(timeoutContext, command)
 	elapsed := time.Since(start)
 	if capturePythonCommandError == nil ||
-		ctx.Err() != context.DeadlineExceeded ||
+		timeoutContext.Err() != context.DeadlineExceeded ||
 		!strings.Contains(string(output), marker) {
 		test.Fatalf(
 			"expected expired deadline and child stderr marker, got %v, %v, %q",
 			capturePythonCommandError,
-			ctx.Err(),
+			timeoutContext.Err(),
 			output,
 		)
 	}

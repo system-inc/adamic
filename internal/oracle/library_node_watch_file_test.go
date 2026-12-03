@@ -58,9 +58,9 @@ func watchFileRun(test *testing.T, name string, args ...string) (run, bool) {
 	if pathError != nil {
 		test.Fatal(pathError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), watchFileDeadline)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), watchFileDeadline)
 	defer cancel()
-	command := exec.CommandContext(ctx, path, args...)
+	command := exec.CommandContext(timeoutContext, path, args...)
 	command.Dir = test.TempDir()
 	command.Env = []string{
 		"TMPDIR=" + command.Dir,
@@ -69,8 +69,8 @@ func watchFileRun(test *testing.T, name string, args ...string) (run, bool) {
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
-	expired := ctx.Err() == context.DeadlineExceeded
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	expired := timeoutContext.Err() == context.DeadlineExceeded
 	var exited *exec.ExitError
 	if captureError != nil && !expired && !errors.As(captureError, &exited) {
 		test.Fatal(captureError)
@@ -203,9 +203,9 @@ func watchFileProduct(test *testing.T, fixture, variant string) string {
 			return native.Build(source, filepath.Join(directory, "native"), options)
 		}
 		var mutation *watchFileMutation
-		for i := range watchFileMutations {
-			if watchFileMutations[i].name == variant {
-				mutation = &watchFileMutations[i]
+		for index := range watchFileMutations {
+			if watchFileMutations[index].name == variant {
+				mutation = &watchFileMutations[index]
 			}
 		}
 		if mutation == nil {
@@ -334,9 +334,9 @@ func TestWatchFileThrowingListenerMatchesNode(test *testing.T) {
 func watchFileMutant(test *testing.T, name string) {
 	test.Helper()
 	var mutation *watchFileMutation
-	for i := range watchFileMutations {
-		if watchFileMutations[i].name == name {
-			mutation = &watchFileMutations[i]
+	for index := range watchFileMutations {
+		if watchFileMutations[index].name == name {
+			mutation = &watchFileMutations[index]
 		}
 	}
 	if mutation == nil {
@@ -455,9 +455,9 @@ func TestWatchFileProductOrderIsCurrent(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	output, combinedOutputError := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
+	output, combinedOutputError := exec.CommandContext(timeoutContext, "python3", script, "--check").CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("watchFile product generator: %v\n%s", combinedOutputError, output)
 	}

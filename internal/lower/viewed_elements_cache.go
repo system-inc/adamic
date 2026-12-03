@@ -66,66 +66,69 @@ var viewedElementsCompare atomic.Bool
 
 // collectViewedElements runs the view key's pre-pass once a lowering: a copy of the cached answer where this
 // lowering may take one, else its own walk (walkViewedElements).
-func (l *lowering) collectViewedElements(modules []*ast.SourceFile) error {
-	if l.viewedElements == nil || !l.viewedElementsFresh() {
-		return l.walkViewedElements(modules)
+func (lowering *lowering) collectViewedElements(modules []*ast.SourceFile) error {
+	if lowering.viewedElements == nil || !lowering.viewedElementsFresh() {
+		return lowering.walkViewedElements(modules)
 	}
-	key := viewedElementsKey{checker: l.checker, program: l.program}
-	if answer, found := l.viewedElements.answers[key]; found && slices.Equal(answer.modules, modules) {
+	key := viewedElementsKey{checker: lowering.checker, program: lowering.program}
+	if answer, found := lowering.viewedElements.answers[key]; found && slices.Equal(answer.modules, modules) {
 		if viewedElementsCompare.Load() {
-			l.viewedElementsCompared(answer)
+			lowering.viewedElementsCompared(answer)
 		}
-		l.moduleOrdered = viewedElementsOrdering(answer.moduleOrdered)
-		l.moduleOrders = answer.moduleOrders
-		l.cyclicModules = answer.cyclicModules
+		lowering.moduleOrdered = viewedElementsOrdering(answer.moduleOrdered)
+		lowering.moduleOrders = answer.moduleOrders
+		lowering.cyclicModules = answer.cyclicModules
 		// Clones, since a lowering writes its own maps and every later lowering's copy comes from these.
-		l.provenModuleReads = maps.Clone(answer.provenModuleReads)
-		l.entriesRecords = maps.Clone(answer.entriesRecords)
+		lowering.provenModuleReads = maps.Clone(answer.provenModuleReads)
+		lowering.entriesRecords = maps.Clone(answer.entriesRecords)
 		return viewedElementsStop(answer.stop)
 	}
-	stop := l.walkViewedElements(modules)
-	if l.viewedElements.answers == nil {
-		l.viewedElements.answers = map[viewedElementsKey]viewedElementsAnswer{}
+	stop := lowering.walkViewedElements(modules)
+	if lowering.viewedElements.answers == nil {
+		lowering.viewedElements.answers = map[viewedElementsKey]viewedElementsAnswer{}
 	}
 	// Other modules for the same checker and program replace the held answer, as another entry replaces
 	// moduleOrder's.
-	l.viewedElements.answers[key] = l.viewedElementsTaken(modules, stop)
+	lowering.viewedElements.answers[key] = lowering.viewedElementsTaken(modules, stop)
 	return stop
 }
 
 // viewedElementsFresh is whether everything the walk reads or writes on the lowering is at a fresh lowering's
 // zero, so its answer is the checker's and the program's alone and a hit's copies replace nothing.
-func (l *lowering) viewedElementsFresh() bool {
+func (lowering *lowering) viewedElementsFresh() bool {
 	// concrete instantiates every type the walk asks about through a type mapper.
-	return l.typeMapper == nil &&
+	return lowering.typeMapper == nil &&
 		// representationReason answers a generic's type parameters from its substitution.
-		len(l.substitution) == 0 &&
+		len(lowering.substitution) == 0 &&
 		// slotType answers a kept slot before the checker's contextual type.
-		len(l.slots.explicit) == 0 &&
+		len(lowering.slots.explicit) == 0 &&
 		// intersectionViewFamily answers past its depth bound by how many intersections are being described.
-		l.intersectionViewDepth == 0 &&
+		lowering.intersectionViewDepth == 0 &&
 		// The walk fills a lowering's own element key, which the cache doesn't hold.
-		l.elementKey == nil &&
+		lowering.elementKey == nil &&
 		// A held module order answers moduleOrder without its side effects, and a hit would replace it, as it
 		// would each of these others the walk writes.
-		l.moduleOrdered == nil && l.moduleOrders == 0 && !l.cyclicModules && l.provenModuleReads == nil &&
+		lowering.moduleOrdered == nil &&
+		lowering.moduleOrders == 0 &&
+		!lowering.cyclicModules &&
+		lowering.provenModuleReads == nil &&
 		// entriesRecordLiteral answers from its memo, and a hit would replace the memo.
-		l.entriesRecords == nil &&
+		lowering.entriesRecords == nil &&
 		// objectIntersection ends a field that holds an intersection already being proven.
-		len(l.objectIntersections) == 0
+		len(lowering.objectIntersections) == 0
 }
 
 // viewedElementsTaken is this lowering's answer as the walk over modules left it, in copies, so nothing the
 // lowering writes later reaches the answer.
-func (l *lowering) viewedElementsTaken(modules []*ast.SourceFile, stop error) viewedElementsAnswer {
+func (lowering *lowering) viewedElementsTaken(modules []*ast.SourceFile, stop error) viewedElementsAnswer {
 	return viewedElementsAnswer{
 		modules:           slices.Clone(modules),
 		stop:              viewedElementsStop(stop),
-		moduleOrdered:     viewedElementsOrdering(l.moduleOrdered),
-		moduleOrders:      l.moduleOrders,
-		cyclicModules:     l.cyclicModules,
-		provenModuleReads: maps.Clone(l.provenModuleReads),
-		entriesRecords:    maps.Clone(l.entriesRecords),
+		moduleOrdered:     viewedElementsOrdering(lowering.moduleOrdered),
+		moduleOrders:      lowering.moduleOrders,
+		cyclicModules:     lowering.cyclicModules,
+		provenModuleReads: maps.Clone(lowering.provenModuleReads),
+		entriesRecords:    maps.Clone(lowering.entriesRecords),
 	}
 }
 
@@ -151,8 +154,8 @@ func viewedElementsStop(stop error) error {
 // cache, and panics where the walk's answer isn't the cached one. The guards hold every field the walk writes at
 // its zero, so the copy's walk writes none of this lowering's, which goes on from the cached answer, as it would
 // without the comparison.
-func (l *lowering) viewedElementsCompared(answer viewedElementsAnswer) {
-	scratch := *l
+func (lowering *lowering) viewedElementsCompared(answer viewedElementsAnswer) {
+	scratch := *lowering
 	stop := scratch.walkViewedElements(answer.modules)
 	if differences := viewedElementsDifferences(answer, &scratch, stop); len(differences) != 0 {
 		panic(

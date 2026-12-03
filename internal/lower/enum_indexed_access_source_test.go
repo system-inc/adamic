@@ -103,7 +103,7 @@ func refusedIntoEnumSlot(candidateError error, where string, members ...string) 
 }
 
 // withAccessChecker loads source and hands judge a lowering over its checker, with the file's statements.
-func withAccessChecker(test *testing.T, source string, judge func(l *lowering, statements []*ast.Node)) {
+func withAccessChecker(test *testing.T, source string, judge func(lowering *lowering, statements []*ast.Node)) {
 	test.Helper()
 	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
 	if loadError != nil {
@@ -153,7 +153,7 @@ func TestIndexedAccessSourceIntoWholeEnumSlotLowers(test *testing.T) {
 // arm alone, enumAssignable of T["kind"], still says no, so the pass is the read and nothing else.
 func TestIndexedAccessSourceIsReadAtItsConstraint(test *testing.T) {
 	test.Parallel()
-	withAccessChecker(test, accessTokenSource, func(l *lowering, statements []*ast.Node) {
+	withAccessChecker(test, accessTokenSource, func(lowering *lowering, statements []*ast.Node) {
 		enum, maker := namedStatement(
 			statements,
 			ast.KindEnumDeclaration,
@@ -162,26 +162,26 @@ func TestIndexedAccessSourceIsReadAtItsConstraint(test *testing.T) {
 		if enum == nil || maker == nil {
 			test.Fatalf("no E (%v) or make (%v) in the source", enum, maker)
 		}
-		open, kind := l.checker.GetTypeAtLocation(
+		open, kind := lowering.checker.GetTypeAtLocation(
 			enum.Name(),
-		), l.checker.GetTypeAtLocation(maker.Parameters()[0].Name())
+		), lowering.checker.GetTypeAtLocation(maker.Parameters()[0].Name())
 		if kind.Flags()&checker.TypeFlagsIndexedAccess == 0 ||
 			!typeParameterAccess(kind) ||
-			!l.openNumericEnumType(open) {
+			!lowering.openNumericEnumType(open) {
 			test.Fatalf(
 				"make's kind is %s and E %s, want an indexed access over a type parameter and an open numeric enum",
-				l.checker.TypeToString(kind),
-				l.checker.TypeToString(open),
+				lowering.checker.TypeToString(kind),
+				lowering.checker.TypeToString(open),
 			)
 		}
-		if l.enumAssignable(kind, open) {
+		if lowering.enumAssignable(kind, open) {
 			test.Fatalf("enumAssignable(T[\"kind\"], E) holds, so this pin no longer proves the read")
 		}
-		if found := l.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
+		if found := lowering.widened(kind, open, map[[2]*checker.Type]bool{}); found != nil {
 			test.Fatalf(
 				"T[\"kind\"] seen as E: widened found %s seen as %s, want nothing",
-				l.checker.TypeToString(found.source),
-				l.checker.TypeToString(found.target),
+				lowering.checker.TypeToString(found.source),
+				lowering.checker.TypeToString(found.target),
 			)
 		}
 	})
@@ -204,7 +204,7 @@ func TestIndexedAccessSourceInUnionMemberLowers(test *testing.T) {
 // token, the first pin's road, so this holds the union's relation apart from it.
 func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(test *testing.T) {
 	test.Parallel()
-	withAccessChecker(test, accessUnionSource, func(l *lowering, statements []*ast.Node) {
+	withAccessChecker(test, accessUnionSource, func(lowering *lowering, statements []*ast.Node) {
 		missing, node := namedStatement(
 			statements,
 			ast.KindFunctionDeclaration,
@@ -214,31 +214,31 @@ func TestIndexedAccessSourceInUnionMemberIsReadAtItsConstraint(test *testing.T) 
 			test.Fatalf("no missing (%v) or SyntaxNode (%v) in the source", missing, node)
 		}
 		result := missing.Body().AsBlock().Statements.Nodes[0].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name()
-		union, slot := l.checker.GetTypeAtLocation(
+		union, slot := lowering.checker.GetTypeAtLocation(
 			result,
-		), l.checker.GetDeclaredTypeOfSymbol(l.checker.GetSymbolOfDeclaration(node))
+		), lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(node))
 		accessed := false
-		for _, member := range l.definedMembers(union) {
-			if property := l.checker.GetPropertyOfType(member, "kind"); property != nil {
-				if kind := l.checker.GetTypeOfSymbol(
+		for _, member := range lowering.definedMembers(union) {
+			if property := lowering.checker.GetPropertyOfType(member, "kind"); property != nil {
+				if kind := lowering.checker.GetTypeOfSymbol(
 					property,
 				); kind.Flags()&checker.TypeFlagsIndexedAccess != 0 && typeParameterAccess(kind) {
 					accessed = true
 				}
 			}
 		}
-		if len(l.definedMembers(union)) < 2 || !accessed {
+		if len(lowering.definedMembers(union)) < 2 || !accessed {
 			test.Fatalf(
 				"result is %s, want a union with a member whose kind is T[\"kind\"]",
-				l.checker.TypeToString(union),
+				lowering.checker.TypeToString(union),
 			)
 		}
-		if found := l.widened(union, slot, map[[2]*checker.Type]bool{}); found != nil {
+		if found := lowering.widened(union, slot, map[[2]*checker.Type]bool{}); found != nil {
 			test.Fatalf(
 				"%s seen as SyntaxNode: widened found %s seen as %s, want nothing",
-				l.checker.TypeToString(union),
-				l.checker.TypeToString(found.source),
-				l.checker.TypeToString(found.target),
+				lowering.checker.TypeToString(union),
+				lowering.checker.TypeToString(found.source),
+				lowering.checker.TypeToString(found.target),
 			)
 		}
 	})

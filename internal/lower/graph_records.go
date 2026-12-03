@@ -19,18 +19,18 @@ type recordSlotNote struct {
 // noteRecordSlot keeps a seed whose written value may be a record, with the record types it can write,
 // for judgeRecordSlots to judge once graphTypes has selected the program's graph types. The types are
 // read here, as the seed is found, before graphTypes adds the allocation views it selects among.
-func (f *cycleFinder) noteRecordSlot(value, holder *checker.Type, write *fresh.Write) {
-	records := append(f.heldRecords(value), f.writtenRecords(value, holder, write)...)
+func (finder *cycleFinder) noteRecordSlot(value, holder *checker.Type, write *fresh.Write) {
+	records := append(finder.heldRecords(value), finder.writtenRecords(value, holder, write)...)
 	if len(records) != 0 {
-		f.recordSlots = append(f.recordSlots, recordSlotNote{write: write, local: -1, records: records})
+		finder.recordSlots = append(finder.recordSlots, recordSlotNote{write: write, local: -1, records: records})
 	}
 }
 
 // noteRecordCell keeps a seeded captured cell the program assigns again with a value that can be a
 // record, with the record types it can hold, for judgeRecordSlots.
-func (f *cycleFinder) noteRecordCell(local int, proven *checker.Type) {
-	if records := f.heldRecords(proven); len(records) != 0 && f.reassigned(local) {
-		f.recordCells = append(f.recordCells, recordSlotNote{local: local, records: records})
+func (finder *cycleFinder) noteRecordCell(local int, proven *checker.Type) {
+	if records := finder.heldRecords(proven); len(records) != 0 && finder.reassigned(local) {
+		finder.recordCells = append(finder.recordCells, recordSlotNote{local: local, records: records})
 	}
 }
 
@@ -45,24 +45,28 @@ func (f *cycleFinder) noteRecordCell(local int, proven *checker.Type) {
 // regions (#a9e21hc). A record a cycle's types only pass near, never written into a slot on it
 // (method_bind.a's dictionary, reached through function values), isn't on any cycle at run time, so it
 // lowers.
-func (f *cycleFinder) judgeRecordSlots() {
-	for _, note := range f.recordSlots {
-		if !f.unselectedRecord(note.records) {
+func (finder *cycleFinder) judgeRecordSlots() {
+	for _, note := range finder.recordSlots {
+		if !finder.unselectedRecord(note.records) {
 			continue
 		}
-		what := "a record written into a graph slot, where " + f.writtenAt(note.write) + " may close a cycle through it, in a graph program: a record of a type the program's graph doesn't select can't join a graph region"
+		what := "a record written into a graph slot, where " +
+			finder.writtenAt(note.write) +
+			" may close a cycle through it, in a graph program: a record of a type the program's graph doesn't select can't join a graph region"
 		if note.write.Site == 0 {
 			// A write lowering didn't record: still stopped, at the program, and writtenAt names its function.
-			f.recordStop = &NotYet{Where: f.l.result.Source, What: what}
+			finder.recordStop = &NotYet{Where: finder.l.result.Source, What: what}
 			return
 		}
-		f.recordStop = f.l.notYet(f.l.writeSites[note.write.Site-1].node, what)
+		finder.recordStop = finder.l.notYet(finder.l.writeSites[note.write.Site-1].node, what)
 		return
 	}
 	// A captured cell assigned again with a value that can be a record seeds a cycle through that record.
-	for _, note := range f.recordCells {
-		if f.unselectedRecord(note.records) {
-			f.recordStop = f.l.notYet(f.l.localNodes[note.local], "a record held by '"+f.l.result.Locals[note.local].Name+"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
+	for _, note := range finder.recordCells {
+		if finder.unselectedRecord(note.records) {
+			finder.recordStop = finder.l.notYet(finder.l.localNodes[note.local], "a record held by '"+
+				finder.l.result.Locals[note.local].Name+
+				"', a variable a function value captures and the program assigns again, on a cycle, in a graph program: a record of a type the program's graph doesn't select can't join a graph region")
 			return
 		}
 	}
@@ -70,9 +74,9 @@ func (f *cycleFinder) judgeRecordSlots() {
 
 // unselectedRecord reports whether any of records is a type graphTypes didn't select, or one the checker
 // didn't name, which fails closed.
-func (f *cycleFinder) unselectedRecord(records []*checker.Type) bool {
+func (finder *cycleFinder) unselectedRecord(records []*checker.Type) bool {
 	for _, record := range records {
-		if record == nil || !f.recordSelected(record) {
+		if record == nil || !finder.recordSelected(record) {
 			return true
 		}
 	}
@@ -81,20 +85,21 @@ func (f *cycleFinder) unselectedRecord(records []*checker.Type) bool {
 
 // recordSelected reports whether graphTypes selected a record type, by its own identity or by the
 // concrete one a record literal's GraphTypes names (records.go's recordLiteral).
-func (f *cycleFinder) recordSelected(record *checker.Type) bool {
-	return f.l.result.GraphTypes[int(record.Id())] || f.l.result.GraphTypes[int(f.l.concrete(record).Id())]
+func (finder *cycleFinder) recordSelected(record *checker.Type) bool {
+	return finder.l.result.GraphTypes[int(record.Id())] ||
+		finder.l.result.GraphTypes[int(finder.l.concrete(record).Id())]
 }
 
 // recordElements is the value types of the records a value of the type can be: its own, or each record
 // arm's of a union.
-func (f *cycleFinder) recordElements(proven *checker.Type) []*checker.Type {
-	if element := f.l.recordElement(proven); element != nil {
+func (finder *cycleFinder) recordElements(proven *checker.Type) []*checker.Type {
+	if element := finder.l.recordElement(proven); element != nil {
 		return []*checker.Type{element}
 	}
 	var elements []*checker.Type
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if element := f.l.recordElement(member); element != nil {
+			if element := finder.l.recordElement(member); element != nil {
 				elements = append(elements, element)
 			}
 		}
@@ -106,59 +111,63 @@ func (f *cycleFinder) recordElements(proven *checker.Type) []*checker.Type {
 // one can hold: a union's record members, and an array's, a tuple's, a map's or a set's type arguments
 // that are or hold one. It doesn't look through an object's fields or a function's captures, where
 // reachedRecords finds a record held deeper.
-func (f *cycleFinder) heldRecords(proven *checker.Type) []*checker.Type {
+func (finder *cycleFinder) heldRecords(proven *checker.Type) []*checker.Type {
 	var records []*checker.Type
-	f.heldRecordsSeen(proven, map[*checker.Type]bool{}, &records)
+	finder.heldRecordsSeen(proven, map[*checker.Type]bool{}, &records)
 	return records
 }
 
-func (f *cycleFinder) heldRecordsSeen(proven *checker.Type, seen map[*checker.Type]bool, records *[]*checker.Type) {
+func (finder *cycleFinder) heldRecordsSeen(
+	proven *checker.Type,
+	seen map[*checker.Type]bool,
+	records *[]*checker.Type,
+) {
 	if proven == nil || seen[proven] {
 		return
 	}
 	seen[proven] = true
-	if f.l.recordElement(proven) != nil {
+	if finder.l.recordElement(proven) != nil {
 		*records = append(*records, proven)
 		return
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			f.heldRecordsSeen(member, seen, records)
+			finder.heldRecordsSeen(member, seen, records)
 		}
 		return
 	}
-	if f.l.isArrayType(proven) {
-		f.heldRecordsSeen(f.l.elementTypeOfArray(proven), seen, records)
+	if finder.l.isArrayType(proven) {
+		finder.heldRecordsSeen(finder.l.elementTypeOfArray(proven), seen, records)
 		return
 	}
-	if checker.IsTupleType(proven) || f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
-		for _, argument := range f.l.checker.GetTypeArguments(proven) {
-			f.heldRecordsSeen(argument, seen, records)
+	if checker.IsTupleType(proven) || finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+		for _, argument := range finder.l.checker.GetTypeArguments(proven) {
+			finder.heldRecordsSeen(argument, seen, records)
 		}
 	}
 }
 
 // reassigned reports whether a local is assigned after its declaration anywhere in the program: an
-// ir.Assign to it, which can put a record into a cell a function value already captures (let r; const f =
-// () => r; r = { f }). A captured local only ever bound by its declaration, such as the receiver bind
+// ir.Assign to it, which can put a record into a cell a function value already captures (let r; const `finder` =
+// () => r; r = { `finder` }). A captured local only ever bound by its declaration, such as the receiver bind
 // keeps (method_bind.a's bound_value), isn't stopped here. A record that reaches its own cell through
 // its initializer (a hoisted function, or a closure the literal makes) is on the cell's cycle component,
 // so its type is selected and it's a graph member (#1vb0x5s).
-func (f *cycleFinder) reassigned(local int) bool {
-	if f.assigned == nil {
-		f.assigned = map[int]bool{}
+func (finder *cycleFinder) reassigned(local int) bool {
+	if finder.assigned == nil {
+		finder.assigned = map[int]bool{}
 		visit := func(node any) bool {
 			if assign, ok := node.(ir.Assign); ok {
-				f.assigned[assign.Local] = true
+				finder.assigned[assign.Local] = true
 			}
 			return true
 		}
-		walk(f.l.result.Main, visit)
-		for _, function := range f.l.result.Functions {
+		walk(finder.l.result.Main, visit)
+		for _, function := range finder.l.result.Functions {
 			walk(function.Body, visit)
 		}
 	}
-	return f.assigned[local]
+	return finder.assigned[local]
 }
 
 // recordWritten reports whether lowering made any write into a record: a write site whose holder is a
@@ -166,29 +175,29 @@ func (f *cycleFinder) reassigned(local int) bool {
 // entries form's field write). Object.assign with a record as its target never lowers, so it makes no
 // write site: it's NotYet in records.go's recordObjectCallArguments. It fails closed: a record written
 // anywhere makes every empty literal count.
-func (f *cycleFinder) recordWritten() bool {
-	if f.recordWrites == 0 {
-		f.recordWrites = -1
-		for _, site := range f.l.writeSites {
-			if site.holder != nil && len(f.recordElementsOf(site.holder)) != 0 {
-				f.recordWrites = 1
+func (finder *cycleFinder) recordWritten() bool {
+	if finder.recordWrites == 0 {
+		finder.recordWrites = -1
+		for _, site := range finder.l.writeSites {
+			if site.holder != nil && len(finder.recordElementsOf(site.holder)) != 0 {
+				finder.recordWrites = 1
 				break
 			}
 		}
 	}
-	return f.recordWrites > 0
+	return finder.recordWrites > 0
 }
 
 // recordElementsOf is the value types of the records a value of the type can be: its own, or each record
 // arm's of a union.
-func (f *cycleFinder) recordElementsOf(proven *checker.Type) []*checker.Type {
-	if element := f.l.recordElement(proven); element != nil {
+func (finder *cycleFinder) recordElementsOf(proven *checker.Type) []*checker.Type {
+	if element := finder.l.recordElement(proven); element != nil {
 		return []*checker.Type{element}
 	}
 	var elements []*checker.Type
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if element := f.l.recordElement(member); element != nil {
+			if element := finder.l.recordElement(member); element != nil {
 				elements = append(elements, element)
 			}
 		}
@@ -206,13 +215,13 @@ type graphRecordSite struct {
 
 // recordLiteralType is the record type a record literal is built as: its slot's, as recordLiteralElement
 // reads it, or else the literal's own type.
-func (l *lowering) recordLiteralType(node *ast.Node) *checker.Type {
-	if t := l.slotType(node); t != nil {
-		if present := l.checker.GetNonNullableType(t); l.recordElement(present) != nil {
+func (lowering *lowering) recordLiteralType(node *ast.Node) *checker.Type {
+	if subjectType := lowering.slotType(node); subjectType != nil {
+		if present := lowering.checker.GetNonNullableType(subjectType); lowering.recordElement(present) != nil {
 			return present
 		}
 	}
-	return l.checker.GetTypeAtLocation(node)
+	return lowering.checker.GetTypeAtLocation(node)
 }
 
 // reachedRecords is the record types the program makes that a value written into a seed's slot can
@@ -225,8 +234,12 @@ func (l *lowering) recordLiteralType(node *ast.Node) *checker.Type {
 // every record made: a record whose types only pass near a cycle, written into no seed, isn't on one,
 // and lowers (method_bind.a's dictionary, #a9e21hc's control). A record type the checker didn't name is
 // a nil one, which judgeRecordSlots fails closed on. found is the types already reached, which it adds to.
-func (f *cycleFinder) reachedRecords(value, holder *checker.Type, found map[*checker.Type]bool, records *[]*checker.Type) {
-	for index := range f.l.graphRecords {
+func (finder *cycleFinder) reachedRecords(
+	value, holder *checker.Type,
+	found map[*checker.Type]bool,
+	records *[]*checker.Type,
+) {
+	for index := range finder.l.graphRecords {
 		// An empty literal holds nothing when it's made, and in a program that writes into no record it
 		// holds nothing ever, so nothing in it can lead back to the holder: the empty r: {} a graph object
 		// starts with and never writes stops nothing (TestGraphFlowWriters' programs, a false stop at
@@ -235,10 +248,10 @@ func (f *cycleFinder) reachedRecords(value, holder *checker.Type, found map[*che
 		// a later write into that container closes, which only this stop sees for a record of a type the
 		// graph didn't select (Language's e05 on #t5q4prw). TestGraphEmptyRecordFilledLaterStops holds every
 		// road that fills one.
-		if f.l.graphRecords[index].empty && !f.recordWritten() {
+		if finder.l.graphRecords[index].empty && !finder.recordWritten() {
 			continue
 		}
-		record := f.l.graphRecords[index].record
+		record := finder.l.graphRecords[index].record
 		if found[record] {
 			continue
 		}
@@ -246,9 +259,10 @@ func (f *cycleFinder) reachedRecords(value, holder *checker.Type, found map[*che
 		// graph object's record of strings. Both reaches are the finder's, so a view hides neither.
 		var element *checker.Type
 		if record != nil {
-			element = f.l.recordElement(record)
+			element = finder.l.recordElement(record)
 		}
-		if element == nil || (f.reaches(value, cycleNode{proven: record}) && f.reaches(element, cycleNode{proven: holder})) {
+		if element == nil ||
+			(finder.reaches(value, cycleNode{proven: record}) && finder.reaches(element, cycleNode{proven: holder})) {
 			found[record] = true
 			*records = append(*records, record)
 		}
@@ -266,12 +280,12 @@ func (f *cycleFinder) reachedRecords(value, holder *checker.Type, found map[*che
 // finder from there. Every other form, a closure reached through a variable, a parameter, a field read
 // or a call's result (a bind among them), an element, a Set or a Map, falls back to the slot's type,
 // failing closed.
-func (f *cycleFinder) writtenRecords(value, holder *checker.Type, write *fresh.Write) []*checker.Type {
+func (finder *cycleFinder) writtenRecords(value, holder *checker.Type, write *fresh.Write) []*checker.Type {
 	var records []*checker.Type
 	found := map[*checker.Type]bool{}
-	cells, precise := f.writtenFunctionCells(holder, write)
+	cells, precise := finder.writtenFunctionCells(holder, write)
 	if !precise {
-		f.reachedRecords(value, holder, found, &records)
+		finder.reachedRecords(value, holder, found, &records)
 		return records
 	}
 	seen := map[cycleNode]bool{}
@@ -287,10 +301,10 @@ func (f *cycleFinder) writtenRecords(value, holder *checker.Type, write *fresh.W
 		}
 		seen[node] = true
 		if node.proven != nil {
-			f.reachedRecords(node.proven, holder, found, &records)
+			finder.reachedRecords(node.proven, holder, found, &records)
 			continue
 		}
-		queue = append(queue, f.reachLinks(node)...)
+		queue = append(queue, finder.reachLinks(node)...)
 	}
 	return records
 }
@@ -301,11 +315,11 @@ func (f *cycleFinder) writtenRecords(value, holder *checker.Type, write *fresh.W
 // a write to a like-named field elsewhere can only add cells. An unknown write, or one lowering kept no
 // site for, isn't readable, and neither is a private field, whose writes carry a name for each native
 // instantiation that cycleUnproven matches and a name match here wouldn't.
-func (f *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fresh.Write) ([]int, bool) {
-	if write == nil || write.Kind != fresh.WriteField || f.unknownWrite >= 0 {
+func (finder *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fresh.Write) ([]int, bool) {
+	if write == nil || write.Kind != fresh.WriteField || finder.unknownWrite >= 0 {
 		return nil, false
 	}
-	property := f.l.checker.GetPropertyOfType(holder, write.Name)
+	property := finder.l.checker.GetPropertyOfType(holder, write.Name)
 	if property == nil || len(property.Declarations) != 1 {
 		return nil, false
 	}
@@ -313,26 +327,26 @@ func (f *cycleFinder) writtenFunctionCells(holder *checker.Type, write *fresh.Wr
 		return nil, false
 	}
 	var cells []int
-	for index := range f.writes {
-		each := &f.writes[index]
+	for index := range finder.writes {
+		each := &finder.writes[index]
 		if each.Proven || each.Kind != fresh.WriteField || each.Name != write.Name {
 			continue
 		}
 		if each.Site == 0 {
 			return nil, false
 		}
-		function := f.assignedFunction(f.l.writeSites[each.Site-1].node)
+		function := finder.assignedFunction(finder.l.writeSites[each.Site-1].node)
 		if function < 0 {
 			return nil, false
 		}
-		cells = append(cells, f.l.result.Functions[function].Environment...)
+		cells = append(cells, finder.l.result.Functions[function].Environment...)
 	}
 	return cells, true
 }
 
 // assignedFunction is the function lowered for what a plain = stores into receiver's field, when that
 // is a function literal or a named function's identifier, or -1.
-func (f *cycleFinder) assignedFunction(receiver *ast.Node) int {
+func (finder *cycleFinder) assignedFunction(receiver *ast.Node) int {
 	if receiver == nil || receiver.Parent == nil {
 		return -1
 	}
@@ -350,7 +364,10 @@ func (f *cycleFinder) assignedFunction(receiver *ast.Node) int {
 		return -1
 	}
 	assignment := access.Parent
-	if assignment == nil || assignment.Kind != ast.KindBinaryExpression || assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken || assignment.AsBinaryExpression().Left != access {
+	if assignment == nil ||
+		assignment.Kind != ast.KindBinaryExpression ||
+		assignment.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
+		assignment.AsBinaryExpression().Left != access {
 		return -1
 	}
 	written := ast.SkipParentheses(assignment.AsBinaryExpression().Right)
@@ -358,15 +375,17 @@ func (f *cycleFinder) assignedFunction(receiver *ast.Node) int {
 	switch written.Kind {
 	case ast.KindArrowFunction, ast.KindFunctionExpression:
 	case ast.KindIdentifier:
-		symbol := f.l.symbol(written)
-		if symbol == nil || len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
+		symbol := finder.l.symbol(written)
+		if symbol == nil ||
+			len(symbol.Declarations) != 1 ||
+			symbol.Declarations[0].Kind != ast.KindFunctionDeclaration {
 			return -1
 		}
 		target = symbol.Declarations[0]
 	default:
 		return -1
 	}
-	for _, closure := range f.l.closureRecords {
+	for _, closure := range finder.l.closureRecords {
 		if closure.node == target {
 			return closure.function
 		}

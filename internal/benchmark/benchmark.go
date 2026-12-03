@@ -84,7 +84,7 @@ func BuildReaper(work string) (string, error) {
 // time is always this process's own clock, and a timeout kills the reaper, which takes the program with it. A run that
 // failed, didn't finish or printed nothing, or whose input can't be opened, is a Measurement whose Failure says so.
 func Run(reaper string, command []string, input string, timeout time.Duration, environment []string) Measurement {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var stdin *os.File
 	if input != "" {
@@ -105,7 +105,7 @@ func Run(reaper string, command []string, input string, timeout time.Duration, e
 		defer usageRead.Close()
 		command = append([]string{reaper, "3"}, command...)
 	}
-	process := exec.CommandContext(ctx, command[0], command[1:]...)
+	process := exec.CommandContext(timeoutContext, command[0], command[1:]...)
 	process.Env = environment
 	if stdin != nil {
 		process.Stdin = stdin
@@ -126,7 +126,7 @@ func Run(reaper string, command []string, input string, timeout time.Duration, e
 		err = process.Wait()
 	}
 	elapsed := time.Since(start)
-	if ctx.Err() != nil {
+	if timeoutContext.Err() != nil {
 		return Measurement{Failure: "did not finish in " + timeout.String()}
 	}
 	if err != nil {

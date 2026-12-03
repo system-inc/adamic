@@ -76,100 +76,100 @@ type adamicAnswer struct {
 // Where for every unit and finding, so one internal/lower test binary stat'd one fixture's pair 238,336
 // times (#npd568j). A load's sources don't change while it is read, as cachedvfs already assumes of the
 // same disk, and a new load is a new sourceFS, so a file written between two loads is seen by the second.
-func (s *sourceFS) adamicFile(path tspath.RootedFilePath) (tspath.RootedFilePath, bool) {
+func (sourceFs *sourceFS) adamicFile(path tspath.RootedFilePath) (tspath.RootedFilePath, bool) {
 	if !strings.HasSuffix(path.AsString(), ".a.ts") {
 		return "", false
 	}
-	if kept, ok := s.adamicFiles.Load(path); ok {
+	if kept, ok := sourceFs.adamicFiles.Load(path); ok {
 		answer := kept.(adamicAnswer)
 		return answer.path, answer.found
 	}
 	answer := adamicAnswer{}
-	if !s.FS.FileExists(path) {
+	if !sourceFs.FS.FileExists(path) {
 		answer.path = path.RemoveExtension(".ts").AppendSuffix("")
-		answer.found = s.FS.FileExists(answer.path)
+		answer.found = sourceFs.FS.FileExists(answer.path)
 	}
-	s.adamicFiles.Store(path, answer)
+	sourceFs.adamicFiles.Store(path, answer)
 	return answer.path, answer.found
 }
 
 // displayName is the name a person wrote, for a file name the checker uses, as display shows it.
-func (s *sourceFS) displayName(path tspath.RootedFilePath) string {
+func (sourceFs *sourceFS) displayName(path tspath.RootedFilePath) string {
 	name := path.AsString()
-	if adamicPath, isAdamic := s.adamicFile(path); isAdamic {
+	if adamicPath, isAdamic := sourceFs.adamicFile(path); isAdamic {
 		name = adamicPath.AsString()
 	}
-	if s.display != nil {
-		return s.display(name)
+	if sourceFs.display != nil {
+		return sourceFs.display(name)
 	}
 	return name
 }
 
-func (s *sourceFS) FileExists(path tspath.RootedFilePath) bool {
+func (sourceFs *sourceFS) FileExists(path tspath.RootedFilePath) bool {
 	if _, isPrelude := preludeSource(path); isPrelude {
 		return true
 	}
-	if _, isAdamic := s.adamicFile(path); isAdamic {
+	if _, isAdamic := sourceFs.adamicFile(path); isAdamic {
 		return true
 	}
-	if _, exists := s.overlay[path]; exists {
+	if _, exists := sourceFs.overlay[path]; exists {
 		return true
 	}
-	return s.FS.FileExists(path)
+	return sourceFs.FS.FileExists(path)
 }
 
-func (s *sourceFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (sourceFs *sourceFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	if source, isPrelude := preludeSource(path); isPrelude {
 		return source, true
 	}
-	if source, exists := s.overlay[path]; exists {
+	if source, exists := sourceFs.overlay[path]; exists {
 		return source, true
 	}
-	if adamicPath, isAdamic := s.adamicFile(path); isAdamic {
-		if source, exists := s.overlay[adamicPath]; exists {
+	if adamicPath, isAdamic := sourceFs.adamicFile(path); isAdamic {
+		if source, exists := sourceFs.overlay[adamicPath]; exists {
 			return source, true
 		}
-		return s.FS.ReadFile(adamicPath)
+		return sourceFs.FS.ReadFile(adamicPath)
 	}
-	return s.FS.ReadFile(path)
+	return sourceFs.FS.ReadFile(path)
 }
 
-func (s *sourceFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
-	return path == preludeDirectory || s.FS.DirectoryExists(path)
+func (sourceFs *sourceFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+	return path == preludeDirectory || sourceFs.FS.DirectoryExists(path)
 }
 
-func (s *sourceFS) Stat(path tspath.RootedPath) vfs.FileInfo {
-	if adamicPath, isAdamic := s.adamicFile(tspath.RootedFilePathFromPath(path)); isAdamic {
-		return s.FS.Stat(adamicPath.AsPath())
+func (sourceFs *sourceFS) Stat(path tspath.RootedPath) vfs.FileInfo {
+	if adamicPath, isAdamic := sourceFs.adamicFile(tspath.RootedFilePathFromPath(path)); isAdamic {
+		return sourceFs.FS.Stat(adamicPath.AsPath())
 	}
-	return s.FS.Stat(path)
+	return sourceFs.FS.Stat(path)
 }
 
-func (s *sourceFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
+func (sourceFs *sourceFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
 	if _, isPrelude := preludeSource(tspath.RootedFilePathFromPath(path)); isPrelude {
 		return path
 	}
-	if adamicPath, isAdamic := s.adamicFile(tspath.RootedFilePathFromPath(path)); isAdamic {
-		return tspath.RootedFilePathFromPath(s.FS.Realpath(adamicPath.AsPath())).AppendSuffix(".ts").AsPath()
+	if adamicPath, isAdamic := sourceFs.adamicFile(tspath.RootedFilePathFromPath(path)); isAdamic {
+		return tspath.RootedFilePathFromPath(sourceFs.FS.Realpath(adamicPath.AsPath())).AppendSuffix(".ts").AsPath()
 	}
-	return s.FS.Realpath(path)
+	return sourceFs.FS.Realpath(path)
 }
 
 // The checker never writes. These refuse rather than pass through, so a write can't land on disk by
 // accident through a file system that exists to read.
 
-func (s *sourceFS) WriteFile(path tspath.RootedFilePath, data string) error {
+func (sourceFs *sourceFS) WriteFile(path tspath.RootedFilePath, data string) error {
 	return errorReadOnly
 }
 
-func (s *sourceFS) AppendFile(path tspath.RootedFilePath, data string) error {
+func (sourceFs *sourceFS) AppendFile(path tspath.RootedFilePath, data string) error {
 	return errorReadOnly
 }
 
-func (s *sourceFS) Remove(path tspath.RootedPath) error {
+func (sourceFs *sourceFS) Remove(path tspath.RootedPath) error {
 	return errorReadOnly
 }
 
-func (s *sourceFS) Chtimes(path tspath.RootedPath, aTime time.Time, mTime time.Time) error {
+func (sourceFs *sourceFS) Chtimes(path tspath.RootedPath, aTime time.Time, mTime time.Time) error {
 	return errorReadOnly
 }

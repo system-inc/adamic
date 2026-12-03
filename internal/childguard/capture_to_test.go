@@ -15,22 +15,22 @@ type capturePrefix struct {
 	failure error
 }
 
-func (w *capturePrefix) Write(p []byte) (int, error) {
-	w.total += len(p)
-	if w.failure != nil {
-		return 0, w.failure
+func (prefix *capturePrefix) Write(p []byte) (int, error) {
+	prefix.total += len(p)
+	if prefix.failure != nil {
+		return 0, prefix.failure
 	}
-	remaining := w.limit - len(w.kept)
-	w.kept = append(w.kept, p[:min(remaining, len(p))]...)
+	remaining := prefix.limit - len(prefix.kept)
+	prefix.kept = append(prefix.kept, p[:min(remaining, len(p))]...)
 	return len(p), nil
 }
 
 func TestCaptureToBoundedWriters(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	out, diagnostic := capturePrefix{limit: 4096}, capturePrefix{limit: 4096}
-	if captureToError := CaptureTo(ctx, child("large"), &out, &diagnostic); captureToError != nil {
+	if captureToError := CaptureTo(timeoutContext, child("large"), &out, &diagnostic); captureToError != nil {
 		test.Fatal(captureToError)
 	}
 	want := strings.Repeat(strings.Repeat("x", 1023)+"\n", 4)
@@ -48,20 +48,20 @@ func TestCaptureToBoundedWriters(test *testing.T) {
 
 func TestCaptureToDrainsAfterWriterError(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	failure := errors.New("destination failed")
 	out := capturePrefix{failure: failure}
 	cmd := child("large")
-	captureToError := CaptureTo(ctx, cmd, &out, nil)
+	captureToError := CaptureTo(timeoutContext, cmd, &out, nil)
 	if !errors.Is(captureToError, failure) ||
-		ctx.Err() != nil ||
+		timeoutContext.Err() != nil ||
 		cmd.ProcessState == nil ||
 		!cmd.ProcessState.Success() {
 		test.Fatalf(
 			"destination failure must still drain and reap child: err=%v context=%v state=%v",
 			captureToError,
-			ctx.Err(),
+			timeoutContext.Err(),
 			cmd.ProcessState,
 		)
 	}

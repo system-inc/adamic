@@ -23,31 +23,38 @@ import (
 
 // narrowedAway reports whether node, a variable or a field, reads a value whose declared type has
 // undefined in it while its type here doesn't. Array reads may also be past the current end.
-func (l *lowering) narrowedAway(node *ast.Node) bool {
+func (lowering *lowering) narrowedAway(node *ast.Node) bool {
 	if node.Kind == ast.KindElementAccessExpression {
-		receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression))
-		if l.isArrayType(receiver) {
+		receiver := lowering.checker.GetNonNullableType(
+			lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression),
+		)
+		if lowering.isArrayType(receiver) {
 			// Even T[] can read undefined after pop, or at an index past its end.
-			return !l.includesUndefined(l.checker.GetTypeAtLocation(node))
+			return !lowering.includesUndefined(lowering.checker.GetTypeAtLocation(node))
 		}
 	}
 	at := node
 	if node.Kind == ast.KindPropertyAccessExpression {
 		at = node.Name()
 	}
-	symbol := l.checker.GetSymbolAtLocation(at)
+	symbol := lowering.checker.GetSymbolAtLocation(at)
 	if symbol == nil {
 		return false
 	}
-	declared, here := l.checker.GetTypeOfSymbol(symbol), l.checker.GetTypeAtLocation(node)
-	return (l.includesUndefined(declared) && !l.includesUndefined(here)) || (l.includesNull(declared) && !l.includesNull(here))
+	declared, here := lowering.checker.GetTypeOfSymbol(symbol), lowering.checker.GetTypeAtLocation(node)
+	return (lowering.includesUndefined(declared) && !lowering.includesUndefined(here)) ||
+		(lowering.includesNull(declared) && !lowering.includesNull(here))
 }
 
 // defined checks a reference the checker narrowed undefined out of. Read through a property next,
 // it throws the TypeError JavaScript throws there, word for word; anywhere else, panics with Adamic's
 // own words, since JavaScript would go on with undefined in a place typed not to hold it.
-func (l *lowering) defined(node *ast.Node, value ir.Expression) ir.Expression {
-	if !value.Type().IsReference() || value.Type() == ir.Union || !l.narrowedAway(node) || l.acceptsUndefined(node) || optionalReceiver(node) {
+func (lowering *lowering) defined(node *ast.Node, value ir.Expression) ir.Expression {
+	if !value.Type().IsReference() ||
+		value.Type() == ir.Union ||
+		!lowering.narrowedAway(node) ||
+		lowering.acceptsUndefined(node) ||
+		optionalReceiver(node) {
 		return value
 	}
 	null := false
@@ -55,9 +62,9 @@ func (l *lowering) defined(node *ast.Node, value ir.Expression) ir.Expression {
 	if node.Kind == ast.KindPropertyAccessExpression {
 		at = node.Name()
 	}
-	symbol := l.checker.GetSymbolAtLocation(at)
+	symbol := lowering.checker.GetSymbolAtLocation(at)
 	if symbol != nil {
-		null = l.includesNull(l.checker.GetTypeOfSymbol(symbol))
+		null = lowering.includesNull(lowering.checker.GetTypeOfSymbol(symbol))
 	}
 	absent := "undefined"
 	if null {
@@ -68,34 +75,48 @@ func (l *lowering) defined(node *ast.Node, value ir.Expression) ir.Expression {
 	for at.Parent != nil && at.Parent.Kind == ast.KindParenthesizedExpression {
 		at = at.Parent
 	}
-	if parent := at.Parent; parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Expression == at {
-		if written := parent.Parent; written != nil && written.Kind == ast.KindBinaryExpression && written.AsBinaryExpression().Left == parent && written.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+	if parent := at.Parent; parent != nil &&
+		parent.Kind == ast.KindPropertyAccessExpression &&
+		parent.AsPropertyAccessExpression().Expression == at {
+		if written := parent.Parent; written != nil &&
+			written.Kind == ast.KindBinaryExpression &&
+			written.AsBinaryExpression().Left == parent &&
+			written.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 			// object.name = value: JavaScript evaluates the value first and throws at the write, so
 			// the check is the write's own (native checks the object there; JavaScript throws).
 			return value
 		}
 		message = "TypeError: Cannot read properties of " + absent + " (reading '" + parent.Name().Text() + "')"
 	}
-	if parent := at.Parent; parent != nil && parent.Kind == ast.KindElementAccessExpression && parent.AsElementAccessExpression().Expression == at {
+	if parent := at.Parent; parent != nil &&
+		parent.Kind == ast.KindElementAccessExpression &&
+		parent.AsElementAccessExpression().Expression == at {
 		key := ast.SkipParentheses(parent.AsElementAccessExpression().ArgumentExpression)
 		if key.Kind == ast.KindNumericLiteral || key.Kind == ast.KindStringLiteral {
 			message = "TypeError: Cannot read properties of " + absent + " (reading '" + key.Text() + "')"
 		}
 	}
 	checked := ir.Defined{Value: value, Message: message, Null: null}
-	if symbol != nil && l.onlyAbsent(l.checker.GetTypeOfSymbol(symbol)) {
+	if symbol != nil && lowering.onlyAbsent(lowering.checker.GetTypeOfSymbol(symbol)) {
 		// In a generic instance whose T holds only undefined or null, the checker still narrowed T by its
 		// constraint (T extends string | undefined is a string past === undefined), so the read is never
 		// here: the check always stops, and what follows it is a loud trap held as the narrowed type, never
 		// the missing object the declaration is (#rnbvya6), which C would refuse to return from a string
 		// function. A trap, not a zero value, so a present value some hatch let into such a T stops loudly
 		// (rulings.md:74), as never_read.go's trusted never read does.
-		if narrowed, known := l.representation(l.checker.GetTypeAtLocation(node)); known && narrowed != value.Type() && narrowed != ir.Union {
-			message := "unreachable read of " + strings.Join(strings.Fields(sourceExpression(node)), " ") + " at " + l.program.Where(node) + ", never past its check: this instance's type holds only " + absent
-			function := len(l.result.Functions)
-			l.result.Functions = append(l.result.Functions, ir.Function{
+		if narrowed, known := lowering.representation(
+			lowering.checker.GetTypeAtLocation(node),
+		); known && narrowed != value.Type() && narrowed != ir.Union {
+			message := "unreachable read of " +
+				strings.Join(strings.Fields(sourceExpression(node)), " ") +
+				" at " +
+				lowering.program.Where(node) +
+				", never past its check: this instance's type holds only " +
+				absent
+			function := len(lowering.result.Functions)
+			lowering.result.Functions = append(lowering.result.Functions, ir.Function{
 				Name: "never_read", Returns: narrowed,
-				Body: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+				Body: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}},
 			})
 			return ir.Comma{Left: checked, Right: ir.Call{Function: function, Returns: narrowed}}
 		}
@@ -104,8 +125,8 @@ func (l *lowering) defined(node *ast.Node, value ir.Expression) ir.Expression {
 }
 
 // onlyAbsent reports whether declared, as this instance makes it, holds no value but undefined or null.
-func (l *lowering) onlyAbsent(declared *checker.Type) bool {
-	declared = l.concrete(declared)
+func (lowering *lowering) onlyAbsent(declared *checker.Type) bool {
+	declared = lowering.concrete(declared)
 	members := []*checker.Type{declared}
 	if declared.Flags()&checker.TypeFlagsUnion != 0 {
 		members = declared.Types()
@@ -129,7 +150,8 @@ func comparedWithUndefined(node *ast.Node) bool {
 		return false
 	}
 	binary := parent.AsBinaryExpression()
-	if operator := binary.OperatorToken.Kind; operator != ast.KindEqualsEqualsEqualsToken && operator != ast.KindExclamationEqualsEqualsToken {
+	if operator := binary.OperatorToken.Kind; operator != ast.KindEqualsEqualsEqualsToken &&
+		operator != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
 	other := binary.Right
@@ -143,7 +165,7 @@ func comparedWithUndefined(node *ast.Node) bool {
 // acceptsUndefined reports when a read is observed as it is, rather than relied on as present.
 // Parentheses don't change its use. The contextual type describes the receiving slot, including
 // a parameter, return, initializer or assignment that can keep undefined.
-func (l *lowering) acceptsUndefined(node *ast.Node) bool {
+func (lowering *lowering) acceptsUndefined(node *ast.Node) bool {
 	if comparedWithUndefined(node) {
 		return true
 	}
@@ -162,7 +184,7 @@ func (l *lowering) acceptsUndefined(node *ast.Node) bool {
 		case ast.KindConditionalExpression:
 			conditional := parent.AsConditionalExpression()
 			if conditional.WhenTrue == node || conditional.WhenFalse == node {
-				return l.acceptsUndefined(parent)
+				return lowering.acceptsUndefined(parent)
 			}
 		case ast.KindPropertyAccessExpression:
 			access := parent.AsPropertyAccessExpression()
@@ -176,8 +198,8 @@ func (l *lowering) acceptsUndefined(node *ast.Node) bool {
 			}
 		}
 	}
-	contextual := l.slotType(node)
-	return contextual != nil && l.includesUndefined(contextual)
+	contextual := lowering.slotType(node)
+	return contextual != nil && lowering.includesUndefined(contextual)
 }
 
 // optionalReceiver recognizes the operand tested by ?. before a property, element or call.

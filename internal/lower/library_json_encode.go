@@ -5,12 +5,12 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (l *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
-	if !l.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson") {
+func (lowering *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
+	if !lowering.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson") {
 		return nil, false, nil
 	}
 	// Use exactly the decoder's schema and refusal policy. There is one type walker.
-	schema, jsonSchemaTypeError := l.jsonSchemaType(node, jsonSchemaEncode)
+	schema, jsonSchemaTypeError := lowering.jsonSchemaType(node, jsonSchemaEncode)
 	if jsonSchemaTypeError != nil {
 		return nil, true, jsonSchemaTypeError
 	}
@@ -22,7 +22,7 @@ func (l *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
 		if parent.Kind == "object" || parent.Kind == "tuple" {
 			for _, field := range parent.Fields {
 				if schema.Nodes[field.Node].Of == ir.Union {
-					return nil, true, l.notYet(
+					return nil, true, lowering.notYet(
 						node,
 						"encodeJson mixed scalar union fields require complete runtime slot metadata",
 					)
@@ -30,7 +30,7 @@ func (l *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
 			}
 		}
 		if parent.Kind == "array" && schema.Nodes[parent.Children[0]].Of == ir.Union {
-			return nil, true, l.notYet(
+			return nil, true, lowering.notYet(
 				node,
 				"encodeJson mixed scalar union elements require complete runtime slot metadata",
 			)
@@ -38,11 +38,11 @@ func (l *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
 	}
 	args := node.AsCallExpression().Arguments.Nodes
 	if len(args) != 1 || hasSpread(node) {
-		return nil, true, l.notYet(node, "encodeJson requires one value argument")
+		return nil, true, lowering.notYet(node, "encodeJson requires one value argument")
 	}
 	// Reuse Object.keys/entries' descriptor guard before native slot reads, deep: it reads every
 	// field of what the value holds as well.
-	if enumerationDescriptorsError := l.enumerationDescriptors(
+	if enumerationDescriptorsError := lowering.enumerationDescriptors(
 		node,
 		args[0],
 		true,
@@ -50,18 +50,18 @@ func (l *lowering) encodeJson(node *ast.Node) (ir.Expression, bool, error) {
 	); enumerationDescriptorsError != nil {
 		return nil, true, enumerationDescriptorsError
 	}
-	value, expressionError := l.expression(args[0])
+	value, expressionError := lowering.expression(args[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
 	// It reads every field of the value and of what it holds by the schema, raw (view_reads.go).
-	l.wholeObjectCopies = append(l.wholeObjectCopies, wholeObjectCopy{
+	lowering.wholeObjectCopies = append(lowering.wholeObjectCopies, wholeObjectCopy{
 		node:   args[0],
 		source: value,
-		copied: l.concrete(l.checker.GetTypeAtLocation(args[0])),
+		copied: lowering.concrete(lowering.checker.GetTypeAtLocation(args[0])),
 		reader: "encodeJson",
 	})
 	encoded := ir.JSONEncode{Value: fit(value, schema.Nodes[schema.Root].Of), Schema: schema}
-	l.recordWholeViewArrayUse(node, encoded.Value)
+	lowering.recordWholeViewArrayUse(node, encoded.Value)
 	return encoded, true, nil
 }

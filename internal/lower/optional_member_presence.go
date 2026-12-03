@@ -56,11 +56,11 @@ type optionalPresenceRead struct {
 // recordOptionalPresenceRead notes node, a presence test optionalMemberPresenceTest accepts, for
 // checkOptionalMemberPresence. The refusal pass calls it where it lets the read through
 // (methodValueStop), so the record is as wide as the exemption; a read recorded twice is judged once.
-func (l *lowering) recordOptionalPresenceRead(node *ast.Node) {
+func (lowering *lowering) recordOptionalPresenceRead(node *ast.Node) {
 	access := node.AsPropertyAccessExpression()
-	l.optionalPresenceReads = append(
-		l.optionalPresenceReads,
-		optionalPresenceRead{node: node, where: l.program.Where(node), name: l.fieldName(access.Name())},
+	lowering.optionalPresenceReads = append(
+		lowering.optionalPresenceReads,
+		optionalPresenceRead{node: node, where: lowering.program.Where(node), name: lowering.fieldName(access.Name())},
 	)
 }
 
@@ -78,14 +78,15 @@ type optionalPresenceKey struct {
 // was: both backends' handle holds it as a closure of its own (#0bxc4jh), so its test reads alike, and
 // stdoutHandleSetBlockingRefusal judges every read of it (#5abf5v8), where this check would stop it for a
 // receiver the program didn't build (node_process_terminal.a).
-func (l *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
+func (lowering *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 	if node.Kind != ast.KindPropertyAccessExpression || !presenceConsumer(node) {
 		return false
 	}
-	if node.Name().Text() == "setBlocking" && l.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {
+	if node.Name().Text() == "setBlocking" &&
+		lowering.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {
 		return false
 	}
-	symbol := l.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -99,8 +100,8 @@ func (l *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 			return false
 		}
 	}
-	return len(l.checker.GetSignaturesOfType(
-		l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(symbol)),
+	return len(lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(symbol)),
 		checker.SignatureKindCall,
 	)) > 0
 }
@@ -111,30 +112,30 @@ func (l *lowering) optionalMemberPresenceTest(node *ast.Node) bool {
 // Node's Object.prototype also holds __proto__ and the __defineGetter__ family, which the library
 // doesn't declare; each begins with two underscores, so any such name counts, with no list here to keep.
 // Where the checker has no Object interface to ask, every name counts.
-func (l *lowering) objectPrototypeName(name string) bool {
+func (lowering *lowering) objectPrototypeName(name string) bool {
 	if strings.HasPrefix(name, "__") {
 		return true
 	}
-	object := l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsInterface, nil)
+	object := lowering.checker.GetGlobalSymbol("Object", ast.SymbolFlagsInterface, nil)
 	if object == nil {
 		return true
 	}
-	return l.checker.GetPropertyOfType(l.checker.GetDeclaredTypeOfSymbol(object), name) != nil
+	return lowering.checker.GetPropertyOfType(lowering.checker.GetDeclaredTypeOfSymbol(object), name) != nil
 }
 
 // checkOptionalMemberPresence holds each presence test lowering read off its slot to what the receiver
 // may hold, as the comment above says.
-func (l *lowering) checkOptionalMemberPresence() error {
-	if len(l.optionalPresenceReads) == 0 {
+func (lowering *lowering) checkOptionalMemberPresence() error {
+	if len(lowering.optionalPresenceReads) == 0 {
 		return nil
 	}
 	// A copy of the program numbers its allocation sites, as newAccessorReach's does, so the program
 	// itself is left as lowering made it.
-	numbered := *l.result
-	numbered.Functions = append([]ir.Function(nil), l.result.Functions...)
+	numbered := *lowering.result
+	numbered.Functions = append([]ir.Function(nil), lowering.result.Functions...)
 	assignAllocationSites(&numbered)
 	recorded := map[optionalPresenceKey]bool{}
-	for _, read := range l.optionalPresenceReads {
+	for _, read := range lowering.optionalPresenceReads {
 		recorded[optionalPresenceKey{where: read.where, name: read.name}] = true
 	}
 	found := map[optionalPresenceKey][]ir.Property{}
@@ -150,17 +151,17 @@ func (l *lowering) checkOptionalMemberPresence() error {
 	for _, function := range numbered.Functions {
 		walk(function.Body, inspect)
 	}
-	graph := l.flowGraph(&numbered)
+	graph := lowering.flowGraph(&numbered)
 	var regexpGraph *allocationFlowGraph
-	if l.regexpServedView {
+	if lowering.regexpServedView {
 		// Allocations use negative sites. Reserve one positive site for this proof
 		// alone, so a RegExp is known without admitting any other host source.
-		regexpGraph = l.flowGraph(&numbered)
+		regexpGraph = lowering.flowGraph(&numbered)
 		regexpGraph.entry = regexpPresenceEntry
 	}
 	judged := map[optionalPresenceKey]bool{}
-	for _, read := range l.optionalPresenceReads {
-		if l.firstLinkSkips(read.node) {
+	for _, read := range lowering.optionalPresenceReads {
+		if lowering.firstLinkSkips(read.node) {
 			continue
 		}
 		key := optionalPresenceKey{where: read.where, name: read.name}
@@ -169,12 +170,12 @@ func (l *lowering) checkOptionalMemberPresence() error {
 		}
 		judged[key] = true
 		tested := "a presence test of optional member " + read.name
-		if l.objectPrototypeName(read.name) {
-			return l.notYet(read.node, tested+
+		if lowering.objectPrototypeName(read.name) {
+			return lowering.notYet(read.node, tested+
 				", a name Object.prototype holds too, which Node finds on an object without its own where native reads own slots alone")
 		}
 		var dispatched []presenceReach
-		for _, note := range l.dispatchedPresenceReads {
+		for _, note := range lowering.dispatchedPresenceReads {
 			if note.where == key.where && note.name == key.name {
 				dispatched = append(dispatched, note.receiver)
 			}
@@ -182,7 +183,7 @@ func (l *lowering) checkOptionalMemberPresence() error {
 		switch {
 		case len(found[key]) == 1 && len(dispatched) == 0:
 			receiverGraph := graph
-			served := read.name == "test" && l.regexpServedView && l.regexpServedPresence(read.node)
+			served := read.name == "test" && lowering.regexpServedView && lowering.regexpServedPresence(read.node)
 			if served {
 				receiverGraph = regexpGraph
 			}
@@ -191,7 +192,7 @@ func (l *lowering) checkOptionalMemberPresence() error {
 				// Only the proved RegExp allocations bypass the own-slot judgment.
 				allocations.Sites = withoutRegExpPresenceSite(allocations.Sites)
 			}
-			if judgePresenceReceiverError := l.judgePresenceReceiver(
+			if judgePresenceReceiverError := lowering.judgePresenceReceiver(
 				read,
 				tested,
 				presenceReachOf(receiverGraph, allocations, nil, read.name),
@@ -205,7 +206,7 @@ func (l *lowering) checkOptionalMemberPresence() error {
 			// was decided by, where a class instance passes only when the dispatcher calls its getter
 			// (Compiler's and Lower's ruling on shape 1).
 			for _, receiver := range dispatched {
-				if judgePresenceReceiverError := l.judgePresenceReceiver(
+				if judgePresenceReceiverError := lowering.judgePresenceReceiver(
 					read,
 					tested,
 					receiver,
@@ -214,7 +215,7 @@ func (l *lowering) checkOptionalMemberPresence() error {
 				}
 			}
 		default:
-			return l.notYet(read.node, tested+" that lowering didn't leave as one field read")
+			return lowering.notYet(read.node, tested+" that lowering didn't leave as one field read")
 		}
 	}
 	return nil
@@ -273,9 +274,9 @@ func presenceReachOf(
 // same on both backends: a plain object literal, or, for a read a dispatcher took, a class instance whose
 // getter of the name the dispatcher calls and whose class chain holds no method of that name, which Node
 // would find on the prototype first.
-func (l *lowering) judgePresenceReceiver(read optionalPresenceRead, tested string, reach presenceReach) error {
+func (lowering *lowering) judgePresenceReceiver(read optionalPresenceRead, tested string, reach presenceReach) error {
 	if reach.unknown {
-		return l.notYet(read.node, tested+
+		return lowering.notYet(read.node, tested+
 			" whose receiver may hold a value the program didn't build as a plain object literal ("+
 			strings.Join(reach.reasons, "; ")+
 			")")
@@ -283,16 +284,19 @@ func (l *lowering) judgePresenceReceiver(read optionalPresenceRead, tested strin
 	for _, site := range reach.sites {
 		switch {
 		case !site.literal:
-			return l.notYet(read.node, tested+" whose receiver may be an allocation that isn't an object literal")
-		case site.class != 0 && (!site.getterOwned || l.classChainHasMethod(site.class, read.name)):
-			return l.notYet(
+			return lowering.notYet(
+				read.node,
+				tested+" whose receiver may be an allocation that isn't an object literal",
+			)
+		case site.class != 0 && (!site.getterOwned || lowering.classChainHasMethod(site.class, read.name)):
+			return lowering.notYet(
 				read.node,
 				tested+" whose receiver may be a class instance, whose method lives on its prototype, not an own slot",
 			)
 		case site.spread:
-			return l.notYet(read.node, tested+" whose receiver may be an object a spread made")
+			return lowering.notYet(read.node, tested+" whose receiver may be an object a spread made")
 		case site.record:
-			return l.notYet(read.node, tested+" whose receiver may be record storage")
+			return lowering.notYet(read.node, tested+" whose receiver may be record storage")
 		}
 	}
 	return nil
@@ -300,8 +304,8 @@ func (l *lowering) judgePresenceReceiver(read optionalPresenceRead, tested strin
 
 // classChainHasMethod is whether class's method table, which holds its bases' methods too, has a method
 // named name, its accessors' own entries aside (DynamicKeyedMethodNames).
-func (l *lowering) classChainHasMethod(class int, name string) bool {
-	return slices.Contains(l.result.DynamicKeyedMethodNames(class), name)
+func (lowering *lowering) classChainHasMethod(class int, name string) bool {
+	return slices.Contains(lowering.result.DynamicKeyedMethodNames(class), name)
 }
 
 // This proof distinguishes only RegExp construction; every other host remains unknown.

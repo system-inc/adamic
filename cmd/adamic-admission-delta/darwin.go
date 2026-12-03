@@ -22,46 +22,50 @@ type revisionImports struct {
 	graph          *appleimports.Graph
 }
 
-func (j *platformJudge) revision(sha string) (*revisionImports, error) {
-	if r := j.revisions[sha]; r != nil {
-		return r, nil
+func (judge *platformJudge) revision(sha string) (*revisionImports, error) {
+	if revision := judge.revisions[sha]; revision != nil {
+		return revision, nil
 	}
-	listing := execute(j.root, time.Minute, "git", "ls-tree", "-r", "--name-only", "-z", sha)
+	listing := execute(judge.root, time.Minute, "git", "ls-tree", "-r", "--name-only", "-z", sha)
 	if listing.Exit != 0 || listing.Error != "" {
 		return nil, fmt.Errorf("darwin revision %s: %s %s", sha, listing.Error, listing.Stderr)
 	}
-	r := &revisionImports{root: j.root, revision: sha, files: map[string]bool{}}
+	imports := &revisionImports{root: judge.root, revision: sha, files: map[string]bool{}}
 	for _, file := range strings.Split(listing.Stdout, "\x00") {
-		r.files[file] = true
+		imports.files[file] = true
 	}
-	r.graph = appleimports.New(func(file string) bool { return r.files[file] }, func(file string) (string, error) {
-		source := execute(r.root, time.Minute, "git", "show", r.revision+":"+file)
+	imports.graph = appleimports.New(func(
+		file string,
+	) bool {
+		return imports.files[file]
+	}, func(file string) (string, error) {
+		source := execute(imports.root, time.Minute, "git", "show", imports.revision+":"+file)
 		if source.Exit != 0 || source.Error != "" {
-			return "", fmt.Errorf("darwin source %s:%s: %s %s", r.revision, file, source.Error, source.Stderr)
+			return "", fmt.Errorf("darwin source %s:%s: %s %s", imports.revision, file, source.Error, source.Stderr)
 		}
 		return source.Stdout, nil
 	})
-	j.revisions[sha] = r
-	return r, nil
+	judge.revisions[sha] = imports
+	return imports, nil
 }
 
 // apple says whether file's import graph at this revision reaches an apple/ module (internal/appleimports).
-func (r *revisionImports) apple(file string) (bool, error) {
-	return r.graph.Reaches(file)
+func (imports *revisionImports) apple(file string) (bool, error) {
+	return imports.graph.Reaches(file)
 }
 
-func platformStopped(o observation) bool {
-	return o.Exit == platform.MissingExitCode && o.Error == ""
+func platformStopped(observation observation) bool {
+	return observation.Exit == platform.MissingExitCode && observation.Error == ""
 }
 
 // stop makes the whole row unjudged, including observations already recorded.
 // Only a judged base can move into darwin. The lazy native build is needed
 // only when head stopped natively and the base file already reaches apple/.
-func (j *platformJudge) stop(record *entry, o observation, baseBuild func() observation) (bool, error) {
-	if !platformStopped(o) {
+func (judge *platformJudge) stop(record *entry, observation observation, baseBuild func() observation) (bool, error) {
+	if !platformStopped(observation) {
 		return false, nil
 	}
-	head, revisionError := j.revision(j.head)
+	head, revisionError := judge.revision(judge.head)
 	if revisionError != nil {
 		return false, revisionError
 	}
@@ -75,7 +79,7 @@ func (j *platformJudge) stop(record *entry, o observation, baseBuild func() obse
 		record.PlatformReason = "exit 5 without a reachable apple/ import at head"
 		return true, nil
 	}
-	base, revisionError := j.revision(j.base)
+	base, revisionError := judge.revision(judge.base)
 	if revisionError != nil {
 		return false, revisionError
 	}
@@ -105,11 +109,11 @@ func (j *platformJudge) stop(record *entry, o observation, baseBuild func() obse
 
 // A program leaving the platform stop is judged normally. Its recorded base
 // observation stays intact; a typed base stop with the first key is not a crash.
-func (j *platformJudge) leaving(record *entry) error {
+func (judge *platformJudge) leaving(record *entry) error {
 	if !platformStopped(record.Base) {
 		return nil
 	}
-	base, revisionError := j.revision(j.base)
+	base, revisionError := judge.revision(judge.base)
 	if revisionError != nil {
 		return revisionError
 	}

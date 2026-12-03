@@ -11,12 +11,12 @@ type NodeBufferCall struct {
 	Returns   Type
 }
 
-func (c NodeBufferCall) Type() Type { return c.Returns }
+func (call NodeBufferCall) Type() Type { return call.Returns }
 
 // MayThrow reports whether the call can throw a Node error a catch takes: Buffer.allocUnsafe, whose
 // size can be out of range or one that can't be allocated (runtime node_buffer.c sets it on the pending
 // word). Lowering counts it, the flow graph gives it an exception edge, and the emitter tests the word
 // after it. Allocation can fail for any size, so a constant one doesn't spare the test.
-func (c NodeBufferCall) MayThrow() bool {
-	return c.Function == "buffer_alloc_unsafe"
+func (call NodeBufferCall) MayThrow() bool {
+	return call.Function == "buffer_alloc_unsafe"
 }

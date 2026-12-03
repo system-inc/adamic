@@ -385,18 +385,18 @@ console.log(` + "`${a.name} ${Object.keys(b.r).join(',')}`" + `);
 
 func TestGraphRecordOnACycle(test *testing.T) {
 	test.Parallel()
-	for _, c := range graphRecordRoads {
-		test.Run(c.name, func(test *testing.T) {
+	for _, graphRecordRoad := range graphRecordRoads {
+		test.Run(graphRecordRoad.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(graphRecordRoad.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
-			if c.stopped != "" {
+			if graphRecordRoad.stopped != "" {
 				var notYet *lower.NotYet
-				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					test.Fatalf("got %v, want NotYet naming %q", loweredError, c.stopped)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, graphRecordRoad.stopped) {
+					test.Fatalf("got %v, want NotYet naming %q", loweredError, graphRecordRoad.stopped)
 				}
 				return
 			}

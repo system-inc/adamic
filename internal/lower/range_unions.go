@@ -154,11 +154,11 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 // so a run again finds nothing new where a trap took its code away, and it runs again once whenever it found
 // anything: a finding in code no trap takes away, a helper a live unit still uses (to_string_hint on tsc), is met
 // there again, and firstLinkPass counts it as a repeat passed over rather than leaving it recorded once and unseen.
-func (l *lowering) checkRangeUnionReads() error {
-	if !l.rangeUnionsHeld || !l.rangeArraysPresent() {
+func (lowering *lowering) checkRangeUnionReads() error {
+	if !lowering.rangeUnionsHeld || !lowering.rangeArraysPresent() {
 		return nil
 	}
-	operands := &rangeOperands{l: l}
+	operands := &rangeOperands{l: lowering}
 	var refused error
 	var gathered firstLinkFindings
 	inspect := func(where string, site stopSite) func(node any) bool {
@@ -176,8 +176,11 @@ func (l *lowering) checkRangeUnionReads() error {
 			}
 			for _, operand := range stopped {
 				if operand != nil && operand.Type() == ir.Union && operands.held(operand) {
-					stop := &NotYet{Where: l.stopWhere(site), What: road + " in " + where + ", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
-					if !l.firstLinkTraps {
+					stop := &NotYet{Where: lowering.stopWhere(site), What: road +
+						" in " +
+						where +
+						", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}
+					if !lowering.firstLinkTraps {
 						refused = stop
 						return false
 					}
@@ -188,10 +191,10 @@ func (l *lowering) checkRangeUnionReads() error {
 			return true
 		}
 	}
-	for index, statement := range l.result.Main {
+	for index, statement := range lowering.result.Main {
 		walk(statement, inspect("the program's body", stopSite{function: -1, statement: index}))
 	}
-	for index, function := range l.result.Functions {
+	for index, function := range lowering.result.Functions {
 		walk(function.Body, inspect("function "+function.Name, stopSite{function: index, statement: -1}))
 	}
 	if refused != nil {
@@ -246,15 +249,15 @@ type rangeOperands struct {
 	graph *allocationFlowGraph
 }
 
-func (r *rangeOperands) flow() *allocationFlowGraph {
-	if r.graph == nil {
-		r.graph = r.l.flowGraph(r.l.result)
+func (operands *rangeOperands) flow() *allocationFlowGraph {
+	if operands.graph == nil {
+		operands.graph = operands.l.flowGraph(operands.l.result)
 	}
-	return r.graph
+	return operands.graph
 }
 
 // held walks back from operand to what made it, and says whether any of it may be a range type's value.
-func (r *rangeOperands) held(operand ir.Expression) bool {
+func (operands *rangeOperands) held(operand ir.Expression) bool {
 	queue := []ir.Expression{operand}
 	visited := map[int]bool{}
 	// sources queues a graph node's sources, and says true where the node may hold a value the graph can't
@@ -264,7 +267,7 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 			return false
 		}
 		visited[node] = true
-		graph := r.flow()
+		graph := operands.flow()
 		if _, unknown := graph.unknownAt(node); unknown || len(graph.sources[node]) == 0 {
 			return true
 		}
@@ -278,12 +281,12 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 		case nil:
 			return true
 		case ir.Read:
-			if proven, typed := r.l.localTypes[value.Local]; typed {
-				if r.l.holdsRangeUnion(proven) {
+			if proven, typed := operands.l.localTypes[value.Local]; typed {
+				if operands.l.holdsRangeUnion(proven) {
 					return true
 				}
-				for _, also := range r.l.localAlso[value.Local] {
-					if r.l.holdsRangeUnion(also) {
+				for _, also := range operands.l.localAlso[value.Local] {
+					if operands.l.holdsRangeUnion(also) {
 						return true
 					}
 				}
@@ -293,7 +296,7 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 				return true
 			}
 		case ir.Call:
-			targets := r.l.result.CallTargets(value)
+			targets := operands.l.result.CallTargets(value)
 			if len(targets) == 0 {
 				return true
 			}
@@ -301,23 +304,25 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 				// A function lowered from a declaration gives back a value of the type it declares, whatever it
 				// returns was held as before (a Box makes no type of its own), so that type answers; a helper
 				// lowering made is followed to what it returns.
-				if declaration := r.l.functionNodes[target]; declaration != nil {
-					if r.l.holdsRangeUnion(r.l.checker.GetReturnTypeOfSignature(r.l.checker.GetSignatureFromDeclaration(declaration))) {
+				if declaration := operands.l.functionNodes[target]; declaration != nil {
+					if operands.l.holdsRangeUnion(operands.l.checker.GetReturnTypeOfSignature(
+						operands.l.checker.GetSignatureFromDeclaration(declaration),
+					)) {
 						return true
 					}
 					continue
 				}
-				if sources(r.flow().resultNode(target)) {
+				if sources(operands.flow().resultNode(target)) {
 					return true
 				}
 			}
 		case ir.CallClosure:
-			targets := r.l.result.ClosureTargets(value)
+			targets := operands.l.result.ClosureTargets(value)
 			if targets.Unknown || len(targets.Functions) == 0 {
 				return true
 			}
 			for _, target := range targets.Functions {
-				if sources(r.flow().resultNode(target)) {
+				if sources(operands.flow().resultNode(target)) {
 					return true
 				}
 			}
@@ -353,11 +358,11 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 		case ir.CheckedCast:
 			queue = append(queue, value.Value)
 		case ir.Property:
-			if r.l.rangeFieldNamed(value.Name) {
+			if operands.l.rangeFieldNamed(value.Name) {
 				return true
 			}
 		case ir.DynamicProperty:
-			if r.l.rangeFieldNamed(value.Name) {
+			if operands.l.rangeFieldNamed(value.Name) {
 				return true
 			}
 		case ir.Undefined, ir.Null, ir.NumberConstant, ir.StringConstant, ir.BooleanConstant:
@@ -374,11 +379,11 @@ func (r *rangeOperands) held(operand ir.Expression) bool {
 }
 
 // noteRangeField adds a field name a range type's value is read from.
-func (l *lowering) noteRangeField(name string) {
-	if l.rangeFields == nil {
-		l.rangeFields = map[string]bool{}
+func (lowering *lowering) noteRangeField(name string) {
+	if lowering.rangeFields == nil {
+		lowering.rangeFields = map[string]bool{}
 	}
-	l.rangeFields[name] = true
+	lowering.rangeFields[name] = true
 }
 
 // rangeFieldNamed is whether a field of this name may hold a range type's value: one some declaration in the
@@ -387,53 +392,55 @@ func (l *lowering) noteRangeField(name string) {
 // library or the prelude (load.Program.SourceFiles): a property declared, an object literal's property, a
 // constructor's parameter property, a getter, and each property a concrete mapped type gives. A computed
 // name holding one may be any name, and so may every name in a lowering with no program to walk.
-func (l *lowering) rangeFieldNamed(name string) bool {
-	if !l.rangeFieldsKnown && l.program == nil {
-		l.rangeFieldsKnown, l.rangeFieldsAny = true, true
+func (lowering *lowering) rangeFieldNamed(name string) bool {
+	if !lowering.rangeFieldsKnown && lowering.program == nil {
+		lowering.rangeFieldsKnown, lowering.rangeFieldsAny = true, true
 	}
-	if !l.rangeFieldsKnown {
-		l.rangeFieldsKnown = true
+	if !lowering.rangeFieldsKnown {
+		lowering.rangeFieldsKnown = true
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			switch node.Kind {
 			case ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment, ast.KindGetAccessor:
-				l.noteRangeFieldDeclaration(node)
+				lowering.noteRangeFieldDeclaration(node)
 			case ast.KindParameter:
 				if parameterProperty(node) {
-					l.noteRangeFieldDeclaration(node)
+					lowering.noteRangeFieldDeclaration(node)
 				}
 			case ast.KindMappedType:
 				// Its names come from its keys, which no declaration spells. A generic one gives none until
 				// it's instantiated, and a read of an instance's field is noted where property lowers it.
-				for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeFromTypeNode(node)) {
-					if l.holdsRangeUnion(l.checker.GetTypeOfSymbol(property)) {
-						l.noteRangeField(property.Name)
+				for _, property := range lowering.checker.GetPropertiesOfType(
+					lowering.checker.GetTypeFromTypeNode(node),
+				) {
+					if lowering.holdsRangeUnion(lowering.checker.GetTypeOfSymbol(property)) {
+						lowering.noteRangeField(property.Name)
 					}
 				}
 			}
 			node.ForEachChild(visit)
 			return false
 		}
-		for _, file := range l.program.SourceFiles() {
+		for _, file := range lowering.program.SourceFiles() {
 			file.AsNode().ForEachChild(visit)
 		}
 	}
-	return l.rangeFieldsAny || l.rangeFields[name]
+	return lowering.rangeFieldsAny || lowering.rangeFields[name]
 }
 
 // noteRangeFieldDeclaration notes a property declaration's name when its type holds a range type.
-func (l *lowering) noteRangeFieldDeclaration(node *ast.Node) {
-	symbol := l.checker.GetSymbolOfDeclaration(node)
-	if symbol == nil || !l.holdsRangeUnion(l.checker.GetTypeOfSymbol(symbol)) {
+func (lowering *lowering) noteRangeFieldDeclaration(node *ast.Node) {
+	symbol := lowering.checker.GetSymbolOfDeclaration(node)
+	if symbol == nil || !lowering.holdsRangeUnion(lowering.checker.GetTypeOfSymbol(symbol)) {
 		return
 	}
 	name := node.Name()
 	switch {
 	case name == nil || name.Kind == ast.KindComputedPropertyName:
-		l.rangeFieldsAny = true
+		lowering.rangeFieldsAny = true
 	case name.Kind == ast.KindIdentifier || name.Kind == ast.KindPrivateIdentifier:
-		l.noteRangeField(l.fieldName(name))
+		lowering.noteRangeField(lowering.fieldName(name))
 	default:
-		l.noteRangeField(name.Text())
+		lowering.noteRangeField(name.Text())
 	}
 }

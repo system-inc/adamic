@@ -22,15 +22,15 @@ import (
 const optionalScalarAbsent = "a ?. read whose receiver the checker calls present was absent, through a non-null or definite-assignment assertion"
 
 // optionalScalarRead is node's use of read, its ?. read of a field stored as of, a number or a boolean.
-func (l *lowering) optionalScalarRead(node *ast.Node, read ir.Expression, of ir.Type) ir.Expression {
-	if l.acceptsUndefined(node) || optionalScalarObserved(node) {
+func (lowering *lowering) optionalScalarRead(node *ast.Node, read ir.Expression, of ir.Type) ir.Expression {
+	if lowering.acceptsUndefined(node) || optionalScalarObserved(node) {
 		return read
 	}
 	if of == ir.Number && bitwiseOperand(node) {
 		return ir.Coalesce{Value: read, Fallback: ir.NumberConstant{Value: math.NaN()}, Of: ir.Number}
 	}
 	message := optionalScalarAbsent + ": " + sourceExpression(node)
-	return ir.Coalesce{Value: read, Panic: ir.StringConstant{Index: l.constant(message)}, Of: of}
+	return ir.Coalesce{Value: read, Panic: ir.StringConstant{Index: lowering.constant(message)}, Of: of}
 }
 
 // optionalScalarObserved reports the uses that observe a maybe as it is, which acceptsUndefined doesn't

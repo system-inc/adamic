@@ -16,7 +16,13 @@ const relationOverflowCode = 2859
 const relationOverflowMark = 1 << 5
 
 // relationTables are the checker's relation caches: the five relations and the enum relation.
-var relationTables = []string{"subtypeRelation", "strictSubtypeRelation", "assignableRelation", "comparableRelation", "identityRelation"}
+var relationTables = []string{
+	"subtypeRelation",
+	"strictSubtypeRelation",
+	"assignableRelation",
+	"comparableRelation",
+	"identityRelation",
+}
 
 // RelationOverflow is the first TS2859 the checker holds, formatted as diagnostics formats one, or ""
 // when it holds none (#apyq5ve).
@@ -33,7 +39,7 @@ var relationTables = []string{"subtypeRelation", "strictSubtypeRelation", "assig
 // checker file by file would check any lib file load skipped. The collection is unexported, so it's
 // read the way class_generic_calls.go reads a signature's mapper: by name, with its existence checked.
 // A checker whose collection can't be read is reported as an overflow, which fails closed.
-func (p *Program) RelationOverflow(typeChecker *checker.Checker) string {
+func (program *Program) RelationOverflow(typeChecker *checker.Checker) string {
 	field := reflect.ValueOf(typeChecker).Elem().FieldByName("diagnostics")
 	if !field.IsValid() || field.Type() != reflect.TypeOf(ast.DiagnosticsCollection{}) {
 		return "the checker's diagnostics collection isn't readable, so an overflowed relation can't be ruled out"
@@ -45,7 +51,7 @@ func (p *Program) RelationOverflow(typeChecker *checker.Checker) string {
 		// relation caches' marks instead (Compiler's condition (b) on #apyq5ve).
 		for _, diagnostic := range all {
 			if diagnostic.Code() == relationOverflowCode {
-				return p.formatDiagnostic(diagnostic)
+				return program.formatDiagnostic(diagnostic)
 			}
 		}
 		return "a type relation the checker marked as overflowed, whose diagnostic it dropped"
@@ -53,7 +59,7 @@ func (p *Program) RelationOverflow(typeChecker *checker.Checker) string {
 	var overflows []string
 	for _, diagnostic := range all {
 		if diagnostic.Code() == relationOverflowCode {
-			overflows = append(overflows, p.formatDiagnostic(diagnostic))
+			overflows = append(overflows, program.formatDiagnostic(diagnostic))
 		}
 	}
 	if len(overflows) == 0 {

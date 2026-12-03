@@ -12,8 +12,9 @@ import (
 // here: tsc accepts it only on a member some `=` declared, and that `=` is refused first, so
 // such a program is refused whole. A `++` on a member declared any other way keeps the field
 // store's NotYet, which fails closed.
-func (l *lowering) functionExpandoRefusal(node *ast.Node) error {
-	if node.Kind != ast.KindBinaryExpression || !ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
+func (lowering *lowering) functionExpandoRefusal(node *ast.Node) error {
+	if node.Kind != ast.KindBinaryExpression ||
+		!ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) {
 		return nil
 	}
 	target := ast.SkipParentheses(node.AsBinaryExpression().Left)
@@ -21,17 +22,20 @@ func (l *lowering) functionExpandoRefusal(node *ast.Node) error {
 		return nil
 	}
 	receiver := ast.SkipParentheses(target.Expression())
-	function := l.symbol(receiver)
+	function := lowering.symbol(receiver)
 	if !expandoFunction(function) {
 		return nil
 	}
-	member := l.checker.GetSymbolAtLocation(target)
+	member := lowering.checker.GetSymbolAtLocation(target)
 	if member == nil && target.Kind == ast.KindElementAccessExpression {
 		// The checker puts no symbol on the whole bracket access. Resolve its literal key
 		// against the receiver, which carries the same assignment-declared member as dot access.
-		key := l.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression)
+		key := lowering.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression)
 		if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
-			member = l.checker.GetPropertyOfType(l.checker.GetTypeAtLocation(receiver), key.AsLiteralType().Value().(string))
+			member = lowering.checker.GetPropertyOfType(
+				lowering.checker.GetTypeAtLocation(receiver),
+				key.AsLiteralType().Value().(string),
+			)
 		}
 	}
 	if member == nil || member.Flags&ast.SymbolFlagsAssignment == 0 {
@@ -42,9 +46,15 @@ func (l *lowering) functionExpandoRefusal(node *ast.Node) error {
 		name = receiver.Text()
 	}
 	return &Refused{
-		Where: l.program.Where(node),
+		Where: lowering.program.Where(node),
 		What:  "an expando: adding " + member.Name + " to function " + name + " after it's made",
-		Fix:   "declare " + member.Name + " on an object with a call method, or put " + name + " and " + member.Name + " in a namespace (adamic/no-expando)",
+		Fix: "declare " +
+			member.Name +
+			" on an object with a call method, or put " +
+			name +
+			" and " +
+			member.Name +
+			" in a namespace (adamic/no-expando)",
 	}
 }
 
@@ -58,7 +68,10 @@ func expandoFunction(symbol *ast.Symbol) bool {
 		if declaration.Kind == ast.KindFunctionDeclaration {
 			return true
 		}
-		if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent != nil && declaration.Parent.Flags&ast.NodeFlagsConst != 0 && declaration.Initializer() != nil {
+		if declaration.Kind == ast.KindVariableDeclaration &&
+			declaration.Parent != nil &&
+			declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
+			declaration.Initializer() != nil {
 			initializer := ast.SkipParentheses(declaration.Initializer())
 			if initializer.Kind == ast.KindFunctionExpression || initializer.Kind == ast.KindArrowFunction {
 				return true

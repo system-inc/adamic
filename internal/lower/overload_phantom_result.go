@@ -32,28 +32,42 @@ import (
 // push breaks the sortedness a Sorted brand claims; that's the pairing invariance refuses everywhere else
 // (Compiler's condition, read by Adamic as any array brand). A readonly promise doesn't lift it, since
 // the alias that writes is another one.
-func (l *lowering) overloadPhantomResult(implementation, overload *ast.Node, label string, produced, promised *checker.Type) (bool, error) {
-	from, to := l.concrete(produced), l.concrete(promised)
-	base, _ := l.phantomExtension(to)
+func (lowering *lowering) overloadPhantomResult(
+	implementation, overload *ast.Node,
+	label string,
+	produced, promised *checker.Type,
+) (bool, error) {
+	from, to := lowering.concrete(produced), lowering.concrete(promised)
+	base, _ := lowering.phantomExtension(to)
 	if base == nil {
-		return l.overloadPrimitiveBrands(implementation, from, to), nil
+		return lowering.overloadPrimitiveBrands(implementation, from, to), nil
 	}
 	// A narrow overload's every call checks its result through the brand's view (overloadResultCheck), which
 	// holds more than a mint claims, so that road keeps it.
-	if l.narrowOverload(overload) {
+	if lowering.narrowOverload(overload) {
 		return false, nil
 	}
-	mint := l.brandMintOf(nil, l.overloadMintSource(from, base), to)
+	mint := lowering.brandMintOf(nil, lowering.overloadMintSource(from, base), to)
 	if mint == nil {
 		return false, nil
 	}
-	if l.isArrayType(base) && !l.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{}) {
+	if lowering.isArrayType(base) && !lowering.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{}) {
 		return false, nil
 	}
-	if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(overload)), ".a") {
-		return false, &Refused{Where: l.program.Where(overload), What: label + " result " + l.checker.TypeToString(promised) + ", a brand mint in .a: an overload result that adds only its phantom member " + strings.Join(mint.members, ", ") + " to implementation result " + l.checker.TypeToString(produced), Fix: "mint the brand in a .ts file, where the overload is accepted and listed in the checked report (rulings.md:29)"}
+	if strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(overload)), ".a") {
+		return false, &Refused{
+			Where: lowering.program.Where(overload),
+			What: label +
+				" result " +
+				lowering.checker.TypeToString(promised) +
+				", a brand mint in .a: an overload result that adds only its phantom member " +
+				strings.Join(mint.members, ", ") +
+				" to implementation result " +
+				lowering.checker.TypeToString(produced),
+			Fix: "mint the brand in a .ts file, where the overload is accepted and listed in the checked report (rulings.md:29)",
+		}
 	}
-	l.recordOverloadMint(overload, label, promised, mint)
+	lowering.recordOverloadMint(overload, label, promised, mint)
 	return true, nil
 }
 
@@ -62,11 +76,16 @@ func (l *lowering) overloadPhantomResult(implementation, overload *ast.Node, lab
 // (phantomBrandOnly), so only the extension's own members are left to the mint. That's getPathComponents'
 // string[] against Array<Path>. Otherwise it's produced. base is asked of the checker directly, so the base
 // of a chain of extensions is never an array here, and the chain is judged whole.
-func (l *lowering) overloadMintSource(produced, base *checker.Type) *checker.Type {
-	if !l.isArrayType(produced) || !l.checker.IsArrayType(base) || l.isLibraryType(produced, "ReadonlyArray") != l.isLibraryType(base, "ReadonlyArray") {
+func (lowering *lowering) overloadMintSource(produced, base *checker.Type) *checker.Type {
+	if !lowering.isArrayType(produced) ||
+		!lowering.checker.IsArrayType(base) ||
+		lowering.isLibraryType(produced, "ReadonlyArray") != lowering.isLibraryType(base, "ReadonlyArray") {
 		return produced
 	}
-	if l.phantomBrandOnly(l.concrete(l.elementTypeOfArray(produced)), l.concrete(l.checker.GetElementTypeOfArrayType(base))) {
+	if lowering.phantomBrandOnly(
+		lowering.concrete(lowering.elementTypeOfArray(produced)),
+		lowering.concrete(lowering.checker.GetElementTypeOfArrayType(base)),
+	) {
 		return base
 	}
 	return produced
@@ -74,8 +93,11 @@ func (l *lowering) overloadMintSource(produced, base *checker.Type) *checker.Typ
 
 // phantomBrandOnly is whether from and to differ only by a primitive phantom brand, read both ways, the test
 // censusOverload makes of a whole result before any other (rulings.md:30).
-func (l *lowering) phantomBrandOnly(from, to *checker.Type) bool {
-	return (l.hasPhantom(from) || l.hasPhantom(to)) && l.phantomCast(from, to) && l.phantomAssignable(from, to) && l.phantomAssignable(to, from)
+func (lowering *lowering) phantomBrandOnly(from, to *checker.Type) bool {
+	return (lowering.hasPhantom(from) || lowering.hasPhantom(to)) &&
+		lowering.phantomCast(from, to) &&
+		lowering.phantomAssignable(from, to) &&
+		lowering.phantomAssignable(to, from)
 }
 
 // overloadPrimitiveBrands says whether produced and promised, neither a phantom extension the census mints,
@@ -83,61 +105,66 @@ func (l *lowering) phantomBrandOnly(from, to *checker.Type) bool {
 // (rulings.md:34 with :32). A primitive brand comes off through phantomBase. The intersection spelling
 // `Path[] & { brand }` is never stripped, since :32's refusals don't see it (Language's must). What's left
 // on both sides must be the same type, and nothing else may differ.
-func (l *lowering) overloadPrimitiveBrands(implementation *ast.Node, produced, promised *checker.Type) bool {
-	from, to := l.phantomStripped(produced), l.phantomStripped(promised)
+func (lowering *lowering) overloadPrimitiveBrands(implementation *ast.Node, produced, promised *checker.Type) bool {
+	from, to := lowering.phantomStripped(produced), lowering.phantomStripped(promised)
 	if from == nil || to == nil {
 		return false
 	}
 	if from.Id() == to.Id() {
-		if l.isArrayType(from) {
+		if lowering.isArrayType(from) {
 			// Only an array brand on the implementation's result differs, which the promise drops.
-			return l.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
+			return lowering.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
 		}
 		// Only a primitive brand on the value itself differs, if anything does.
 		return true
 	}
-	if !l.isArrayType(from) || !l.isArrayType(to) || l.isLibraryType(from, "ReadonlyArray") != l.isLibraryType(to, "ReadonlyArray") {
+	if !lowering.isArrayType(from) ||
+		!lowering.isArrayType(to) ||
+		lowering.isLibraryType(from, "ReadonlyArray") != lowering.isLibraryType(to, "ReadonlyArray") {
 		return false
 	}
-	fromElement, toElement := l.elementTypeOfArray(from), l.elementTypeOfArray(to)
+	fromElement, toElement := lowering.elementTypeOfArray(from), lowering.elementTypeOfArray(to)
 	if fromElement.Id() == toElement.Id() {
 		// Two array types with one element and one mutability are one type, held as their base: only an
 		// array brand on the implementation's result differs.
-		return l.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
+		return lowering.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
 	}
-	strippedFrom, strippedTo := l.phantomStripped(fromElement), l.phantomStripped(toElement)
-	if strippedFrom == nil || strippedTo == nil || strippedFrom.Id() != strippedTo.Id() || strippedFrom.Flags()&brandablePrimitiveFlags == 0 {
+	strippedFrom, strippedTo := lowering.phantomStripped(fromElement), lowering.phantomStripped(toElement)
+	if strippedFrom == nil ||
+		strippedTo == nil ||
+		strippedFrom.Id() != strippedTo.Id() ||
+		strippedFrom.Flags()&brandablePrimitiveFlags == 0 {
 		return false
 	}
-	return l.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
+	return lowering.overloadReturnsFreshArray(implementation, map[*ast.Node]bool{})
 }
 
-// phantomStripped is t with a primitive brand taken off, or t. nil when t can't be read. A phantom extension
-// stays: one at the top of a promise is a mint, judged by overloadPhantomResult, and one anywhere else is a
-// difference no erasure covers.
-func (l *lowering) phantomStripped(t *checker.Type) *checker.Type {
-	if t == nil {
+// phantomStripped is `subjectType` with a primitive brand taken off, or `subjectType`. nil when `subjectType` can't be
+// read. A phantom extension stays: one at the top of a promise is a mint, judged by overloadPhantomResult, and one
+// anywhere else is a difference no erasure covers.
+func (lowering *lowering) phantomStripped(subjectType *checker.Type) *checker.Type {
+	if subjectType == nil {
 		return nil
 	}
-	t = l.concrete(t)
-	if primitive := l.phantomBase(t); primitive != nil {
+	subjectType = lowering.concrete(subjectType)
+	if primitive := lowering.phantomBase(subjectType); primitive != nil {
 		return primitive
 	}
-	return t
+	return subjectType
 }
 
 // overloadReturnsFreshArray says whether every array function returns is one nothing else holds: an
 // array literal, a freshValue copy, or the result of a direct call by name to a function declaration
 // nothing can replace (directPredicateCallee, as neverCall trusts one) whose own returns all pass. A
 // cycle, a nested function's return, or any other return fails closed.
-func (l *lowering) overloadReturnsFreshArray(function *ast.Node, visiting map[*ast.Node]bool) bool {
+func (lowering *lowering) overloadReturnsFreshArray(function *ast.Node, visiting map[*ast.Node]bool) bool {
 	if function == nil || function.Body() == nil || visiting[function] {
 		return false
 	}
 	visiting[function] = true
 	defer delete(visiting, function)
 	if function.Body().Kind != ast.KindBlock {
-		return l.overloadFreshArrayValue(function.Body(), visiting)
+		return lowering.overloadFreshArrayValue(function.Body(), visiting)
 	}
 	fresh, returned := true, false
 	var visit ast.Visitor
@@ -151,7 +178,7 @@ func (l *lowering) overloadReturnsFreshArray(function *ast.Node, visiting map[*a
 		if node.Kind == ast.KindReturnStatement {
 			returned = true
 			expression := node.AsReturnStatement().Expression
-			if expression == nil || !l.overloadFreshArrayValue(expression, visiting) {
+			if expression == nil || !lowering.overloadFreshArrayValue(expression, visiting) {
 				fresh = false
 				return true
 			}
@@ -162,27 +189,27 @@ func (l *lowering) overloadReturnsFreshArray(function *ast.Node, visiting map[*a
 	return fresh && returned
 }
 
-func (l *lowering) overloadFreshArrayValue(expression *ast.Node, visiting map[*ast.Node]bool) bool {
+func (lowering *lowering) overloadFreshArrayValue(expression *ast.Node, visiting map[*ast.Node]bool) bool {
 	expression = ast.SkipParentheses(expression)
 	switch expression.Kind {
 	case ast.KindArrayLiteralExpression:
 		return true
 	case ast.KindCallExpression:
-		if l.freshValue(expression) {
+		if lowering.freshValue(expression) {
 			return true
 		}
 		callee := ast.SkipParentheses(expression.AsCallExpression().Expression)
-		symbol := l.symbol(callee)
+		symbol := lowering.symbol(callee)
 		if symbol == nil || len(symbol.Declarations) != 1 {
 			return false
 		}
 		declaration := symbol.Declarations[0]
-		if !l.directPredicateCallee(callee, declaration) || declaration.Body() == nil {
+		if !lowering.directPredicateCallee(callee, declaration) || declaration.Body() == nil {
 			return false
 		}
-		return l.overloadReturnsFreshArray(declaration, visiting)
+		return lowering.overloadReturnsFreshArray(declaration, visiting)
 	case ast.KindNewExpression:
-		return l.freshValue(expression)
+		return lowering.freshValue(expression)
 	}
 	return false
 }

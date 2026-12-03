@@ -191,8 +191,8 @@ func TestStopWhereUnplacedNamesTheFileOutsideAFirstLink(test *testing.T) {
 		{false, "main.ts"},
 		{true, ""},
 	} {
-		l := &lowering{result: &ir.Program{Source: "main.ts"}, firstLinkTraps: mode.firstLinkTraps}
-		if got := l.stopWhere(stopSite{function: -1, statement: -1}); got != mode.want {
+		lowering := &lowering{result: &ir.Program{Source: "main.ts"}, firstLinkTraps: mode.firstLinkTraps}
+		if got := lowering.stopWhere(stopSite{function: -1, statement: -1}); got != mode.want {
 			test.Errorf("first-link %t: an empty site's where is %q, want %q", mode.firstLinkTraps, got, mode.want)
 		}
 	}

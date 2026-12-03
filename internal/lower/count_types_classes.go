@@ -84,21 +84,21 @@ var resolveCountTypesCompare atomic.Bool
 // once it is, it stops asking and returns the overflow as the lowering's stop, named at resolveCountTypes, with
 // FunctionTypeTargets left nil: no row is written, so none is read as complete, and a reader that meets no row bounds
 // a call by ClosureTargets, as it does before resolveCountTypes runs (#wavembw).
-func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
-	l.result.FunctionTypeTargets = nil
+func (lowering *lowering) countTypeTargets(types map[int]*checker.Type) error {
+	lowering.result.FunctionTypeTargets = nil
 	ids := make([]int, 0, len(types))
 	targets := make([]*checker.Type, 0, len(types))
 	for id, proven := range types {
-		l.cycleTypeID(proven) // Retain transient count-target types for differential tests.
+		lowering.cycleTypeID(proven) // Retain transient count-target types for differential tests.
 		ids = append(ids, id)
 		targets = append(targets, proven)
 	}
-	sources := make([]*checker.Type, len(l.closureRecords))
-	for index, record := range l.closureRecords {
+	sources := make([]*checker.Type, len(lowering.closureRecords))
+	for index, record := range lowering.closureRecords {
 		sources[index] = record.proven
 	}
-	targetClassOf, targetRepresentatives := countTypeClasses(l.checker, targets)
-	sourceClassOf, sourceRepresentatives := countTypeClasses(l.checker, sources)
+	targetClassOf, targetRepresentatives := countTypeClasses(lowering.checker, targets)
+	sourceClassOf, sourceRepresentatives := countTypeClasses(lowering.checker, sources)
 	tally := countTypeClassesTally.Load()
 	compare := resolveCountTypesCompare.Load()
 	// overflows is each class pair's relation overflow, kept only for the comparison (#mh5kdde).
@@ -123,24 +123,29 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 				}
 				continue
 			}
-			assignable[sourceClass] = l.checker.IsTypeAssignableTo(source, target)
+			assignable[sourceClass] = lowering.checker.IsTypeAssignableTo(source, target)
 			asks++
 			if tally != nil {
 				tally.asks.Add(1)
 			}
 			if compare {
-				overflows[targetClass][sourceClass] = countTypeOverflowed(l.checker, source, target)
+				overflows[targetClass][sourceClass] = countTypeOverflowed(lowering.checker, source, target)
 			}
 			if asks%countTypeBudgetEvery == 0 {
-				if overflow := l.countTypeBudgetSpent(asks, source, target, assignable[sourceClass]); overflow != "" {
-					stop := l.relationOverflowStop(overflow)
+				if overflow := lowering.countTypeBudgetSpent(
+					asks,
+					source,
+					target,
+					assignable[sourceClass],
+				); overflow != "" {
+					stop := lowering.relationOverflowStop(overflow)
 					stop.What = "resolveCountTypes' count targets, asked until " + stop.What
 					return stop
 				}
 			}
 		}
 		rows[targetClass] = []int{}
-		for index, record := range l.closureRecords {
+		for index, record := range lowering.closureRecords {
 			if assignable[sourceClassOf[index]] {
 				rows[targetClass] = append(rows[targetClass], record.function)
 			}
@@ -148,9 +153,9 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 	}
 	// Each target holds a row of its own, as each did when it built its own, so nothing written through one target's
 	// row reaches another's (#mh5kdde).
-	l.result.FunctionTypeTargets = make(map[int][]int, len(ids))
+	lowering.result.FunctionTypeTargets = make(map[int][]int, len(ids))
 	for index, id := range ids {
-		l.result.FunctionTypeTargets[id] = slices.Clone(rows[targetClassOf[index]])
+		lowering.result.FunctionTypeTargets[id] = slices.Clone(rows[targetClassOf[index]])
 	}
 	if tally != nil {
 		tally.runs.Add(1)
@@ -161,7 +166,7 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 		tally.targetClasses.Add(int64(len(targetRepresentatives)))
 	}
 	if compare {
-		l.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows)
+		lowering.countTypeTargetsCompared(ids, targets, targetClassOf, sourceClassOf, overflows)
 	}
 	return nil
 }
@@ -172,19 +177,23 @@ func (l *lowering) countTypeTargets(types map[int]*checker.Type) error {
 // is RelationOverflow in any lowering but where a test stands in for it. A stand-in, the lowering's
 // firstLinkOverflowCheck or relationOverflowStandIn, answers for the whole read, the pair's mark included, since a
 // budget a pin plants marks no pair (#wavembw).
-func (l *lowering) countTypeBudgetSpent(asks int, source, target *checker.Type, assignable bool) string {
-	standIn := l.firstLinkOverflowCheck != nil || relationOverflowStandIn.Load() != nil
+func (lowering *lowering) countTypeBudgetSpent(asks int, source, target *checker.Type, assignable bool) string {
+	standIn := lowering.firstLinkOverflowCheck != nil || relationOverflowStandIn.Load() != nil
 	if !standIn && asks%countTypeBudgetWholeEvery != 0 {
 		// An overflowed ask answers not assignable, so one that answered assignable didn't overflow.
 		if assignable {
 			return ""
 		}
 		// A mark that can't be read is read as one, so the whole read decides, which fails closed.
-		if overflowed, unreadable := countTypeOverflowMark(l.checker, source, target); unreadable == "" && !overflowed {
+		if overflowed, unreadable := countTypeOverflowMark(
+			lowering.checker,
+			source,
+			target,
+		); unreadable == "" && !overflowed {
 			return ""
 		}
 	}
-	return l.firstLinkOverflowNow()
+	return lowering.firstLinkOverflowNow()
 }
 
 // countTypePrimitive is whether a count target is a primitive: a string, number, bigint, boolean or symbol, a literal
@@ -198,7 +207,10 @@ func (l *lowering) countTypeBudgetSpent(asks int, source, target *checker.Type, 
 func countTypePrimitive(proven *checker.Type) bool {
 	flags := proven.Flags()
 	if flags&checker.TypeFlagsUnion != 0 {
-		return !slices.ContainsFunc(proven.Types(), func(member *checker.Type) bool { return !countTypePrimitive(member) })
+		return !slices.ContainsFunc(
+			proven.Types(),
+			func(member *checker.Type) bool { return !countTypePrimitive(member) },
+		)
 	}
 	return flags != 0 && flags&^countTypePrimitiveFlags == 0
 }
@@ -226,21 +238,39 @@ const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStrin
 // GetTypeOfSymbol, the count targets' object types among them, and main never asked for some of those. tsc's census
 // digest doesn't change for it, but where a program ever shows a checker diagnostic or a circularity it didn't on main,
 // the key is the first place to look (#mh5kdde).
-func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, targetClassOf, sourceClassOf []int, overflows [][]bool) {
+func (lowering *lowering) countTypeTargetsCompared(
+	ids []int,
+	targets []*checker.Type,
+	targetClassOf, sourceClassOf []int,
+	overflows [][]bool,
+) {
 	for index, id := range ids {
 		target := targets[index]
 		row := []int{}
-		for recordIndex, record := range l.closureRecords {
-			if l.checker.IsTypeAssignableTo(record.proven, target) {
+		for recordIndex, record := range lowering.closureRecords {
+			if lowering.checker.IsTypeAssignableTo(record.proven, target) {
 				row = append(row, record.function)
 			}
 			shared := overflows[targetClassOf[index]][sourceClassOf[recordIndex]]
-			if own := countTypeOverflowed(l.checker, record.proven, target); own != shared {
-				panic(fmt.Sprintf("count type classes comparison (#mh5kdde): record %d's type %s against target %s overflowed %t asked alone, %t asked through its classes", recordIndex, l.checker.TypeToString(record.proven), l.checker.TypeToString(target), own, shared))
+			if own := countTypeOverflowed(lowering.checker, record.proven, target); own != shared {
+				panic(fmt.Sprintf(
+					"count type classes comparison (#mh5kdde): record %d's type %s against target %s overflowed %t asked alone, %t asked through its classes",
+					recordIndex,
+					lowering.checker.TypeToString(record.proven),
+					lowering.checker.TypeToString(target),
+					own,
+					shared,
+				))
 			}
 		}
-		if !slices.Equal(row, l.result.FunctionTypeTargets[id]) {
-			panic(fmt.Sprintf("count type classes comparison (#mh5kdde): target %s (type %d) has row %v asked record by record, %v through its classes", l.checker.TypeToString(target), id, row, l.result.FunctionTypeTargets[id]))
+		if !slices.Equal(row, lowering.result.FunctionTypeTargets[id]) {
+			panic(fmt.Sprintf(
+				"count type classes comparison (#mh5kdde): target %s (type %d) has row %v asked record by record, %v through its classes",
+				lowering.checker.TypeToString(target),
+				id,
+				row,
+				lowering.result.FunctionTypeTargets[id],
+			))
 		}
 	}
 }
@@ -249,7 +279,10 @@ func (l *lowering) countTypeTargetsCompared(ids []int, targets []*checker.Type, 
 // which the checker is asked about for every type of its class. Two types share a class only where their keys
 // (countTypeShape) are equal and the checker holds them identical. A fresh type is a class of its own
 // (countTypeFresh) (#mh5kdde).
-func countTypeClasses(typeChecker *checker.Checker, types []*checker.Type) (classOf []int, representatives []*checker.Type) {
+func countTypeClasses(
+	typeChecker *checker.Checker,
+	types []*checker.Type,
+) (classOf []int, representatives []*checker.Type) {
 	classOf = make([]int, len(types))
 	buckets := map[string][]int{}
 	for index, proven := range types {
@@ -328,7 +361,8 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 	flags := proven.Flags()
 	objectFlags := proven.ObjectFlags()
 	if flags&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 ||
-		flags&checker.TypeFlagsObject != 0 && objectFlags&(checker.ObjectFlagsMapped|checker.ObjectFlagsReverseMapped|checker.ObjectFlagsEvolvingArray) != 0 {
+		flags&checker.TypeFlagsObject != 0 &&
+			objectFlags&(checker.ObjectFlagsMapped|checker.ObjectFlagsReverseMapped|checker.ObjectFlagsEvolvingArray) != 0 {
 		return own
 	}
 	key := countTypeKey{}
@@ -504,7 +538,13 @@ func countTypeFresh(proven *checker.Type) bool {
 // overflowed (relater.go's checkTypeRelatedToEx) (#mh5kdde).
 //
 //go:linkname assignableRelationKey github.com/microsoft/TypeScript/tsc/internal/checker.getRelationKey
-func assignableRelationKey(source *checker.Type, target *checker.Type, intersectionState checker.IntersectionState, isIdentity bool, ignoreConstraints bool) (checker.CacheHashKey, bool)
+func assignableRelationKey(
+	source *checker.Type,
+	target *checker.Type,
+	intersectionState checker.IntersectionState,
+	isIdentity bool,
+	ignoreConstraints bool,
+) (checker.CacheHashKey, bool)
 
 // countTypeOverflowed is whether the checker's assignable relation holds source and target marked as overflowed. The
 // relation is unexported, so it's read by name as load.RelationOverflowMarked reads it, and a relation that isn't
@@ -521,7 +561,10 @@ func countTypeOverflowed(typeChecker *checker.Checker, source, target *checker.T
 // countTypeOverflowMark is whether the checker's assignable relation holds source and target marked as overflowed, or
 // what of the relation couldn't be read, which countTypeOverflowed panics on and countTypeBudgetSpent reads as a mark
 // (#mh5kdde, #wavembw).
-func countTypeOverflowMark(typeChecker *checker.Checker, source, target *checker.Type) (overflowed bool, unreadable string) {
+func countTypeOverflowMark(
+	typeChecker *checker.Checker,
+	source, target *checker.Type,
+) (overflowed bool, unreadable string) {
 	// isTypeRelatedTo relates a fresh literal's regular type, and caches the pair under that (#mh5kdde).
 	if source.Flags()&checker.TypeFlagsFreshable != 0 && source.AsLiteralType().FreshType() == source {
 		source = source.AsLiteralType().RegularType()

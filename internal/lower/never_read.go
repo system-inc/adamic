@@ -54,19 +54,19 @@ type neverMaking struct {
 // and not a direct callee. It answers the making the caller traps when the read is trusted, a not yet
 // when it isn't, and neither when the read isn't one, the enum form traps it already, the declared type
 // is never itself, the flow can't reach the read, or a never value was assigned whole.
-func (l *lowering) neverRead(node *ast.Node) (*neverMaking, error) {
+func (lowering *lowering) neverRead(node *ast.Node) (*neverMaking, error) {
 	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) && l.neverReadPosition(node) {
-		if local, ok := l.locals[l.valueSymbol(node)]; ok && l.heldNeverParameter(local) {
+	if ast.IsIdentifier(node) && lowering.neverReadPosition(node) {
+		if local, ok := lowering.locals[lowering.valueSymbol(node)]; ok && lowering.heldNeverParameter(local) {
 			return &neverMaking{}, nil
 		}
 	}
-	if !l.neverReadPosition(node) ||
-		l.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 ||
-		l.enumNeverTrapped(node) {
+	if !lowering.neverReadPosition(node) ||
+		lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 ||
+		lowering.enumNeverTrapped(node) {
 		return nil, nil
 	}
-	return l.neverJudged(node)
+	return lowering.neverJudged(node)
 }
 
 // enumNeverReadGap judges a numeric enum's never read, which enum_never.go traps, by the same test
@@ -74,12 +74,12 @@ func (l *lowering) neverRead(node *ast.Node) (*neverMaking, error) {
 // runs between the earliest narrowing and the read, and is not yet otherwise. holder.e checked against
 // E.A, then a call that puts E.A back, then checked against E.B, holds E.A where the checker says never,
 // and the trap stopped a valid run. A write's own read, value++, isn't a read here, and keeps the trap.
-func (l *lowering) enumNeverReadGap(node *ast.Node) error {
+func (lowering *lowering) enumNeverReadGap(node *ast.Node) error {
 	node = ast.SkipParentheses(node)
-	if !l.neverReadPosition(node) {
+	if !lowering.neverReadPosition(node) {
 		return nil
 	}
-	_, neverJudgedError := l.neverJudged(node)
+	_, neverJudgedError := lowering.neverJudged(node)
 	return neverJudgedError
 }
 
@@ -89,13 +89,13 @@ func (l *lowering) enumNeverReadGap(node *ast.Node) error {
 // the two can't drift apart on what the trap covers.
 // A node outside neverReadPosition passes the gap test vacuously (enumNeverReadGap is nil there), and so
 // traps as value() traps it, whose first arm asks the same two things.
-func (l *lowering) enumNeverTrapped(node *ast.Node) bool {
-	return l.enumNeverIdentity(node, map[*ast.Node]bool{}) != nil && l.enumNeverReadGap(node) == nil
+func (lowering *lowering) enumNeverTrapped(node *ast.Node) bool {
+	return lowering.enumNeverIdentity(node, map[*ast.Node]bool{}) != nil && lowering.enumNeverReadGap(node) == nil
 }
 
 // neverJudged is neverRead's judgment of a read the checker types never, an enum's included.
-func (l *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
-	stop := l.notYet(node, "a read the checker narrowed to never across code that may write it")
+func (lowering *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
+	stop := lowering.notYet(node, "a read the checker narrowed to never across code that may write it")
 	data := node.FlowNodeData()
 	if data == nil || data.FlowNode == nil {
 		return nil, stop
@@ -106,7 +106,7 @@ func (l *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
 	if node.Kind == ast.KindThisKeyword {
 		return nil, stop // No symbol gives this a declared type to walk back to.
 	}
-	declared := l.enumStoredType(node)
+	declared := lowering.enumStoredType(node)
 	if declared == nil {
 		return nil, stop
 	}
@@ -125,12 +125,19 @@ func (l *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
 	// walk can't place. The walk still names the narrowing when it finds one.
 	own := false
 	if node.Kind == ast.KindIdentifier {
-		symbol := l.bindingNamed(node)
-		own = symbol != nil && !l.writtenAcrossFunctions(symbol)
+		symbol := lowering.bindingNamed(node)
+		own = symbol != nil && !lowering.writtenAcrossFunctions(symbol)
 	}
 	var making *neverMaking
-	if predicateFlowType(l.checker, node, declared, declared, nil, data.FlowNode).Flags()&checker.TypeFlagsNever != 0 {
-		making = l.neverMakingAlong(node, declared, data.FlowNode, 0, map[*ast.FlowNode]*neverMaking{})
+	if predicateFlowType(
+		lowering.checker,
+		node,
+		declared,
+		declared,
+		nil,
+		data.FlowNode,
+	).Flags()&checker.TypeFlagsNever != 0 {
+		making = lowering.neverMakingAlong(node, declared, data.FlowNode, 0, map[*ast.FlowNode]*neverMaking{})
 	} // Otherwise the walk's own reading of the flow disagrees with the checker's, so it can't be trusted.
 	switch {
 	case making == nil && own:
@@ -139,7 +146,7 @@ func (l *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
 		return nil, stop
 	case making.placeholder:
 		return nil, nil
-	case l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
+	case lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed):
 		return nil, stop
 	}
 	return making, nil
@@ -147,14 +154,14 @@ func (l *lowering) neverJudged(node *ast.Node) (*neverMaking, error) {
 
 // neverReadPosition is whether node is a reference read: not a type, a declaration's name but a
 // shorthand's, the name after a dot, an assignment's target or a direct callee.
-func (l *lowering) neverReadPosition(node *ast.Node) bool {
+func (lowering *lowering) neverReadPosition(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindIdentifier, ast.KindThisKeyword, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 	default:
 		return false
 	}
 	shorthand := node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment
-	if !shorthand && (!l.isExpression(node) || ast.IsDeclarationName(node)) ||
+	if !shorthand && (!lowering.isExpression(node) || ast.IsDeclarationName(node)) ||
 		ast.IsRightSideOfPropertyAccess(node) ||
 		ast.IsAssignmentTarget(node) {
 		return false
@@ -177,7 +184,7 @@ func (l *lowering) neverReadPosition(node *ast.Node) bool {
 // nullishObservationOf walks one; a loop, a function's start and anything else end the walk with
 // nothing, and so does an earliest step that doesn't mention the reference, an aliased condition,
 // whose test ran where the alias was made.
-func (l *lowering) neverMakingAlong(
+func (lowering *lowering) neverMakingAlong(
 	read *ast.Node,
 	declared *checker.Type,
 	flow *ast.FlowNode,
@@ -188,9 +195,9 @@ func (l *lowering) neverMakingAlong(
 	var madeNever *neverStep
 	asked := false // Whether the step past which the type stops being never was asked for, placed or not.
 	for flow != nil {
-		after := predicateFlowType(l.checker, read, declared, declared, nil, flow)
-		if l.checker.IsTypeAssignableTo(declared, after) {
-			earliest := l.neverStepAt(read, previous)
+		after := predicateFlowType(lowering.checker, read, declared, declared, nil, flow)
+		if lowering.checker.IsTypeAssignableTo(declared, after) {
+			earliest := lowering.neverStepAt(read, previous)
 			if earliest == nil {
 				return nil
 			}
@@ -201,16 +208,16 @@ func (l *lowering) neverMakingAlong(
 		}
 		if !asked && previous != nil && after.Flags()&checker.TypeFlagsNever == 0 {
 			asked = true
-			madeNever = l.neverStepAt(read, previous)
+			madeNever = lowering.neverStepAt(read, previous)
 		}
 		switch {
 		case flow.Flags&ast.FlowFlagsAssignment != 0:
-			if predicateMatchingReference(l.checker, read, flow.Node) {
-				step, value := l.neverAssignmentStep(flow.Node)
+			if predicateMatchingReference(lowering.checker, read, flow.Node) {
+				step, value := lowering.neverAssignmentStep(flow.Node)
 				if step == nil {
 					return nil
 				}
-				if l.checker.GetTypeAtLocation(value).Flags()&checker.TypeFlagsNever != 0 {
+				if lowering.checker.GetTypeAtLocation(value).Flags()&checker.TypeFlagsNever != 0 {
 					return &neverMaking{placeholder: true}
 				}
 				if madeNever == nil {
@@ -218,7 +225,7 @@ func (l *lowering) neverMakingAlong(
 				}
 				return &neverMaking{earliest: *step, madeNever: *madeNever}
 			}
-			if enumTagContainsReference(l.checker, read, flow.Node) {
+			if enumTagContainsReference(lowering.checker, read, flow.Node) {
 				return nil // A write of what holds the reference resets it to the declared type, which didn't hold.
 			}
 		case flow.Flags&(ast.FlowFlagsCondition|ast.FlowFlagsSwitchClause|ast.FlowFlagsCall|ast.FlowFlagsArrayMutation) != 0:
@@ -226,7 +233,7 @@ func (l *lowering) neverMakingAlong(
 			flow = flow.Antecedents.Flow
 			continue
 		case flow.Flags&ast.FlowFlagsBranchLabel != 0:
-			joined := l.neverMakingJoined(read, declared, flow, joins, seen)
+			joined := lowering.neverMakingJoined(read, declared, flow, joins, seen)
 			if joined == nil {
 				return nil
 			}
@@ -245,7 +252,7 @@ func (l *lowering) neverMakingAlong(
 }
 
 // neverMakingJoined is the making every way into a join reaches, the same earliest step on each, or nil.
-func (l *lowering) neverMakingJoined(
+func (lowering *lowering) neverMakingJoined(
 	read *ast.Node,
 	declared *checker.Type,
 	join *ast.FlowNode,
@@ -264,7 +271,7 @@ func (l *lowering) neverMakingJoined(
 		if list.Flow.Flags&ast.FlowFlagsUnreachable != 0 {
 			continue
 		}
-		found := l.neverMakingAlong(read, declared, list.Flow, joins+1, seen)
+		found := lowering.neverMakingAlong(read, declared, list.Flow, joins+1, seen)
 		if found == nil ||
 			common != nil && (found.placeholder != common.placeholder || found.earliest.node != common.earliest.node) {
 			return nil
@@ -280,7 +287,7 @@ func (l *lowering) neverMakingJoined(
 // neverStepAt is the narrowing a flow node writes, when it mentions the reference: a check, from where
 // the condition starts, since what it runs after reading the reference runs after the narrowing too; a
 // switch on it, from its expression; or an assertion call. Nil for anything else.
-func (l *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
+func (lowering *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
 	if flow == nil {
 		return nil
 	}
@@ -298,7 +305,7 @@ func (l *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
 	default:
 		return nil
 	}
-	if !l.mentionsReference(read, step.node) {
+	if !lowering.mentionsReference(read, step.node) {
 		return nil
 	}
 	step.from = step.node.Pos()
@@ -307,7 +314,7 @@ func (l *lowering) neverStepAt(read *ast.Node, flow *ast.FlowNode) *neverStep {
 
 // neverAssignmentStep is an assignment of the reference as a step, with the value it assigns: a plain =,
 // or a declaration's initializer. Nil for any other form, which the walk can't place.
-func (l *lowering) neverAssignmentStep(target *ast.Node) (*neverStep, *ast.Node) {
+func (lowering *lowering) neverAssignmentStep(target *ast.Node) (*neverStep, *ast.Node) {
 	if target.Kind == ast.KindVariableDeclaration {
 		if initializer := target.AsVariableDeclaration().Initializer; initializer != nil {
 			return &neverStep{
@@ -341,15 +348,15 @@ func (l *lowering) neverAssignmentStep(target *ast.Node) (*neverStep, *ast.Node)
 // each read itself. Each link of the path is judged the same way: holder in holder.node may be rebound
 // by a closure the code between calls. A key that isn't a literal, or a link that isn't a reference,
 // can't be judged.
-func (l *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *ast.Node) bool {
+func (lowering *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *ast.Node) bool {
 	for reference := read; ; {
 		reference = ast.SkipParentheses(reference)
 		var name string
 		numeric := false
 		switch reference.Kind {
 		case ast.KindIdentifier:
-			symbol := l.bindingNamed(reference)
-			return symbol == nil || l.writtenAcrossFunctions(symbol) && l.codeBetween(from, read, nil)
+			symbol := lowering.bindingNamed(reference)
+			return symbol == nil || lowering.writtenAcrossFunctions(symbol) && lowering.codeBetween(from, read, nil)
 		case ast.KindThisKeyword:
 			return false
 		case ast.KindPropertyAccessExpression:
@@ -367,9 +374,16 @@ func (l *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *
 		default:
 			return true
 		}
-		if l.propertyWritesOf().accessors ||
-			l.accessorName(name) ||
-			l.propertyWriteMayRunBetween(read, name, numeric, from, observed, l.elementReadsBetween(from, read)) {
+		if lowering.propertyWritesOf().accessors ||
+			lowering.accessorName(name) ||
+			lowering.propertyWriteMayRunBetween(
+				read,
+				name,
+				numeric,
+				from,
+				observed,
+				lowering.elementReadsBetween(from, read),
+			) {
 			return true
 		}
 		reference = reference.Expression()
@@ -380,12 +394,12 @@ func (l *lowering) neverPlaceWrittenBetween(read *ast.Node, from int, observed *
 // when no getter can serve one (elementReadRunsNothing), as reachBetween doesn't: values[0] checked three
 // times before its never read reads only the array each time. A write through one is its assignment's,
 // which codeBetween counts on its own. Nil when a getter could.
-func (l *lowering) elementReadsBetween(from int, read *ast.Node) map[*ast.Node]bool {
-	if !l.elementReadRunsNothing() {
+func (lowering *lowering) elementReadsBetween(from int, read *ast.Node) map[*ast.Node]bool {
+	if !lowering.elementReadRunsNothing() {
 		return nil
 	}
 	exempt := map[*ast.Node]bool{}
-	l.visitBetween(from, read, func(node *ast.Node) {
+	lowering.visitBetween(from, read, func(node *ast.Node) {
 		if node.Kind == ast.KindElementAccessExpression {
 			exempt[node] = true
 		}
@@ -405,31 +419,34 @@ func (l *lowering) elementReadsBetween(from int, read *ast.Node) map[*ast.Node]b
 // with E.A. A scrutinee that isn't a reference is evaluated there, and one whose type there is its
 // declared type, or a binding only its own function writes, holds what the checker says, so each keeps
 // the trap. Anything the walk can't place is not yet.
-func (l *lowering) enumSwitchScrutineeGap(scrutinee *ast.Node) error {
+func (lowering *lowering) enumSwitchScrutineeGap(scrutinee *ast.Node) error {
 	node := ast.SkipParentheses(scrutinee)
 	switch node.Kind {
 	case ast.KindIdentifier, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 	default:
 		return nil
 	}
-	stop := l.notYet(node, "a switch's unmatched case on a value the checker narrowed across code that may write it")
-	declared := l.enumStoredType(node)
+	stop := lowering.notYet(
+		node,
+		"a switch's unmatched case on a value the checker narrowed across code that may write it",
+	)
+	declared := lowering.enumStoredType(node)
 	data := node.FlowNodeData()
 	if declared == nil || data == nil || data.FlowNode == nil {
 		return stop
 	}
-	if l.checker.IsTypeAssignableTo(declared, l.checker.GetTypeAtLocation(node)) {
+	if lowering.checker.IsTypeAssignableTo(declared, lowering.checker.GetTypeAtLocation(node)) {
 		return nil
 	}
 	if node.Kind == ast.KindIdentifier {
-		if symbol := l.bindingNamed(node); symbol != nil && !l.writtenAcrossFunctions(symbol) {
+		if symbol := lowering.bindingNamed(node); symbol != nil && !lowering.writtenAcrossFunctions(symbol) {
 			return nil
 		}
 	}
-	making := l.neverMakingAlong(node, declared, data.FlowNode, 0, map[*ast.FlowNode]*neverMaking{})
+	making := lowering.neverMakingAlong(node, declared, data.FlowNode, 0, map[*ast.FlowNode]*neverMaking{})
 	if making == nil ||
 		making.placeholder ||
-		l.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed) {
+		lowering.neverPlaceWrittenBetween(node, making.earliest.from, making.earliest.observed) {
 		return stop
 	}
 	return nil
@@ -440,56 +457,56 @@ func (l *lowering) enumSwitchScrutineeGap(scrutinee *ast.Node) error {
 // no representation of its own to read at (typeOf's not yet), and what it would read is never used. A
 // getter of the name stops the read before it's trusted (neverPlaceWrittenBetween), so leaving the read
 // itself out runs nothing less of the program's.
-func (l *lowering) neverReadEvaluated(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) neverReadEvaluated(node *ast.Node) (ir.Expression, error) {
 	node = ast.SkipParentheses(node)
 	switch node.Kind {
 	case ast.KindPropertyAccessExpression:
-		return l.discardedValue(node.Expression())
+		return lowering.discardedValue(node.Expression())
 	case ast.KindElementAccessExpression:
-		receiver, discardedValueError := l.discardedValue(node.Expression())
+		receiver, discardedValueError := lowering.discardedValue(node.Expression())
 		if discardedValueError != nil {
 			return nil, discardedValueError
 		}
-		key, discardedValueError := l.discardedValue(node.AsElementAccessExpression().ArgumentExpression)
+		key, discardedValueError := lowering.discardedValue(node.AsElementAccessExpression().ArgumentExpression)
 		if discardedValueError != nil {
 			return nil, discardedValueError
 		}
 		return ir.Comma{Left: receiver, Right: key}, nil
 	}
-	return l.enumNeverValue(node)
+	return lowering.enumNeverValue(node)
 }
 
 // neverReadTrap is the trusted never read made loud: what the read evaluates, then a panic naming it and
 // the narrowing that made it never, shared by both backends, as enumNeverCheck's is. It gives back what
 // the read's slot holds, so no conversion follows a value that's never made: a binding's own slot where
 // nothing around it has one, a field's declared one, or a number's.
-func (l *lowering) neverReadTrap(node *ast.Node, evaluated ir.Expression, making *neverMaking) ir.Expression {
+func (lowering *lowering) neverReadTrap(node *ast.Node, evaluated ir.Expression, making *neverMaking) ir.Expression {
 	node = ast.SkipParentheses(node)
 	otherwise := ir.Number
 	if node.Kind == ast.KindIdentifier || node.Kind == ast.KindThisKeyword {
 		otherwise = evaluated.Type()
-	} else if declared := l.enumStoredType(node); declared != nil {
-		if representation, known := l.representation(declared); known && !slotless(representation) {
+	} else if declared := lowering.enumStoredType(node); declared != nil {
+		if representation, known := lowering.representation(declared); known && !slotless(representation) {
 			otherwise = representation
 		}
 	}
-	of := l.neverCheckReturns(node, otherwise)
+	of := lowering.neverCheckReturns(node, otherwise)
 	message := "unreachable read of " +
 		strings.Join(strings.Fields(sourceExpression(node)), " ") +
 		" at " +
-		l.program.Where(node)
+		lowering.program.Where(node)
 	if making.madeNever.node != nil {
 		message += ", never after " +
 			making.madeNever.kind +
 			" " +
 			strings.Join(strings.Fields(sourceExpression(making.madeNever.node)), " ") +
 			" at " +
-			l.program.Where(making.madeNever.node)
+			lowering.program.Where(making.madeNever.node)
 	}
-	function := len(l.result.Functions)
-	l.result.Functions = append(l.result.Functions, ir.Function{
+	function := len(lowering.result.Functions)
+	lowering.result.Functions = append(lowering.result.Functions, ir.Function{
 		Name: "never_read", Returns: of,
-		Body: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}},
+		Body: []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}},
 	})
 	return ir.Comma{Left: evaluated, Right: ir.Call{Function: function, Returns: of}}
 }

@@ -19,17 +19,18 @@ import (
 // fail too, since a mixed tag is refused, not compared (rulings.md:13's "mixed tag representations").
 func tagLiteralsDistinct(first, second *checker.Type) bool {
 	mask := checker.TypeFlagsStringLiteral | checker.TypeFlagsNumberLiteral | checker.TypeFlagsBooleanLiteral
-	return first.Flags()&mask == second.Flags()&mask && !reflect.DeepEqual(first.AsLiteralType().Value(), second.AsLiteralType().Value())
+	return first.Flags()&mask == second.Flags()&mask &&
+		!reflect.DeepEqual(first.AsLiteralType().Value(), second.AsLiteralType().Value())
 }
 
 // enumValueUnique is whether tag, a tag literal, holds a value no other member of its own enum holds. A
 // literal that isn't an enum member has no aliases, so it's unique. Every declaration of the enum is read,
 // since declarations merge, and a member whose value the checker can't compute fails closed, since it may
 // be the alias.
-func (l *lowering) enumValueUnique(tag *checker.Type) bool {
+func (lowering *lowering) enumValueUnique(tag *checker.Type) bool {
 	symbol := tag.Symbol()
 	// A one-member numeric enum's member is its enum's whole type, which holds any number (tagHoldsAnyNumber).
-	if l.tagHoldsAnyNumber(tag) {
+	if lowering.tagHoldsAnyNumber(tag) {
 		return false
 	}
 	if tag.Flags()&checker.TypeFlagsEnumLiteral == 0 || symbol == nil || symbol.Flags&ast.SymbolFlagsEnumMember == 0 {
@@ -38,8 +39,8 @@ func (l *lowering) enumValueUnique(tag *checker.Type) bool {
 	if symbol.ValueDeclaration == nil {
 		return false
 	}
-	value := l.checker.GetConstantValue(symbol.ValueDeclaration)
-	enum := l.enumIdentity(tag)
+	value := lowering.checker.GetConstantValue(symbol.ValueDeclaration)
+	enum := lowering.enumIdentity(tag)
 	if value == nil || enum == nil {
 		return false
 	}
@@ -51,7 +52,7 @@ func (l *lowering) enumValueUnique(tag *checker.Type) bool {
 			if member == symbol.ValueDeclaration {
 				continue
 			}
-			other := l.checker.GetConstantValue(member)
+			other := lowering.checker.GetConstantValue(member)
 			if other == nil || reflect.DeepEqual(other, value) {
 				return false
 			}

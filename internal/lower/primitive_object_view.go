@@ -19,8 +19,8 @@ import (
 // reads, such as String(x.toFixed), already stop in member lowering. Index-only
 // targets Record<string, unknown> and { [k: string]: number } reject strings
 // in the checker before this pass.
-func (l *lowering) primitiveObjectViewGap(node *ast.Node) error {
-	if node.Kind == ast.KindParenthesizedExpression || !l.isExpression(node) {
+func (lowering *lowering) primitiveObjectViewGap(node *ast.Node) error {
+	if node.Kind == ast.KindParenthesizedExpression || !lowering.isExpression(node) {
 		return nil
 	}
 	// A logical operand is not a slot value: || and ?? discard some members,
@@ -56,15 +56,15 @@ func (l *lowering) primitiveObjectViewGap(node *ast.Node) error {
 	// target to a comma's left or a void operand; keep those excluded explicitly.
 	var target *checker.Type
 	if viewSite(node) {
-		target = l.slotType(node)
+		target = lowering.slotType(node)
 	}
 	if target == nil {
-		target = l.impliedTarget(node)
+		target = lowering.impliedTarget(node)
 	}
 	if target == nil {
 		return nil
 	}
-	return l.primitiveObjectView(node, l.checker.GetTypeAtLocation(node), target)
+	return lowering.primitiveObjectView(node, lowering.checker.GetTypeAtLocation(node), target)
 }
 
 func primitiveObjectKind(source *checker.Type) (string, checker.TypeFlags) {
@@ -85,10 +85,10 @@ func primitiveObjectKind(source *checker.Type) (string, checker.TypeFlags) {
 	return "", 0
 }
 
-func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.Type) error {
+func (lowering *lowering) primitiveObjectView(node *ast.Node, source, target *checker.Type) error {
 	if source.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range source.Types() {
-			if primitiveObjectViewError := l.primitiveObjectView(
+			if primitiveObjectViewError := lowering.primitiveObjectView(
 				node,
 				member,
 				target,
@@ -98,7 +98,7 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 		}
 		return nil
 	}
-	if base := l.phantomBase(source); base != nil {
+	if base := lowering.phantomBase(source); base != nil {
 		source = base
 	}
 	primitive, flags := primitiveObjectKind(source)
@@ -107,13 +107,13 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if member.Flags()&flags != 0 && l.checker.IsTypeAssignableTo(source, member) {
+			if member.Flags()&flags != 0 && lowering.checker.IsTypeAssignableTo(source, member) {
 				return nil
 			}
 		}
 		for _, member := range target.Types() {
-			if l.checker.IsTypeAssignableTo(source, member) {
-				if primitiveObjectViewError := l.primitiveObjectView(
+			if lowering.checker.IsTypeAssignableTo(source, member) {
+				if primitiveObjectViewError := lowering.primitiveObjectView(
 					node,
 					source,
 					member,
@@ -134,11 +134,17 @@ func (l *lowering) primitiveObjectView(node *ast.Node, source, target *checker.T
 	if target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 || isClassInstance(target) {
 		return nil
 	}
-	for _, member := range l.checker.GetPropertiesOfType(target) {
+	for _, member := range lowering.checker.GetPropertiesOfType(target) {
 		if programDeclared(member) {
-			return l.notYet(
+			return lowering.notYet(
 				node,
-				"a "+primitive+" seen as the object type "+l.checker.TypeToString(target)+" (read it as "+primitive+")",
+				"a "+
+					primitive+
+					" seen as the object type "+
+					lowering.checker.TypeToString(target)+
+					" (read it as "+
+					primitive+
+					")",
 			)
 		}
 	}

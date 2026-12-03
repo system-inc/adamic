@@ -46,9 +46,9 @@ func jsonObjectsRuntimeBinary(test *testing.T, harnessName, old, replacement str
 // jsonObjectsRuntimeRun runs the harness, with an argument for the stop's case.
 func jsonObjectsRuntimeRun(test *testing.T, binary string, arguments ...string) (string, string, int) {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(test.Context(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, binary, arguments...)
+	command := exec.CommandContext(timeoutContext, binary, arguments...)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr

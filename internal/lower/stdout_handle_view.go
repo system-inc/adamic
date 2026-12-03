@@ -18,15 +18,15 @@ const stdoutHandleMember = "setBlocking"
 // same chain names the type (node_process_terminal.a's `as any` then `as { setBlocking?: ... }`), so
 // a handle that leaves the chain as any stops. Past the chain, every later view is a relation from
 // that type, which the hiding rule judges. It's "" when every view holds, or the stop otherwise.
-func (l *lowering) stdoutHandleView(node *ast.Node) string {
-	seen := []*checker.Type{l.checker.GetTypeAtLocation(node)}
+func (lowering *lowering) stdoutHandleView(node *ast.Node) string {
+	seen := []*checker.Type{lowering.checker.GetTypeAtLocation(node)}
 	outer := node
 	for outer.Parent != nil {
 		parent := outer.Parent
 		switch parent.Kind {
 		case ast.KindParenthesizedExpression:
 		case ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindNonNullExpression:
-			seen = append(seen, l.checker.GetTypeAtLocation(parent))
+			seen = append(seen, lowering.checker.GetTypeAtLocation(parent))
 		default:
 			parent = nil
 		}
@@ -35,8 +35,11 @@ func (l *lowering) stdoutHandleView(node *ast.Node) string {
 		}
 		outer = parent
 	}
-	if parent := outer.Parent; parent != nil && parent.Kind == ast.KindVariableDeclaration && parent.AsVariableDeclaration().Initializer == outer && parent.AsVariableDeclaration().Type != nil {
-		seen = append(seen, l.checker.GetTypeAtLocation(parent.Name()))
+	if parent := outer.Parent; parent != nil &&
+		parent.Kind == ast.KindVariableDeclaration &&
+		parent.AsVariableDeclaration().Initializer == outer &&
+		parent.AsVariableDeclaration().Type != nil {
+		seen = append(seen, lowering.checker.GetTypeAtLocation(parent.Name()))
 	}
 	for index, view := range seen {
 		if view.Flags()&checker.TypeFlagsAny != 0 {
@@ -45,8 +48,12 @@ func (l *lowering) stdoutHandleView(node *ast.Node) string {
 			}
 			return "process.stdout._handle seen as any; cast it to a type whose only member is setBlocking"
 		}
-		if extra := l.stdoutHandleExtra(view); extra != "" {
-			return "process.stdout._handle seen as " + l.checker.TypeToString(view) + ", which names " + extra + " where the runtime's stdout handle holds only setBlocking"
+		if extra := lowering.stdoutHandleExtra(view); extra != "" {
+			return "process.stdout._handle seen as " +
+				lowering.checker.TypeToString(view) +
+				", which names " +
+				extra +
+				" where the runtime's stdout handle holds only setBlocking"
 		}
 	}
 	return ""
@@ -54,10 +61,10 @@ func (l *lowering) stdoutHandleView(node *ast.Node) string {
 
 // stdoutHandleExtra names what view declares beyond the stdout handle's one member, or "" when it
 // declares nothing more. A type it can't read member by member is named whole, which fails closed.
-func (l *lowering) stdoutHandleExtra(view *checker.Type) string {
+func (lowering *lowering) stdoutHandleExtra(view *checker.Type) string {
 	if view.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range view.Types() {
-			if extra := l.stdoutHandleExtra(member); extra != "" {
+			if extra := lowering.stdoutHandleExtra(member); extra != "" {
 				return extra
 			}
 		}
@@ -67,15 +74,16 @@ func (l *lowering) stdoutHandleExtra(view *checker.Type) string {
 		return ""
 	}
 	if view.Flags()&checker.TypeFlagsObject == 0 {
-		return l.checker.TypeToString(view)
+		return lowering.checker.TypeToString(view)
 	}
-	if len(l.checker.GetSignaturesOfType(view, checker.SignatureKindCall)) != 0 || len(l.checker.GetSignaturesOfType(view, checker.SignatureKindConstruct)) != 0 {
+	if len(lowering.checker.GetSignaturesOfType(view, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(view, checker.SignatureKindConstruct)) != 0 {
 		return "a call or construct signature"
 	}
-	if len(l.checker.GetIndexInfosOfType(view)) != 0 {
+	if len(lowering.checker.GetIndexInfosOfType(view)) != 0 {
 		return "an index signature"
 	}
-	for _, property := range l.checker.GetPropertiesOfType(view) {
+	for _, property := range lowering.checker.GetPropertiesOfType(view) {
 		if property.Name != stdoutHandleMember {
 			return property.Name
 		}

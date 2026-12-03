@@ -67,7 +67,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 	}
 	c, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
-	a := &hostAnyAudit{
+	audit := &hostAnyAudit{
 		program: program,
 		checker: c,
 		members: map[string]bool{},
@@ -76,13 +76,13 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 	}
 	for name, implemented := range implementedNodeMembers {
 		if implemented {
-			a.members[name] = true
+			audit.members[name] = true
 		}
 	}
 	// These two reads are bound by name on process.stdout without registration.
-	a.members["node:tty.WriteStream.isTTY"] = true
-	a.members["node:tty.WriteStream.columns"] = true
-	l := lowering{program: program, checker: c}
+	audit.members["node:tty.WriteStream.isTTY"] = true
+	audit.members["node:tty.WriteStream.columns"] = true
+	lowering := lowering{program: program, checker: c}
 	seen := map[string]map[*ast.Node]bool{}
 	// owners are the host types a registration may name a member by (nodeHostObject), as
 	// node:fs.FSWatcher.on names the on FSWatcher inherits.
@@ -93,7 +93,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 		}
 		if !seen[name][declaration] {
 			seen[name][declaration] = true
-			a.roots[name] = append(a.roots[name], hostAnyRoot{symbol, declaration})
+			audit.roots[name] = append(audit.roots[name], hostAnyRoot{symbol, declaration})
 		}
 	}
 	for _, file := range program.CompilerProgram().GetSourceFiles() {
@@ -104,17 +104,17 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 		visit = func(node *ast.Node) bool {
 			if (node.Kind == ast.KindInterfaceDeclaration || node.Kind == ast.KindClassDeclaration) &&
 				node.Name() != nil {
-				if symbol := l.symbol(node.Name()); symbol != nil {
+				if symbol := lowering.symbol(node.Name()); symbol != nil {
 					owners[nodeLibraryName(symbol)] = node.Name()
 				}
 			}
 			if name := node.Name(); name != nil {
-				if symbol := l.symbol(name); symbol != nil {
+				if symbol := lowering.symbol(name); symbol != nil {
 					for _, declaration := range symbol.Declarations {
 						// Examine every merged declaration, using the production naming rule.
 						one := &ast.Symbol{Name: symbol.Name, Declarations: []*ast.Node{declaration}}
 						member := nodeLibraryName(one)
-						if a.admitted(one) {
+						if audit.admitted(one) {
 							add(member, symbol, declaration)
 						}
 					}
@@ -135,8 +135,8 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 		return false
 	}
 	program.Files()[0].AsNode().ForEachChild(imports)
-	for name := range a.members {
-		if len(a.roots[name]) != 0 {
+	for name := range audit.members {
+		if len(audit.roots[name]) != 0 {
 			continue
 		}
 		if strings.HasPrefix(name, "node:process.") && processType != nil {
@@ -149,7 +149,7 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 				}
 			}
 		}
-		if dot := strings.LastIndex(name, "."); len(a.roots[name]) == 0 && dot > 0 && owners[name[:dot]] != nil {
+		if dot := strings.LastIndex(name, "."); len(audit.roots[name]) == 0 && dot > 0 && owners[name[:dot]] != nil {
 			if symbol := c.GetPropertyOfType(c.GetTypeAtLocation(owners[name[:dot]]), name[dot+1:]); symbol != nil {
 				for _, declaration := range symbol.Declarations {
 					if load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
@@ -158,11 +158,11 @@ import 'node:net'; import 'node:path'; import 'node:os';`
 				}
 			}
 		}
-		if len(a.roots[name]) == 0 {
+		if len(audit.roots[name]) == 0 {
 			test.Errorf("registered host member has no bundled declaration: %s", name)
 		}
 	}
-	return a
+	return audit
 }
 
 // Modelled positions come only from declaration-wide tables in the audit.
@@ -208,8 +208,8 @@ func hostAnyModelledRows(test *testing.T) []map[string]string {
 		// A cell may hold an escaped pipe, `number \| boolean` in the events.d.ts row, which is text, not
 		// a column break, so only unescaped pipes split.
 		cells := strings.Split(strings.ReplaceAll(strings.Trim(line, "|"), `\|`, "\x00"), "|")
-		for i := range cells {
-			cells[i] = strings.TrimSpace(strings.ReplaceAll(cells[i], "\x00", `\|`))
+		for index := range cells {
+			cells[index] = strings.TrimSpace(strings.ReplaceAll(cells[index], "\x00", `\|`))
 		}
 		if strings.Trim(cells[0], "-: ") == "" {
 			continue
@@ -222,8 +222,8 @@ func hostAnyModelledRows(test *testing.T) []map[string]string {
 			test.Fatalf("host-any.md:%d: malformed Modelled table row", index+1)
 		}
 		row := map[string]string{}
-		for i, column := range columns {
-			row[column] = cells[i]
+		for index, column := range columns {
+			row[column] = cells[index]
 		}
 		rows = append(rows, row)
 	}
@@ -241,10 +241,10 @@ func hostAnyLibraryFile(file *ast.SourceFile) bool {
 	return load.IsNodeLibrary(file) || strings.HasPrefix(name, "bundled:///node/node_modules/undici-types/")
 }
 
-func (a *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
+func (audit *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 	test.Helper()
 	names := []string{}
-	for name := range a.roots {
+	for name := range audit.roots {
 		names = append(names, name)
 	}
 	sort.Strings(names)
@@ -260,7 +260,7 @@ func (a *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 			if typ == nil {
 				return
 			}
-			a.types[typ] = true
+			audit.types[typ] = true
 			if typ.Flags()&checker.TypeFlagsAny != 0 {
 				if !out || site == nil || !hostAnyLibraryFile(ast.GetSourceFileOfNode(site)) {
 					return
@@ -268,30 +268,30 @@ func (a *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 				file := ast.GetSourceFileOfNode(site).FileName().AsString()
 				file = strings.TrimPrefix(file, "bundled:///node/node_modules/@types/node/")
 				file = strings.TrimPrefix(file, "bundled:///node/node_modules/")
-				location := fmt.Sprintf("%s:%d", file, a.program.Line(site))
+				location := fmt.Sprintf("%s:%d", file, audit.program.Line(site))
 				if !allowed[location] && !findingSeen[location] {
 					findingSeen[location] = true
-					a.findings = append(a.findings, hostAnyFinding{name, path, a.program.Where(site)})
+					audit.findings = append(audit.findings, hostAnyFinding{name, path, audit.program.Where(site)})
 				}
 				return
 			}
 			if typ.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
-				for i, part := range typ.Types() {
-					walk(part, out, site, fmt.Sprintf("%s.arm[%d]", path, i))
+				for index, part := range typ.Types() {
+					walk(part, out, site, fmt.Sprintf("%s.arm[%d]", path, index))
 				}
 				return
 			}
 			if alias := typ.Alias(); alias != nil {
-				for i, arg := range alias.TypeArguments() {
-					walk(arg, out, site, fmt.Sprintf("%s.alias-argument[%d]", path, i))
+				for index, arg := range alias.TypeArguments() {
+					walk(arg, out, site, fmt.Sprintf("%s.alias-argument[%d]", path, index))
 				}
 			}
 			if typ.Flags()&checker.TypeFlagsObject == 0 {
 				return
 			}
 			if typ.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-				for i, arg := range a.checker.GetTypeArguments(typ) {
-					walk(arg, out, site, fmt.Sprintf("%s.type-argument[%d]", path, i))
+				for index, arg := range audit.checker.GetTypeArguments(typ) {
+					walk(arg, out, site, fmt.Sprintf("%s.type-argument[%d]", path, index))
 				}
 			}
 			if checker.IsTupleType(typ) {
@@ -317,40 +317,40 @@ func (a *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 				return
 			}
 			seen[key] = true
-			a.states++
+			audit.states++
 			for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-				for i, signature := range a.checker.GetSignaturesOfType(typ, kind) {
+				for index, signature := range audit.checker.GetSignaturesOfType(typ, kind) {
 					declaration := signature.Declaration()
 					if declaration == nil {
 						declaration = site
 					}
 					walk(
-						a.checker.GetReturnTypeOfSignature(signature),
+						audit.checker.GetReturnTypeOfSignature(signature),
 						out,
 						declaration,
-						fmt.Sprintf("%s.signature[%d:%d].return", path, kind, i),
+						fmt.Sprintf("%s.signature[%d:%d].return", path, kind, index),
 					)
 					for _, parameter := range signature.Parameters() {
 						for _, pd := range parameter.Declarations {
 							walk(
-								a.checker.GetTypeOfSymbolAtLocation(parameter, pd),
+								audit.checker.GetTypeOfSymbolAtLocation(parameter, pd),
 								!out,
 								pd,
-								fmt.Sprintf("%s.signature[%d:%d].parameter(%s)", path, kind, i, parameter.Name),
+								fmt.Sprintf("%s.signature[%d:%d].parameter(%s)", path, kind, index, parameter.Name),
 							)
 						}
 					}
 				}
 			}
-			properties := slices.Clone(a.checker.GetPropertiesOfType(typ))
-			sort.Slice(properties, func(i, j int) bool { return properties[i].Name < properties[j].Name })
+			properties := slices.Clone(audit.checker.GetPropertiesOfType(typ))
+			sort.Slice(properties, func(left, right int) bool { return properties[left].Name < properties[right].Name })
 			for _, property := range properties {
-				if !a.admitted(property) {
+				if !audit.admitted(property) {
 					continue
 				} // Gated by rule 800 and host-object coverage.
 				for _, declaration := range property.Declarations {
 					walk(
-						a.checker.GetTypeOfSymbolAtLocation(property, declaration),
+						audit.checker.GetTypeOfSymbolAtLocation(property, declaration),
 						out,
 						declaration,
 						path+"."+property.Name,
@@ -358,25 +358,25 @@ func (a *hostAnyAudit) run(test *testing.T, allowed map[string]bool) {
 				}
 			}
 		}
-		for _, root := range a.roots[name] {
-			walk(a.checker.GetTypeOfSymbolAtLocation(root.symbol, root.declaration), true, root.declaration, name)
+		for _, root := range audit.roots[name] {
+			walk(audit.checker.GetTypeOfSymbolAtLocation(root.symbol, root.declaration), true, root.declaration, name)
 		}
 	}
-	for _, finding := range a.findings {
+	for _, finding := range audit.findings {
 		test.Errorf("%s: value-carrying any at %s (%s)", finding.Root, finding.Path, finding.Where)
 	}
 	test.Logf(
 		"audited %d registered/bound names; %d types; %d type/polarity states; %d reachable host anys",
 		len(names),
-		len(a.types),
-		a.states,
-		len(a.findings),
+		len(audit.types),
+		audit.states,
+		len(audit.findings),
 	)
 }
 
 // Bound stdout reads remain audit roots; registered hops use the production
 // declaration check, including namespace-scoped structural members.
-func (a *hostAnyAudit) admitted(symbol *ast.Symbol) bool {
+func (audit *hostAnyAudit) admitted(symbol *ast.Symbol) bool {
 	name := nodeLibraryName(symbol)
-	return a.members[name] && (!implementedNodeMembers[name] || nodeLibraryMemberImplemented(symbol))
+	return audit.members[name] && (!implementedNodeMembers[name] || nodeLibraryMemberImplemented(symbol))
 }

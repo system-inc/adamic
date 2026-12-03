@@ -54,9 +54,9 @@ func TestInspectorLetNonNullCheckPrecedesTrap(test *testing.T) {
 		test.Fatal(loweredError)
 	}
 	message := ""
-	for _, s := range program.Strings {
-		if strings.Contains(s, "non-null") {
-			message = s
+	for _, text := range program.Strings {
+		if strings.Contains(text, "non-null") {
+			message = text
 		}
 	}
 	if message == "" {

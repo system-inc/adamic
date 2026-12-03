@@ -68,22 +68,31 @@ type strongReference struct {
 }
 
 // heldType reads what a property's type reaches.
-func (g *generator) heldType(written writtenType, parameters map[string]bool) held {
+func (generator *generator) heldType(written writtenType, parameters map[string]bool) held {
 	text := written.Qual
 	if written.Desugared != "" && !strings.Contains(written.Qual, "<") && !parameters[cleanHeld(written.Qual)] {
 		text = written.Desugared
 	}
-	return g.heldText(cleanHeld(withoutAttributes(text)), parameters)
+	return generator.heldText(cleanHeld(withoutAttributes(text)), parameters)
 }
 
 func cleanHeld(text string) string {
-	for _, word := range []string{"_Nullable", "_Nonnull", "_Null_unspecified", "__kindof", "__strong", "__unsafe_unretained", "__autoreleasing", "const"} {
+	for _, word := range []string{
+		"_Nullable",
+		"_Nonnull",
+		"_Null_unspecified",
+		"__kindof",
+		"__strong",
+		"__unsafe_unretained",
+		"__autoreleasing",
+		"const",
+	} {
 		text = strings.ReplaceAll(text, word, " ")
 	}
 	return strings.Join(strings.Fields(text), " ")
 }
 
-func (g *generator) heldText(text string, parameters map[string]bool) held {
+func (generator *generator) heldText(text string, parameters map[string]bool) held {
 	result := held{text: text}
 	switch {
 	case strings.Contains(text, "^"):
@@ -102,16 +111,19 @@ func (g *generator) heldText(text string, parameters map[string]bool) held {
 		base := strings.TrimSpace(strings.TrimSuffix(text, "*"))
 		name, arguments, generic := strings.Cut(base, "<")
 		name = strings.TrimSpace(name)
-		if close := strings.LastIndex(base, ">"); generic && close >= 0 && strings.Contains(base[close:], "*") || !generic && strings.Contains(base, "*") {
+		if close := strings.LastIndex(
+			base,
+			">",
+		); generic && close >= 0 && strings.Contains(base[close:], "*") || !generic && strings.Contains(base, "*") {
 			// A pointer to a pointer: an out parameter's shape, whatever it points at.
 			result.kind = heldAnything
 			return result
 		}
-		if def := g.types[name]; def != nil && def.declaration.Kind == naming.Class {
+		if def := generator.types[name]; def != nil && def.declaration.Kind == naming.Class {
 			result.kind, result.class = heldClass, name
 			if generic {
 				for _, argument := range splitTopLevel(strings.TrimSuffix(strings.TrimSpace(arguments), ">")) {
-					result.arguments = append(result.arguments, g.heldText(cleanHeld(argument), parameters))
+					result.arguments = append(result.arguments, generator.heldText(cleanHeld(argument), parameters))
 				}
 			}
 			return result
@@ -128,18 +140,18 @@ func (g *generator) heldText(text string, parameters map[string]bool) held {
 }
 
 // leaves derives the leaf table.
-func (g *generator) leaves() []byte {
+func (generator *generator) leaves() []byte {
 	classes := []string{}
-	for _, name := range sortedKeys(g.types) {
-		if g.types[name].declaration.Kind == naming.Class && g.types[name].node.Name == name {
+	for _, name := range sortedKeys(generator.types) {
+		if generator.types[name].declaration.Kind == naming.Class && generator.types[name].node.Name == name {
 			classes = append(classes, name)
 		}
 	}
 	descendants := map[string][]string{}
 	for _, name := range classes {
-		for parent := g.types[name].node.Super.Name; parent != ""; {
+		for parent := generator.types[name].node.Super.Name; parent != ""; {
 			descendants[parent] = append(descendants[parent], name)
-			def := g.types[parent]
+			def := generator.types[parent]
 			if def == nil {
 				break
 			}
@@ -150,13 +162,13 @@ func (g *generator) leaves() []byte {
 	own := map[string][]strongReference{}
 	exceptions := map[string]bool{}
 	for _, name := range classes {
-		def := g.types[name]
+		def := generator.types[name]
 		parameters := map[string]bool{}
 		for _, child := range children(def.node, "ObjCTypeParamDecl") {
 			parameters[child.Name] = true
 		}
 		properties := children(def.node, "ObjCPropertyDecl")
-		for _, category := range g.nodes {
+		for _, category := range generator.nodes {
 			// A category on the root class is an informal protocol, as emitClass reads one: what a
 			// delegate may implement, declared on NSObject for the compiler, not what NSObject holds.
 			if category.Kind == "ObjCCategoryDecl" && category.Interface.Name == name && def.node.Super.Name != "" {
@@ -171,7 +183,10 @@ func (g *generator) leaves() []byte {
 				exceptions[name+"."+property.Name+": "+reason] = true
 				continue
 			}
-			reference := strongReference{through: name + "." + property.Name, held: g.heldType(property.Type, parameters)}
+			reference := strongReference{
+				through: name + "." + property.Name,
+				held:    generator.heldType(property.Type, parameters),
+			}
 			if reference.held.kind != heldNothing {
 				own[name] = append(own[name], reference)
 			}
@@ -185,7 +200,7 @@ func (g *generator) leaves() []byte {
 			continue
 		}
 		methods := children(def.node, "ObjCMethodDecl")
-		for _, category := range g.nodes {
+		for _, category := range generator.nodes {
 			if category.Kind != "ObjCCategoryDecl" || category.Interface.Name != name {
 				continue
 			}
@@ -196,7 +211,7 @@ func (g *generator) leaves() []byte {
 			methods = append(methods, children(category, "ObjCMethodDecl")...)
 		}
 		for _, method := range methods {
-			if method.Implicit || !g.bound[methodOriginal(name, method.Name, method.Instance)] {
+			if method.Implicit || !generator.bound[methodOriginal(name, method.Name, method.Instance)] {
 				continue
 			}
 			if reason, documented := documentedUnretained[method.Name]; documented {
@@ -210,7 +225,10 @@ func (g *generator) leaves() []byte {
 			// (setDataProvider:forTypes: gives a BOOL). An escaping block is kept by whatever takes it.
 			// Any other instance method reads its arguments (descriptionWithLocale:), and keeps what it
 			// keeps in what it gives back.
-			reads := method.Instance && cleanType(method.Result.Qual) != "void" && !mutatorName(method.Name) && !strings.HasPrefix(method.Name, "init")
+			reads := method.Instance &&
+				cleanType(method.Result.Qual) != "void" &&
+				!mutatorName(method.Name) &&
+				!strings.HasPrefix(method.Name, "init")
 			for _, parameter := range children(method, "ParmVarDecl") {
 				if has(parameter, "NoEscapeAttr") {
 					continue
@@ -219,11 +237,17 @@ func (g *generator) leaves() []byte {
 					exceptions["parameter "+parameter.Name+": "+reason] = true
 					continue
 				}
-				if reads && !strings.Contains(parameter.Type.Qual, "^") && !strings.Contains(parameter.Type.Desugared, "^") {
+				if reads &&
+					!strings.Contains(parameter.Type.Qual, "^") &&
+					!strings.Contains(parameter.Type.Desugared, "^") {
 					continue
 				}
-				reference := strongReference{through: methodOriginal(name, method.Name, method.Instance), held: g.heldType(parameter.Type, parameters)}
-				if reference.held.kind == heldNothing || reference.held.kind == heldAnything && strings.Count(strings.SplitN(reference.held.text, "<", 2)[0]+tail(reference.held.text), "*") > 1 {
+				reference := strongReference{
+					through: methodOriginal(name, method.Name, method.Instance),
+					held:    generator.heldType(parameter.Type, parameters),
+				}
+				if reference.held.kind == heldNothing || reference.held.kind == heldAnything &&
+					strings.Count(strings.SplitN(reference.held.text, "<", 2)[0]+tail(reference.held.text), "*") > 1 {
 					continue
 				}
 				own[name] = append(own[name], reference)
@@ -235,9 +259,9 @@ func (g *generator) leaves() []byte {
 	holds := map[string][]strongReference{}
 	for _, name := range classes {
 		references := append([]strongReference{}, own[name]...)
-		for parent := g.types[name].node.Super.Name; parent != ""; {
+		for parent := generator.types[name].node.Super.Name; parent != ""; {
 			references = append(references, own[parent]...)
-			def := g.types[parent]
+			def := generator.types[parent]
 			if def == nil {
 				break
 			}
@@ -249,16 +273,19 @@ func (g *generator) leaves() []byte {
 		holds[name] = references
 	}
 	generic := func(name string) bool {
-		return len(children(g.types[name].node, "ObjCTypeParamDecl")) > 0
+		return len(children(generator.types[name].node, "ObjCTypeParamDecl")) > 0
 	}
 	leaf, container := map[string]bool{}, map[string]bool{}
 	for _, name := range classes {
 		// A root class (NSObject, NSProxy) is every class's ancestor: an object of it may be anything.
 		// A class whose interface the headers read declares nothing of (NSManagedObjectContext, which
-		// CoreData defines and AppKit only extends) holds what they don't show. A generic class is a collection, whatever its methods show: a collection is never a
-		// leaf, though one may reach only its type arguments.
-		declared := len(children(g.types[name].node, "ObjCMethodDecl"))+len(children(g.types[name].node, "ObjCPropertyDecl")) > 0
-		known := g.types[name].node.Super.Name != "" && g.selected(g.types[name].node.Framework) && declared
+		// CoreData defines and AppKit only extends) holds what they don't show. A generic class is a collection,
+		// whatever its methods show: a collection is never a leaf, though one may reach only its type arguments.
+		declared := len(children(generator.types[name].node, "ObjCMethodDecl"))+
+			len(children(generator.types[name].node, "ObjCPropertyDecl")) > 0
+		known := generator.types[name].node.Super.Name != "" &&
+			generator.selected(generator.types[name].node.Framework) &&
+			declared
 		leaf[name] = known && !generic(name)
 		container[name] = known && generic(name)
 	}
@@ -335,7 +362,10 @@ func (g *generator) leaves() []byte {
 			fmt.Fprintf(&text, "\n%s %s\n", kind, name)
 			lines := []string{}
 			for _, reference := range holds[name] {
-				lines = append(lines, fmt.Sprintf("\t%s %s: %s", reference.through, reference.held.text, describe(reference.held)))
+				lines = append(
+					lines,
+					fmt.Sprintf("\t%s %s: %s", reference.through, reference.held.text, describe(reference.held)),
+				)
 			}
 			sort.Strings(lines)
 			for _, line := range lines {
@@ -343,7 +373,7 @@ func (g *generator) leaves() []byte {
 			}
 		}
 	}
-	g.holdsTable = g.holdsText(classes, holds, leaf)
+	generator.holdsTable = generator.holdsText(classes, holds, leaf)
 	return []byte(text.String())
 }
 
@@ -358,7 +388,11 @@ func (g *generator) leaves() []byte {
 //	block              a block: what the program handed as one
 //
 // A collection's type arguments are what it holds too.
-func (g *generator) holdsText(classes []string, holds map[string][]strongReference, leaf map[string]bool) []byte {
+func (generator *generator) holdsText(
+	classes []string,
+	holds map[string][]strongReference,
+	leaf map[string]bool,
+) []byte {
 	var text strings.Builder
 	text.WriteString("# What an instance of each Apple class that isn't a leaf, or of a subclass, may hold: the\n")
 	text.WriteString("# cycle finder follows it as it follows a declared property (docs/apple.md, \"Delegates\").\n")
@@ -379,7 +413,10 @@ func (g *generator) holdsText(classes []string, holds map[string][]strongReferen
 			case strings.Contains(reference.text, "^"):
 				into["block"] = true
 			case strings.HasPrefix(reference.text, "id<") || strings.HasPrefix(reference.text, "id <"):
-				list := strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(reference.text, "id"), " ")), ">")
+				list := strings.TrimSuffix(
+					strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(reference.text, "id"), " ")),
+					">",
+				)
 				for _, protocol := range strings.Split(strings.TrimPrefix(list, "<"), ",") {
 					into["protocol "+strings.TrimSpace(protocol)] = true
 				}
@@ -415,8 +452,20 @@ func tail(text string) string {
 // mutatorName reports whether Cocoa's naming conventions make a selector a mutator: it sets, adds,
 // inserts, appends, registers or schedules what it's handed.
 func mutatorName(selector string) bool {
-	for _, verb := range []string{"set", "add", "insert", "append", "register", "schedule", "replace", "push", "enqueue"} {
-		if strings.HasPrefix(selector, verb) && len(selector) > len(verb) && (selector[len(verb)] < 'a' || selector[len(verb)] > 'z') {
+	for _, verb := range []string{
+		"set",
+		"add",
+		"insert",
+		"append",
+		"register",
+		"schedule",
+		"replace",
+		"push",
+		"enqueue",
+	} {
+		if strings.HasPrefix(selector, verb) &&
+			len(selector) > len(verb) &&
+			(selector[len(verb)] < 'a' || selector[len(verb)] > 'z') {
 			return true
 		}
 	}
@@ -424,8 +473,8 @@ func mutatorName(selector string) bool {
 }
 
 // selected reports whether a framework is one of those generated.
-func (g *generator) selected(framework string) bool {
-	for _, candidate := range g.configuration.Frameworks {
+func (generator *generator) selected(framework string) bool {
+	for _, candidate := range generator.configuration.Frameworks {
 		if candidate.Name == framework {
 			return true
 		}

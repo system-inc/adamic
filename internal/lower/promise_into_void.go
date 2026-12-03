@@ -16,31 +16,35 @@ import (
 // every position the void-widening walk reads. A thenable counts as a promise: Node's await and its
 // unhandled-rejection rule follow any callable then. The run-time rule that lifts this stop is Library's
 // (#995spev, point 3): a rejection no reaction took by the end of the drain exits 1, on every road.
-func (l *lowering) refusePromiseIntoVoid(node *ast.Node) error {
-	name, source, target := l.relationSite(node)
+func (lowering *lowering) refusePromiseIntoVoid(node *ast.Node) error {
+	name, source, target := lowering.relationSite(node)
 	if target == nil || source == nil {
 		return nil
 	}
-	if name == "return" && l.inAsyncFunction(node) {
+	if name == "return" && lowering.inAsyncFunction(node) {
 		// An async function's return adopts a promise it's handed, so its value is read awaited, as
 		// relationSite reads the target (`return fails();` keeps the task).
-		if awaited := checker.Checker_getAwaitedType(l.checker, source); awaited != nil {
+		if awaited := checker.Checker_getAwaitedType(lowering.checker, source); awaited != nil {
 			source = awaited
 		}
 	}
-	found := l.promiseIntoVoid(source, target, 0, map[[2]*checker.Type]bool{})
+	found := lowering.promiseIntoVoid(source, target, 0, map[[2]*checker.Type]bool{})
 	if found == nil {
 		return nil
 	}
 	if found.depthLimit {
-		return l.notYet(node, "a structural relation deeper than "+strconv.Itoa(promiseIntoVoidDepth)+" type pairs while checking promise-returning functions seen as void-returning")
+		return lowering.notYet(node, "a structural relation deeper than "+
+			strconv.Itoa(promiseIntoVoidDepth)+
+			" type pairs while checking promise-returning functions seen as void-returning")
 	}
-	what := "an unawaited async task: a " + l.checker.TypeToString(found.returns) + " at the " + name + " site"
+	what := "an unawaited async task: a " + lowering.checker.TypeToString(found.returns) + " at the " + name + " site"
 	if found.path != "" {
 		what += " through " + found.path
 	}
-	what += " seen as " + l.checker.TypeToString(found.target) + ", a type that names no Promise, so whoever holds it drops the task"
-	return &Refused{Where: l.program.Where(node), What: what,
+	what += " seen as " +
+		lowering.checker.TypeToString(found.target) +
+		", a type that names no Promise, so whoever holds it drops the task"
+	return &Refused{Where: lowering.program.Where(node), What: what,
 		Fix: "await the task inside a function that returns void, or keep the Promise in the type it's seen as"}
 }
 
@@ -74,7 +78,11 @@ const promiseIntoVoidDepth = 256
 // promiseIntoVoidDepth, 256 pairs along one path, past which it answers depthLimit so the caller fails
 // closed. This is the third walk of that shape, beside voidWidened and anyRelated; folding them into one
 // is owed.
-func (l *lowering) promiseIntoVoid(source, target *checker.Type, depth int, seen map[[2]*checker.Type]bool) *promiseDiscard {
+func (lowering *lowering) promiseIntoVoid(
+	source, target *checker.Type,
+	depth int,
+	seen map[[2]*checker.Type]bool,
+) *promiseDiscard {
 	if source == nil || target == nil || source == target {
 		return nil
 	}
@@ -90,15 +98,17 @@ func (l *lowering) promiseIntoVoid(source, target *checker.Type, depth int, seen
 	// a union with no promise member (Language's (a), ruled on #8j8ecw0). A function's result reaches
 	// here through its signature's return, so a promise-returning function seen as a void-returning one
 	// is this leaf one position in. A widening that still says Promise relates on.
-	if l.mayHoldPromise(source, 0) && !l.mayHoldPromise(target, 0) && target.Flags()&checker.TypeFlagsNever == 0 {
+	if lowering.mayHoldPromise(source, 0) &&
+		!lowering.mayHoldPromise(target, 0) &&
+		target.Flags()&checker.TypeFlagsNever == 0 {
 		return &promiseDiscard{returns: source, target: target}
 	}
-	if l.mayHoldPromise(source, 0) && l.mayHoldPromise(target, 0) {
-		return l.promiseIntoPromise(source, target, depth, seen)
+	if lowering.mayHoldPromise(source, 0) && lowering.mayHoldPromise(target, 0) {
+		return lowering.promiseIntoPromise(source, target, depth, seen)
 	}
 	if source.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range source.Types() {
-			if found := l.promiseIntoVoid(member, target, depth+1, seen); found != nil {
+			if found := lowering.promiseIntoVoid(member, target, depth+1, seen); found != nil {
 				return found
 			}
 		}
@@ -106,27 +116,29 @@ func (l *lowering) promiseIntoVoid(source, target *checker.Type, depth int, seen
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if found := l.promiseIntoVoid(source, member, depth+1, seen); found != nil {
+			if found := lowering.promiseIntoVoid(source, member, depth+1, seen); found != nil {
 				return found
 			}
 		}
 		return nil
 	}
 	if source.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return l.promiseIntoVoid(l.checker.GetBaseConstraintOfType(source), target, depth+1, seen)
+		return lowering.promiseIntoVoid(lowering.checker.GetBaseConstraintOfType(source), target, depth+1, seen)
 	}
 	if target.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return l.promiseIntoVoid(source, l.checker.GetBaseConstraintOfType(target), depth+1, seen)
+		return lowering.promiseIntoVoid(source, lowering.checker.GetBaseConstraintOfType(target), depth+1, seen)
 	}
-	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 || target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
+		target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
 		return nil
 	}
-	if (l.isArrayType(source) || checker.IsTupleType(source)) && (l.isArrayType(target) || checker.IsTupleType(target)) {
+	if (lowering.isArrayType(source) || checker.IsTupleType(source)) &&
+		(lowering.isArrayType(target) || checker.IsTupleType(target)) {
 		if checker.IsTupleType(source) && checker.IsTupleType(target) {
-			sources, targets := l.checker.GetTypeArguments(source), l.checker.GetTypeArguments(target)
+			sources, targets := lowering.checker.GetTypeArguments(source), lowering.checker.GetTypeArguments(target)
 			for index, inside := range sources {
 				if index < len(targets) {
-					if found := l.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
+					if found := lowering.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
 						found.path = "[" + strconv.Itoa(index) + "]" + found.path
 						return found
 					}
@@ -134,36 +146,44 @@ func (l *lowering) promiseIntoVoid(source, target *checker.Type, depth int, seen
 			}
 			return nil
 		}
-		if found := l.promiseIntoVoid(l.checker.GetNumberIndexType(source), l.checker.GetNumberIndexType(target), depth+1, seen); found != nil {
+		if found := lowering.promiseIntoVoid(
+			lowering.checker.GetNumberIndexType(source),
+			lowering.checker.GetNumberIndexType(target),
+			depth+1,
+			seen,
+		); found != nil {
 			found.path = "[]" + found.path
 			return found
 		}
 		return nil
 	}
 	for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-		if found := l.promiseIntoVoidSignatures(source, target, kind, depth, seen); found != nil {
+		if found := lowering.promiseIntoVoidSignatures(source, target, kind, depth, seen); found != nil {
 			return found
 		}
 	}
-	if source.ObjectFlags()&checker.ObjectFlagsReference != 0 && target.ObjectFlags()&checker.ObjectFlagsReference != 0 && source.Target() != nil && source.Target() == target.Target() {
-		sources, targets := l.checker.GetTypeArguments(source), l.checker.GetTypeArguments(target)
+	if source.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		target.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		source.Target() != nil &&
+		source.Target() == target.Target() {
+		sources, targets := lowering.checker.GetTypeArguments(source), lowering.checker.GetTypeArguments(target)
 		for index, inside := range sources {
 			if index < len(targets) {
-				if found := l.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
-					found.path = "<" + l.typeArgumentName(source, index) + ">" + found.path
+				if found := lowering.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
+					found.path = "<" + lowering.typeArgumentName(source, index) + ">" + found.path
 					return found
 				}
 			}
 		}
 	}
-	for _, property := range l.checker.GetPropertiesOfType(target) {
-		from := l.checker.GetTypeOfPropertyOfType(source, property.Name)
-		to := l.checker.GetTypeOfPropertyOfType(target, property.Name)
-		if found := l.promiseIntoVoid(from, to, depth+1, seen); found != nil {
+	for _, property := range lowering.checker.GetPropertiesOfType(target) {
+		from := lowering.checker.GetTypeOfPropertyOfType(source, property.Name)
+		to := lowering.checker.GetTypeOfPropertyOfType(target, property.Name)
+		if found := lowering.promiseIntoVoid(from, to, depth+1, seen); found != nil {
 			step := "." + property.Name
 			if strings.HasPrefix(property.Name, ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal; name it as the source spells it.
-				step = l.checker.SymbolToString(property)
+				step = lowering.checker.SymbolToString(property)
 			}
 			found.path = step + found.path
 			return found
@@ -179,13 +199,17 @@ func (l *lowering) promiseIntoVoid(source, target *checker.Type, depth int, seen
 // arguments, so a promise of a promise-returning function seen as a promise of a void-returning one is
 // still found, but a promise's own then is never walked: its callbacks' TResult1 | PromiseLike<TResult1>
 // is the library's modelling of what flows through, not a value the program drops.
-func (l *lowering) promiseIntoPromise(source, target *checker.Type, depth int, seen map[[2]*checker.Type]bool) *promiseDiscard {
+func (lowering *lowering) promiseIntoPromise(
+	source, target *checker.Type,
+	depth int,
+	seen map[[2]*checker.Type]bool,
+) *promiseDiscard {
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if !l.mayHoldPromise(member, 0) {
+			if !lowering.mayHoldPromise(member, 0) {
 				continue
 			}
-			if found := l.promiseIntoVoid(source, member, depth+1, seen); found != nil {
+			if found := lowering.promiseIntoVoid(source, member, depth+1, seen); found != nil {
 				return found
 			}
 		}
@@ -193,18 +217,23 @@ func (l *lowering) promiseIntoPromise(source, target *checker.Type, depth int, s
 	}
 	if source.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range source.Types() {
-			if found := l.promiseIntoVoid(member, target, depth+1, seen); found != nil {
+			if found := lowering.promiseIntoVoid(member, target, depth+1, seen); found != nil {
 				return found
 			}
 		}
 		return nil
 	}
-	if source.Flags()&checker.TypeFlagsObject != 0 && target.Flags()&checker.TypeFlagsObject != 0 && source.ObjectFlags()&checker.ObjectFlagsReference != 0 && target.ObjectFlags()&checker.ObjectFlagsReference != 0 && source.Target() != nil && source.Target() == target.Target() {
-		sources, targets := l.checker.GetTypeArguments(source), l.checker.GetTypeArguments(target)
+	if source.Flags()&checker.TypeFlagsObject != 0 &&
+		target.Flags()&checker.TypeFlagsObject != 0 &&
+		source.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		target.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		source.Target() != nil &&
+		source.Target() == target.Target() {
+		sources, targets := lowering.checker.GetTypeArguments(source), lowering.checker.GetTypeArguments(target)
 		for index, inside := range sources {
 			if index < len(targets) {
-				if found := l.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
-					found.path = "<" + l.typeArgumentName(source, index) + ">" + found.path
+				if found := lowering.promiseIntoVoid(inside, targets[index], depth+1, seen); found != nil {
+					found.path = "<" + lowering.typeArgumentName(source, index) + ">" + found.path
 					return found
 				}
 			}
@@ -215,9 +244,14 @@ func (l *lowering) promiseIntoPromise(source, target *checker.Type, depth int, s
 
 // promiseIntoVoidSignatures relates returns covariantly and parameters contravariantly, every target
 // signature against every source one, through canonical signatures as voidWidenedSignatures does.
-func (l *lowering) promiseIntoVoidSignatures(source, target *checker.Type, kind checker.SignatureKind, depth int, seen map[[2]*checker.Type]bool) *promiseDiscard {
-	sources := l.checker.GetSignaturesOfType(source, kind)
-	targets := l.checker.GetSignaturesOfType(target, kind)
+func (lowering *lowering) promiseIntoVoidSignatures(
+	source, target *checker.Type,
+	kind checker.SignatureKind,
+	depth int,
+	seen map[[2]*checker.Type]bool,
+) *promiseDiscard {
+	sources := lowering.checker.GetSignaturesOfType(source, kind)
+	targets := lowering.checker.GetSignaturesOfType(target, kind)
 	if len(sources) == 0 || len(targets) == 0 {
 		return nil
 	}
@@ -227,13 +261,26 @@ func (l *lowering) promiseIntoVoidSignatures(source, target *checker.Type, kind 
 	}
 	for _, to := range targets {
 		for _, from := range sources {
-			to, from := checker.Checker_getCanonicalSignature(l.checker, to), checker.Checker_getCanonicalSignature(l.checker, from)
-			if found := l.promiseIntoVoid(l.checker.GetReturnTypeOfSignature(from), l.checker.GetReturnTypeOfSignature(to), depth+1, seen); found != nil {
+			to, from := checker.Checker_getCanonicalSignature(
+				lowering.checker,
+				to,
+			), checker.Checker_getCanonicalSignature(lowering.checker, from)
+			if found := lowering.promiseIntoVoid(
+				lowering.checker.GetReturnTypeOfSignature(from),
+				lowering.checker.GetReturnTypeOfSignature(to),
+				depth+1,
+				seen,
+			); found != nil {
 				found.path = call + "()" + found.path
 				return found
 			}
 			for position := range voidRelatedPositions(from, to) {
-				if found := l.promiseIntoVoid(l.checker.GetTypeAtPosition(to, position), l.checker.GetTypeAtPosition(from, position), depth+1, seen); found != nil {
+				if found := lowering.promiseIntoVoid(
+					lowering.checker.GetTypeAtPosition(to, position),
+					lowering.checker.GetTypeAtPosition(from, position),
+					depth+1,
+					seen,
+				); found != nil {
 					found.path = call + "(" + strconv.Itoa(position) + ")" + found.path
 					return found
 				}
@@ -243,41 +290,42 @@ func (l *lowering) promiseIntoVoidSignatures(source, target *checker.Type, kind 
 	return nil
 }
 
-// mayHoldPromise is whether a value of t can be a promise: a member of a union or an intersection that
+// mayHoldPromise is whether a value of `subjectType` can be a promise: a member of a union or an intersection that
 // can, a type parameter whose constraint can, or an object whose then is callable, which is what Node's
 // await and its rejection tracking follow. Past a depth of 8 it answers true, so a type it can't see the
 // end of fails closed. An unconstrained type parameter reads as holding none: a generic body that drops a
 // T is safe only because lowering judges each instantiation, where T is the promise and :355 refuses the
 // discard (r04 on #8j8ecw0). A lowering that shares one body across instantiations must judge T here.
-func (l *lowering) mayHoldPromise(t *checker.Type, depth int) bool {
-	if t == nil {
+func (lowering *lowering) mayHoldPromise(subjectType *checker.Type, depth int) bool {
+	if subjectType == nil {
 		return false
 	}
 	if depth >= 8 {
 		return true
 	}
-	if t.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
-		for _, member := range t.Types() {
-			if l.mayHoldPromise(member, depth+1) {
+	if subjectType.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.mayHoldPromise(member, depth+1) {
 				return true
 			}
 		}
 		return false
 	}
-	if t.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		constraint := l.checker.GetBaseConstraintOfType(t)
-		return constraint != nil && constraint != t && l.mayHoldPromise(constraint, depth+1)
+	if subjectType.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		constraint := lowering.checker.GetBaseConstraintOfType(subjectType)
+		return constraint != nil && constraint != subjectType && lowering.mayHoldPromise(constraint, depth+1)
 	}
-	if t.Flags()&checker.TypeFlagsObject == 0 {
+	if subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	then := l.checker.GetPropertyOfType(t, "then")
-	return then != nil && len(l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(then), checker.SignatureKindCall)) > 0
+	then := lowering.checker.GetPropertyOfType(subjectType, "then")
+	return then != nil &&
+		len(lowering.checker.GetSignaturesOfType(lowering.checker.GetTypeOfSymbol(then), checker.SignatureKindCall)) > 0
 }
 
 // inAsyncFunction is whether the function node's return belongs to is async, found as relationSite finds
 // it: the first function-like ancestor.
-func (l *lowering) inAsyncFunction(node *ast.Node) bool {
+func (lowering *lowering) inAsyncFunction(node *ast.Node) bool {
 	for function := node.Parent; function != nil; function = function.Parent {
 		if ast.IsFunctionLike(function) {
 			return ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync)
@@ -292,8 +340,8 @@ func (l *lowering) inAsyncFunction(node *ast.Node) bool {
 // tasks where Node reports the rejection and exits 1 (Language's (b), r06, ruled on #8j8ecw0). A call
 // thrown away whole, as a statement or void's operand, is :355's own (statements.go and expression.go
 // refuse it by its lowered type), so this one leaves it there and judges the rest.
-func (l *lowering) refusePromiseDiscard(node *ast.Node) error {
-	if node.Kind == ast.KindParenthesizedExpression || !l.isExpression(node) {
+func (lowering *lowering) refusePromiseDiscard(node *ast.Node) error {
+	if node.Kind == ast.KindParenthesizedExpression || !lowering.isExpression(node) {
 		return nil
 	}
 	site := node
@@ -308,47 +356,51 @@ func (l *lowering) refusePromiseDiscard(node *ast.Node) error {
 		// (`box.promise = promise;`), so nothing is dropped here.
 		return nil
 	}
-	held := l.checker.GetTypeAtLocation(node)
-	whole := l.mayHoldPromise(held, 0)
-	if whole && node.Kind == ast.KindCallExpression && (site.Parent.Kind == ast.KindExpressionStatement || site.Parent.Kind == ast.KindVoidExpression) {
+	held := lowering.checker.GetTypeAtLocation(node)
+	whole := lowering.mayHoldPromise(held, 0)
+	if whole &&
+		node.Kind == ast.KindCallExpression &&
+		(site.Parent.Kind == ast.KindExpressionStatement || site.Parent.Kind == ast.KindVoidExpression) {
 		return nil
 	}
-	if !whole && !l.holdsPromiseInside(held, 0, map[*checker.Type]bool{}) {
+	if !whole && !lowering.holdsPromiseInside(held, 0, map[*checker.Type]bool{}) {
 		return nil
 	}
-	return &Refused{Where: l.program.Where(node), What: "an unawaited async task: a " + l.checker.TypeToString(held) + " thrown away, whose tasks nothing awaits",
+	return &Refused{Where: lowering.program.Where(node), What: "an unawaited async task: a " +
+		lowering.checker.TypeToString(held) +
+		" thrown away, whose tasks nothing awaits",
 		Fix: "await the tasks (Promise.all for many), or keep them and return them"}
 }
 
 func init() { refusalRules.register(3220, "refusePromiseDiscard", (*lowering).refusePromiseDiscard) }
 
-// holdsPromiseInside is whether a value of t holds a promise in an element of an array or a tuple, or
+// holdsPromiseInside is whether a value of `subjectType` holds a promise in an element of an array or a tuple, or
 // in a reference's type argument (a Map's values, a Set's members, a promise of a promise), at any depth.
 // A property of an object type isn't followed: an instance thrown away whose field holds a task is the
 // run-time rule's to judge (#r7tcjjq). Past a depth of 8 it answers true, so a type it can't see the end
 // of fails closed. It isn't voidContained's walk: that one relates a source to a target position by
 // position, where this asks one type alone whether a promise sits anywhere in it, with no target to pair.
-func (l *lowering) holdsPromiseInside(t *checker.Type, depth int, seen map[*checker.Type]bool) bool {
-	if t == nil || seen[t] {
+func (lowering *lowering) holdsPromiseInside(subjectType *checker.Type, depth int, seen map[*checker.Type]bool) bool {
+	if subjectType == nil || seen[subjectType] {
 		return false
 	}
-	seen[t] = true
+	seen[subjectType] = true
 	if depth >= 8 {
 		return true
 	}
-	if t.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
-		for _, member := range t.Types() {
-			if l.holdsPromiseInside(member, depth+1, seen) {
+	if subjectType.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.holdsPromiseInside(member, depth+1, seen) {
 				return true
 			}
 		}
 		return false
 	}
-	if t.Flags()&checker.TypeFlagsObject == 0 || t.ObjectFlags()&checker.ObjectFlagsReference == 0 {
+	if subjectType.Flags()&checker.TypeFlagsObject == 0 || subjectType.ObjectFlags()&checker.ObjectFlagsReference == 0 {
 		return false
 	}
-	for _, argument := range l.checker.GetTypeArguments(t) {
-		if l.mayHoldPromise(argument, 0) || l.holdsPromiseInside(argument, depth+1, seen) {
+	for _, argument := range lowering.checker.GetTypeArguments(subjectType) {
+		if lowering.mayHoldPromise(argument, 0) || lowering.holdsPromiseInside(argument, depth+1, seen) {
 			return true
 		}
 	}

@@ -197,15 +197,15 @@ var kindHelperMutations = []kindHelperMutation{
 	},
 }
 
-func kindHelperMutantBinary(test *testing.T, m kindHelperMutation) string {
+func kindHelperMutantBinary(test *testing.T, mutation kindHelperMutation) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"kind-helper-"+m.name+".test",
+		"kind-helper-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: m.file, Before: m.before, After: m.after}},
+		[]buildcache.Mutation{{File: mutation.file, Before: mutation.before, After: mutation.after}},
 	)
 }
 func TestProduct_KindHelperDepthMutant(test *testing.T) {
@@ -293,29 +293,38 @@ func TestProduct_KindHelperEmptyDefaultTailMutant(test *testing.T) {
 
 func TestKindHelperMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range kindHelperMutations {
-		test.Run(m.name, func(test *testing.T) {
+	for _, kindHelperMutation := range kindHelperMutations {
+		test.Run(kindHelperMutation.name, func(test *testing.T) {
 			test.Parallel()
-			binary := kindHelperMutantBinary(test, m)
+			binary := kindHelperMutantBinary(test, kindHelperMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$",
+				"^"+strings.ReplaceAll(kindHelperMutation.pin, "/", "$/^")+"$",
 				"-test.count=1",
 				"-test.v",
 			)
 			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
-			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(stdout), m.witness) {
-				test.Fatalf("%s helper mutant missed %s: %v\n%s\n%s", m.name, m.pin, captureError, stdout, stderr)
+			if !errors.As(captureError, &exit) ||
+				exit.ExitCode() != 1 ||
+				!strings.Contains(string(stdout), kindHelperMutation.witness) {
+				test.Fatalf(
+					"%s helper mutant missed %s: %v\n%s\n%s",
+					kindHelperMutation.name,
+					kindHelperMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			for _, row := range m.rows {
+			for _, row := range kindHelperMutation.rows {
 				if !strings.Contains(string(stdout), "kind-helper fallback "+row+" was recognized") {
-					test.Fatalf("%s helper mutant missed %s:\n%s", m.name, row, stdout)
+					test.Fatalf("%s helper mutant missed %s:\n%s", kindHelperMutation.name, row, stdout)
 				}
 			}
-			test.Logf("%s helper mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf("%s helper mutant caught by %s:\n%s", kindHelperMutation.name, kindHelperMutation.pin, stdout)
 		})
 	}
 }

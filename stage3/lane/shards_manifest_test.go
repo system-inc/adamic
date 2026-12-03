@@ -18,9 +18,9 @@ import (
 func TestShardsMatchManifest(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	command := boundedPython(ctx, root, "-B", "stage3/lane/generate_shards.py", "--check")
+	command := boundedPython(timeoutContext, root, "-B", "stage3/lane/generate_shards.py", "--check")
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("manifest generation: %v: %s", combinedOutputError, output)
 	}
@@ -37,8 +37,8 @@ func TestShardsMatchManifest(test *testing.T) {
 	var expected, actual []string
 	for _, row := range manifest.Units {
 		parts := strings.Split(row.Name, "-")
-		for i, part := range parts {
-			parts[i] = strings.ToUpper(part[:1]) + part[1:]
+		for index, part := range parts {
+			parts[index] = strings.ToUpper(part[:1]) + part[1:]
 		}
 		expected = append(expected, "TestShard_"+strings.Join(parts, ""))
 	}

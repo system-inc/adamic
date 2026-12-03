@@ -99,15 +99,18 @@ func TestHostModelledNeverJudgesACountedMember(test *testing.T) {
 	}
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{checker: checked, program: program}
-	if refuseError := l.refuse(
+	lowering := &lowering{checker: checked, program: program}
+	if refuseError := lowering.refuse(
 		file,
 	); refuseError == nil || !strings.Contains(refuseError.Error(), "node:module.require") {
 		test.Fatalf("want the require's own reason, got %v", refuseError)
 	}
 	var pending *NotYet
-	if !errors.As(l.refusal.deferred, &pending) ||
+	if !errors.As(lowering.refusal.deferred, &pending) ||
 		pending.What != "a member typed any (m) related to {} at the return site" {
-		test.Fatalf("want the any relation recorded for the counted require's member, got %v", l.refusal.deferred)
+		test.Fatalf(
+			"want the any relation recorded for the counted require's member, got %v",
+			lowering.refusal.deferred,
+		)
 	}
 }

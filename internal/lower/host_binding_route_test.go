@@ -315,7 +315,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		}
 		checked, release := program.Checker(test.Context(), core)
 		defer release()
-		l := &lowering{program: program, checker: checked}
+		lowering := &lowering{program: program, checker: checked}
 		var declared, own *ast.Node
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
@@ -334,14 +334,14 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			test.Fatal("the declaration or the read of own is missing")
 		}
 		view := checked.GetNonNullableType(checked.GetTypeAtLocation(declared.Name()))
-		if l.hostBindingViews()[view.Symbol()] == nil {
+		if lowering.hostBindingViews()[view.Symbol()] == nil {
 			test.Fatalf(
 				"hostBindingViews holds no entry for %s (%d entries)",
 				checked.TypeToString(view),
-				len(l.hostBindingViews()),
+				len(lowering.hostBindingViews()),
 			)
 		}
-		if _, host := l.nodeHostObject(view); !host {
+		if _, host := lowering.nodeHostObject(view); !host {
 			test.Fatalf("nodeHostObject doesn't answer %s as a host object", checked.TypeToString(view))
 		}
 		ownType := checked.GetNonNullableType(checked.GetTypeAtLocation(own))
@@ -349,7 +349,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			"own reads as %s, same symbol as the declaration's: %v, registered: %v",
 			checked.TypeToString(ownType),
 			ownType.Symbol() == view.Symbol(),
-			l.hostBindingViews()[ownType.Symbol()] != nil,
+			lowering.hostBindingViews()[ownType.Symbol()] != nil,
 		)
 	})
 

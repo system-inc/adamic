@@ -56,15 +56,15 @@ func optionalChainRoot(node *ast.Node) *ast.Node {
 }
 
 // optionalChainGuarded reports whether node is a step of a chain optionalChain is guarding now.
-func (l *lowering) optionalChainGuarded(node *ast.Node) bool {
-	if len(l.optionalChains) == 0 {
+func (lowering *lowering) optionalChainGuarded(node *ast.Node) bool {
+	if len(lowering.optionalChains) == 0 {
 		return false
 	}
 	root := optionalChainRoot(node)
 	if root == nil {
 		return false
 	}
-	for _, chain := range l.optionalChains {
+	for _, chain := range lowering.optionalChains {
 		if chain.root == root {
 			return true
 		}
@@ -74,8 +74,8 @@ func (l *lowering) optionalChainGuarded(node *ast.Node) bool {
 
 // questionDot reports whether node, a property access, an element access or a call, tests its own
 // receiver with a ?.: written with one, and not the root of a chain whose guard has tested it already.
-func (l *lowering) questionDot(node *ast.Node) bool {
-	return node.QuestionDotToken() != nil && !l.optionalChainGuarded(node)
+func (lowering *lowering) questionDot(node *ast.Node) bool {
+	return node.QuestionDotToken() != nil && !lowering.optionalChainGuarded(node)
 }
 
 // optionalCallee is the property access a call's callee is, as written, when that access tests its own
@@ -84,9 +84,9 @@ func (l *lowering) questionDot(node *ast.Node) bool {
 // (#492fbpd, live on main: optionalIntrinsic took the callee through the parentheses and lowered the
 // first as the second). So a parenthesized callee is never this one, and every binder that guards an
 // optional receiver asks this instead of skipping the parentheses before it tests the ?..
-func (l *lowering) optionalCallee(call *ast.Node) *ast.Node {
+func (lowering *lowering) optionalCallee(call *ast.Node) *ast.Node {
 	callee := call.AsCallExpression().Expression
-	if callee.Kind != ast.KindPropertyAccessExpression || !l.questionDot(callee) {
+	if callee.Kind != ast.KindPropertyAccessExpression || !lowering.questionDot(callee) {
 		return nil
 	}
 	return callee
@@ -101,19 +101,19 @@ func parenthesizedOptionalCallee(call *ast.Node) bool {
 
 // inOptionalChain reports whether node is a step of an optional chain no guard has taken: the parser's
 // NodeFlagsOptionalChain, which a guarded chain's steps keep, though there they run as plain steps.
-func (l *lowering) inOptionalChain(node *ast.Node) bool {
-	return node.Flags&ast.NodeFlagsOptionalChain != 0 && !l.optionalChainGuarded(node)
+func (lowering *lowering) inOptionalChain(node *ast.Node) bool {
+	return node.Flags&ast.NodeFlagsOptionalChain != 0 && !lowering.optionalChainGuarded(node)
 }
 
 // optionalChainEntry reports whether optionalChain takes node: the outermost node of an optional chain
 // longer than one step, which no guard has taken yet, and none of the shapes the comment above leaves on
 // their roads.
-func (l *lowering) optionalChainEntry(node *ast.Node) bool {
+func (lowering *lowering) optionalChainEntry(node *ast.Node) bool {
 	if !ast.IsOptionalChain(node) || node.Kind == ast.KindNonNullExpression || !ast.IsOutermostOptionalChain(node) {
 		return false
 	}
 	root := optionalChainRoot(node)
-	if root == nil || root == node || l.optionalChainGuarded(node) {
+	if root == nil || root == node || lowering.optionalChainGuarded(node) {
 		return false
 	}
 	if root.Kind == ast.KindCallExpression && root.Expression().Kind != ast.KindIdentifier {
@@ -127,7 +127,9 @@ func (l *lowering) optionalChainEntry(node *ast.Node) bool {
 		// The last step's type is the chain's with undefined added, which hides whether an element of a
 		// tuple or an object may be missing; an array's, a string's or a typed array's element is read by
 		// its receiver's type instead.
-		indexed, _ := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.Expression())))
+		indexed, _ := lowering.representation(
+			lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(node.Expression())),
+		)
 		if indexed != ir.Array && indexed != ir.String && !indexed.IsTypedArray() {
 			return false
 		}
@@ -135,11 +137,11 @@ func (l *lowering) optionalChainEntry(node *ast.Node) bool {
 	receiver := root.Expression()
 	if skipped := ast.SkipParentheses(
 		receiver,
-	); skipped.Kind == ast.KindPropertyAccessExpression && l.optionalChainMethodRead(skipped) {
+	); skipped.Kind == ast.KindPropertyAccessExpression && lowering.optionalChainMethodRead(skipped) {
 		return false
 	}
 	for step := node; step != receiver; step = step.Expression() {
-		if step.Kind == ast.KindPropertyAccessExpression && l.optionalChainHostMember(step) {
+		if step.Kind == ast.KindPropertyAccessExpression && lowering.optionalChainHostMember(step) {
 			return false
 		}
 	}
@@ -148,8 +150,8 @@ func (l *lowering) optionalChainEntry(node *ast.Node) bool {
 
 // optionalChainMethodRead reports whether a property access reads a method, which a held receiver would
 // detach from its object: a read Adamic refuses as a value (unbound-method).
-func (l *lowering) optionalChainMethodRead(node *ast.Node) bool {
-	member := l.checker.GetSymbolAtLocation(node)
+func (lowering *lowering) optionalChainMethodRead(node *ast.Node) bool {
+	member := lowering.checker.GetSymbolAtLocation(node)
 	if member == nil {
 		return false
 	}
@@ -163,12 +165,12 @@ func (l *lowering) optionalChainMethodRead(node *ast.Node) bool {
 
 // optionalChainHostMember reports whether a property access reads a member a Node library file declares,
 // or one with a root that does (a union's), as optionalHostCall reads them; one with no file counts too.
-func (l *lowering) optionalChainHostMember(node *ast.Node) bool {
-	member := l.checker.GetSymbolAtLocation(node)
+func (lowering *lowering) optionalChainHostMember(node *ast.Node) bool {
+	member := lowering.checker.GetSymbolAtLocation(node)
 	if member == nil {
 		return false
 	}
-	for _, root := range append([]*ast.Symbol{member}, l.checker.GetRootSymbols(member)...) {
+	for _, root := range append([]*ast.Symbol{member}, lowering.checker.GetRootSymbols(member)...) {
 		for _, declaration := range root.Declarations {
 			if source := ast.GetSourceFileOfNode(declaration); source == nil || load.IsNodeLibrary(source) {
 				return true
@@ -180,31 +182,31 @@ func (l *lowering) optionalChainHostMember(node *ast.Node) bool {
 
 // optionalChain lowers node, the outermost node of a chain optionalChainEntry took, as one guard around
 // every step after its receiver.
-func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 	if optionalChainSuspends(node) {
-		return nil, l.notYet(node, "an await or a yield inside an optional chain")
+		return nil, lowering.notYet(node, "an await or a yield inside an optional chain")
 	}
 	root := optionalChainRoot(node)
 	receiver := root.Expression()
-	value, expressionError := l.expression(receiver)
+	value, expressionError := lowering.expression(receiver)
 	if expressionError != nil {
 		return nil, expressionError
 	}
 	held := value.Type()
 	if !held.IsReference() ||
 		held == ir.Weak ||
-		(held == ir.Union && !l.nullableObjectUnion(l.checker.GetTypeAtLocation(receiver))) {
+		(held == ir.Union && !lowering.nullableObjectUnion(lowering.checker.GetTypeAtLocation(receiver))) {
 		// A number or a boolean that may be missing is a pair whose present half a step would have to
 		// unwrap; a union other than a nullable object's has no one representation for its steps.
-		return nil, l.optionalChainNotYet(node)
+		return nil, lowering.optionalChainNotYet(node)
 	}
 	function := -1
-	if l.function != nil {
-		function = l.functionIndex
+	if lowering.function != nil {
+		function = lowering.functionIndex
 	}
-	local := len(l.result.Locals)
-	l.result.Locals = append(
-		l.result.Locals,
+	local := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
 		ir.Local{Name: "optional_chain_receiver", Type: held, Function: function, ExpressionAssigned: true},
 	)
 	read := ir.Read{Local: local, Of: held}
@@ -213,33 +215,36 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 		// Only the present arm reads it, where it's the object.
 		narrowed = ir.Narrow{Value: read, To: ir.Object}
 	}
-	index := len(l.optionalChains)
-	l.optionalChains = append(l.optionalChains, optionalChainBinding{root: root, receiver: receiver, read: narrowed})
-	rest, unparenthesizedValueError := l.unparenthesizedValue(node)
-	uses := l.optionalChains[index].uses
-	l.optionalChains = l.optionalChains[:index]
+	index := len(lowering.optionalChains)
+	lowering.optionalChains = append(
+		lowering.optionalChains,
+		optionalChainBinding{root: root, receiver: receiver, read: narrowed},
+	)
+	rest, unparenthesizedValueError := lowering.unparenthesizedValue(node)
+	uses := lowering.optionalChains[index].uses
+	lowering.optionalChains = lowering.optionalChains[:index]
 	if unparenthesizedValueError != nil {
 		return nil, unparenthesizedValueError
 	}
 	if uses != 1 {
 		// A step read its receiver by another road than the binding, which would evaluate it again, or
 		// not at all.
-		return nil, l.optionalChainNotYet(node)
+		return nil, lowering.optionalChainNotYet(node)
 	}
 	body := []ir.Statement{ir.Declare{Local: local, Value: value}}
 	present := ir.Unary{
 		Operator: ir.Not,
 		Operand:  ir.Binary{Operator: ir.Or, Left: ir.IsUndefined{Value: read}, Right: ir.IsNull{Value: read}},
 	}
-	if l.optionalChainVoid(node) {
+	if lowering.optionalChainVoid(node) {
 		body = append(body, ir.If{Condition: present, Then: []ir.Statement{ir.Evaluate{Value: rest}}})
 		return ir.Effects{Body: body, Result: ir.Undefined{}}, nil
 	}
 	// The chain's value is its last step's with the chain's undefined beside it: a number or a boolean
 	// held as its maybe, a reference as itself, missing, and a union boxed.
-	of, known := l.representation(l.checker.GetTypeAtLocation(node))
+	of, known := lowering.representation(lowering.checker.GetTypeAtLocation(node))
 	if !known || rest.Type() == ir.Weak || (of != rest.Type() && of != ir.Maybe(rest.Type()) && of != ir.Union) {
-		return nil, l.optionalChainNotYet(node)
+		return nil, lowering.optionalChainNotYet(node)
 	}
 	return ir.Effects{
 		Body:   body,
@@ -249,21 +254,21 @@ func (l *lowering) optionalChain(node *ast.Node) (ir.Expression, error) {
 
 // optionalChainNotYet is the stop a chain optionalChain can't take keeps, in the words it stopped with
 // before the guard: optionalCall's for a call, and property's for the rest.
-func (l *lowering) optionalChainNotYet(node *ast.Node) error {
+func (lowering *lowering) optionalChainNotYet(node *ast.Node) error {
 	if node.Kind == ast.KindCallExpression {
-		return l.notYet(node, optionalCallNotYet)
+		return lowering.notYet(node, optionalCallNotYet)
 	}
-	return l.notYet(node, "an optional chain longer than one step")
+	return lowering.notYet(node, "an optional chain longer than one step")
 }
 
 // optionalChainVoid reports whether node is a call whose function returns void, which the guard makes as
 // a statement, the chain undefined whether it ran or not.
-func (l *lowering) optionalChainVoid(node *ast.Node) bool {
+func (lowering *lowering) optionalChainVoid(node *ast.Node) bool {
 	if node.Kind != ast.KindCallExpression {
 		return false
 	}
-	signature := l.checker.GetResolvedSignature(node)
-	return signature != nil && l.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsVoid != 0
+	signature := lowering.checker.GetResolvedSignature(node)
+	return signature != nil && lowering.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsVoid != 0
 }
 
 // optionalChainSuspends reports whether an await or a yield is anywhere in node outside a function
@@ -283,9 +288,9 @@ func optionalChainSuspends(node *ast.Node) bool {
 
 // optionalChainReceiver is the held receiver's read, where node is the receiver of a chain being guarded,
 // counted for optionalChain's once.
-func (l *lowering) optionalChainReceiver(node *ast.Node) (ir.Expression, bool) {
-	for index := len(l.optionalChains) - 1; index >= 0; index-- {
-		chain := &l.optionalChains[index]
+func (lowering *lowering) optionalChainReceiver(node *ast.Node) (ir.Expression, bool) {
+	for index := len(lowering.optionalChains) - 1; index >= 0; index-- {
+		chain := &lowering.optionalChains[index]
 		if chain.receiver == node || ast.SkipParentheses(chain.receiver) == node {
 			chain.uses++
 			return chain.read, true
@@ -297,18 +302,18 @@ func (l *lowering) optionalChainReceiver(node *ast.Node) (ir.Expression, bool) {
 // optionalChainOperandType is the type node has where a guarded chain's steps read it: the held
 // receiver's without null and undefined, and an inner step's without tsc's optional marker. Anywhere
 // else it's the checker's own.
-func (l *lowering) optionalChainOperandType(node *ast.Node) *checker.Type {
-	proven := l.checker.GetTypeAtLocation(node)
-	if len(l.optionalChains) == 0 {
+func (lowering *lowering) optionalChainOperandType(node *ast.Node) *checker.Type {
+	proven := lowering.checker.GetTypeAtLocation(node)
+	if len(lowering.optionalChains) == 0 {
 		return proven
 	}
-	for _, chain := range l.optionalChains {
+	for _, chain := range lowering.optionalChains {
 		if chain.receiver == node || ast.SkipParentheses(chain.receiver) == node {
-			return l.checker.GetNonNullableType(proven)
+			return lowering.checker.GetNonNullableType(proven)
 		}
 	}
-	if ast.IsOptionalChain(node) && !ast.IsOutermostOptionalChain(node) && l.optionalChainGuarded(node) {
-		return l.checker.GetNonOptionalType(proven)
+	if ast.IsOptionalChain(node) && !ast.IsOutermostOptionalChain(node) && lowering.optionalChainGuarded(node) {
+		return lowering.checker.GetNonOptionalType(proven)
 	}
 	return proven
 }
@@ -329,49 +334,49 @@ func (l *lowering) optionalChainOperandType(node *ast.Node) *checker.Type {
 // without the field reads undefined. A step type built any other way (GetNonNullableType, or
 // removeMissingType) drops missing too, and readObjectField then unwraps the field's maybe as a number:
 // scratch-oc's every-step-stripped mutant, red on fields.a.
-func (l *lowering) optionalChainStepType(node *ast.Node) *checker.Type {
-	if !l.optionalChainGuarded(node) {
+func (lowering *lowering) optionalChainStepType(node *ast.Node) *checker.Type {
+	if !lowering.optionalChainGuarded(node) {
 		return nil
 	}
-	proven := l.checker.GetTypeAtLocation(node)
+	proven := lowering.checker.GetTypeAtLocation(node)
 	if ast.IsOutermostOptionalChain(node) {
 		if node.Kind != ast.KindPropertyAccessExpression {
 			return nil
 		}
-		field := l.checker.GetSymbolAtLocation(node.Name())
+		field := lowering.checker.GetSymbolAtLocation(node.Name())
 		if field == nil {
 			return nil
 		}
-		proven = l.checker.GetTypeOfSymbol(field)
+		proven = lowering.checker.GetTypeOfSymbol(field)
 	}
-	return l.checker.GetNonOptionalType(proven)
+	return lowering.checker.GetNonOptionalType(proven)
 }
 
 // optionalChainResult is the type a call returns in a guarded chain's present arm: an inner step's
 // without tsc's optional marker, and the last step's what its signature returns, since the undefined
 // tsc adds to the chain's type is the guard's, not the call's. Any other call's is its own.
-func (l *lowering) optionalChainResult(node *ast.Node) *checker.Type {
-	if l.optionalChainGuarded(node) {
+func (lowering *lowering) optionalChainResult(node *ast.Node) *checker.Type {
+	if lowering.optionalChainGuarded(node) {
 		if !ast.IsOutermostOptionalChain(node) {
-			return l.checker.GetNonOptionalType(l.checker.GetTypeAtLocation(node))
+			return lowering.checker.GetNonOptionalType(lowering.checker.GetTypeAtLocation(node))
 		}
-		if signature := l.checker.GetResolvedSignature(node); signature != nil {
-			return l.checker.GetReturnTypeOfSignature(signature)
+		if signature := lowering.checker.GetResolvedSignature(node); signature != nil {
+			return lowering.checker.GetReturnTypeOfSignature(signature)
 		}
 	}
-	return l.checker.GetTypeAtLocation(node)
+	return lowering.checker.GetTypeAtLocation(node)
 }
 
 // optionalSize is m?.size on a Map or a Set (#8zcm7g4, tsc's builder.ts `!state.emitDiagnosticsPerFile?.size`):
 // the guard's form around MapSize, a number | undefined held as its maybe, so 0 and undefined stay apart.
-func (l *lowering) optionalSize(collection ir.Expression) ir.Expression {
+func (lowering *lowering) optionalSize(collection ir.Expression) ir.Expression {
 	function := -1
-	if l.function != nil {
-		function = l.functionIndex
+	if lowering.function != nil {
+		function = lowering.functionIndex
 	}
-	local := len(l.result.Locals)
-	l.result.Locals = append(
-		l.result.Locals,
+	local := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
 		ir.Local{Name: "optional_size_receiver", Type: ir.Map, Function: function, ExpressionAssigned: true},
 	)
 	read := ir.Read{Local: local, Of: ir.Map}

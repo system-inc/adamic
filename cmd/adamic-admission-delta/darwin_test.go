@@ -63,7 +63,7 @@ func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, c
 	if writeError := os.WriteFile(manifestPath, data, 0600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -78,33 +78,33 @@ func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, c
 		manifestPath,
 		"--json",
 	)
-	var r report
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	return r, o
+	return report, observation
 }
-func requireDarwin(test *testing.T, r report, o observation, path string) {
+func requireDarwin(test *testing.T, report report, observation observation, path string) {
 	test.Helper()
-	if o.Exit != 0 ||
-		r.Verdict != "pass" ||
-		r.Void ||
-		r.DarwinCount != 1 ||
-		len(r.DarwinPaths) != 1 ||
-		r.DarwinPaths[0] != path ||
-		r.Admitted != 0 ||
-		r.NodeAgreements != 0 ||
-		len(r.Programs) != 1 {
-		test.Fatalf("darwin row judged: exit %d %+v %s", o.Exit, r, o.Stderr)
+	if observation.Exit != 0 ||
+		report.Verdict != "pass" ||
+		report.Void ||
+		report.DarwinCount != 1 ||
+		len(report.DarwinPaths) != 1 ||
+		report.DarwinPaths[0] != path ||
+		report.Admitted != 0 ||
+		report.NodeAgreements != 0 ||
+		len(report.Programs) != 1 {
+		test.Fatalf("darwin row judged: exit %d %+v %s", observation.Exit, report, observation.Stderr)
 	}
-	p := r.Programs[0]
-	if p.Class != "darwin" ||
-		p.Agree != nil ||
-		p.VoidReason != "darwin: unjudged here; judged by the darwin witnesses" {
-		test.Fatalf("row is not wholly unjudged: %+v", p)
+	program := report.Programs[0]
+	if program.Class != "darwin" ||
+		program.Agree != nil ||
+		program.VoidReason != "darwin: unjudged here; judged by the darwin witnesses" {
+		test.Fatalf("row is not wholly unjudged: %+v", program)
 	}
-	if !strings.Contains(o.Stderr, "darwin: 1 (unjudged here; judged by the darwin witnesses)\n") {
-		test.Fatal("missing counted class", o.Stderr)
+	if !strings.Contains(observation.Stderr, "darwin: 1 (unjudged here; judged by the darwin witnesses)\n") {
+		test.Fatal("missing counted class", observation.Stderr)
 	}
 }
 
@@ -139,10 +139,10 @@ func TestDarwinImportForms(test *testing.T) {
 			// The command must read head, not this edit in the invoking tree.
 			platformWrite(test, dir, "corpus/input.a", "console.log('dirty');\n")
 			writeExecutable(test, headCompiler, platformCompileScript)
-			r, o := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
-			requireDarwin(test, r, o, "corpus/input.a")
-			if r.Programs[0].Head.Exit != 5 || r.Programs[0].Node != nil || r.Programs[0].Sampled {
-				test.Fatal("compile-stop observations changed", r.Programs[0])
+			report, observation := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
+			requireDarwin(test, report, observation, "corpus/input.a")
+			if report.Programs[0].Head.Exit != 5 || report.Programs[0].Node != nil || report.Programs[0].Sampled {
+				test.Fatal("compile-stop observations changed", report.Programs[0])
 			}
 		})
 	}
@@ -157,13 +157,13 @@ func TestPlatformStopWithoutApple(test *testing.T) {
 		test.Run(phase.name, func(test *testing.T) {
 			dir, sha, base, head := commandFixture(test)
 			writeExecutable(test, head, phase.script)
-			r, o := platformRun(test, dir, sha, sha, base, head, "corpus")
-			if o.Exit != 1 ||
-				r.Verdict != "fail" ||
-				r.Void ||
-				r.DarwinCount != 0 ||
-				r.Programs[0].Class != "platform-stop-without-apple" {
-				test.Fatalf("unkeyed platform stop hidden: %+v %s", r, o.Stderr)
+			report, observation := platformRun(test, dir, sha, sha, base, head, "corpus")
+			if observation.Exit != 1 ||
+				report.Verdict != "fail" ||
+				report.Void ||
+				report.DarwinCount != 0 ||
+				report.Programs[0].Class != "platform-stop-without-apple" {
+				test.Fatalf("unkeyed platform stop hidden: %+v %s", report, observation.Stderr)
 			}
 		})
 	}
@@ -184,9 +184,9 @@ func TestDarwinRejectsImportLookalikes(test *testing.T) {
 		platformWrite(test, dir, "corpus/unused.ts", "import 'apple/view';")
 		head := platformCommit(test, dir)
 		writeExecutable(test, headCompiler, platformCompileScript)
-		r, o := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
-		if o.Exit != 1 || r.Programs[0].Class != "platform-stop-without-apple" {
-			test.Fatalf("non-import gave first key: %q %+v", source, r)
+		report, observation := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
+		if observation.Exit != 1 || report.Programs[0].Class != "platform-stop-without-apple" {
+			test.Fatalf("non-import gave first key: %q %+v", source, report)
 		}
 	}
 }
@@ -203,13 +203,13 @@ func TestMovedIntoDarwin(test *testing.T) {
 	platformWrite(test, dir, "corpus/bridge.ts", "export {};")
 	writeExecutable(test, baseCompiler, "#!/bin/sh\nexit 0\n")
 	writeExecutable(test, headCompiler, platformCompileScript)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	if o.Exit != 1 ||
-		r.Verdict != "fail" ||
-		r.Void ||
-		r.DarwinCount != 0 ||
-		r.Programs[0].Class != "moved-into-darwin" {
-		test.Fatalf("existing program moved into exemption: %+v %s", r, o.Stderr)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.Void ||
+		report.DarwinCount != 0 ||
+		report.Programs[0].Class != "moved-into-darwin" {
+		test.Fatalf("existing program moved into exemption: %+v %s", report, observation.Stderr)
 	}
 }
 
@@ -219,8 +219,8 @@ func TestNewFileEntersDarwin(test *testing.T) {
 	platformWrite(test, dir, "programs/new.a", "import 'apple/view';")
 	head := platformCommit(test, dir)
 	writeExecutable(test, headCompiler, platformCompileScript)
-	r, o := platformRun(test, dir, base, head, refusing, headCompiler, "programs")
-	requireDarwin(test, r, o, "programs/new.a")
+	report, observation := platformRun(test, dir, base, head, refusing, headCompiler, "programs")
+	requireDarwin(test, report, observation, "programs/new.a")
 }
 
 // views.a's road: lowering succeeds; native supplies the typed stop. Node and
@@ -231,22 +231,22 @@ func TestDarwinNativeStopKeepsObservations(test *testing.T) {
 	platformWrite(test, dir, "corpus/input.a", "import 'apple/swiftui/native'; console.log('42');")
 	head := platformCommit(test, dir)
 	writeExecutable(test, headCompiler, platformBuildScript)
-	r, o := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
-	requireDarwin(test, r, o, "corpus/input.a")
-	p := r.Programs[0]
-	if p.Head.Exit != 0 ||
-		p.Node == nil ||
-		p.Node.Stdout != "42\n" ||
-		p.JavaScriptCompile == nil ||
-		p.JavaScript == nil ||
-		p.JavaScript.Stdout != "changed\n" ||
-		p.NativeCompile == nil ||
-		p.NativeCompile.Exit != 5 ||
-		p.NativeCompile.Stderr != "native platform unavailable\n" ||
-		p.Native == nil ||
-		!p.Sampled ||
-		p.BaseNativeCompile != nil {
-		test.Fatalf("lost native-stop observations: %+v", p)
+	report, observation := platformRun(test, dir, base, head, refusing, headCompiler, "corpus")
+	requireDarwin(test, report, observation, "corpus/input.a")
+	program := report.Programs[0]
+	if program.Head.Exit != 0 ||
+		program.Node == nil ||
+		program.Node.Stdout != "42\n" ||
+		program.JavaScriptCompile == nil ||
+		program.JavaScript == nil ||
+		program.JavaScript.Stdout != "changed\n" ||
+		program.NativeCompile == nil ||
+		program.NativeCompile.Exit != 5 ||
+		program.NativeCompile.Stderr != "native platform unavailable\n" ||
+		program.Native == nil ||
+		!program.Sampled ||
+		program.BaseNativeCompile != nil {
+		test.Fatalf("lost native-stop observations: %+v", program)
 	}
 }
 
@@ -259,24 +259,24 @@ func TestLeavingDarwinIsJudged(test *testing.T) {
 	head := platformCommit(test, dir)
 	writeExecutable(test, baseCompiler, platformCompileScript)
 	// commandFixture's head prints 41 natively, so leaving darwin must fail.
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	if o.Exit != 1 ||
-		r.DarwinCount != 0 ||
-		r.Programs[0].Class != "newly-accepted" ||
-		r.Programs[0].Agree == nil ||
-		*r.Programs[0].Agree {
-		test.Fatalf("leaving darwin escaped judgment: %+v %s", r, o.Stderr)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	if observation.Exit != 1 ||
+		report.DarwinCount != 0 ||
+		report.Programs[0].Class != "newly-accepted" ||
+		report.Programs[0].Agree == nil ||
+		*report.Programs[0].Agree {
+		test.Fatalf("leaving darwin escaped judgment: %+v %s", report, observation.Stderr)
 	}
 }
 
 func corpusEntry(listing string) corpus {
-	c := corpus{Name: "fixtures", Programs: []program{}}
+	corpus := corpus{Name: "fixtures", Programs: []program{}}
 	for _, path := range strings.Split(listing, "\n") {
 		if strings.HasSuffix(path, ".a") {
-			c.Programs = append(c.Programs, program{Path: path})
+			corpus.Programs = append(corpus.Programs, program{Path: path})
 		}
 	}
-	return c
+	return corpus
 }
 
 func TestMovedIntoDarwinNative(test *testing.T) {
@@ -286,14 +286,14 @@ func TestMovedIntoDarwinNative(test *testing.T) {
 	base := platformCommit(test, dir)
 	writeExecutable(test, baseCompiler, "#!/bin/sh\nexit 0\n")
 	writeExecutable(test, headCompiler, platformBuildScript)
-	r, o := platformRun(test, dir, base, base, baseCompiler, headCompiler, "corpus")
-	if o.Exit != 1 ||
-		r.Programs[0].Class != "moved-into-darwin" ||
-		r.Programs[0].NativeCompile == nil ||
-		r.Programs[0].NativeCompile.Exit != 5 ||
-		r.Programs[0].BaseNativeCompile == nil ||
-		r.Programs[0].BaseNativeCompile.Exit != 0 {
-		test.Fatalf("native stop escaped selection: %+v %s", r, o.Stderr)
+	report, observation := platformRun(test, dir, base, base, baseCompiler, headCompiler, "corpus")
+	if observation.Exit != 1 ||
+		report.Programs[0].Class != "moved-into-darwin" ||
+		report.Programs[0].NativeCompile == nil ||
+		report.Programs[0].NativeCompile.Exit != 5 ||
+		report.Programs[0].BaseNativeCompile == nil ||
+		report.Programs[0].BaseNativeCompile.Exit != 0 {
+		test.Fatalf("native stop escaped selection: %+v %s", report, observation.Stderr)
 	}
 }
 
@@ -304,9 +304,9 @@ func TestDarwinWholeRowIgnoresBaseError(test *testing.T) {
 	head := platformCommit(test, dir)
 	writeExecutable(test, baseCompiler, "#!/bin/sh\necho 'unrecognized compiler failure' >&2\nexit 1\n")
 	writeExecutable(test, headCompiler, platformBuildScript)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	requireDarwin(test, r, o, "corpus/input.a")
-	if r.Programs[0].Base.Stderr != "unrecognized compiler failure\n" {
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	requireDarwin(test, report, observation, "corpus/input.a")
+	if report.Programs[0].Base.Stderr != "unrecognized compiler failure\n" {
 		test.Fatal("base observation erased")
 	}
 }
@@ -322,9 +322,9 @@ func TestDarwinDoesNotHideSiblingFailure(test *testing.T) {
 		headCompiler,
 		"#!/bin/sh\ncase \"$2\" in *bad.a) echo 'unrecognized compiler failure' >&2; exit 1;; esac\nexit 5\n",
 	)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	if o.Exit != 1 || r.Verdict != "fail" || r.DarwinCount != 1 || r.Void {
-		test.Fatalf("darwin hid a sibling: %+v %s", r, o.Stderr)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	if observation.Exit != 1 || report.Verdict != "fail" || report.DarwinCount != 1 || report.Void {
+		test.Fatalf("darwin hid a sibling: %+v %s", report, observation.Stderr)
 	}
 }
 
@@ -333,13 +333,13 @@ func TestAppleImportWithoutPlatformStopIsJudged(test *testing.T) {
 	dir, base, baseCompiler, headCompiler := commandFixture(test)
 	platformWrite(test, dir, "corpus/input.a", "import 'apple/view'; console.log('42');")
 	head := platformCommit(test, dir)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	if o.Exit != 1 ||
-		r.DarwinCount != 0 ||
-		r.Programs[0].Class != "newly-accepted" ||
-		r.Programs[0].Agree == nil ||
-		*r.Programs[0].Agree {
-		test.Fatalf("import alone hid a mismatch: %+v %s", r, o.Stderr)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	if observation.Exit != 1 ||
+		report.DarwinCount != 0 ||
+		report.Programs[0].Class != "newly-accepted" ||
+		report.Programs[0].Agree == nil ||
+		*report.Programs[0].Agree {
+		test.Fatalf("import alone hid a mismatch: %+v %s", report, observation.Stderr)
 	}
 }
 
@@ -353,10 +353,10 @@ func TestDarwinDoesNotJudgeOldStopAtItsPath(test *testing.T) {
 	platformWrite(test, dir, "corpus/input.a", "import 'apple/view'; console.log('42');")
 	head := platformCommit(test, dir)
 	writeExecutable(test, headCompiler, platformCompileScript)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	requireDarwin(test, r, o, "corpus/input.a")
-	if len(r.StaleRuntimeStops) != 0 {
-		test.Fatal("judged an old stop at an unjudged row", r.StaleRuntimeStops)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	requireDarwin(test, report, observation, "corpus/input.a")
+	if len(report.StaleRuntimeStops) != 0 {
+		test.Fatal("judged an old stop at an unjudged row", report.StaleRuntimeStops)
 	}
 }
 
@@ -390,22 +390,22 @@ func TestDarwinRelativeResolution(test *testing.T) {
 				headCompiler,
 				"#!/bin/sh\ncase \"$2\" in corpus/input.a) exit 5;; *) echo 'error TS2307: fixture module' >&2; exit 1;; esac\n",
 			)
-			r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+			report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
 			found := false
-			for _, p := range r.Programs {
-				if p.Path == "corpus/input.a" {
+			for _, program := range report.Programs {
+				if program.Path == "corpus/input.a" {
 					found = true
 					want := "platform-stop-without-apple"
 					if tc.apple {
 						want = "darwin"
 					}
-					if p.Class != want || p.AppleImport != tc.apple {
-						test.Fatalf("relative source key: %+v, want %s", p, want)
+					if program.Class != want || program.AppleImport != tc.apple {
+						test.Fatalf("relative source key: %+v, want %s", program, want)
 					}
 				}
 			}
-			if !found || (tc.apple && o.Exit != 0) || (!tc.apple && o.Exit != 1) {
-				test.Fatalf("relative run: %+v %s", r, o.Stderr)
+			if !found || (tc.apple && observation.Exit != 0) || (!tc.apple && observation.Exit != 1) {
+				test.Fatalf("relative run: %+v %s", report, observation.Stderr)
 			}
 		})
 	}
@@ -422,11 +422,11 @@ func TestAlreadyDarwinAtBaseCompile(test *testing.T) {
 	head := platformCommit(test, dir)
 	writeExecutable(test, baseCompiler, platformCompileScript)
 	writeExecutable(test, headCompiler, platformCompileScript)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	requireDarwin(test, r, o, "corpus/input.a")
-	p := r.Programs[0]
-	if p.Base.Exit != 5 || p.Head.Exit != 5 || p.BaseNativeCompile != nil || p.Node != nil {
-		test.Fatalf("compile-stop observations: %+v", p)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	requireDarwin(test, report, observation, "corpus/input.a")
+	program := report.Programs[0]
+	if program.Base.Exit != 5 || program.Head.Exit != 5 || program.BaseNativeCompile != nil || program.Node != nil {
+		test.Fatalf("compile-stop observations: %+v", program)
 	}
 }
 
@@ -445,20 +445,20 @@ func TestAlreadyDarwinAtBaseNative(test *testing.T) {
 		"#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\nbuild) echo build >> \"$0.builds\"; echo 'base platform unavailable' >&2; exit 5;;\nesac\n",
 	)
 	writeExecutable(test, headCompiler, platformBuildScript)
-	r, o := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
-	requireDarwin(test, r, o, "corpus/input.a")
-	p := r.Programs[0]
-	if p.Base.Exit != 0 ||
-		p.Head.Exit != 0 ||
-		p.BaseNativeCompile == nil ||
-		p.BaseNativeCompile.Exit != 5 ||
-		p.BaseNativeCompile.Error != "" ||
-		p.BaseNativeCompile.Stderr != "base platform unavailable\n" ||
-		p.NativeCompile == nil ||
-		p.NativeCompile.Exit != 5 ||
-		p.JavaScript == nil ||
-		p.JavaScript.Stdout != "changed\n" {
-		test.Fatalf("native-stop observations: %+v", p)
+	report, observation := platformRun(test, dir, base, head, baseCompiler, headCompiler, "corpus")
+	requireDarwin(test, report, observation, "corpus/input.a")
+	program := report.Programs[0]
+	if program.Base.Exit != 0 ||
+		program.Head.Exit != 0 ||
+		program.BaseNativeCompile == nil ||
+		program.BaseNativeCompile.Exit != 5 ||
+		program.BaseNativeCompile.Error != "" ||
+		program.BaseNativeCompile.Stderr != "base platform unavailable\n" ||
+		program.NativeCompile == nil ||
+		program.NativeCompile.Exit != 5 ||
+		program.JavaScript == nil ||
+		program.JavaScript.Stdout != "changed\n" {
+		test.Fatalf("native-stop observations: %+v", program)
 	}
 	calls, readError := os.ReadFile(baseCompiler + ".builds")
 	if readError != nil || string(calls) != "build\n" {

@@ -276,8 +276,8 @@ function use(value: Block | Callable): void {
     const whole: Callable = value;
 }
 `
-	l, call := falseWholeFixture(test, source)
-	if l.checkedPredicateFalseWhole(call, 0) {
+	lowering, call := falseWholeFixture(test, source)
+	if lowering.checkedPredicateFalseWhole(call, 0) {
 		test.Fatal("a callable remainder is held as a closure, so the false check must stay")
 	}
 }
@@ -313,23 +313,23 @@ function use(value: Block | Expression | Callable): void {
     const whole: Expression | Callable = value;
 }
 `
-	l, call := falseWholeFixture(test, source)
+	lowering, call := falseWholeFixture(test, source)
 	arg := call.Arguments.Nodes[0]
-	incoming := l.checker.GetTypeAtLocation(arg)
-	remainder := l.checkedPredicateFalseType(call, arg, incoming)
+	incoming := lowering.checker.GetTypeAtLocation(arg)
+	remainder := lowering.checkedPredicateFalseType(call, arg, incoming)
 	if incoming.Flags()&checker.TypeFlagsUnion == 0 || remainder.Flags()&checker.TypeFlagsUnion == 0 {
 		test.Fatal("want union types before and after the false condition")
 	}
-	if l.checkedPredicateWholeRemainder(incoming, remainder, l.representation) {
+	if lowering.checkedPredicateWholeRemainder(incoming, remainder, lowering.representation) {
 		test.Fatal("a mixed object and closure union must keep the false check")
 	}
 	objectUnion := func(value *checker.Type) (ir.Type, bool) {
 		if value == incoming || value == remainder {
 			return ir.Object, true
 		}
-		return l.representation(value)
+		return lowering.representation(value)
 	}
-	if l.checkedPredicateWholeRemainder(incoming, remainder, objectUnion) {
+	if lowering.checkedPredicateWholeRemainder(incoming, remainder, objectUnion) {
 		test.Fatal("the callable member must keep the false check even when the union is reported as an object")
 	}
 }
@@ -343,7 +343,7 @@ func falseWholeFixture(test *testing.T, source string) (*lowering, *ast.CallExpr
 	file := loaded.Files()[0]
 	c, release := loaded.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: loaded, checker: c, result: &ir.Program{}}
+	lowering := &lowering{program: loaded, checker: c, result: &ir.Program{}}
 	var call *ast.CallExpression
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -359,7 +359,7 @@ func falseWholeFixture(test *testing.T, source string) (*lowering, *ast.CallExpr
 	if call == nil {
 		test.Fatal("missing isBlock call")
 	}
-	return l, call
+	return lowering, call
 }
 
 func TestCheckedPredicateFalseWholeUnionRead(test *testing.T) {

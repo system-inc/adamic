@@ -52,22 +52,26 @@ const adamicCheckedArrayRoad = (array,callback,initial,method,check,admitsUndefi
 const referencesForCheck=check=>[3,4,5,6,8,10].includes(adamicArrayContracts?.[check.Contract-1]?.Of || 10);
 `
 
-func (e *emitter) viewArrayRuntime() string {
-	contracts, encodeError := json.Marshal(e.program.ViewContracts)
+func (javascriptEmitter *emitter) viewArrayRuntime() string {
+	contracts, encodeError := json.Marshal(javascriptEmitter.program.ViewContracts)
 	if encodeError != nil {
 		panic(encodeError)
 	}
 	return unionCallableShapeRuntime +
 		viewUntaggedPlainRuntime +
 		"\nconst adamicUntaggedCallableRecorded=(value)=>" +
-		e.unionCallableRecorded("value") +
+		javascriptEmitter.unionCallableRecorded("value") +
 		";\nconst adamicArrayContracts=" +
 		string(contracts) +
 		";\n" +
 		viewArraysRuntime
 }
 
-func (e *emitter) checkedElement(check *ir.ViewElementCheck, array, index string, relative bool) string {
+func (javascriptEmitter *emitter) checkedElement(
+	check *ir.ViewElementCheck,
+	array, index string,
+	relative bool,
+) string {
 	encoded, encodeError := json.Marshal(check)
 	if encodeError != nil {
 		panic(encodeError)
@@ -75,7 +79,7 @@ func (e *emitter) checkedElement(check *ir.ViewElementCheck, array, index string
 	return fmt.Sprintf("adamicViewElement(%s,%s,%t,%s)", array, index, relative, encoded)
 }
 
-func (e *emitter) checkedArrayRoad(
+func (javascriptEmitter *emitter) checkedArrayRoad(
 	array, callback, initial ir.Expression,
 	method string,
 	check *ir.ViewElementCheck,
@@ -88,12 +92,12 @@ func (e *emitter) checkedArrayRoad(
 	}
 	start := "undefined"
 	if initial != nil {
-		start = e.value(initial)
+		start = javascriptEmitter.value(initial)
 	}
 	return fmt.Sprintf(
 		"adamicCheckedArrayRoad(%s,%s,%s,%s,%s,%t,%s)",
-		e.value(array),
-		e.value(callback),
+		javascriptEmitter.value(array),
+		javascriptEmitter.value(callback),
 		start,
 		quote(method),
 		encoded,
@@ -103,8 +107,8 @@ func (e *emitter) checkedArrayRoad(
 }
 
 // Storage metadata is private and preserves the real array's identity.
-func (e *emitter) value(expression ir.Expression) string {
-	value := e.valueRaw(expression)
+func (javascriptEmitter *emitter) value(expression ir.Expression) string {
+	value := javascriptEmitter.valueRaw(expression)
 	var element ir.Type
 	switch node := expression.(type) {
 	case ir.ArrayLiteral:

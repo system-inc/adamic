@@ -69,14 +69,14 @@ func loweringSettings(source, function string) (map[string]string, error) {
 			if !ok || assignment.Tok != token.ASSIGN || len(assignment.Lhs) != len(assignment.Rhs) {
 				return true
 			}
-			for i, target := range assignment.Lhs {
+			for index, target := range assignment.Lhs {
 				field, ok := target.(*ast.SelectorExpr)
 				if !ok {
 					continue
 				}
 				owner, ok := field.X.(*ast.Ident)
 				if ok && owner.Name == "lowering" {
-					fields[field.Sel.Name] = assignment.Rhs[i]
+					fields[field.Sel.Name] = assignment.Rhs[index]
 				}
 			}
 			return true

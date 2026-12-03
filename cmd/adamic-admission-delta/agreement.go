@@ -240,12 +240,12 @@ func runAgreement(agreement agreementRun) error {
 	if readError != nil {
 		return readError
 	}
-	var m manifest
-	if decodeError := json.Unmarshal(data, &m); decodeError != nil {
+	var manifest manifest
+	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 		return decodeError
 	}
-	if m.SHA != result.Head {
-		return fmt.Errorf("manifest sha %s differs from head %s", m.SHA, result.Head)
+	if manifest.SHA != result.Head {
+		return fmt.Errorf("manifest sha %s differs from head %s", manifest.SHA, result.Head)
 	}
 	result.ManifestBlob, gitError = git(agreement.root, "hash-object", agreement.manifestPath)
 	if gitError != nil {
@@ -260,7 +260,7 @@ func runAgreement(agreement agreementRun) error {
 		agreement.root,
 		headTree,
 		result.Head,
-		shardByIndex(m.Corpora, shardIndex, shardCount),
+		shardByIndex(manifest.Corpora, shardIndex, shardCount),
 		agreement.negatives,
 		agreement.runtimeStops,
 	)
@@ -756,11 +756,11 @@ func disagreementLine(record entry, unsafe bool) string {
 
 // exitText is a run's exit code, and its execution error when it had one, so a timeout or a failed build reads as
 // one rather than as a bare -1.
-func exitText(o observation) string {
-	if o.Error != "" {
-		return strconv.Itoa(o.Exit) + " (" + o.Error + ")"
+func exitText(observation observation) string {
+	if observation.Error != "" {
+		return strconv.Itoa(observation.Exit) + " (" + observation.Error + ")"
 	}
-	return strconv.Itoa(o.Exit)
+	return strconv.Itoa(observation.Exit)
 }
 
 // firstDifferentLine is the first line at which outputs aren't all alike, as each has it, quoted, with "end" for an

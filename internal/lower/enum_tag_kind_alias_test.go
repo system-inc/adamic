@@ -19,37 +19,37 @@ const kindAliasValues = "const a: A = { kind: K.A, flag: F.X, a: 1 };\nconst b: 
 // reference the first n.a read inside it, so no later lowering stop can hide the recognizer's answer.
 func kindAliasRecognized(test *testing.T, source string) string {
 	test.Helper()
-	l, statements := enumGuardProof(test, source)
+	lowering, statements := enumGuardProof(test, source)
 	var statement, reference *ast.Node
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if n.Kind == ast.KindSwitchStatement {
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindSwitchStatement {
 			if switched := ast.SkipParentheses(
-				n.AsSwitchStatement().Expression,
+				node.AsSwitchStatement().Expression,
 			); switched.Kind == ast.KindIdentifier && switched.Text() == "kind" {
-				statement, reference = n, nil
+				statement, reference = node, nil
 			}
 		}
 		if statement != nil &&
 			reference == nil &&
-			n.Kind == ast.KindPropertyAccessExpression &&
-			n.Name().Text() == "a" &&
-			n.Expression().Kind == ast.KindIdentifier &&
-			n.Pos() >= statement.Pos() &&
-			n.End() <= statement.End() {
-			reference = n.Expression()
+			node.Kind == ast.KindPropertyAccessExpression &&
+			node.Name().Text() == "a" &&
+			node.Expression().Kind == ast.KindIdentifier &&
+			node.Pos() >= statement.Pos() &&
+			node.End() <= statement.End() {
+			reference = node.Expression()
 		}
-		n.ForEachChild(visit)
+		node.ForEachChild(visit)
 		return false
 	}
-	for _, n := range statements {
-		visit(n)
+	for _, statement := range statements {
+		visit(statement)
 	}
 	if statement == nil || reference == nil {
 		test.Fatal("missing alias switch or its read")
 	}
 	walk := &enumTagWalk{
-		l:          l,
+		l:          lowering,
 		reference:  reference,
 		seen:       map[*ast.FlowNode]bool{},
 		firstProof: -1,
@@ -99,7 +99,7 @@ const a = new GA();
 const b = new GB();
 `
 	const cases = "switch (kind) { case K.A: return `a ${n.a}`; default: return 'b'; }"
-	for _, p := range []struct{ name, source, node string }{
+	for _, testCase := range []struct{ name, source, node string }{
 		{
 			"let",
 			kindPredicateTypes +
@@ -151,22 +151,28 @@ const b = new GB();
 			cases +
 			" }\nconsole.log(show(a, b));\n", ""},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			if field := kindAliasRecognized(test, p.source); field != "" {
-				test.Fatalf("kind-alias fallback %s was recognized as %q", p.name, field)
+			if field := kindAliasRecognized(test, testCase.source); field != "" {
+				test.Fatalf("kind-alias fallback %s was recognized as %q", testCase.name, field)
 			}
-			if p.node != "" {
-				program := lowersAndAgreesWithNodeAs(test, p.source, ".ts")
-				if code, out, errs := brandedNative(test, program); code != 0 || out != p.node {
-					test.Fatalf("kind-alias %s own comparison: exit=%d stdout=%q stderr=%q", p.name, code, out, errs)
+			if testCase.node != "" {
+				program := lowersAndAgreesWithNodeAs(test, testCase.source, ".ts")
+				if code, out, errs := brandedNative(test, program); code != 0 || out != testCase.node {
+					test.Fatalf(
+						"kind-alias %s own comparison: exit=%d stdout=%q stderr=%q",
+						testCase.name,
+						code,
+						out,
+						errs,
+					)
 				}
 				return
 			}
-			_, lowerSourceAsError := lowerSourceAs(test, p.source, ".a")
+			_, lowerSourceAsError := lowerSourceAs(test, testCase.source, ".a")
 			var refused *Refused
 			if !errors.As(lowerSourceAsError, &refused) || refused.What != kindPredicateRefusal {
-				test.Fatalf("kind-alias fallback %s must keep family 1: %v", p.name, lowerSourceAsError)
+				test.Fatalf("kind-alias fallback %s must keep family 1: %v", testCase.name, lowerSourceAsError)
 			}
 		})
 	}
@@ -177,7 +183,7 @@ const b = new GB();
 // read only those could narrow never type-checks and never reaches the walk.
 func TestKindAliasCheckerIgnoresLetAndOtherReference(test *testing.T) {
 	test.Parallel()
-	for _, p := range []struct{ name, show string }{
+	for _, testCase := range []struct{ name, show string }{
 		{
 			"let",
 			"function show(n: N): string { let kind = n.kind; switch (kind) { case K.A: return `a ${n.a}`; default: return 'b'; } }\n",
@@ -187,12 +193,12 @@ func TestKindAliasCheckerIgnoresLetAndOtherReference(test *testing.T) {
 			"function show(n: N, m: N): string { const kind = m.kind; switch (kind) { case K.A: return `a ${n.a}`; default: return 'b'; } }\n",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", kindPredicateTypes+p.show)})
+			_, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", kindPredicateTypes+testCase.show)})
 			if loadError == nil ||
 				!strings.Contains(loadError.Error(), "error TS2339: Property 'a' does not exist on type 'N'.") {
-				test.Fatalf("kind-alias %s: the checker narrowed by it: %v", p.name, loadError)
+				test.Fatalf("kind-alias %s: the checker narrowed by it: %v", testCase.name, loadError)
 			}
 		})
 	}
@@ -270,7 +276,7 @@ const nb: NB = { kind: K.B, b: 7 };
 `
 	const body = "const kind = node.kind; reset(); switch (kind) { case K.A: return node.a; default: return 'x'; } }\nconsole.log(f(na, nb));\n"
 	const openBody = "const kind = node.kind; reset(); switch (kind) { case K.A: return node.a.toFixed(0); default: return 'other'; } }\nconsole.log(show(a, b));\n"
-	for _, p := range []struct{ name, source, node, stop string }{
+	for _, testCase := range []struct{ name, source, node, stop string }{
 		{
 			"default_parameter",
 			kindPredicateTypes +
@@ -321,21 +327,21 @@ const nb: NB = { kind: K.B, b: 7 };
 			"",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			observed := runAgreementNode(test, writeAgreementSource(test, "main.ts", p.source))
-			if p.node == "TypeError" && (observed.code == 0 || !strings.Contains(
+			observed := runAgreementNode(test, writeAgreementSource(test, "main.ts", testCase.source))
+			if testCase.node == "TypeError" && (observed.code == 0 || !strings.Contains(
 				string(observed.stderr),
 				"TypeError",
-			)) || p.node != "TypeError" && (observed.code != 0 || string(observed.stdout) != p.node) {
-				test.Fatalf("kind-alias closure rebind %s Node: %+v", p.name, observed)
+			)) || testCase.node != "TypeError" && (observed.code != 0 || string(observed.stdout) != testCase.node) {
+				test.Fatalf("kind-alias closure rebind %s Node: %+v", testCase.name, observed)
 			}
-			if field := kindAliasRecognized(test, p.source); field != "kind" {
-				test.Fatalf("kind-alias closure rebind %s: recognized %q", p.name, field)
+			if field := kindAliasRecognized(test, testCase.source); field != "kind" {
+				test.Fatalf("kind-alias closure rebind %s: recognized %q", testCase.name, field)
 			}
 			for _, extension := range []string{".ts", ".a"} {
-				if p.stop == "" {
-					program := lowersAndAgreesWithNodeAs(test, p.source, extension)
+				if testCase.stop == "" {
+					program := lowersAndAgreesWithNodeAs(test, testCase.source, extension)
 					if code, out, errs := brandedNative(test, program); code != 0 || out != "yes\n" {
 						test.Fatalf(
 							"kind-alias closure rebind control %s native: exit=%d stdout=%q stderr=%q",
@@ -348,15 +354,15 @@ const nb: NB = { kind: K.B, b: 7 };
 					continue
 				}
 				if extension == ".a" {
-					kindAliasRefusedIn3350Words(test, p.source, p.stop)
+					kindAliasRefusedIn3350Words(test, testCase.source, testCase.stop)
 					continue
 				}
-				classes, observed := narrowedArmLetClasses(test, p.source)
+				classes, observed := narrowedArmLetClasses(test, testCase.source)
 				for backend, class := range classes {
 					if class != "STOP" {
 						test.Fatalf(
 							"kind-alias closure rebind %s rule 3350: want the checked read to stop on every backend, got %s on %s; %s",
-							p.name,
+							testCase.name,
 							class,
 							backend,
 							observed,

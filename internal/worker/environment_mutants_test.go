@@ -63,8 +63,11 @@ func TestProduct_WorkerEnvironmentPrivacyMutant(test *testing.T) {
 }
 func TestWorkerEnvironmentMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range environmentMutants {
-		test.Run(m.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, m) })
+	for _, environmentMutant := range environmentMutants {
+		test.Run(
+			environmentMutant.name,
+			func(test *testing.T) { test.Parallel(); runWorkerMutant(test, environmentMutant) },
+		)
 	}
 }
 

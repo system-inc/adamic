@@ -57,9 +57,9 @@ func recordGuardTokens(source string) []storageToken {
 	lines := strings.Split(source, "\n")
 	directives := map[int]bool{}
 	continued := false
-	for i, line := range lines {
+	for index, line := range lines {
 		if continued || strings.HasPrefix(strings.TrimSpace(line), "#") {
-			directives[i+1] = true
+			directives[index+1] = true
 			continued = strings.HasSuffix(strings.TrimSpace(line), "\\")
 		}
 	}
@@ -101,15 +101,15 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 	within := make([]string, len(tokens))
 	depth, parens, parameters := 0, 0, 0
 	candidate, function := "", ""
-	for i, token := range tokens {
+	for index, token := range tokens {
 		switch token.text {
 		case "(":
 			if depth == 0 &&
 				parens == 0 &&
-				cStorageIdentifier.MatchString(text(i-1)) &&
-				!storageQualifierGroups[text(i-1)] {
-				candidate = text(i - 1)
-				parameters = i
+				cStorageIdentifier.MatchString(text(index-1)) &&
+				!storageQualifierGroups[text(index-1)] {
+				candidate = text(index - 1)
+				parameters = index
 			}
 			parens++
 		case ")":
@@ -117,9 +117,9 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 		case "{":
 			if depth == 0 {
 				function = ""
-				if text(i-1) == ")" && candidate != "" {
+				if text(index-1) == ")" && candidate != "" {
 					function = candidate
-					for parameter := parameters; parameter < i; parameter++ {
+					for parameter := parameters; parameter < index; parameter++ {
 						within[parameter] = function
 					}
 				}
@@ -136,26 +136,26 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 			}
 		}
 		if depth > 0 {
-			within[i] = function
+			within[index] = function
 		}
 	}
 	// records are the names a function gives records, and mentions whether it names one at all.
 	records := map[string]map[string]bool{}
 	mentions := map[string]bool{}
-	for i, token := range tokens {
-		name := within[i]
+	for index, token := range tokens {
+		name := within[index]
 		if records[name] == nil {
 			records[name] = map[string]bool{}
 		}
-		if strings.HasPrefix(token.text, "adamic_record_") && text(i+1) == "(" {
+		if strings.HasPrefix(token.text, "adamic_record_") && text(index+1) == "(" {
 			mentions[name] = true
-			if cStorageIdentifier.MatchString(text(i+2)) && (text(i+3) == "," || text(i+3) == ")") {
-				records[name][text(i+2)] = true
+			if cStorageIdentifier.MatchString(text(index+2)) && (text(index+3) == "," || text(index+3) == ")") {
+				records[name][text(index+2)] = true
 			}
 		}
-		if token.text == "adamic_record" && text(i+1) == "*" {
+		if token.text == "adamic_record" && text(index+1) == "*" {
 			mentions[name] = true
-			next := i + 2
+			next := index + 2
 			if text(next) == "const" {
 				next++
 			}
@@ -191,23 +191,23 @@ func recordTableAccesses(file, source string) []recordTableAccess {
 		return text(after) != "->"
 	}
 	var found []recordTableAccess
-	for i, token := range tokens {
-		name := within[i]
-		if token.text == "table" && text(i+1) == "(" && text(i-1) != "." && text(i-1) != "->" {
+	for index, token := range tokens {
+		name := within[index]
+		if token.text == "table" && text(index+1) == "(" && text(index-1) != "." && text(index-1) != "->" {
 			found = append(found, recordTableAccess{file, name, token.line, true, true})
 			continue
 		}
 		if token.text != "slots" ||
-			text(i+1) != "[" ||
-			text(i+2) != "0" ||
-			text(i+3) != "]" ||
-			(text(i-1) != "->" && text(i-1) != ".") {
+			text(index+1) != "[" ||
+			text(index+2) != "0" ||
+			text(index+3) != "]" ||
+			(text(index-1) != "->" && text(index-1) != ".") {
 			continue
 		}
-		receiver := text(i - 2)
+		receiver := text(index - 2)
 		named := cStorageIdentifier.MatchString(receiver)
 		if (named && records[name][receiver]) || (!named && mentions[name]) {
-			found = append(found, recordTableAccess{file, name, token.line, false, handed(i)})
+			found = append(found, recordTableAccess{file, name, token.line, false, handed(index)})
 		}
 	}
 	return found

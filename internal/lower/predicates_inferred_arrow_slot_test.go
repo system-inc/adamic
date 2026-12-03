@@ -228,18 +228,18 @@ function use(ns: Input[]): void { const found = ns.find(x => isA(x.parent) || is
 				test.Fatal(loadError)
 			}
 			file := program.Files()[0]
-			c, release := program.Checker(context.Background(), file)
-			l := &lowering{checker: c, program: program}
+			checker, release := program.Checker(context.Background(), file)
+			lowering := &lowering{checker: checker, program: program}
 			var visit ast.Visitor
 			seen := 0
-			visit = func(n *ast.Node) bool {
-				if n.Kind == ast.KindArrowFunction && n.Parent.Kind == ast.KindCallExpression {
+			visit = func(node *ast.Node) bool {
+				if node.Kind == ast.KindArrowFunction && node.Parent.Kind == ast.KindCallExpression {
 					seen++
-					if l.checkedInferredArrowSlot(n) != nil {
-						test.Errorf("admitted %s", sourceExpression(n))
+					if lowering.checkedInferredArrowSlot(node) != nil {
+						test.Errorf("admitted %s", sourceExpression(node))
 					}
 				}
-				n.ForEachChild(visit)
+				node.ForEachChild(visit)
 				return false
 			}
 			file.AsNode().ForEachChild(visit)

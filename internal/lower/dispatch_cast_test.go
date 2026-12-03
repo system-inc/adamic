@@ -23,8 +23,8 @@ func dispatchScan(test *testing.T, source string) (*lowering, *dispatchCastRoads
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
-	return l, l.dispatchCasts()
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
+	return lowering, lowering.dispatchCasts()
 }
 
 // dispatchDeclineReasons is every declined candidate's reason, sorted, for a failure's message.
@@ -55,17 +55,17 @@ func dispatchTwin(test *testing.T, source string, line int, text string, insert 
 
 // dispatchFreshCandidate is a fresh dispatch site for the program's one candidate lookup, none of its conditions yet
 // asked, so a test can ask one condition by itself.
-func dispatchFreshCandidate(test *testing.T, l *lowering) *dispatchSite {
+func dispatchFreshCandidate(test *testing.T, lowering *lowering) *dispatchSite {
 	test.Helper()
 	var site *dispatchSite
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if site = l.dispatchCandidate(node); site != nil {
+		if site = lowering.dispatchCandidate(node); site != nil {
 			return true
 		}
 		return node.ForEachChild(visit)
 	}
-	l.program.Files()[0].AsNode().ForEachChild(visit)
+	lowering.program.Files()[0].AsNode().ForEachChild(visit)
 	if site == nil {
 		test.Fatal("no dispatch candidate")
 	}
@@ -310,8 +310,8 @@ func TestDispatchTwinsChangeOneLine(test *testing.T) {
 // first parameter, so t22.ts's key 1 holds ImportAttributes alone.
 func TestDispatchSiteHoldsItsParts(test *testing.T) {
 	test.Parallel()
-	l, roads := dispatchScan(test, dispatchT00)
-	if l.dispatchCasts() != roads {
+	lowering, roads := dispatchScan(test, dispatchT00)
+	if lowering.dispatchCasts() != roads {
 		test.Fatal("a second scan wasn't the held one")
 	}
 	var site *dispatchSite
@@ -358,7 +358,7 @@ func TestDispatchSiteHoldsItsParts(test *testing.T) {
 			key.entry.Kind != ast.KindPropertyAssignment ||
 			key.function.Kind != ast.KindArrowFunction ||
 			key.signature == nil ||
-			l.checker.TypeToString(key.members) != want.members {
+			lowering.checker.TypeToString(key.members) != want.members {
 			test.Fatalf(
 				"key %d: %q %v %v %v, members %s",
 				index,
@@ -366,11 +366,11 @@ func TestDispatchSiteHoldsItsParts(test *testing.T) {
 				key.value,
 				key.entry.Kind,
 				key.function.Kind,
-				l.checker.TypeToString(key.members),
+				lowering.checker.TypeToString(key.members),
 			)
 		}
 	}
-	l, roads = dispatchScan(test, dispatchT22)
+	lowering, roads = dispatchScan(test, dispatchT22)
 	for _, admitted := range roads.sites {
 		site = admitted
 	}
@@ -385,7 +385,7 @@ func TestDispatchSiteHoldsItsParts(test *testing.T) {
 	if strings.Join(names, ",") != "AssertClause,ImportAttributes" {
 		test.Fatalf(
 			"t22.ts's key 1 passes x as %s, want ImportAttributes | AssertClause",
-			l.checker.TypeToString(site.keys[1].members),
+			lowering.checker.TypeToString(site.keys[1].members),
 		)
 	}
 	_, roads = dispatchScan(
@@ -426,18 +426,18 @@ func TestDispatchTrailingArgumentsEachCheck(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, _ := dispatchScan(test, probe.source)
-			site := dispatchFreshCandidate(test, l)
-			if reason := l.dispatchEntries(site); reason != "" {
+			lowering, _ := dispatchScan(test, probe.source)
+			site := dispatchFreshCandidate(test, lowering)
+			if reason := lowering.dispatchEntries(site); reason != "" {
 				test.Fatalf("entries: %q", reason)
 			}
-			if reason := l.dispatchEntriesCount(site); reason != probe.count {
+			if reason := lowering.dispatchEntriesCount(site); reason != probe.count {
 				test.Fatalf("entries count %q, want %q", reason, probe.count)
 			}
-			if reason := l.dispatchEscapes(site); reason != "" {
+			if reason := lowering.dispatchEscapes(site); reason != "" {
 				test.Fatalf("escapes: %q", reason)
 			}
-			if reason := l.dispatchCallCondition(site); reason != probe.call {
+			if reason := lowering.dispatchCallCondition(site); reason != probe.call {
 				test.Fatalf("call condition %q, want %q", reason, probe.call)
 			}
 		})
@@ -449,9 +449,9 @@ func TestDispatchTrailingArgumentsEachCheck(test *testing.T) {
 // keys, B and C. Mutant, red: dispatchIdentifierEntry answering every identifier as overloaded.
 func TestDispatchIdentifierEntryOfOneDeclaration(test *testing.T) {
 	test.Parallel()
-	l, _ := dispatchScan(test, dispatchT05)
-	site := dispatchFreshCandidate(test, l)
-	if reason := l.dispatchEntries(site); reason != "" {
+	lowering, _ := dispatchScan(test, dispatchT05)
+	site := dispatchFreshCandidate(test, lowering)
+	if reason := lowering.dispatchEntries(site); reason != "" {
 		test.Fatalf("entries: %q", reason)
 	}
 	shared := 0
@@ -478,17 +478,17 @@ func TestDispatchCastLeavesItsAssertionToTheProof(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, _ := dispatchScan(test, probe.source)
-			_ = l.refuse(l.program.Files()[0])
+			lowering, _ := dispatchScan(test, probe.source)
+			_ = lowering.refuse(lowering.program.Files()[0])
 			if probe.want == "" {
-				if l.refusal.deferred != nil {
-					test.Fatalf("want no deferred stop, got %v", l.refusal.deferred)
+				if lowering.refusal.deferred != nil {
+					test.Fatalf("want no deferred stop, got %v", lowering.refusal.deferred)
 				}
 				return
 			}
 			var pending *NotYet
-			if !errors.As(l.refusal.deferred, &pending) || !strings.Contains(pending.What, probe.want) {
-				test.Fatalf("want the deferred stop %q, got %v", probe.want, l.refusal.deferred)
+			if !errors.As(lowering.refusal.deferred, &pending) || !strings.Contains(pending.What, probe.want) {
+				test.Fatalf("want the deferred stop %q, got %v", probe.want, lowering.refusal.deferred)
 			}
 		})
 	}

@@ -19,13 +19,13 @@ import (
 func TestNodeRegisteredCallbacksJudgeHandedHostObjects(test *testing.T) {
 	test.Parallel()
 	registered := implementedNodeMembers
-	l, resolved := nodeRegisteredDeclarations(test, registered)
+	lowering, resolved := nodeRegisteredDeclarations(test, registered)
 	var opaque *checker.Type
-	for _, statement := range l.program.Files()[0].Statements.Nodes {
+	for _, statement := range lowering.program.Files()[0].Statements.Nodes {
 		if statement.Kind == ast.KindVariableStatement {
 			for _, declaration := range statement.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 				if declaration.Name().Text() == "nodeCallbackOpaque" {
-					opaque = l.checker.GetTypeAtLocation(declaration.Name())
+					opaque = lowering.checker.GetTypeAtLocation(declaration.Name())
 				}
 			}
 		}
@@ -36,16 +36,22 @@ func TestNodeRegisteredCallbacksJudgeHandedHostObjects(test *testing.T) {
 	judged := 0
 	for _, name := range slices.Sorted(maps.Keys(resolved)) {
 		for _, signature := range append(
-			l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(resolved[name]), checker.SignatureKindCall),
-			l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(resolved[name]), checker.SignatureKindConstruct)...,
+			lowering.checker.GetSignaturesOfType(
+				lowering.checker.GetTypeOfSymbol(resolved[name]),
+				checker.SignatureKindCall,
+			),
+			lowering.checker.GetSignaturesOfType(
+				lowering.checker.GetTypeOfSymbol(resolved[name]),
+				checker.SignatureKindConstruct,
+			)...,
 		) {
 			for _, parameter := range signature.Parameters() {
-				callback := l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(parameter))
-				if l.nodeHeldHostObjectInParameters(callback) == "" {
+				callback := lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(parameter))
+				if lowering.nodeHeldHostObjectInParameters(callback) == "" {
 					continue
 				}
 				judged++
-				if reached := l.nodeHostViewAt(opaque, callback); reached == "" {
+				if reached := lowering.nodeHostViewAt(opaque, callback); reached == "" {
 					test.Errorf("%s hands out a host object without judging its listener parameters", name)
 				}
 			}
@@ -142,21 +148,21 @@ func TestNodeHostCallbackDirectionAndSignaturePositions(test *testing.T) {
 			}
 			checked, release := program.Checker(context.Background(), program.Files()[0])
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			types := map[string]*checker.Type{}
 			var visit ast.Visitor
-			visit = func(n *ast.Node) bool {
-				if n.Kind == ast.KindVariableDeclaration {
-					types[n.Name().Text()] = checked.GetTypeAtLocation(n.Name())
+			visit = func(node *ast.Node) bool {
+				if node.Kind == ast.KindVariableDeclaration {
+					types[node.Name().Text()] = checked.GetTypeAtLocation(node.Name())
 				}
-				n.ForEachChild(visit)
+				node.ForEachChild(visit)
 				return false
 			}
 			program.Files()[0].AsNode().ForEachChild(visit)
 			if types["own"] == nil || types["view"] == nil {
 				test.Fatal("probe types missing")
 			}
-			reached := l.nodeHostViewAt(types["own"], types["view"])
+			reached := lowering.nodeHostViewAt(types["own"], types["view"])
 			if (reached != "") != probe.reject {
 				test.Fatalf("reject=%v, got %q", probe.reject, reached)
 			}
@@ -164,14 +170,14 @@ func TestNodeHostCallbackDirectionAndSignaturePositions(test *testing.T) {
 	}
 }
 
-func (l *lowering) nodeHeldHostObjectInParameters(callback *checker.Type) string {
+func (lowering *lowering) nodeHeldHostObjectInParameters(callback *checker.Type) string {
 	for _, called := range append(
-		l.checker.GetSignaturesOfType(callback, checker.SignatureKindCall),
-		l.checker.GetSignaturesOfType(callback, checker.SignatureKindConstruct)...,
+		lowering.checker.GetSignaturesOfType(callback, checker.SignatureKindCall),
+		lowering.checker.GetSignaturesOfType(callback, checker.SignatureKindConstruct)...,
 	) {
 		for _, handed := range called.Parameters() {
-			if host := l.nodeHeldHostObject(l.checker.GetTypeOfSymbol(handed), 0); host != nil {
-				return l.checker.TypeToString(host)
+			if host := lowering.nodeHeldHostObject(lowering.checker.GetTypeOfSymbol(handed), 0); host != nil {
+				return lowering.checker.TypeToString(host)
 			}
 		}
 	}
@@ -181,12 +187,12 @@ func (l *lowering) nodeHeldHostObjectInParameters(callback *checker.Type) string
 // The check above can find what it looks for: Writable.on's "pipe" listener is handed a Readable.
 func TestNodeRegisteredCallbacksFindAHandedHostObject(test *testing.T) {
 	test.Parallel()
-	l, resolved := nodeRegisteredDeclarations(test, map[string]bool{"node:stream.Writable.on": true})
+	lowering, resolved := nodeRegisteredDeclarations(test, map[string]bool{"node:stream.Writable.on": true})
 	symbol, ok := resolved["node:stream.Writable.on"]
 	if !ok {
 		test.Fatal("node:stream.Writable.on resolves to no declaration")
 	}
-	if handed := l.nodeCallbackHostObject(symbol); !strings.Contains(handed, "Readable") {
+	if handed := lowering.nodeCallbackHostObject(symbol); !strings.Contains(handed, "Readable") {
 		test.Fatalf("want Writable.on's pipe listener found handing a Readable, got %q", handed)
 	}
 }
@@ -214,7 +220,7 @@ func nodeRegisteredDeclarations(test *testing.T, registered map[string]bool) (*l
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked}
+	lowering := &lowering{program: program, checker: checked}
 	resolved := map[string]*ast.Symbol{}
 	files := 0
 	for _, file := range program.CompilerProgram().GetSourceFiles() {
@@ -242,7 +248,7 @@ func nodeRegisteredDeclarations(test *testing.T, registered map[string]bool) (*l
 			len(resolved),
 		)
 	}
-	return l, resolved
+	return lowering, resolved
 }
 
 // nodeRegistrableKinds are the declarations a registered name can spell.
@@ -254,17 +260,17 @@ var nodeRegistrableKinds = map[ast.Kind]bool{
 
 // nodeCallbackHostObject is the first host object a member hands the program through a callback,
 // as "a Readable to its listener", or "".
-func (l *lowering) nodeCallbackHostObject(member *ast.Symbol) string {
-	for _, signature := range l.checker.GetSignaturesOfType(
-		l.checker.GetTypeOfSymbol(member),
+func (lowering *lowering) nodeCallbackHostObject(member *ast.Symbol) string {
+	for _, signature := range lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetTypeOfSymbol(member),
 		checker.SignatureKindCall,
 	) {
 		for _, parameter := range signature.Parameters() {
-			callback := l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(parameter))
-			for _, called := range l.checker.GetSignaturesOfType(callback, checker.SignatureKindCall) {
+			callback := lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(parameter))
+			for _, called := range lowering.checker.GetSignaturesOfType(callback, checker.SignatureKindCall) {
 				for _, handed := range called.Parameters() {
-					if host := l.nodeHeldHostObject(l.checker.GetTypeOfSymbol(handed), 0); host != nil {
-						return "a " + l.checker.TypeToString(host) + " to its " + parameter.Name
+					if host := lowering.nodeHeldHostObject(lowering.checker.GetTypeOfSymbol(handed), 0); host != nil {
+						return "a " + lowering.checker.TypeToString(host) + " to its " + parameter.Name
 					}
 				}
 			}
@@ -276,32 +282,32 @@ func (l *lowering) nodeCallbackHostObject(member *ast.Symbol) string {
 // nodeHeldHostObject is a host object a handed type may be: itself, a union's member, a generic's
 // constraint (Writable.on's listener takes ...WritableEventMap[E]), or a tuple's or an array's
 // element, as a rest parameter holds them.
-func (l *lowering) nodeHeldHostObject(proven *checker.Type, depth int) *checker.Type {
+func (lowering *lowering) nodeHeldHostObject(proven *checker.Type, depth int) *checker.Type {
 	if proven == nil || depth > 8 {
 		return nil
 	}
-	proven = l.checker.GetNonNullableType(proven)
+	proven = lowering.checker.GetNonNullableType(proven)
 	// A generic's slot is judged by its constraint before nodeHostObject is asked: a type parameter
 	// declared in a Node file carries a Node library name (setTimeout's TArgs is node:timers.TArgs),
 	// so nodeHostObject would call the parameter itself a host object, where it holds only what its
 	// constraint can.
 	if proven.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
-		if constraint := l.checker.GetBaseConstraintOfType(proven); constraint != nil && constraint != proven {
-			return l.nodeHeldHostObject(constraint, depth+1)
+		if constraint := lowering.checker.GetBaseConstraintOfType(proven); constraint != nil && constraint != proven {
+			return lowering.nodeHeldHostObject(constraint, depth+1)
 		}
 		return nil
 	}
-	if _, host := l.nodeHostObject(proven); host {
+	if _, host := lowering.nodeHostObject(proven); host {
 		return proven
 	}
 	members := []*checker.Type{}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		members = proven.Types()
-	} else if l.checker.IsArrayType(proven) || checker.IsTupleType(proven) {
-		members = l.checker.GetTypeArguments(proven)
+	} else if lowering.checker.IsArrayType(proven) || checker.IsTupleType(proven) {
+		members = lowering.checker.GetTypeArguments(proven)
 	}
 	for _, member := range members {
-		if host := l.nodeHeldHostObject(member, depth+1); host != nil {
+		if host := lowering.nodeHeldHostObject(member, depth+1); host != nil {
 			return host
 		}
 	}

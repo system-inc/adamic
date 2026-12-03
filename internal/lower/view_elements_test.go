@@ -10,19 +10,19 @@ import (
 // read is checking, and still no throw: it moves no function onto the throwing paths.
 func TestViewElementFailureSummary(test *testing.T) {
 	test.Parallel()
-	l := &lowering{result: &ir.Program{}}
+	lowering := &lowering{result: &ir.Program{}}
 	read := ir.ViewElement{Array: ir.Undefined{Of: ir.Array}, Index: ir.NumberConstant{}, Contract: 1, Of: ir.Object}
-	if viewReadOf(l.result, read) != viewReadChecks {
+	if viewReadOf(lowering.result, read) != viewReadChecks {
 		test.Fatal("element read is not classified as checking")
 	}
-	if l.throwsOut([]ir.Statement{ir.Evaluate{Value: read}}) {
+	if lowering.throwsOut([]ir.Statement{ir.Evaluate{Value: read}}) {
 		test.Fatal("an element check's panic is summarized as a throw a catch could take")
 	}
 }
 
 func TestViewElementImplicitFailureSummary(test *testing.T) {
 	test.Parallel()
-	l := &lowering{result: &ir.Program{}}
+	lowering := &lowering{result: &ir.Program{}}
 	check := &ir.ViewElementCheck{Contract: 1}
 	for _, node := range []any{
 		ir.ForOf{ElementCheck: check},
@@ -36,7 +36,7 @@ func TestViewElementImplicitFailureSummary(test *testing.T) {
 		} else {
 			statement = ir.Evaluate{Value: node.(ir.Expression)}
 		}
-		if l.throwsOut([]ir.Statement{statement}) {
+		if lowering.throwsOut([]ir.Statement{statement}) {
 			test.Errorf("%T's element check is summarized as a throw a catch could take", node)
 		}
 	}

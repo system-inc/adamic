@@ -61,9 +61,12 @@ func compilerReference(source []byte) bool {
 	return false
 }
 
-// nameByte is whether b continues a name: a letter, a digit or an underscore.
-func nameByte(b byte) bool {
-	return b == '_' || '0' <= b && b <= '9' || 'a' <= b && b <= 'z' || 'A' <= b && b <= 'Z'
+// nameByte is whether `character` continues a name: a letter, a digit or an underscore.
+func nameByte(character byte) bool {
+	return character == '_' ||
+		'0' <= character && character <= '9' ||
+		'a' <= character && character <= 'z' ||
+		'A' <= character && character <= 'Z'
 }
 
 // possessive is whether rest opens with 's ending a word, as run.py's 's\b reads it.

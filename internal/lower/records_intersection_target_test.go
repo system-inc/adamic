@@ -37,11 +37,11 @@ func TestSameRecordStorageFixedIntersection(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, from, to := sameRecordStorageParameters(
+			lowering, from, to := sameRecordStorageParameters(
 				test,
 				prelude+"function view(from: "+probe.from+", to: "+probe.to+"): void {}\n",
 			)
-			if got := l.sameRecordStorage(from, to, newRecordStorageWalk()); got != probe.same {
+			if got := lowering.sameRecordStorage(from, to, newRecordStorageWalk()); got != probe.same {
 				test.Errorf("sameRecordStorage(%s, %s) = %t, want %t", probe.from, probe.to, got, probe.same)
 			}
 		})

@@ -12,11 +12,11 @@ import (
 // TestMain sets GOPACKAGESDRIVER off before any test loads, so go/packages loads the fixtures with go list alone,
 // as this unit's key holds them. A driver named in the environment answers in its place, no key holds which, and
 // one that answers with other packages can pass a fixture whose want nothing found.
-func TestMain(m *testing.M) {
+func TestMain(suite *testing.M) {
 	if setenvError := os.Setenv("GOPACKAGESDRIVER", "off"); setenvError != nil {
 		panic(setenvError)
 	}
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
 
 // The fixtures under testdata/src carry a // want on every line the rule must flag, and analysistest fails on a

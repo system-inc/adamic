@@ -47,7 +47,7 @@ func TestProcessOptionalAbsentReceiverStopsByName(test *testing.T) {
 	func() {
 		checked, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{program: program, checker: checked}
+		lowering := &lowering{program: program, checker: checked}
 		links := 0
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
@@ -55,11 +55,11 @@ func TestProcessOptionalAbsentReceiverStopsByName(test *testing.T) {
 				node.AsPropertyAccessExpression().QuestionDotToken != nil {
 				links++
 				receiver := node.AsPropertyAccessExpression().Expression
-				declared := checked.GetTypeOfSymbol(l.symbol(receiver))
+				declared := checked.GetTypeOfSymbol(lowering.symbol(receiver))
 				if declared.Flags()&checker.TypeFlagsUnion == 0 || checked.GetNonNullableType(declared) == declared {
 					test.Fatal("host axiom must leave columns optional")
 				}
-				if path := l.processPath(node); path != "" {
+				if path := lowering.processPath(node); path != "" {
 					test.Fatalf("absent receiver must stop processPath, got %q", path)
 				}
 			}
@@ -100,17 +100,17 @@ func TestProduct_ProcessOptionalEverywhereMutant(test *testing.T) {
 func TestProcessOptionalEverywhereMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := processOptionalEverywhereMutant(test)
-	ctx, cancel := context.WithTimeout(test.Context(), 15*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 15*time.Second)
 	defer cancel()
 	command := exec.CommandContext(
-		ctx,
+		timeoutContext,
 		binary,
 		"-test.run",
 		"^TestProcessOptionalAbsentReceiverStopsByName$",
 		"-test.count=1",
 		"-test.v",
 	)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	var exited *exec.ExitError
 	const line = `absent receiver must stop processPath, got "process.stdout.columns.toFixed"`
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 || !strings.Contains(string(stdout), line) {
@@ -161,14 +161,14 @@ func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 	func() {
 		checked, release := program.Checker(test.Context(), file)
 		defer release()
-		l := &lowering{program: program, checker: checked}
+		lowering := &lowering{program: program, checker: checked}
 		links := 0
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindPropertyAccessExpression &&
 				node.AsPropertyAccessExpression().QuestionDotToken != nil {
 				links++
-				symbol := l.symbol(node.AsPropertyAccessExpression().Expression)
+				symbol := lowering.symbol(node.AsPropertyAccessExpression().Expression)
 				if symbol == nil ||
 					nodeLibraryName(symbol) != "node:process.Process.exitCode" ||
 					!implementedNodeMembers[nodeLibraryName(symbol)] {
@@ -181,7 +181,7 @@ func TestProcessOptionalNullableReceiverStopsByName(test *testing.T) {
 				if declared.Flags()&checker.TypeFlagsUnion == 0 || checked.GetNonNullableType(declared) == declared {
 					test.Fatal("exitCode's required declaration must remain nullable")
 				}
-				if path := l.processPath(node); path != "" {
+				if path := lowering.processPath(node); path != "" {
 					test.Fatalf("nullable receiver must stop processPath, got %q", path)
 				}
 			}
@@ -213,7 +213,7 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 	file := program.Files()[0]
 	checked, release := program.Checker(test.Context(), file)
 	defer release()
-	l := &lowering{program: program, checker: checked}
+	lowering := &lowering{program: program, checker: checked}
 	var root *ast.Node
 	var columns *ast.Symbol
 	var visit ast.Visitor
@@ -223,7 +223,7 @@ func TestProcessOptionalFlagIsRedundantForReachableMembers(test *testing.T) {
 			case "root":
 				root = node.AsVariableDeclaration().Initializer
 			case "columns":
-				columns = l.symbol(node.AsVariableDeclaration().Initializer)
+				columns = lowering.symbol(node.AsVariableDeclaration().Initializer)
 			}
 		}
 		return node.ForEachChild(visit)
@@ -316,9 +316,16 @@ func TestProcessOptionalNullableMutantIsCaught(test *testing.T) {
 		},
 		{"TestProcessOptionalAbsentReceiverStopsByName", ""},
 	} {
-		ctx, cancel := context.WithTimeout(test.Context(), 15*time.Second)
-		command := exec.CommandContext(ctx, binary, "-test.run", "^"+pin.name+"$", "-test.count=1", "-test.v")
-		stdout, stderr, captureError := childguard.Capture(ctx, command)
+		timeoutContext, cancel := context.WithTimeout(test.Context(), 15*time.Second)
+		command := exec.CommandContext(
+			timeoutContext,
+			binary,
+			"-test.run",
+			"^"+pin.name+"$",
+			"-test.count=1",
+			"-test.v",
+		)
+		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 		cancel()
 		if pin.catch != "" {
 			var exited *exec.ExitError

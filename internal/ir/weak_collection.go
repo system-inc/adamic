@@ -50,7 +50,7 @@ type WeakMapGet struct {
 	ValueType Type
 }
 
-func (g WeakMapGet) Type() Type { return Maybe(g.ValueType) }
+func (get WeakMapGet) Type() Type { return Maybe(get.ValueType) }
 
 // WeakMapSet is map.set(Key, Value), which is the map. The entry holds the key's weak handle, never the
 // key, and holds the value: Site is the value's write, for the cycle finder, and the key is no strong

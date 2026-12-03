@@ -15,8 +15,10 @@ func TestNamedErrorConstructorsKeepTheirPrototypes(test *testing.T) {
 	for _, class := range []string{"TypeError", "RangeError", "ReferenceError", "SyntaxError"} {
 		test.Run(class, func(test *testing.T) {
 			test.Parallel()
-			e := emitter{program: &ir.Program{Strings: []string{"x", class}}}
-			made := e.valueRaw(ir.MakeError{Message: ir.StringConstant{Index: 0}, Name: ir.StringConstant{Index: 1}})
+			emitter := emitter{program: &ir.Program{Strings: []string{"x", class}}}
+			made := emitter.valueRaw(
+				ir.MakeError{Message: ir.StringConstant{Index: 0}, Name: ir.StringConstant{Index: 1}},
+			)
 			source := fmt.Sprintf(
 				"const error = %s;\nconsole.log(error instanceof %s);\nconsole.log(Object.hasOwn(error, 'name'));\nconsole.log(JSON.stringify(error));\nerror.name = 'Changed';\nconsole.log(JSON.stringify(error));\n",
 				made,
@@ -49,8 +51,8 @@ func TestNamedErrorRejectsAnUnprovenConstructor(test *testing.T) {
 					test.Fatalf("want a compiler bug for an unproven constructor, got %v", failure)
 				}
 			}()
-			e := emitter{program: &ir.Program{Strings: []string{"x", probe.text}}}
-			e.valueRaw(ir.MakeError{Message: ir.StringConstant{Index: 0}, Name: probe.name})
+			emitter := emitter{program: &ir.Program{Strings: []string{"x", probe.text}}}
+			emitter.valueRaw(ir.MakeError{Message: ir.StringConstant{Index: 0}, Name: probe.name})
 		})
 	}
 }

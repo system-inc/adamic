@@ -46,15 +46,17 @@ var kindAliasMutations = []kindAliasMutation{
 	},
 }
 
-func kindAliasMutantBinary(test *testing.T, m kindAliasMutation) string {
+func kindAliasMutantBinary(test *testing.T, mutation kindAliasMutation) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"kind-alias-"+m.name+".test",
+		"kind-alias-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: "internal/lower/enum_tag_kind_alias.go", Before: m.before, After: m.after}},
+		[]buildcache.Mutation{
+			{File: "internal/lower/enum_tag_kind_alias.go", Before: mutation.before, After: mutation.after},
+		},
 	)
 }
 func TestProduct_KindAliasInitializerMutant(test *testing.T) {
@@ -76,29 +78,36 @@ func TestProduct_KindAliasLetMutant(test *testing.T) {
 
 func TestKindAliasMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range kindAliasMutations {
-		test.Run(m.name, func(test *testing.T) {
+	for _, kindAliasMutation := range kindAliasMutations {
+		test.Run(kindAliasMutation.name, func(test *testing.T) {
 			test.Parallel()
-			binary := kindAliasMutantBinary(test, m)
+			binary := kindAliasMutantBinary(test, kindAliasMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$",
+				"^"+strings.ReplaceAll(kindAliasMutation.pin, "/", "$/^")+"$",
 				"-test.count=1",
 				"-test.v",
 			)
 			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
-				test.Fatalf("%s alias mutant missed %s: %v\n%s\n%s", m.name, m.pin, captureError, stdout, stderr)
+				test.Fatalf(
+					"%s alias mutant missed %s: %v\n%s\n%s",
+					kindAliasMutation.name,
+					kindAliasMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			for _, row := range m.rows {
+			for _, row := range kindAliasMutation.rows {
 				if !strings.Contains(string(stdout), "kind-alias fallback "+row+" was recognized") {
-					test.Fatalf("%s alias mutant missed %s:\n%s", m.name, row, stdout)
+					test.Fatalf("%s alias mutant missed %s:\n%s", kindAliasMutation.name, row, stdout)
 				}
 			}
-			test.Logf("%s alias mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf("%s alias mutant caught by %s:\n%s", kindAliasMutation.name, kindAliasMutation.pin, stdout)
 		})
 	}
 }

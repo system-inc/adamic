@@ -125,8 +125,12 @@ func TestInvarianceSameUnionViewStillJudgesNullishRemoval(test *testing.T) {
 		for _, absent := range []string{"undefined", "null"} {
 			test.Run(absent+extension, func(test *testing.T) {
 				test.Parallel()
-				l, types := sameUnionTypes(test, sameUnionArms+"type Source = Flow | "+absent+";\n", extension)
-				if found := l.widened(types["Source"], types["Flow"], map[[2]*checker.Type]bool{}); found == nil {
+				lowering, types := sameUnionTypes(test, sameUnionArms+"type Source = Flow | "+absent+";\n", extension)
+				if found := lowering.widened(
+					types["Source"],
+					types["Flow"],
+					map[[2]*checker.Type]bool{},
+				); found == nil {
 					test.Fatalf("removing %s bypassed the arm-by-arm judgment", absent)
 				}
 			})
@@ -342,8 +346,8 @@ type Added = Flow[];
 			}
 			// Condition 2 already refuses ArrayLike's length. Ask condition 3
 			// independently so the pin detects a missing runtime proof.
-			l, types := sameUnionTypes(test, source, extension)
-			if l.unionAdditionDistinguishable(types["Added"], types["Source"].Types()) {
+			lowering, types := sameUnionTypes(test, source, extension)
+			if lowering.unionAdditionDistinguishable(types["Added"], types["Source"].Types()) {
 				test.Fatal("Array.isArray cannot separate the added array from the ArrayLike arm")
 			}
 		})
@@ -363,8 +367,8 @@ type TaggedSourceArm = TagArm;
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension[1:], func(test *testing.T) {
 			test.Parallel()
-			l, types := sameUnionTypes(test, source, extension)
-			if l.arrayExcludedArm(types["TaggedSourceArm"]) {
+			lowering, types := sameUnionTypes(test, source, extension)
+			if lowering.arrayExcludedArm(types["TaggedSourceArm"]) {
 				test.Fatal("TagArm unexpectedly excludes arrays")
 			}
 			_, lowerSourceAsError := lowerSourceAs(test, source, extension)

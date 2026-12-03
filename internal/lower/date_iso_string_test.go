@@ -80,10 +80,10 @@ func TestProduct_DateISOStringMethodMutant(test *testing.T) {
 func TestDateISOStringMethodMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := dateISOStringMethodMutant(test)
-	ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 	defer cancel()
-	stdout, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(
-		ctx,
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(
+		timeoutContext,
 		binary,
 		"-test.run",
 		"^TestDateISOStringOtherMethodStopsByName$",

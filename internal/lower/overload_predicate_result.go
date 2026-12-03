@@ -26,29 +26,40 @@ type predicateOverloadCallback struct {
 // never assigns, so a call through that name in the body calls the callback the caller passed. A
 // default would replace a missing callback with one no caller's road checked, and a rest would move
 // the callback's position, so neither counts.
-func (l *lowering) predicateOverloadCallbacks(implementation, overload *ast.Node, promised *checker.Type) []predicateOverloadCallback {
+func (lowering *lowering) predicateOverloadCallbacks(
+	implementation, overload *ast.Node,
+	promised *checker.Type,
+) []predicateOverloadCallback {
 	callbacks := []predicateOverloadCallback{}
 	served := implementation.Parameters()
 	for index, parameter := range overload.Parameters() {
 		if index >= len(served) || parameter.AsParameterDeclaration().DotDotDotToken != nil {
 			break
 		}
-		signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeAtLocation(parameter), checker.SignatureKindCall)
+		signatures := lowering.checker.GetSignaturesOfType(
+			lowering.checker.GetTypeAtLocation(parameter),
+			checker.SignatureKindCall,
+		)
 		if len(signatures) != 1 {
 			continue
 		}
-		claim := predicateOfSignature(l.checker, signatures[0])
-		if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil || claim.ParameterIndex() < 0 {
+		claim := predicateOfSignature(lowering.checker, signatures[0])
+		if claim == nil ||
+			claim.Kind() != checker.TypePredicateKindIdentifier ||
+			claim.Type() == nil ||
+			claim.ParameterIndex() < 0 {
 			continue
 		}
-		if !l.censusRelated(claim.Type(), promised) {
+		if !lowering.censusRelated(claim.Type(), promised) {
 			continue
 		}
 		actual := served[index]
-		if !ast.IsIdentifier(actual.Name()) || actual.AsParameterDeclaration().Initializer != nil || actual.AsParameterDeclaration().DotDotDotToken != nil {
+		if !ast.IsIdentifier(actual.Name()) ||
+			actual.AsParameterDeclaration().Initializer != nil ||
+			actual.AsParameterDeclaration().DotDotDotToken != nil {
 			continue
 		}
-		if l.predicateOverloadAssigned(implementation, l.symbol(actual.Name())) {
+		if lowering.predicateOverloadAssigned(implementation, lowering.symbol(actual.Name())) {
 			continue
 		}
 		callbacks = append(callbacks, predicateOverloadCallback{parameter: index, claimed: int(claim.ParameterIndex())})
@@ -58,11 +69,11 @@ func (l *lowering) predicateOverloadCallbacks(implementation, overload *ast.Node
 
 // predicateOverloadAssigned is whether anything in implementation's body, nested functions
 // included, assigns symbol: a closure that rebinds the callback rebinds it for the body too.
-func (l *lowering) predicateOverloadAssigned(implementation *ast.Node, symbol *ast.Symbol) bool {
+func (lowering *lowering) predicateOverloadAssigned(implementation *ast.Node, symbol *ast.Symbol) bool {
 	assigned := false
 	var writes ast.Visitor
 	writes = func(node *ast.Node) bool {
-		if node.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(node) && l.valueSymbol(node) == symbol {
+		if node.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(node) && lowering.valueSymbol(node) == symbol {
 			assigned = true
 		}
 		return assigned || node.ForEachChild(writes)
@@ -81,8 +92,8 @@ func (l *lowering) predicateOverloadAssigned(implementation *ast.Node, symbol *a
 // claim's U serves the promise. A body whose end can be reached returns undefined there, so undefined
 // must serve the promise unless the body ends in a return or a throw. It also gives the first return
 // that fails, for the refusal to name, or nil when what failed isn't a return.
-func (l *lowering) predicateOverloadResultProven(implementation, overload *ast.Node) (bool, *ast.Node) {
-	if !l.checkedAssertionSource(implementation) || implementation.Body() == nil {
+func (lowering *lowering) predicateOverloadResultProven(implementation, overload *ast.Node) (bool, *ast.Node) {
+	if !lowering.checkedAssertionSource(implementation) || implementation.Body() == nil {
 		return false, nil
 	}
 	// An async or generator body's return statements don't produce the call's result.
@@ -91,8 +102,8 @@ func (l *lowering) predicateOverloadResultProven(implementation, overload *ast.N
 	if ast.HasSyntacticModifier(implementation, ast.ModifierFlagsAsync) || generatorDeclaration(implementation) {
 		return false, nil
 	}
-	promised := l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload))
-	callbacks := l.predicateOverloadCallbacks(implementation, overload, promised)
+	promised := lowering.checker.GetReturnTypeOfSignature(lowering.checker.GetSignatureFromDeclaration(overload))
+	callbacks := lowering.predicateOverloadCallbacks(implementation, overload, promised)
 	if len(callbacks) == 0 {
 		return false, nil
 	}
@@ -102,7 +113,8 @@ func (l *lowering) predicateOverloadResultProven(implementation, overload *ast.N
 		if ast.IsFunctionLike(node) {
 			return false // A nested function's return is its own result, not this call's.
 		}
-		if node.Kind == ast.KindReturnStatement && !l.predicateOverloadReturn(implementation, node, callbacks, promised) {
+		if node.Kind == ast.KindReturnStatement &&
+			!lowering.predicateOverloadReturn(implementation, node, callbacks, promised) {
 			failed = node
 			return true
 		}
@@ -111,7 +123,7 @@ func (l *lowering) predicateOverloadResultProven(implementation, overload *ast.N
 	if implementation.Body().ForEachChild(returns) {
 		return false, failed
 	}
-	if !l.censusRelated(l.checker.GetUndefinedType(), promised) {
+	if !lowering.censusRelated(lowering.checker.GetUndefinedType(), promised) {
 		statements := implementation.Body().AsBlock().Statements.Nodes
 		if len(statements) == 0 {
 			return false, nil
@@ -127,31 +139,38 @@ func (l *lowering) predicateOverloadResultProven(implementation, overload *ast.N
 // predicateOverloadReturn is whether statement, a return in implementation's body, returns what
 // serves promised: a value whose type already does, or the binding its callback's claim just said yes to
 // (predicateOverloadResultProven, predicateOverloadResultTested).
-func (l *lowering) predicateOverloadReturn(implementation, statement *ast.Node, callbacks []predicateOverloadCallback, promised *checker.Type) bool {
+func (lowering *lowering) predicateOverloadReturn(
+	implementation, statement *ast.Node,
+	callbacks []predicateOverloadCallback,
+	promised *checker.Type,
+) bool {
 	expression := statement.AsReturnStatement().Expression
 	if expression == nil {
 		return false
 	}
-	if l.censusRelated(l.checker.GetTypeAtLocation(expression), promised) {
+	if lowering.censusRelated(lowering.checker.GetTypeAtLocation(expression), promised) {
 		return true
 	}
 	returned := ast.SkipParentheses(expression)
 	if !ast.IsIdentifier(returned) {
 		return false
 	}
-	local := l.symbol(returned)
+	local := lowering.symbol(returned)
 	if local == nil || len(local.Declarations) != 1 {
 		return false
 	}
 	// The return is the then-branch itself, or the first statement of the block that is.
 	then := statement
 	if statement.Parent.Kind == ast.KindBlock {
-		if block := statement.Parent.AsBlock(); len(block.Statements.Nodes) == 0 || block.Statements.Nodes[0] != statement {
+		if block := statement.Parent.AsBlock(); len(block.Statements.Nodes) == 0 ||
+			block.Statements.Nodes[0] != statement {
 			return false
 		}
 		then = statement.Parent
 	}
-	if then.Parent == nil || then.Parent.Kind != ast.KindIfStatement || then.Parent.AsIfStatement().ThenStatement != then {
+	if then.Parent == nil ||
+		then.Parent.Kind != ast.KindIfStatement ||
+		then.Parent.AsIfStatement().ThenStatement != then {
 		return false
 	}
 	branch := then.Parent
@@ -161,19 +180,26 @@ func (l *lowering) predicateOverloadReturn(implementation, statement *ast.Node, 
 		// The call is the condition, so its yes is what reaches the return. A const declared in the body
 		// can't be written between the call and the return.
 		declaration := local.Declarations[0]
-		if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 || ast.GetContainingFunction(declaration) != implementation {
+		if declaration.Kind != ast.KindVariableDeclaration ||
+			declaration.Parent == nil ||
+			declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
+			ast.GetContainingFunction(declaration) != implementation {
 			return false
 		}
-		return l.predicateOverloadCallTests(implementation, condition, callbacks, local)
+		return lowering.predicateOverloadCallTests(implementation, condition, callbacks, local)
 	case ast.IsIdentifier(condition):
-		return l.predicateOverloadResultTested(implementation, branch, condition, callbacks, local)
+		return lowering.predicateOverloadResultTested(implementation, branch, condition, callbacks, local)
 	}
 	return false
 }
 
 // predicateOverloadCallTests is whether call is a call through one of callbacks' own parameters whose
 // claimed argument is local, with no spread before it, so the claim's yes is about local.
-func (l *lowering) predicateOverloadCallTests(implementation, call *ast.Node, callbacks []predicateOverloadCallback, local *ast.Symbol) bool {
+func (lowering *lowering) predicateOverloadCallTests(
+	implementation, call *ast.Node,
+	callbacks []predicateOverloadCallback,
+	local *ast.Symbol,
+) bool {
 	test := call.AsCallExpression()
 	callee := ast.SkipParentheses(test.Expression)
 	if !ast.IsIdentifier(callee) {
@@ -181,7 +207,8 @@ func (l *lowering) predicateOverloadCallTests(implementation, call *ast.Node, ca
 	}
 	served := implementation.Parameters()
 	for _, callback := range callbacks {
-		if l.symbol(callee) != l.symbol(served[callback.parameter].Name()) || callback.claimed >= len(test.Arguments.Nodes) {
+		if lowering.symbol(callee) != lowering.symbol(served[callback.parameter].Name()) ||
+			callback.claimed >= len(test.Arguments.Nodes) {
 			continue
 		}
 		// A spread before the claimed argument moves which value the claim names.
@@ -190,7 +217,7 @@ func (l *lowering) predicateOverloadCallTests(implementation, call *ast.Node, ca
 			shifted = shifted || argument.Kind == ast.KindSpreadElement
 		}
 		argument := ast.SkipParentheses(test.Arguments.Nodes[callback.claimed])
-		if !shifted && ast.IsIdentifier(argument) && l.symbol(argument) == local {
+		if !shifted && ast.IsIdentifier(argument) && lowering.symbol(argument) == local {
 			return true
 		}
 	}
@@ -228,16 +255,23 @@ func (l *lowering) predicateOverloadCallTests(implementation, call *ast.Node, ca
 // every value reaching the predicate overload's parameter prove or check its own claim, which is what
 // this return stands on, since the body calls it through the implementation's plain type and checks
 // nothing there.
-func (l *lowering) predicateOverloadResultTested(implementation, branch, condition *ast.Node, callbacks []predicateOverloadCallback, local *ast.Symbol) bool {
-	if !l.predicateOverloadBinding(implementation, local) {
+func (lowering *lowering) predicateOverloadResultTested(
+	implementation, branch, condition *ast.Node,
+	callbacks []predicateOverloadCallback,
+	local *ast.Symbol,
+) bool {
+	if !lowering.predicateOverloadBinding(implementation, local) {
 		return false
 	}
-	result := l.symbol(condition)
+	result := lowering.symbol(condition)
 	if result == nil || len(result.Declarations) != 1 {
 		return false
 	}
 	declaration := result.Declarations[0]
-	if declaration.Kind != ast.KindVariableDeclaration || declaration.Parent == nil || declaration.Parent.Flags&ast.NodeFlagsConst == 0 || ast.GetContainingFunction(declaration) != implementation {
+	if declaration.Kind != ast.KindVariableDeclaration ||
+		declaration.Parent == nil ||
+		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
+		ast.GetContainingFunction(declaration) != implementation {
 		return false
 	}
 	initializer := declaration.AsVariableDeclaration().Initializer
@@ -247,7 +281,9 @@ func (l *lowering) predicateOverloadResultTested(implementation, branch, conditi
 	call := ast.SkipParentheses(initializer)
 	list := declaration.Parent
 	statement := list.Parent
-	if statement == nil || statement.Kind != ast.KindVariableStatement || len(list.AsVariableDeclarationList().Declarations.Nodes) != 1 {
+	if statement == nil ||
+		statement.Kind != ast.KindVariableStatement ||
+		len(list.AsVariableDeclarationList().Declarations.Nodes) != 1 {
 		return false
 	}
 	top := branch
@@ -270,7 +306,7 @@ func (l *lowering) predicateOverloadResultTested(implementation, branch, conditi
 	if !adjacent {
 		return false
 	}
-	answer := l.checker.GetTypeAtLocation(condition)
+	answer := lowering.checker.GetTypeAtLocation(condition)
 	answers := []*checker.Type{answer}
 	if answer.Flags()&checker.TypeFlagsUnion != 0 {
 		answers = answer.Types()
@@ -282,22 +318,27 @@ func (l *lowering) predicateOverloadResultTested(implementation, branch, conditi
 	}
 	for _, argument := range call.AsCallExpression().Arguments.Nodes {
 		// A name or a literal, never an operator over them: an argument is a value handed on, not a test.
-		if kind := ast.SkipParentheses(argument).Kind; !predicateOverloadQuiet(argument) || kind == ast.KindBinaryExpression || kind == ast.KindPrefixUnaryExpression {
+		if kind := ast.SkipParentheses(argument).Kind; !predicateOverloadQuiet(argument) ||
+			kind == ast.KindBinaryExpression ||
+			kind == ast.KindPrefixUnaryExpression {
 			return false
 		}
 	}
-	return l.predicateOverloadCallTests(implementation, call, callbacks, local)
+	return lowering.predicateOverloadCallTests(implementation, call, callbacks, local)
 }
 
 // predicateOverloadBinding is whether local is one of implementation's parameters, a plain name with no
 // default and no rest, or a local declared once in its body, and no function nested in the body assigns
 // it, so a callback that calls one can't write it between a call and a return.
-func (l *lowering) predicateOverloadBinding(implementation *ast.Node, local *ast.Symbol) bool {
+func (lowering *lowering) predicateOverloadBinding(implementation *ast.Node, local *ast.Symbol) bool {
 	declaration := local.Declarations[0]
 	switch declaration.Kind {
 	case ast.KindParameter:
 		parameter := declaration.AsParameterDeclaration()
-		if declaration.Parent != implementation || !ast.IsIdentifier(declaration.Name()) || parameter.Initializer != nil || parameter.DotDotDotToken != nil {
+		if declaration.Parent != implementation ||
+			!ast.IsIdentifier(declaration.Name()) ||
+			parameter.Initializer != nil ||
+			parameter.DotDotDotToken != nil {
 			return false
 		}
 	case ast.KindVariableDeclaration:
@@ -316,7 +357,9 @@ func (l *lowering) predicateOverloadBinding(implementation *ast.Node, local *ast
 		if ast.IsFunctionLike(node) {
 			var writes ast.Visitor
 			writes = func(inner *ast.Node) bool {
-				if inner.Kind == ast.KindIdentifier && ast.IsAssignmentTarget(inner) && l.valueSymbol(inner) == local {
+				if inner.Kind == ast.KindIdentifier &&
+					ast.IsAssignmentTarget(inner) &&
+					lowering.valueSymbol(inner) == local {
 					written = true
 				}
 				return written || inner.ForEachChild(writes)
@@ -344,7 +387,9 @@ func predicateOverloadQuiet(expression *ast.Node) bool {
 	case ast.KindBinaryExpression:
 		binary := expression.AsBinaryExpression()
 		operator := binary.OperatorToken.Kind
-		return (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) && predicateOverloadQuiet(binary.Left) && predicateOverloadQuiet(binary.Right)
+		return (operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken) &&
+			predicateOverloadQuiet(binary.Left) &&
+			predicateOverloadQuiet(binary.Right)
 	}
 	return false
 }

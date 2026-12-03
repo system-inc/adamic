@@ -39,19 +39,19 @@ import (
 // methodPresenceTest reports whether node reads a method that is always there only to test for it.
 // A read the library observations already admit (typeof String.raw, typeof Array.prototype.map,
 // typeof performance.now) keeps the lowering it has.
-func (l *lowering) methodPresenceTest(node *ast.Node) bool {
-	if node.Kind != ast.KindPropertyAccessExpression || !l.alwaysPresentMethod(node) || !presenceConsumer(node) {
+func (lowering *lowering) methodPresenceTest(node *ast.Node) bool {
+	if node.Kind != ast.KindPropertyAccessExpression || !lowering.alwaysPresentMethod(node) || !presenceConsumer(node) {
 		return false
 	}
-	return !l.stringMethodObservation(node) &&
-		!l.libraryArrayObservedMethod(node) &&
-		!l.nodeProcessMethodObservation(node)
+	return !lowering.stringMethodObservation(node) &&
+		!lowering.libraryArrayObservedMethod(node) &&
+		!lowering.nodeProcessMethodObservation(node)
 }
 
 // alwaysPresentMethod reports whether a property access reads a method every declaration of which is a
 // method declaration or signature that isn't optional.
-func (l *lowering) alwaysPresentMethod(node *ast.Node) bool {
-	symbol := l.checker.GetSymbolAtLocation(node)
+func (lowering *lowering) alwaysPresentMethod(node *ast.Node) bool {
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -125,7 +125,7 @@ func truthinessOnly(node *ast.Node) bool {
 // nullishComparisonOnly reports whether === or !== compares node with a literal null or the
 // global undefined, through any parentheses on either operand. Loose == and !=, any other
 // literal, and a shadowed undefined leave the weak read subject to its declared field type.
-func (l *lowering) nullishComparisonOnly(node *ast.Node) bool {
+func (lowering *lowering) nullishComparisonOnly(node *ast.Node) bool {
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -144,7 +144,7 @@ func (l *lowering) nullishComparisonOnly(node *ast.Node) bool {
 	}
 	other = ast.SkipParentheses(other)
 	return other.Kind == ast.KindNullKeyword ||
-		undefinedIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol()
+		undefinedIdentifier(other) && lowering.valueSymbol(other) == lowering.checker.GetUndefinedSymbol()
 }
 
 // methodPresenceRead keeps the receiver's effects and the runtime presence result when needed.
@@ -164,77 +164,77 @@ func (read methodPresenceRead) then(result ir.Expression) ir.Expression {
 
 // methodPresence lowers operand's receiver when operand is a method read only to test for it; handled
 // is false for any other operand, which its consumer lowers as it always has.
-func (l *lowering) methodPresence(
+func (lowering *lowering) methodPresence(
 	operand *ast.Node,
 ) (read methodPresenceRead, handled bool, methodPresenceError error) {
 	node := ast.SkipParentheses(operand)
 	// A required field read through a checked view only to test for it (view_field_presence.go).
-	if present, handled, viewFieldPresenceError := l.viewFieldPresence(node, false); handled {
+	if present, handled, viewFieldPresenceError := lowering.viewFieldPresence(node, false); handled {
 		return methodPresenceRead{present: present}, true, viewFieldPresenceError
 	}
-	if !l.methodPresenceTest(node) {
+	if !lowering.methodPresenceTest(node) {
 		return methodPresenceRead{}, false, nil
 	}
 	access := node.AsPropertyAccessExpression()
 	receiver := ast.SkipParentheses(access.Expression)
 	if access.QuestionDotToken == nil && node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		// The rest of a chain after a ?., which short-circuits with it, as property stops it.
-		return methodPresenceRead{}, true, l.notYet(
+		return methodPresenceRead{}, true, lowering.notYet(
 			node,
 			"a presence test of a method at the end of an optional chain longer than one step",
 		)
 	}
 	if receiver.Kind == ast.KindSuperKeyword {
-		return methodPresenceRead{}, true, l.notYet(node, "a presence test of a method read through super")
+		return methodPresenceRead{}, true, lowering.notYet(node, "a presence test of a method read through super")
 	}
-	library := l.libraryDeclaredMethod(node)
-	if access.QuestionDotToken == nil && l.libraryGlobalReceiver(receiver) {
+	library := lowering.libraryDeclaredMethod(node)
+	if access.QuestionDotToken == nil && lowering.libraryGlobalReceiver(receiver) {
 		if !library {
-			return methodPresenceRead{}, true, l.notYet(node, methodPresenceUnproven)
+			return methodPresenceRead{}, true, lowering.notYet(node, methodPresenceUnproven)
 		}
 		// Object, Array, Math: reading a library global has no effects, and Object isn't a value Adamic
 		// holds (libraryGlobalValue), so there is nothing to evaluate.
 		return methodPresenceRead{}, true, nil
 	}
-	class := l.programClassMethod(node)
+	class := lowering.programClassMethod(node)
 	// A method declared on a program's interface is there when every value the receiver can hold is
 	// a host object whose registration names it as a method, as a class's is on its instance.
-	host := !class && !library && l.hostOriginMethod(node)
+	host := !class && !library && lowering.hostOriginMethod(node)
 	if !class && !library && !host {
-		if !l.requiredStructuralMethod(node) || l.objectPrototypeName(access.Name().Text()) {
-			return methodPresenceRead{}, true, l.notYet(node, methodPresenceUnproven)
+		if !lowering.requiredStructuralMethod(node) || lowering.objectPrototypeName(access.Name().Text()) {
+			return methodPresenceRead{}, true, lowering.notYet(node, methodPresenceUnproven)
 		}
 		for outer := node; outer.Parent != nil; outer = outer.Parent {
 			if outer.Parent.Kind == ast.KindTypeOfExpression {
-				return methodPresenceRead{}, true, l.notYet(node, methodPresenceUnproven)
+				return methodPresenceRead{}, true, lowering.notYet(node, methodPresenceUnproven)
 			}
 			if outer.Parent.Kind != ast.KindParenthesizedExpression {
 				break
 			}
 		}
-		value, expressionError := l.expression(access.Expression)
+		value, expressionError := lowering.expression(access.Expression)
 		if expressionError != nil {
 			return methodPresenceRead{}, true, expressionError
 		}
 		if value.Type() != ir.Object {
-			return methodPresenceRead{}, true, l.notYet(node, methodPresenceUnproven)
+			return methodPresenceRead{}, true, lowering.notYet(node, methodPresenceUnproven)
 		}
 		return methodPresenceRead{present: ir.Property{
-			Object: value, Name: l.fieldName(access.Name()), Of: ir.Boolean,
-			Optional: l.questionDot(node), MethodTruthiness: true,
+			Object: value, Name: lowering.fieldName(access.Name()), Of: ir.Boolean,
+			Optional: lowering.questionDot(node), MethodTruthiness: true,
 		}}, true, nil
 	}
-	value, expressionError := l.expression(access.Expression)
+	value, expressionError := lowering.expression(access.Expression)
 	if expressionError != nil {
 		return methodPresenceRead{}, true, expressionError
 	}
 	if !class && !host && value.Type() != ir.Array && value.Type() != ir.String {
 		// A library method on an object Adamic didn't build as its own array or string: a Map, a host
 		// value, a view. Only the object itself can say whether it has the method.
-		return methodPresenceRead{}, true, l.notYet(node, methodPresenceUnproven)
+		return methodPresenceRead{}, true, lowering.notYet(node, methodPresenceUnproven)
 	}
 	if class {
-		l.notePrototypeMemberUse(node, value)
+		lowering.notePrototypeMemberUse(node, value)
 	}
 	if access.QuestionDotToken == nil {
 		return methodPresenceRead{effects: []ir.Statement{ir.Evaluate{Value: value}}}, true, nil
@@ -245,15 +245,15 @@ func (l *lowering) methodPresence(
 		// truthiness is ?.'s nullish test, on the receiver's one evaluation.
 		return methodPresenceRead{present: ir.Truthy{Value: value}}, true, nil
 	}
-	return methodPresenceRead{}, true, l.notYet(
+	return methodPresenceRead{}, true, lowering.notYet(
 		node,
 		"a presence test of a method read through ?. on a "+typeName(value.Type()),
 	)
 }
 
 // requiredStructuralMethod identifies required method signatures in the program.
-func (l *lowering) requiredStructuralMethod(node *ast.Node) bool {
-	symbol := l.checker.GetSymbolAtLocation(node)
+func (lowering *lowering) requiredStructuralMethod(node *ast.Node) bool {
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -273,8 +273,8 @@ const methodPresenceUnproven = "a presence test of a method whose presence the r
 
 // libraryDeclaredMethod reports whether every declaration of the method node reads is TypeScript's
 // bundled library's.
-func (l *lowering) libraryDeclaredMethod(node *ast.Node) bool {
-	symbol := l.checker.GetSymbolAtLocation(node)
+func (lowering *lowering) libraryDeclaredMethod(node *ast.Node) bool {
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -292,18 +292,18 @@ func (l *lowering) libraryDeclaredMethod(node *ast.Node) bool {
 // view's target is an object type no class is, interfaceCast to speculation), and a cast to one is
 // checked by the class's identity (checkedClassCast), so such a receiver is an instance, and the method
 // is on its prototype. this is read as its class, the constraint of its polymorphic this type.
-func (l *lowering) programClassMethod(node *ast.Node) bool {
+func (lowering *lowering) programClassMethod(node *ast.Node) bool {
 	receiver := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
-	proven := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(receiver)))
+	proven := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(receiver)))
 	if receiver.Kind == ast.KindThisKeyword && proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := l.checker.GetBaseConstraintOfType(proven); constraint != nil {
+		if constraint := lowering.checker.GetBaseConstraintOfType(proven); constraint != nil {
 			proven = constraint
 		}
 	}
 	if !isClassInstance(proven) {
 		return false
 	}
-	symbol := l.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -315,7 +315,7 @@ func (l *lowering) programClassMethod(node *ast.Node) bool {
 			class.Name() == nil {
 			return false
 		}
-		if _, known := l.classes[l.symbol(class.Name())]; !known {
+		if _, known := lowering.classes[lowering.symbol(class.Name())]; !known {
 			return false
 		}
 	}
@@ -340,17 +340,19 @@ func (l *lowering) programClassMethod(node *ast.Node) bool {
 // registered host object a member that object's registration names and that is a method there, with
 // call signatures: never a field such as timeOrigin, whose typeof Node answers "number" (Language's
 // condition on #q9nfg88). An optional member may be missing, so it isn't one.
-func (l *lowering) hostOriginMethod(node *ast.Node) bool {
-	model := l.hostOrigin(node.AsPropertyAccessExpression().Expression, nil, map[*ast.Node]bool{})
-	registered, host := l.nodeHostObject(model)
+func (lowering *lowering) hostOriginMethod(node *ast.Node) bool {
+	model := lowering.hostOrigin(node.AsPropertyAccessExpression().Expression, nil, map[*ast.Node]bool{})
+	registered, host := lowering.nodeHostObject(model)
 	if !host {
 		return false
 	}
-	member := l.checker.GetPropertyOfType(model, node.Name().Text())
+	member := lowering.checker.GetPropertyOfType(model, node.Name().Text())
 	return member != nil &&
 		member.Flags&ast.SymbolFlagsOptional == 0 &&
 		registered(member) &&
-		len(l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(member), checker.SignatureKindCall)) > 0
+		len(
+			lowering.checker.GetSignaturesOfType(lowering.checker.GetTypeOfSymbol(member), checker.SignatureKindCall),
+		) > 0
 }
 
 // hostOrigin is the model export's type every value node can hold is, once the property names in path
@@ -371,7 +373,7 @@ func (l *lowering) hostOriginMethod(node *ast.Node) bool {
 //     literal, all agreeing (hostOriginReturned);
 //  6. anything else is unknown: a let, a parameter, a cast, a call through a value, an await, a
 //     property of a value the walk didn't follow to a literal.
-func (l *lowering) hostOrigin(node *ast.Node, path []string, visited map[*ast.Node]bool) *checker.Type {
+func (lowering *lowering) hostOrigin(node *ast.Node, path []string, visited map[*ast.Node]bool) *checker.Type {
 	node = ast.SkipParentheses(node)
 	if visited[node] {
 		return nil
@@ -379,32 +381,32 @@ func (l *lowering) hostOrigin(node *ast.Node, path []string, visited map[*ast.No
 	visited[node] = true
 	switch node.Kind {
 	case ast.KindIdentifier:
-		if row, _ := l.hostBindingOf(node); row != nil && l.hostBindingRouted(*row) {
+		if row, _ := lowering.hostBindingOf(node); row != nil && lowering.hostBindingRouted(*row) {
 			// The walk never follows a host object's own properties.
-			if model := l.hostBindingModel(*row); len(path) == 0 {
-				if _, host := l.nodeHostObject(model); host {
+			if model := lowering.hostBindingModel(*row); len(path) == 0 {
+				if _, host := lowering.nodeHostObject(model); host {
 					return model
 				}
 			}
 			break
 		}
-		if model := l.hostOriginExport(node, path); model != nil {
+		if model := lowering.hostOriginExport(node, path); model != nil {
 			return model
 		}
-		if value, read := l.hostOriginBinding(node, path); value != nil {
-			return l.hostOrigin(value, read, visited)
+		if value, read := lowering.hostOriginBinding(node, path); value != nil {
+			return lowering.hostOrigin(value, read, visited)
 		}
 	case ast.KindPropertyAccessExpression:
 		access := node.AsPropertyAccessExpression()
 		if access.QuestionDotToken == nil && ast.IsIdentifier(access.Name()) {
-			return l.hostOrigin(access.Expression, append([]string{access.Name().Text()}, path...), visited)
+			return lowering.hostOrigin(access.Expression, append([]string{access.Name().Text()}, path...), visited)
 		}
 	case ast.KindObjectLiteralExpression:
 		if value := hostOriginProperty(node, path); value != nil {
-			return l.hostOrigin(value, path[1:], visited)
+			return lowering.hostOrigin(value, path[1:], visited)
 		}
 	case ast.KindCallExpression:
-		if model := l.hostOriginReturned(node, path, visited); model != nil {
+		if model := lowering.hostOriginReturned(node, path, visited); model != nil {
 			return model
 		}
 	}
@@ -413,33 +415,33 @@ func (l *lowering) hostOrigin(node *ast.Node, path []string, visited map[*ast.No
 
 // hostOriginSymbol is the symbol a name reads: for a shorthand property, the value it's written from,
 // not the property it writes.
-func (l *lowering) hostOriginSymbol(node *ast.Node) *ast.Symbol {
+func (lowering *lowering) hostOriginSymbol(node *ast.Node) *ast.Symbol {
 	if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment && node.Parent.Name() == node {
-		return l.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+		return lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
 	}
-	return l.checker.GetSymbolAtLocation(node)
+	return lowering.checker.GetSymbolAtLocation(node)
 }
 
 // hostOriginExport is hostOrigin's second road: node names a namespace import of a Node library's
 // ambient module, and path is one name, whose export is registered and a host object. It's that
 // export's type, or nil.
-func (l *lowering) hostOriginExport(node *ast.Node, path []string) *checker.Type {
+func (lowering *lowering) hostOriginExport(node *ast.Node, path []string) *checker.Type {
 	if len(path) != 1 {
 		return nil
 	}
-	symbol := l.hostOriginSymbol(node)
+	symbol := lowering.hostOriginSymbol(node)
 	if symbol == nil ||
 		symbol.Flags&ast.SymbolFlagsAlias == 0 ||
 		len(symbol.Declarations) != 1 ||
 		symbol.Declarations[0].Kind != ast.KindNamespaceImport {
 		return nil
 	}
-	exported := l.nodeModuleExport(l.checker.GetAliasedSymbol(symbol), path[0])
+	exported := lowering.nodeModuleExport(lowering.checker.GetAliasedSymbol(symbol), path[0])
 	if exported == nil || !nodeLibraryMemberImplemented(exported) {
 		return nil
 	}
-	model := l.checker.GetTypeOfSymbol(exported)
-	if _, host := l.nodeHostObject(model); !host {
+	model := lowering.checker.GetTypeOfSymbol(exported)
+	if _, host := lowering.nodeHostObject(model); !host {
 		return nil
 	}
 	return model
@@ -449,10 +451,10 @@ func (l *lowering) hostOriginExport(node *ast.Node, path []string) *checker.Type
 // initialized with and the names to read off that, or nil. A let or a var can be written, an element
 // with a default can hand over the default instead, and a rest element is a new object, so each is
 // unknown.
-func (l *lowering) hostOriginBinding(node *ast.Node, path []string) (*ast.Node, []string) {
-	symbol := l.hostOriginSymbol(node)
+func (lowering *lowering) hostOriginBinding(node *ast.Node, path []string) (*ast.Node, []string) {
+	symbol := lowering.hostOriginSymbol(node)
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = l.checker.GetAliasedSymbol(symbol)
+		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return nil, nil
@@ -486,7 +488,7 @@ func (l *lowering) hostOriginBinding(node *ast.Node, path []string) (*ast.Node, 
 	// (Compiler's must on #q9nfg88: `p.performance = own` between the call and the destructuring). The
 	// no-escape rule guards that, for every object the walk reads a property off (hostOriginContained).
 	// The value the walk ends at is the host object, whose methods its own stops guard (see above).
-	if len(path) > 0 && !l.hostOriginContained(declaration, symbol) {
+	if len(path) > 0 && !lowering.hostOriginContained(declaration, symbol) {
 		return nil, nil
 	}
 	return value, read
@@ -523,7 +525,7 @@ func hostOriginKey(name *ast.Node) string {
 // an alias, a method call, a template, typeof, a loose ==, for...in, an export, or a capture by a
 // closure, which can run when anything has happened to it. Every const the walk reads through is
 // fresh from a literal the walk follows, so these are its only references.
-func (l *lowering) hostOriginContained(declaration *ast.Node, symbol *ast.Symbol) bool {
+func (lowering *lowering) hostOriginContained(declaration *ast.Node, symbol *ast.Symbol) bool {
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
 		return false
 	}
@@ -536,7 +538,7 @@ func (l *lowering) hostOriginContained(declaration *ast.Node, symbol *ast.Symbol
 			node != name &&
 			node.Text() == name.Text() &&
 			!ast.IsPartOfTypeNode(node) &&
-			l.hostOriginReads(node, symbol) &&
+			lowering.hostOriginReads(node, symbol) &&
 			!hostOriginContainedUse(node, scope) {
 			escaped = true
 			return true
@@ -549,13 +551,13 @@ func (l *lowering) hostOriginContained(declaration *ast.Node, symbol *ast.Symbol
 
 // hostOriginReads reports whether an identifier reads symbol: by name, as a shorthand property's value,
 // or as an export specifier's local.
-func (l *lowering) hostOriginReads(node *ast.Node, symbol *ast.Symbol) bool {
+func (lowering *lowering) hostOriginReads(node *ast.Node, symbol *ast.Symbol) bool {
 	if parent := node.Parent; parent != nil &&
 		parent.Kind == ast.KindExportSpecifier &&
-		l.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
+		lowering.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
 		return true
 	}
-	return l.hostOriginSymbol(node) == symbol || l.checker.GetSymbolAtLocation(node) == symbol
+	return lowering.hostOriginSymbol(node) == symbol || lowering.checker.GetSymbolAtLocation(node) == symbol
 }
 
 // hostOriginScope is the function a node is in, or its file.
@@ -678,8 +680,8 @@ func hostOriginProperty(literal *ast.Node, path []string) *ast.Node {
 // are its own, and reads a return in a finally, which overrides the try's. A nullish return is passed
 // over because a name is read off the call's result, which throws there. It's nil where any return is
 // anything else, or none is a literal.
-func (l *lowering) hostOriginReturned(node *ast.Node, path []string, visited map[*ast.Node]bool) *checker.Type {
-	function := l.hostOriginFunction(node)
+func (lowering *lowering) hostOriginReturned(node *ast.Node, path []string, visited map[*ast.Node]bool) *checker.Type {
+	function := lowering.hostOriginFunction(node)
 	if function == nil || len(path) == 0 {
 		return nil
 	}
@@ -687,12 +689,12 @@ func (l *lowering) hostOriginReturned(node *ast.Node, path []string, visited map
 	agreed := true
 	ast.ForEachReturnStatement(function.Body(), func(statement *ast.Node) bool {
 		returned := statement.Expression()
-		if returned == nil || l.hostOriginNullish(returned) {
+		if returned == nil || lowering.hostOriginNullish(returned) {
 			return false
 		}
 		var origin *checker.Type
 		if ast.SkipParentheses(returned).Kind == ast.KindObjectLiteralExpression {
-			origin = l.hostOrigin(returned, path, visited)
+			origin = lowering.hostOrigin(returned, path, visited)
 		}
 		if origin == nil || model != nil && origin != model {
 			agreed = false
@@ -711,15 +713,15 @@ func (l *lowering) hostOriginReturned(node *ast.Node, path []string, visited map
 // declaration, so not overloaded, with a body, no type parameters, and neither async, whose result is a
 // promise, nor a generator, whose result is an iterator, never its return value. A method, an arrow or a
 // function expression is a value, which the walk doesn't follow. Nil for anything else.
-func (l *lowering) hostOriginFunction(node *ast.Node) *ast.Node {
+func (lowering *lowering) hostOriginFunction(node *ast.Node) *ast.Node {
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	if call.QuestionDotToken != nil || call.TypeArguments != nil || !ast.IsIdentifier(callee) {
 		return nil
 	}
-	symbol := l.checker.GetSymbolAtLocation(callee)
+	symbol := lowering.checker.GetSymbolAtLocation(callee)
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = l.checker.GetAliasedSymbol(symbol)
+		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return nil
@@ -736,7 +738,7 @@ func (l *lowering) hostOriginFunction(node *ast.Node) *ast.Node {
 
 // hostOriginNullish reports whether an expression is null or the global undefined, not a local that
 // shadows its name.
-func (l *lowering) hostOriginNullish(node *ast.Node) bool {
+func (lowering *lowering) hostOriginNullish(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind == ast.KindNullKeyword {
 		return true
@@ -744,17 +746,17 @@ func (l *lowering) hostOriginNullish(node *ast.Node) bool {
 	if !ast.IsIdentifier(node) || node.Text() != "undefined" {
 		return false
 	}
-	symbol := l.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	return symbol == nil || len(symbol.Declarations) == 0
 }
 
 // libraryGlobalReceiver reports whether node names a library global, as isLibraryGlobal does for one
 // name.
-func (l *lowering) libraryGlobalReceiver(node *ast.Node) bool {
+func (lowering *lowering) libraryGlobalReceiver(node *ast.Node) bool {
 	if !ast.IsIdentifier(node) {
 		return false
 	}
-	symbol := l.checker.GetSymbolAtLocation(node)
+	symbol := lowering.checker.GetSymbolAtLocation(node)
 	return symbol != nil &&
 		len(symbol.Declarations) > 0 &&
 		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
@@ -762,25 +764,25 @@ func (l *lowering) libraryGlobalReceiver(node *ast.Node) bool {
 
 // methodPresenceTypeOf lowers typeof of a method read only to test for it: "function", or through ?.
 // "undefined" where the receiver is missing.
-func (l *lowering) methodPresenceTypeOf(node *ast.Node) (ir.Expression, bool, error) {
-	read, handled, methodPresenceError := l.methodPresence(node.AsTypeOfExpression().Expression)
+func (lowering *lowering) methodPresenceTypeOf(node *ast.Node) (ir.Expression, bool, error) {
+	read, handled, methodPresenceError := lowering.methodPresence(node.AsTypeOfExpression().Expression)
 	if !handled || methodPresenceError != nil {
 		return nil, handled, methodPresenceError
 	}
-	function := ir.StringConstant{Index: l.constant("function")}
+	function := ir.StringConstant{Index: lowering.constant("function")}
 	if read.present == nil {
 		return read.then(function), true, nil
 	}
 	return ir.Conditional{
 		Condition: read.present,
 		WhenTrue:  function,
-		WhenNot:   ir.StringConstant{Index: l.constant("undefined")},
+		WhenNot:   ir.StringConstant{Index: lowering.constant("undefined")},
 	}, true, nil
 }
 
 // methodPresenceCondition lowers a condition that tests whether a method is there.
-func (l *lowering) methodPresenceCondition(node *ast.Node) (ir.Expression, bool, error) {
-	read, handled, methodPresenceError := l.methodPresence(node)
+func (lowering *lowering) methodPresenceCondition(node *ast.Node) (ir.Expression, bool, error) {
+	read, handled, methodPresenceError := lowering.methodPresence(node)
 	if !handled || methodPresenceError != nil {
 		return nil, handled, methodPresenceError
 	}
@@ -792,8 +794,8 @@ func (l *lowering) methodPresenceCondition(node *ast.Node) (ir.Expression, bool,
 
 // methodPresenceNot lowers ! of a method read only to test for it: false, or through ?. whether the
 // receiver is missing.
-func (l *lowering) methodPresenceNot(operand *ast.Node) (ir.Expression, bool, error) {
-	read, handled, methodPresenceError := l.methodPresence(operand)
+func (lowering *lowering) methodPresenceNot(operand *ast.Node) (ir.Expression, bool, error) {
+	read, handled, methodPresenceError := lowering.methodPresence(operand)
 	if !handled || methodPresenceError != nil {
 		return nil, handled, methodPresenceError
 	}
@@ -807,31 +809,31 @@ func (l *lowering) methodPresenceNot(operand *ast.Node) (ir.Expression, bool, er
 // presenceConsumer admits only where the && is tested for truthiness alone (truthinessOnly, road P): no
 // consumer reads the &&'s value, only whether it's truthy, so it lowers to a boolean, the left's
 // truthiness and then, where that holds, the method's presence, with the receiver's effects.
-func (l *lowering) methodPresenceAndRight(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) methodPresenceAndRight(node *ast.Node) (ir.Expression, bool, error) {
 	binary := node.AsBinaryExpression()
 	right := ast.SkipParentheses(binary.Right)
 	if binary.OperatorToken.Kind != ast.KindAmpersandAmpersandToken ||
-		!l.methodPresenceTest(right) && l.viewFieldPresenceOperand(right, false) == nil {
+		!lowering.methodPresenceTest(right) && lowering.viewFieldPresenceOperand(right, false) == nil {
 		return nil, false, nil
 	}
 	if !truthinessOnly(node) {
 		// presenceConsumer admits the right only through truthinessOnly, so this is a position a later
 		// consumer let in through an && whose value is read: the boolean below would be that value, so it
 		// stops instead (Lower's should on road P; mutant 4).
-		return nil, true, l.notYet(node, "a method's presence test on the right of an && whose value is read")
+		return nil, true, lowering.notYet(node, "a method's presence test on the right of an && whose value is read")
 	}
 	// A method on the left too (if (h.m && h.n)) lowers through condition's methodPresenceCondition, which
 	// is why this runs before methodPresenceAnd (Compiler's should on road P).
-	left, conditionError := l.condition(binary.Left)
+	left, conditionError := lowering.condition(binary.Left)
 	if conditionError != nil {
 		return nil, true, conditionError
 	}
-	read, handled, methodPresenceError := l.methodPresence(binary.Right)
+	read, handled, methodPresenceError := lowering.methodPresence(binary.Right)
 	if methodPresenceError != nil {
 		return nil, true, methodPresenceError
 	}
 	if !handled {
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			binary.Right,
 			"a method read only to test for it, where that test doesn't lower through methodPresence",
 		)
@@ -850,21 +852,21 @@ func (l *lowering) methodPresenceAndRight(node *ast.Node) (ir.Expression, bool, 
 
 // methodPresenceAnd lowers left && right whose left is a method read only to test for it: right's
 // value, after the receiver's effects.
-func (l *lowering) methodPresenceAnd(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) methodPresenceAnd(node *ast.Node) (ir.Expression, bool, error) {
 	binary := node.AsBinaryExpression()
 	if binary.OperatorToken.Kind != ast.KindAmpersandAmpersandToken {
 		// || and ?? keep the method value: it is their whole value, never right's.
 		return nil, false, nil
 	}
-	read, handled, methodPresenceError := l.methodPresence(binary.Left)
+	read, handled, methodPresenceError := lowering.methodPresence(binary.Left)
 	if !handled || methodPresenceError != nil {
 		return nil, handled, methodPresenceError
 	}
 	if _, structural := read.present.(ir.Property); structural {
 		if !truthinessOnly(node) {
-			return nil, true, l.notYet(binary.Left, methodPresenceUnproven)
+			return nil, true, lowering.notYet(binary.Left, methodPresenceUnproven)
 		}
-		right, conditionError := l.condition(binary.Right)
+		right, conditionError := lowering.condition(binary.Right)
 		if conditionError != nil {
 			return nil, true, conditionError
 		}
@@ -877,12 +879,12 @@ func (l *lowering) methodPresenceAnd(node *ast.Node) (ir.Expression, bool, error
 	}
 	if read.present != nil {
 		// The receiver's undefined would be the whole value, a slot right's representation may not hold.
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			node,
 			"the left of && reading a method through ?., whose missing receiver would be the value",
 		)
 	}
-	right, expressionError := l.expression(binary.Right)
+	right, expressionError := lowering.expression(binary.Right)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}

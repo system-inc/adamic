@@ -35,8 +35,8 @@ var workerRuntime string
 
 // CheckSignature requires the prelude's actual types, not structurally compatible lookalikes.
 // The bridge is generated only after this check, before any output directory is touched.
-func CheckSignature(ctx context.Context, program *load.Program) error {
-	types, release := program.Checker(ctx, program.Files()[0])
+func CheckSignature(callerContext context.Context, program *load.Program) error {
+	types, release := program.Checker(callerContext, program.Files()[0])
 	defer release()
 	_, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
 	return checkedWorkerEnvironmentError

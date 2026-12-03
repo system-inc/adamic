@@ -23,11 +23,11 @@ import (
 // before a false side has already removed undefined and null, and with none before it, the first
 // read after the false side has no proof of its own and is refused. It is the ruling's own words, so
 // it stays.
-func (w *enumTagWalk) nullishOnlyStep(at *ast.Node, before, after *checker.Type) (handled bool, passes bool) {
-	c := w.l.checker
+func (walk *enumTagWalk) nullishOnlyStep(at *ast.Node, before, after *checker.Type) (handled bool, passes bool) {
+	c := walk.l.checker
 	if checker.Checker_isTypeIdenticalTo(c, after, c.GetNonNullableType(before)) {
-		if w.tests == nil || w.inLocalTests(at) {
-			return true, w.proves(at)
+		if walk.tests == nil || walk.inLocalTests(at) {
+			return true, walk.proves(at)
 		}
 		return true, true
 	}

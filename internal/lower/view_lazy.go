@@ -11,64 +11,68 @@ import (
 
 // Unsupported contracts are descriptors, never certificates. Their users must
 // refuse at a demanded read. Cast admission does not inspect their payloads.
-func (l *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewContractID, error) {
+func (lowering *lowering) viewContract(node *ast.Node, target *checker.Type) (ir.ViewContractID, error) {
 	// Every ViewContractTypes key is the id of a type asked here, so a view's walk can name each
 	// contract's types (viewSchema, #5d9y3rs).
-	if l.viewContractTargets == nil {
-		l.viewContractTargets = map[int]*checker.Type{}
+	if lowering.viewContractTargets == nil {
+		lowering.viewContractTargets = map[int]*checker.Type{}
 	}
-	l.viewContractTargets[int(target.Id())] = target
-	if l.result.ViewContractTypes == nil {
-		l.result.ViewContractTypes = map[int]ir.ViewContractID{}
+	lowering.viewContractTargets[int(target.Id())] = target
+	if lowering.result.ViewContractTypes == nil {
+		lowering.result.ViewContractTypes = map[int]ir.ViewContractID{}
 	}
-	if id := l.result.ViewContractTypes[int(target.Id())]; id != 0 {
+	if id := lowering.result.ViewContractTypes[int(target.Id())]; id != 0 {
 		return id, nil
 	}
-	family := l.unsupportedViewFamily(target)
-	if of, known := l.viewRepresentation(
+	family := lowering.unsupportedViewFamily(target)
+	if of, known := lowering.viewRepresentation(
 		target,
 	); target.Flags()&checker.TypeFlagsUnion != 0 && (!interfaceScalar(target) || !known || of == ir.Union) {
 		return viewUnionContractHook(
-			l,
+			lowering,
 			node,
 			target,
-			func(child *checker.Type) (ir.ViewContractID, error) { return l.viewContract(node, child) },
+			func(child *checker.Type) (ir.ViewContractID, error) { return lowering.viewContract(node, child) },
 		)
 	}
-	if l.isArrayType(target) || checker.IsTupleType(target) {
-		return l.unionAggregateContract(node, target)
+	if lowering.isArrayType(target) || checker.IsTupleType(target) {
+		return lowering.unionAggregateContract(node, target)
 	}
-	if l.callableViewContract(target) {
+	if lowering.callableViewContract(target) {
 		family = "callable"
 	}
 	if family == "" {
 		if target.Flags()&checker.TypeFlagsIntersection != 0 {
-			l.intersectionViewDepth++
+			lowering.intersectionViewDepth++
 		}
-		id, strictViewContractError := l.strictViewContract(node, target)
+		id, strictViewContractError := lowering.strictViewContract(node, target)
 		if target.Flags()&checker.TypeFlagsIntersection != 0 {
-			l.intersectionViewDepth--
+			lowering.intersectionViewDepth--
 		}
 		if strictViewContractError == nil {
 			return id, nil
 		}
 		family = "representation conversion"
 	}
-	return l.unsupportedViewContract(target, family), nil
+	return lowering.unsupportedViewContract(target, family), nil
 }
 
 // unsupportedViewContract writes target's descriptor for family and gives its id. A failing family
 // adapter may have reserved target's recursive id already, with a contract it never finished, so the
 // descriptor takes that id and no later lookup of target finds the half-built one.
-func (l *lowering) unsupportedViewContract(target *checker.Type, family string) ir.ViewContractID {
-	id := l.result.ViewContractTypes[int(target.Id())]
-	descriptor := ir.ViewContract{Kind: ir.ViewUnknown, Name: l.checker.TypeToString(target), Unsupported: family}
+func (lowering *lowering) unsupportedViewContract(target *checker.Type, family string) ir.ViewContractID {
+	id := lowering.result.ViewContractTypes[int(target.Id())]
+	descriptor := ir.ViewContract{
+		Kind:        ir.ViewUnknown,
+		Name:        lowering.checker.TypeToString(target),
+		Unsupported: family,
+	}
 	if id == 0 {
-		id = ir.ViewContractID(len(l.result.ViewContracts) + 1)
-		l.result.ViewContracts = append(l.result.ViewContracts, descriptor)
-		l.result.ViewContractTypes[int(target.Id())] = id
+		id = ir.ViewContractID(len(lowering.result.ViewContracts) + 1)
+		lowering.result.ViewContracts = append(lowering.result.ViewContracts, descriptor)
+		lowering.result.ViewContractTypes[int(target.Id())] = id
 	} else {
-		l.result.ViewContracts[id-1] = descriptor
+		lowering.result.ViewContracts[id-1] = descriptor
 	}
 	return id
 }
@@ -83,19 +87,19 @@ const unbuiltFieldFamily = "field contract not built: "
 // never its place, so a demanded read of the field is NotYet in words of its own and the object
 // keeps its contract. Only a NotYet is the field's to hold; any other error is the object's, given
 // back.
-func (l *lowering) unbuiltFieldContract(field *checker.Type, buildError error) (ir.ViewContractID, error) {
+func (lowering *lowering) unbuiltFieldContract(field *checker.Type, buildError error) (ir.ViewContractID, error) {
 	var notYet *NotYet
 	if !errors.As(buildError, &notYet) {
 		return 0, buildError
 	}
-	return l.unsupportedViewContract(field, unbuiltFieldFamily+notYet.What), nil
+	return lowering.unsupportedViewContract(field, unbuiltFieldFamily+notYet.What), nil
 }
 
-func (l *lowering) unsupportedViewFamily(target *checker.Type) string {
-	if l.phantomUndefined(target) || target.Flags()&checker.TypeFlagsUndefined != 0 {
+func (lowering *lowering) unsupportedViewFamily(target *checker.Type) string {
+	if lowering.phantomUndefined(target) || target.Flags()&checker.TypeFlagsUndefined != 0 {
 		return ""
 	}
-	if base := l.phantomBase(target); base != nil && interfaceScalar(base) {
+	if base := lowering.phantomBase(target); base != nil && interfaceScalar(base) {
 		return ""
 	}
 	flags := target.Flags()
@@ -109,20 +113,20 @@ func (l *lowering) unsupportedViewFamily(target *checker.Type) string {
 	case flags&checker.TypeFlagsTypeParameter != 0:
 		return "generic"
 	case flags&checker.TypeFlagsIntersection != 0:
-		return l.intersectionViewFamily(target)
+		return lowering.intersectionViewFamily(target)
 	case flags&checker.TypeFlagsNull != 0:
 		return ""
 	case flags&checker.TypeFlagsUndefined != 0:
 		return "nullish"
 	case isClassInstance(target):
 		return "nominal class"
-	case l.isLibraryType(target, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
+	case lowering.isLibraryType(target, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
 		return "collection"
 	case checker.IsTupleType(target):
 		return "tuple"
 	case flags&checker.TypeFlagsObject != 0 &&
-		len(l.checker.GetIndexInfosOfType(target)) != 0 &&
-		!l.isArrayType(target):
+		len(lowering.checker.GetIndexInfosOfType(target)) != 0 &&
+		!lowering.isArrayType(target):
 		return "dictionary"
 	}
 
@@ -143,11 +147,11 @@ var intersectionPastDepthBound = "intersection nested past the depth bound of " 
 // intersection unsupported: a type parameter has no layout to describe, a callable member would
 // lose its signature, and a member with a family of its own (a class instance's nominal check, an
 // index signature's dictionary, a collection, a tuple) would lose that.
-func (l *lowering) intersectionViewFamily(target *checker.Type) string {
-	if !l.plainObjectIntersection(target) {
+func (lowering *lowering) intersectionViewFamily(target *checker.Type) string {
+	if !lowering.plainObjectIntersection(target) {
 		return "intersection"
 	}
-	if l.intersectionViewDepth >= intersectionViewDepthBound {
+	if lowering.intersectionViewDepth >= intersectionViewDepthBound {
 		return intersectionPastDepthBound
 	}
 	return ""
@@ -155,15 +159,15 @@ func (l *lowering) intersectionViewFamily(target *checker.Type) string {
 
 // plainObjectIntersection is whether every member of an intersection is a plain object type, and
 // it isn't the present half of a Weak<Target>, which is kept weakly.
-func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
-	if target.Flags()&checker.TypeFlagsIntersection == 0 || l.weakTarget(target) != nil {
+func (lowering *lowering) plainObjectIntersection(target *checker.Type) bool {
+	if target.Flags()&checker.TypeFlagsIntersection == 0 || lowering.weakTarget(target) != nil {
 		return false
 	}
 	for _, member := range target.Types() {
 		if member.Flags()&checker.TypeFlagsObject == 0 ||
-			l.isArrayType(member) ||
-			l.callableViewContract(member) ||
-			l.unsupportedViewFamily(member) != "" {
+			lowering.isArrayType(member) ||
+			lowering.callableViewContract(member) ||
+			lowering.unsupportedViewFamily(member) != "" {
 			return false
 		}
 	}
@@ -172,13 +176,13 @@ func (l *lowering) plainObjectIntersection(target *checker.Type) bool {
 
 // Demand uses the same allocations, joined arguments/results and projected
 // stores as shape certification. Unknown is never an empty proof of safety.
-func (l *lowering) checkLazyViewReads() error {
-	l.certifyUntaggedCallableProducers()
-	l.completeUntaggedRecursiveContracts()
-	if checkViewArraysError := l.checkViewArrays(); checkViewArraysError != nil {
+func (lowering *lowering) checkLazyViewReads() error {
+	lowering.certifyUntaggedCallableProducers()
+	lowering.completeUntaggedRecursiveContracts()
+	if checkViewArraysError := lowering.checkViewArrays(); checkViewArraysError != nil {
 		return checkViewArraysError
 	}
-	return l.judgeCheckedViewReads(nil)
+	return lowering.judgeCheckedViewReads(nil)
 }
 
 // judgeCheckedViewReads is checkLazyViewReads' rule for each checked read, and emission's
@@ -186,12 +190,12 @@ func (l *lowering) checkLazyViewReads() error {
 // receiver may hold a viewed allocation, or a read emission can't express. Only, when set, says
 // which reads to judge: checkViewWidenedReads judges the reads it marked checked after findCycles
 // ran this over the rest.
-func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
-	program := l.result
+func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
+	program := lowering.result
 	if len(program.ViewOrigins) == 0 {
 		return unemittableCheckedViewRead(program, only)
 	}
-	graph, viewed, unknown := l.viewedAllocations(program, true)
+	graph, viewed, unknown := lowering.viewedAllocations(program, true)
 	// Wider interfaces and instantiated helpers can give the same member a
 	// different checker type id. Field-name fallback retains the refusal until
 	// the receiver flow proves it cannot receive a viewed allocation.
@@ -232,7 +236,7 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 					viewFieldFamily(program, write.ViewReceiverTypeID, write.Name, unsupportedFields),
 					unbuiltFieldFamily,
 				); unbuilt && demanded(write.Object) {
-					refused = &NotYet{Where: l.writeSiteWhere(
+					refused = &NotYet{Where: lowering.writeSiteWhere(
 						write.Site,
 					), What: "a write through a checked view to field " +
 						write.Name +
@@ -252,7 +256,7 @@ func (l *lowering) judgeCheckedViewReads(only func(ir.Property) bool) error {
 			if viewReadOf(program, read) != viewReadChecks || only != nil && !only(read) {
 				return true
 			}
-			if callableProducerViewRefusalError := l.callableProducerViewRefusal(
+			if callableProducerViewRefusalError := lowering.callableProducerViewRefusal(
 				graph,
 				read,
 			); callableProducerViewRefusalError != nil {
@@ -362,16 +366,16 @@ func viewFieldFamily(program *ir.Program, receiverTypeID int, name string, unsup
 // source itself passes false, because a source no cast reached is the type the
 // checker says it is, as an honest literal spread into a copy that is later
 // cast (snapshot-maybe-number.ts) is.
-func (l *lowering) viewedAllocations(
+func (lowering *lowering) viewedAllocations(
 	program *ir.Program,
 	throughSpreads bool,
 ) (*allocationFlowGraph, map[int]bool, bool) {
 	// Numbering the program's own IR is counted, so a run again of findCycles, whose checkLazyViewReads may
 	// number it here, drops what an earlier run numbered (findCyclesFromStart).
-	if assignAllocationSites(program) && program == l.result {
-		l.resultSitings++
+	if assignAllocationSites(program) && program == lowering.result {
+		lowering.resultSitings++
 	}
-	graph := l.flowGraph(program)
+	graph := lowering.flowGraph(program)
 	viewed, unknown := graph.viewedFrom(program.ViewOrigins, throughSpreads)
 	return graph, viewed, unknown
 }

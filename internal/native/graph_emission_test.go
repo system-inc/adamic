@@ -49,9 +49,9 @@ func graphCompilerModulesWitness(
 		}
 	}
 	run := func(env []string, name string, args ...string) ([]byte, []byte, error) {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		command := exec.CommandContext(ctx, name, args...)
+		command := exec.CommandContext(timeoutContext, name, args...)
 		command.Env = append(os.Environ(), env...)
 		var out, diagnostic bytes.Buffer
 		command.Stdout = &out
@@ -245,9 +245,9 @@ func TestGraphCompilerLinkCountsDecrease(test *testing.T) {
 		if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
 			test.Fatal(buildError)
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		output, combinedOutputError := exec.CommandContext(ctx, binary).CombinedOutput()
+		output, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()
 		if combinedOutputError != nil {
 			test.Fatalf("counted: %v\n%s", combinedOutputError, output)
 		}
@@ -259,14 +259,14 @@ func TestGraphCompilerLinkCountsDecrease(test *testing.T) {
 	}
 	after := counts(native.C(program))
 	program.GraphTypes = nil
-	for i := range program.Functions {
-		program.Functions[i].GraphClosure = false
+	for index := range program.Functions {
+		program.Functions[index].GraphClosure = false
 	}
-	for i := range program.Locals {
-		program.Locals[i].GraphCell = false
+	for index := range program.Locals {
+		program.Locals[index].GraphCell = false
 	}
-	for i := range program.Classes {
-		program.Classes[i].Graph = false
+	for index := range program.Classes {
+		program.Classes[index].Graph = false
 	}
 	before := counts(native.C(program))
 	test.Logf("Link witness A/F/R/L/P/G: counted %s; graph %s", strings.Join(before, "/"), strings.Join(after, "/"))

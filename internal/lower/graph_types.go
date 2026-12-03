@@ -9,17 +9,20 @@ import (
 
 // graphAllocation preserves both the allocation's concrete type and its contextual
 // view. Ownership is selected only after the whole program's cycle proof runs.
-func (l *lowering) graphAllocation(value ir.Expression, node *ast.Node) ir.Expression {
-	own := l.concrete(l.checker.GetTypeAtLocation(node))
-	ids := []int{l.cycleTypeID(own)}
+func (lowering *lowering) graphAllocation(value ir.Expression, node *ast.Node) ir.Expression {
+	own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	ids := []int{lowering.cycleTypeID(own)}
 	// Fresh literal identities may change across checker queries. The variable's
 	// widened allocation view is stable and is the type the cycle finder visits.
 	if node.Parent != nil && node.Parent.Kind == ast.KindVariableDeclaration && node.Parent.Name() != nil {
-		ids = append(ids, l.cycleTypeID(l.concrete(l.checker.GetTypeAtLocation(node.Parent.Name()))))
+		ids = append(
+			ids,
+			lowering.cycleTypeID(lowering.concrete(lowering.checker.GetTypeAtLocation(node.Parent.Name()))),
+		)
 	}
-	contextual := l.slotType(node)
+	contextual := lowering.slotType(node)
 	if contextual != nil {
-		ids = append(ids, l.cycleTypeID(l.concrete(contextual)))
+		ids = append(ids, lowering.cycleTypeID(lowering.concrete(contextual)))
 	}
 	switch value := value.(type) {
 	case ir.BoundClosure:
@@ -27,9 +30,9 @@ func (l *lowering) graphAllocation(value ir.Expression, node *ast.Node) ir.Expre
 		return value
 	case ir.ObjectLiteral:
 		if value.Record {
-			l.graphDynamicSite = node
+			lowering.graphDynamicSite = node
 		}
-		l.noteBuiltType(ids[0], own, contextual)
+		lowering.noteBuiltType(ids[0], own, contextual)
 		value.GraphTypes = ids
 		return value
 	case ir.ArrayLiteral:
@@ -95,14 +98,14 @@ func graphSeed(sourceError error) (bool, error) {
 // it refused never taken, so each finding after it is Suspect and findCycles runs again once they are
 // trapped, from the state its first run started from (findCyclesFromStart). The forwarded-frame refusal
 // judges every closure with the graph whole, so it asks no run again of its own.
-func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
+func (finder *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// A record's slots seed as a map's do: a record type on a cycle is selected, its literals are made in
 	// its graph region and its writes take what they store into it (#1vb0x5s).
 	seeds := map[cycleNode]bool{}
-	for _, proven := range f.seen {
-		seed, graphSeedError := graphSeed(f.slotsOf(proven))
+	for _, proven := range finder.seen {
+		seed, graphSeedError := graphSeed(finder.slotsOf(proven))
 		if graphSeedError != nil {
-			if f.stop(graphSeedError, true) {
+			if finder.stop(graphSeedError, true) {
 				return graphSeedError
 			}
 			continue
@@ -111,57 +114,58 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			seeds[cycleNode{proven: proven}] = true
 		}
 	}
-	for local, declared := range f.l.result.Locals {
-		proven := f.l.localTypes[local]
+	for local, declared := range finder.l.result.Locals {
+		proven := finder.l.localTypes[local]
 		// A closed frame input (closed_frame_inputs.go) is proven not to close a cycle, so its cell
 		// stays counted rather than seeding a graph region.
 		if declared.Captured &&
 			!declared.Global &&
 			proven != nil &&
-			!f.weak(proven) &&
-			f.reaches(proven, cycleNode{cell: local + 1}) &&
-			!f.l.closedFrameInput(local) {
+			!finder.weak(proven) &&
+			finder.reaches(proven, cycleNode{cell: local + 1}) &&
+			!finder.l.closedFrameInput(local) {
 			// An async frame owns its captured cells and is never a graph member, so a cycle through
 			// one stays refused, as it was before graph regions.
-			if declared.Function >= 0 && f.l.result.Functions[declared.Function].Suspends() {
+			if declared.Function >= 0 && finder.l.result.Functions[declared.Function].Suspends() {
 				// A first-link lowering passes over a variable a trapped unit declares: the unit's stub never makes
 				// its frame, so no cell of it is held. A live one still stops here, which traps it, and the run
 				// again passes over it, where it met the variable again, a Gap (#wavembw, wall 9).
-				if f.l.firstLinkSkips(f.l.localNodes[local]) {
+				if finder.l.firstLinkSkips(finder.l.localNodes[local]) {
 					continue
 				}
 				refusal := &Refused{
-					Where: f.l.program.Where(f.l.localNodes[local]),
+					Where: finder.l.program.Where(finder.l.localNodes[local]),
 					What: "async frame capture cycle: '" +
 						declared.Name +
 						"', a variable a function value captures and can be reached from what it holds, so the function holds the variable and the variable holds the function: a cycle reference counting can't free",
 					Fix: "remove the captured strong back-reference, use a module function declaration that captures nothing, or declare the variable Weak<...> and keep the function somewhere strong (adamic/cycle-capable)",
 				}
-				if f.stop(refusal, true) {
+				if finder.stop(refusal, true) {
 					return refusal
 				}
 				continue
 			}
 			// A captured cell reassigned with a value that can be a record seeds a cycle through it, judged
 			// as a record written into a graph slot is (noteRecordSlot).
-			f.noteRecordCell(local, proven)
+			finder.noteRecordCell(local, proven)
 			seeds[cycleNode{cell: local + 1}] = true
 		}
 	}
 	// A cycle through a slot typed unknown or object is one no seed above can see, in every program, graph
 	// or not (loose_slots.go).
-	if looseSlotStopError := f.looseSlotStop(); looseSlotStopError != nil && f.stop(looseSlotStopError, true) {
+	if looseSlotStopError := finder.looseSlotStop(); looseSlotStopError != nil &&
+		finder.stop(looseSlotStopError, true) {
 		return looseSlotStopError
 	}
 	if len(seeds) == 0 {
 		return nil
 	}
-	candidates := f.graphCandidates(modules)
+	candidates := finder.graphCandidates(modules)
 	// The edges are built from the seeds only: a selected component holds a seed, and every member of a seed's
 	// component is reached from it, so the components the seeds reach are the ones built from every candidate. The
 	// queue holds each node once, by queued, since on tsc's first link a queue of every link held 1.5M entries
 	// (#nxb3xh1).
-	f.allocation = f.allocationIndexOf(candidates)
+	finder.allocation = finder.allocationIndexOf(candidates)
 	edges := map[cycleNode][]cycleNode{}
 	queued := map[cycleNode]bool{}
 	queue := []cycleNode{}
@@ -172,16 +176,16 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	for len(queue) != 0 {
 		node := queue[len(queue)-1]
 		queue = queue[:len(queue)-1]
-		links := f.graphLinks(node)
+		links := finder.graphLinks(node)
 		// Two structural views that may share an allocation are the same possible allocation, by the finder's
 		// own relation (mayShareAllocation), never the checker's: on tsc that sweep spent the checker's relation
 		// budget (#nxb3xh1). Weak views never become strong edges.
 		if node.proven != nil &&
 			node.proven.Flags()&checker.TypeFlagsObject != 0 &&
-			!f.weak(node.proven) &&
-			!f.template(node.proven) &&
-			!f.isFunction(node.proven) {
-			links = append(links, f.allocationViews(node.proven)...)
+			!finder.weak(node.proven) &&
+			!finder.template(node.proven) &&
+			!finder.isFunction(node.proven) {
+			links = append(links, finder.allocationViews(node.proven)...)
 		}
 		edges[node] = links
 		for _, link := range links {
@@ -248,7 +252,7 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 		if selected {
 			for _, each := range component {
 				graph[each] = true
-				if each.proven != nil && f.l.isLibraryType(each.proven, "Promise") && throughPromise == nil {
+				if each.proven != nil && finder.l.isLibraryType(each.proven, "Promise") && throughPromise == nil {
 					throughPromise = component
 				}
 			}
@@ -270,11 +274,11 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			}
 		}
 		refusal := &Refused{
-			Where: f.l.program.Where(f.whereOf(members...)),
+			Where: finder.l.program.Where(finder.whereOf(members...)),
 			What:  "a Promise whose payload can reach back to what holds it: a cycle reference counting can't free, and a Promise can't join a graph region",
 			Fix:   "don't keep a Promise in a value its result can reach, or declare the field Weak<...> (adamic/cycle-capable)",
 		}
-		if f.stop(refusal, true) {
+		if finder.stop(refusal, true) {
 			return refusal
 		}
 	}
@@ -285,8 +289,8 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	// C3). A seed stays: its own values reach it back.
 	records := map[cycleNode]*checker.Type{}
 	for node := range edges {
-		if node.proven != nil && !f.weak(node.proven) {
-			if element := f.l.recordElement(node.proven); element != nil {
+		if node.proven != nil && !finder.weak(node.proven) {
+			if element := finder.l.recordElement(node.proven); element != nil {
 				records[node] = element
 			}
 		}
@@ -295,7 +299,7 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	for changed := true; changed; {
 		changed = false
 		for node, element := range records {
-			if graph[node] && !seeds[node] && !f.graphRecordValue(element, graph) {
+			if graph[node] && !seeds[node] && !finder.graphRecordValue(element, graph) {
 				delete(graph, node)
 				changed = true
 			}
@@ -306,21 +310,21 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	for changed := true; changed; {
 		changed = false
 		for node := range edges {
-			if graph[node] || node.proven == nil || f.weak(node.proven) {
+			if graph[node] || node.proven == nil || finder.weak(node.proven) {
 				continue
 			}
 			proven := node.proven
 			if element := records[node]; element != nil {
-				if f.graphRecordValue(element, graph) {
+				if finder.graphRecordValue(element, graph) {
 					graph[node] = true
 					changed = true
 				}
 				continue
 			}
-			if f.l.isArrayType(proven) ||
+			if finder.l.isArrayType(proven) ||
 				checker.IsTupleType(proven) ||
-				f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
-				for _, argument := range f.graphArguments(proven) {
+				finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+				for _, argument := range finder.graphArguments(proven) {
 					if graph[cycleNode{proven: argument}] {
 						graph[node] = true
 						changed = true
@@ -337,53 +341,53 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			}
 		}
 	}
-	f.l.result.GraphTypes = map[int]bool{}
+	finder.l.result.GraphTypes = map[int]bool{}
 	for node := range graph {
-		if node.proven != nil && !f.weak(node.proven) {
-			if id := f.l.cycleTypeID(node.proven); !f.l.result.GraphTypes[id] {
-				f.l.result.GraphTypes[id] = true
-				f.selected = append(f.selected, node.proven)
+		if node.proven != nil && !finder.weak(node.proven) {
+			if id := finder.l.cycleTypeID(node.proven); !finder.l.result.GraphTypes[id] {
+				finder.l.result.GraphTypes[id] = true
+				finder.selected = append(finder.selected, node.proven)
 			}
 		}
 		if node.cell != 0 {
-			f.l.result.Locals[node.cell-1].GraphCell = true
+			finder.l.result.Locals[node.cell-1].GraphCell = true
 		}
 	}
-	f.restGraphTypes()
+	finder.restGraphTypes()
 	// Which seeds' records no graph region holds is read off the selection just made.
-	f.judgeRecordSlots()
-	for _, closure := range f.l.closureRecords {
-		if f.l.result.GraphTypes[int(closure.proven.Id())] {
-			f.l.result.Functions[closure.function].GraphClosure = true
+	finder.judgeRecordSlots()
+	for _, closure := range finder.l.closureRecords {
+		if finder.l.result.GraphTypes[int(closure.proven.Id())] {
+			finder.l.result.Functions[closure.function].GraphClosure = true
 		}
 	}
 	// One frame allocation is indivisible, even if siblings capture disjoint slots.
 	for changed := true; changed; {
 		changed = false
-		for index := range f.l.result.Functions {
-			function := &f.l.result.Functions[index]
+		for index := range finder.l.result.Functions {
+			function := &finder.l.result.Functions[index]
 			for _, local := range function.Environment {
-				if f.l.result.Locals[local].GraphCell && !function.GraphClosure {
+				if finder.l.result.Locals[local].GraphCell && !function.GraphClosure {
 					function.GraphClosure = true
 					changed = true
 				}
 			}
 			if function.GraphClosure {
 				for _, local := range function.Environment {
-					if !f.l.result.Locals[local].GraphCell {
-						f.l.result.Locals[local].GraphCell = true
+					if !finder.l.result.Locals[local].GraphCell {
+						finder.l.result.Locals[local].GraphCell = true
 						changed = true
 					}
 				}
 			}
 			frame := false
 			for _, local := range function.FrameEnvironment {
-				frame = frame || f.l.result.Locals[local].GraphCell
+				frame = frame || finder.l.result.Locals[local].GraphCell
 			}
 			if frame {
 				for _, local := range function.FrameEnvironment {
-					if !f.l.result.Locals[local].GraphCell {
-						f.l.result.Locals[local].GraphCell = true
+					if !finder.l.result.Locals[local].GraphCell {
+						finder.l.result.Locals[local].GraphCell = true
 						changed = true
 					}
 				}
@@ -392,58 +396,59 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 	}
 	// Forwarded nested callbacks retain their parent frame through a path outside
 	// the direct environment ownership proof. Keep that capture cycle refused.
-	for _, closure := range f.l.closureRecords {
+	for _, closure := range finder.l.closureRecords {
 		// A first-link lowering passes over a closure in a trapped unit, its own included: a closure its maker's stub
 		// replaced is never made, and one whose own body is the stub calls nothing, so neither retains the frame. A
 		// live closure still stops here, which traps it, and the rerun passes over it (#wavembw, sys.ts:367:64 on tsc).
-		if f.l.firstLinkSkips(closure.node) {
+		if finder.l.firstLinkSkips(closure.node) {
 			continue
 		}
-		function := f.l.result.Functions[closure.function]
+		function := finder.l.result.Functions[closure.function]
 		if function.GraphClosure && function.ForwardedNestedParent != 0 {
 			refusal := &Refused{
-				Where: f.l.program.Where(closure.node),
+				Where: finder.l.program.Where(closure.node),
 				What:  "a nested callback retains a cyclic parent environment through a forwarded frame",
 				Fix:   "remove the captured strong back-reference, use a module function declaration that captures nothing, or declare the variable Weak<...> (adamic/cycle-capable)",
 			}
-			if f.stop(refusal, false) {
+			if finder.stop(refusal, false) {
 				return refusal
 			}
 		}
 	}
-	for _, instance := range f.l.instances {
+	for _, instance := range finder.l.instances {
 		for _, local := range instance.thisLocals {
-			types := append([]*checker.Type{f.l.localTypes[local]}, f.l.localAlso[local]...)
+			types := append([]*checker.Type{finder.l.localTypes[local]}, finder.l.localAlso[local]...)
 			for _, proven := range types {
-				if proven != nil && f.l.result.GraphTypes[int(proven.Id())] {
-					f.l.result.Classes[instance.class-1].Graph = true
+				if proven != nil && finder.l.result.GraphTypes[int(proven.Id())] {
+					finder.l.result.Classes[instance.class-1].Graph = true
 				}
 			}
 		}
 	}
-	for symbol, instance := range f.l.statics {
-		if f.l.result.GraphTypes[int(f.l.checker.GetTypeOfSymbol(symbol).Id())] {
-			f.l.result.Classes[instance.class-1].Graph = true
+	for symbol, instance := range finder.l.statics {
+		if finder.l.result.GraphTypes[int(finder.l.checker.GetTypeOfSymbol(symbol).Id())] {
+			finder.l.result.Classes[instance.class-1].Graph = true
 		}
 	}
 	// The view pair guard and the boundary's refusal come before a plan's stop, so a program either
 	// refuses reads the stop it always has.
 	// Each of these ends at its first stop, so a gathered run asks a run again to judge past it.
-	flows := f.graphFlows()
-	if viewPairGuardError := f.viewPairGuard(); viewPairGuardError != nil && f.stop(viewPairGuardError, true) {
+	flows := finder.graphFlows()
+	if viewPairGuardError := finder.viewPairGuard(); viewPairGuardError != nil &&
+		finder.stop(viewPairGuardError, true) {
 		return viewPairGuardError
 	}
 	// The boundary's refusals come first, so the older record form, ObjectLiteral{Record}, keeps its own
 	// words; then a record of a type the graph doesn't select written into a graph slot on a cycle
 	// (#a9e21hc, #1vb0x5s); then a graph value through an expression the plan doesn't follow (#y7wexf5).
-	if graphAdoptionBoundaryError := f.graphAdoptionBoundary(); graphAdoptionBoundaryError != nil &&
-		f.stop(graphAdoptionBoundaryError, true) {
+	if graphAdoptionBoundaryError := finder.graphAdoptionBoundary(); graphAdoptionBoundaryError != nil &&
+		finder.stop(graphAdoptionBoundaryError, true) {
 		return graphAdoptionBoundaryError
 	}
-	if f.recordStop != nil && f.stop(f.recordStop, true) {
-		return f.recordStop
+	if finder.recordStop != nil && finder.stop(finder.recordStop, true) {
+		return finder.recordStop
 	}
-	if flows != nil && f.stop(flows, true) {
+	if flows != nil && finder.stop(flows, true) {
 		return flows
 	}
 	return nil
@@ -451,7 +456,7 @@ func (f *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 
 // graphCandidates is every type and captured cell graphTypes' edges may link: every type the program uses, each
 // expression's own and contextual one among them, every shape, and every captured local's cell.
-func (f *cycleFinder) graphCandidates(modules []*ast.SourceFile) []cycleNode {
+func (finder *cycleFinder) graphCandidates(modules []*ast.SourceFile) []cycleNode {
 	// Literals may have narrower types than the mutable view through which they
 	// are later written. Include those allocation identities without creating seeds.
 	for _, module := range modules {
@@ -461,26 +466,26 @@ func (f *cycleFinder) graphCandidates(modules []*ast.SourceFile) []cycleNode {
 				return false
 			}
 			if ast.IsExpressionNode(node) {
-				f.use(f.l.checker.GetTypeAtLocation(node), node)
-				if contextual := f.l.slotType(node); contextual != nil {
-					f.use(contextual, node)
+				finder.use(finder.l.checker.GetTypeAtLocation(node), node)
+				if contextual := finder.l.slotType(node); contextual != nil {
+					finder.use(contextual, node)
 				}
 			}
 			return node.ForEachChild(visit)
 		}
 		module.AsNode().ForEachChild(visit)
 	}
-	for _, closure := range f.l.closureRecords {
-		f.use(closure.proven, closure.node)
+	for _, closure := range finder.l.closureRecords {
+		finder.use(closure.proven, closure.node)
 	}
 	candidates := []cycleNode{}
-	for proven := range f.where {
+	for proven := range finder.where {
 		candidates = append(candidates, cycleNode{proven: proven})
 	}
-	for _, shape := range f.shapes {
+	for _, shape := range finder.shapes {
 		candidates = append(candidates, cycleNode{proven: shape})
 	}
-	for local, declared := range f.l.result.Locals {
+	for local, declared := range finder.l.result.Locals {
 		if declared.Captured && !declared.Global {
 			candidates = append(candidates, cycleNode{cell: local + 1})
 		}
@@ -488,20 +493,20 @@ func (f *cycleFinder) graphCandidates(modules []*ast.SourceFile) []cycleNode {
 	return candidates
 }
 
-func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
+func (finder *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 	if node.cell != 0 {
 		links := []cycleNode{}
-		if proven := f.l.localTypes[node.cell-1]; proven != nil {
+		if proven := finder.l.localTypes[node.cell-1]; proven != nil {
 			links = append(links, cycleNode{proven: proven})
 		}
-		for _, proven := range f.l.localAlso[node.cell-1] {
+		for _, proven := range finder.l.localAlso[node.cell-1] {
 			links = append(links, cycleNode{proven: proven})
 		}
-		if f.l.result.Locals[node.cell-1].IterationCell {
+		if finder.l.result.Locals[node.cell-1].IterationCell {
 			return links
 		}
 		// A capture into one interior slot owns the entire environment allocation.
-		for _, function := range f.l.result.Functions {
+		for _, function := range finder.l.result.Functions {
 			found := false
 			for _, local := range function.FrameEnvironment {
 				found = found || local == node.cell-1
@@ -517,7 +522,7 @@ func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 		return links
 	}
 	proven := node.proven
-	if proven == nil || f.weak(proven) || f.template(proven) {
+	if proven == nil || finder.weak(proven) || finder.template(proven) {
 		return nil
 	}
 	links := []cycleNode{}
@@ -531,49 +536,52 @@ func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 		return nil
 	}
 	// A checked view's edges, as reachLinks follows them (viewAlsoTable, #9489gt0).
-	for _, held := range f.viewAlsoOf(proven) {
+	for _, held := range finder.viewAlsoOf(proven) {
 		links = append(links, cycleNode{proven: held})
 	}
 	switch {
-	case f.l.isLibraryType(proven, "MapIterator", "SetIterator"):
-		links = append(links, f.libraryIteratorCaptures(proven)...)
-	case f.isFunction(proven):
-		if len(f.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
-			for symbol := range f.l.statics {
-				actual := f.l.checker.GetTypeOfSymbol(symbol)
-				if f.l.checker.IsTypeAssignableTo(actual, proven) {
+	case finder.l.isLibraryType(proven, "MapIterator", "SetIterator"):
+		links = append(links, finder.libraryIteratorCaptures(proven)...)
+	case finder.isFunction(proven):
+		if len(finder.l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
+			for symbol := range finder.l.statics {
+				actual := finder.l.checker.GetTypeOfSymbol(symbol)
+				if finder.l.checker.IsTypeAssignableTo(actual, proven) {
 					links = append(links, cycleNode{proven: actual})
 				}
 			}
 		}
-		links = append(links, f.closureLinksTo(proven)...)
-	case f.l.recordElement(proven) != nil:
+		links = append(links, finder.closureLinksTo(proven)...)
+	case finder.l.recordElement(proven) != nil:
 		// A record holds its values, as reachLinks follows them (#1vb0x5s).
-		links = append(links, cycleNode{proven: f.l.recordElement(proven)})
-	case f.l.isArrayType(proven) ||
+		links = append(links, cycleNode{proven: finder.l.recordElement(proven)})
+	case finder.l.isArrayType(proven) ||
 		checker.IsTupleType(proven) ||
-		f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
-		for _, argument := range f.graphArguments(proven) {
+		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Promise"):
+		for _, argument := range finder.graphArguments(proven) {
 			links = append(links, cycleNode{proven: argument})
 		}
 	default:
-		if f.l.isStaticType(proven) {
-			if parent := f.l.staticBase(f.l.staticClass(proven, nil)); parent != nil {
-				links = append(links, cycleNode{proven: f.l.checker.GetTypeOfSymbol(f.l.symbol(parent.Name()))})
+		if finder.l.isStaticType(proven) {
+			if parent := finder.l.staticBase(finder.l.staticClass(proven, nil)); parent != nil {
+				links = append(
+					links,
+					cycleNode{proven: finder.l.checker.GetTypeOfSymbol(finder.l.symbol(parent.Name()))},
+				)
 			}
 		}
-		for _, field := range f.fields(proven) {
-			links = append(links, cycleNode{proven: f.l.checker.GetTypeOfSymbol(field)})
+		for _, field := range finder.fields(proven) {
+			links = append(links, cycleNode{proven: finder.l.checker.GetTypeOfSymbol(field)})
 		}
 		// A value seen as this type may be any shape that may be seen as it, by the finder's own relation
 		// (mayBeSeenAs), never the checker's: asked of every shape for every node, it was the sweep's twin on tsc
 		// (#nxb3xh1).
-		for _, shape := range f.allocationShapesSeenAs(proven) {
+		for _, shape := range finder.allocationShapesSeenAs(proven) {
 			links = append(links, cycleNode{proven: shape})
 		}
-		for _, accessor := range f.l.accessorCaptures {
-			if f.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
-				for _, local := range f.l.result.Functions[accessor.function].Environment {
+		for _, accessor := range finder.l.accessorCaptures {
+			if finder.l.checker.IsTypeAssignableTo(accessor.holder, proven) {
+				for _, local := range finder.l.result.Functions[accessor.function].Environment {
 					links = append(links, cycleNode{cell: local + 1})
 				}
 			}
@@ -585,7 +593,7 @@ func (f *cycleFinder) graphLinks(node cycleNode) []cycleNode {
 // graphRecordValue reports whether a record of element values holds graph members: element itself, or
 // an arm of it, is selected in graph. Only the value type's own selection counts, so a loose one,
 // unknown or object, which is never a graph node, never selects a record (#1vb0x5s).
-func (f *cycleFinder) graphRecordValue(element *checker.Type, graph map[cycleNode]bool) bool {
+func (finder *cycleFinder) graphRecordValue(element *checker.Type, graph map[cycleNode]bool) bool {
 	if graph[cycleNode{proven: element}] {
 		return true
 	}
@@ -601,13 +609,13 @@ func (f *cycleFinder) graphRecordValue(element *checker.Type, graph map[cycleNod
 
 // graphArguments only queries the checker on reference objects. A contextual
 // union may describe an array initializer without itself being a TypeReference.
-func (f *cycleFinder) graphArguments(proven *checker.Type) []*checker.Type {
+func (finder *cycleFinder) graphArguments(proven *checker.Type) []*checker.Type {
 	if proven == nil ||
 		proven.Flags()&checker.TypeFlagsObject == 0 ||
 		proven.ObjectFlags()&checker.ObjectFlagsReference == 0 {
 		return nil
 	}
-	return f.l.checker.GetTypeArguments(proven)
+	return finder.l.checker.GetTypeArguments(proven)
 }
 
 // restGraphTypes gives each rest layout the identity of the array its callers pack, so the pack
@@ -615,24 +623,24 @@ func (f *cycleFinder) graphArguments(proven *checker.Type) []*checker.Type {
 // class's ready-new and an inherited initializer pack for the function they forward to, so the
 // type is read through that chain; a merged constructor keeps its body's own parameter locals.
 // Every function sharing a layout adds its identity, since a closure call packs for all of them.
-func (f *cycleFinder) restGraphTypes() {
-	f.l.result.RestGraphTypes = ir.SortedMap[ir.RestArguments, []int]{}
-	for index, function := range f.l.result.Functions {
+func (finder *cycleFinder) restGraphTypes() {
+	finder.l.result.RestGraphTypes = ir.SortedMap[ir.RestArguments, []int]{}
+	for index, function := range finder.l.result.Functions {
 		if function.RestElement == 0 {
 			continue
 		}
-		proven := f.restType(index)
+		proven := finder.restType(index)
 		if proven == nil {
 			continue
 		}
 		key := ir.FunctionRestArguments(function)
-		id := f.l.cycleTypeID(proven)
+		id := finder.l.cycleTypeID(proven)
 		known := false
-		for _, existing := range f.l.result.RestGraphTypes[key] {
+		for _, existing := range finder.l.result.RestGraphTypes[key] {
 			known = known || existing == id
 		}
 		if !known {
-			f.l.result.RestGraphTypes[key] = append(f.l.result.RestGraphTypes[key], id)
+			finder.l.result.RestGraphTypes[key] = append(finder.l.result.RestGraphTypes[key], id)
 		}
 	}
 }
@@ -640,11 +648,11 @@ func (f *cycleFinder) restGraphTypes() {
 // restType is the checker type of the rest parameter a function's callers pack for, or nil when
 // no declared parameter stands behind it. The walk is bounded by the function count, so a
 // forwarding loop, which lowering never makes, can't hang it.
-func (f *cycleFinder) restType(index int) *checker.Type {
-	for range f.l.result.Functions {
-		function := f.l.result.Functions[index]
+func (finder *cycleFinder) restType(index int) *checker.Type {
+	for range finder.l.result.Functions {
+		function := finder.l.result.Functions[index]
 		if parameters := function.Parameters; len(parameters) != 0 {
-			if proven := f.l.localTypes[parameters[len(parameters)-1]]; proven != nil {
+			if proven := finder.l.localTypes[parameters[len(parameters)-1]]; proven != nil {
 				return proven
 			}
 		}
@@ -682,34 +690,34 @@ type viewPairStep struct {
 // failing closed (Adamic's ruling, Nov 8). A view reads its source's fields as its own, so the pair
 // is followed through same-named fields too. A view with no source names nothing to relate, and
 // fails only when its target holds a field that isn't a plain scalar.
-func (f *cycleFinder) viewPairGuard() error {
-	for _, view := range f.l.viewSources {
+func (finder *cycleFinder) viewPairGuard() error {
+	for _, view := range finder.l.viewSources {
 		// A first-link lowering passes over a view made inside a trapped unit: the unit's stub replaced the cast,
 		// so no value is ever seen through it. A live view still stops here, which traps it, and the run again
 		// passes over it, where it met the view again, a Gap (#wavembw, wall 9).
-		if f.l.firstLinkSkips(view.node) {
+		if finder.l.firstLinkSkips(view.node) {
 			continue
 		}
-		target := f.l.concrete(view.target)
+		target := finder.l.concrete(view.target)
 		if view.source == nil {
-			for _, field := range f.fields(f.l.checker.GetNonNullableType(target)) {
-				if !viewPairScalarField(f.l.representation(f.l.checker.GetTypeOfSymbol(field))) {
-					return f.l.notYet(view.node, "a view with no source type of "+
-						f.l.checker.TypeToString(target)+
+			for _, field := range finder.fields(finder.l.checker.GetNonNullableType(target)) {
+				if !viewPairScalarField(finder.l.representation(finder.l.checker.GetTypeOfSymbol(field))) {
+					return finder.l.notYet(view.node, "a view with no source type of "+
+						finder.l.checker.TypeToString(target)+
 						" in a graph program, which holds a reference field the cycle finder can't follow yet")
 				}
 			}
 			continue
 		}
-		source := f.l.concrete(view.source)
-		failure := f.viewPairFailure(source, target, map[[2]*checker.Type]bool{}, view.untagged)
+		source := finder.l.concrete(view.source)
+		failure := finder.viewPairFailure(source, target, map[[2]*checker.Type]bool{}, view.untagged)
 		if failure == nil {
 			continue
 		}
 		what := "a view of " +
-			f.l.checker.TypeToString(source) +
+			finder.l.checker.TypeToString(source) +
 			" as " +
-			f.l.checker.TypeToString(target) +
+			finder.l.checker.TypeToString(target) +
 			" in a graph program"
 		if failure.function != "" {
 			what += ", whose field " +
@@ -728,12 +736,12 @@ func (f *cycleFinder) viewPairGuard() error {
 			what += " through " +
 				step.name +
 				" (" +
-				f.l.checker.TypeToString(step.source) +
+				finder.l.checker.TypeToString(step.source) +
 				" as " +
-				f.l.checker.TypeToString(step.target) +
+				finder.l.checker.TypeToString(step.target) +
 				")"
 		}
-		return f.l.notYet(view.node, what)
+		return finder.l.notYet(view.node, what)
 	}
 	return nil
 }
@@ -745,7 +753,7 @@ func (f *cycleFinder) viewPairGuard() error {
 // fails closed, where skipping it would let it through. Untagged is a view an untagged union's cast made
 // (untaggedUnionCast): no test at its cast tells which arm reaches it, so no arm is skipped for not
 // relating, at the top or beneath it (#axqgdck).
-func (f *cycleFinder) viewPairFailure(
+func (finder *cycleFinder) viewPairFailure(
 	source, target *checker.Type,
 	seen map[[2]*checker.Type]bool,
 	untagged bool,
@@ -754,19 +762,19 @@ func (f *cycleFinder) viewPairFailure(
 	if seen[pair] ||
 		viewPairScalar(source) ||
 		viewPairScalar(target) ||
-		f.viewPairFunction(source) ||
-		f.viewPairFunction(target) {
+		finder.viewPairFunction(source) ||
+		finder.viewPairFunction(target) {
 		return nil
 	}
 	seen[pair] = true
-	if !f.deriveRelated(source, target) {
+	if !finder.deriveRelated(source, target) {
 		return &viewPairFailure{}
 	}
-	present, viewed := f.l.checker.GetNonNullableType(source), f.l.checker.GetNonNullableType(target)
+	present, viewed := finder.l.checker.GetNonNullableType(source), finder.l.checker.GetNonNullableType(target)
 	// follow judges one nested pair, named for the step it was followed through.
 	follow := func(name string, nestedSource, nestedTarget *checker.Type) *viewPairFailure {
-		nestedSource, nestedTarget = f.l.concrete(nestedSource), f.l.concrete(nestedTarget)
-		failure := f.viewPairFailure(nestedSource, nestedTarget, seen, untagged)
+		nestedSource, nestedTarget = finder.l.concrete(nestedSource), finder.l.concrete(nestedTarget)
+		failure := finder.viewPairFailure(nestedSource, nestedTarget, seen, untagged)
 		if failure != nil {
 			failure.through = append(
 				[]viewPairStep{{name: name, source: nestedSource, target: nestedTarget}},
@@ -810,7 +818,7 @@ func (f *cycleFinder) viewPairFailure(
 			name = "a source arm"
 		}
 		for _, sourceArm := range sourceArms {
-			if viewPairScalar(sourceArm) || f.viewPairFunction(sourceArm) {
+			if viewPairScalar(sourceArm) || finder.viewPairFunction(sourceArm) {
 				continue
 			}
 			// A source arm related to a union target as a whole can be seen through an arm it doesn't
@@ -826,28 +834,28 @@ func (f *cycleFinder) viewPairFailure(
 			// relates the two, doesn't walk (Memory's item 4 on #axqgdck). Each source arm pairs with each
 			// target arm its fields can be seen through, whether or not it relates, unless the two are
 			// disjoint by a literal, which every checked read of the view's tag then stops.
-			whole := viewed.Flags()&checker.TypeFlagsUnion != 0 && f.deriveRelated(sourceArm, viewed)
+			whole := viewed.Flags()&checker.TypeFlagsUnion != 0 && finder.deriveRelated(sourceArm, viewed)
 			for _, targetArm := range targetArms {
-				if viewPairScalar(targetArm) || f.viewPairFunction(targetArm) {
+				if viewPairScalar(targetArm) || finder.viewPairFunction(targetArm) {
 					continue
 				}
-				if f.deriveRelated(sourceArm, targetArm) {
+				if finder.deriveRelated(sourceArm, targetArm) {
 					if failure := follow(name, sourceArm, targetArm); failure != nil {
 						return failure
 					}
 					continue
 				}
-				armSource, armTarget := f.l.checker.GetNonNullableType(
+				armSource, armTarget := finder.l.checker.GetNonNullableType(
 					sourceArm,
-				), f.l.checker.GetNonNullableType(targetArm)
-				if !(whole || untagged) || f.viewPairDisjoint(armSource, armTarget) {
+				), finder.l.checker.GetNonNullableType(targetArm)
+				if !(whole || untagged) || finder.viewPairDisjoint(armSource, armTarget) {
 					continue
 				}
 				step := "a split arm"
 				if !whole {
 					step = "an arm no test tells"
 				}
-				if failure := f.viewPairMembers(armSource, armTarget, follow); failure != nil {
+				if failure := finder.viewPairMembers(armSource, armTarget, follow); failure != nil {
 					failure.through = append(
 						[]viewPairStep{{name: step, source: sourceArm, target: targetArm}},
 						failure.through...,
@@ -857,24 +865,24 @@ func (f *cycleFinder) viewPairFailure(
 			}
 		}
 	}
-	return f.viewPairMembers(present, viewed, follow)
+	return finder.viewPairMembers(present, viewed, follow)
 }
 
 // viewPairMembers pairs what a view of present as viewed reads of its source beneath the top pair: its
 // elements, its index values and its fields, each through follow, and stops a writable view field over
 // a source method or accessor.
-func (f *cycleFinder) viewPairMembers(
+func (finder *cycleFinder) viewPairMembers(
 	present, viewed *checker.Type,
 	follow func(string, *checker.Type, *checker.Type) *viewPairFailure,
 ) *viewPairFailure {
 	// Element and index values (#3zex15c, Lower's first road): a container's elements are what
 	// reachLinks follows by its type arguments, and a dictionary's values by its index signatures, so
 	// the view pairs them as it pairs fields.
-	if failure := f.viewPairElements(present, viewed, follow); failure != nil {
+	if failure := finder.viewPairElements(present, viewed, follow); failure != nil {
 		return failure
 	}
-	for _, info := range f.l.checker.GetIndexInfosOfType(viewed) {
-		for _, own := range f.l.checker.GetIndexInfosOfType(present) {
+	for _, info := range finder.l.checker.GetIndexInfosOfType(viewed) {
+		for _, own := range finder.l.checker.GetIndexInfosOfType(present) {
 			if own.KeyType() == info.KeyType() {
 				if failure := follow("its index values", own.ValueType(), info.ValueType()); failure != nil {
 					return failure
@@ -882,16 +890,16 @@ func (f *cycleFinder) viewPairMembers(
 			}
 		}
 	}
-	for _, field := range f.fields(viewed) {
-		held := f.l.checker.GetPropertyOfType(present, field.Name)
+	for _, field := range finder.fields(viewed) {
+		held := finder.l.checker.GetPropertyOfType(present, field.Name)
 		if held == nil {
 			// A source with an index signature holds the field among its values, and a view reads it
 			// from there (Runtime's pair on #vqzty8t): pair the values with the field.
-			for _, own := range f.l.checker.GetIndexInfosOfType(present) {
+			for _, own := range finder.l.checker.GetIndexInfosOfType(present) {
 				if failure := follow(
 					"its field "+field.Name,
 					own.ValueType(),
-					f.l.checker.GetTypeOfSymbol(field),
+					finder.l.checker.GetTypeOfSymbol(field),
 				); failure != nil {
 					return failure
 				}
@@ -900,22 +908,22 @@ func (f *cycleFinder) viewPairMembers(
 		}
 		// A writable view field over a source method or accessor writes where the finder doesn't walk
 		// (Language's third road, Lower's ruling on #vqzty8t).
-		if !f.l.checker.IsReadonlySymbol(field) &&
+		if !finder.l.checker.IsReadonlySymbol(field) &&
 			field.Flags&ast.SymbolFlagsMethod == 0 &&
 			((held.Flags&ast.SymbolFlagsMethod != 0 && !literalMethod(held)) || accessorSymbol(held)) {
 			return &viewPairFailure{member: field.Name}
 		}
-		nestedSource, nestedTarget := f.l.concrete(
-			f.l.checker.GetTypeOfSymbol(held),
-		), f.l.concrete(f.l.checker.GetTypeOfSymbol(field))
+		nestedSource, nestedTarget := finder.l.concrete(
+			finder.l.checker.GetTypeOfSymbol(held),
+		), finder.l.concrete(finder.l.checker.GetTypeOfSymbol(field))
 		// A function-typed field is judged by the closures that can flow into it (rulings.md's
 		// ClosureTargets entry), not by this guard, so a view with a method or callback field doesn't
 		// stop a graph program. Lower's exception: a field the view can write, typed so its source's
 		// field can't hold what the view writes, takes a closure no flow into the source's slot names.
-		if f.viewPairFunction(nestedSource) || f.viewPairFunction(nestedTarget) {
-			if !f.l.checker.IsReadonlySymbol(field) &&
+		if finder.viewPairFunction(nestedSource) || finder.viewPairFunction(nestedTarget) {
+			if !finder.l.checker.IsReadonlySymbol(field) &&
 				field.Flags&ast.SymbolFlagsMethod == 0 &&
-				!f.l.checker.IsTypeAssignableTo(nestedTarget, nestedSource) {
+				!finder.l.checker.IsTypeAssignableTo(nestedTarget, nestedSource) {
 				return &viewPairFailure{function: field.Name}
 			}
 			continue
@@ -930,26 +938,28 @@ func (f *cycleFinder) viewPairMembers(
 // viewPairElements pairs a container's elements with its view's: an array's or a readonly array's
 // element with each of a tuple's or the view array's, a tuple's position by position, and a Map's or a
 // Set's type arguments position by position.
-func (f *cycleFinder) viewPairElements(
+func (finder *cycleFinder) viewPairElements(
 	source, target *checker.Type,
 	follow func(string, *checker.Type, *checker.Type) *viewPairFailure,
 ) *viewPairFailure {
 	container := func(proven *checker.Type) bool {
-		return f.l.isArrayType(proven) ||
+		return finder.l.isArrayType(proven) ||
 			checker.IsTupleType(proven) ||
-			f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet")
+			finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet")
 	}
 	if !container(source) || !container(target) {
 		return nil
 	}
-	sourceArguments, targetArguments := f.l.checker.GetTypeArguments(source), f.l.checker.GetTypeArguments(target)
+	sourceArguments, targetArguments := finder.l.checker.GetTypeArguments(
+		source,
+	), finder.l.checker.GetTypeArguments(target)
 	for index, targetArgument := range targetArguments {
 		sourceArgument := (*checker.Type)(nil)
 		switch {
 		case index < len(sourceArguments) &&
 			(checker.IsTupleType(source) == checker.IsTupleType(target) || checker.IsTupleType(target)):
 			sourceArgument = sourceArguments[index]
-		case len(sourceArguments) == 1 && f.l.isArrayType(source):
+		case len(sourceArguments) == 1 && finder.l.isArrayType(source):
 			sourceArgument = sourceArguments[0]
 		}
 		if sourceArgument != nil {
@@ -959,7 +969,7 @@ func (f *cycleFinder) viewPairElements(
 		}
 	}
 	// A tuple seen as an array: every position against the array's one element.
-	if checker.IsTupleType(source) && f.l.isArrayType(target) && len(targetArguments) == 1 {
+	if checker.IsTupleType(source) && finder.l.isArrayType(target) && len(targetArguments) == 1 {
 		for _, sourceArgument := range sourceArguments {
 			if failure := follow("its elements", sourceArgument, targetArguments[0]); failure != nil {
 				return failure
@@ -973,14 +983,14 @@ func (f *cycleFinder) viewPairElements(
 // only literals on each side, and no literal is on both (ChoiceA's kind 'a' against ChoiceB's 'b', or
 // one keyword node's kind against another's). A literal type is one checker type per value, so the
 // sides share a value only by sharing a type.
-func (f *cycleFinder) viewPairDisjoint(source, target *checker.Type) bool {
-	for _, field := range f.fields(target) {
-		held := f.l.checker.GetPropertyOfType(source, field.Name)
+func (finder *cycleFinder) viewPairDisjoint(source, target *checker.Type) bool {
+	for _, field := range finder.fields(target) {
+		held := finder.l.checker.GetPropertyOfType(source, field.Name)
 		if held == nil {
 			continue
 		}
-		sourceValues, sourceLiteral := viewPairLiterals(f.l.checker.GetTypeOfSymbol(held))
-		targetValues, targetLiteral := viewPairLiterals(f.l.checker.GetTypeOfSymbol(field))
+		sourceValues, sourceLiteral := viewPairLiterals(finder.l.checker.GetTypeOfSymbol(held))
+		targetValues, targetLiteral := viewPairLiterals(finder.l.checker.GetTypeOfSymbol(field))
 		if !sourceLiteral || !targetLiteral {
 			continue
 		}
@@ -1013,8 +1023,8 @@ func viewPairLiterals(proven *checker.Type) ([]*checker.Type, bool) {
 }
 
 // viewPairFunction is whether a type, undefined and null aside, is a function's.
-func (f *cycleFinder) viewPairFunction(proven *checker.Type) bool {
-	return f.isFunction(f.l.checker.GetNonNullableType(proven))
+func (finder *cycleFinder) viewPairFunction(proven *checker.Type) bool {
+	return finder.isFunction(finder.l.checker.GetNonNullableType(proven))
 }
 
 // viewPairScalar is whether every value of a type is a primitive, undefined and null included,
@@ -1060,16 +1070,16 @@ func viewPairScalarField(of ir.Type, known bool) bool {
 // view (viewPairGuard). A dynamic read (DynamicProperty, DynamicKeyedProperty) stays stopped: it owns
 // nothing, but it's the stop that holds a bound closure's length, which reads 0 where Node gives the
 // target's (#0ty4971, pinned by function_bind_length_test.go), so it lifts with that fix, not here.
-func (f *cycleFinder) graphAdoptionBoundary() error {
+func (finder *cycleFinder) graphAdoptionBoundary() error {
 	reason := ""
 	var site *ast.Node
 	decodes := false
-	for _, view := range f.l.viewSources {
+	for _, view := range finder.l.viewSources {
 		for _, side := range []struct {
 			word   string
 			proven *checker.Type
 		}{{"of", view.source}, {"as", view.target}} {
-			hosted := f.viewHosted(side.proven, map[*checker.Type]bool{})
+			hosted := finder.viewHosted(side.proven, map[*checker.Type]bool{})
 			if hosted == nil {
 				continue
 			}
@@ -1077,12 +1087,12 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 			if hosted.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
 				what = ", a type parameter that could be a host object's type,"
 			}
-			return f.l.notYet(view.node, "a view "+
+			return finder.l.notYet(view.node, "a view "+
 				side.word+
 				" "+
-				f.l.checker.TypeToString(side.proven)+
+				finder.l.checker.TypeToString(side.proven)+
 				" holding "+
-				f.l.checker.TypeToString(hosted)+
+				finder.l.checker.TypeToString(hosted)+
 				what+
 				" in a graph program, whose provenance the host binding holds")
 		}
@@ -1092,31 +1102,31 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 		case ir.ObjectLiteral:
 			if value.Record {
 				reason = "a dynamic-shape object in a graph program"
-				site = f.l.graphDynamicSite
+				site = finder.l.graphDynamicSite
 			}
 		case ir.DynamicProperty, ir.DynamicKeyedProperty:
 			reason = "a dynamic-shape object in a graph program"
-			site = f.l.graphDynamicSite
+			site = finder.l.graphDynamicSite
 		case ir.ObjectCall:
 			if value.Checked {
 				reason = "a dynamic-shape object in a graph program"
-				site = f.l.graphDynamicSite
+				site = finder.l.graphDynamicSite
 			}
 		case ir.JSONDecode:
 			decodes = decodes || jsonSchemaNests(value.Schema)
 		}
 		return true
 	}
-	walk(f.l.result.Main, inspect)
-	for _, function := range f.l.result.Functions {
+	walk(finder.l.result.Main, inspect)
+	for _, function := range finder.l.result.Functions {
 		walk(function.Body, inspect)
 	}
 	if reason != "" {
 		// A dynamic-shape node whose site lowering didn't keep is still stopped, at the program, as the
 		// decode stop below is: Where(nil) has no source file to read (#kvzbhqr, Correctness's census).
-		where := f.l.result.Source
+		where := finder.l.result.Source
 		if site != nil {
-			where = f.l.program.Where(site)
+			where = finder.l.program.Where(site)
 		}
 		return &Refused{
 			Where: where,
@@ -1132,35 +1142,35 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 	// only through the entries array, so a pair stored alone stays counted, measured freeing 7 of 16
 	// (Memory's e3 on #y7wexf5). What else lowering makes, toSorted, toReversed, Map.groupBy and a
 	// record's values among it, graphFlows plans where it's made.
-	if len(f.l.graphUnplanned) != 0 {
-		first := f.l.graphUnplanned[0]
-		return f.l.notYet(
+	if len(finder.l.graphUnplanned) != 0 {
+		first := finder.l.graphUnplanned[0]
+		return finder.l.notYet(
 			first.node,
 			first.what+" in a graph program, whose result lowering makes outside the program's graph regions",
 		)
 	}
-	if site := f.unplannedPair(); site != nil {
+	if site := finder.unplannedPair(); site != nil {
 		what := "a Map's or a Set's [key, value] pair in a graph program, whose type the checker didn't name"
 		if site.pair != nil {
 			what = "a Map's or a Set's [key, value] pair held as another graph type in a graph program, so no plan names the pair"
 		}
-		return f.l.notYet(site.node, what)
+		return finder.l.notYet(site.node, what)
 	}
-	if site := f.unplannedNodeArray(); site != nil {
-		return f.l.notYet(
+	if site := finder.unplannedNodeArray(); site != nil {
+		return finder.l.notYet(
 			site.node,
 			"a NodeArray on a cycle in a graph program, whose literal native construction makes outside the program's graph regions",
 		)
 	}
 	if decodes {
 		what := "decodeJson<" +
-			f.l.graphDecodeType +
+			finder.l.graphDecodeType +
 			"> in a graph program, whose decoded values the runtime makes outside the program's graph regions"
-		if f.l.graphDecodeSite == nil {
+		if finder.l.graphDecodeSite == nil {
 			// The IR holds a decode whose site lowering didn't keep: still stopped, at the program.
-			return &NotYet{Where: f.l.result.Source, What: what}
+			return &NotYet{Where: finder.l.result.Source, What: what}
 		}
-		return f.l.notYet(f.l.graphDecodeSite, what)
+		return finder.l.notYet(finder.l.graphDecodeSite, what)
 	}
 	return nil
 }
@@ -1171,25 +1181,25 @@ func (f *cycleFinder) graphAdoptionBoundary() error {
 // union, map.c makes the pair counted and a cycle through it leaks (#dps0kp6). Assignability is the
 // test, failing closed on a pair whose type the checker didn't name. An exhausted relation budget
 // reads as not assignable (#apyq5ve), which this can't tell apart.
-func (f *cycleFinder) unplannedPair() *graphPairSite {
+func (finder *cycleFinder) unplannedPair() *graphPairSite {
 	// With no graph type selected there's no graph slot to hold a pair (selectProgramMembership reads
 	// this boundary too).
-	if len(f.selected) == 0 {
+	if len(finder.selected) == 0 {
 		return nil
 	}
 	judged := map[*checker.Type]bool{}
-	for index := range f.l.graphPairs {
-		site := &f.l.graphPairs[index]
+	for index := range finder.l.graphPairs {
+		site := &finder.l.graphPairs[index]
 		if site.pair == nil {
 			return site
 		}
 		// The plan's own key (pairGraphTypes), so the two can't drift.
-		if f.l.result.GraphTypes[f.l.cycleTypeID(site.pair)] || judged[site.pair] {
+		if finder.l.result.GraphTypes[finder.l.cycleTypeID(site.pair)] || judged[site.pair] {
 			continue
 		}
 		judged[site.pair] = true
-		for _, held := range f.selected {
-			if f.l.checker.IsTypeAssignableTo(site.pair, held) {
+		for _, held := range finder.selected {
+			if finder.l.checker.IsTypeAssignableTo(site.pair, held) {
 				return site
 			}
 		}
@@ -1202,50 +1212,50 @@ func (f *cycleFinder) unplannedPair() *graphPairSite {
 // constraint, an array's, a tuple's, a Map's or a Set's type arguments, its index values and its
 // fields. A type parameter with no constraint could be instantiated as a host type, so it reads as
 // one and fails closed (Runtime's question): it's returned itself, which the stop names as such.
-func (f *cycleFinder) viewHosted(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
+func (finder *cycleFinder) viewHosted(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
 	if proven == nil || seen[proven] {
 		return nil
 	}
 	seen[proven] = true
-	proven = f.l.concrete(proven)
+	proven = finder.l.concrete(proven)
 	// A type parameter declared in a Node file carries a library name of its own, so it's judged by its
 	// constraint, which is what it can hold (library_node_callbacks_test.go's walk does the same). It's
 	// judged before GetNonNullableType, which makes an unconstrained T into T & {}, whose arm T is
 	// already seen here.
 	if proven.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
-		constraint := f.l.checker.GetBaseConstraintOfType(proven)
+		constraint := finder.l.checker.GetBaseConstraintOfType(proven)
 		if constraint == nil ||
 			constraint == proven ||
 			constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 {
 			return proven
 		}
-		return f.viewHosted(constraint, seen)
+		return finder.viewHosted(constraint, seen)
 	}
-	proven = f.l.checker.GetNonNullableType(proven)
-	if viewPairScalar(proven) || f.viewPairFunction(proven) {
+	proven = finder.l.checker.GetNonNullableType(proven)
+	if viewPairScalar(proven) || finder.viewPairFunction(proven) {
 		return nil
 	}
-	if _, host := f.l.nodeHostObject(proven); host {
+	if _, host := finder.l.nodeHostObject(proven); host {
 		return proven
 	}
 	members := []*checker.Type{}
 	switch {
 	case proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
 		members = proven.Types()
-	case f.l.isArrayType(proven) ||
+	case finder.l.isArrayType(proven) ||
 		checker.IsTupleType(proven) ||
-		f.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
-		members = f.l.checker.GetTypeArguments(proven)
+		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
+		members = finder.l.checker.GetTypeArguments(proven)
 	default:
-		for _, info := range f.l.checker.GetIndexInfosOfType(proven) {
+		for _, info := range finder.l.checker.GetIndexInfosOfType(proven) {
 			members = append(members, info.ValueType())
 		}
-		for _, field := range f.fields(proven) {
-			members = append(members, f.l.checker.GetTypeOfSymbol(field))
+		for _, field := range finder.fields(proven) {
+			members = append(members, finder.l.checker.GetTypeOfSymbol(field))
 		}
 	}
 	for _, member := range members {
-		if hosted := f.viewHosted(member, seen); hosted != nil {
+		if hosted := finder.viewHosted(member, seen); hosted != nil {
 			return hosted
 		}
 	}
@@ -1259,17 +1269,17 @@ func (f *cycleFinder) viewHosted(proven *checker.Type, seen map[*checker.Type]bo
 // children a NodeArray of nodes each naming its parent, is refused first as an unchecked cast. This
 // stop keeps it from leaking in silence when that cast is admitted. A NodeArray is on a cycle when its
 // type is a graph type, or it can be held as one.
-func (f *cycleFinder) unplannedNodeArray() *graphNodeArraySite {
-	if len(f.selected) == 0 {
+func (finder *cycleFinder) unplannedNodeArray() *graphNodeArraySite {
+	if len(finder.selected) == 0 {
 		return nil
 	}
-	for index := range f.l.graphNodeArrays {
-		site := &f.l.graphNodeArrays[index]
-		if f.l.result.GraphTypes[f.l.cycleTypeID(site.array)] {
+	for index := range finder.l.graphNodeArrays {
+		site := &finder.l.graphNodeArrays[index]
+		if finder.l.result.GraphTypes[finder.l.cycleTypeID(site.array)] {
 			return site
 		}
-		for _, held := range f.selected {
-			if f.l.checker.IsTypeAssignableTo(site.array, held) {
+		for _, held := range finder.selected {
+			if finder.l.checker.IsTypeAssignableTo(site.array, held) {
 				return site
 			}
 		}
@@ -1279,10 +1289,10 @@ func (f *cycleFinder) unplannedNodeArray() *graphNodeArraySite {
 
 // cycleTypeID keeps the checker's allocation identity unchanged. The optional
 // capture lets differential tests resolve even transient allocation types.
-func (l *lowering) cycleTypeID(proven *checker.Type) int {
+func (lowering *lowering) cycleTypeID(proven *checker.Type) int {
 	id := int(proven.Id())
-	if l.cycleTypes != nil {
-		l.cycleTypes[id] = proven
+	if lowering.cycleTypes != nil {
+		lowering.cycleTypes[id] = proven
 	}
 	return id
 }

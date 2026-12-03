@@ -56,25 +56,26 @@ type viewPart struct {
 // instance an expression in the modules has, as librarySpreadCandidates finds library types. A spread
 // whose producers the allocation graph proves are all classless literals, accessor literals or
 // instances of classes holding none of the copy's names on their prototypes reaches no such class.
-func (l *lowering) checkSpreadPrototypeMembers(modules []*ast.SourceFile) error {
+func (lowering *lowering) checkSpreadPrototypeMembers(modules []*ast.SourceFile) error {
 	var classes map[*checker.Type]string
 	var graph *allocationFlowGraph
-	for _, spread := range l.librarySpreads {
-		if l.firstLinkSkips(spread.node) || !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(spread.node)), ".a") {
+	for _, spread := range lowering.librarySpreads {
+		if lowering.firstLinkSkips(spread.node) ||
+			!strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(spread.node)), ".a") {
 			continue
 		}
 		if classes == nil {
-			classes = l.spreadClassCandidates(modules)
+			classes = lowering.spreadClassCandidates(modules)
 		}
-		parts := l.spreadViewParts(spread.held, spread.heldInContext, spread.written, spread.mapper)
+		parts := lowering.spreadViewParts(spread.held, spread.heldInContext, spread.written, spread.mapper)
 		if spread.heldOwnToo != nil {
-			parts = append(parts, l.spreadViewParts(spread.heldOwnToo, false, spread.written, spread.mapper)...)
+			parts = append(parts, lowering.spreadViewParts(spread.heldOwnToo, false, spread.written, spread.mapper)...)
 		}
 		// A name the literal itself writes after its spread is judged too, though the copy holds it as its
 		// own: `{ ...built, weight: 5 }` over a class holding weight as a setter on its prototype still ends
 		// natively on the compiler bug, past #k7g6f9h's spread_with lowering (override_field_setter_a), so
 		// the refusal stands for it until that lowers (Diagnostics' should on #vjvcnnj, left out for now).
-		member, found := l.spreadPrototypeMember(spread.view, parts, classes)
+		member, found := lowering.spreadPrototypeMember(spread.view, parts, classes)
 		if !found {
 			continue
 		}
@@ -82,7 +83,7 @@ func (l *lowering) checkSpreadPrototypeMembers(modules []*ast.SourceFile) error 
 		// early. An Adamic class instance is proof here only when its chain holds none of the copy's
 		// names on its prototype, unlike the library rule's, where every one is.
 		if graph == nil {
-			graph = l.flowGraph(l.result)
+			graph = lowering.flowGraph(lowering.result)
 		}
 		fields := map[string]bool{}
 		for _, part := range parts {
@@ -98,9 +99,23 @@ func (l *lowering) checkSpreadPrototypeMembers(modules []*ast.SourceFile) error 
 			inherited = ", inherited from " + member.holder
 		}
 		return &Refused{
-			Where: l.stopWhere(stopSite{node: spread.node, function: -1, statement: -1}),
-			What:  "a spread of " + sourceExpression(spread.node.AsSpreadAssignment().Expression) + ", " + member.claim + ", while class " + member.class + ", which may reach it, holds " + member.name + " as a " + member.kind + " on its prototype" + inherited + ": a spread copies own properties only, so the copy has no " + member.name + " though its type says it does",
-			Fix:   "copy the fields you mean explicitly, or declare " + member.name + " a field of " + member.holder,
+			Where: lowering.stopWhere(stopSite{node: spread.node, function: -1, statement: -1}),
+			What: "a spread of " +
+				sourceExpression(spread.node.AsSpreadAssignment().Expression) +
+				", " +
+				member.claim +
+				", while class " +
+				member.class +
+				", which may reach it, holds " +
+				member.name +
+				" as a " +
+				member.kind +
+				" on its prototype" +
+				inherited +
+				": a spread copies own properties only, so the copy has no " +
+				member.name +
+				" though its type says it does",
+			Fix: "copy the fields you mean explicitly, or declare " + member.name + " a field of " + member.holder,
 		}
 	}
 	return nil
@@ -108,7 +123,7 @@ func (l *lowering) checkSpreadPrototypeMembers(modules []*ast.SourceFile) error 
 
 // spreadClassCandidates is every instance type of a class the program declares that some expression in
 // the modules has, with its class's name. A library class is the library rule's (librarySpreadRefusal).
-func (l *lowering) spreadClassCandidates(modules []*ast.SourceFile) map[*checker.Type]string {
+func (lowering *lowering) spreadClassCandidates(modules []*ast.SourceFile) map[*checker.Type]string {
 	candidates := map[*checker.Type]string{}
 	var note func(*checker.Type)
 	note = func(proven *checker.Type) {
@@ -130,7 +145,7 @@ func (l *lowering) spreadClassCandidates(modules []*ast.SourceFile) map[*checker
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if ast.IsExpression(node) {
-			note(l.checker.GetTypeAtLocation(node))
+			note(lowering.checker.GetTypeAtLocation(node))
 		}
 		return node.ForEachChild(visit)
 	}
@@ -145,14 +160,16 @@ func (l *lowering) spreadClassCandidates(modules []*ast.SourceFile) map[*checker
 // (spreadContextHeld) and the context is concrete, and the literal's own type otherwise. A contextual type
 // is read as slotType reads it, at the literal. ownToo is the literal's own type where the program holds
 // the copy as that as well as its context's, and nil otherwise.
-func (l *lowering) spreadHeld(literal *ast.Node) (held *checker.Type, inContext bool, ownToo *checker.Type) {
-	own := l.checker.GetTypeAtLocation(literal)
+func (lowering *lowering) spreadHeld(literal *ast.Node) (held *checker.Type, inContext bool, ownToo *checker.Type) {
+	own := lowering.checker.GetTypeAtLocation(literal)
 	contextHeld, alsoOwn := spreadContextHeld(literal)
 	if !contextHeld {
 		return own, false, nil
 	}
-	context := l.slotType(literal)
-	if context == nil || context.Flags()&checker.TypeFlagsAny != 0 || l.mentionsTypeParameter(context, map[*checker.Type]bool{}) {
+	context := lowering.slotType(literal)
+	if context == nil ||
+		context.Flags()&checker.TypeFlagsAny != 0 ||
+		lowering.mentionsTypeParameter(context, map[*checker.Type]bool{}) {
 		return own, false, nil
 	}
 	if alsoOwn {
@@ -268,7 +285,12 @@ func assignmentDiscarded(assignment *ast.Node) bool {
 // A type parameter types the copy as itself, so every member of what it stands for is claimed, a method
 // and an accessor included; any other part claims the names its type declares in any form the copy keeps
 // (copyClaim). mapper is the spread's instantiation's, as librarySpread keeps it.
-func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *checker.Type, mapper *typeMapper) []viewPart {
+func (lowering *lowering) spreadViewParts(
+	held *checker.Type,
+	inContext bool,
+	source *checker.Type,
+	mapper *typeMapper,
+) []viewPart {
 	if held == nil {
 		return nil
 	}
@@ -276,7 +298,7 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 		if mapper == nil {
 			return proven
 		}
-		return instantiateType(l.checker, proven, mapper)
+		return instantiateType(lowering.checker, proven, mapper)
 	}
 	if !inContext && source != nil && source.Flags()&checker.TypeFlagsUnion != 0 {
 		nullish, others := false, 0
@@ -291,7 +313,7 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 			return nil
 		}
 	}
-	heldShown := l.checker.TypeToString(concrete(held))
+	heldShown := lowering.checker.TypeToString(concrete(held))
 	arms := 0
 	if held.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range held.Types() {
@@ -313,7 +335,7 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 			return
 		}
 		if written.Flags()&checker.TypeFlagsTypeParameter != 0 {
-			parameter := l.checker.TypeToString(written)
+			parameter := lowering.checker.TypeToString(written)
 			stands := []*checker.Type{concrete(written)}
 			if stands[0].Flags()&checker.TypeFlagsUnion != 0 {
 				stands = stands[0].Types()
@@ -323,12 +345,17 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 					continue
 				}
 				var names []string
-				for _, property := range l.checker.GetPropertiesOfType(standing) {
+				for _, property := range lowering.checker.GetPropertiesOfType(standing) {
 					names = append(names, property.Name)
 				}
-				shown := l.checker.TypeToString(standing)
+				shown := lowering.checker.TypeToString(standing)
 				parts = append(parts, viewPart{names: names, claim: func(name string) string {
-					return "whose copy's own type is " + parameter + ", which stands for " + shown + " here, so the copy is typed with " + name
+					return "whose copy's own type is " +
+						parameter +
+						", which stands for " +
+						shown +
+						" here, so the copy is typed with " +
+						name
 				}})
 			}
 			return
@@ -336,19 +363,26 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 		instantiated := concrete(written)
 		var names []string
 		forms := map[string]string{}
-		for _, property := range l.checker.GetPropertiesOfType(instantiated) {
+		for _, property := range lowering.checker.GetPropertiesOfType(instantiated) {
 			if form, claimed := copyClaim(property); claimed {
 				names = append(names, property.Name)
 				forms[property.Name] = form
 			}
 		}
-		armShown := l.checker.TypeToString(instantiated)
+		armShown := lowering.checker.TypeToString(instantiated)
 		parts = append(parts, viewPart{names: names, claim: func(name string) string {
 			switch {
 			case !inContext:
 				return "whose copy's own type declares " + name + " " + forms[name]
 			case arms > 1:
-				return "whose copy is held as " + heldShown + ", whose arm " + armShown + " declares " + name + " " + forms[name]
+				return "whose copy is held as " +
+					heldShown +
+					", whose arm " +
+					armShown +
+					" declares " +
+					name +
+					" " +
+					forms[name]
 			}
 			return "whose copy is held as " + heldShown + ", which declares " + name + " " + forms[name]
 		}})
@@ -361,10 +395,14 @@ func (l *lowering) spreadViewParts(held *checker.Type, inContext bool, source *c
 // class assignable to view, the spread's source type, holds under a name a part of the held type claims.
 // The candidate need not be assignable to the part: the part is how the copy is held, not what reaches
 // the spread, and a union is refused if any arm claims such a member.
-func (l *lowering) spreadPrototypeMember(view *checker.Type, parts []viewPart, classes map[*checker.Type]string) (spreadClaimedMember, bool) {
+func (lowering *lowering) spreadPrototypeMember(
+	view *checker.Type,
+	parts []viewPart,
+	classes map[*checker.Type]string,
+) (spreadClaimedMember, bool) {
 	var found []spreadClaimedMember
 	for candidate, class := range classes {
-		if !l.checker.IsTypeAssignableTo(candidate, view) {
+		if !lowering.checker.IsTypeAssignableTo(candidate, view) {
 			continue
 		}
 		for _, part := range parts {
@@ -372,11 +410,17 @@ func (l *lowering) spreadPrototypeMember(view *checker.Type, parts []viewPart, c
 				continue
 			}
 			for _, name := range part.names {
-				holder, kind := prototypeHeld(l.checker.GetPropertyOfType(candidate, name))
+				holder, kind := prototypeHeld(lowering.checker.GetPropertyOfType(candidate, name))
 				if holder == nil {
 					continue
 				}
-				member := spreadClaimedMember{class: class, holder: class, name: name, kind: kind, claim: part.claim(name)}
+				member := spreadClaimedMember{
+					class:  class,
+					holder: class,
+					name:   name,
+					kind:   kind,
+					claim:  part.claim(name),
+				}
 				if !slices.Contains(candidate.Symbol().Declarations, holder) {
 					member.holder = "an anonymous class"
 					if holderName := holder.Name(); holderName != nil {
@@ -391,11 +435,11 @@ func (l *lowering) spreadPrototypeMember(view *checker.Type, parts []viewPart, c
 		return spreadClaimedMember{}, false
 	}
 	// Stable, so of one class and name met through several parts the first part's claim is said.
-	sort.SliceStable(found, func(i, j int) bool {
-		if found[i].class != found[j].class {
-			return found[i].class < found[j].class
+	sort.SliceStable(found, func(left, right int) bool {
+		if found[left].class != found[right].class {
+			return found[left].class < found[right].class
 		}
-		return found[i].name < found[j].name
+		return found[left].name < found[right].name
 	})
 	return found[0], true
 }

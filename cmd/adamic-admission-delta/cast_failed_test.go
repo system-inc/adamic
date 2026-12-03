@@ -59,23 +59,23 @@ func TestNegativeCastFailedMetadata(test *testing.T) {
 		test.Fatal("ruled cast_failed source rejected:", validateWitnessSourceError)
 	}
 	for name, change := range map[string]func(*negativeWitness){
-		"compiler bug": func(w *negativeWitness) {
-			w.Stderr = "adamic: panic: compiler bug: cast failed: this Circle | Square is not a Circle\n"
+		"compiler bug": func(witness *negativeWitness) {
+			witness.Stderr = "adamic: panic: compiler bug: cast failed: this Circle | Square is not a Circle\n"
 		},
-		"another guard": func(w *negativeWitness) {
-			w.Stderr = "adamic: panic: field read failed: shape.radius is not a number; expected number, found undefined\n"
+		"another guard": func(witness *negativeWitness) {
+			witness.Stderr = "adamic: panic: field read failed: shape.radius is not a number; expected number, found undefined\n"
 		},
-		"another claim":  func(w *negativeWitness) { w.DeclaredType = "Square" },
-		"two lines":      func(w *negativeWitness) { w.Stderr += w.Stderr },
-		"wrong exit":     func(w *negativeWitness) { w.Exit = 1 },
-		"no ruling":      func(w *negativeWitness) { w.Ruling = "" },
-		"no column":      func(w *negativeWitness) { w.Column = 0 },
-		"no repair":      func(w *negativeWitness) { w.RepairTo = w.RepairFrom },
-		".a declaration": func(w *negativeWitness) { w.Declaration = "corpus/input.a:5" },
-		"checked with column": func(w *negativeWitness) {
+		"another claim":  func(witness *negativeWitness) { witness.DeclaredType = "Square" },
+		"two lines":      func(witness *negativeWitness) { witness.Stderr += witness.Stderr },
+		"wrong exit":     func(witness *negativeWitness) { witness.Exit = 1 },
+		"no ruling":      func(witness *negativeWitness) { witness.Ruling = "" },
+		"no column":      func(witness *negativeWitness) { witness.Column = 0 },
+		"no repair":      func(witness *negativeWitness) { witness.RepairTo = witness.RepairFrom },
+		".a declaration": func(witness *negativeWitness) { witness.Declaration = "corpus/input.a:5" },
+		"checked with column": func(witness *negativeWitness) {
 			_, checked, _ := checkedBoundaryFixture(test)
-			*w = checked
-			w.Column = 3
+			*witness = checked
+			witness.Column = 3
 		},
 	} {
 		bad := witness
@@ -98,12 +98,16 @@ func TestNegativeCastFailedPosition(test *testing.T) {
 	test.Parallel()
 	source, witness, _ := castFailedFixture("input.ts")
 	for name, change := range map[string]func(*negativeWitness){
-		"column before": func(w *negativeWitness) { w.Column = 21 },
-		"column after":  func(w *negativeWitness) { w.Column = 23 },
-		"another line":  func(w *negativeWitness) { w.Declaration = "corpus/input.ts:4" },
-		"cast removed":  func(w *negativeWitness) { w.RepairFrom, w.RepairTo = "shape as Circle", "shape" },
-		"two places": func(w *negativeWitness) {
-			w.RepairFrom, w.RepairTo = "readonly", "readonly "
+		"column before": func(witness *negativeWitness) { witness.Column = 21 },
+		"column after":  func(witness *negativeWitness) { witness.Column = 23 },
+		"another line":  func(witness *negativeWitness) { witness.Declaration = "corpus/input.ts:4" },
+		"cast removed": func(
+			witness *negativeWitness,
+		) {
+			witness.RepairFrom, witness.RepairTo = "shape as Circle", "shape"
+		},
+		"two places": func(witness *negativeWitness) {
+			witness.RepairFrom, witness.RepairTo = "readonly", "readonly "
 		},
 	} {
 		bad := witness
@@ -222,7 +226,7 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -237,14 +241,14 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 		"corpus",
 		"--json",
 	)
-	var r report
+	var report report
 	if name != declared {
-		return o, r
+		return observation, report
 	}
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatal(decodeError, o.Stderr, o.Stdout)
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr, observation.Stdout)
 	}
-	return o, r
+	return observation, report
 }
 
 // jsString is text as a JavaScript string literal.
@@ -259,22 +263,25 @@ func jsString(text string) string {
 // "41" row; dropping run's .ts test accepts the .a row.
 func TestNegativeCastFailedCommand(test *testing.T) {
 	test.Parallel()
-	o, r := castFailedCommand(test, "input.ts", "input.ts", "42\n")
-	if o.Exit != 0 ||
-		r.Verdict != "pass" ||
-		r.AcceptedWitnesses != 1 ||
-		len(r.Programs) != 1 ||
-		!r.Programs[0].NegativeWitness ||
-		r.Programs[0].RepairAgree == nil ||
-		!*r.Programs[0].RepairAgree {
-		test.Fatal("ruled cast_failed witness not accepted", o, r)
+	observation, report := castFailedCommand(test, "input.ts", "input.ts", "42\n")
+	if observation.Exit != 0 ||
+		report.Verdict != "pass" ||
+		report.AcceptedWitnesses != 1 ||
+		len(report.Programs) != 1 ||
+		!report.Programs[0].NegativeWitness ||
+		report.Programs[0].RepairAgree == nil ||
+		!*report.Programs[0].RepairAgree {
+		test.Fatal("ruled cast_failed witness not accepted", observation, report)
 	}
-	o, r = castFailedCommand(test, "input.ts", "input.ts", "41\n")
-	if o.Exit == 0 || r.Verdict != "fail" || r.AcceptedWitnesses != 0 || r.Programs[0].NegativeWitness {
-		test.Fatal("backends that printed what Node never did were accepted", o, r)
+	observation, report = castFailedCommand(test, "input.ts", "input.ts", "41\n")
+	if observation.Exit == 0 ||
+		report.Verdict != "fail" ||
+		report.AcceptedWitnesses != 0 ||
+		report.Programs[0].NegativeWitness {
+		test.Fatal("backends that printed what Node never did were accepted", observation, report)
 	}
-	o, _ = castFailedCommand(test, "input.a", "input.ts", "42\n")
-	if o.Exit != 1 || !strings.Contains(o.Stderr, "a cast_failed witness is .ts alone") {
-		test.Fatal("a .a program holding a cast_failed witness's bytes was accepted", o)
+	observation, _ = castFailedCommand(test, "input.a", "input.ts", "42\n")
+	if observation.Exit != 1 || !strings.Contains(observation.Stderr, "a cast_failed witness is .ts alone") {
+		test.Fatal("a .a program holding a cast_failed witness's bytes was accepted", observation)
 	}
 }

@@ -39,7 +39,7 @@ func libraryServedRegExpTest(member *ast.Symbol) bool {
 // A program with a served view refuses even an unrelated object's own test read as a value.
 // This over-stop fails closed: a second structural view need not retain the first view's identity.
 // Keep the receiver's declared type, not its instantiation or constraint: those can hide a view.
-func (l *lowering) recordRegExpServedMember(
+func (lowering *lowering) recordRegExpServedMember(
 	node *ast.Node,
 	receiver *checker.Type,
 	expression ir.Expression,
@@ -48,29 +48,34 @@ func (l *lowering) recordRegExpServedMember(
 	if receiver == nil {
 		return
 	}
-	l.regexpServedReads = append(
-		l.regexpServedReads,
-		regexpServedRead{node: node, receiver: receiver, class: viewReadOf(l.result, expression), allowed: allowed},
+	lowering.regexpServedReads = append(
+		lowering.regexpServedReads,
+		regexpServedRead{
+			node:     node,
+			receiver: receiver,
+			class:    viewReadOf(lowering.result, expression),
+			allowed:  allowed,
+		},
 	)
 }
 
 // Whole readers weigh types naming test; a direct named read also counts a record key.
-func (l *lowering) recordRegExpServedWhole(
+func (lowering *lowering) recordRegExpServedWhole(
 	node *ast.Node,
 	receiver *checker.Type,
 	expression ir.Expression,
 	allowed bool,
 ) {
-	if l.regexpServedHasTest(receiver) {
-		l.recordRegExpServedMember(node, receiver, expression, allowed)
+	if lowering.regexpServedHasTest(receiver) {
+		lowering.recordRegExpServedMember(node, receiver, expression, allowed)
 	}
 }
 
-func (l *lowering) regexpServedHasTest(receiver *checker.Type) bool {
+func (lowering *lowering) regexpServedHasTest(receiver *checker.Type) bool {
 	if receiver.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return true
 	}
-	return l.checker.GetPropertyOfType(receiver, "test") != nil
+	return lowering.checker.GetPropertyOfType(receiver, "test") != nil
 }
 
 // Only the library's RegExp itself is exempt. A union or intersection, a type parameter,
@@ -94,7 +99,7 @@ func regexpServedReceiverIsRegExp(receiver *checker.Type) bool {
 // recordRegExpServedRead weighs member reads by viewReadOf, not another list of readers. A
 // helper call made for element access can hide the property in its body; its unclassed value
 // road fails closed. Whole-value readers are also weighed from wholeObjectCopies below.
-func (l *lowering) recordRegExpServedRead(node *ast.Node, expression ir.Expression) {
+func (lowering *lowering) recordRegExpServedRead(node *ast.Node, expression ir.Expression) {
 	var receiver *ast.Node
 	switch node.Kind {
 	case ast.KindPropertyAccessExpression:
@@ -106,15 +111,15 @@ func (l *lowering) recordRegExpServedRead(node *ast.Node, expression ir.Expressi
 		if ast.IsAssignmentTarget(node) {
 			return
 		}
-		key := l.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
+		key := lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
 		if !regexpServedKeyMayTest(key) {
 			return
 		}
 		receiver = node.AsElementAccessExpression().Expression
 	default:
-		if node.Kind == ast.KindCallExpression && viewReadOf(l.result, expression) != viewReadsNoField {
+		if node.Kind == ast.KindCallExpression && viewReadOf(lowering.result, expression) != viewReadsNoField {
 			for _, argument := range node.AsCallExpression().Arguments.Nodes {
-				l.recordRegExpServedWhole(node, l.checker.GetTypeAtLocation(argument), expression, false)
+				lowering.recordRegExpServedWhole(node, lowering.checker.GetTypeAtLocation(argument), expression, false)
 			}
 		}
 		return
@@ -135,8 +140,8 @@ func (l *lowering) recordRegExpServedRead(node *ast.Node, expression ir.Expressi
 	// judgePresenceReceiver, whose unknown RegExp reach stops typeof.a exactly.
 	deferredTypeof := node.Parent != nil && node.Parent.Kind == ast.KindTypeOfExpression
 	allowed := node.Kind == ast.KindPropertyAccessExpression &&
-		(called(node) || l.regexpServedPresence(node) || deferredTypeof)
-	l.recordRegExpServedMember(node, l.checker.GetTypeAtLocation(receiver), member, allowed)
+		(called(node) || lowering.regexpServedPresence(node) || deferredTypeof)
+	lowering.recordRegExpServedMember(node, lowering.checker.GetTypeAtLocation(receiver), member, allowed)
 }
 
 // A finite key that cannot name test reads no served function; an unbounded key fails closed.
@@ -157,7 +162,7 @@ func regexpServedKeyMayTest(key *checker.Type) bool {
 
 // Presence consumes only a boolean answer. typeof keeps its existing presence-proof stop;
 // comparisons other than the two undefined tests can observe the function's identity.
-func (l *lowering) regexpServedPresence(node *ast.Node) bool {
+func (lowering *lowering) regexpServedPresence(node *ast.Node) bool {
 	held := node
 	for held.Parent != nil && held.Parent.Kind == ast.KindParenthesizedExpression {
 		held = held.Parent
@@ -183,31 +188,31 @@ func (l *lowering) regexpServedPresence(node *ast.Node) bool {
 	}
 	return ast.IsIdentifier(other) &&
 		other.Text() == "undefined" &&
-		l.checker.GetTypeAtLocation(other).Flags()&checker.TypeFlagsUndefined != 0
+		lowering.checker.GetTypeAtLocation(other).Flags()&checker.TypeFlagsUndefined != 0
 }
 
 // checkRegExpServedValues runs after lowering, so the relation's source order and the view's
 // identity do not affect the judgment. viewReadOf classes every operand expression; the shared
 // whole-value reader registry supplies spreads and copies without another list of readers.
-func (l *lowering) checkRegExpServedValues() error {
-	l.result.RegExpServedView = l.regexpServedView
-	if !l.regexpServedView {
+func (lowering *lowering) checkRegExpServedValues() error {
+	lowering.result.RegExpServedView = lowering.regexpServedView
+	if !lowering.regexpServedView {
 		return nil
 	}
-	for _, read := range l.regexpServedReads {
-		if l.firstLinkSkips(read.node) {
+	for _, read := range lowering.regexpServedReads {
+		if lowering.firstLinkSkips(read.node) {
 			continue
 		}
 		if !regexpServedReceiverIsRegExp(read.receiver) && (!read.allowed || read.class == 0) {
-			return l.notYet(read.node, regexpServedValueStop)
+			return lowering.notYet(read.node, regexpServedValueStop)
 		}
 	}
-	for _, whole := range l.wholeObjectCopies {
-		if l.firstLinkSkips(whole.node) {
+	for _, whole := range lowering.wholeObjectCopies {
+		if lowering.firstLinkSkips(whole.node) {
 			continue
 		}
-		if l.regexpServedHasTest(whole.copied) && !regexpServedReceiverIsRegExp(whole.copied) {
-			return l.notYet(whole.node, regexpServedValueStop)
+		if lowering.regexpServedHasTest(whole.copied) && !regexpServedReceiverIsRegExp(whole.copied) {
+			return lowering.notYet(whole.node, regexpServedValueStop)
 		}
 	}
 	return nil
@@ -216,9 +221,9 @@ func (l *lowering) checkRegExpServedValues() error {
 // A whole reader may already have stopped before it made an expression. Its unclassed
 // candidate still belongs to this judgment when the relation has triggered the program rule.
 // With no such relation, the original error and every admitted read are unchanged.
-func (l *lowering) regexpServedPending(sourceError error) error {
+func (lowering *lowering) regexpServedPending(sourceError error) error {
 	if sourceError != nil {
-		if stop := l.checkRegExpServedValues(); stop != nil {
+		if stop := lowering.checkRegExpServedValues(); stop != nil {
 			return stop
 		}
 	}

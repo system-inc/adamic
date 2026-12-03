@@ -220,22 +220,22 @@ func neverCallProofs(test *testing.T, source, extension, function string) (flow,
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	var annotation *ast.Node
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if n.Kind == ast.KindTypePredicate && n.Parent.Name() != nil && n.Parent.Name().Text() == function {
-			annotation = n
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindTypePredicate && node.Parent.Name() != nil && node.Parent.Name().Text() == function {
+			annotation = node
 		}
-		n.ForEachChild(visit)
+		node.ForEachChild(visit)
 		return false
 	}
 	file.AsNode().ForEachChild(visit)
 	if annotation == nil {
 		test.Fatalf("no type predicate on %s", function)
 	}
-	_, body = l.provePredicate(annotation)
-	return l.proveFlowPredicate(annotation), body
+	_, body = lowering.provePredicate(annotation)
+	return lowering.proveFlowPredicate(annotation), body
 }
 
 // neverCallProven fails t unless program calls function and every direction of every call is proven, so

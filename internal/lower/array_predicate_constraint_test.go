@@ -171,19 +171,19 @@ func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{program: program, checker: checked}
+	lowering := &lowering{program: program, checker: checked}
 	stored := map[string]*checker.Type{
 		"Array":         predicateReadonlyArray(checked, checked.GetUnknownType(), false),
 		"ReadonlyArray": predicateReadonlyArray(checked, checked.GetUnknownType(), true),
 	}
 	extending := []string{}
-	for _, extension := range l.libraryExtensions() {
+	for _, extension := range lowering.libraryExtensions() {
 		symbol := checked.GetSymbolOfDeclaration(extension)
 		if symbol == nil {
 			continue
 		}
 		declared := checked.GetDeclaredTypeOfSymbol(symbol)
-		if !l.arrayStored(declared, map[*checker.Type]bool{}) {
+		if !lowering.arrayStored(declared, map[*checker.Type]bool{}) {
 			continue
 		}
 		if _, met := stored[symbol.Name]; !met {

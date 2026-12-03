@@ -75,7 +75,7 @@ func isForeign(symbol *ast.Symbol) bool {
 }
 
 // foreignTags reads a declaration's @objc tags.
-func (l *lowering) foreignTags(declaration *ast.Node) ([]foreignTag, error) {
+func (lowering *lowering) foreignTags(declaration *ast.Node) ([]foreignTag, error) {
 	sourceFile := ast.GetSourceFileOfNode(declaration)
 	tags := []foreignTag{}
 	for _, documentation := range declaration.JSDoc(sourceFile) {
@@ -89,7 +89,7 @@ func (l *lowering) foreignTags(declaration *ast.Node) ([]foreignTag, error) {
 			if parseForeignTagError != nil {
 				return nil, fmt.Errorf(
 					"lower: %s: the binding's tag %q: %w",
-					l.program.Where(declaration),
+					lowering.program.Where(declaration),
 					line,
 					parseForeignTagError,
 				)
@@ -301,8 +301,8 @@ func adamicType(native ir.NativeType) ir.Type {
 }
 
 // foreignTag finds a declaration's tag of a kind.
-func (l *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...string) (foreignTag, error) {
-	tags, foreignTagsError := l.foreignTags(declaration)
+func (lowering *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...string) (foreignTag, error) {
+	tags, foreignTagsError := lowering.foreignTags(declaration)
 	if foreignTagsError != nil {
 		return foreignTag{}, foreignTagsError
 	}
@@ -313,7 +313,7 @@ func (l *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...st
 			}
 		}
 	}
-	return foreignTag{}, l.notYet(
+	return foreignTag{}, lowering.notYet(
 		node,
 		"an Apple declaration whose binding has no @objc "+strings.Join(kinds, " or ")+" tag",
 	)
@@ -321,53 +321,58 @@ func (l *lowering) foreignTag(node *ast.Node, declaration *ast.Node, kinds ...st
 
 // resolvedDeclaration is the overload the checker chose for a call, each overload carrying its own
 // tag; a symbol with one declaration has nothing to choose.
-func (l *lowering) resolvedDeclaration(node *ast.Node, symbol *ast.Symbol) *ast.Node {
-	if signature := l.checker.GetResolvedSignature(node); signature != nil && signature.Declaration() != nil {
+func (lowering *lowering) resolvedDeclaration(node *ast.Node, symbol *ast.Symbol) *ast.Node {
+	if signature := lowering.checker.GetResolvedSignature(node); signature != nil && signature.Declaration() != nil {
 		return signature.Declaration()
 	}
 	return symbol.Declarations[0]
 }
 
 // foreignClass is the Objective-C class a class declared in a binding file stands for.
-func (l *lowering) foreignClass(node *ast.Node, symbol *ast.Symbol) (string, error) {
+func (lowering *lowering) foreignClass(node *ast.Node, symbol *ast.Symbol) (string, error) {
 	for _, declaration := range symbol.Declarations {
 		if declaration.Kind != ast.KindClassDeclaration {
 			continue
 		}
-		tag, foreignTagError := l.foreignTag(node, declaration, "class")
+		tag, foreignTagError := lowering.foreignTag(node, declaration, "class")
 		if foreignTagError != nil {
 			return "", foreignTagError
 		}
 		return tag.selector, nil
 	}
-	return "", l.notYet(node, "an Apple declaration that isn't a class's member")
+	return "", lowering.notYet(node, "an Apple declaration that isn't a class's member")
 }
 
 // foreignCall lowers a call of a method declared in a binding file. handled is false for any other
 // call.
-func (l *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, error) {
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-	if ast.IsIdentifier(callee) && isForeign(l.symbol(callee)) {
-		tag, foreignTagError := l.foreignTag(node, l.resolvedDeclaration(node, l.symbol(callee)), "function", "send")
+	if ast.IsIdentifier(callee) && isForeign(lowering.symbol(callee)) {
+		tag, foreignTagError := lowering.foreignTag(
+			node,
+			lowering.resolvedDeclaration(node, lowering.symbol(callee)),
+			"function",
+			"send",
+		)
 		if foreignTagError != nil {
 			return nil, true, foreignTagError
 		}
-		value, foreignSendError := l.foreignSend(node, tag, nil, node.AsCallExpression().Arguments.Nodes)
+		value, foreignSendError := lowering.foreignSend(node, tag, nil, node.AsCallExpression().Arguments.Nodes)
 		return value, true, foreignSendError
 	}
 	if callee.Kind != ast.KindPropertyAccessExpression {
 		return nil, false, nil
 	}
-	method := l.symbol(callee.Name())
+	method := lowering.symbol(callee.Name())
 	if !isForeign(method) {
 		return nil, false, nil
 	}
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
-		return nil, true, l.notYet(node, "an optional call of an Apple method")
+		return nil, true, lowering.notYet(node, "an optional call of an Apple method")
 	}
-	tag, foreignTagError := l.foreignTag(
+	tag, foreignTagError := lowering.foreignTag(
 		node,
-		l.resolvedDeclaration(node, method),
+		lowering.resolvedDeclaration(node, method),
 		"method",
 		"static",
 		"function",
@@ -377,39 +382,39 @@ func (l *lowering) foreignCall(node *ast.Node) (ir.Expression, bool, error) {
 		return nil, true, foreignTagError
 	}
 	receiver := callee.AsPropertyAccessExpression().Expression
-	value, foreignSendError := l.foreignSend(node, tag, receiver, node.AsCallExpression().Arguments.Nodes)
+	value, foreignSendError := lowering.foreignSend(node, tag, receiver, node.AsCallExpression().Arguments.Nodes)
 	return value, true, foreignSendError
 }
 
 // foreignProperty lowers a read of a property declared in a binding file, through its getter.
-func (l *lowering) foreignProperty(node *ast.Node) (ir.Expression, bool, error) {
-	property := l.symbol(node.Name())
+func (lowering *lowering) foreignProperty(node *ast.Node) (ir.Expression, bool, error) {
+	property := lowering.symbol(node.Name())
 	if !isForeign(property) || property.Flags&ast.SymbolFlagsMethod != 0 {
 		return nil, false, nil
 	}
 	if node.Flags&ast.NodeFlagsOptionalChain != 0 {
-		return nil, true, l.notYet(node, "an optional read of an Apple property")
+		return nil, true, lowering.notYet(node, "an optional read of an Apple property")
 	}
-	tag, foreignTagError := l.foreignTag(node, property.Declarations[0], "get", "function")
+	tag, foreignTagError := lowering.foreignTag(node, property.Declarations[0], "get", "function")
 	if foreignTagError != nil {
 		return nil, true, foreignTagError
 	}
-	value, foreignSendError := l.foreignSend(node, tag, node.AsPropertyAccessExpression().Expression, nil)
+	value, foreignSendError := lowering.foreignSend(node, tag, node.AsPropertyAccessExpression().Expression, nil)
 	return value, true, foreignSendError
 }
 
 // foreignSetProperty lowers object.name = value for a property declared in a binding file, through
 // its setter.
-func (l *lowering) foreignSetProperty(target *ast.Node, valueNode *ast.Node) ([]ir.Statement, bool, error) {
-	property := l.symbol(target.Name())
+func (lowering *lowering) foreignSetProperty(target *ast.Node, valueNode *ast.Node) ([]ir.Statement, bool, error) {
+	property := lowering.symbol(target.Name())
 	if !isForeign(property) {
 		return nil, false, nil
 	}
-	tag, foreignTagError := l.foreignTag(target, property.Declarations[0], "set")
+	tag, foreignTagError := lowering.foreignTag(target, property.Declarations[0], "set")
 	if foreignTagError != nil {
 		return nil, true, foreignTagError
 	}
-	value, foreignSendError := l.foreignSend(
+	value, foreignSendError := lowering.foreignSend(
 		target,
 		tag,
 		target.AsPropertyAccessExpression().Expression,
@@ -423,25 +428,28 @@ func (l *lowering) foreignSetProperty(target *ast.Node, valueNode *ast.Node) ([]
 
 // foreignUpdateProperty refuses object.name += value on an Apple property, for now: it reads and
 // writes through two messages, and stage 0 doesn't compose them yet.
-func (l *lowering) foreignUpdateProperty(target *ast.Node) error {
-	if !isForeign(l.symbol(target.Name())) {
+func (lowering *lowering) foreignUpdateProperty(target *ast.Node) error {
+	if !isForeign(lowering.symbol(target.Name())) {
 		return nil
 	}
-	return l.notYet(target, "a compound assignment to an Apple property (write object.name = object.name + value)")
+	return lowering.notYet(
+		target,
+		"a compound assignment to an Apple property (write object.name = object.name + value)",
+	)
 }
 
 // foreignNew lowers new Class(...) for a class declared in a binding file.
-func (l *lowering) foreignNew(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) foreignNew(node *ast.Node) (ir.Expression, bool, error) {
 	created := node.AsNewExpression()
-	class := l.symbol(ast.SkipParentheses(created.Expression))
+	class := lowering.symbol(ast.SkipParentheses(created.Expression))
 	if !isForeign(class) {
 		return nil, false, nil
 	}
-	signature := l.checker.GetResolvedSignature(node)
+	signature := lowering.checker.GetResolvedSignature(node)
 	if signature == nil || signature.Declaration() == nil || signature.Declaration().Kind != ast.KindConstructor {
-		return nil, true, l.notYet(node, "an Apple class constructed without a declared constructor")
+		return nil, true, lowering.notYet(node, "an Apple class constructed without a declared constructor")
 	}
-	tag, foreignTagError := l.foreignTag(node, signature.Declaration(), "init", "static")
+	tag, foreignTagError := lowering.foreignTag(node, signature.Declaration(), "init", "static")
 	if foreignTagError != nil {
 		return nil, true, foreignTagError
 	}
@@ -449,14 +457,14 @@ func (l *lowering) foreignNew(node *ast.Node) (ir.Expression, bool, error) {
 	if created.Arguments != nil {
 		arguments = created.Arguments.Nodes
 	}
-	value, foreignSendError := l.foreignSend(node, tag, created.Expression, arguments)
+	value, foreignSendError := lowering.foreignSend(node, tag, created.Expression, arguments)
 	return value, true, foreignSendError
 }
 
 // foreignSend lowers one message: receiver is the object or the class it's sent to, and arguments
 // the call's, evaluated in the order they're written, an options object's fields in the order the
 // literal writes them.
-func (l *lowering) foreignSend(
+func (lowering *lowering) foreignSend(
 	node *ast.Node,
 	tag foreignTag,
 	receiver *ast.Node,
@@ -468,7 +476,7 @@ func (l *lowering) foreignSend(
 	shape := []string{}
 	var receiverSymbol *ast.Symbol
 	if receiver != nil {
-		receiverSymbol = l.symbol(ast.SkipParentheses(receiver))
+		receiverSymbol = lowering.symbol(ast.SkipParentheses(receiver))
 	}
 	isClass := receiverSymbol != nil && receiverSymbol.Flags&ast.SymbolFlagsClass != 0 && isForeign(receiverSymbol)
 	switch {
@@ -478,12 +486,12 @@ func (l *lowering) foreignSend(
 		// Made by another class, from this object: the object is a value the init takes.
 		foreign.Kind, foreign.Class = ir.Construct, tag.class
 		if receiver != nil && !isClass {
-			value, expressionError := l.expression(receiver)
+			value, expressionError := lowering.expression(receiver)
 			if expressionError != nil {
 				return nil, expressionError
 			}
 			if value.Type() != ir.Object {
-				return nil, l.notYet(
+				return nil, lowering.notYet(
 					receiver,
 					"an Apple member called on a value held as something other than an object",
 				)
@@ -499,12 +507,12 @@ func (l *lowering) foreignSend(
 		foreign.Kind = ir.ClassMessage
 	default:
 		foreign.Kind = ir.InstanceMessage
-		value, expressionError := l.expression(receiver)
+		value, expressionError := lowering.expression(receiver)
 		if expressionError != nil {
 			return nil, expressionError
 		}
 		if value.Type() != ir.Object {
-			return nil, l.notYet(receiver, "an Apple message to a value held as something other than an object")
+			return nil, lowering.notYet(receiver, "an Apple message to a value held as something other than an object")
 		}
 		values, types, shape = append(values, value), append(types, ir.Object), append(shape, "receiver")
 		if tag.kind == "function" {
@@ -513,7 +521,7 @@ func (l *lowering) foreignSend(
 		}
 	}
 	if (foreign.Kind == ir.ClassMessage || foreign.Kind == ir.Construct) && foreign.Class == "" {
-		class, foreignClassError := l.foreignClass(node, l.foreignReceiverClass(receiverSymbol, receiver))
+		class, foreignClassError := lowering.foreignClass(node, lowering.foreignReceiverClass(receiverSymbol, receiver))
 		if foreignClassError != nil {
 			return nil, foreignClassError
 		}
@@ -531,14 +539,14 @@ func (l *lowering) foreignSend(
 	}
 	for position, argument := range arguments {
 		if !used[position] {
-			return nil, l.notYet(argument, "an argument the Apple binding doesn't place")
+			return nil, lowering.notYet(argument, "an argument the Apple binding doesn't place")
 		}
 		fielded := false
 		for _, source := range tag.arguments {
 			fielded = fielded || (source.position == position && source.field != "")
 		}
 		if !fielded {
-			value, expressionError := l.expression(argument)
+			value, expressionError := lowering.expression(argument)
 			if expressionError != nil {
 				return nil, expressionError
 			}
@@ -552,7 +560,7 @@ func (l *lowering) foreignSend(
 		}
 		literal := ast.SkipParentheses(argument)
 		if literal.Kind != ast.KindObjectLiteralExpression {
-			return nil, l.notYet(argument, "an Apple options object that isn't written at the call")
+			return nil, lowering.notYet(argument, "an Apple options object that isn't written at the call")
 		}
 		for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
 			var initializer *ast.Node
@@ -562,12 +570,12 @@ func (l *lowering) foreignSend(
 			case ast.KindShorthandPropertyAssignment:
 				initializer = property.Name()
 			default:
-				return nil, l.notYet(property, "an Apple options object with "+describe(property))
+				return nil, lowering.notYet(property, "an Apple options object with "+describe(property))
 			}
 			if !ast.IsIdentifier(property.Name()) {
-				return nil, l.notYet(property, "an Apple option named by anything but an identifier")
+				return nil, lowering.notYet(property, "an Apple option named by anything but an identifier")
 			}
-			value, expressionError := l.expression(initializer)
+			value, expressionError := lowering.expression(initializer)
 			if expressionError != nil {
 				return nil, expressionError
 			}
@@ -581,7 +589,10 @@ func (l *lowering) foreignSend(
 		argument := ir.ForeignArgument{Type: source.native, Parameter: -1, Default: source.value}
 		if source.this {
 			if len(shape) == 0 || shape[0] != "receiver" {
-				return nil, l.notYet(node, "an Apple binding that passes this from a member not called on an object")
+				return nil, lowering.notYet(
+					node,
+					"an Apple binding that passes this from a member not called on an object",
+				)
 			}
 			argument.Parameter = 0
 		}
@@ -595,7 +606,7 @@ func (l *lowering) foreignSend(
 			case given:
 				argument.Parameter = parameter
 				if want := adamicType(source.native); types[parameter] != want {
-					return nil, l.notYet(node, fmt.Sprintf(
+					return nil, lowering.notYet(node, fmt.Sprintf(
 						"an Apple argument %s held as %v where the binding takes %v",
 						key,
 						types[parameter],
@@ -603,7 +614,7 @@ func (l *lowering) foreignSend(
 					))
 				}
 				if source.native.Kind == ir.NativeBlock && source.field == "" && source.position < len(arguments) {
-					if foreignBlockFitsError := l.foreignBlockFits(
+					if foreignBlockFitsError := lowering.foreignBlockFits(
 						arguments[source.position],
 						source.native,
 					); foreignBlockFitsError != nil {
@@ -613,10 +624,13 @@ func (l *lowering) foreignSend(
 				if (source.native.Kind == ir.NativeBlock || source.native.Kind == ir.NativeAction) &&
 					written[key] != nil {
 					// What an Apple object holds of the program's: the cycle finder follows into it.
-					l.appleHanded = append(l.appleHanded, l.checker.GetTypeAtLocation(written[key]))
+					lowering.appleHanded = append(
+						lowering.appleHanded,
+						lowering.checker.GetTypeAtLocation(written[key]),
+					)
 				}
 				if source.native.Kind == ir.NativeObject {
-					delegate, isDelegate, foreignDelegateError := l.foreignDelegate(written[key])
+					delegate, isDelegate, foreignDelegateError := lowering.foreignDelegate(written[key])
 					if foreignDelegateError != nil {
 						return nil, foreignDelegateError
 					}
@@ -632,15 +646,15 @@ func (l *lowering) foreignSend(
 						if receiver != nil && foreign.Kind == ir.InstanceMessage {
 							holder = receiver
 						}
-						l.delegateHolds = append(l.delegateHolds, delegateHold{
-							delegate: l.checker.GetTypeAtLocation(written[key]),
-							holder:   l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(holder)),
+						lowering.delegateHolds = append(lowering.delegateHolds, delegateHold{
+							delegate: lowering.checker.GetTypeAtLocation(written[key]),
+							holder:   lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(holder)),
 							node:     written[key],
 						})
 					}
 				}
 			case !source.optional:
-				return nil, l.notYet(node, "an Apple call that leaves out "+key)
+				return nil, lowering.notYet(node, "an Apple call that leaves out "+key)
 			}
 		}
 		foreign.Arguments = append(foreign.Arguments, argument)
@@ -655,7 +669,7 @@ func (l *lowering) foreignSend(
 	}
 	switch tag.returns.Kind {
 	case ir.NativeRectangle, ir.NativeEnumeration, ir.NativeOptions, ir.NativeAction, ir.NativeObjects, ir.NativeBlock:
-		return nil, l.notYet(node, "an Apple result held as a "+
+		return nil, lowering.notYet(node, "an Apple result held as a "+
 			tag.selector+
 			" gives it (rectangles, enumerations, options and actions come back later)")
 	}
@@ -665,29 +679,32 @@ func (l *lowering) foreignSend(
 		returns = ir.Object
 	}
 	foreign.Retained = tag.retained
-	function := l.foreignFunction(foreign, types, returns, strings.Join(shape, ","))
+	function := lowering.foreignFunction(foreign, types, returns, strings.Join(shape, ","))
 	return ir.Call{Function: function, Arguments: values, Returns: returns}, nil
 }
 
 // foreignBlockFits checks that a closure given as a block takes what the block will give it, each
 // parameter held as Apple's value is: an object or undefined, a string, a number or a boolean.
-func (l *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeType) error {
-	signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeAtLocation(argument), checker.SignatureKindCall)
+func (lowering *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeType) error {
+	signatures := lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetTypeAtLocation(argument),
+		checker.SignatureKindCall,
+	)
 	if len(signatures) != 1 {
-		return l.notYet(argument, "a block given something other than one function")
+		return lowering.notYet(argument, "a block given something other than one function")
 	}
 	parameters := signatures[0].Parameters()
 	if len(parameters) > len(block.Parameters) {
-		return l.notYet(argument, fmt.Sprintf(
+		return lowering.notYet(argument, fmt.Sprintf(
 			"a closure taking %d parameters where Apple calls it with %d",
 			len(parameters),
 			len(block.Parameters),
 		))
 	}
 	for index, parameter := range parameters {
-		held, known := l.representation(l.checker.GetTypeOfSymbol(parameter))
+		held, known := lowering.representation(lowering.checker.GetTypeOfSymbol(parameter))
 		if want := adamicType(block.Parameters[index]); !known || held != want {
-			return l.notYet(
+			return lowering.notYet(
 				argument,
 				fmt.Sprintf("a closure whose parameter %s isn't held as Apple gives it", parameter.Name),
 			)
@@ -698,36 +715,36 @@ func (l *lowering) foreignBlockFits(argument *ast.Node, block ir.NativeType) err
 
 // foreignReceiverClass is the class symbol a class message goes to: the receiver's, or for new, the
 // class constructed.
-func (l *lowering) foreignReceiverClass(symbol *ast.Symbol, receiver *ast.Node) *ast.Symbol {
+func (lowering *lowering) foreignReceiverClass(symbol *ast.Symbol, receiver *ast.Node) *ast.Symbol {
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0 {
 		return symbol
 	}
-	return l.symbol(ast.SkipParentheses(receiver))
+	return lowering.symbol(ast.SkipParentheses(receiver))
 }
 
 // foreignFunction is the function a foreign call calls, made once for each class, selector and
 // shape of call.
-func (l *lowering) foreignFunction(foreign *ir.Foreign, types []ir.Type, returns ir.Type, shape string) int {
+func (lowering *lowering) foreignFunction(foreign *ir.Foreign, types []ir.Type, returns ir.Type, shape string) int {
 	key := fmt.Sprintf("%d %s %s %s", foreign.Kind, foreign.Class, foreign.Selector, shape)
-	if l.foreignFunctions == nil {
-		l.foreignFunctions = map[string]int{}
+	if lowering.foreignFunctions == nil {
+		lowering.foreignFunctions = map[string]int{}
 	}
-	if function, made := l.foreignFunctions[key]; made {
+	if function, made := lowering.foreignFunctions[key]; made {
 		return function
 	}
-	function := len(l.result.Functions)
+	function := len(lowering.result.Functions)
 	name := "apple_" + strings.ReplaceAll(foreign.Class+"_"+foreign.Selector, ":", "_")
 	declared := ir.Function{Name: name, Returns: returns, Foreign: foreign}
 	for index, of := range types {
-		local := len(l.result.Locals)
-		l.result.Locals = append(
-			l.result.Locals,
+		local := len(lowering.result.Locals)
+		lowering.result.Locals = append(
+			lowering.result.Locals,
 			ir.Local{Name: fmt.Sprintf("argument%d", index), Type: of, Function: function, Borrowed: of.IsReference()},
 		)
 		declared.Parameters = append(declared.Parameters, local)
 	}
 	// The body a backend runs when it can't make the call: JavaScript can't reach AppKit.
-	message := l.constant("an Apple framework call needs the native backend on an Apple platform: " +
+	message := lowering.constant("an Apple framework call needs the native backend on an Apple platform: " +
 		foreign.Class +
 		" " +
 		foreign.Selector)
@@ -738,11 +755,11 @@ func (l *lowering) foreignFunction(foreign *ir.Foreign, types []ir.Type, returns
 	case ir.Boolean:
 		declared.Body = append(declared.Body, ir.Return{Value: ir.BooleanConstant{}})
 	case ir.String:
-		declared.Body = append(declared.Body, ir.Return{Value: ir.StringConstant{Index: l.constant("")}})
+		declared.Body = append(declared.Body, ir.Return{Value: ir.StringConstant{Index: lowering.constant("")}})
 	case ir.Object:
 		declared.Body = append(declared.Body, ir.Return{Value: ir.Undefined{Of: ir.Object}})
 	}
-	l.result.Functions = append(l.result.Functions, declared)
-	l.foreignFunctions[key] = function
+	lowering.result.Functions = append(lowering.result.Functions, declared)
+	lowering.foreignFunctions[key] = function
 	return function
 }

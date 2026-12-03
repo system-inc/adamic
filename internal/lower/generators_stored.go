@@ -38,15 +38,18 @@ import (
 // words for every such use: two reads, typeof, a test, `===`, a let, a capture, a field, a return,
 // destructuring or a spread of the local, and a read inside a loop or a function the declaration
 // isn't in.
-func (l *lowering) storedGeneratorNotYet(node *ast.Node) error {
-	return l.notYet(node, "a generator stored in a local, used other than once by a consumer that steps it (#qk8rztp)")
+func (lowering *lowering) storedGeneratorNotYet(node *ast.Node) error {
+	return lowering.notYet(
+		node,
+		"a generator stored in a local, used other than once by a consumer that steps it (#qk8rztp)",
+	)
 }
 
 // storedGeneratorCallee is the generator function a declaration's initializer makes, when it is a
 // generator's direct call by name or one written in place, the two callees generatorCall takes. Any
 // other callee is left to the initializer's own lowering, which stops a generator's call there, so
 // the checker is never asked for the signature of a call this head can't take.
-func (l *lowering) storedGeneratorCallee(initializer *ast.Node) (int, bool, error) {
+func (lowering *lowering) storedGeneratorCallee(initializer *ast.Node) (int, bool, error) {
 	call := ast.SkipParentheses(initializer)
 	if call.Kind != ast.KindCallExpression {
 		return 0, false, nil
@@ -56,7 +59,7 @@ func (l *lowering) storedGeneratorCallee(initializer *ast.Node) (int, bool, erro
 	); !ast.IsIdentifier(callee) && !generatorInPlace(callee) {
 		return 0, false, nil
 	}
-	return l.generatorCallee(call)
+	return lowering.generatorCallee(call)
 }
 
 // storedGenerator lowers a declaration whose initializer is a generator's direct call
@@ -65,7 +68,7 @@ func (l *lowering) storedGeneratorCallee(initializer *ast.Node) (int, bool, erro
 // and a stop in Lower's words otherwise. The local has no checker type for the cycle finder, as a
 // for-of's own generator local has none (TestNoSlotTheIteratorArmWalksHoldsAGenerator): a type can't
 // tell a generator declared SetIterator from a Set's own iterator.
-func (l *lowering) storedGenerator(list, declaration *ast.Node, function int) ([]ir.Statement, error) {
+func (lowering *lowering) storedGenerator(list, declaration *ast.Node, function int) ([]ir.Statement, error) {
 	name := declaration.Name()
 	statement := list.Parent
 	// A const, one plain name, no type written that could make it a view, and declared as a statement
@@ -78,42 +81,42 @@ func (l *lowering) storedGenerator(list, declaration *ast.Node, function int) ([
 		statement.Kind != ast.KindVariableStatement ||
 		statement.Parent == nil ||
 		statement.Parent.Kind != ast.KindBlock {
-		return nil, l.storedGeneratorNotYet(name)
+		return nil, lowering.storedGeneratorNotYet(name)
 	}
-	if storedGeneratorReadError := l.storedGeneratorRead(
+	if storedGeneratorReadError := lowering.storedGeneratorRead(
 		declaration,
 		statement.Parent,
 	); storedGeneratorReadError != nil {
 		return nil, storedGeneratorReadError
 	}
-	made, generatorCallError := l.generatorCall(declaration.AsVariableDeclaration().Initializer, function)
+	made, generatorCallError := lowering.generatorCall(declaration.AsVariableDeclaration().Initializer, function)
 	if generatorCallError != nil {
 		return nil, generatorCallError
 	}
 	// The local a parent with nested functions preallocated for its hoisted closures, or a new one.
-	local, declareLocalError := l.declareLocal(name)
+	local, declareLocalError := lowering.declareLocal(name)
 	if declareLocalError != nil {
 		return nil, declareLocalError
 	}
-	if declared := l.result.Locals[local]; declared.Global ||
+	if declared := lowering.result.Locals[local]; declared.Global ||
 		declared.Captured ||
 		declared.Ready != 0 ||
-		declared.Function != l.functionIndex {
-		return nil, l.storedGeneratorNotYet(name)
+		declared.Function != lowering.functionIndex {
+		return nil, lowering.storedGeneratorNotYet(name)
 	}
-	l.result.Locals[local].Type = ir.Generator
-	delete(l.localTypes, local)
-	delete(l.localAlso, local)
-	if l.instance != nil {
-		l.instance.templates = slices.DeleteFunc(
-			l.instance.templates,
+	lowering.result.Locals[local].Type = ir.Generator
+	delete(lowering.localTypes, local)
+	delete(lowering.localAlso, local)
+	if lowering.instance != nil {
+		lowering.instance.templates = slices.DeleteFunc(
+			lowering.instance.templates,
 			func(kept template) bool { return !kept.isClosure && kept.local == local },
 		)
 	}
-	if l.storedGenerators == nil {
-		l.storedGenerators = map[int]int{}
+	if lowering.storedGenerators == nil {
+		lowering.storedGenerators = map[int]int{}
 	}
-	l.storedGenerators[local] = function
+	lowering.storedGenerators[local] = function
 	return []ir.Statement{ir.Declare{Local: local, Value: made}}, nil
 }
 
@@ -125,19 +128,19 @@ func (l *lowering) storedGenerator(list, declaration *ast.Node, function int) ([
 // local, and no loop but the for-of whose expression it is, which reads it once: a read in a loop the
 // declaration isn't in would run on a second pass after the first moved the frame out (Compiler's
 // must, the two-pass program).
-func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
+func (lowering *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 	name := declaration.Name()
-	symbol := l.symbol(name)
+	symbol := lowering.symbol(name)
 	if symbol == nil {
-		return l.storedGeneratorNotYet(name)
+		return lowering.storedGeneratorNotYet(name)
 	}
 	var references []*ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if ast.IsIdentifier(node) && node != name {
-			target := l.symbol(node)
+			target := lowering.symbol(node)
 			if node.Parent != nil && ast.IsShorthandPropertyAssignment(node.Parent) {
-				target = l.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+				target = lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
 			}
 			if target == symbol {
 				references = append(references, node)
@@ -148,11 +151,11 @@ func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 	}
 	scope.ForEachChild(visit)
 	if len(references) != 1 {
-		return l.storedGeneratorNotYet(name)
+		return lowering.storedGeneratorNotYet(name)
 	}
 	read := references[0]
 	if read.Pos() < declaration.End() {
-		return l.storedGeneratorNotYet(read)
+		return lowering.storedGeneratorNotYet(read)
 	}
 	site := read
 	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
@@ -163,20 +166,20 @@ func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 		consumer.Kind == ast.KindForOfStatement &&
 		consumer.AsForInOrOfStatement().Expression == site &&
 		consumer.AsForInOrOfStatement().AwaitModifier == nil
-	if !steps && !l.iterableArgument(read) {
-		return l.storedGeneratorNotYet(read)
+	if !steps && !lowering.iterableArgument(read) {
+		return lowering.storedGeneratorNotYet(read)
 	}
 	for at := site.Parent; at != scope; at = at.Parent {
 		switch {
 		case at == nil:
 			// The read lies outside the block that declares it, which a const's scope can't be.
-			return l.storedGeneratorNotYet(read)
+			return lowering.storedGeneratorNotYet(read)
 		case steps && at == consumer:
 			// The for-of evaluates the expression it steps once, before its first pass.
 		case ast.IsFunctionLike(
 			at,
 		), ast.IsClassLike(at), at.Kind == ast.KindClassStaticBlockDeclaration, ast.IsIterationStatement(at, false):
-			return l.storedGeneratorNotYet(read)
+			return lowering.storedGeneratorNotYet(read)
 		}
 	}
 	return nil
@@ -184,30 +187,30 @@ func (l *lowering) storedGeneratorRead(declaration, scope *ast.Node) error {
 
 // storedGeneratorLocal is the stored generator's local a read names, parentheses aside, and the
 // generator function that made it, when node is the read of one (storedGenerator).
-func (l *lowering) storedGeneratorLocal(node *ast.Node) (int, int, bool) {
+func (lowering *lowering) storedGeneratorLocal(node *ast.Node) (int, int, bool) {
 	node = ast.SkipParentheses(node)
-	if !ast.IsIdentifier(node) || l.storedGenerators == nil {
+	if !ast.IsIdentifier(node) || lowering.storedGenerators == nil {
 		return 0, 0, false
 	}
-	local, isLocal := l.locals[l.symbol(node)]
+	local, isLocal := lowering.locals[lowering.symbol(node)]
 	if !isLocal {
 		return 0, 0, false
 	}
-	function, isStored := l.storedGenerators[local]
+	function, isStored := lowering.storedGenerators[local]
 	return local, function, isStored
 }
 
 // generatorMade is what a consumer steps: the generator's call, which makes its frame there, or since
 // S2c-4-1 the one read of the local a stored generator waits in, which moves the frame out of it
 // (storedGeneratorMove).
-func (l *lowering) generatorMade(node *ast.Node, function int) (ir.Expression, error) {
-	if local, _, isStored := l.storedGeneratorLocal(node); isStored {
+func (lowering *lowering) generatorMade(node *ast.Node, function int) (ir.Expression, error) {
+	if local, _, isStored := lowering.storedGeneratorLocal(node); isStored {
 		// Touched as any read is, so a read from another function would be marked captured, which
 		// checkGeneratorRoads says out loud; storedGeneratorRead admits none.
-		l.local(ast.SkipParentheses(node))
+		lowering.local(ast.SkipParentheses(node))
 		return ir.Read{Local: local, Of: ir.Generator}, nil
 	}
-	return l.generatorCall(node, function)
+	return lowering.generatorCall(node, function)
 }
 
 // storedGeneratorMove is the one read of a stored generator's local (#qk8rztp S2c-4-1), a read of a

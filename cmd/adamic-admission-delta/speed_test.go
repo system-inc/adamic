@@ -41,9 +41,9 @@ func TestParallelLoweringOnly(test *testing.T) {
 	writeExecutable(test, compiler, script)
 	programs := []entry{{program: program{Path: "one"}}, {program: program{Path: "two"}}}
 	classifyPrograms(dir, compiler, compiler, programs, 2, time.Second)
-	for _, p := range programs {
-		if p.Class != "accepted-by-both" || p.Base.WallSeconds <= 0 {
-			test.Fatalf("parallel lowering failed: %+v", p)
+	for _, program := range programs {
+		if program.Class != "accepted-by-both" || program.Base.WallSeconds <= 0 {
+			test.Fatalf("parallel lowering failed: %+v", program)
 		}
 	}
 }
@@ -56,7 +56,7 @@ func TestExecutableForkIsolation(test *testing.T) {
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	var forks sync.WaitGroup
 	ready := make(chan struct{}, 8)
 	failures := make(chan error, 8)
@@ -65,12 +65,12 @@ func TestExecutableForkIsolation(test *testing.T) {
 		go func() {
 			defer forks.Done()
 			ready <- struct{}{}
-			for ctx.Err() == nil {
+			for timeoutContext.Err() == nil {
 				if runError := exec.CommandContext(
-					ctx,
+					timeoutContext,
 					self,
 					"-test.run=^$",
-				).Run(); runError != nil && ctx.Err() == nil {
+				).Run(); runError != nil && timeoutContext.Err() == nil {
 					failures <- runError
 					return
 				}
@@ -82,14 +82,14 @@ func TestExecutableForkIsolation(test *testing.T) {
 		<-ready
 	}
 	for program := 0; program < 200; program++ {
-		if err := ctx.Err(); err != nil {
+		if err := timeoutContext.Err(); err != nil {
 			test.Fatal("fork stress deadline", err)
 		}
 		path := filepath.Join(dir, "compiler")
 		writeExecutable(test, path, "#!/bin/sh\necho ready\n")
-		o := execute(dir, time.Second, path)
-		if o.Exit != 0 || o.Error != "" || o.Stdout != "ready\n" {
-			test.Fatalf("executable %d under concurrent forks: %+v", program, o)
+		observation := execute(dir, time.Second, path)
+		if observation.Exit != 0 || observation.Error != "" || observation.Stdout != "ready\n" {
+			test.Fatalf("executable %d under concurrent forks: %+v", program, observation)
 		}
 	}
 	cancel()

@@ -17,7 +17,7 @@ import (
 // reach one (#x490w4a). Mutant: mayReachGraph always true, and every "reaches none" row reds.
 func TestMayReachGraph(test *testing.T) {
 	test.Parallel()
-	f, types := cycleIndexTypes(test, `interface Node { name: string; next: Node[] }
+	finder, types := cycleIndexTypes(test, `interface Node { name: string; next: Node[] }
 interface Visitor { visit(n: number): number }
 class Counter { count = 0; bump(): void { this.count = this.count + 1; } }
 declare const count: number;
@@ -36,7 +36,7 @@ declare const visitor: Visitor;
 function hold<T>(value: T): T { const held = value; return held; }
 console.log(String(hold(count)));
 `)
-	f.l.result.GraphTypes = map[int]bool{int(types["node"].Id()): true}
+	finder.l.result.GraphTypes = map[int]bool{int(types["node"].Id()): true}
 	judged := map[*checker.Type]bool{}
 	for _, each := range []struct {
 		name    string
@@ -62,17 +62,17 @@ console.log(String(hold(count)));
 			test.Errorf("%s: the fixture has no such declaration", each.name)
 			continue
 		}
-		if got := f.mayReachGraph(proven, judged); got != each.reaches {
+		if got := finder.mayReachGraph(proven, judged); got != each.reaches {
 			test.Errorf(
 				"%s, %s: mayReachGraph says %t, want %t",
 				each.name,
-				f.l.checker.TypeToString(proven),
+				finder.l.checker.TypeToString(proven),
 				got,
 				each.reaches,
 			)
 		}
 	}
-	if !f.mayReachGraph(nil, judged) {
+	if !finder.mayReachGraph(nil, judged) {
 		test.Error("a type lowering didn't name reaches none: it must fail closed")
 	}
 }

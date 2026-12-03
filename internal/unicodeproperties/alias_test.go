@@ -405,20 +405,20 @@ func TestSetBoundaries(test *testing.T) {
 		}
 		checked[set] = true
 		previous := int64(-2)
-		for _, r := range set.Ranges {
-			if int64(r.Start) <= previous || r.Start > r.End || r.End > 0x10FFFF {
-				test.Fatalf("%s range %#v after end %d", name, r, previous)
+		for _, span := range set.Ranges {
+			if int64(span.Start) <= previous || span.Start > span.End || span.End > 0x10FFFF {
+				test.Fatalf("%s range %#v after end %d", name, span, previous)
 			}
-			if !set.Contains(rune(r.Start)) || !set.Contains(rune(r.End)) {
-				test.Fatalf("%s misses an endpoint of %#v", name, r)
+			if !set.Contains(rune(span.Start)) || !set.Contains(rune(span.End)) {
+				test.Fatalf("%s misses an endpoint of %#v", name, span)
 			}
-			if r.Start > 0 && set.Contains(rune(r.Start-1)) {
-				test.Fatalf("%s contains U+%04X, just before %#v", name, r.Start-1, r)
+			if span.Start > 0 && set.Contains(rune(span.Start-1)) {
+				test.Fatalf("%s contains U+%04X, just before %#v", name, span.Start-1, span)
 			}
-			if r.End < 0x10FFFF && set.Contains(rune(r.End+1)) {
-				test.Fatalf("%s contains U+%04X, just after %#v", name, r.End+1, r)
+			if span.End < 0x10FFFF && set.Contains(rune(span.End+1)) {
+				test.Fatalf("%s contains U+%04X, just after %#v", name, span.End+1, span)
 			}
-			previous = int64(r.End)
+			previous = int64(span.End)
 		}
 		complement := set.Complement()
 		if set.Contains(0) == complement.Contains(0) || set.Contains(0x10FFFF) == complement.Contains(0x10FFFF) {
@@ -428,9 +428,9 @@ func TestSetBoundaries(test *testing.T) {
 		if len(back.Ranges) != len(set.Ranges) {
 			test.Fatalf("%s complement twice has %d ranges, want %d", name, len(back.Ranges), len(set.Ranges))
 		}
-		for i := range set.Ranges {
-			if back.Ranges[i] != set.Ranges[i] {
-				test.Fatalf("%s complement twice differs at %d", name, i)
+		for index := range set.Ranges {
+			if back.Ranges[index] != set.Ranges[index] {
+				test.Fatalf("%s complement twice differs at %d", name, index)
 			}
 		}
 	}

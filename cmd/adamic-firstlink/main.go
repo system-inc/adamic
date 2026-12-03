@@ -491,7 +491,10 @@ func markdown(counted report) string {
 			}
 			rows[key].count++
 		}
-		sort.SliceStable(order, func(i, j int) bool { return rows[order[i]].count > rows[order[j]].count })
+		sort.SliceStable(
+			order,
+			func(left, right int) bool { return rows[order[left]].count > rows[order[right]].count },
+		)
 		for _, key := range order {
 			fmt.Fprintf(
 				&text,

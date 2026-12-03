@@ -95,67 +95,87 @@ const (
 
 // closedKinds is K(of) for field, whether of is closed for it, and why not when it isn't. It's held for
 // the lowering, by of's id and field.
-func (l *lowering) closedKinds(of *checker.Type, field string) (*checker.Type, bool, string) {
+func (lowering *lowering) closedKinds(of *checker.Type, field string) (*checker.Type, bool, string) {
 	key := closedKindKey{id: int(of.Id()), field: field}
-	if answer, held := l.closedKindAnswers[key]; held {
+	if answer, held := lowering.closedKindAnswers[key]; held {
 		return answer.kinds, answer.closed, answer.reason
 	}
-	answer := l.closedKindsOf(of, field)
-	if l.closedKindAnswers == nil {
-		l.closedKindAnswers = map[closedKindKey]closedKindAnswer{}
+	answer := lowering.closedKindsOf(of, field)
+	if lowering.closedKindAnswers == nil {
+		lowering.closedKindAnswers = map[closedKindKey]closedKindAnswer{}
 	}
-	l.closedKindAnswers[key] = answer
+	lowering.closedKindAnswers[key] = answer
 	return answer.kinds, answer.closed, answer.reason
 }
 
-func (l *lowering) closedKindsOf(of *checker.Type, field string) closedKindAnswer {
-	property := l.checker.GetPropertyOfType(of, field)
+func (lowering *lowering) closedKindsOf(of *checker.Type, field string) closedKindAnswer {
+	property := lowering.checker.GetPropertyOfType(of, field)
 	if property == nil {
-		return closedKindAnswer{reason: l.checker.TypeToString(of) + " has no field " + field}
+		return closedKindAnswer{reason: lowering.checker.TypeToString(of) + " has no field " + field}
 	}
-	tag := l.checker.GetTypeOfSymbol(property)
-	if !l.openNumericEnumType(tag) {
-		return closedKindAnswer{reason: l.checker.TypeToString(of) + "'s " + field + " isn't an open numeric enum, so it has no kind domain"}
+	tag := lowering.checker.GetTypeOfSymbol(property)
+	if !lowering.openNumericEnumType(tag) {
+		return closedKindAnswer{reason: lowering.checker.TypeToString(of) +
+			"'s " +
+			field +
+			" isn't an open numeric enum, so it has no kind domain"}
 	}
 	kinds := []*checker.Type{}
-	for _, declared := range l.closedKindDeclaredTypes() {
-		if !l.checker.IsTypeAssignableTo(declared.of, of) {
+	for _, declared := range lowering.closedKindDeclaredTypes() {
+		if !lowering.checker.IsTypeAssignableTo(declared.of, of) {
 			continue
 		}
-		kind := l.closedKindFieldType(declared.of, field)
-		literals, shape := l.closedKindLiterals(kind, tag)
+		kind := lowering.closedKindFieldType(declared.of, field)
+		literals, shape := lowering.closedKindLiterals(kind, tag)
 		switch shape {
 		case closedKindLiteral:
 			kinds = append(kinds, literals...)
 		case closedKindForeign:
-			return closedKindAnswer{reason: l.closedKindReason(of, field, "the declared type "+l.checker.TypeToString(declared.of), declared.node, kind)}
+			return closedKindAnswer{reason: lowering.closedKindReason(
+				of,
+				field,
+				"the declared type "+lowering.checker.TypeToString(declared.of),
+				declared.node,
+				kind,
+			)}
 		}
 	}
-	for _, build := range l.closedKindBuildSites() {
-		kind, construct, builds := l.closedKindBuildKind(build, field)
-		if !builds || !l.closedKindReaches(build.of, of) {
+	for _, build := range lowering.closedKindBuildSites() {
+		kind, construct, builds := lowering.closedKindBuildKind(build, field)
+		if !builds || !lowering.closedKindReaches(build.of, of) {
 			continue
 		}
 		if kind == nil {
-			return closedKindAnswer{reason: l.closedKindReason(of, field, construct, build.node, nil)}
+			return closedKindAnswer{reason: lowering.closedKindReason(of, field, construct, build.node, nil)}
 		}
-		literals, shape := l.closedKindLiterals(kind, tag)
+		literals, shape := lowering.closedKindLiterals(kind, tag)
 		if shape != closedKindLiteral {
-			return closedKindAnswer{reason: l.closedKindReason(of, field, construct, build.node, kind)}
+			return closedKindAnswer{reason: lowering.closedKindReason(of, field, construct, build.node, kind)}
 		}
 		kinds = append(kinds, literals...)
 	}
-	return closedKindAnswer{kinds: l.checker.GetUnionType(kinds), closed: true}
+	return closedKindAnswer{kinds: lowering.checker.GetUnionType(kinds), closed: true}
 }
 
 // closedKindReason says why of is open for field: what gives a value that reaches it which kind, where.
 // A nil kind is a write that isn't one value's, a compound one, an update or a destructuring.
-func (l *lowering) closedKindReason(of *checker.Type, field, construct string, site *ast.Node, kind *checker.Type) string {
+func (lowering *lowering) closedKindReason(
+	of *checker.Type,
+	field, construct string,
+	site *ast.Node,
+	kind *checker.Type,
+) string {
 	given := "a " + field + " that isn't one value's"
 	if kind != nil {
-		given = "the " + field + " " + l.checker.TypeToString(kind)
+		given = "the " + field + " " + lowering.checker.TypeToString(kind)
 	}
-	return l.checker.TypeToString(of) + " is open: " + construct + " at " + l.program.Where(site) + " gives a value that reaches it " + given
+	return lowering.checker.TypeToString(of) +
+		" is open: " +
+		construct +
+		" at " +
+		lowering.program.Where(site) +
+		" gives a value that reaches it " +
+		given
 }
 
 // closedKindReaches is whether a value built at built reaches of with no hatch: built is assignable to of,
@@ -166,7 +186,7 @@ func (l *lowering) closedKindReason(of *checker.Type, field, construct string, s
 // program that holds such a write never compiles and no value it makes is ever read (job J-q7nwd21: the
 // dot form, a string key, tsc's clone loop `(clone as any)[key] = (node as any)[key]`, a binding and a
 // parameter, each refused). Without this, that one write in nodeFactory.ts kept every supertype open.
-func (l *lowering) closedKindReaches(built, of *checker.Type) bool {
+func (lowering *lowering) closedKindReaches(built, of *checker.Type) bool {
 	if built.Flags()&checker.TypeFlagsAny != 0 {
 		return false
 	}
@@ -174,18 +194,18 @@ func (l *lowering) closedKindReaches(built, of *checker.Type) bool {
 	// instantiation its permissive one, each type parameter as any, is assignable to; the factory instantiated
 	// at a kind outside K(S) would hand S a lie (Language's k01 on #x2cjvy9). An any made of the mapper is no
 	// value typed any, so it reaches.
-	if permissive := closedKindPermissive(l.checker, built); permissive != built {
+	if permissive := closedKindPermissive(lowering.checker, built); permissive != built {
 		if permissive.Flags()&checker.TypeFlagsAny != 0 {
 			return true
 		}
 		built = permissive
 	}
-	if l.checker.IsTypeAssignableTo(built, of) {
+	if lowering.checker.IsTypeAssignableTo(built, of) {
 		return true
 	}
 	if built.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range built.Types() {
-			if l.checker.IsTypeAssignableTo(member, of) {
+			if lowering.checker.IsTypeAssignableTo(member, of) {
 				return true
 			}
 		}
@@ -199,26 +219,26 @@ func (l *lowering) closedKindReaches(built, of *checker.Type) bool {
 func closedKindPermissive(receiver *checker.Checker, of *checker.Type) *checker.Type
 
 // closedKindFieldType is the type owner's field has, or nil when it has none.
-func (l *lowering) closedKindFieldType(owner *checker.Type, field string) *checker.Type {
-	property := l.checker.GetPropertyOfType(owner, field)
+func (lowering *lowering) closedKindFieldType(owner *checker.Type, field string) *checker.Type {
+	property := lowering.checker.GetPropertyOfType(owner, field)
 	if property == nil {
 		return nil
 	}
-	return l.checker.GetTypeOfSymbol(property)
+	return lowering.checker.GetTypeOfSymbol(property)
 }
 
 // closedKindLiterals judges a kind's type, less null and undefined, against tag, the open enum S's field
 // holds, and gives its literals when it's one of tag's members or a union of them. A type holding some
 // enum's whole type is open (tagHoldsAnyNumber), a one-member enum's member included: it's that enum's whole
 // type, so its kind names no layout by its value alone (Adamic's row on #x2cjvy9, Nov 17).
-func (l *lowering) closedKindLiterals(kind, tag *checker.Type) ([]*checker.Type, closedKindShape) {
+func (lowering *lowering) closedKindLiterals(kind, tag *checker.Type) ([]*checker.Type, closedKindShape) {
 	if kind == nil {
 		return nil, closedKindOpen
 	}
-	proven := l.checker.GetNonNullableType(kind)
+	proven := lowering.checker.GetNonNullableType(kind)
 	members := []*checker.Type{proven}
 	switch {
-	case l.tagHoldsAnyNumber(proven):
+	case lowering.tagHoldsAnyNumber(proven):
 		return nil, closedKindOpen
 	case proven.Flags()&checker.TypeFlagsUnion == 0 && proven.Flags()&checker.TypeFlagsLiteral != 0:
 	case proven.Flags()&checker.TypeFlagsUnion != 0:
@@ -231,9 +251,12 @@ func (l *lowering) closedKindLiterals(kind, tag *checker.Type) ([]*checker.Type,
 	default:
 		return nil, closedKindOpen
 	}
-	identity := l.enumIdentity(l.checker.GetNonNullableType(tag))
+	identity := lowering.enumIdentity(lowering.checker.GetNonNullableType(tag))
 	for _, member := range members {
-		if member.Flags()&checker.TypeFlagsEnumLiteral == 0 || member.Flags()&checker.TypeFlagsNumberLiteral == 0 || identity == nil || l.enumIdentity(member) != identity {
+		if member.Flags()&checker.TypeFlagsEnumLiteral == 0 ||
+			member.Flags()&checker.TypeFlagsNumberLiteral == 0 ||
+			identity == nil ||
+			lowering.enumIdentity(member) != identity {
 			return nil, closedKindForeign
 		}
 	}
@@ -242,20 +265,23 @@ func (l *lowering) closedKindLiterals(kind, tag *checker.Type) ([]*checker.Type,
 
 // closedKindDeclaredTypes is every interface, type alias and class the program's own files declare,
 // anywhere, a namespace's and a function's included, by its symbol, found once.
-func (l *lowering) closedKindDeclaredTypes() []closedKindSite {
-	if l.closedKindDeclared != nil {
-		return l.closedKindDeclared
+func (lowering *lowering) closedKindDeclaredTypes() []closedKindSite {
+	if lowering.closedKindDeclared != nil {
+		return lowering.closedKindDeclared
 	}
-	l.closedKindDeclared = []closedKindSite{}
+	lowering.closedKindDeclared = []closedKindSite{}
 	seen := map[*ast.Symbol]bool{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindClassExpression:
-			if symbol := l.checker.GetSymbolOfDeclaration(node); symbol != nil && !seen[symbol] {
+			if symbol := lowering.checker.GetSymbolOfDeclaration(node); symbol != nil && !seen[symbol] {
 				seen[symbol] = true
-				if declared := l.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {
-					l.closedKindDeclared = append(l.closedKindDeclared, closedKindSite{node: node, of: declared})
+				if declared := lowering.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {
+					lowering.closedKindDeclared = append(
+						lowering.closedKindDeclared,
+						closedKindSite{node: node, of: declared},
+					)
 				}
 			}
 		}
@@ -263,26 +289,29 @@ func (l *lowering) closedKindDeclaredTypes() []closedKindSite {
 		return false
 	}
 	// neverRestProgramFile is the probe's ksetOrigin of "Program": Node's types are declaration files.
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if neverRestProgramFile(file) {
 			file.AsNode().ForEachChild(visit)
 		}
 	}
-	return l.closedKindDeclared
+	return lowering.closedKindDeclared
 }
 
 // closedKindBuildSites is every place the program's own files build a value or write a field of one,
 // found once: an object literal that isn't a destructuring pattern, a new, a class declaration or
 // expression, a call of the library's Object.assign, and a property or element access that is an
 // assignment's target, a compound one's, an update's or a destructuring's included.
-func (l *lowering) closedKindBuildSites() []closedKindSite {
-	if l.closedKindBuilt != nil {
-		return l.closedKindBuilt
+func (lowering *lowering) closedKindBuildSites() []closedKindSite {
+	if lowering.closedKindBuilt != nil {
+		return lowering.closedKindBuilt
 	}
-	l.closedKindBuilt = []closedKindSite{}
+	lowering.closedKindBuilt = []closedKindSite{}
 	built := func(node *ast.Node, of *checker.Type) {
 		if of != nil {
-			l.closedKindBuilt = append(l.closedKindBuilt, closedKindSite{node: node, of: l.checker.GetWidenedType(regularTypeOfObjectLiteral(l.checker, of))})
+			lowering.closedKindBuilt = append(lowering.closedKindBuilt, closedKindSite{
+				node: node,
+				of:   lowering.checker.GetWidenedType(regularTypeOfObjectLiteral(lowering.checker, of)),
+			})
 		}
 	}
 	var visit ast.Visitor
@@ -290,53 +319,57 @@ func (l *lowering) closedKindBuildSites() []closedKindSite {
 		switch node.Kind {
 		case ast.KindObjectLiteralExpression:
 			if !ast.IsAssignmentTarget(node) {
-				built(node, l.checker.GetTypeAtLocation(node))
+				built(node, lowering.checker.GetTypeAtLocation(node))
 			}
 		case ast.KindNewExpression:
-			built(node, l.checker.GetTypeAtLocation(node))
+			built(node, lowering.checker.GetTypeAtLocation(node))
 		case ast.KindClassDeclaration, ast.KindClassExpression:
-			if symbol := l.checker.GetSymbolOfDeclaration(node); symbol != nil {
-				built(node, l.checker.GetDeclaredTypeOfSymbol(symbol))
+			if symbol := lowering.checker.GetSymbolOfDeclaration(node); symbol != nil {
+				built(node, lowering.checker.GetDeclaredTypeOfSymbol(symbol))
 			}
 		case ast.KindCallExpression:
 			callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-			if callee.Kind == ast.KindPropertyAccessExpression && callee.Name().Text() == "assign" && l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
-				built(node, l.checker.GetTypeAtLocation(node))
+			if callee.Kind == ast.KindPropertyAccessExpression &&
+				callee.Name().Text() == "assign" &&
+				lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+				built(node, lowering.checker.GetTypeAtLocation(node))
 			}
 			// decodeJson<T> builds a T from its text, its kind whatever the text holds (Language, #x2cjvy9).
-			if call := node.AsCallExpression(); l.isPreludeFunction(call.Expression, "decodeJson") && call.TypeArguments != nil && len(call.TypeArguments.Nodes) == 1 {
-				built(node, l.checker.GetTypeFromTypeNode(call.TypeArguments.Nodes[0]))
+			if call := node.AsCallExpression(); lowering.isPreludeFunction(call.Expression, "decodeJson") &&
+				call.TypeArguments != nil &&
+				len(call.TypeArguments.Nodes) == 1 {
+				built(node, lowering.checker.GetTypeFromTypeNode(call.TypeArguments.Nodes[0]))
 			}
 		case ast.KindPropertyAccessExpression:
 			if ast.IsAssignmentTarget(node) {
-				built(node, l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression))
+				built(node, lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression))
 			}
 		case ast.KindElementAccessExpression:
 			if ast.IsAssignmentTarget(node) {
-				built(node, l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression))
+				built(node, lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression))
 			}
 		}
 		node.ForEachChild(visit)
 		return false
 	}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if neverRestProgramFile(file) {
 			file.AsNode().ForEachChild(visit)
 		}
 	}
-	return l.closedKindBuilt
+	return lowering.closedKindBuilt
 }
 
 // closedKindBuildKind is the type a build site gives field, what the site is, for a reason, and whether it
 // gives field at all: a site whose built type has no such field, or a write of another field, doesn't.
 // The type is nil for a write that isn't one value's.
-func (l *lowering) closedKindBuildKind(site closedKindSite, field string) (*checker.Type, string, bool) {
+func (lowering *lowering) closedKindBuildKind(site closedKindSite, field string) (*checker.Type, string, bool) {
 	switch site.node.Kind {
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-		if !l.closedKindWritesField(site.node, field) {
+		if !lowering.closedKindWritesField(site.node, field) {
 			return nil, "", false
 		}
-		if l.closedKindNewOnlyThis(site.node) {
+		if lowering.closedKindNewOnlyThis(site.node) {
 			// A hatch: a function constructor's object is born as a checked view.
 			return nil, "", false
 		}
@@ -350,42 +383,44 @@ func (l *lowering) closedKindBuildKind(site closedKindSite, field string) (*chec
 		if binary.OperatorToken.Kind != ast.KindEqualsToken || ast.SkipParentheses(binary.Left) != site.node {
 			return nil, construct, true
 		}
-		return l.checker.GetTypeAtLocation(binary.Right), construct, true
+		return lowering.checker.GetTypeAtLocation(binary.Right), construct, true
 	}
-	if l.checker.GetPropertyOfType(site.of, field) == nil {
+	if lowering.checker.GetPropertyOfType(site.of, field) == nil {
 		return nil, "", false
 	}
 	switch site.node.Kind {
 	case ast.KindObjectLiteralExpression:
-		return l.closedKindObjectLiteral(site, field), "an object literal", true
+		return lowering.closedKindObjectLiteral(site, field), "an object literal", true
 	case ast.KindNewExpression:
 		// A Proxy's get trap answers any kind for the target's type, so its build is open whatever that type
 		// says (Language's should on #x2cjvy9); today `new Proxy` doesn't lower, and this holds it when it does.
-		if callee := ast.SkipParentheses(site.node.AsNewExpression().Expression); callee.Kind == ast.KindIdentifier && l.isLibraryGlobal(callee, "Proxy") {
+		if callee := ast.SkipParentheses(
+			site.node.AsNewExpression().Expression,
+		); callee.Kind == ast.KindIdentifier && lowering.isLibraryGlobal(callee, "Proxy") {
 			return nil, "a new Proxy", true
 		}
-		if !l.closedKindNewOfClass(site.node) {
+		if !lowering.closedKindNewOfClass(site.node) {
 			// A hatch: what it builds is a class's, counted at the class, or a function constructor's, born as a
 			// checked view.
 			return nil, "", false
 		}
-		return l.closedKindFieldType(site.of, field), "a new", true
+		return lowering.closedKindFieldType(site.of, field), "a new", true
 	case ast.KindCallExpression:
-		if l.isPreludeFunction(site.node.AsCallExpression().Expression, "decodeJson") {
+		if lowering.isPreludeFunction(site.node.AsCallExpression().Expression, "decodeJson") {
 			return nil, "decodeJson", true
 		}
-		return l.closedKindFieldType(site.of, field), "Object.assign", true
+		return lowering.closedKindFieldType(site.of, field), "Object.assign", true
 	}
-	return l.closedKindFieldType(site.of, field), "the class " + l.checker.TypeToString(site.of), true
+	return lowering.closedKindFieldType(site.of, field), "the class " + lowering.checker.TypeToString(site.of), true
 }
 
 // closedKindWritesField is whether a property or element access names field: by its name, or by a key
 // whose type holds field's name. A key whose type is a string but no one name can be field too.
-func (l *lowering) closedKindWritesField(target *ast.Node, field string) bool {
+func (lowering *lowering) closedKindWritesField(target *ast.Node, field string) bool {
 	if target.Kind == ast.KindPropertyAccessExpression {
 		return target.AsPropertyAccessExpression().Name().Text() == field
 	}
-	key := l.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression)
+	key := lowering.checker.GetTypeAtLocation(target.AsElementAccessExpression().ArgumentExpression)
 	members := []*checker.Type{key}
 	if key.Flags()&checker.TypeFlagsUnion != 0 {
 		members = key.Types()
@@ -408,40 +443,42 @@ func (l *lowering) closedKindWritesField(target *ast.Node, field string) bool {
 // value, read before the literal widens it, unless a spread comes after it; otherwise, a spread's or a
 // computed name's, the literal's own type's field. A shorthand member's value is its symbol's declared
 // type, as shorthand lowers it (object.go), and an accessor's or a method's is the literal's field.
-func (l *lowering) closedKindObjectLiteral(site closedKindSite, field string) *checker.Type {
+func (lowering *lowering) closedKindObjectLiteral(site closedKindSite, field string) *checker.Type {
 	var own *ast.Node
 	for _, property := range site.node.AsObjectLiteralExpression().Properties.Nodes {
 		if property.Kind == ast.KindSpreadAssignment {
 			own = nil
 			continue
 		}
-		if name := property.Name(); name != nil && (ast.IsIdentifier(name) || name.Kind == ast.KindStringLiteral) && name.Text() == field {
+		if name := property.Name(); name != nil &&
+			(ast.IsIdentifier(name) || name.Kind == ast.KindStringLiteral) &&
+			name.Text() == field {
 			own = property
 		}
 	}
 	if own == nil {
-		return l.closedKindFieldType(site.of, field)
+		return lowering.closedKindFieldType(site.of, field)
 	}
 	switch own.Kind {
 	case ast.KindPropertyAssignment:
-		return l.checker.GetTypeAtLocation(own.AsPropertyAssignment().Initializer)
+		return lowering.checker.GetTypeAtLocation(own.AsPropertyAssignment().Initializer)
 	case ast.KindShorthandPropertyAssignment:
-		symbol := l.checker.GetShorthandAssignmentValueSymbol(own)
+		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(own)
 		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-			symbol = l.checker.GetAliasedSymbol(symbol)
+			symbol = lowering.checker.GetAliasedSymbol(symbol)
 		}
 		if symbol == nil {
-			return l.closedKindFieldType(site.of, field)
+			return lowering.closedKindFieldType(site.of, field)
 		}
-		return l.checker.GetTypeOfSymbol(l.checker.GetExportSymbolOfSymbol(symbol))
+		return lowering.checker.GetTypeOfSymbol(lowering.checker.GetExportSymbolOfSymbol(symbol))
 	}
-	return l.closedKindFieldType(site.of, field)
+	return lowering.closedKindFieldType(site.of, field)
 }
 
 // closedKindNewOnlyThis is whether a property or element access writes through the this of a function
 // declaration whose this is a declared parameter, arrows seen through, and that function is new-only
 // (closedKindNewOnlyFunctions): the object it writes is born as a checked view.
-func (l *lowering) closedKindNewOnlyThis(target *ast.Node) bool {
+func (lowering *lowering) closedKindNewOnlyThis(target *ast.Node) bool {
 	var object *ast.Node
 	switch target.Kind {
 	case ast.KindPropertyAccessExpression:
@@ -456,24 +493,27 @@ func (l *lowering) closedKindNewOnlyThis(target *ast.Node) bool {
 	if container == nil || container.Kind != ast.KindFunctionDeclaration || !closedKindDeclaresThis(container) {
 		return false
 	}
-	symbol := l.closedKindFunctionSymbol(container)
-	return symbol != nil && l.closedKindNewOnlyFunctions()[symbol]
+	symbol := lowering.closedKindFunctionSymbol(container)
+	return symbol != nil && lowering.closedKindNewOnlyFunctions()[symbol]
 }
 
 // closedKindFunctionSymbol is a function declaration's symbol as valueSymbol gives a reference to it, its
 // export symbol, so a declaration and every use of it meet under one key.
-func (l *lowering) closedKindFunctionSymbol(function *ast.Node) *ast.Symbol {
-	symbol := l.checker.GetSymbolOfDeclaration(function)
+func (lowering *lowering) closedKindFunctionSymbol(function *ast.Node) *ast.Symbol {
+	symbol := lowering.checker.GetSymbolOfDeclaration(function)
 	if symbol == nil {
 		return nil
 	}
-	return l.checker.GetExportSymbolOfSymbol(symbol)
+	return lowering.checker.GetExportSymbolOfSymbol(symbol)
 }
 
 // closedKindDeclaresThis is whether a function's first parameter is this.
 func closedKindDeclaresThis(function *ast.Node) bool {
 	parameters := function.Parameters()
-	return len(parameters) > 0 && parameters[0].Name() != nil && parameters[0].Name().Kind == ast.KindIdentifier && parameters[0].Name().Text() == "this"
+	return len(parameters) > 0 &&
+		parameters[0].Name() != nil &&
+		parameters[0].Name().Kind == ast.KindIdentifier &&
+		parameters[0].Name().Text() == "this"
 }
 
 // closedKindNewOnlyFunctions is, for each function declaration in the program's own files whose this is a
@@ -486,13 +526,13 @@ func closedKindDeclaresThis(function *ast.Node) bool {
 // argument, makes it not new-only. Two other checks also stand between such a use and a lie today: handing
 // .call an object S holds at a literal kind is a readonly-to-writable widening invariance refuses at the
 // argument, and new of a function constructor is NotYet. The proof doesn't lean on either.
-func (l *lowering) closedKindNewOnlyFunctions() map[*ast.Symbol]bool {
-	if l.closedKindNewOnly != nil {
-		return l.closedKindNewOnly
+func (lowering *lowering) closedKindNewOnlyFunctions() map[*ast.Symbol]bool {
+	if lowering.closedKindNewOnly != nil {
+		return lowering.closedKindNewOnly
 	}
-	l.closedKindNewOnly = map[*ast.Symbol]bool{}
+	lowering.closedKindNewOnly = map[*ast.Symbol]bool{}
 	files := []*ast.SourceFile{}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if neverRestProgramFile(file) {
 			files = append(files, file)
 		}
@@ -500,8 +540,8 @@ func (l *lowering) closedKindNewOnlyFunctions() map[*ast.Symbol]bool {
 	var declarations ast.Visitor
 	declarations = func(visited *ast.Node) bool {
 		if visited.Kind == ast.KindFunctionDeclaration && visited.Name() != nil && closedKindDeclaresThis(visited) {
-			if symbol := l.closedKindFunctionSymbol(visited); symbol != nil {
-				l.closedKindNewOnly[symbol] = true
+			if symbol := lowering.closedKindFunctionSymbol(visited); symbol != nil {
+				lowering.closedKindNewOnly[symbol] = true
 			}
 		}
 		visited.ForEachChild(declarations)
@@ -510,13 +550,13 @@ func (l *lowering) closedKindNewOnlyFunctions() map[*ast.Symbol]bool {
 	for _, file := range files {
 		file.AsNode().ForEachChild(declarations)
 	}
-	if len(l.closedKindNewOnly) == 0 {
-		return l.closedKindNewOnly
+	if len(lowering.closedKindNewOnly) == 0 {
+		return lowering.closedKindNewOnly
 	}
 	var uses ast.Visitor
 	uses = func(visited *ast.Node) bool {
 		if visited.Kind == ast.KindIdentifier {
-			l.closedKindJudgeUse(visited)
+			lowering.closedKindJudgeUse(visited)
 		}
 		visited.ForEachChild(uses)
 		return false
@@ -524,12 +564,12 @@ func (l *lowering) closedKindNewOnlyFunctions() map[*ast.Symbol]bool {
 	for _, file := range files {
 		file.AsNode().ForEachChild(uses)
 	}
-	return l.closedKindNewOnly
+	return lowering.closedKindNewOnly
 }
 
 // closedKindJudgeUse marks a candidate function not new-only when name is a value use of it that isn't a
 // new callee, the operand of a cast to any, or the operand of an allocator getter's intersection cast.
-func (l *lowering) closedKindJudgeUse(name *ast.Node) {
+func (lowering *lowering) closedKindJudgeUse(name *ast.Node) {
 	parent := name.Parent
 	if parent == nil || ast.IsPartOfTypeNode(name) {
 		return
@@ -547,11 +587,11 @@ func (l *lowering) closedKindJudgeUse(name *ast.Node) {
 			return
 		}
 	}
-	symbol := l.valueSymbol(name)
+	symbol := lowering.valueSymbol(name)
 	if symbol == nil {
 		return
 	}
-	if _, candidate := l.closedKindNewOnly[symbol]; !candidate {
+	if _, candidate := lowering.closedKindNewOnly[symbol]; !candidate {
 		return
 	}
 	// The reference is the name, or the property access it names, as in a namespace's ts.Node.
@@ -566,25 +606,35 @@ func (l *lowering) closedKindJudgeUse(name *ast.Node) {
 	switch {
 	case user != nil && user.Kind == ast.KindNewExpression && user.AsNewExpression().Expression == reference:
 		return
-	case user != nil && user.Kind == ast.KindAsExpression && user.AsAsExpression().Expression == reference && user.AsAsExpression().Type.Kind == ast.KindAnyKeyword:
+	case user != nil &&
+		user.Kind == ast.KindAsExpression &&
+		user.AsAsExpression().Expression == reference &&
+		user.AsAsExpression().Type.Kind == ast.KindAnyKeyword:
 		return
-	case user != nil && user.Kind == ast.KindTypeAssertionExpression && user.AsTypeAssertion().Expression == reference && user.AsTypeAssertion().Type.Kind == ast.KindAnyKeyword:
+	case user != nil &&
+		user.Kind == ast.KindTypeAssertionExpression &&
+		user.AsTypeAssertion().Expression == reference &&
+		user.AsTypeAssertion().Type.Kind == ast.KindAnyKeyword:
 		return
-	case user != nil && user.Kind == ast.KindAsExpression && user.AsAsExpression().Expression == reference && user.AsAsExpression().Type.Kind == ast.KindIntersectionType && l.allocatorGetterShape(user) != nil:
+	case user != nil &&
+		user.Kind == ast.KindAsExpression &&
+		user.AsAsExpression().Expression == reference &&
+		user.AsAsExpression().Type.Kind == ast.KindIntersectionType &&
+		lowering.allocatorGetterShape(user) != nil:
 		// Adaptation 41's `typeof F & ReturnType<...>` in an allocator getter, the any road's other form
 		// (allocatorIntersectionCast). Only that exact shape: another intersection, such as `typeof F & Function`,
 		// can be a proven upcast that hands F on as a value.
 		return
 	}
-	l.closedKindNewOnly[symbol] = false
+	lowering.closedKindNewOnly[symbol] = false
 }
 
 // closedKindNewOfClass is whether a new's callee is a class: its type's symbol is a class symbol, as a
 // class's own name and typeof it are. A value typed only by a construct signature, as tsc's allocator
 // constructors are (`new (kind: SyntaxKind, pos: number, end: number) => Node`), isn't.
-func (l *lowering) closedKindNewOfClass(created *ast.Node) bool {
+func (lowering *lowering) closedKindNewOfClass(created *ast.Node) bool {
 	callee := ast.SkipParentheses(created.AsNewExpression().Expression)
-	symbol := l.checker.GetTypeAtLocation(callee).Symbol()
+	symbol := lowering.checker.GetTypeAtLocation(callee).Symbol()
 	return symbol != nil && symbol.Flags&ast.SymbolFlagsClass != 0
 }
 
@@ -609,38 +659,38 @@ type closedKindFitKey struct {
 // It proves what a value holds, never how it's stored (Adamic's condition 5, Lower's Nov 17 rule): every read
 // after the narrowing goes through the value's own storage, which TestClosedKindSourcesReadEachSourceStorage
 // holds natively for a subtype source with a field ahead of the one read.
-func (l *lowering) closedKindSourcesFit(of *checker.Type, field string, kind, target *checker.Type) bool {
+func (lowering *lowering) closedKindSourcesFit(of *checker.Type, field string, kind, target *checker.Type) bool {
 	key := closedKindFitKey{of: int(of.Id()), kind: int(kind.Id()), target: int(target.Id()), field: field}
-	if fit, held := l.closedKindFits[key]; held {
+	if fit, held := lowering.closedKindFits[key]; held {
 		return fit
 	}
-	fit := l.closedKindSourcesFitOf(of, field, kind, target)
-	if l.closedKindFits == nil {
-		l.closedKindFits = map[closedKindFitKey]bool{}
+	fit := lowering.closedKindSourcesFitOf(of, field, kind, target)
+	if lowering.closedKindFits == nil {
+		lowering.closedKindFits = map[closedKindFitKey]bool{}
 	}
-	l.closedKindFits[key] = fit
+	lowering.closedKindFits[key] = fit
 	return fit
 }
 
-func (l *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, target *checker.Type) bool {
-	tag := l.closedKindFieldType(of, field)
+func (lowering *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, target *checker.Type) bool {
+	tag := lowering.closedKindFieldType(of, field)
 	if tag == nil {
 		return false
 	}
 	holds := func(given *checker.Type) bool {
-		literals, shape := l.closedKindLiterals(given, tag)
+		literals, shape := lowering.closedKindLiterals(given, tag)
 		if shape != closedKindLiteral {
 			return false
 		}
 		for _, literal := range literals {
-			if checker.Checker_isTypeIdenticalTo(l.checker, literal, kind) {
+			if checker.Checker_isTypeIdenticalTo(lowering.checker, literal, kind) {
 				return true
 			}
 		}
 		return false
 	}
 	sources := 0
-	for _, declared := range l.closedKindDeclaredEverywhere() {
+	for _, declared := range lowering.closedKindDeclaredEverywhere() {
 		// A declared union builds nothing of its own: a value of it is one of its members, so each member is
 		// the source, judged as itself (tsc's ForEachChildNodes, ArrayAssignmentElement, MemberName and the
 		// other unions of nodes, which hold every kind their members do and cast to none of them whole). An
@@ -650,18 +700,18 @@ func (l *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, 
 			members = declared.of.Types()
 		}
 		for _, member := range members {
-			if !l.checker.IsTypeAssignableTo(member, of) || !holds(l.closedKindFieldType(member, field)) {
+			if !lowering.checker.IsTypeAssignableTo(member, of) || !holds(lowering.closedKindFieldType(member, field)) {
 				continue
 			}
 			sources++
-			if !l.castAssignable(member, target) {
+			if !lowering.castAssignable(member, target) {
 				return false
 			}
 		}
 	}
-	for _, build := range l.closedKindBuildSites() {
-		given, _, builds := l.closedKindBuildKind(build, field)
-		if !builds || !l.closedKindReaches(build.of, of) {
+	for _, build := range lowering.closedKindBuildSites() {
+		given, _, builds := lowering.closedKindBuildKind(build, field)
+		if !builds || !lowering.closedKindReaches(build.of, of) {
 			continue
 		}
 		if given == nil {
@@ -672,7 +722,7 @@ func (l *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, 
 			continue
 		}
 		sources++
-		if !l.castAssignable(build.of, target) {
+		if !lowering.castAssignable(build.of, target) {
 			return false
 		}
 	}
@@ -683,30 +733,33 @@ func (l *lowering) closedKindSourcesFitOf(of *checker.Type, field string, kind, 
 // holds but the library and the prelude, declaration files included, found once: closedKindSourcesFit's
 // declared sources. K(S) itself reads the program's own files (closedKindDeclaredTypes), since a declaration
 // file builds nothing; a source list must not miss a declaration that names a kind (Compiler's condition 3).
-func (l *lowering) closedKindDeclaredEverywhere() []closedKindSite {
-	if l.closedKindEverywhere != nil {
-		return l.closedKindEverywhere
+func (lowering *lowering) closedKindDeclaredEverywhere() []closedKindSite {
+	if lowering.closedKindEverywhere != nil {
+		return lowering.closedKindEverywhere
 	}
-	l.closedKindEverywhere = []closedKindSite{}
+	lowering.closedKindEverywhere = []closedKindSite{}
 	seen := map[*ast.Symbol]bool{}
 	var visit ast.Visitor
 	visit = func(visited *ast.Node) bool {
 		switch visited.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration, ast.KindClassDeclaration, ast.KindClassExpression:
-			if symbol := l.checker.GetSymbolOfDeclaration(visited); symbol != nil && !seen[symbol] {
+			if symbol := lowering.checker.GetSymbolOfDeclaration(visited); symbol != nil && !seen[symbol] {
 				seen[symbol] = true
-				if declared := l.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {
-					l.closedKindEverywhere = append(l.closedKindEverywhere, closedKindSite{node: visited, of: declared})
+				if declared := lowering.checker.GetDeclaredTypeOfSymbol(symbol); declared != nil {
+					lowering.closedKindEverywhere = append(
+						lowering.closedKindEverywhere,
+						closedKindSite{node: visited, of: declared},
+					)
 				}
 			}
 		}
 		visited.ForEachChild(visit)
 		return false
 	}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if file != nil && !load.IsLibrary(file) && !load.IsPrelude(file) {
 			file.AsNode().ForEachChild(visit)
 		}
 	}
-	return l.closedKindEverywhere
+	return lowering.closedKindEverywhere
 }

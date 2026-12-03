@@ -1129,7 +1129,7 @@ func checkArrayCallbackCensusEntry(test *testing.T, path string) {
 	err = func() error {
 		checked, release := program.Checker(context.Background(), entry)
 		defer release()
-		l := &lowering{program: program, checker: checked, entry: entry, result: &ir.Program{}}
+		lowering := &lowering{program: program, checker: checked, entry: entry, result: &ir.Program{}}
 		var overload, implementation *ast.Node
 		for _, node := range entry.Statements.Nodes {
 			if node.Kind != ast.KindFunctionDeclaration || node.Name().Text() != "visit" {
@@ -1144,7 +1144,7 @@ func checkArrayCallbackCensusEntry(test *testing.T, path string) {
 		if implementation == nil || overload == nil {
 			test.Fatal("missing visit overload and implementation")
 		}
-		return l.censusOverload(implementation, overload, 1)
+		return lowering.censusOverload(implementation, overload, 1)
 	}()
 	var stopped *Refused
 	const refusal = "overload 1 of visit parameter cb cannot be served by implementation parameter cb"
@@ -1177,11 +1177,11 @@ func TestOverloadCallbackArrayProofGetterReach(test *testing.T) {
 				ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{receiver}}},
 			},
 		}
-		l := &lowering{result: program, functionNodes: map[int]*ast.Node{0: function},
+		lowering := &lowering{result: program, functionNodes: map[int]*ast.Node{0: function},
 			callbackReadUses: []overloadCallbackReadProof{
 				{reads: []overloadCallbackRead{{function, 0, "pos"}}, refusal: refusal},
 			}}
-		got := l.refuseReachedCallbackReads(l.newAccessorReach(program), map[string]bool{"pos": true})
+		got := lowering.refuseReachedCallbackReads(lowering.newAccessorReach(program), map[string]bool{"pos": true})
 		if owns && got != refusal || !owns && got != nil {
 			test.Errorf("owning allocation reaches parameter %v, got %v", owns, got)
 		}

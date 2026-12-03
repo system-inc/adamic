@@ -34,15 +34,15 @@ func callerNodeTypes(path string) bool {
 		(strings.HasSuffix(path, "/node_modules/@types/node") || strings.Contains(path, "/node_modules/@types/node/"))
 }
 
-func (s *nodeLibraryFS) FileExists(path tspath.RootedFilePath) bool {
+func (libraryFs *nodeLibraryFS) FileExists(path tspath.RootedFilePath) bool {
 	if name, bundled := nodeBundleName(path.AsString()); bundled {
 		info, statError := fs.Stat(embeddedNodeTypes, name)
 		return statError == nil && !info.IsDir()
 	}
-	return !callerNodeTypes(path.AsString()) && s.FS.FileExists(path)
+	return !callerNodeTypes(path.AsString()) && libraryFs.FS.FileExists(path)
 }
 
-func (s *nodeLibraryFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (libraryFs *nodeLibraryFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	if name, bundled := nodeBundleName(path.AsString()); bundled {
 		data, readFileError := embeddedNodeTypes.ReadFile(name)
 		if readFileError != nil {
@@ -55,18 +55,18 @@ func (s *nodeLibraryFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	if callerNodeTypes(path.AsString()) {
 		return "", false
 	}
-	return s.FS.ReadFile(path)
+	return libraryFs.FS.ReadFile(path)
 }
 
-func (s *nodeLibraryFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+func (libraryFs *nodeLibraryFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	if name, bundled := nodeBundleName(path.AsString()); bundled {
 		info, statError := fs.Stat(embeddedNodeTypes, name)
 		return statError == nil && info.IsDir()
 	}
-	return !callerNodeTypes(path.AsString()) && s.FS.DirectoryExists(path)
+	return !callerNodeTypes(path.AsString()) && libraryFs.FS.DirectoryExists(path)
 }
 
-func (s *nodeLibraryFS) GetAccessibleEntries(path tspath.RootedDirectoryPath) vfs.Entries {
+func (libraryFs *nodeLibraryFS) GetAccessibleEntries(path tspath.RootedDirectoryPath) vfs.Entries {
 	if name, bundled := nodeBundleName(path.AsString()); bundled {
 		var result vfs.Entries
 		entries, err := embeddedNodeTypes.ReadDir(name)
@@ -85,7 +85,7 @@ func (s *nodeLibraryFS) GetAccessibleEntries(path tspath.RootedDirectoryPath) vf
 	if callerNodeTypes(path.AsString()) {
 		return vfs.Entries{}
 	}
-	entries := s.FS.GetAccessibleEntries(path)
+	entries := libraryFs.FS.GetAccessibleEntries(path)
 	if strings.HasSuffix(path.AsString(), "/node_modules/@types") {
 		var directories []string
 		for _, name := range entries.Directories {
@@ -98,7 +98,7 @@ func (s *nodeLibraryFS) GetAccessibleEntries(path tspath.RootedDirectoryPath) vf
 	return entries
 }
 
-func (s *nodeLibraryFS) Stat(path tspath.RootedPath) vfs.FileInfo {
+func (libraryFs *nodeLibraryFS) Stat(path tspath.RootedPath) vfs.FileInfo {
 	if name, bundled := nodeBundleName(path.AsString()); bundled {
 		info, _ := fs.Stat(embeddedNodeTypes, name)
 		return info
@@ -106,12 +106,12 @@ func (s *nodeLibraryFS) Stat(path tspath.RootedPath) vfs.FileInfo {
 	if callerNodeTypes(path.AsString()) {
 		return nil
 	}
-	return s.FS.Stat(path)
+	return libraryFs.FS.Stat(path)
 }
 
-func (s *nodeLibraryFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
+func (libraryFs *nodeLibraryFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
 	if _, bundled := nodeBundleName(path.AsString()); bundled || callerNodeTypes(path.AsString()) {
 		return path
 	}
-	return s.FS.Realpath(path)
+	return libraryFs.FS.Realpath(path)
 }

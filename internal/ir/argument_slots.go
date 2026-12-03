@@ -23,9 +23,9 @@ func FunctionRestArguments(function Function) RestArguments {
 
 // PrepareArgumentSlots assigns stable offsets. Merely preparing a layout emits
 // no instructions; the caller selects only its function type's needed slots.
-func (p *Program) PrepareArgumentSlots() {
+func (program *Program) PrepareArgumentSlots() {
 	fixed := 0
-	for _, function := range p.Functions {
+	for _, function := range program.Functions {
 		n := len(function.Parameters)
 		if function.RestElement != 0 {
 			n--
@@ -35,16 +35,16 @@ func (p *Program) PrepareArgumentSlots() {
 		}
 		fixed = max(fixed, n)
 	}
-	p.RestArgumentSlots = map[RestArguments]int{}
-	for _, function := range p.Functions {
+	program.RestArgumentSlots = map[RestArguments]int{}
+	for _, function := range program.Functions {
 		if function.RestElement != 0 {
 			key := FunctionRestArguments(function)
-			if _, exists := p.RestArgumentSlots[key]; !exists {
-				p.RestArgumentSlots[key] = fixed + len(p.RestArgumentSlots)
+			if _, exists := program.RestArgumentSlots[key]; !exists {
+				program.RestArgumentSlots[key] = fixed + len(program.RestArgumentSlots)
 			}
 		}
 	}
-	p.FixedArgumentSlots = fixed
+	program.FixedArgumentSlots = fixed
 }
 
 type ArgumentLayout struct {
@@ -55,11 +55,11 @@ type ArgumentLayout struct {
 
 // ClosureArgumentLayout pads optional slots and collects rest tails at the
 // caller. A hidden count is selected only by an actual reader candidate.
-func (p *Program) ClosureArgumentLayout(call CallClosure) ArgumentLayout {
-	targets, _ := p.closureLayoutTargets(call)
-	layout := p.closureArgumentSlots(call, targets)
+func (program *Program) ClosureArgumentLayout(call CallClosure) ArgumentLayout {
+	targets, _ := program.closureLayoutTargets(call)
+	layout := program.closureArgumentSlots(call, targets)
 	for _, target := range targets {
-		layout.Count = layout.Count || p.PackedCountNeeded(target)
+		layout.Count = layout.Count || program.PackedCountNeeded(target)
 	}
 	return layout
 }
@@ -68,25 +68,25 @@ func (p *Program) ClosureArgumentLayout(call CallClosure) ArgumentLayout {
 // from the same target set, and whether that set is every function because the call's targets aren't
 // bounded. It derives no program-wide facts (argumentFactsOf), so lowering can ask it before the
 // program is finished: checkClosureSpreadLayouts judges a spread's pack against it (#wzr4atz).
-func (p *Program) ClosureArgumentSlots(call CallClosure) (ArgumentLayout, bool) {
-	targets, unknown := p.closureLayoutTargets(call)
-	return p.closureArgumentSlots(call, targets), unknown
+func (program *Program) ClosureArgumentSlots(call CallClosure) (ArgumentLayout, bool) {
+	targets, unknown := program.closureLayoutTargets(call)
+	return program.closureArgumentSlots(call, targets), unknown
 }
 
 // closureLayoutTargets is the functions a closure call's layout packs for: a direct call's one, its
 // function type's targets (FunctionTypeTargets), or what ClosureTargets bounds, every function when
 // that's Unknown, which the second answer says.
-func (p *Program) closureLayoutTargets(call CallClosure) ([]int, bool) {
+func (program *Program) closureLayoutTargets(call CallClosure) ([]int, bool) {
 	if call.Direct > 0 {
 		return []int{call.Direct - 1}, false
 	}
-	if targets, resolved := p.FunctionTypeTargets[call.FunctionType]; resolved {
+	if targets, resolved := program.FunctionTypeTargets[call.FunctionType]; resolved {
 		return targets, false
 	}
-	bounded := p.ClosureTargets(call)
+	bounded := program.ClosureTargets(call)
 	targets := bounded.Functions
 	if bounded.Unknown {
-		for index := range p.Functions {
+		for index := range program.Functions {
 			targets = append(targets, index)
 		}
 	}
@@ -94,10 +94,10 @@ func (p *Program) closureLayoutTargets(call CallClosure) ([]int, bool) {
 }
 
 // closureArgumentSlots is the fixed slots and rest tails targets read, as ClosureArgumentLayout lays them.
-func (p *Program) closureArgumentSlots(call CallClosure, targets []int) ArgumentLayout {
+func (program *Program) closureArgumentSlots(call CallClosure, targets []int) ArgumentLayout {
 	layout := ArgumentLayout{}
 	for _, target := range targets {
-		function := p.Functions[target]
+		function := program.Functions[target]
 		// Ordinary named functions bind their direct arguments elsewhere. Their
 		// value adapters, when the program makes one, are separate closure records.
 		if !function.Closure && !function.Receiver {
@@ -125,7 +125,7 @@ func (p *Program) closureArgumentSlots(call CallClosure, targets []int) Argument
 			parameters = parameters[:len(parameters)-1]
 		}
 		for index, parameter := range parameters {
-			of := p.Locals[parameter].Type
+			of := program.Locals[parameter].Type
 			if index == len(layout.Fixed) {
 				layout.Fixed = append(layout.Fixed, of)
 			} else if of.IsMaybe() {
@@ -147,12 +147,14 @@ type argumentFacts struct {
 	convention      bool
 }
 
-func (p *Program) argumentFactsOf() *argumentFacts {
-	if facts := p.argumentFacts; facts != nil && facts.functions == len(p.Functions) && facts.sets == len(p.FunctionTypeTargets) {
+func (program *Program) argumentFactsOf() *argumentFacts {
+	if facts := program.argumentFacts; facts != nil &&
+		facts.functions == len(program.Functions) &&
+		facts.sets == len(program.FunctionTypeTargets) {
 		return facts
 	}
-	facts, _ := p.deriveArgumentFacts()
-	p.argumentFacts = facts
+	facts, _ := program.deriveArgumentFacts()
+	program.argumentFacts = facts
 	return facts
 }
 
@@ -162,22 +164,27 @@ func (p *Program) argumentFactsOf() *argumentFacts {
 // every other member made m copies of a set of k cost m·k² (#67w3g0x: 83 to 97% of C emission on a program
 // shaped like tsc's imports, growing about cubically). Once per set, every member reads its peers' absent
 // representations from one table of them (packedPeers), so a set costs its members' parameters.
-func (p *Program) deriveArgumentFacts() (*argumentFacts, int) {
-	facts := &argumentFacts{functions: len(p.Functions), sets: len(p.FunctionTypeTargets), packed: make([]bool, len(p.Functions))}
-	for index, function := range p.Functions {
-		facts.packed[index] = function.ReadsArguments || function.RestElement != 0 && (function.Closure || function.Receiver)
+func (program *Program) deriveArgumentFacts() (*argumentFacts, int) {
+	facts := &argumentFacts{
+		functions: len(program.Functions),
+		sets:      len(program.FunctionTypeTargets),
+		packed:    make([]bool, len(program.Functions)),
+	}
+	for index, function := range program.Functions {
+		facts.packed[index] = function.ReadsArguments ||
+			function.RestElement != 0 && (function.Closure || function.Receiver)
 	}
 	visits := 0
 	read := map[string]bool{}
 	var words []uint64
 	var key []byte
-	for _, targets := range p.FunctionTypeTargets {
+	for _, targets := range program.FunctionTypeTargets {
 		words, key = targetSetKey(targets, words, key)
 		if read[string(key)] {
 			continue
 		}
 		read[string(key)] = true
-		visits += p.packedPeers(setMembers(words), facts.packed)
+		visits += program.packedPeers(setMembers(words), facts.packed)
 	}
 	for _, packed := range facts.packed {
 		facts.convention = facts.convention || packed
@@ -186,8 +193,8 @@ func (p *Program) deriveArgumentFacts() (*argumentFacts, int) {
 }
 
 // PackedCountNeeded is a callee observation, not a property of all function values.
-func (p *Program) PackedCountNeeded(function int) bool {
-	return p.argumentFactsOf().packed[function]
+func (program *Program) PackedCountNeeded(function int) bool {
+	return program.argumentFactsOf().packed[function]
 }
 
 // targetSetKey writes a target set's functions into words as a bitset, one bit per function index, and into key as
@@ -240,13 +247,13 @@ type absentMasks []uint8
 // (a Maybe pair or a reference) needs the count when a peer holds absence another way there. So the peers'
 // representations at each index are gathered once into a class's absentMasks, and each member reads them:
 // the answer a walk of every pair of members gives, in a pass over the members twice.
-func (p *Program) packedPeers(members []int, packed []bool) int {
+func (program *Program) packedPeers(members []int, packed []bool) int {
 	visits := 0
 	var closures absentMasks
 	methods := map[string]absentMasks{}
 	for _, target := range members {
 		visits++
-		peer := p.Functions[target]
+		peer := program.Functions[target]
 		if !peer.Closure && !peer.Receiver {
 			continue
 		}
@@ -265,7 +272,7 @@ func (p *Program) packedPeers(members []int, packed []bool) int {
 			for len(masks) <= index {
 				masks = append(masks, 0)
 			}
-			masks[index] |= 1 << absentRepresentation(p.Locals[parameter].Type)
+			masks[index] |= 1 << absentRepresentation(program.Locals[parameter].Type)
 		}
 		if peer.Closure {
 			closures = masks
@@ -278,23 +285,23 @@ func (p *Program) packedPeers(members []int, packed []bool) int {
 		if packed[target] {
 			continue
 		}
-		f := p.Functions[target]
-		masks := methods[f.MethodName]
-		if f.Closure {
+		function := program.Functions[target]
+		masks := methods[function.MethodName]
+		if function.Closure {
 			masks = closures
 		}
-		parameters := f.Parameters
-		if f.Receiver {
+		parameters := function.Parameters
+		if function.Receiver {
 			parameters = parameters[1:]
 		}
 		for index, parameter := range parameters {
 			if index >= len(masks) {
 				break
 			}
-			if f.RestElement != 0 && index == len(parameters)-1 {
+			if function.RestElement != 0 && index == len(parameters)-1 {
 				continue
 			}
-			of := p.Locals[parameter].Type
+			of := program.Locals[parameter].Type
 			if (of.IsMaybe() || of.IsReference()) && masks[index]&^(1<<absentRepresentation(of)) != 0 {
 				packed[target] = true
 				break
@@ -317,26 +324,26 @@ func absentRepresentation(of Type) int {
 	return 0
 }
 
-func (p *Program) ClosureConventionNeeded() bool {
-	return p.argumentFactsOf().convention
+func (program *Program) ClosureConventionNeeded() bool {
+	return program.argumentFactsOf().convention
 }
 
-func (p *Program) PackedCountNeededFromCall(call CallClosure) bool {
-	return p.ClosureArgumentLayout(call).Count
+func (program *Program) PackedCountNeededFromCall(call CallClosure) bool {
+	return program.ClosureArgumentLayout(call).Count
 }
 
-func (p *Program) CanonicalClosuresNeeded() bool {
-	for _, f := range p.Functions {
-		if f.FrameIdentity != 0 || f.NestedFrame {
+func (program *Program) CanonicalClosuresNeeded() bool {
+	for _, function := range program.Functions {
+		if function.FrameIdentity != 0 || function.NestedFrame {
 			return true
 		}
 	}
 	return false
 }
 
-func (p *Program) ClosureReceiversNeeded() bool {
-	for _, f := range p.Functions {
-		if f.Closure && f.Receiver {
+func (program *Program) ClosureReceiversNeeded() bool {
+	for _, function := range program.Functions {
+		if function.Closure && function.Receiver {
 			return true
 		}
 	}

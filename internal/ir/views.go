@@ -12,13 +12,14 @@ func CheckedFieldKey(receiverTypeID int, name string) string {
 // CheckedField says whether a read or write of name through a receiver of type receiverTypeID is checked: a view member
 // under its receiver's key, or a record's or merged class's field under its bare name, through any receiver lowering
 // hasn't proven plain (PlainReceivers). An unproven receiver stays checked.
-func (p *Program) CheckedField(receiverTypeID int, name string) bool {
-	return p.CheckedFields[CheckedFieldKey(receiverTypeID, name)] || p.CheckedFields[name] && !p.PlainReceivers[receiverTypeID]
+func (program *Program) CheckedField(receiverTypeID int, name string) bool {
+	return program.CheckedFields[CheckedFieldKey(receiverTypeID, name)] ||
+		program.CheckedFields[name] && !program.PlainReceivers[receiverTypeID]
 }
 
 // WidenedReadKey is where WidenedReads records a widened read: its CheckedFieldKey and its place in the source. Two
-// reads that share a key, two lowerings of one source read or two reads with no place, are both checked, which only adds
-// checks.
+// reads that share a key, two lowerings of one source read or two reads with no place, are both checked, which only
+// adds checks.
 func WidenedReadKey(read Property) string {
 	return CheckedFieldKey(read.ViewReceiverTypeID, read.Name) + "@" + read.ViewWhere
 }
@@ -27,14 +28,14 @@ func WidenedReadKey(read Property) string {
 // as its type. A read made where a storage test excluded records
 // (Property.NotRecord, in a weak read's fixed or heap branches) is checked only as a view member under its receiver's
 // key, as a read through a PlainReceivers type is. A widened read (WidenedReads) is checked wherever it's made.
-func (p *Program) CheckedRead(read Property) bool {
-	if p.WidenedReads[WidenedReadKey(read)] {
+func (program *Program) CheckedRead(read Property) bool {
+	if program.WidenedReads[WidenedReadKey(read)] {
 		return true
 	}
 	if read.NotRecord {
-		return p.CheckedFields[CheckedFieldKey(read.ViewReceiverTypeID, read.Name)]
+		return program.CheckedFields[CheckedFieldKey(read.ViewReceiverTypeID, read.Name)]
 	}
-	return p.CheckedField(read.ViewReceiverTypeID, read.Name)
+	return program.CheckedField(read.ViewReceiverTypeID, read.Name)
 }
 
 // ViewContractID is one-based; zero means no available semantic certificate.
@@ -119,9 +120,12 @@ type ViewContract struct {
 // StaticsAdmittedReceiver is whether a write's static receiver, receiverTypeID, is an object a class
 // constructor may stand for (ViewContract.StaticsAdmitted). Such a view reads a class's statics and
 // never writes them, so each backend stops the write when the receiver is a class.
-func (p *Program) StaticsAdmittedReceiver(receiverTypeID int) bool {
-	id := p.ViewContractTypes[receiverTypeID]
-	return receiverTypeID != 0 && id > 0 && int(id) <= len(p.ViewContracts) && p.ViewContracts[id-1].StaticsAdmitted
+func (program *Program) StaticsAdmittedReceiver(receiverTypeID int) bool {
+	id := program.ViewContractTypes[receiverTypeID]
+	return receiverTypeID != 0 &&
+		id > 0 &&
+		int(id) <= len(program.ViewContracts) &&
+		program.ViewContracts[id-1].StaticsAdmitted
 }
 
 // ObjectReadContract is the object contract a checked read expects outside a union, an interface's field
@@ -129,12 +133,12 @@ func (p *Program) StaticsAdmittedReceiver(receiverTypeID int) bool {
 // there unless the contract admits one (StaticsAdmitted) and the class holds every required field as a data
 // static, its own or a base's, with no field the run time refuses (#s03ndgw), as a union's selection does.
 // A read of another kind, or through a union, a nominal class's or an unsupported contract, is false.
-func (p *Program) ObjectReadContract(read Property) (ViewContract, bool) {
+func (program *Program) ObjectReadContract(read Property) (ViewContract, bool) {
 	id := read.ViewContract
-	if read.Of != Object || id <= 0 || int(id) > len(p.ViewContracts) {
+	if read.Of != Object || id <= 0 || int(id) > len(program.ViewContracts) {
 		return ViewContract{}, false
 	}
-	contract := p.ViewContracts[id-1]
+	contract := program.ViewContracts[id-1]
 	return contract, contract.Kind == ViewObject && contract.Nominal == "" && contract.Unsupported == ""
 }
 

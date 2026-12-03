@@ -211,10 +211,10 @@ func TestRepresentationReasonStops(test *testing.T) {
 					probe.typ +
 					"): void => {};"
 			}
-			l, node := representationReasonParameter(test, source)
-			proven := l.checker.GetTypeAtLocation(node)
-			checkRepresentationReason(test, l, proven)
-			if _, known, got := l.representationReason(proven); known || got != probe.reason {
+			lowering, node := representationReasonParameter(test, source)
+			proven := lowering.checker.GetTypeAtLocation(node)
+			checkRepresentationReason(test, lowering, proven)
+			if _, known, got := lowering.representationReason(proven); known || got != probe.reason {
 				test.Errorf("representationReason = (%t, %q), want (false, %q)", known, got, probe.reason)
 			}
 			// Explicit any is rejected by the existing refusal before either
@@ -225,7 +225,7 @@ func TestRepresentationReasonStops(test *testing.T) {
 
 			want := "stage 0 can't lower a value of type " + probe.displayed + ", " + probe.reason + " yet"
 			if probe.name == "array_member" {
-				_, typeOfSymbolError := l.typeOfSymbol(node, l.checker.GetSymbolAtLocation(node))
+				_, typeOfSymbolError := lowering.typeOfSymbol(node, lowering.checker.GetSymbolAtLocation(node))
 				checkRepresentationStop(test, typeOfSymbolError, want)
 			}
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
@@ -278,20 +278,25 @@ func TestObjectIntersectionOptionalBoolean(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, node := representationReasonParameter(test, probe.prelude+"\nfunction probe(value: Target): void {}")
-			proven := l.checker.GetTypeAtLocation(node)
-			field := l.checker.GetPropertyOfType(proven, "flag")
+			lowering, node := representationReasonParameter(
+				test,
+				probe.prelude+"\nfunction probe(value: Target): void {}",
+			)
+			proven := lowering.checker.GetTypeAtLocation(node)
+			field := lowering.checker.GetPropertyOfType(proven, "flag")
 			if field == nil {
 				test.Fatal("Target has no property flag")
 			}
-			if held, known := l.representation(l.checker.GetTypeOfSymbol(field)); !known || held != ir.MaybeBoolean {
+			if held, known := lowering.representation(
+				lowering.checker.GetTypeOfSymbol(field),
+			); !known || held != ir.MaybeBoolean {
 				test.Fatalf(
 					"flag is held as (%v, %t), want an optional boolean, so the pin asks the rule it means to",
 					held,
 					known,
 				)
 			}
-			of, known, reason := l.objectIntersection(proven)
+			of, known, reason := lowering.objectIntersection(proven)
 			if probe.reason == "" && (!known || of != ir.Object || reason != "") {
 				test.Errorf("objectIntersection = (%v, %t, %q), want an admitted object", of, known, reason)
 			}
@@ -304,15 +309,17 @@ func TestObjectIntersectionOptionalBoolean(test *testing.T) {
 
 func TestRepresentationReasonScalarUndefined(test *testing.T) {
 	test.Parallel()
-	l, node := representationReasonParameter(test, "function probe<T>(value: T | undefined): void {}")
-	proven := l.checker.GetTypeAtLocation(node)
+	lowering, node := representationReasonParameter(test, "function probe<T>(value: T | undefined): void {}")
+	proven := lowering.checker.GetTypeAtLocation(node)
 	// Number and boolean have Maybe forms, and every other ordinary value is
 	// a reference. A synthetic scalar substitution exercises the fallback.
 	parameter := node.Parent.Parent.TypeParameters()[0].Name()
-	l.substitution = map[*checker.Type]ir.Type{l.checker.GetTypeAtLocation(parameter): ir.UndefinedRepresentation}
-	checkRepresentationReason(test, l, proven)
+	lowering.substitution = map[*checker.Type]ir.Type{
+		lowering.checker.GetTypeAtLocation(parameter): ir.UndefinedRepresentation,
+	}
+	checkRepresentationReason(test, lowering, proven)
 	const want = "T | undefined, which has no present-and-value pair"
-	if _, known, got := l.representationReason(proven); known || got != want {
+	if _, known, got := lowering.representationReason(proven); known || got != want {
 		test.Fatalf("representationReason = (%t, %q), want (false, %q)", known, got, want)
 	}
 }
@@ -329,8 +336,8 @@ func TestRepresentationReasonAgreement(test *testing.T) {
 	} {
 		test.Run(typ, func(test *testing.T) {
 			test.Parallel()
-			l, node := representationReasonParameter(test, prelude+"function probe(value: "+typ+"): void {}")
-			checkRepresentationReason(test, l, l.checker.GetTypeAtLocation(node))
+			lowering, node := representationReasonParameter(test, prelude+"function probe(value: "+typ+"): void {}")
+			checkRepresentationReason(test, lowering, lowering.checker.GetTypeAtLocation(node))
 		})
 	}
 }
@@ -351,10 +358,10 @@ func representationReasonParameter(test *testing.T, source string) (*lowering, *
 	return &lowering{checker: checked, program: program, result: &ir.Program{}}, probe.Parameters()[0].Name()
 }
 
-func checkRepresentationReason(test *testing.T, l *lowering, typ *checker.Type) {
+func checkRepresentationReason(test *testing.T, lowering *lowering, typ *checker.Type) {
 	test.Helper()
-	of, known := l.representation(typ)
-	got, gotKnown, reason := l.representationReason(typ)
+	of, known := lowering.representation(typ)
+	got, gotKnown, reason := lowering.representationReason(typ)
 	if got != of || gotKnown != known || (!gotKnown && reason == "") {
 		test.Errorf("representationReason = (%v, %t, %q), representation = (%v, %t)", got, gotKnown, reason, of, known)
 	}

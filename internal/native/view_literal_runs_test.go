@@ -14,21 +14,21 @@ import (
 // first temporary.
 func viewLiteralCheck(test *testing.T, of ir.Type, allowed []ir.Expression, constants []string) (string, string) {
 	test.Helper()
-	e := &emitter{program: &ir.Program{Strings: constants}}
-	e.viewFieldObject(
+	emitter := &emitter{program: &ir.Program{Strings: constants}}
+	emitter.viewFieldObject(
 		ir.Property{Name: "kind", Of: of, View: "node.kind", ViewType: "Kind", ViewAllowed: allowed},
 		"receiver",
 	)
 	checks := []string{}
-	for _, line := range strings.Split(e.out.String(), "\n") {
+	for _, line := range strings.Split(emitter.out.String(), "\n") {
 		if strings.Contains(line, "adamic_view_literal_failure(") {
 			checks = append(checks, strings.TrimSpace(line))
 		}
 	}
 	if len(checks) != 1 {
-		test.Fatalf("want one literal check, got %d:\n%s", len(checks), e.out.String())
+		test.Fatalf("want one literal check, got %d:\n%s", len(checks), emitter.out.String())
 	}
-	return checks[0], e.out.String()
+	return checks[0], emitter.out.String()
 }
 
 // viewLiteralLine is the check line as the read writes it around tests, joined with ||.

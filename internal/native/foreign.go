@@ -69,13 +69,13 @@ const objcCastsEnd = "#pragma clang diagnostic pop\n"
 
 // foreignBody emits a foreign function's body: the native arguments, the message, what it gives
 // back. Every reference parameter is borrowed: the caller keeps it alive for the call.
-func (e *emitter) foreignBody(function ir.Function) {
+func (nativeEmitter *emitter) foreignBody(function ir.Function) {
 	foreign := function.Foreign
-	e.out.WriteString(objcCasts)
-	defer e.out.WriteString(objcCastsEnd)
-	e.line("ADAMIC_CHECK_STACK();")
+	nativeEmitter.out.WriteString(objcCasts)
+	defer nativeEmitter.out.WriteString(objcCastsEnd)
+	nativeEmitter.line("ADAMIC_CHECK_STACK();")
 	parameter := func(argument ir.ForeignArgument) string {
-		return e.localName(function.Parameters[argument.Parameter])
+		return nativeEmitter.localName(function.Parameters[argument.Parameter])
 	}
 	natives := []string{}
 	types := []string{}
@@ -127,8 +127,8 @@ func (e *emitter) foreignBody(function ir.Function) {
 				names = append(names, cString(memberName))
 				values = append(values, fmt.Sprintf("%dL", argument.Type.Values[member]))
 			}
-			e.line("static const char *const %s_names[] = {%s};", name, strings.Join(names, ", "))
-			e.line("static const long %s_values[] = {%s};", name, strings.Join(values, ", "))
+			nativeEmitter.line("static const char *const %s_names[] = {%s};", name, strings.Join(names, ", "))
+			nativeEmitter.line("static const long %s_values[] = {%s};", name, strings.Join(values, ", "))
 			convert := "adamic_apple_enumeration"
 			if argument.Type.Kind == ir.NativeOptions {
 				convert = "adamic_apple_options"
@@ -136,9 +136,9 @@ func (e *emitter) foreignBody(function ir.Function) {
 			value = fmt.Sprintf("%s(%s, %d, %s_names, %s_values)", convert, parameter(argument), len(names), name, name)
 		case ir.NativeBlock:
 			// A block on this function's stack, holding the closure; Apple copies it if it keeps it.
-			block := e.blockFunctions(argument.Type)
-			e.line("adamic_apple_block %s;", name)
-			e.line(
+			block := nativeEmitter.blockFunctions(argument.Type)
+			nativeEmitter.line("adamic_apple_block %s;", name)
+			nativeEmitter.line(
 				"adamic_apple_block_start(&%s, %s, &%s_descriptor, (void (*)(void))%s_invoke);",
 				name,
 				parameter(argument),
@@ -151,13 +151,13 @@ func (e *emitter) foreignBody(function ir.Function) {
 		case ir.NativeDelegate:
 			// An object of the program's class: an instance of the class made for it, holding it.
 			if !given {
-				e.line("id %s = nil;", name)
+				nativeEmitter.line("id %s = nil;", name)
 			} else {
-				e.line(
+				nativeEmitter.line(
 					"id %s = adamic_apple_delegate(%s, &%s);",
 					name,
 					parameter(argument),
-					e.delegateClass(argument.Type.Delegate),
+					nativeEmitter.delegateClass(argument.Type.Delegate),
 				)
 				delegates = append(delegates, name)
 			}
@@ -165,41 +165,41 @@ func (e *emitter) foreignBody(function ir.Function) {
 			continue
 		case ir.NativeAction:
 			// One closure is two native arguments: the target that calls it, and its action.
-			e.line("id %s = adamic_apple_action(%s);", name, parameter(argument))
+			nativeEmitter.line("id %s = adamic_apple_action(%s);", name, parameter(argument))
 			natives, types = append(natives, name, "adamic_apple_action_selector()"), append(types, "id", "SEL")
 			actions = append(actions, name)
 			continue
 		}
-		e.line("%s %s = %s;", ctype, name, value)
+		nativeEmitter.line("%s %s = %s;", ctype, name, value)
 		natives, types = append(natives, name), append(types, ctype)
 	}
 
 	if foreign.Kind == ir.CFunction {
-		e.foreignFunctionCall(function, natives, types, cleanups)
+		nativeEmitter.foreignFunctionCall(function, natives, types, cleanups)
 		return
 	}
 	selector := "selector"
-	e.line("static SEL %s;", selector)
-	e.line("if (%s == NULL) {", selector)
-	e.line("\t%s = sel_registerName(%s);", selector, cString(foreign.Selector))
-	e.line("}")
+	nativeEmitter.line("static SEL %s;", selector)
+	nativeEmitter.line("if (%s == NULL) {", selector)
+	nativeEmitter.line("\t%s = sel_registerName(%s);", selector, cString(foreign.Selector))
+	nativeEmitter.line("}")
 	receiver := ""
 	switch foreign.Kind {
 	case ir.InstanceMessage:
 		// The receiver is the first native argument.
 		receiver, natives, types = natives[0], natives[1:], types[1:]
 	case ir.ClassMessage, ir.Construct:
-		e.line("static id class;")
-		e.line("if (class == nil) {")
-		e.line("\tclass = adamic_apple_class(%s);", cString(foreign.Class))
-		e.line("}")
+		nativeEmitter.line("static id class;")
+		nativeEmitter.line("if (class == nil) {")
+		nativeEmitter.line("\tclass = adamic_apple_class(%s);", cString(foreign.Class))
+		nativeEmitter.line("}")
 		receiver = "class"
 		if foreign.Kind == ir.Construct {
-			e.line("static SEL allocate;")
-			e.line("if (allocate == NULL) {")
-			e.line("\tallocate = sel_registerName(\"alloc\");")
-			e.line("}")
-			e.line("id allocated = ((id (*)(id, SEL))objc_msgSend)(class, allocate);")
+			nativeEmitter.line("static SEL allocate;")
+			nativeEmitter.line("if (allocate == NULL) {")
+			nativeEmitter.line("\tallocate = sel_registerName(\"alloc\");")
+			nativeEmitter.line("}")
+			nativeEmitter.line("id allocated = ((id (*)(id, SEL))objc_msgSend)(class, allocate);")
 			receiver = "allocated"
 		}
 	}
@@ -215,9 +215,9 @@ func (e *emitter) foreignBody(function ir.Function) {
 	)
 	result := ""
 	if returns == "void" {
-		e.line("%s;", call)
+		nativeEmitter.line("%s;", call)
 	} else {
-		e.line("%s result = %s;", returns, call)
+		nativeEmitter.line("%s result = %s;", returns, call)
 		result = "result"
 	}
 	owner := receiver
@@ -226,59 +226,68 @@ func (e *emitter) foreignBody(function ir.Function) {
 	}
 	for _, action := range actions {
 		// A control holds its target weakly: the object it's given to holds it from here on.
-		e.line("adamic_apple_keep(%s, %s, &%s);", owner, action, selector)
-		e.line("adamic_apple_let_go(%s);", action)
+		nativeEmitter.line("adamic_apple_keep(%s, %s, &%s);", owner, action, selector)
+		nativeEmitter.line("adamic_apple_let_go(%s);", action)
 	}
 	for _, delegate := range delegates {
 		// Apple holds a delegate weakly too: the object it's given to holds it, one per selector that
 		// sets one, so setting another (or undefined) lets the last go.
-		e.line("adamic_apple_keep(%s, %s, (const void *)%s);", owner, delegate, selector)
-		e.line("if (%s != nil) {", delegate)
-		e.line("\tadamic_apple_let_go(%s);", delegate)
-		e.line("}")
+		nativeEmitter.line("adamic_apple_keep(%s, %s, (const void *)%s);", owner, delegate, selector)
+		nativeEmitter.line("if (%s != nil) {", delegate)
+		nativeEmitter.line("\tadamic_apple_let_go(%s);", delegate)
+		nativeEmitter.line("}")
 	}
 	for _, cleanup := range cleanups {
-		e.line("%s", cleanup)
+		nativeEmitter.line("%s", cleanup)
 	}
-	e.foreignReturn(function, result)
+	nativeEmitter.foreignReturn(function, result)
 }
 
 // foreignReturn gives back a foreign call's result, named result, as Adamic holds it.
-func (e *emitter) foreignReturn(function ir.Function, result string) {
+func (nativeEmitter *emitter) foreignReturn(function ir.Function, result string) {
 	foreign := function.Foreign
 	// What Apple promises isn't nil, or what new made, is checked: nil there panics, never trusted.
 	what := cString(strings.TrimSpace(foreign.Class + " " + foreign.Selector))
 	switch {
 	case foreign.Kind == ir.Construct && foreign.Returns.Kind == ir.NativeObject:
-		e.line("return adamic_apple_box(adamic_apple_constructed(adamic_apple_present(%s, %s)), true);", result, what)
+		nativeEmitter.line(
+			"return adamic_apple_box(adamic_apple_constructed(adamic_apple_present(%s, %s)), true);",
+			result,
+			what,
+		)
 	case function.Returns == 0:
 	case foreign.Returns.Kind == ir.NativeObject && !foreign.Returns.Nullable:
-		e.line("return adamic_apple_box(adamic_apple_present(%s, %s), %t);", result, what, foreign.Retained)
+		nativeEmitter.line("return adamic_apple_box(adamic_apple_present(%s, %s), %t);", result, what, foreign.Retained)
 	case foreign.Returns.Kind == ir.NativeObject:
-		e.line("return adamic_apple_box(%s, %t);", result, foreign.Retained)
+		nativeEmitter.line("return adamic_apple_box(%s, %t);", result, foreign.Retained)
 	case foreign.Returns.Kind == ir.NativeString:
 		if foreign.Returns.Nullable {
-			e.line("if (%s == nil) {", result)
-			e.line("\treturn NULL;")
-			e.line("}")
+			nativeEmitter.line("if (%s == nil) {", result)
+			nativeEmitter.line("\treturn NULL;")
+			nativeEmitter.line("}")
 		} else {
-			e.line("adamic_apple_present(%s, %s);", result, what)
+			nativeEmitter.line("adamic_apple_present(%s, %s);", result, what)
 		}
-		e.line("adamic_string *text = adamic_apple_string_from(%s);", result)
+		nativeEmitter.line("adamic_string *text = adamic_apple_string_from(%s);", result)
 		if foreign.Retained {
-			e.line("objc_release(%s);", result)
+			nativeEmitter.line("objc_release(%s);", result)
 		}
-		e.line("return text;")
+		nativeEmitter.line("return text;")
 	case foreign.Returns.Kind == ir.NativeBoolean:
-		e.line("return %s != NO;", result)
+		nativeEmitter.line("return %s != NO;", result)
 	default:
-		e.line("return (double)%s;", result)
+		nativeEmitter.line("return (double)%s;", result)
 	}
 }
 
 // foreignFunctionCall emits a C function's call: declared here with the native types it's called
 // with, since the program's C includes none of Apple's headers but libobjc's.
-func (e *emitter) foreignFunctionCall(function ir.Function, natives []string, types []string, cleanups []string) {
+func (nativeEmitter *emitter) foreignFunctionCall(
+	function ir.Function,
+	natives []string,
+	types []string,
+	cleanups []string,
+) {
 	foreign := function.Foreign
 	returns := nativeCType(foreign.Returns)
 	parameters := types
@@ -286,25 +295,25 @@ func (e *emitter) foreignFunctionCall(function ir.Function, natives []string, ty
 		parameters = []string{"void"}
 	}
 	prototype := fmt.Sprintf("%s %s(%s);", returns, foreign.Selector, strings.Join(parameters, ", "))
-	if e.foreignPrototypes == nil {
-		e.foreignPrototypes = map[string]string{}
+	if nativeEmitter.foreignPrototypes == nil {
+		nativeEmitter.foreignPrototypes = map[string]string{}
 	}
-	if declared, seen := e.foreignPrototypes[foreign.Selector]; !seen {
-		e.foreignPrototypes[foreign.Selector] = prototype
-		e.declarations = append(e.declarations, prototype)
+	if declared, seen := nativeEmitter.foreignPrototypes[foreign.Selector]; !seen {
+		nativeEmitter.foreignPrototypes[foreign.Selector] = prototype
+		nativeEmitter.declarations = append(nativeEmitter.declarations, prototype)
 	} else if declared != prototype {
 		panic("native: " + foreign.Selector + " is bound twice with different types: " + declared + " and " + prototype)
 	}
 	call := fmt.Sprintf("%s(%s)", foreign.Selector, strings.Join(natives, ", "))
 	if returns == "void" {
-		e.line("%s;", call)
+		nativeEmitter.line("%s;", call)
 	} else {
-		e.line("%s result = %s;", returns, call)
+		nativeEmitter.line("%s result = %s;", returns, call)
 	}
 	for _, cleanup := range cleanups {
-		e.line("%s", cleanup)
+		nativeEmitter.line("%s", cleanup)
 	}
-	e.foreignReturn(function, "result")
+	nativeEmitter.foreignReturn(function, "result")
 }
 
 // blockFunctions declares, once for each block type, what a block of that type needs at file scope:
@@ -312,17 +321,17 @@ func (e *emitter) foreignFunctionCall(function ir.Function, natives []string, ty
 // and which only retains and hands over; deliver, which runs on the main thread, makes the arguments
 // Adamic values and calls the closure; and the block's descriptor, with its signature. It returns the
 // name they share as a prefix.
-func (e *emitter) blockFunctions(block ir.NativeType) string {
+func (nativeEmitter *emitter) blockFunctions(block ir.NativeType) string {
 	key := fmt.Sprint(block.Parameters)
-	if e.blockTypes == nil {
-		e.blockTypes = map[string]string{}
+	if nativeEmitter.blockTypes == nil {
+		nativeEmitter.blockTypes = map[string]string{}
 	}
-	if name, declared := e.blockTypes[key]; declared {
+	if name, declared := nativeEmitter.blockTypes[key]; declared {
 		return name
 	}
-	index := len(e.blockTypes)
+	index := len(nativeEmitter.blockTypes)
 	name := fmt.Sprintf("adamic_block_%d", index)
-	e.blockTypes[key] = name
+	nativeEmitter.blockTypes[key] = name
 	fields := []string{"\tid holder;"}
 	parameters := []string{"adamic_apple_block *block"}
 	held := []string{"\tcall->holder = objc_retain(block->holder);"}
@@ -405,7 +414,7 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 		name,
 		cString(signature),
 	)
-	e.declarations = append(e.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
+	nativeEmitter.declarations = append(nativeEmitter.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
 	return name
 }
 
@@ -413,15 +422,15 @@ func (e *emitter) blockFunctions(block ir.NativeType) string {
 // protocol method the program's class has: each converts what Apple hands it into Adamic values,
 // calls the function lowering made for it with the object the delegate holds, and gives back its
 // result as Apple takes it. It returns the description's name.
-func (e *emitter) delegateClass(delegate *ir.Delegate) string {
+func (nativeEmitter *emitter) delegateClass(delegate *ir.Delegate) string {
 	name := "adamic_delegate_" + cIdentifier.ReplaceAllString(delegate.Name, "")
-	if e.delegateClasses == nil {
-		e.delegateClasses = map[string]bool{}
+	if nativeEmitter.delegateClasses == nil {
+		nativeEmitter.delegateClasses = map[string]bool{}
 	}
-	if e.delegateClasses[delegate.Name] {
+	if nativeEmitter.delegateClasses[delegate.Name] {
 		return name
 	}
-	e.delegateClasses[delegate.Name] = true
+	nativeEmitter.delegateClasses[delegate.Name] = true
 	var builder strings.Builder
 	entries := []string{}
 	encodings := map[ir.NativeKind]string{
@@ -480,7 +489,7 @@ func (e *emitter) delegateClass(delegate *ir.Delegate) string {
 		for _, line := range converted {
 			builder.WriteString(line + "\n")
 		}
-		call := fmt.Sprintf("%s(%s)", e.functionName(method.Function), strings.Join(arguments, ", "))
+		call := fmt.Sprintf("%s(%s)", nativeEmitter.functionName(method.Function), strings.Join(arguments, ", "))
 		if method.Returns.Kind == ir.NativeVoid {
 			fmt.Fprintf(&builder, "\t%s;\n", call)
 		} else {
@@ -545,7 +554,7 @@ func (e *emitter) delegateClass(delegate *ir.Delegate) string {
 		len(delegate.Methods),
 		name,
 	)
-	e.declarations = append(e.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
+	nativeEmitter.declarations = append(nativeEmitter.declarations, objcCasts+builder.String()+"\n"+objcCastsEnd)
 	return name
 }
 

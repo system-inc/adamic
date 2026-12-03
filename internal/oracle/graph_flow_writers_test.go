@@ -22,7 +22,7 @@ import (
 // without its ArrayFill arm (s2), its ArraySplice arm (s3), or its ForOf arm (s5).
 func TestGraphFlowWriters(test *testing.T) {
 	test.Parallel()
-	for _, c := range []struct{ name, source string }{
+	for _, testCase := range []struct{ name, source string }{
 		{"s1, new Map's entries", `// s1: a copy stored through new Map's entries
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
@@ -99,10 +99,10 @@ console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[
 `,
 		},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

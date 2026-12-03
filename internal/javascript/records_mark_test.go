@@ -29,8 +29,8 @@ func TestRecordMakersCarryTheMark(test *testing.T) {
 	} {
 		test.Run(maker.name, func(test *testing.T) {
 			test.Parallel()
-			e := emitter{program: &ir.Program{Strings: []string{"a", "k"}}}
-			made := e.valueRaw(maker.made)
+			emitter := emitter{program: &ir.Program{Strings: []string{"a", "k"}}}
+			made := emitter.valueRaw(maker.made)
 			kept, refused := 14, 4
 			if !maker.record {
 				kept, refused = 4, 14

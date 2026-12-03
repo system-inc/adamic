@@ -15,7 +15,7 @@ import (
 // spell one only with a leading # and an @, so '#ordinary' and '#hidden' still lower (#a1b746w's corpus). A
 // key the lowering can't read can spell anything, so it is held back on a receiver whose storage can hold a
 // private slot. Object.hasOwn already refuses any # key (library_object.go).
-func (l *lowering) privateKeyHazard(receiver, key *ast.Node) string {
+func (lowering *lowering) privateKeyHazard(receiver, key *ast.Node) string {
 	key = ast.SkipParentheses(key)
 	if key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral {
 		if strings.HasPrefix(key.Text(), "#") && strings.Contains(key.Text(), "@") {
@@ -23,7 +23,7 @@ func (l *lowering) privateKeyHazard(receiver, key *ast.Node) string {
 		}
 		return ""
 	}
-	if l.mayHoldPrivateSlot(receiver) {
+	if lowering.mayHoldPrivateSlot(receiver) {
 		return "a key that isn't a string literal may spell a private slot's native name"
 	}
 	return ""
@@ -32,12 +32,12 @@ func (l *lowering) privateKeyHazard(receiver, key *ast.Node) string {
 // mayHoldPrivateSlot reports whether a value seen as the receiver's type can hold a private field's slot: the
 // type itself, a class the program constructs that the type views, or a class whose constructor the type views
 // (its static privates). When the program's shapes can't be read, it answers true.
-func (l *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
-	view := l.concrete(l.checker.GetTypeAtLocation(receiver))
-	if l.privateSlots(view, 0) {
+func (lowering *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
+	view := lowering.concrete(lowering.checker.GetTypeAtLocation(receiver))
+	if lowering.privateSlots(view, 0) {
 		return true
 	}
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return true
 	}
@@ -50,15 +50,15 @@ func (l *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
 		var shape *checker.Type
 		switch node.Kind {
 		case ast.KindNewExpression, ast.KindClassExpression:
-			shape = l.checker.GetTypeAtLocation(node)
+			shape = lowering.checker.GetTypeAtLocation(node)
 		case ast.KindClassDeclaration:
 			if node.Name() != nil {
-				if symbol := l.checker.GetSymbolAtLocation(node.Name()); symbol != nil {
-					shape = l.checker.GetTypeOfSymbol(symbol)
+				if symbol := lowering.checker.GetSymbolAtLocation(node.Name()); symbol != nil {
+					shape = lowering.checker.GetTypeOfSymbol(symbol)
 				}
 			}
 		}
-		if shape != nil && l.privateSlots(shape, 0) && l.checker.IsTypeAssignableTo(shape, view) {
+		if shape != nil && lowering.privateSlots(shape, 0) && lowering.checker.IsTypeAssignableTo(shape, view) {
 			found = true
 			return true
 		}
@@ -75,19 +75,19 @@ func (l *lowering) mayHoldPrivateSlot(receiver *ast.Node) bool {
 }
 
 // privateSlots reports whether a type's storage holds a private field, its own or a base class's.
-func (l *lowering) privateSlots(proven *checker.Type, depth int) bool {
+func (lowering *lowering) privateSlots(proven *checker.Type, depth int) bool {
 	if depth > 32 {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range proven.Types() {
-			if l.privateSlots(member, depth+1) {
+			if lowering.privateSlots(member, depth+1) {
 				return true
 			}
 		}
 		return false
 	}
-	if l.hasPrivateStorage(proven) {
+	if lowering.hasPrivateStorage(proven) {
 		return true
 	}
 	if proven.Flags()&checker.TypeFlagsObject == 0 {
@@ -100,8 +100,8 @@ func (l *lowering) privateSlots(proven *checker.Type, depth int) bool {
 	if target.ObjectFlags()&checker.ObjectFlagsClass == 0 {
 		return false
 	}
-	for _, base := range l.classBases(proven) {
-		if l.privateSlots(base, depth+1) {
+	for _, base := range lowering.classBases(proven) {
+		if lowering.privateSlots(base, depth+1) {
 			return true
 		}
 	}

@@ -30,18 +30,18 @@ func (DynamicKeyedProperty) Type() Type { return Union }
 
 // DynamicKeyedGetterTargets bounds the callees of the runtime descriptor lookup. Static class
 // and object literal accessors stop before dispatch. A string constant can only select its name.
-func (p *Program) DynamicKeyedGetterTargets(read DynamicKeyedProperty) []int {
+func (program *Program) DynamicKeyedGetterTargets(read DynamicKeyedProperty) []int {
 	if !read.Reflect {
 		return nil
 	}
 	key, constant := read.Key.(StringConstant)
 	var targets []int
-	for _, class := range p.Classes {
+	for _, class := range program.Classes {
 		if class.Static || class.Literal {
 			continue
 		}
 		for _, accessor := range class.Accessors {
-			if accessor.Getter >= 0 && (!constant || accessor.Name == p.Strings[key.Index]) {
+			if accessor.Getter >= 0 && (!constant || accessor.Name == program.Strings[key.Index]) {
 				targets = append(targets, accessor.Getter)
 			}
 		}
@@ -49,9 +49,9 @@ func (p *Program) DynamicKeyedGetterTargets(read DynamicKeyedProperty) []int {
 	return targets
 }
 
-func (p *Program) DynamicKeyedMayThrow(read DynamicKeyedProperty) bool {
-	for _, target := range p.DynamicKeyedGetterTargets(read) {
-		if p.Functions[target].MayThrow {
+func (program *Program) DynamicKeyedMayThrow(read DynamicKeyedProperty) bool {
+	for _, target := range program.DynamicKeyedGetterTargets(read) {
+		if program.Functions[target].MayThrow {
 			return true
 		}
 	}

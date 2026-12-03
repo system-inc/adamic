@@ -112,11 +112,11 @@ func checkGraphOracleProgram(test *testing.T, path string) int {
 			referenceSetTerminalOrder(block.Terminal, 0)
 		}
 		// Remove the pass's ordering while retaining the same reachable block set.
-		slices.SortFunc(function.Blocks, func(a, b *BasicBlock) int {
-			if a.Id < b.Id {
+		slices.SortFunc(function.Blocks, func(left, right *BasicBlock) int {
+			if left.Id < right.Id {
 				return -1
 			}
-			if a.Id > b.Id {
+			if left.Id > right.Id {
 				return 1
 			}
 			return 0

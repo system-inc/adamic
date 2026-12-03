@@ -150,7 +150,7 @@ interface Lettered { [key: string]: { a: string } }
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			seen := map[string]bool{}
 			for _, statement := range file.Statements.Nodes {
 				if statement.Kind != ast.KindInterfaceDeclaration && statement.Kind != ast.KindTypeAliasDeclaration {
@@ -163,7 +163,7 @@ interface Lettered { [key: string]: { a: string } }
 				}
 				seen[name] = true
 				declared := checked.GetDeclaredTypeOfSymbol(checked.GetSymbolOfDeclaration(statement))
-				if got := l.arrayExcludedIndexArm(declared); got != want {
+				if got := lowering.arrayExcludedIndexArm(declared); got != want {
 					test.Errorf("%s: arrayExcludedIndexArm %v, want %v", name, got, want)
 				}
 			}

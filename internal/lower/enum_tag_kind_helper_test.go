@@ -14,10 +14,10 @@ const kindHelperChain = kindHelperLeaf +
 
 func kindHelperRecognized(test *testing.T, source string) (bool, int) {
 	test.Helper()
-	l, statements := enumGuardProof(test, source)
-	for _, n := range statements {
-		if n.Kind == ast.KindFunctionDeclaration && n.Name().Text() == "isAB" {
-			_, members, ok := l.kindPredicateBody(n.Body(), n.Parameters()[0].Name())
+	lowering, statements := enumGuardProof(test, source)
+	for _, statement := range statements {
+		if statement.Kind == ast.KindFunctionDeclaration && statement.Name().Text() == "isAB" {
+			_, members, ok := lowering.kindPredicateBody(statement.Body(), statement.Parameters()[0].Name())
 			return ok, len(members)
 		}
 	}
@@ -26,7 +26,7 @@ func kindHelperRecognized(test *testing.T, source string) (bool, int) {
 }
 func TestKindHelperShapesAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	for _, p := range []struct{ name, helpers, body string }{
+	for _, testCase := range []struct{ name, helpers, body string }{
 		{"default_chain", kindHelperChain, "return kinds(n.kind);"},
 		{"guard", kindHelperChain, "return n && kinds(n.kind);"},
 		{"double_guard", kindHelperChain, "return !!n && kinds(n.kind);"},
@@ -43,27 +43,27 @@ func TestKindHelperShapesAgreeWithNode(test *testing.T) {
 			"return kinds(n.kind);",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			parameter := "N"
-			if p.name == "double_guard" {
+			if testCase.name == "double_guard" {
 				parameter = "N|undefined"
 			}
 			source := kindSetTypes +
-				p.helpers +
+				testCase.helpers +
 				"function isAB(n:" +
 				parameter +
 				"):n is A|B {" +
-				p.body +
+				testCase.body +
 				"}\n" +
 				kindSetShow +
 				kindSetValues
 			if ok, count := kindHelperRecognized(test, source); !ok || count != 2 {
-				test.Fatalf("kind-helper grammar %s: recognized=%v members=%d", p.name, ok, count)
+				test.Fatalf("kind-helper grammar %s: recognized=%v members=%d", testCase.name, ok, count)
 			}
 			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 			if code, out, errs := brandedNative(test, program); code != 0 || out != "alpha\n7\nfalse\n" {
-				test.Fatalf("kind-helper %s: exit=%d stdout=%q stderr=%q", p.name, code, out, errs)
+				test.Fatalf("kind-helper %s: exit=%d stdout=%q stderr=%q", testCase.name, code, out, errs)
 			}
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 			var refused *Refused
@@ -96,18 +96,18 @@ function show(n:N):string { if(isAB(n))return String(n.b); if(n.kind===K.A)retur
 
 func kindHelperDepthChain(count int) string {
 	source := ""
-	for i := 0; i < count; i++ {
+	for index := 0; index < count; index++ {
 		body := "return k===K.A;"
-		if i+1 < count {
-			body = fmt.Sprintf("return h%d(k);", i+1)
+		if index+1 < count {
+			body = fmt.Sprintf("return h%d(k);", index+1)
 		}
-		source += fmt.Sprintf("function h%d(k:K):boolean {%s}\n", i, body)
+		source += fmt.Sprintf("function h%d(k:K):boolean {%s}\n", index, body)
 	}
 	return source
 }
 func TestKindHelperFallbacksRejectWholeBody(test *testing.T) {
 	test.Parallel()
-	for _, p := range []struct{ name, helpers, body string }{
+	for _, testCase := range []struct{ name, helpers, body string }{
 		{
 			"h05",
 			"function kinds(k:K):boolean {switch(k) {case K.A:return true;case K.D:return false;default:return false;}}\n",
@@ -157,19 +157,19 @@ func TestKindHelperFallbacksRejectWholeBody(test *testing.T) {
 			"const kind=n.kind;return leaf(kind) || block(n);",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			types := kindSetTypes
-			if p.name == "h05" {
+			if testCase.name == "h05" {
 				types = strings.Replace(types, "C=3", "D=1", 1)
 				types = strings.Replace(types, "readonly kind: K.C", "readonly kind: K.B", 1)
 			}
-			if p.name == "wrong_field" {
+			if testCase.name == "wrong_field" {
 				types = strings.ReplaceAll(types, "readonly kind:", "readonly other:K; readonly kind:")
 			}
-			source := types + p.helpers + "function isAB(n:N):n is A|B {" + p.body + "}\n" + kindSetShow
+			source := types + testCase.helpers + "function isAB(n:N):n is A|B {" + testCase.body + "}\n" + kindSetShow
 			if ok, _ := kindHelperRecognized(test, source); ok {
-				test.Fatalf("kind-helper fallback %s was recognized", p.name)
+				test.Fatalf("kind-helper fallback %s was recognized", testCase.name)
 			}
 			// isExpression: .a stops earlier at a type predicate whose return is not proven; its .ts side is
 			// enumTagSwingRows' "TestKindHelperFallbacksRejectWholeBody/isExpression". isStatement: .a stops earlier at
@@ -236,7 +236,7 @@ func TestKindHelperDepthBoundaryRecognizes(test *testing.T) {
 // must replace the tail's fallback even when its inherited outcome is false.
 func TestKindHelperEmptyDefaultTailRoutes(test *testing.T) {
 	test.Parallel()
-	for _, p := range []struct {
+	for _, testCase := range []struct {
 		name, body, node string
 		recognized       bool
 	}{
@@ -244,15 +244,17 @@ func TestKindHelperEmptyDefaultTailRoutes(test *testing.T) {
 		{"empty_true", "switch(k) {default:case K.A:return true;} return leaf(k);", "true\n", false},
 		{"default_last", "switch(k) {case K.A:return true;default:} return leaf(k);", "alpha\n7\nfalse\n", true},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			helpers := "function leaf(k:K):boolean {return k===K.B;}\nfunction kinds(k:K):boolean {" + p.body + "}\n"
+			helpers := "function leaf(k:K):boolean {return k===K.B;}\nfunction kinds(k:K):boolean {" +
+				testCase.body +
+				"}\n"
 			source := kindSetTypes +
 				helpers +
 				"function isAB(n:N):n is A|B {return n && kinds(n.kind); }\n" +
 				kindSetShow +
 				kindSetValues
-			if !p.recognized {
+			if !testCase.recognized {
 				types := strings.Replace(
 					kindSetTypes,
 					"readonly a: string",
@@ -264,15 +266,15 @@ func TestKindHelperEmptyDefaultTailRoutes(test *testing.T) {
 					"function isAB(n:N):n is B {return n && kinds(n.kind); }\nfunction show(n:N):string {if(isAB(n))return 'true';return String(n.c);}\nconst b:B={kind:K.B,b:7}; console.log(show(b));\n"
 			}
 			observed := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
-			if observed.code != 0 || string(observed.stdout) != p.node {
-				test.Fatalf("empty default %s Node: %+v", p.name, observed)
+			if observed.code != 0 || string(observed.stdout) != testCase.node {
+				test.Fatalf("empty default %s Node: %+v", testCase.name, observed)
 			}
 			ok, count := kindHelperRecognized(test, source)
-			if !p.recognized {
+			if !testCase.recognized {
 				if ok {
 					test.Fatalf(
 						"kind-helper empty default resurrected an unreachable tail: %s members=%d",
-						p.name,
+						testCase.name,
 						count,
 					)
 				}
@@ -286,7 +288,7 @@ func TestKindHelperEmptyDefaultTailRoutes(test *testing.T) {
 				test.Fatalf("empty default reaching tail lost its kind set: recognized=%v members=%d", ok, count)
 			}
 			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
-			if code, out, errs := brandedNative(test, program); code != 0 || out != p.node {
+			if code, out, errs := brandedNative(test, program); code != 0 || out != testCase.node {
 				test.Fatalf("empty default tail: exit=%d stdout=%q stderr=%q", code, out, errs)
 			}
 		})

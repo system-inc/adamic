@@ -35,7 +35,7 @@ const foreign = overload<number>([3]);
 	entry := program.Files()[0]
 	types, release := program.Checker(test.Context(), entry)
 	defer release()
-	l := &lowering{checker: types, program: program}
+	lowering := &lowering{checker: types, program: program}
 	statements := entry.Statements.Nodes
 	call := func(index int) *ast.Node {
 		return statements[index].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
@@ -45,7 +45,7 @@ const foreign = overload<number>([3]);
 	withoutMapper := *types.GetResolvedSignature(readCall)
 	mapper := reflect.ValueOf(&withoutMapper).Elem().FieldByName("mapper")
 	reflect.NewAt(mapper.Type(), unsafe.Pointer(mapper.UnsafeAddr())).Elem().SetZero()
-	if withoutMapper.Target() != readTarget || !l.signatureReachesVoid(readTarget, &withoutMapper) {
+	if withoutMapper.Target() != readTarget || !lowering.signatureReachesVoid(readTarget, &withoutMapper) {
 		test.Fatal("the copied signature must reach fallback with read's exact target")
 	}
 
@@ -83,9 +83,9 @@ const foreign = overload<number>([3]);
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			// These subtests share the parent's checker lease and diagnostic memo.
-			l.genericVoidVerdicts = nil
+			lowering.genericVoidVerdicts = nil
 			target := types.GetSignatureFromDeclaration(probe.declaration)
-			refuseGenericVoidReadsError := l.refuseGenericVoidReads(
+			refuseGenericVoidReadsError := lowering.refuseGenericVoidReads(
 				probe.call,
 				probe.declaration,
 				nil,
@@ -197,12 +197,17 @@ function outer<U>() {
 			statement := body[len(body)-1].AsVariableStatement()
 			call := statement.DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
 			target, resolved := types.GetSignatureFromDeclaration(declaration), types.GetResolvedSignature(call)
-			l := &lowering{checker: types, program: program}
-			if resolved == nil || resolved.Target() != target || !l.signatureReachesVoid(target, resolved) {
+			lowering := &lowering{checker: types, program: program}
+			if resolved == nil || resolved.Target() != target || !lowering.signatureReachesVoid(target, resolved) {
 				test.Fatal("expected an exact target and active fallback")
 			}
 			binder := types.GetTypeAtLocation(declaration.TypeParameters()[0].Name())
-			if actual := l.genericVoidProvenNonvoid(declaration, binder, target, resolved); actual != probe.want {
+			if actual := lowering.genericVoidProvenNonvoid(
+				declaration,
+				binder,
+				target,
+				resolved,
+			); actual != probe.want {
 				test.Fatalf("binding %s: proven nonvoid = %t, want %t", probe.binder, actual, probe.want)
 			}
 		})
@@ -311,12 +316,12 @@ console.log(result);
 			if resolved == nil || resolved.Target() == nil || resolved.Target().Declaration() != statements[6] {
 				test.Fatal("expected the second overload")
 			}
-			l := &lowering{checker: types, program: program}
+			lowering := &lowering{checker: types, program: program}
 			// Probe the call's binder and void check directly. Overload layout
 			// checks can decline a fixture before this check runs.
-			bound := l.instanceTypes(declaration, target, resolved)
-			checked := l.genericVoidCallBindings(declaration, target, resolved, bound)
-			refuseGenericVoidReadsError := l.refuseGenericVoidReads(call, declaration, checked, target, resolved)
+			bound := lowering.instanceTypes(declaration, target, resolved)
+			checked := lowering.genericVoidCallBindings(declaration, target, resolved, bound)
+			refuseGenericVoidReadsError := lowering.refuseGenericVoidReads(call, declaration, checked, target, resolved)
 			var refused *Refused
 			if !errors.As(refuseGenericVoidReadsError, &refused) || !strings.HasPrefix(
 				refused.What,

@@ -16,11 +16,11 @@ func accessorMember(node *ast.Node) bool {
 func classFunction(node *ast.Node) bool {
 	return node.Kind == ast.KindMethodDeclaration || accessorMember(node)
 }
-func (l *lowering) methodKey(node *ast.Node, class int) string {
+func (lowering *lowering) methodKey(node *ast.Node, class int) string {
 	if node.Name().Kind == ast.KindComputedPropertyName {
 		return iteratorSlot
 	}
-	name := l.memberKey(node.Name(), class)
+	name := lowering.memberKey(node.Name(), class)
 	if node.Kind == ast.KindGetAccessor {
 		return "$get:" + name
 	}
@@ -30,13 +30,13 @@ func (l *lowering) methodKey(node *ast.Node, class int) string {
 	return name
 }
 
-func (l *lowering) registerAccessor(class int, node *ast.Node, function int) {
-	name := l.memberKey(node.Name(), class)
-	metadata := &l.result.Classes[class-1]
+func (lowering *lowering) registerAccessor(class int, node *ast.Node, function int) {
+	name := lowering.memberKey(node.Name(), class)
+	metadata := &lowering.result.Classes[class-1]
 	index := -1
-	for i, accessor := range metadata.Accessors {
+	for accessorIndex, accessor := range metadata.Accessors {
 		if accessor.Name == name {
-			index = i
+			index = accessorIndex
 		}
 	}
 	if index < 0 {
@@ -45,109 +45,113 @@ func (l *lowering) registerAccessor(class int, node *ast.Node, function int) {
 	}
 	if node.Kind == ast.KindGetAccessor {
 		metadata.Accessors[index].Getter = function
-		if l.getterDeclarations == nil {
-			l.getterDeclarations = map[int]*ast.Node{}
+		if lowering.getterDeclarations == nil {
+			lowering.getterDeclarations = map[int]*ast.Node{}
 		}
-		l.getterDeclarations[function] = node
+		lowering.getterDeclarations[function] = node
 	} else {
 		metadata.Accessors[index].Setter = function
 	}
 }
 
-func (l *lowering) superAccessor(target *ast.Node, valueNode *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) superAccessor(target *ast.Node, valueNode *ast.Node) (ir.Expression, bool, error) {
 	receiver := ast.SkipParentheses(target.AsPropertyAccessExpression().Expression)
 	if receiver.Kind != ast.KindSuperKeyword {
 		return nil, false, nil
 	}
-	if l.instance == nil || l.instance.base == nil {
-		return nil, true, l.notYet(target, "super outside a derived accessor or method")
+	if lowering.instance == nil || lowering.instance.base == nil {
+		return nil, true, lowering.notYet(target, "super outside a derived accessor or method")
 	}
-	if useOfThisError := l.useOfThis(receiver); useOfThisError != nil {
+	if useOfThisError := lowering.useOfThis(receiver); useOfThisError != nil {
 		return nil, true, useOfThisError
 	}
 	prefix := "$get:"
 	if valueNode != nil {
 		prefix = "$set:"
 	}
-	index, exists := l.instance.base.methods[prefix+l.fieldName(target.Name())]
+	index, exists := lowering.instance.base.methods[prefix+lowering.fieldName(target.Name())]
 	if !exists {
-		if l.instance.static {
-			symbol := l.checker.GetSymbolAtLocation(target.Name())
+		if lowering.instance.static {
+			symbol := lowering.checker.GetSymbolAtLocation(target.Name())
 			if symbol != nil &&
 				len(symbol.Declarations) > 0 &&
 				symbol.Declarations[0].Kind == ast.KindPropertyDeclaration {
-				of, typeOfSymbolError := l.typeOfSymbol(target, symbol)
+				of, typeOfSymbolError := lowering.typeOfSymbol(target, symbol)
 				if typeOfSymbolError != nil {
 					return nil, true, typeOfSymbolError
 				}
 				if valueNode == nil {
-					parent := l.staticBase(l.classNode.Parent)
+					parent := lowering.staticBase(lowering.classNode.Parent)
 					return ir.Property{
-						Object: ir.Read{Local: l.staticGlobals[l.symbol(parent.Name())], Of: ir.Object, Checked: true},
-						Name:   l.fieldName(target.Name()),
-						Of:     of,
+						Object: ir.Read{
+							Local:   lowering.staticGlobals[lowering.symbol(parent.Name())],
+							Of:      ir.Object,
+							Checked: true,
+						},
+						Name: lowering.fieldName(target.Name()),
+						Of:   of,
 					}, true, nil
 				}
-				value, expressionError := l.expression(valueNode)
+				value, expressionError := lowering.expression(valueNode)
 				if expressionError != nil {
 					return nil, true, expressionError
 				}
-				index := len(l.result.Functions)
-				self := len(l.result.Locals)
-				l.result.Locals = append(
-					l.result.Locals,
+				index := len(lowering.result.Functions)
+				self := len(lowering.result.Locals)
+				lowering.result.Locals = append(
+					lowering.result.Locals,
 					ir.Local{Name: "this", Type: ir.Object, Function: index},
 					ir.Local{Name: "value", Type: of, Function: index},
 				)
-				l.result.Functions = append(l.result.Functions, ir.Function{
+				lowering.result.Functions = append(lowering.result.Functions, ir.Function{
 					Name:       "super_static_set",
 					Parameters: []int{self, self + 1},
 					Body: []ir.Statement{ir.SetProperty{
 						Object:  ir.Read{Local: self, Of: ir.Object},
-						Name:    l.fieldName(target.Name()),
+						Name:    lowering.fieldName(target.Name()),
 						Value:   ir.Read{Local: self + 1, Of: of},
-						Nullish: l.fieldNullish(valueNode, fit(value, of)),
-						Site:    l.staticWriteSite(target),
+						Nullish: lowering.fieldNullish(valueNode, fit(value, of)),
+						Site:    lowering.staticWriteSite(target),
 					}},
 				})
 				return ir.Call{
 					Function:  index,
-					Arguments: []ir.Expression{ir.Read{Local: l.this, Of: ir.Object}, fit(value, of)},
+					Arguments: []ir.Expression{ir.Read{Local: lowering.this, Of: ir.Object}, fit(value, of)},
 				}, true, nil
 			}
 		}
-		return nil, true, l.notYet(target, "super of a member without the requested accessor")
+		return nil, true, lowering.notYet(target, "super of a member without the requested accessor")
 	}
-	arguments := []ir.Expression{ir.Read{Local: l.this, Of: ir.Object}}
+	arguments := []ir.Expression{ir.Read{Local: lowering.this, Of: ir.Object}}
 	if valueNode != nil {
-		value, expressionError := l.expression(valueNode)
+		value, expressionError := lowering.expression(valueNode)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
-		value = fit(value, l.result.Locals[l.result.Functions[index].Parameters[1]].Type)
+		value = fit(value, lowering.result.Locals[lowering.result.Functions[index].Parameters[1]].Type)
 		arguments = append(arguments, value)
 	}
-	return ir.Call{Function: index, Arguments: arguments, Returns: l.result.Functions[index].Returns}, true, nil
+	return ir.Call{Function: index, Arguments: arguments, Returns: lowering.result.Functions[index].Returns}, true, nil
 }
 
 // Literal accessors are closures with an explicit receiver. The receiver is never captured by the
 // accessor itself, so storing the closure in its object introduces no implicit self-cycle.
-func (l *lowering) literalAccessor(owner, declaration *ast.Node) (ir.Expression, int, error) {
-	index := len(l.result.Functions)
-	l.result.Functions = append(l.result.Functions, ir.Function{Name: "accessor", Closure: true})
-	self := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{Name: "this", Type: ir.Object, Function: index})
-	l.noteLocal(self, l.concrete(l.checker.GetTypeAtLocation(owner)), owner)
-	l.accessorCaptures = append(
-		l.accessorCaptures,
-		accessorCapture{holder: l.concrete(l.checker.GetTypeAtLocation(owner)), function: index},
+func (lowering *lowering) literalAccessor(owner, declaration *ast.Node) (ir.Expression, int, error) {
+	index := len(lowering.result.Functions)
+	lowering.result.Functions = append(lowering.result.Functions, ir.Function{Name: "accessor", Closure: true})
+	self := len(lowering.result.Locals)
+	lowering.result.Locals = append(lowering.result.Locals, ir.Local{Name: "this", Type: ir.Object, Function: index})
+	lowering.noteLocal(self, lowering.concrete(lowering.checker.GetTypeAtLocation(owner)), owner)
+	lowering.accessorCaptures = append(
+		lowering.accessorCaptures,
+		accessorCapture{holder: lowering.concrete(lowering.checker.GetTypeAtLocation(owner)), function: index},
 	)
-	outerInstance, outerUnset := l.instance, l.unsetUntil
-	l.instance, l.unsetUntil = nil, 0
-	l.closures = append(l.closures, index)
-	lowerFunctionError := l.lowerFunction(index, declaration, self)
-	l.closures = l.closures[:len(l.closures)-1]
-	l.instance, l.unsetUntil = outerInstance, outerUnset
+	outerInstance, outerUnset := lowering.instance, lowering.unsetUntil
+	lowering.instance, lowering.unsetUntil = nil, 0
+	lowering.closures = append(lowering.closures, index)
+	lowerFunctionError := lowering.lowerFunction(index, declaration, self)
+	lowering.closures = lowering.closures[:len(lowering.closures)-1]
+	lowering.instance, lowering.unsetUntil = outerInstance, outerUnset
 	if lowerFunctionError != nil {
 		return nil, 0, lowerFunctionError
 	}
@@ -159,7 +163,7 @@ type accessorCapture struct {
 	function int
 }
 
-func (l *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, error) {
 	properties := node.AsObjectLiteralExpression().Properties.Nodes
 	found := false
 	for _, property := range properties {
@@ -168,24 +172,24 @@ func (l *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, error) 
 	if !found {
 		return nil, false, nil
 	}
-	class := len(l.result.Classes) + 1
-	l.result.Classes = append(
-		l.result.Classes,
-		ir.Class{Source: l.sourceIdentity(node), Name: "literal_accessors", Constructor: -1, Literal: true},
+	class := len(lowering.result.Classes) + 1
+	lowering.result.Classes = append(
+		lowering.result.Classes,
+		ir.Class{Source: lowering.sourceIdentity(node), Name: "literal_accessors", Constructor: -1, Literal: true},
 	)
-	l.classHolder(class, l.concrete(l.checker.GetTypeAtLocation(node)))
+	lowering.classHolder(class, lowering.concrete(lowering.checker.GetTypeAtLocation(node)))
 	literal := ir.ObjectLiteral{Class: class}
 	keys := map[string]bool{}
 	for _, property := range properties {
 		if property.Kind == ast.KindSpreadAssignment {
-			return nil, true, l.notYet(property, "an accessor literal with a spread")
+			return nil, true, lowering.notYet(property, "an accessor literal with a spread")
 		}
 		name := property.Name()
 		if name == nil || (!ast.IsIdentifier(name) && name.Kind != ast.KindStringLiteral) {
-			return nil, true, l.notYet(property, "a computed accessor literal name")
+			return nil, true, lowering.notYet(property, "a computed accessor literal name")
 		}
 		if strings.HasPrefix(name.Text(), "#accessor:") {
-			return nil, true, l.notYet(
+			return nil, true, lowering.notYet(
 				name,
 				"an accessor literal property name reserved for closure storage; rename the property",
 			)
@@ -195,20 +199,20 @@ func (l *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, error) 
 		if accessorMember(property) {
 			var function int
 			var literalAccessorError error
-			value, function, literalAccessorError = l.literalAccessor(node, property)
+			value, function, literalAccessorError = lowering.literalAccessor(node, property)
 			if literalAccessorError != nil {
 				return nil, true, literalAccessorError
 			}
-			l.registerAccessor(class, property, function)
+			lowering.registerAccessor(class, property, function)
 			storage := fmt.Sprintf("#accessor:%d", function)
 			literal.Fields = append(literal.Fields, ir.Field{Name: storage, Value: value, Private: true})
 			if !keys[name.Text()] {
-				of, typeOfError := l.typeOf(name)
+				of, typeOfError := lowering.typeOf(name)
 				if typeOfError != nil || slotless(of) {
-					return nil, true, l.notYet(property, "an accessor without a native property representation")
+					return nil, true, lowering.notYet(property, "an accessor without a native property representation")
 				}
-				l.result.Classes[class-1].PublicFields = append(
-					l.result.Classes[class-1].PublicFields,
+				lowering.result.Classes[class-1].PublicFields = append(
+					lowering.result.Classes[class-1].PublicFields,
 					ir.Field{Name: name.Text(), Value: zeroValue(of)},
 				)
 				keys[name.Text()] = true
@@ -217,29 +221,29 @@ func (l *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, error) 
 		}
 		switch property.Kind {
 		case ast.KindPropertyAssignment:
-			value, err = l.expression(property.AsPropertyAssignment().Initializer)
+			value, err = lowering.expression(property.AsPropertyAssignment().Initializer)
 		case ast.KindShorthandPropertyAssignment:
-			value, err = l.shorthand(property)
+			value, err = lowering.shorthand(property)
 		default:
-			return nil, true, l.notYet(property, "a non-accessor method in an accessor literal")
+			return nil, true, lowering.notYet(property, "a non-accessor method in an accessor literal")
 		}
 		if err != nil {
 			return nil, true, err
 		}
-		if of := l.declaredField(node, name.Text()); of != 0 {
+		if of := lowering.declaredField(node, name.Text()); of != 0 {
 			value = fit(value, of)
 		}
 		if slotless(value.Type()) {
-			return nil, true, l.notYet(property, "an accessor literal's field without a native slot")
+			return nil, true, lowering.notYet(property, "an accessor literal's field without a native slot")
 		}
-		field := ir.Field{Name: name.Text(), Value: value, Nullish: l.fieldNullish(property, value)}
+		field := ir.Field{Name: name.Text(), Value: value, Nullish: lowering.fieldNullish(property, value)}
 		literal.Fields = append(literal.Fields, field)
 		if !keys[name.Text()] {
-			l.result.Classes[class-1].PublicFields = append(l.result.Classes[class-1].PublicFields, field)
+			lowering.result.Classes[class-1].PublicFields = append(lowering.result.Classes[class-1].PublicFields, field)
 			keys[name.Text()] = true
 		}
 	}
-	l.result.Classes[class-1].Fields = literal.Fields
+	lowering.result.Classes[class-1].Fields = literal.Fields
 	return literal, true, nil
 }
 
@@ -252,11 +256,11 @@ type accessorReach struct {
 	owners map[int]map[string]bool
 }
 
-func (l *lowering) newAccessorReach(program *ir.Program) *accessorReach {
+func (lowering *lowering) newAccessorReach(program *ir.Program) *accessorReach {
 	numbered := *program
 	numbered.Functions = append([]ir.Function(nil), program.Functions...)
 	assignAllocationSites(&numbered)
-	reach := &accessorReach{graph: l.flowGraph(&numbered), owners: map[int]map[string]bool{}}
+	reach := &accessorReach{graph: lowering.flowGraph(&numbered), owners: map[int]map[string]bool{}}
 	own := func(node any) bool {
 		literal, isLiteral := node.(ir.ObjectLiteral)
 		if !isLiteral || literal.Class == 0 || len(literal.GraphTypes) == 0 {
@@ -306,8 +310,8 @@ type contractGetters struct {
 	getters []*ast.Node
 }
 
-func (l *lowering) refuseReachedContractGetters(reach *accessorReach, owned map[string]bool) error {
-	for _, contract := range l.contractGetters {
+func (lowering *lowering) refuseReachedContractGetters(reach *accessorReach, owned map[string]bool) error {
+	for _, contract := range lowering.contractGetters {
 		viewed, unknown := reach.graph.viewedFrom([]ir.Expression{contract.origin}, true)
 		for _, getter := range contract.getters {
 			name, _ := memberKeyText(getter) // Each getter here was collected by its name.
@@ -319,7 +323,7 @@ func (l *lowering) refuseReachedContractGetters(reach *accessorReach, owned map[
 				reached = reached || reach.owners[site][name]
 			}
 			if reached {
-				return l.notYet(getter, "a getter in a checked field contract")
+				return lowering.notYet(getter, "a getter in a checked field contract")
 			}
 		}
 	}
@@ -329,9 +333,9 @@ func (l *lowering) refuseReachedContractGetters(reach *accessorReach, owned map[
 // Property reads and writes become dispatch functions only where their receiver can reach an
 // allocation owning an accessor of that name, or its reach is unknown (accessorReach). A structural
 // view still invokes the actual descriptor; plain fields keep their load and their view.
-func (l *lowering) finishAccessors() error {
+func (lowering *lowering) finishAccessors() error {
 	names := map[string]bool{}
-	for _, class := range l.result.Classes {
+	for _, class := range lowering.result.Classes {
 		for _, accessor := range class.Accessors {
 			names[accessor.Name] = true
 		}
@@ -339,27 +343,27 @@ func (l *lowering) finishAccessors() error {
 	if len(names) == 0 {
 		return nil
 	}
-	reach := l.newAccessorReach(l.result)
-	if refuseReachedCallbackReadsError := l.refuseReachedCallbackReads(
+	reach := lowering.newAccessorReach(lowering.result)
+	if refuseReachedCallbackReadsError := lowering.refuseReachedCallbackReads(
 		reach,
 		names,
 	); refuseReachedCallbackReadsError != nil {
 		return refuseReachedCallbackReadsError
 	}
-	if refuseReachedContractGettersError := l.refuseReachedContractGetters(
+	if refuseReachedContractGettersError := lowering.refuseReachedContractGetters(
 		reach,
 		names,
 	); refuseReachedContractGettersError != nil {
 		return refuseReachedContractGettersError
 	}
 	// Road B's whole-contract reads, by name (refuseOverloadGuardedGetters, Adamic's getter condition).
-	if refuseOverloadGuardedGettersError := l.refuseOverloadGuardedGetters(
+	if refuseOverloadGuardedGettersError := lowering.refuseOverloadGuardedGetters(
 		names,
 	); refuseOverloadGuardedGettersError != nil {
 		return refuseOverloadGuardedGettersError
 	}
 	groups := map[string][]int{}
-	for _, class := range l.result.Classes {
+	for _, class := range lowering.result.Classes {
 		for _, accessor := range class.Accessors {
 			if accessor.Getter >= 0 {
 				groups["get:"+accessor.Name] = append(groups["get:"+accessor.Name], accessor.Getter)
@@ -371,7 +375,7 @@ func (l *lowering) finishAccessors() error {
 	}
 	dispatchers := map[string]int{}
 	var failure error
-	copied, spreadCopiedGettersError := l.spreadCopiedGetters()
+	copied, spreadCopiedGettersError := lowering.spreadCopiedGetters()
 	if spreadCopiedGettersError != nil {
 		return spreadCopiedGettersError
 	}
@@ -404,8 +408,8 @@ func (l *lowering) finishAccessors() error {
 		}
 		// A dispatcher that can't be made stops at the write that asked for it, when lowering
 		// recorded one; a read has no site, so it names the file.
-		where := l.writeSiteWhere(site)
-		for _, class := range l.result.Classes {
+		where := lowering.writeSiteWhere(site)
+		for _, class := range lowering.result.Classes {
 			for _, accessor := range class.Accessors {
 				if accessor.Name == name && ((setter && accessor.Setter < 0) || (!setter && accessor.Getter < 0)) {
 					failure = &NotYet{
@@ -426,20 +430,23 @@ func (l *lowering) finishAccessors() error {
 			getterType = ir.Closure
 		}
 		for _, target := range targets {
-			actual := l.result.Functions[target].Returns
+			actual := lowering.result.Functions[target].Returns
 			if setter {
-				actual = l.result.Locals[l.result.Functions[target].Parameters[1]].Type
+				actual = lowering.result.Locals[lowering.result.Functions[target].Parameters[1]].Type
 			}
 			if actual != getterType {
 				failure = &NotYet{Where: where, What: "accessors sharing a name with different native representations"}
 				return 0
 			}
 		}
-		index := len(l.result.Functions)
+		index := len(lowering.result.Functions)
 		dispatchers[key] = index
 		function := ir.Function{Name: "property_" + kind + name, Returns: of}
-		self := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "object", Type: ir.Object, Function: index})
+		self := len(lowering.result.Locals)
+		lowering.result.Locals = append(
+			lowering.result.Locals,
+			ir.Local{Name: "object", Type: ir.Object, Function: index},
+		)
 		function.Parameters = []int{self}
 		object := ir.Read{Local: self, Of: ir.Object}
 		call := ir.Call{
@@ -449,11 +456,11 @@ func (l *lowering) finishAccessors() error {
 			Virtual:   -1,
 			Accessor:  name,
 		}
-		l.result.MethodTargets[targets[0]] = targets
+		lowering.result.MethodTargets[targets[0]] = targets
 		if setter {
 			function.Returns, call.Returns, call.Setter = 0, 0, true
-			incoming := len(l.result.Locals)
-			l.result.Locals = append(l.result.Locals, ir.Local{Name: "value", Type: of, Function: index})
+			incoming := len(lowering.result.Locals)
+			lowering.result.Locals = append(lowering.result.Locals, ir.Local{Name: "value", Type: of, Function: index})
 			function.Parameters = append(function.Parameters, incoming)
 			value := ir.Read{Local: incoming, Of: of}
 			call.Arguments = append(call.Arguments, value)
@@ -476,7 +483,7 @@ func (l *lowering) finishAccessors() error {
 				Then:      []ir.Statement{ir.Return{Value: got}},
 			}, ir.Return{Value: fallback}}
 		}
-		l.result.Functions = append(l.result.Functions, function)
+		lowering.result.Functions = append(lowering.result.Functions, function)
 		return index
 	}
 	var transform func(reflect.Value) reflect.Value
@@ -497,22 +504,22 @@ func (l *lowering) finishAccessors() error {
 			case ir.ObjectLiteral:
 				if expression.Spread != nil {
 					expression.NoReuse = true
-					expression.SpreadGetters = l.spreadGetters(expression)
+					expression.SpreadGetters = lowering.spreadGetters(expression)
 					// A literal that writes after its spread a name the spread may pass over as a class's prototype
 					// getter is a SpreadWith one, so the write is appended as an own key where the source class's data
 					// shape has no slot for it (spreadWritesPassedGetter, #vjvcnnj's write half). Like objectLiteral's
 					// spreadWith, it reserves no Empty layout: the primitive makes an undefined source an empty one.
-					if !expression.SpreadWith && l.spreadWritesPassedGetter(expression) {
+					if !expression.SpreadWith && lowering.spreadWritesPassedGetter(expression) {
 						expression.SpreadWith = true
 						expression.Empty = nil
 					}
 					// A SpreadWith literal whose source may hold an accessor adamic_object_spread_with doesn't copy as
 					// Node does stops here (spreadAccessorClass), a routed one among them.
 					if expression.SpreadWith {
-						if class := l.spreadAccessorClass(expression); class != "" {
-							where := l.result.Source
-							if expression.SpreadSite > 0 && expression.SpreadSite <= len(l.spreadNodes) {
-								where = l.program.Where(l.spreadNodes[expression.SpreadSite-1])
+						if class := lowering.spreadAccessorClass(expression); class != "" {
+							where := lowering.result.Source
+							if expression.SpreadSite > 0 && expression.SpreadSite <= len(lowering.spreadNodes) {
+								where = lowering.program.Where(lowering.spreadNodes[expression.SpreadSite-1])
 							}
 							failure = &NotYet{Where: where, What: spreadWithAccessorStop + ", " + class + " among them"}
 							return value
@@ -533,7 +540,7 @@ func (l *lowering) finishAccessors() error {
 				if names[expression.Name] && !(presence &&
 					!expression.NotRecord &&
 					reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name)) {
-					if spreadCopyReadError := l.spreadCopyRead(
+					if spreadCopyReadError := lowering.spreadCopyRead(
 						reach,
 						copied,
 						original.(ir.Property),
@@ -549,7 +556,7 @@ func (l *lowering) finishAccessors() error {
 					names[expression.Name] &&
 					reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name) {
 					if expression.Optional {
-						failure = &NotYet{Where: l.result.Source, What: "an optional accessor read"}
+						failure = &NotYet{Where: lowering.result.Source, What: "an optional accessor read"}
 						return value
 					}
 					// The dispatcher's fallback is an unchecked load, so a checked read can't go
@@ -559,7 +566,8 @@ func (l *lowering) finishAccessors() error {
 					// predicate's argument.kind, the read that sets View with no receiver type, stops
 					// earlier at refuseReachedContractGetters whenever a getter of its name is reached
 					// (TestAPredicateCheckedKindReadWithAGetterStopsAtItsContract).
-					if expression.View != "" && l.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
+					if expression.View != "" &&
+						lowering.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
 						failure = &NotYet{
 							Where: expression.ViewWhere,
 							What:  "a checked view read whose receiver may own an accessor of the same name",
@@ -571,16 +579,19 @@ func (l *lowering) finishAccessors() error {
 					// the receiver lowering made, and checkOptionalMemberPresence judges what the dispatcher does
 					// with each object that may reach it.
 					if expression.Absent && expression.Of == ir.Closure && expression.ViewWhere != "" {
-						l.dispatchedPresenceReads = append(l.dispatchedPresenceReads, dispatchedPresenceRead{
-							where: expression.ViewWhere,
-							name:  expression.Name,
-							receiver: presenceReachOf(
-								reach.graph,
-								reach.graph.ReachingAllocations(original.(ir.Property).Object),
-								reach.owners,
-								expression.Name,
-							),
-						})
+						lowering.dispatchedPresenceReads = append(
+							lowering.dispatchedPresenceReads,
+							dispatchedPresenceRead{
+								where: expression.ViewWhere,
+								name:  expression.Name,
+								receiver: presenceReachOf(
+									reach.graph,
+									reach.graph.ReachingAllocations(original.(ir.Property).Object),
+									reach.owners,
+									expression.Name,
+								),
+							},
+						)
 					}
 					// The dispatcher's fallback is the read with its view fields zeroed, so a read through a type
 					// that may hold a checked view's value (#80cs7rz) would lose the weighing checkViewWidenedReads
@@ -590,7 +601,7 @@ func (l *lowering) finishAccessors() error {
 					// weighed there as any other.
 					read := expression
 					read.Object = original.(ir.Property).Object
-					l.dispatchedReads = append(l.dispatchedReads, read)
+					lowering.dispatchedReads = append(lowering.dispatchedReads, read)
 					index := dispatch(expression.Name, expression.Of, false, 0, expression, ir.SetProperty{})
 					node = ir.Call{
 						Function:  index,
@@ -609,10 +620,13 @@ func (l *lowering) finishAccessors() error {
 					reach.owner(reach.graph.ReachingAllocations(original.(ir.SetProperty).Object), expression.Name) {
 					// As a read: the fallback store drops the checked write's conversion. The write is
 					// located at its receiver when lowering recorded its site (fresh.go's writeSite).
-					if l.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
-						failure = &NotYet{Where: l.writeSiteWhere(expression.Site), What: "a checked view write of " +
-							expression.Name +
-							" whose receiver may own an accessor of the same name"}
+					if lowering.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
+						failure = &NotYet{
+							Where: lowering.writeSiteWhere(expression.Site),
+							What: "a checked view write of " +
+								expression.Name +
+								" whose receiver may own an accessor of the same name",
+						}
 						return value
 					}
 					index := dispatch(
@@ -636,8 +650,8 @@ func (l *lowering) finishAccessors() error {
 		switch value.Kind() {
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.NumField(); i++ {
-				result.Field(i).Set(transform(value.Field(i)))
+			for index := 0; index < value.NumField(); index++ {
+				result.Field(index).Set(transform(value.Field(index)))
 			}
 			return result
 		case reflect.Slice:
@@ -645,19 +659,19 @@ func (l *lowering) finishAccessors() error {
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(transform(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(transform(value.Index(index)))
 			}
 			return result
 		}
 		return value
 	}
 	// Generated fallback loads must not be rewritten into their own dispatchers.
-	count := len(l.result.Functions)
-	l.result.Main = transform(reflect.ValueOf(l.result.Main)).Interface().([]ir.Statement)
+	count := len(lowering.result.Functions)
+	lowering.result.Main = transform(reflect.ValueOf(lowering.result.Main)).Interface().([]ir.Statement)
 	for index := 0; index < count; index++ {
-		l.result.Functions[index].Body = transform(
-			reflect.ValueOf(l.result.Functions[index].Body),
+		lowering.result.Functions[index].Body = transform(
+			reflect.ValueOf(lowering.result.Functions[index].Body),
 		).Interface().([]ir.Statement)
 	}
 	return failure
@@ -671,8 +685,8 @@ func accessorSymbol(symbol *ast.Symbol) bool {
 	}
 	return false
 }
-func (l *lowering) hasAccessorStorage(proven *checker.Type) bool {
-	for _, property := range l.checker.GetPropertiesOfType(l.concrete(proven)) {
+func (lowering *lowering) hasAccessorStorage(proven *checker.Type) bool {
+	for _, property := range lowering.checker.GetPropertiesOfType(lowering.concrete(proven)) {
 		if accessorSymbol(property) {
 			return true
 		}
@@ -681,11 +695,11 @@ func (l *lowering) hasAccessorStorage(proven *checker.Type) bool {
 }
 
 // classHolder notes a class's instance type, the holder spreadGetters holds against a spread.
-func (l *lowering) classHolder(class int, holder *checker.Type) {
-	if l.classHolders == nil {
-		l.classHolders = map[int]*checker.Type{}
+func (lowering *lowering) classHolder(class int, holder *checker.Type) {
+	if lowering.classHolders == nil {
+		lowering.classHolders = map[int]*checker.Type{}
 	}
-	l.classHolders[class] = holder
+	lowering.classHolders[class] = holder
 }
 
 // spreadGetters is the getters a spread may run (ir.ObjectLiteral's SpreadGetters), read from the
@@ -702,23 +716,25 @@ func (l *lowering) classHolder(class int, holder *checker.Type) {
 // width: it's related by relatedShape, freshness taken off by the checker's own rule. Related raw, the
 // literal's getter was left out, reuse lent a global into the call while the getter replaced it, and
 // native read it freed (#z6h9s7k, z1 to z5).
-func (l *lowering) spreadGetters(literal ir.ObjectLiteral) []int {
+func (lowering *lowering) spreadGetters(literal ir.ObjectLiteral) []int {
 	if plainDataSpreadSource(literal.Spread) {
 		return nil
 	}
 	var viewed *checker.Type
-	if literal.SpreadSite > 0 && literal.SpreadSite <= len(l.spreadSources) {
-		viewed = l.spreadSources[literal.SpreadSite-1]
+	if literal.SpreadSite > 0 && literal.SpreadSite <= len(lowering.spreadSources) {
+		viewed = lowering.spreadSources[literal.SpreadSite-1]
 	}
 	var getters []int
 	seen := map[int]bool{}
-	for index := range l.result.Classes {
-		holder := l.classHolders[index+1]
-		if viewed != nil && holder != nil && !l.checker.IsTypeAssignableTo(l.relatedShape(holder), viewed) {
+	for index := range lowering.result.Classes {
+		holder := lowering.classHolders[index+1]
+		if viewed != nil &&
+			holder != nil &&
+			!lowering.checker.IsTypeAssignableTo(lowering.relatedShape(holder), viewed) {
 			continue
 		}
-		for class := index + 1; class != 0; class = l.result.Classes[class-1].Base {
-			for _, accessor := range l.result.Classes[class-1].Accessors {
+		for class := index + 1; class != 0; class = lowering.result.Classes[class-1].Base {
+			for _, accessor := range lowering.result.Classes[class-1].Accessors {
 				if accessor.Getter >= 0 && !seen[accessor.Getter] {
 					seen[accessor.Getter] = true
 					getters = append(getters, accessor.Getter)
@@ -738,43 +754,43 @@ func (l *lowering) spreadGetters(literal ir.ObjectLiteral) []int {
 // other from the copy stays #7mjgxkc's stop (spreadCopyRead, which sees through a SpreadWith literal to its source).
 // It asks what spreadGetters asks, every registered class whose instances are assignable to the type the spread
 // sees, all of them when that type isn't known, so it fails closed, and a fresh data literal has none.
-func (l *lowering) spreadAccessorClass(literal ir.ObjectLiteral) string {
+func (lowering *lowering) spreadAccessorClass(literal ir.ObjectLiteral) string {
 	if plainDataSpreadSource(literal.Spread) {
 		return ""
 	}
 	var viewed *checker.Type
-	if literal.SpreadSite > 0 && literal.SpreadSite <= len(l.spreadSources) {
-		viewed = l.spreadSources[literal.SpreadSite-1]
+	if literal.SpreadSite > 0 && literal.SpreadSite <= len(lowering.spreadSources) {
+		viewed = lowering.spreadSources[literal.SpreadSite-1]
 	}
-	for index := range l.result.Classes {
+	for index := range lowering.result.Classes {
 		// An object literal's holder is its own fresh type, which the checker relates with the excess-property
 		// check, so { label, get size() } is no { readonly label: string } though its value reaches one by width
 		// (J-5e03qs3's accessor_literal.ts). An object literal with accessors counts whatever the view, failing
 		// closed.
-		holder := l.classHolders[index+1]
+		holder := lowering.classHolders[index+1]
 		if viewed != nil &&
 			holder != nil &&
-			!l.result.Classes[index].Literal &&
-			!l.checker.IsTypeAssignableTo(holder, viewed) {
+			!lowering.result.Classes[index].Literal &&
+			!lowering.checker.IsTypeAssignableTo(holder, viewed) {
 			continue
 		}
 		public := map[string]bool{}
-		if l.result.Classes[index].Literal {
-			for _, field := range l.result.Classes[index].PublicFields {
+		if lowering.result.Classes[index].Literal {
+			for _, field := range lowering.result.Classes[index].PublicFields {
 				public[field.Name] = true
 			}
 		} else {
-			for _, field := range l.result.Classes[index].Fields {
+			for _, field := range lowering.result.Classes[index].Fields {
 				public[field.Name] = public[field.Name] || !field.Private
 			}
 		}
-		for class := index + 1; class != 0; class = l.result.Classes[class-1].Base {
-			for _, accessor := range l.result.Classes[class-1].Accessors {
-				if l.result.Classes[index].Literal {
+		for class := index + 1; class != 0; class = lowering.result.Classes[class-1].Base {
+			for _, accessor := range lowering.result.Classes[class-1].Accessors {
+				if lowering.result.Classes[index].Literal {
 					return "an object literal with accessors"
 				}
 				if public[accessor.Name] {
-					return l.result.Classes[index].Name +
+					return lowering.result.Classes[index].Name +
 						", whose " +
 						accessor.Name +
 						" is an accessor named as a public field,"
@@ -786,24 +802,24 @@ func (l *lowering) spreadAccessorClass(literal ir.ObjectLiteral) string {
 }
 
 // Until spread callbacks are explicit calls in the flow graph, their exception edges must not be lost.
-func (l *lowering) checkAccessorSpreads() error {
+func (lowering *lowering) checkAccessorSpreads() error {
 	setterOnly := false
-	for _, class := range l.result.Classes {
+	for _, class := range lowering.result.Classes {
 		for _, accessor := range class.Accessors {
 			setterOnly = setterOnly || (class.Literal && accessor.Getter < 0)
 		}
 	}
 	throwing := false
-	for _, class := range l.result.Classes {
+	for _, class := range lowering.result.Classes {
 		for _, accessor := range class.Accessors {
 			if class.Literal &&
 				accessor.Getter >= 0 &&
-				(l.libraryFailure(l.result.Functions[accessor.Getter].Body, map[int]bool{}) != "") {
+				(lowering.libraryFailure(lowering.result.Functions[accessor.Getter].Body, map[int]bool{}) != "") {
 				throwing = true
 			}
 		}
 	}
-	if !throwing && !setterOnly && len(l.staticGlobals) == 0 {
+	if !throwing && !setterOnly && len(lowering.staticGlobals) == 0 {
 		return nil
 	}
 	// The first spread, and the first whose source isn't a fresh data literal, each with where it lies, so the
@@ -817,8 +833,8 @@ func (l *lowering) checkAccessorSpreads() error {
 				return true
 			}
 			site := stopSite{function: function, statement: statement}
-			if literal.SpreadSite > 0 && literal.SpreadSite <= len(l.spreadNodes) {
-				site.node = l.spreadNodes[literal.SpreadSite-1]
+			if literal.SpreadSite > 0 && literal.SpreadSite <= len(lowering.spreadNodes) {
+				site.node = lowering.spreadNodes[literal.SpreadSite-1]
 			}
 			if spread == nil {
 				spread = &site
@@ -829,26 +845,26 @@ func (l *lowering) checkAccessorSpreads() error {
 			return true
 		}
 	}
-	for index, statement := range l.result.Main {
+	for index, statement := range lowering.result.Main {
 		walk(statement, check(-1, index))
 	}
-	for index, function := range l.result.Functions {
+	for index, function := range lowering.result.Functions {
 		walk(function.Body, check(index, -1))
 	}
-	if staticSpread != nil && len(l.staticGlobals) > 0 {
+	if staticSpread != nil && len(lowering.staticGlobals) > 0 {
 		return &NotYet{
-			Where: l.stopWhere(*staticSpread),
+			Where: lowering.stopWhere(*staticSpread),
 			What:  "spreading in a program with static constructor objects",
 		}
 	}
 	if spread != nil && setterOnly {
 		return &NotYet{
-			Where: l.stopWhere(*spread),
+			Where: lowering.stopWhere(*spread),
 			What:  "spreading a setter-only property, whose read value is undefined",
 		}
 	}
 	if spread != nil && throwing {
-		return &NotYet{Where: l.stopWhere(*spread), What: "spreading an accessor literal whose getter may throw"}
+		return &NotYet{Where: lowering.stopWhere(*spread), What: "spreading an accessor literal whose getter may throw"}
 	}
 	return nil
 }
@@ -871,16 +887,16 @@ func memberKeyText(node *ast.Node) (string, bool) {
 // walkAccessorNames notes every name a getter in modules has, which a read by one of those names asks, since a
 // getter, not an own field, may answer it. noteAccessorNames runs it, or takes a copy where a latent census run
 // already walked it over the same program (accessor_names_cache.go, #hjspb3b).
-func (l *lowering) walkAccessorNames(modules []*ast.SourceFile) {
+func (lowering *lowering) walkAccessorNames(modules []*ast.SourceFile) {
 	if counter := accessorNamesWalks.Load(); counter != nil {
 		counter.Add(1)
 	}
-	l.accessorNames = map[string]bool{}
+	lowering.accessorNames = map[string]bool{}
 	for _, module := range modules {
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if name, named := memberKeyText(node); named && node.Kind == ast.KindGetAccessor {
-				l.accessorNames[name] = true
+				lowering.accessorNames[name] = true
 			}
 			return node.ForEachChild(visit)
 		}
@@ -888,13 +904,13 @@ func (l *lowering) walkAccessorNames(modules []*ast.SourceFile) {
 	}
 }
 
-func (l *lowering) validateAccessorSignature(member *ast.Node, function int) error {
-	signature := l.result.Functions[function]
+func (lowering *lowering) validateAccessorSignature(member *ast.Node, function int) error {
+	signature := lowering.result.Functions[function]
 	if member.Kind == ast.KindGetAccessor && (signature.Returns == 0 || signature.Returns == ir.MaybeBoolean) {
-		return l.notYet(member, "a getter without a native adamic_value representation")
+		return lowering.notYet(member, "a getter without a native adamic_value representation")
 	}
-	if member.Kind == ast.KindSetAccessor && l.result.Locals[signature.Parameters[1]].Type == ir.MaybeBoolean {
-		return l.notYet(member, "a setter whose input needs two native words")
+	if member.Kind == ast.KindSetAccessor && lowering.result.Locals[signature.Parameters[1]].Type == ir.MaybeBoolean {
+		return lowering.notYet(member, "a setter whose input needs two native words")
 	}
 	return nil
 }

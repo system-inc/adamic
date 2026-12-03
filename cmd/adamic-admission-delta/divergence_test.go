@@ -138,7 +138,7 @@ func backendDivergenceCommand(
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -153,7 +153,7 @@ func backendDivergenceCommand(
 		filepath.Dir(path),
 		"--json",
 	)
-	return o, runtimeNotYetReport(test, o)
+	return observation, runtimeNotYetReport(test, observation)
 }
 func mustJSON(test *testing.T, value any) []byte {
 	test.Helper()
@@ -171,7 +171,7 @@ func mustJSON(test *testing.T, value any) []byte {
 // reads fail, so this goes red.
 func TestBackendDivergenceCommandAccepted(test *testing.T) {
 	test.Parallel()
-	o, r := backendDivergenceCommand(
+	observation, report := backendDivergenceCommand(
 		test,
 		requireMissing.path,
 		landedBackendDivergences(test),
@@ -179,28 +179,32 @@ func TestBackendDivergenceCommandAccepted(test *testing.T) {
 		requireMissing.backend,
 		requireMissing.backend,
 	)
-	if o.Exit != 0 ||
-		r.Verdict != "pass" ||
-		r.RuledBackendDivergences != 1 ||
-		len(r.RuledBackendDivergencePaths) != 1 ||
-		r.RuledBackendDivergencePaths[0] != requireMissing.path ||
-		r.BackendDivergenceCount == 0 {
-		test.Fatal("ruled backend divergence not counted", o, r)
+	if observation.Exit != 0 ||
+		report.Verdict != "pass" ||
+		report.RuledBackendDivergences != 1 ||
+		len(report.RuledBackendDivergencePaths) != 1 ||
+		report.RuledBackendDivergencePaths[0] != requireMissing.path ||
+		report.BackendDivergenceCount == 0 {
+		test.Fatal("ruled backend divergence not counted", observation, report)
 	}
-	p := r.Programs[0]
-	if p.Class != "newly-accepted" ||
-		!p.RuledBackendDivergence ||
-		p.Agree == nil ||
-		*p.Agree ||
-		p.NegativeWitness ||
-		p.RuledRuntimeStop ||
-		r.NodeAgreements != 0 ||
-		r.RuledRuntimeStops != 0 {
-		test.Fatal("ruled backend divergence not distinguished from agreement, a witness or a run-time stop", o, r)
+	program := report.Programs[0]
+	if program.Class != "newly-accepted" ||
+		!program.RuledBackendDivergence ||
+		program.Agree == nil ||
+		*program.Agree ||
+		program.NegativeWitness ||
+		program.RuledRuntimeStop ||
+		report.NodeAgreements != 0 ||
+		report.RuledRuntimeStops != 0 {
+		test.Fatal(
+			"ruled backend divergence not distinguished from agreement, a witness or a run-time stop",
+			observation,
+			report,
+		)
 	}
-	if !strings.Contains(o.Stdout, `"ruled_backend_divergences":1,`) ||
-		!strings.Contains("\n"+o.Stderr, "\nruled backend divergences: 1\n") {
-		test.Fatal("count not said", o)
+	if !strings.Contains(observation.Stdout, `"ruled_backend_divergences":1,`) ||
+		!strings.Contains("\n"+observation.Stderr, "\nruled backend divergences: 1\n") {
+		test.Fatal("count not said", observation)
 	}
 }
 
@@ -257,7 +261,7 @@ func TestBackendDivergenceCommandRefusals(test *testing.T) {
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			o, r := backendDivergenceCommand(
+			observation, report := backendDivergenceCommand(
 				test,
 				testCase.path,
 				testCase.divergences,
@@ -265,15 +269,15 @@ func TestBackendDivergenceCommandRefusals(test *testing.T) {
 				testCase.javascript,
 				testCase.native,
 			)
-			if o.Exit != 1 ||
-				r.Verdict != "fail" ||
-				r.RuledBackendDivergences != 0 ||
-				len(r.RuledBackendDivergencePaths) != 0 ||
-				r.Programs[0].RuledBackendDivergence {
-				test.Fatal("not a ruled divergence, yet passed as one", o, r)
+			if observation.Exit != 1 ||
+				report.Verdict != "fail" ||
+				report.RuledBackendDivergences != 0 ||
+				len(report.RuledBackendDivergencePaths) != 0 ||
+				report.Programs[0].RuledBackendDivergence {
+				test.Fatal("not a ruled divergence, yet passed as one", observation, report)
 			}
-			if !strings.Contains("\n"+o.Stderr, "\nruled backend divergences: 0\n") {
-				test.Fatal("zero not said", o)
+			if !strings.Contains("\n"+observation.Stderr, "\nruled backend divergences: 0\n") {
+				test.Fatal("zero not said", observation)
 			}
 		})
 	}
@@ -366,20 +370,24 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 		test.Fatal("ruled row refused:", readRuledBackendDivergencesError)
 	}
 	for name, change := range map[string]func(*ruledBackendDivergenceList){
-		"no ruling":          func(l *ruledBackendDivergenceList) { l.Divergences[0].Ruling = "" },
-		"a ruling of spaces": func(l *ruledBackendDivergenceList) { l.Divergences[0].Ruling = "   " },
-		"no ruling task":     func(l *ruledBackendDivergenceList) { l.Divergences[0].Ruling = "@system_adamic, Nov 3" },
-		"no reason":          func(l *ruledBackendDivergenceList) { l.Divergences[0].Reason = "" },
-		"no fixture":         func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "" },
-		"fixture outside":    func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "../input.a" },
-		"fixture absolute":   func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "/input.a" },
-		"fixture twice": func(
-			l *ruledBackendDivergenceList,
+		"no ruling":          func(list *ruledBackendDivergenceList) { list.Divergences[0].Ruling = "" },
+		"a ruling of spaces": func(list *ruledBackendDivergenceList) { list.Divergences[0].Ruling = "   " },
+		"no ruling task": func(
+			list *ruledBackendDivergenceList,
 		) {
-			l.Divergences = append(l.Divergences, l.Divergences[0])
+			list.Divergences[0].Ruling = "@system_adamic, Nov 3"
 		},
-		"header":         func(l *ruledBackendDivergenceList) { l.Comment = "" },
-		"no divergences": func(l *ruledBackendDivergenceList) { l.Divergences = nil },
+		"no reason":        func(list *ruledBackendDivergenceList) { list.Divergences[0].Reason = "" },
+		"no fixture":       func(list *ruledBackendDivergenceList) { list.Divergences[0].Fixture = "" },
+		"fixture outside":  func(list *ruledBackendDivergenceList) { list.Divergences[0].Fixture = "../input.a" },
+		"fixture absolute": func(list *ruledBackendDivergenceList) { list.Divergences[0].Fixture = "/input.a" },
+		"fixture twice": func(
+			list *ruledBackendDivergenceList,
+		) {
+			list.Divergences = append(list.Divergences, list.Divergences[0])
+		},
+		"header":         func(list *ruledBackendDivergenceList) { list.Comment = "" },
+		"no divergences": func(list *ruledBackendDivergenceList) { list.Divergences = nil },
 	} {
 		changed := ruledBackendDivergenceList{Comment: header, Divergences: []ruledBackendDivergence{row}}
 		change(&changed)
@@ -427,9 +435,9 @@ func TestRuledBackendsApart(test *testing.T) {
 	if !acceptsRuledBackendDivergence("corpus/weak.a", root, list, node, javascript, native) {
 		test.Fatal("the runs the row pins, backends apart, aren't ruled")
 	}
-	off := func(o observation) observation {
-		o.Stdout += "x"
-		return o
+	off := func(observation observation) observation {
+		observation.Stdout += "x"
+		return observation
 	}
 	for name, runs := range map[string][3]observation{
 		"JavaScript a byte off": {node, off(javascript), native},

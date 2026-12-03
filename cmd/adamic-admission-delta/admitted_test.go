@@ -50,7 +50,7 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 			if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
-			o := invokeCommand(
+			observation := invokeCommand(
 				test,
 				dir,
 				"--base",
@@ -69,28 +69,36 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 				"--budget",
 				testCase.budget,
 			)
-			var r report
-			if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-				test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+			var report report
+			if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+				test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 			}
-			if o.Exit != testCase.exit || r.Verdict != testCase.verdict || r.Admitted != 1 || r.DiffCount != 0 {
+			if observation.Exit != testCase.exit ||
+				report.Verdict != testCase.verdict ||
+				report.Admitted != 1 ||
+				report.DiffCount != 0 {
 				test.Fatalf(
 					"exit %d, verdict %q, admitted %d, diff %d; want exit %d, %q, 1 admitted outside an empty diff: %s",
-					o.Exit,
-					r.Verdict,
-					r.Admitted,
-					r.DiffCount,
+					observation.Exit,
+					report.Verdict,
+					report.Admitted,
+					report.DiffCount,
 					testCase.exit,
 					testCase.verdict,
-					o.Stderr,
+					observation.Stderr,
 				)
 			}
-			if !reflect.DeepEqual(r.AdmittedPaths, []string{"corpus/input.a"}) {
-				test.Fatalf("admitted_paths %q, want corpus/input.a", r.AdmittedPaths)
+			if !reflect.DeepEqual(report.AdmittedPaths, []string{"corpus/input.a"}) {
+				test.Fatalf("admitted_paths %q, want corpus/input.a", report.AdmittedPaths)
 			}
 			want := "\nadmitted corpus/input.a (" + testCase.corpus + "): " + testCase.judgment + "\n"
-			if !strings.Contains("\n"+o.Stderr, "\nadmitted: 1\n") || !strings.Contains("\n"+o.Stderr, want) {
-				test.Fatalf("stderr doesn't name the admitted program as %q: %s", strings.TrimSpace(want), o.Stderr)
+			if !strings.Contains("\n"+observation.Stderr, "\nadmitted: 1\n") ||
+				!strings.Contains("\n"+observation.Stderr, want) {
+				test.Fatalf(
+					"stderr doesn't name the admitted program as %q: %s",
+					strings.TrimSpace(want),
+					observation.Stderr,
+				)
 			}
 		})
 	}

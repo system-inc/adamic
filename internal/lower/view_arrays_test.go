@@ -19,17 +19,17 @@ func TestViewArrayReadonlyDescriptor(test *testing.T) {
 	for _, spelling := range []string{"readonly Node[]", "ReadonlyArray<Node>", "Node[]"} {
 		test.Run(spelling, func(test *testing.T) {
 			test.Parallel()
-			l, target, release := mixedUnionLowering(
+			lowering, target, release := mixedUnionLowering(
 				test,
 				"interface Node {readonly kind:number} type Target="+spelling+";",
 			)
 			defer release()
-			node := l.program.Files()[0].Statements.Nodes[0]
-			id, viewContractError := l.viewContract(node, target)
+			node := lowering.program.Files()[0].Statements.Nodes[0]
+			id, viewContractError := lowering.viewContract(node, target)
 			if viewContractError != nil {
 				test.Fatal(viewContractError)
 			}
-			contract := l.result.ViewContracts[id-1]
+			contract := lowering.result.ViewContracts[id-1]
 			wantReadonly := spelling != "Node[]"
 			if contract.Kind != ir.ViewArray || contract.Element == 0 || contract.ArrayReadonly != wantReadonly {
 				test.Fatalf("lost array contract: %#v", contract)
@@ -175,9 +175,9 @@ func TestViewArrayAllowlist(test *testing.T) {
 				ViewContracts: []ir.ViewContract{{Kind: ir.ViewArray, ArrayReadonly: true}},
 				Main:          []ir.Statement{ir.Evaluate{Value: value.Interface().(ir.Expression)}},
 			}
-			l := &lowering{result: program}
+			lowering := &lowering{result: program}
 			var stop *NotYet
-			if checkViewArraysError := l.checkViewArrays(); !errors.As(checkViewArraysError, &stop) ||
+			if checkViewArraysError := lowering.checkViewArrays(); !errors.As(checkViewArraysError, &stop) ||
 				!strings.Contains(stop.What, road.member) {
 				test.Fatalf("unchecked %s road did not fail closed: %v", road.member, checkViewArraysError)
 			}

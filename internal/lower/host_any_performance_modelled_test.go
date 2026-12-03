@@ -132,10 +132,17 @@ func TestHostAnyPerformanceToJSONMutantIsCaught(test *testing.T) {
 		},
 	} {
 		test.Run(pin.name, func(test *testing.T) {
-			ctx, cancel := context.WithTimeout(test.Context(), 30*time.Second)
+			timeoutContext, cancel := context.WithTimeout(test.Context(), 30*time.Second)
 			defer cancel()
-			command := exec.CommandContext(ctx, binary, "-test.run", "^"+pin.name+"$", "-test.count=1", "-test.v")
-			stdout, stderr, captureError := childguard.Capture(ctx, command)
+			command := exec.CommandContext(
+				timeoutContext,
+				binary,
+				"-test.run",
+				"^"+pin.name+"$",
+				"-test.count=1",
+				"-test.v",
+			)
+			stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 			var exited *exec.ExitError
 			if !errors.As(captureError, &exited) ||
 				exited.ExitCode() != 1 ||

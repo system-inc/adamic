@@ -122,7 +122,7 @@ func TestReleaseArithmeticIsNeverFused(test *testing.T) {
 	}
 	flags := slices.DeleteFunc(
 		LinkFlags(native_runtime.Options{Release: true, CPU: cpu}),
-		func(s string) bool { return s == "-ffp-contract=off" },
+		func(flag string) bool { return flag == "-ffp-contract=off" },
 	)
 	flags = append(flags, "-o", binary, source)
 	flags = append(flags, native_runtime.RuntimeLinkFlags(library)...)

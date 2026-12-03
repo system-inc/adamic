@@ -627,7 +627,7 @@ func newUnitKeying(
 	parts = append(parts, "compile "+strings.Join(unitCompileArguments("<unit>", "<directory>", flags, sanitized), " "))
 	parts = append(parts, headers...)
 	files := slices.Clone(common)
-	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	sort.Slice(files, func(left, right int) bool { return files[left].Name < files[right].Name })
 	for _, file := range files {
 		parts = append(parts, fmt.Sprintf("file %s %x", file.Name, sha256.Sum256(file.Contents)))
 	}

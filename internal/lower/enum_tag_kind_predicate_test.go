@@ -461,7 +461,7 @@ func TestEnumTagHeritageExpressionRefusal(test *testing.T) {
 		{"heritage", "class D extends (value.kind === Kind.B ? value.literal.base : Base) {}"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
-			l, statements := enumGuardProof(test, types+"function use(value: X) { "+probe.body+" }\n"+wide)
+			lowering, statements := enumGuardProof(test, types+"function use(value: X) { "+probe.body+" }\n"+wide)
 			var read *ast.Node
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
@@ -482,11 +482,11 @@ func TestEnumTagHeritageExpressionRefusal(test *testing.T) {
 			if read == nil {
 				test.Fatal("missing refined union read")
 			}
-			enumRefusalError := l.enumRefusal(read)
+			enumRefusalError := lowering.enumRefusal(read)
 			var refused *Refused
 			if !errors.As(enumRefusalError, &refused) ||
 				refused.What != kindPredicateRefusal ||
-				refused.Where != l.program.Where(read) {
+				refused.Where != lowering.program.Where(read) {
 				test.Fatalf("want enum-tag Refused at the refined read, got %v", enumRefusalError)
 			}
 			if probe.name == "ordinary" {

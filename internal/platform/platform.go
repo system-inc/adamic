@@ -13,6 +13,6 @@ type Missing struct {
 	Requirement string
 }
 
-func (e *Missing) Error() string {
-	return fmt.Sprintf("%s platform missing: %s", e.Platform, e.Requirement)
+func (missing *Missing) Error() string {
+	return fmt.Sprintf("%s platform missing: %s", missing.Platform, missing.Requirement)
 }

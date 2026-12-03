@@ -16,40 +16,40 @@ import (
 // Keep the language-level NotYet classification while adding this decoder's concrete fix.
 type jsonDecodeNullableNotYet struct{ NotYet }
 
-func (n *jsonDecodeNullableNotYet) Error() string {
-	return n.NotYet.Error() +
+func (yet *jsonDecodeNullableNotYet) Error() string {
+	return yet.NotYet.Error() +
 		"\nfix: nullable JSON fields come with the representation of T | null; decode the field as a discriminated union or leave it out"
 }
-func (n *jsonDecodeNullableNotYet) Unwrap() error { return &n.NotYet }
+func (yet *jsonDecodeNullableNotYet) Unwrap() error { return &yet.NotYet }
 
 // Check the complete data graph before representation selection can reject a nullable union.
-func (l *lowering) jsonDecodeContainsNull(t *checker.Type, seen map[*checker.Type]bool) bool {
-	if seen[t] {
+func (lowering *lowering) jsonDecodeContainsNull(subjectType *checker.Type, seen map[*checker.Type]bool) bool {
+	if seen[subjectType] {
 		return false
 	}
-	seen[t] = true
-	if t.Flags()&checker.TypeFlagsNull != 0 {
+	seen[subjectType] = true
+	if subjectType.Flags()&checker.TypeFlagsNull != 0 {
 		return true
 	}
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range t.Types() {
-			if l.jsonDecodeContainsNull(member, seen) {
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.jsonDecodeContainsNull(member, seen) {
 				return true
 			}
 		}
-	} else if t.Flags()&checker.TypeFlagsObject != 0 {
-		if l.isArrayType(t) {
-			return l.jsonDecodeContainsNull(l.elementTypeOfArray(t), seen)
+	} else if subjectType.Flags()&checker.TypeFlagsObject != 0 {
+		if lowering.isArrayType(subjectType) {
+			return lowering.jsonDecodeContainsNull(lowering.elementTypeOfArray(subjectType), seen)
 		}
-		if checker.IsTupleType(t) {
-			for _, element := range l.checker.GetTypeArguments(t) {
-				if l.jsonDecodeContainsNull(element, seen) {
+		if checker.IsTupleType(subjectType) {
+			for _, element := range lowering.checker.GetTypeArguments(subjectType) {
+				if lowering.jsonDecodeContainsNull(element, seen) {
 					return true
 				}
 			}
 		} else {
-			for _, field := range l.checker.GetPropertiesOfType(t) {
-				if l.jsonDecodeContainsNull(l.checker.GetTypeOfSymbol(field), seen) {
+			for _, field := range lowering.checker.GetPropertiesOfType(subjectType) {
+				if lowering.jsonDecodeContainsNull(lowering.checker.GetTypeOfSymbol(field), seen) {
 					return true
 				}
 			}
@@ -74,17 +74,17 @@ func (mode jsonSchemaMode) functionName() string {
 }
 
 // Only call-site dispatch inspects the prelude callee; the type walker uses mode.
-func (l *lowering) isJSONSchemaCall(node *ast.Node) bool {
-	return node.Kind == ast.KindCallExpression && (l.isPreludeFunction(
+func (lowering *lowering) isJSONSchemaCall(node *ast.Node) bool {
+	return node.Kind == ast.KindCallExpression && (lowering.isPreludeFunction(
 		node.AsCallExpression().Expression,
 		"decodeJson",
-	) || l.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson"))
+	) || lowering.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson"))
 }
 
 // jsonSchemaCallRefusal refuses a decodeJson or encodeJson call whose type has no schema.
-func (l *lowering) jsonSchemaCallRefusal(node *ast.Node) error {
-	if l.isJSONSchemaCall(node) {
-		_, jsonSchemaCallTypeError := l.jsonSchemaCallType(node)
+func (lowering *lowering) jsonSchemaCallRefusal(node *ast.Node) error {
+	if lowering.isJSONSchemaCall(node) {
+		_, jsonSchemaCallTypeError := lowering.jsonSchemaCallType(node)
 		if jsonSchemaCallTypeError != nil {
 			return jsonSchemaCallTypeError
 		}
@@ -94,19 +94,19 @@ func (l *lowering) jsonSchemaCallRefusal(node *ast.Node) error {
 
 func init() { refusalRules.register(1500, "jsonSchemaCallRefusal", (*lowering).jsonSchemaCallRefusal) }
 
-func (l *lowering) jsonSchemaCallType(node *ast.Node) (ir.JSONDecodeSchema, error) {
+func (lowering *lowering) jsonSchemaCallType(node *ast.Node) (ir.JSONDecodeSchema, error) {
 	mode := jsonSchemaDecode
-	if l.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson") {
+	if lowering.isPreludeFunction(node.AsCallExpression().Expression, "encodeJson") {
 		mode = jsonSchemaEncode
 	}
-	return l.jsonSchemaType(node, mode)
+	return lowering.jsonSchemaType(node, mode)
 }
 
-func (l *lowering) decodeJsonType(node *ast.Node) (ir.JSONDecodeSchema, error) {
-	return l.jsonSchemaType(node, jsonSchemaDecode)
+func (lowering *lowering) decodeJsonType(node *ast.Node) (ir.JSONDecodeSchema, error) {
+	return lowering.jsonSchemaType(node, jsonSchemaDecode)
 }
 
-func (l *lowering) jsonSchemaType(node *ast.Node, mode jsonSchemaMode) (ir.JSONDecodeSchema, error) {
+func (lowering *lowering) jsonSchemaType(node *ast.Node, mode jsonSchemaMode) (ir.JSONDecodeSchema, error) {
 	schema := ir.JSONDecodeSchema{}
 	call := node.AsCallExpression()
 	operation, argument := mode.functionName(), "text"
@@ -115,41 +115,41 @@ func (l *lowering) jsonSchemaType(node *ast.Node, mode jsonSchemaMode) (ir.JSOND
 	}
 	if call.TypeArguments == nil || len(call.TypeArguments.Nodes) != 1 {
 		return schema, &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  operation + " requires a type argument",
 			Fix:   "name the type: " + operation + "<YourType>(" + argument + ")",
 		}
 	}
-	rootType := l.checker.GetTypeFromTypeNode(call.TypeArguments.Nodes[0])
-	if l.jsonDecodeContainsNull(rootType, map[*checker.Type]bool{}) {
+	rootType := lowering.checker.GetTypeFromTypeNode(call.TypeArguments.Nodes[0])
+	if lowering.jsonDecodeContainsNull(rootType, map[*checker.Type]bool{}) {
 		return schema, &jsonDecodeNullableNotYet{NotYet{
-			Where: l.program.Where(node),
-			What:  operation + "<" + l.checker.TypeToString(rootType) + "> containing null",
+			Where: lowering.program.Where(node),
+			What:  operation + "<" + lowering.checker.TypeToString(rootType) + "> containing null",
 		}}
 	}
-	return l.jsonDecodeSchema(node, rootType, mode, l.constant)
+	return lowering.jsonDecodeSchema(node, rootType, mode, lowering.constant)
 }
 
-// typeString is l.checker.TypeToString(t), held per type for the lowering. TypeToString takes no enclosing node and no
-// flags, so its answer is a function of the type alone, and a held answer is the answer. A schema node's expected text
-// is asked once a node and a node once a function's return type, so tsc's entry census asked 1,866,154 times for 3,790
-// types, and each answer's synthesized type nodes stayed live in the checker: 7.57 against 5.04 GiB at its peak
-// (#wy2dyf0, #rw2vjhn). A lowering is one goroutine's, as sourceIdentities is.
-func (l *lowering) typeString(t *checker.Type) string {
-	if text, found := l.typeStrings[t]; found {
+// typeString is l.checker.TypeToString(subjectType), held per type for the lowering. TypeToString takes no enclosing
+// node and no flags, so its answer is a function of the type alone, and a held answer is the answer. A schema node's
+// expected text is asked once a node and a node once a function's return type, so tsc's entry census asked 1,866,154
+// times for 3,790 types, and each answer's synthesized type nodes stayed live in the checker: 7.57 against 5.04 GiB at
+// its peak (#wy2dyf0, #rw2vjhn). A lowering is one goroutine's, as sourceIdentities is.
+func (lowering *lowering) typeString(subjectType *checker.Type) string {
+	if text, found := lowering.typeStrings[subjectType]; found {
 		return text
 	}
-	if l.typeStrings == nil {
-		l.typeStrings = map[*checker.Type]string{}
+	if lowering.typeStrings == nil {
+		lowering.typeStrings = map[*checker.Type]string{}
 	}
-	text := l.checker.TypeToString(t)
-	l.typeStrings[t] = text
+	text := lowering.checker.TypeToString(subjectType)
+	lowering.typeStrings[subjectType] = text
 	return text
 }
 
 // jsonDecodeSchema is the one checker-type descriptor builder. Boundary mode
 // preserves undefined for fields; decode and encode retain JSON admission rules.
-func (l *lowering) jsonDecodeSchema(
+func (lowering *lowering) jsonDecodeSchema(
 	node *ast.Node,
 	rootType *checker.Type,
 	mode jsonSchemaMode,
@@ -159,86 +159,86 @@ func (l *lowering) jsonDecodeSchema(
 	operation := mode.functionName()
 	seen := map[*checker.Type]int{}
 	var visit func(*checker.Type) (int, error)
-	refuse := func(t *checker.Type) error {
+	refuse := func(subjectType *checker.Type) error {
 		return &Refused{
-			Where: l.program.Where(node),
-			What:  operation + " cannot prove " + l.checker.TypeToString(t) + " is JSON data",
+			Where: lowering.program.Where(node),
+			What:  operation + " cannot prove " + lowering.checker.TypeToString(subjectType) + " is JSON data",
 			Fix:   "name a data type made of JSON scalars, arrays, tuples and plain fields; give object unions one distinct literal discriminant",
 		}
 	}
-	visit = func(t *checker.Type) (int, error) {
+	visit = func(subjectType *checker.Type) (int, error) {
 		if mode == jsonSchemaBoundary {
-			t = l.concrete(t)
-			held, _ := l.representation(t)
-			if l.weakTarget(t) != nil || held == ir.Weak {
-				return 0, refuse(t)
+			subjectType = lowering.concrete(subjectType)
+			held, _ := lowering.representation(subjectType)
+			if lowering.weakTarget(subjectType) != nil || held == ir.Weak {
+				return 0, refuse(subjectType)
 			}
 		}
 		// An open generic is refused even if it has a data constraint.
-		if t.Flags()&checker.TypeFlagsTypeParameter != 0 {
-			return 0, refuse(t)
+		if subjectType.Flags()&checker.TypeFlagsTypeParameter != 0 {
+			return 0, refuse(subjectType)
 		}
-		if index, ok := seen[t]; ok {
+		if index, ok := seen[subjectType]; ok {
 			return index, nil
 		}
 		index := len(schema.Nodes)
-		seen[t] = index
+		seen[subjectType] = index
 		schema.Nodes = append(schema.Nodes, ir.JSONDecodeNode{})
-		n := ir.JSONDecodeNode{Expected: l.typeString(t)}
-		flags := t.Flags()
+		decodeNode := ir.JSONDecodeNode{Expected: lowering.typeString(subjectType)}
+		flags := subjectType.Flags()
 		var literal ir.Expression
 		var of ir.Type
 		var ok bool
 		if flags&checker.TypeFlagsStringLiteral != 0 {
-			text, isText := t.AsLiteralType().Value().(string)
+			text, isText := subjectType.AsLiteralType().Value().(string)
 			literal, of, ok = ir.StringConstant{Index: intern(text)}, ir.String, isText
 		} else {
-			literal, of, ok = l.literalConstant(t)
+			literal, of, ok = lowering.literalConstant(subjectType)
 		}
 		if ok {
-			n.Kind = "literal"
-			n.Of = of
-			switch v := literal.(type) {
+			decodeNode.Kind = "literal"
+			decodeNode.Of = of
+			switch typed := literal.(type) {
 			case ir.StringConstant:
-				n.Literal = t.AsLiteralType().Value().(string)
-				n.LiteralUnits = ir.JSONLiteralUnits(n.Literal)
+				decodeNode.Literal = subjectType.AsLiteralType().Value().(string)
+				decodeNode.LiteralUnits = ir.JSONLiteralUnits(decodeNode.Literal)
 			case ir.NumberConstant:
-				n.Number = v.Value
-				n.NumberText = strconv.FormatFloat(v.Value, 'g', -1, 64)
-				if n.NumberText == "+Inf" {
-					n.NumberText = "Infinity"
+				decodeNode.Number = typed.Value
+				decodeNode.NumberText = strconv.FormatFloat(typed.Value, 'g', -1, 64)
+				if decodeNode.NumberText == "+Inf" {
+					decodeNode.NumberText = "Infinity"
 				}
-				if n.NumberText == "-Inf" {
-					n.NumberText = "-Infinity"
+				if decodeNode.NumberText == "-Inf" {
+					decodeNode.NumberText = "-Infinity"
 				}
 			case ir.BooleanConstant:
-				n.Boolean = v.Value
+				decodeNode.Boolean = typed.Value
 			}
 		} else if mode == jsonSchemaBoundary && flags&checker.TypeFlagsUndefined != 0 {
-			n.Kind = "undefined"
+			decodeNode.Kind = "undefined"
 		} else if flags&checker.TypeFlagsNumber != 0 {
-			n.Kind = "number"
-			n.Of = ir.Number
+			decodeNode.Kind = "number"
+			decodeNode.Of = ir.Number
 		} else if flags&checker.TypeFlagsString != 0 {
-			n.Kind = "string"
-			n.Of = ir.String
+			decodeNode.Kind = "string"
+			decodeNode.Of = ir.String
 		} else if flags&checker.TypeFlagsBoolean != 0 {
-			n.Kind = "boolean"
-			n.Of = ir.Boolean
+			decodeNode.Kind = "boolean"
+			decodeNode.Of = ir.Boolean
 		} else if flags&checker.TypeFlagsUnion != 0 {
-			n.Kind = "union"
-			of, ok := l.representation(t)
+			decodeNode.Kind = "union"
+			of, ok := lowering.representation(subjectType)
 			if !ok && mode != jsonSchemaBoundary {
-				return 0, refuse(t)
+				return 0, refuse(subjectType)
 			}
-			n.Of = of
+			decodeNode.Of = of
 			objects := []*checker.Type{}
-			for _, member := range t.Types() {
+			for _, member := range subjectType.Types() {
 				child, visitError := visit(member)
 				if visitError != nil {
 					return 0, visitError
 				}
-				n.Children = append(n.Children, child)
+				decodeNode.Children = append(decodeNode.Children, child)
 				k := schema.Nodes[child].Kind
 				if k == "object" {
 					objects = append(objects, member)
@@ -248,25 +248,25 @@ func (l *lowering) jsonDecodeSchema(
 					k != "number" &&
 					k != "string" &&
 					k != "boolean" {
-					return 0, refuse(t)
+					return 0, refuse(subjectType)
 				}
 			}
 			if mode != jsonSchemaBoundary && len(objects) > 0 {
-				if len(objects)+1 < len(n.Children) || len(objects) == 1 && len(n.Children) != 2 {
-					return 0, refuse(t)
+				if len(objects)+1 < len(decodeNode.Children) || len(objects) == 1 && len(decodeNode.Children) != 2 {
+					return 0, refuse(subjectType)
 				}
 				if len(objects) > 1 {
-					for _, field := range l.checker.GetPropertiesOfType(objects[0]) {
+					for _, field := range lowering.checker.GetPropertiesOfType(objects[0]) {
 						distinct := map[string]bool{}
 						valid := true
 						for _, member := range objects {
-							property := l.checker.GetPropertyOfType(member, field.Name)
-							literal := l.fieldLiteral(member, field.Name)
+							property := lowering.checker.GetPropertyOfType(member, field.Name)
+							literal := lowering.fieldLiteral(member, field.Name)
 							if property == nil || property.Flags&ast.SymbolFlagsOptional != 0 || literal == nil {
 								valid = false
 								break
 							}
-							key := l.checker.TypeToString(literal)
+							key := lowering.checker.TypeToString(literal)
 							if distinct[key] {
 								valid = false
 								break
@@ -274,75 +274,80 @@ func (l *lowering) jsonDecodeSchema(
 							distinct[key] = true
 						}
 						if valid {
-							n.Discriminant = field.Name
-							n.DiscriminantUnits = ir.JSONLiteralUnits(field.Name)
+							decodeNode.Discriminant = field.Name
+							decodeNode.DiscriminantUnits = ir.JSONLiteralUnits(field.Name)
 							break
 						}
 					}
-					if n.Discriminant == "" {
-						return 0, refuse(t)
+					if decodeNode.Discriminant == "" {
+						return 0, refuse(subjectType)
 					}
 				}
 			}
 		} else if flags&checker.TypeFlagsObject != 0 {
-			if mode == jsonSchemaEncode && isClassInstance(t) {
-				return 0, l.notYet(
+			if mode == jsonSchemaEncode && isClassInstance(subjectType) {
+				return 0, lowering.notYet(
 					node,
 					"encodeJson of a class instance is not yet supported; describe the data with an interface",
 				)
 			}
-			if isClassInstance(t) ||
-				l.isLibraryType(t, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Date", "RegExp") ||
-				len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) != 0 ||
-				len(l.checker.GetSignaturesOfType(t, checker.SignatureKindConstruct)) != 0 ||
-				len(l.checker.GetIndexInfosOfType(t)) != 0 && !l.isArrayType(t) && !checker.IsTupleType(t) {
-				return 0, refuse(t)
+			if isClassInstance(subjectType) ||
+				lowering.isLibraryType(subjectType, "Map", "ReadonlyMap", "Set", "ReadonlySet", "Date", "RegExp") ||
+				len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 ||
+				len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindConstruct)) != 0 ||
+				len(lowering.checker.GetIndexInfosOfType(subjectType)) != 0 &&
+					!lowering.isArrayType(subjectType) &&
+					!checker.IsTupleType(subjectType) {
+				return 0, refuse(subjectType)
 			}
-			if checker.IsTupleType(t) {
-				n.Kind = "tuple"
-				n.Of = ir.Object
-				for i, element := range l.checker.GetTypeArguments(t) {
+			if checker.IsTupleType(subjectType) {
+				decodeNode.Kind = "tuple"
+				decodeNode.Of = ir.Object
+				for index, element := range lowering.checker.GetTypeArguments(subjectType) {
 					child, visitError := visit(element)
 					if visitError != nil {
 						return 0, visitError
 					}
-					n.Fields = append(n.Fields, ir.JSONDecodeField{Name: strconv.Itoa(i), Node: child})
+					decodeNode.Fields = append(
+						decodeNode.Fields,
+						ir.JSONDecodeField{Name: strconv.Itoa(index), Node: child},
+					)
 				}
-			} else if l.isArrayType(t) {
-				n.Kind = "array"
-				n.Of = ir.Array
-				child, visitError := visit(l.elementTypeOfArray(t))
+			} else if lowering.isArrayType(subjectType) {
+				decodeNode.Kind = "array"
+				decodeNode.Of = ir.Array
+				child, visitError := visit(lowering.elementTypeOfArray(subjectType))
 				if visitError != nil {
 					return 0, visitError
 				}
-				n.Children = []int{child}
+				decodeNode.Children = []int{child}
 			} else {
-				n.Kind = "object"
-				n.Of = ir.Object
-				for _, field := range l.checker.GetPropertiesOfType(t) {
+				decodeNode.Kind = "object"
+				decodeNode.Of = ir.Object
+				for _, field := range lowering.checker.GetPropertiesOfType(subjectType) {
 					if strings.ContainsRune(field.Name, 0) {
-						return 0, refuse(t)
+						return 0, refuse(subjectType)
 					}
-					ft := l.checker.GetTypeOfSymbol(field)
+					ft := lowering.checker.GetTypeOfSymbol(field)
 					optional := field.Flags&ast.SymbolFlagsOptional != 0
 					if mode != jsonSchemaBoundary && optional && ft.Flags()&checker.TypeFlagsUnion != 0 {
 						members := []*checker.Type{}
 						for _, member := range ft.Types() {
 							if member.Flags()&checker.TypeFlagsUndefined != 0 {
-								if member == checker.Checker_undefinedType(l.checker) {
+								if member == checker.Checker_undefinedType(lowering.checker) {
 									return 0, refuse(ft)
 								}
 								continue // The checker's missing-property type, not JSON undefined.
 							}
 							members = append(members, member)
 						}
-						ft = l.checker.GetUnionType(members)
+						ft = lowering.checker.GetUnionType(members)
 					}
 					child, visitError := visit(ft)
 					if visitError != nil {
 						return 0, visitError
 					}
-					n.Fields = append(n.Fields, ir.JSONDecodeField{
+					decodeNode.Fields = append(decodeNode.Fields, ir.JSONDecodeField{
 						Name:      field.Name,
 						NameUnits: ir.JSONLiteralUnits(field.Name),
 						Node:      child,
@@ -351,35 +356,35 @@ func (l *lowering) jsonDecodeSchema(
 				}
 			}
 		} else {
-			return 0, refuse(t)
+			return 0, refuse(subjectType)
 		}
-		schema.Nodes[index] = n
+		schema.Nodes[index] = decodeNode
 		return index, nil
 	}
 	root, visitError := visit(rootType)
 	schema.Root = root
 	return schema, visitError
 }
-func (l *lowering) decodeJson(node *ast.Node) (ir.Expression, bool, error) {
-	if !l.isPreludeFunction(node.AsCallExpression().Expression, "decodeJson") {
+func (lowering *lowering) decodeJson(node *ast.Node) (ir.Expression, bool, error) {
+	if !lowering.isPreludeFunction(node.AsCallExpression().Expression, "decodeJson") {
 		return nil, false, nil
 	}
-	schema, decodeJsonTypeError := l.decodeJsonType(node)
+	schema, decodeJsonTypeError := lowering.decodeJsonType(node)
 	if decodeJsonTypeError != nil {
 		return nil, true, decodeJsonTypeError
 	}
 	args := node.AsCallExpression().Arguments.Nodes
 	if len(args) != 1 || hasSpread(node) {
-		return nil, true, l.notYet(node, "decodeJson requires one text argument")
+		return nil, true, lowering.notYet(node, "decodeJson requires one text argument")
 	}
-	text, expressionError := l.expression(args[0])
+	text, expressionError := lowering.expression(args[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
-	if l.graphDecodeSite == nil && jsonSchemaNests(schema) {
-		l.graphDecodeSite = node
-		l.graphDecodeType = l.checker.TypeToString(
-			l.checker.GetTypeFromTypeNode(node.AsCallExpression().TypeArguments.Nodes[0]),
+	if lowering.graphDecodeSite == nil && jsonSchemaNests(schema) {
+		lowering.graphDecodeSite = node
+		lowering.graphDecodeType = lowering.checker.TypeToString(
+			lowering.checker.GetTypeFromTypeNode(node.AsCallExpression().TypeArguments.Nodes[0]),
 		)
 	}
 	return ir.JSONDecode{Text: text, Schema: schema}, true, nil
@@ -429,12 +434,12 @@ func jsonSchemaNests(schema ir.JSONDecodeSchema) bool {
 
 // DecodeJsonSources supplies only types to the source oracle. It does not lower expressions:
 // Node still executes the original source, with a descriptor inserted as a hidden argument.
-func DecodeJsonSources(ctx context.Context, program *load.Program) (map[string]string, error) {
+func DecodeJsonSources(callerContext context.Context, program *load.Program) (map[string]string, error) {
 	entry := program.Files()[0]
-	typeChecker, release := program.Checker(ctx, entry)
+	typeChecker, release := program.Checker(callerContext, entry)
 	defer release()
-	l := &lowering{program: program, checker: typeChecker, result: &ir.Program{}}
-	modules, moduleOrderError := l.moduleOrder(entry)
+	lowering := &lowering{program: program, checker: typeChecker, result: &ir.Program{}}
+	modules, moduleOrderError := lowering.moduleOrder(entry)
 	if moduleOrderError != nil {
 		return nil, moduleOrderError
 	}
@@ -451,8 +456,8 @@ func DecodeJsonSources(ctx context.Context, program *load.Program) (map[string]s
 			if found != nil {
 				return true
 			}
-			if l.isJSONSchemaCall(node) {
-				descriptor, jsonSchemaCallTypeError := l.jsonSchemaCallType(node)
+			if lowering.isJSONSchemaCall(node) {
+				descriptor, jsonSchemaCallTypeError := lowering.jsonSchemaCallType(node)
 				if jsonSchemaCallTypeError != nil {
 					found = jsonSchemaCallTypeError
 					return true
@@ -464,7 +469,7 @@ func DecodeJsonSources(ctx context.Context, program *load.Program) (map[string]s
 				}
 				arguments := node.AsCallExpression().Arguments.Nodes
 				if len(arguments) != 1 {
-					found = l.notYet(node, "decodeJson requires one text argument")
+					found = lowering.notYet(node, "decodeJson requires one text argument")
 					return true
 				}
 				// Insert before any existing trailing comma or comment.
@@ -477,7 +482,10 @@ func DecodeJsonSources(ctx context.Context, program *load.Program) (map[string]s
 		if found != nil {
 			return nil, found
 		}
-		sort.Slice(insertions, func(i, j int) bool { return insertions[i].position > insertions[j].position })
+		sort.Slice(
+			insertions,
+			func(left, right int) bool { return insertions[left].position > insertions[right].position },
+		)
 		source := module.Text()
 		for _, insert := range insertions {
 			source = source[:insert.position] + insert.text + source[insert.position:]
@@ -489,7 +497,7 @@ func DecodeJsonSources(ctx context.Context, program *load.Program) (map[string]s
 
 // A decoder result's readonly value field is always an own plain data value, with no hidden
 // prototype fields. Keys can inspect its actual shape without trusting a structural view.
-func (l *lowering) decodedResultValue(node *ast.Node) bool {
+func (lowering *lowering) decodedResultValue(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind != ast.KindPropertyAccessExpression || node.Name().Text() != "value" {
 		return false
@@ -498,7 +506,7 @@ func (l *lowering) decodedResultValue(node *ast.Node) bool {
 	if !ast.IsIdentifier(receiver) {
 		return false
 	}
-	symbol := l.symbol(receiver)
+	symbol := lowering.symbol(receiver)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -512,5 +520,5 @@ func (l *lowering) decodedResultValue(node *ast.Node) bool {
 	}
 	initializer = ast.SkipParentheses(initializer)
 	return initializer.Kind == ast.KindCallExpression &&
-		l.isPreludeFunction(initializer.AsCallExpression().Expression, "decodeJson")
+		lowering.isPreludeFunction(initializer.AsCallExpression().Expression, "decodeJson")
 }

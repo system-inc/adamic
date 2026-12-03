@@ -30,14 +30,16 @@ import (
 //
 // The test at the cast admits an array or a record of references. The array's keyed read boxes its
 // result when necessary, and the record lends its reference slot.
-func (l *lowering) dictionaryView(node *ast.Node, source, target *checker.Type) bool {
-	if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
+func (lowering *lowering) dictionaryView(node *ast.Node, source, target *checker.Type) bool {
+	if strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
 		return false
 	}
-	if l.includesNull(source) || l.includesNull(target) || l.includesUndefined(source) && !l.includesUndefined(target) {
+	if lowering.includesNull(source) ||
+		lowering.includesNull(target) ||
+		lowering.includesUndefined(source) && !lowering.includesUndefined(target) {
 		return false
 	}
-	presentSource, present := l.checker.GetNonNullableType(source), l.checker.GetNonNullableType(target)
+	presentSource, present := lowering.checker.GetNonNullableType(source), lowering.checker.GetNonNullableType(target)
 	if presentSource.Flags()&checker.TypeFlagsNonPrimitive == 0 {
 		return false
 	}
@@ -53,27 +55,27 @@ func (l *lowering) dictionaryView(node *ast.Node, source, target *checker.Type) 
 	}
 	if present.Flags()&checker.TypeFlagsObject == 0 ||
 		isClassInstance(present) ||
-		len(l.checker.GetPropertiesOfType(present)) != 0 {
+		len(lowering.checker.GetPropertiesOfType(present)) != 0 {
 		return false
 	}
-	infos := l.checker.GetIndexInfosOfType(present)
+	infos := lowering.checker.GetIndexInfosOfType(present)
 	if len(infos) != 1 ||
 		infos[0].KeyType().Flags() != checker.TypeFlagsString ||
 		infos[0].ValueType().Flags() != checker.TypeFlagsUnknown {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 ||
-		len(l.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 ||
-		l.recordElement(present) == nil {
+	if len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) != 0 ||
+		lowering.recordElement(present) == nil {
 		return false
 	}
-	if from, known := l.representation(source); !known || from != ir.Union {
+	if from, known := lowering.representation(source); !known || from != ir.Union {
 		return false
 	}
-	if to, known := l.representation(target); !known || to != ir.Record {
+	if to, known := lowering.representation(target); !known || to != ir.Record {
 		return false
 	}
-	return l.dictionaryViewReadOnly(node)
+	return lowering.dictionaryViewReadOnly(node)
 }
 
 // dictionaryViewMemo is the use test's answers for one lowering, made the first time it's asked for: each cast's by
@@ -87,18 +89,21 @@ type dictionaryViewMemo struct {
 // dictionaryViewReadOnly is whether every use of the cast's result only reads the view (dictionaryViewUse), the
 // answer kept by the cast's node. It reads the program as declared, never the instantiation being lowered when it's
 // first asked, as neverRestOnly does, so the answer kept is the same wherever it's asked again.
-func (l *lowering) dictionaryViewReadOnly(cast *ast.Node) bool {
-	if l.dictionaryViewUses == nil {
-		l.dictionaryViewUses = &dictionaryViewMemo{casts: map[*ast.Node]bool{}, declarations: map[*ast.Node]bool{}}
+func (lowering *lowering) dictionaryViewReadOnly(cast *ast.Node) bool {
+	if lowering.dictionaryViewUses == nil {
+		lowering.dictionaryViewUses = &dictionaryViewMemo{
+			casts:        map[*ast.Node]bool{},
+			declarations: map[*ast.Node]bool{},
+		}
 	}
-	if answer, known := l.dictionaryViewUses.casts[cast]; known {
+	if answer, known := lowering.dictionaryViewUses.casts[cast]; known {
 		return answer
 	}
-	outerMapper := l.typeMapper
-	l.typeMapper = nil
-	defer func() { l.typeMapper = outerMapper }()
-	answer := l.dictionaryViewUse(cast)
-	l.dictionaryViewUses.casts[cast] = answer
+	outerMapper := lowering.typeMapper
+	lowering.typeMapper = nil
+	defer func() { lowering.typeMapper = outerMapper }()
+	answer := lowering.dictionaryViewUse(cast)
+	lowering.dictionaryViewUses.casts[cast] = answer
 	return answer
 }
 
@@ -121,7 +126,7 @@ func (l *lowering) dictionaryViewReadOnly(cast *ast.Node) bool {
 // The mutant (M7, cast_stop.mutants.md): this answers true for every use, and TestDictionaryViewCasts' rows that
 // return the view, store it in a const then written by key or hand it to a helper that writes go red, admitted where
 // a write through MapLike<unknown> could put a number in a Record<string, string>.
-func (l *lowering) dictionaryViewUse(node *ast.Node) bool {
+func (lowering *lowering) dictionaryViewUse(node *ast.Node) bool {
 	if dictionaryViewCondition(node) {
 		return true
 	}
@@ -147,7 +152,7 @@ func (l *lowering) dictionaryViewUse(node *ast.Node) bool {
 		operator := parent.AsBinaryExpression().OperatorToken.Kind
 		return operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken
 	case ast.KindVariableDeclaration:
-		return parent.AsVariableDeclaration().Initializer == outer && l.dictionaryViewConst(parent)
+		return parent.AsVariableDeclaration().Initializer == outer && lowering.dictionaryViewConst(parent)
 	case ast.KindCallExpression:
 		if parent.AsCallExpression().Arguments == nil {
 			return false
@@ -162,13 +167,14 @@ func (l *lowering) dictionaryViewUse(node *ast.Node) bool {
 				return false // A spread before it moves it off the parameter its place names.
 			}
 		}
-		if position == 0 && (l.detachedOwnCallReceiver(parent) != nil || l.dictionaryViewOwnKeyCall(parent)) {
+		if position == 0 &&
+			(lowering.detachedOwnCallReceiver(parent) != nil || lowering.dictionaryViewOwnKeyCall(parent)) {
 			return true
 		}
 		if parent.Flags&ast.NodeFlagsOptionalChain != 0 {
 			return false
 		}
-		return l.dictionaryViewParameter(parent, position)
+		return lowering.dictionaryViewParameter(parent, position)
 	}
 	return false
 }
@@ -212,10 +218,10 @@ func dictionaryViewCondition(node *ast.Node) bool {
 
 // dictionaryViewOwnKeyCall is whether a call is Object.hasOwn's or Object.keys's, through the library's Object, each
 // of which reads its first argument's own keys and writes nothing.
-func (l *lowering) dictionaryViewOwnKeyCall(call *ast.Node) bool {
+func (lowering *lowering) dictionaryViewOwnKeyCall(call *ast.Node) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 	if callee.Kind != ast.KindPropertyAccessExpression ||
-		!l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
+		!lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object") {
 		return false
 	}
 	return callee.Name().Text() == "hasOwn" || callee.Name().Text() == "keys"
@@ -225,14 +231,14 @@ func (l *lowering) dictionaryViewOwnKeyCall(call *ast.Node) bool {
 // name, not exported, whose every read in the function or file declaring it passes, none from a function or class
 // nested in it, which captures the view (dictionaryViewReads). An export specifier's name resolves to the const, as
 // l.symbol resolves an alias, and is a use dictionaryViewUse doesn't name.
-func (l *lowering) dictionaryViewConst(declaration *ast.Node) bool {
+func (lowering *lowering) dictionaryViewConst(declaration *ast.Node) bool {
 	if !ast.IsIdentifier(declaration.Name()) ||
 		declaration.Parent == nil ||
 		declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
 		ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
 		return false
 	}
-	own := l.symbol(declaration.Name())
+	own := lowering.symbol(declaration.Name())
 	if own == nil {
 		return false
 	}
@@ -240,9 +246,9 @@ func (l *lowering) dictionaryViewConst(declaration *ast.Node) bool {
 	for scope.Parent != nil && scope.Kind != ast.KindSourceFile && !ast.IsFunctionLike(scope) {
 		scope = scope.Parent
 	}
-	return l.dictionaryViewHeld(
+	return lowering.dictionaryViewHeld(
 		declaration,
-		func() bool { return l.dictionaryViewReads(scope, declaration.Name(), own, false) },
+		func() bool { return lowering.dictionaryViewReads(scope, declaration.Name(), own, false) },
 	)
 }
 
@@ -252,7 +258,7 @@ func (l *lowering) dictionaryViewConst(declaration *ast.Node) bool {
 // never a closure, a method or a new, of the program's own files and taking no this; and a rest, destructured or
 // defaulted parameter at position answers no. Inside it, one assigned, one read from a nested function or class and
 // any read of arguments answer no (dictionaryViewReads).
-func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
+func (lowering *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
 	var named *ast.Node
 	switch callee.Kind {
@@ -263,7 +269,7 @@ func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 	default:
 		return false
 	}
-	symbol := l.symbol(named)
+	symbol := lowering.symbol(named)
 	if symbol == nil {
 		return false
 	}
@@ -292,13 +298,13 @@ func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 		!ast.IsIdentifier(parameter.Name()) {
 		return false
 	}
-	own := l.symbol(parameter.Name())
+	own := lowering.symbol(parameter.Name())
 	if own == nil {
 		return false
 	}
-	return l.dictionaryViewHeld(
+	return lowering.dictionaryViewHeld(
 		parameter,
-		func() bool { return l.dictionaryViewReads(implementation, parameter.Name(), own, true) },
+		func() bool { return lowering.dictionaryViewReads(implementation, parameter.Name(), own, true) },
 	)
 }
 
@@ -306,13 +312,13 @@ func (l *lowering) dictionaryViewParameter(call *ast.Node, position int) bool {
 // being answered, so a walk that meets the declaration again, a helper handing the view to itself or two handing it
 // to each other, answers no: recursion fails closed. Every answer is kept, a no reached through a declaration still
 // being answered included, since a yes never leans on one and a no only ever keeps the NotYet.
-func (l *lowering) dictionaryViewHeld(declaration *ast.Node, answer func() bool) bool {
-	if held, known := l.dictionaryViewUses.declarations[declaration]; known {
+func (lowering *lowering) dictionaryViewHeld(declaration *ast.Node, answer func() bool) bool {
+	if held, known := lowering.dictionaryViewUses.declarations[declaration]; known {
 		return held
 	}
-	l.dictionaryViewUses.declarations[declaration] = false
+	lowering.dictionaryViewUses.declarations[declaration] = false
 	held := answer()
-	l.dictionaryViewUses.declarations[declaration] = held
+	lowering.dictionaryViewUses.declarations[declaration] = held
 	return held
 }
 
@@ -320,7 +326,7 @@ func (l *lowering) dictionaryViewHeld(declaration *ast.Node, answer func() bool)
 // dictionaryViewUse, as neverRestParameterUses walks a followed parameter: a read from a function or class nested
 // under scope captures the view and answers no, and so does one written. A parameter's walk asks arguments too,
 // since a read of arguments reads every parameter without naming one.
-func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, parameter bool) bool {
+func (lowering *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, parameter bool) bool {
 	var holds func(node *ast.Node, captured bool) bool
 	holds = func(node *ast.Node, captured bool) bool {
 		if ast.IsPartOfTypeNode(node) {
@@ -332,10 +338,10 @@ func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, p
 				node.Parent.AsPropertyAccessExpression().Name() != node) {
 				return false
 			}
-			if node == name || l.neverRestReferent(node) != own {
+			if node == name || lowering.neverRestReferent(node) != own {
 				return true
 			}
-			return !captured && !ast.IsAssignmentTarget(node) && l.dictionaryViewUse(node)
+			return !captured && !ast.IsAssignmentTarget(node) && lowering.dictionaryViewUse(node)
 		}
 		inner := captured || ast.IsFunctionLike(node) || ast.IsClassLike(node)
 		every := true
@@ -356,24 +362,24 @@ func (l *lowering) dictionaryViewReads(scope, name *ast.Node, own *ast.Symbol, p
 // dictionaryViewValue tests the source once. Undefined passes through where the target keeps it.
 // A reference-valued record or an array keeps its identity. A scalar record stops with
 // DictionaryViewReferencesStop. Other values stop with DictionaryViewRecordStop.
-func (l *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
 	as := node.AsAsExpression()
-	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
-	value, expressionError := l.expression(as.Expression)
+	source := lowering.concrete(lowering.checker.GetTypeAtLocation(as.Expression))
+	value, expressionError := lowering.expression(as.Expression)
 	if expressionError != nil {
 		return nil, expressionError
 	}
 	if value.Type() != ir.Union {
-		return nil, l.notYet(node, "a checked dictionary view of "+
-			l.checker.TypeToString(l.concrete(l.checker.GetTypeAtLocation(node)))+
+		return nil, lowering.notYet(node, "a checked dictionary view of "+
+			lowering.checker.TypeToString(lowering.concrete(lowering.checker.GetTypeAtLocation(node)))+
 			" over a value of "+
-			l.checker.TypeToString(source)+
+			lowering.checker.TypeToString(source)+
 			" held as other than a union")
 	}
-	b := l.libraryArrayBuilder([]ir.Expression{value})
-	held := b.read(b.parameters[0])
-	if l.includesUndefined(source) {
-		b.body = append(b.body, ir.If{
+	builder := lowering.libraryArrayBuilder([]ir.Expression{value})
+	held := builder.read(builder.parameters[0])
+	if lowering.includesUndefined(source) {
+		builder.body = append(builder.body, ir.If{
 			Condition: ir.IsUndefined{Value: held},
 			Then:      []ir.Statement{ir.Return{Value: ir.Undefined{Of: ir.Record}}},
 		})
@@ -381,7 +387,7 @@ func (l *lowering) dictionaryViewValue(node *ast.Node) (ir.Expression, error) {
 	// The mutants (cast_stop.mutants.md): drop the two tests, an unchecked narrow, and oracle's
 	// TestDictionaryViewStops goes red on its literal and class rows; drop ReferencesMessage alone,
 	// and on its number and boolean rows.
-	return b.finish("dictionary_view", ir.Narrow{
+	return builder.finish("dictionary_view", ir.Narrow{
 		Value:             held,
 		To:                ir.Record,
 		Checked:           true,

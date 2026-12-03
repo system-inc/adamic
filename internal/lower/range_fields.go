@@ -18,18 +18,18 @@ import (
 
 // rangeOnly is whether a type, without null and undefined, is a closed range type held as a Union or a union of
 // nothing but such types, which is what the dispatch's two arms cover.
-func (l *lowering) rangeOnly(proven *checker.Type) bool {
-	proven = l.concrete(proven)
+func (lowering *lowering) rangeOnly(proven *checker.Type) bool {
+	proven = lowering.concrete(proven)
 	if proven == nil {
 		return false
 	}
-	proven = l.checker.GetNonNullableType(proven)
+	proven = lowering.checker.GetNonNullableType(proven)
 	members := []*checker.Type{proven}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		members = proven.Types()
 	}
 	for _, member := range members {
-		if !l.rangeHeldAsUnion(member) {
+		if !lowering.rangeHeldAsUnion(member) {
 			return false
 		}
 	}
@@ -37,14 +37,14 @@ func (l *lowering) rangeOnly(proven *checker.Type) bool {
 }
 
 // rangeReceiverOnly is rangeOnly of a field access's receiver.
-func (l *lowering) rangeReceiverOnly(receiver *ast.Node) bool {
-	return l.rangeOnly(l.checker.GetTypeAtLocation(receiver))
+func (lowering *lowering) rangeReceiverOnly(receiver *ast.Node) bool {
+	return lowering.rangeOnly(lowering.checker.GetTypeAtLocation(receiver))
 }
 
 // rangeNarrowMessage is what a range helper's checked narrow stops with: the value was neither of the two kinds
 // a range type holds, which lowering never lets in, so reaching it is a compiler bug said out loud.
-func (l *lowering) rangeNarrowMessage(node *ast.Node) string {
-	return "a range type held something other than an object or a NodeArray at " + l.program.Where(node)
+func (lowering *lowering) rangeNarrowMessage(node *ast.Node) string {
+	return "a range type held something other than an object or a NodeArray at " + lowering.program.Where(node)
 }
 
 // rangeHelper is a helper function in the IR, as libraryArrayBuilder's are, evaluating each operand once as an
@@ -58,44 +58,47 @@ type rangeHelper struct {
 	arguments  []ir.Expression
 }
 
-func (l *lowering) rangeHelper(arguments []ir.Expression) *rangeHelper {
-	h := &rangeHelper{l: l, arguments: arguments}
+func (lowering *lowering) rangeHelper(arguments []ir.Expression) *rangeHelper {
+	helper := &rangeHelper{l: lowering, arguments: arguments}
 	for _, argument := range arguments {
-		local := len(l.result.Locals)
-		l.result.Locals = append(l.result.Locals, ir.Local{Name: "argument", Type: argument.Type(), Function: -1})
-		h.parameters = append(h.parameters, local)
+		local := len(lowering.result.Locals)
+		lowering.result.Locals = append(
+			lowering.result.Locals,
+			ir.Local{Name: "argument", Type: argument.Type(), Function: -1},
+		)
+		helper.parameters = append(helper.parameters, local)
 	}
-	return h
+	return helper
 }
 
-func (h *rangeHelper) read(index int) ir.Expression {
-	local := h.parameters[index]
-	return ir.Read{Local: local, Of: h.l.result.Locals[local].Type}
+func (helper *rangeHelper) read(index int) ir.Expression {
+	local := helper.parameters[index]
+	return ir.Read{Local: local, Of: helper.l.result.Locals[local].Type}
 }
 
 // finish adds the helper with body and returns its call: a value of returns, or nothing when returns is 0.
-func (h *rangeHelper) finish(name string, body []ir.Statement, returns ir.Type) ir.Call {
-	function := len(h.l.result.Functions)
-	for _, local := range h.parameters {
-		h.l.result.Locals[local].Function = function
+func (helper *rangeHelper) finish(name string, body []ir.Statement, returns ir.Type) ir.Call {
+	function := len(helper.l.result.Functions)
+	for _, local := range helper.parameters {
+		helper.l.result.Locals[local].Function = function
 	}
-	h.l.result.Functions = append(
-		h.l.result.Functions,
-		ir.Function{Name: name, Parameters: h.parameters, Returns: returns, Body: body},
+	helper.l.result.Functions = append(
+		helper.l.result.Functions,
+		ir.Function{Name: name, Parameters: helper.parameters, Returns: returns, Body: body},
 	)
-	return ir.Call{Function: function, Arguments: h.arguments, Returns: returns}
+	return ir.Call{Function: function, Arguments: helper.arguments, Returns: returns}
 }
 
 // rangeFieldRead is object.name, pos or end, where object is held as a range type's Union (propertyRead's road
 // in place of dynamicProperty): the object arm is propertyRead's own read of an object-held receiver.
-func (l *lowering) rangeFieldRead(node *ast.Node, object ir.Expression, name string) (ir.Expression, error) {
-	field := l.checker.GetSymbolAtLocation(node.Name())
+func (lowering *lowering) rangeFieldRead(node *ast.Node, object ir.Expression, name string) (ir.Expression, error) {
+	field := lowering.checker.GetSymbolAtLocation(node.Name())
 	if field == nil {
-		return nil, l.notYet(node, "a field read through a range type the checker names no field for")
+		return nil, lowering.notYet(node, "a field read through a range type the checker names no field for")
 	}
-	declared := l.checker.GetTypeOfSymbol(field)
-	return l.rangeFieldDispatch(node, object, name, declared, func(plain ir.Expression) (ir.Expression, error) {
-		return l.propertyRead(node, plain, name)
+	declared := lowering.checker.GetTypeOfSymbol(field)
+	return lowering.rangeFieldDispatch(node, object, name, declared, func(plain ir.Expression) (ir.Expression, error) {
+		return lowering.propertyRead(node, plain, name)
 	})
 }
 
@@ -103,18 +106,18 @@ func (l *lowering) rangeFieldRead(node *ast.Node, object ir.Expression, name str
 // helper of its own: the array arm reads the side record through the NodeArray allocation's unset check, as
 // nodeArrayProperty does, and objectRead builds the object arm from the receiver narrowed to an object. node is
 // where the read is, which each arm's checks name.
-func (l *lowering) rangeFieldDispatch(
+func (lowering *lowering) rangeFieldDispatch(
 	node *ast.Node,
 	object ir.Expression,
 	name string,
 	declared *checker.Type,
 	objectRead func(plain ir.Expression) (ir.Expression, error),
 ) (ir.Expression, error) {
-	h := l.rangeHelper([]ir.Expression{object})
-	held := h.read(0)
-	message := l.rangeNarrowMessage(node)
+	helper := lowering.rangeHelper([]ir.Expression{object})
+	held := helper.read(0)
+	message := lowering.rangeNarrowMessage(node)
 	array := ir.Narrow{Value: held, To: ir.Array, Checked: true, Message: message}
-	arrayArm, unsetSpecializationError := l.unsetSpecialization(
+	arrayArm, unsetSpecializationError := lowering.unsetSpecialization(
 		node,
 		ir.DynamicProperty{Object: ir.Box{Value: array}, Name: name},
 		declared,
@@ -149,7 +152,10 @@ func (l *lowering) rangeFieldDispatch(
 		arrayArm = fit(arrayArm, objectArm.Type())
 	}
 	if arrayArm.Type() != objectArm.Type() {
-		return nil, l.notYet(node, "a field read through a range type whose array and object arms are held differently")
+		return nil, lowering.notYet(
+			node,
+			"a field read through a range type whose array and object arms are held differently",
+		)
 	}
 	result := ir.Conditional{
 		Condition: ir.ArrayIsArray{Value: held},
@@ -157,7 +163,7 @@ func (l *lowering) rangeFieldDispatch(
 		WhenNot:   objectArm,
 		Of:        arrayArm.Type(),
 	}
-	return h.finish("range_field_read", []ir.Statement{ir.Return{Value: result}}, result.Type()), nil
+	return helper.finish("range_field_read", []ir.Statement{ir.Return{Value: result}}, result.Type()), nil
 }
 
 // rangeFieldWrite is object.name = value, pos or end, where object is held as a range type's Union (setProperty's
@@ -166,24 +172,33 @@ func (l *lowering) rangeFieldDispatch(
 // order, as the helper's arguments. The array arm writes the side record as a write to a NodeArray's field does
 // today, with no class, since the record has no class's layout; the object arm is fieldStore's write, as an
 // object-held receiver's is. Only a scalar field is written here.
-func (l *lowering) rangeFieldWrite(target, valueNode *ast.Node, object ir.Expression) ([]ir.Statement, error) {
-	value, expressionError := l.expression(valueNode)
+func (lowering *lowering) rangeFieldWrite(target, valueNode *ast.Node, object ir.Expression) ([]ir.Statement, error) {
+	value, expressionError := lowering.expression(valueNode)
 	if expressionError != nil {
 		return nil, expressionError
 	}
-	field := l.checker.GetSymbolAtLocation(target.Name())
-	value, of, declared, fieldWriteValueError := l.fieldWriteValue(target, field, value)
+	field := lowering.checker.GetSymbolAtLocation(target.Name())
+	value, of, declared, fieldWriteValueError := lowering.fieldWriteValue(target, field, value)
 	if fieldWriteValueError != nil {
 		return nil, fieldWriteValueError
 	}
 	if of != ir.Number {
-		return nil, l.notYet(target, "a write through a range type to a field that isn't a number")
+		return nil, lowering.notYet(target, "a write through a range type to a field that isn't a number")
 	}
 	receiver := target.AsPropertyAccessExpression().Expression
-	h := l.rangeHelper([]ir.Expression{object, value})
-	held, written := h.read(0), h.read(1)
-	message := l.rangeNarrowMessage(target)
-	store := l.fieldStore(target, receiver, valueNode, field, declared, l.fieldName(target.Name()), nil, written)
+	helper := lowering.rangeHelper([]ir.Expression{object, value})
+	held, written := helper.read(0), helper.read(1)
+	message := lowering.rangeNarrowMessage(target)
+	store := lowering.fieldStore(
+		target,
+		receiver,
+		valueNode,
+		field,
+		declared,
+		lowering.fieldName(target.Name()),
+		nil,
+		written,
+	)
 	arrayStore, objectStore := store, store
 	arrayStore.Object = ir.Narrow{Value: held, To: ir.Array, Checked: true, Message: message}
 	arrayStore.Class = 0
@@ -193,14 +208,18 @@ func (l *lowering) rangeFieldWrite(target, valueNode *ast.Node, object ir.Expres
 		Then:      []ir.Statement{arrayStore},
 		Else:      []ir.Statement{objectStore},
 	}}
-	return []ir.Statement{ir.Evaluate{Value: h.finish("range_field_write", body, 0)}}, nil
+	return []ir.Statement{ir.Evaluate{Value: helper.finish("range_field_write", body, 0)}}, nil
 }
 
 // rangeDestructure declares const { pos, end } = range's names from the local held, holding a value of the range
 // type destructured as its Union (destructureFrom's road in place of its stop): each name is its field's read by
 // kind, the object arm the plain field read destructureFrom makes of an object. A default, a rest, a nested
 // pattern or a name other than pos and end stays NotYet.
-func (l *lowering) rangeDestructure(pattern *ast.Node, destructured *checker.Type, held int) ([]ir.Statement, error) {
+func (lowering *lowering) rangeDestructure(
+	pattern *ast.Node,
+	destructured *checker.Type,
+	held int,
+) ([]ir.Statement, error) {
 	statements := []ir.Statement{}
 	for _, binding := range pattern.AsBindingPattern().Elements.Nodes {
 		if binding.Kind == ast.KindOmittedExpression || binding.Name() == nil {
@@ -208,32 +227,35 @@ func (l *lowering) rangeDestructure(pattern *ast.Node, destructured *checker.Typ
 		}
 		declared := binding.AsBindingElement()
 		if declared.DotDotDotToken != nil || declared.Initializer != nil || !ast.IsIdentifier(binding.Name()) {
-			return nil, l.notYet(binding, "destructuring a range type held as a union into anything but plain names")
+			return nil, lowering.notYet(
+				binding,
+				"destructuring a range type held as a union into anything but plain names",
+			)
 		}
 		field := binding.Name().Text()
 		if declared.PropertyName != nil {
 			if !ast.IsIdentifier(declared.PropertyName) && declared.PropertyName.Kind != ast.KindStringLiteral {
-				return nil, l.notYet(declared.PropertyName, "a computed field name")
+				return nil, lowering.notYet(declared.PropertyName, "a computed field name")
 			}
 			field = declared.PropertyName.Text()
 		}
 		if field != "pos" && field != "end" {
-			return nil, l.notYet(binding, "destructuring field "+field+" of a range type held as a union")
+			return nil, lowering.notYet(binding, "destructuring field "+field+" of a range type held as a union")
 		}
-		property, destructuredFieldError := l.destructuredField(binding, destructured, field)
+		property, destructuredFieldError := lowering.destructuredField(binding, destructured, field)
 		if destructuredFieldError != nil {
 			return nil, destructuredFieldError
 		}
-		fieldType := l.checker.GetTypeOfSymbol(property)
-		local, declareLocalError := l.declareLocal(binding.Name())
+		fieldType := lowering.checker.GetTypeOfSymbol(property)
+		local, declareLocalError := lowering.declareLocal(binding.Name())
 		if declareLocalError != nil {
 			return nil, declareLocalError
 		}
-		stored := l.result.Locals[local].Type
-		if element, known := l.representation(fieldType); !known || element != stored || stored != ir.Number {
-			return nil, l.notYet(binding, "a destructured name held otherwise than its field")
+		stored := lowering.result.Locals[local].Type
+		if element, known := lowering.representation(fieldType); !known || element != stored || stored != ir.Number {
+			return nil, lowering.notYet(binding, "a destructured name held otherwise than its field")
 		}
-		value, rangeFieldDispatchError := l.rangeFieldDispatch(binding, ir.Read{
+		value, rangeFieldDispatchError := lowering.rangeFieldDispatch(binding, ir.Read{
 			Local: held,
 			Of:    ir.Union,
 		}, field, fieldType, func(plain ir.Expression) (ir.Expression, error) {
@@ -244,17 +266,17 @@ func (l *lowering) rangeDestructure(pattern *ast.Node, destructured *checker.Typ
 				Absent: property.Flags&ast.SymbolFlagsOptional != 0,
 			}
 			read.View = sourceExpression(binding) + " (field " + field + ")"
-			read.ViewReceiverTypeID = l.viewFieldReceiverTypeID(nil, destructured)
-			read.ViewTypeID = l.viewTypeID(fieldType)
-			read.ViewWhere = l.program.Where(binding)
-			read.ViewType = l.checker.TypeToString(fieldType)
-			read.ViewAllowed = l.viewLiterals(fieldType)
+			read.ViewReceiverTypeID = lowering.viewFieldReceiverTypeID(nil, destructured)
+			read.ViewTypeID = lowering.viewTypeID(fieldType)
+			read.ViewWhere = lowering.program.Where(binding)
+			read.ViewType = lowering.checker.TypeToString(fieldType)
+			read.ViewAllowed = lowering.viewLiterals(fieldType)
 			return read, nil
 		})
 		if rangeFieldDispatchError != nil {
 			return nil, rangeFieldDispatchError
 		}
-		statements = append(statements, l.initializeLocal(local, value)...)
+		statements = append(statements, lowering.initializeLocal(local, value)...)
 	}
 	return statements, nil
 }

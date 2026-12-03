@@ -214,9 +214,12 @@ func TestBoundNameReceiverTypes(test *testing.T) {
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			parameter := file.Statements.Nodes[0].Parameters()[0]
-			if got := l.boundReceiverHolds(checked.GetTypeAtLocation(parameter.Name()), "f"); got != probe.holds {
+			if got := lowering.boundReceiverHolds(
+				checked.GetTypeAtLocation(parameter.Name()),
+				"f",
+			); got != probe.holds {
 				test.Fatalf("receiver %s holds f: got %t, want %t", probe.receiver, got, probe.holds)
 			}
 		})
@@ -266,14 +269,14 @@ func TestBoundNameIncompleteWrites(test *testing.T) {
 			}
 			result := &ir.Program{Functions: make([]ir.Function, 2), Main: probe.body}
 			result.Functions[0].Source.Role = "bound_function"
-			l := &lowering{
+			lowering := &lowering{
 				program:        program,
 				checker:        checked,
 				entry:          file,
 				result:         result,
 				closureRecords: []closureRecord{{function: 0, node: bind}},
 			}
-			if functions, readable := l.boundNameReach()(boundMemberTarget(bind)); readable {
+			if functions, readable := lowering.boundNameReach()(boundMemberTarget(bind)); readable {
 				test.Fatalf("incomplete writes were readable as %v", functions)
 			}
 		})
@@ -352,14 +355,14 @@ func TestBoundNameScansImportedModules(test *testing.T) {
 			}
 			result := &ir.Program{Functions: make([]ir.Function, 1)}
 			result.Functions[0].Source.Role = "bound_function"
-			l := &lowering{
+			lowering := &lowering{
 				program:        program,
 				checker:        checked,
 				entry:          file,
 				result:         result,
 				closureRecords: []closureRecord{{function: 0, node: bind}},
 			}
-			if _, readable := l.boundNameReach()(boundMemberTarget(bind)); readable != probe.readable {
+			if _, readable := lowering.boundNameReach()(boundMemberTarget(bind)); readable != probe.readable {
 				test.Fatalf("%s: f readable %t, want %t", probe.name, readable, probe.readable)
 			}
 		})

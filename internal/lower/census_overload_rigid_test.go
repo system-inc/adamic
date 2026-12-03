@@ -60,10 +60,10 @@ console.log(String(f(b).n));
 	if overload == nil || implementation == nil || base == nil {
 		test.Fatal("missing the overload, the implementation or Base")
 	}
-	refuses := func(l *lowering, when string) {
+	refuses := func(lowering *lowering, when string) {
 		test.Helper()
 		var refused *Refused
-		if overloadSetVerdictError := l.overloadSetVerdict(
+		if overloadSetVerdictError := lowering.overloadSetVerdict(
 			implementation,
 		); !errors.As(overloadSetVerdictError, &refused) || !strings.Contains(refused.What, refusal) {
 			test.Fatalf("%s: want %q, got %v", when, refusal, overloadSetVerdictError)
@@ -75,16 +75,16 @@ console.log(String(f(b).n));
 
 	// Asked under the mapper an instance of f at T = Base installs, it refuses the same way, and leaves
 	// the instance's mapper in place for the body that goes on lowering under it.
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	parameter := checked.GetTypeAtLocation(overload.TypeParameters()[0].Name())
 	baseType := checked.GetDeclaredTypeOfSymbol(checked.GetSymbolAtLocation(base.Name()))
-	installed := l.instanceMapper(overload, map[*checker.Type]*checker.Type{parameter: baseType})
+	installed := lowering.instanceMapper(overload, map[*checker.Type]*checker.Type{parameter: baseType})
 	if installed == nil {
 		test.Fatal("instanceMapper read nothing back for T")
 	}
-	l.typeMapper = installed
-	refuses(l, "under the instance mapper")
-	if l.typeMapper != installed {
+	lowering.typeMapper = installed
+	refuses(lowering, "under the instance mapper")
+	if lowering.typeMapper != installed {
 		test.Fatal("the census didn't restore the instance's mapper")
 	}
 }

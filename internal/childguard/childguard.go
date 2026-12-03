@@ -43,15 +43,22 @@ type Error struct {
 	Load            string
 }
 
-func (e *Error) Error() string {
-	if e.Reason == "stalled" {
+func (childguardError *Error) Error() string {
+	if childguardError.Reason == "stalled" {
 		window := "no output"
-		if e.FirstOutput {
+		if childguardError.FirstOutput {
 			window = "no first output"
 		}
-		return fmt.Sprintf("stalled: %s for %s after %s, load %s (%s)", window, e.Window, e.Elapsed, e.Load, e.Command)
+		return fmt.Sprintf(
+			"stalled: %s for %s after %s, load %s (%s)",
+			window,
+			childguardError.Window,
+			childguardError.Elapsed,
+			childguardError.Load,
+			childguardError.Command,
+		)
 	}
-	return fmt.Sprintf("ceiling: %s", e.Elapsed)
+	return fmt.Sprintf("ceiling: %s", childguardError.Elapsed)
 }
 
 type activity struct {
@@ -65,18 +72,18 @@ type watched struct {
 	activity *activity
 }
 
-func (w *watched) Write(p []byte) (int, error) {
+func (watched *watched) Write(p []byte) (int, error) {
 	if len(p) > 0 {
-		w.activity.Lock()
-		w.activity.last = time.Now()
-		w.activity.seen = true
-		w.activity.Unlock()
+		watched.activity.Lock()
+		watched.activity.last = time.Now()
+		watched.activity.seen = true
+		watched.activity.Unlock()
 		select {
-		case w.activity.progress <- struct{}{}:
+		case watched.activity.progress <- struct{}{}:
 		default:
 		}
 	}
-	return w.dst.Write(p)
+	return watched.dst.Write(p)
 }
 
 // Run starts an unstarted command in its own process group and waits for it.
@@ -115,12 +122,12 @@ func Run(cmd *exec.Cmd, options Options) error {
 	originalOut, originalError := cmd.Stdout, cmd.Stderr
 	defer func() { cmd.Stdout, cmd.Stderr = originalOut, originalError }()
 	start := time.Now()
-	a := &activity{last: start, progress: make(chan struct{}, 1)}
+	activity := &activity{last: start, progress: make(chan struct{}, 1)}
 	wrap := func(dst io.Writer) io.Writer {
 		if dst == nil {
 			dst = io.Discard
 		}
-		return &watched{dst: dst, activity: a}
+		return &watched{dst: dst, activity: activity}
 	}
 	cmd.Stdout = wrap(originalOut)
 	// Preserve exec's serialization when both streams share a writer.
@@ -147,7 +154,7 @@ func Run(cmd *exec.Cmd, options Options) error {
 		select {
 		case err := <-done:
 			return err
-		case <-a.progress:
+		case <-activity.progress:
 			timer.Reset(0)
 		case <-timer.C:
 			select {
@@ -156,14 +163,14 @@ func Run(cmd *exec.Cmd, options Options) error {
 			default:
 			}
 			now := time.Now()
-			a.Lock()
-			idle := now.Sub(a.last)
-			firstOutput := !a.seen
+			activity.Lock()
+			idle := now.Sub(activity.last)
+			firstOutput := !activity.seen
 			window := options.Stall
 			if firstOutput {
 				window = options.FirstOutput
 			}
-			a.Unlock()
+			activity.Unlock()
 			elapsed := now.Sub(start)
 			reason := ""
 			if elapsed >= options.Ceiling {
@@ -207,9 +214,9 @@ func Run(cmd *exec.Cmd, options Options) error {
 // ctx bounds it: when ctx is done the group is killed, and a writer outside the group (one that left it with setsid)
 // ends the reads with ctx's error. A command bound to ctx should be exec.CommandContext with the same ctx. Its exit
 // status is err's, as cmd.Run reports it.
-func Capture(ctx context.Context, cmd *exec.Cmd) (stdout, stderr []byte, captureError error) {
+func Capture(callerContext context.Context, cmd *exec.Cmd) (stdout, stderr []byte, captureError error) {
 	var out, diagnostic bytes.Buffer
-	captureToError := CaptureTo(ctx, cmd, &out, &diagnostic)
+	captureToError := CaptureTo(callerContext, cmd, &out, &diagnostic)
 	return out.Bytes(), diagnostic.Bytes(), captureToError
 }
 
@@ -217,13 +224,13 @@ func Capture(ctx context.Context, cmd *exec.Cmd) (stdout, stderr []byte, capture
 // retention without a timer on either drain. Nil destinations discard output.
 // Destinations are written concurrently and must not share unsynchronized state.
 // A destination error is reported after draining the remainder to discard.
-func CaptureTo(ctx context.Context, cmd *exec.Cmd, stdout, stderr io.Writer) error {
-	return captureTo(ctx, cmd, stdout, stderr, killGroup)
+func CaptureTo(callerContext context.Context, cmd *exec.Cmd, stdout, stderr io.Writer) error {
+	return captureTo(callerContext, cmd, stdout, stderr, killGroup)
 }
 
 // captureTo is CaptureTo with the group's signal given, so a test can see when each kill lands.
 func captureTo(
-	ctx context.Context,
+	callerContext context.Context,
 	cmd *exec.Cmd,
 	stdout, stderr io.Writer,
 	signal func(leader int),
@@ -243,24 +250,24 @@ func captureTo(
 	}
 	pipes := make([]*pipe, 2)
 	closeAll := func() {
-		for _, p := range pipes {
-			if p != nil {
-				p.read.Close()
-				p.write.Close()
+		for _, pipe := range pipes {
+			if pipe != nil {
+				pipe.read.Close()
+				pipe.write.Close()
 			}
 		}
 	}
-	for i := range pipes {
+	for index := range pipes {
 		read, write, pipeError := os.Pipe()
 		if pipeError != nil {
 			closeAll()
 			return pipeError
 		}
-		destination := []io.Writer{stdout, stderr}[i]
+		destination := []io.Writer{stdout, stderr}[index]
 		if destination == nil {
 			destination = io.Discard
 		}
-		pipes[i] = &pipe{read: read, write: write, output: destination}
+		pipes[index] = &pipe{read: read, write: write, output: destination}
 	}
 	// *os.File writers go to the child as they are, so exec starts no copying of its own and Wait waits only for the
 	// process; this process's write ends close once the child holds its own.
@@ -271,30 +278,30 @@ func captureTo(
 		return startError
 	}
 	var reads sync.WaitGroup
-	for _, p := range pipes {
-		p.write.Close()
+	for _, pipe := range pipes {
+		pipe.write.Close()
 		reads.Add(1)
 		go func() {
 			defer reads.Done()
-			_, p.copyError = io.Copy(p.output, p.read)
-			if p.copyError != nil {
+			_, pipe.copyError = io.Copy(pipe.output, pipe.read)
+			if pipe.copyError != nil {
 				// A failing destination must not leave the child blocked on a full pipe.
-				_, _ = io.Copy(io.Discard, p.read)
+				_, _ = io.Copy(io.Discard, pipe.read)
 			}
 		}()
 	}
 	finished := make(chan struct{})
 	go func() { reads.Wait(); close(finished) }()
 	group := &processGroup{leader: cmd.Process.Pid, signal: signal}
-	stop := context.AfterFunc(ctx, group.kill)
+	stop := context.AfterFunc(callerContext, group.kill)
 	captureToError = group.reap(cmd)
 	stop()
 	closeReads := func() {
-		for _, p := range pipes {
-			p.read.Close()
+		for _, pipe := range pipes {
+			pipe.read.Close()
 		}
 	}
-	if held := captureEnd(ctx, finished, closeReads); captureToError == nil && held != nil {
+	if held := captureEnd(callerContext, finished, closeReads); captureToError == nil && held != nil {
 		captureToError = fmt.Errorf(
 			"childguard: %s's output is still held by a process outside its group: %w",
 			cmd.Path,
@@ -302,9 +309,9 @@ func captureTo(
 		)
 	}
 	closeReads()
-	for _, p := range pipes {
+	for _, pipe := range pipes {
 		if captureToError == nil {
-			captureToError = p.copyError
+			captureToError = pipe.copyError
 		}
 	}
 	return captureToError
@@ -312,11 +319,11 @@ func captureTo(
 
 // captureEnd waits for Capture's reads to finish, or for ctx: then it closes the reads, waits for them to stop and
 // returns ctx's error. Reads that finished as ctx ended are whole, whichever a select would pick, so they return nil.
-func captureEnd(ctx context.Context, finished <-chan struct{}, closeReads func()) error {
+func captureEnd(callerContext context.Context, finished <-chan struct{}, closeReads func()) error {
 	select {
 	case <-finished:
 		return nil
-	case <-ctx.Done():
+	case <-callerContext.Done():
 		select {
 		case <-finished:
 			return nil
@@ -324,7 +331,7 @@ func captureEnd(ctx context.Context, finished <-chan struct{}, closeReads func()
 		}
 		closeReads()
 		<-finished
-		return ctx.Err()
+		return callerContext.Err()
 	}
 }
 
@@ -342,11 +349,11 @@ type processGroup struct {
 }
 
 // kill signals the group, unless its leader is already reaped.
-func (g *processGroup) kill() {
-	g.Lock()
-	defer g.Unlock()
-	if !g.reaped {
-		g.signal(g.leader)
+func (group *processGroup) kill() {
+	group.Lock()
+	defer group.Unlock()
+	if !group.reaped {
+		group.signal(group.leader)
 	}
 }
 
@@ -358,18 +365,18 @@ func (g *processGroup) kill() {
 // group is marked reaped after. That gives up two things: the processes the leader left behind aren't killed, so one
 // that holds an output pipe keeps the reads open until ctx ends; and a kill from ctx that starts between the reap
 // inside cmd.Wait and the mark can still reach a group that reused the id.
-func (g *processGroup) reap(cmd *exec.Cmd) error {
-	if !awaitExit(g.leader) {
+func (group *processGroup) reap(cmd *exec.Cmd) error {
+	if !awaitExit(group.leader) {
 		waitError := cmd.Wait()
-		g.Lock()
-		g.reaped = true
-		g.Unlock()
+		group.Lock()
+		group.reaped = true
+		group.Unlock()
 		return waitError
 	}
-	g.Lock()
-	g.signal(g.leader)
-	g.reaped = true
-	g.Unlock()
+	group.Lock()
+	group.signal(group.leader)
+	group.reaped = true
+	group.Unlock()
 	return cmd.Wait()
 }
 

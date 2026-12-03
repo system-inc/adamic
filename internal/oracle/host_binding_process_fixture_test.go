@@ -30,10 +30,10 @@ func hostBindingTypedProcessAgrees(test *testing.T, of string) {
 	test.Helper()
 	output := filepath.Join(test.TempDir(), "program.gob")
 	lowerBinary := hostBindingProcessOracleLower(test)
-	ctx, cancel := context.WithTimeout(test.Context(), 900*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 900*time.Second)
 	defer cancel()
 	command := exec.CommandContext(
-		ctx,
+		timeoutContext,
 		lowerBinary,
 		"-test.run=^TestHostBindingProcessOracleIR$",
 		"-test.count=1",

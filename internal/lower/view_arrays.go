@@ -106,11 +106,11 @@ type viewElementKey struct {
 // typeNesting says it can't see to the end, the program stops here, at that view, and no later walk
 // meets the type. So it walks whether or not the key wants it, and records into the key only when one is
 // asked for and isn't already every.
-func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
+func (lowering *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 	if counter := viewedElementsWalks.Load(); counter != nil {
 		counter.Add(1)
 	}
-	key := l.elementKey
+	key := lowering.elementKey
 	if key == nil || key.every {
 		key = &viewElementKey{} // walked for the stop alone; what it collects is dropped
 	}
@@ -129,8 +129,8 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 		ok, leave := nesting.enter(target)
 		defer leave()
 		if !ok {
-			stop = l.notYet(site, "a view of a type that reaches "+
-				l.checker.TypeToString(target)+
+			stop = lowering.notYet(site, "a view of a type that reaches "+
+				lowering.checker.TypeToString(target)+
 				", which instantiates itself deeper at each step, so no walk over it ends")
 			return
 		}
@@ -139,11 +139,11 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 			for _, member := range target.Types() {
 				hold(member, true)
 			}
-			for _, property := range l.checker.GetPropertiesOfType(target) {
-				hold(l.checker.GetTypeOfSymbol(property), false)
+			for _, property := range lowering.checker.GetPropertiesOfType(target) {
+				hold(lowering.checker.GetTypeOfSymbol(property), false)
 			}
-		case l.isArrayType(target):
-			element := l.elementTypeOfArray(target)
+		case lowering.isArrayType(target):
+			element := lowering.elementTypeOfArray(target)
 			if element == nil {
 				key.every = true
 				return
@@ -153,18 +153,21 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 				key.order = append(key.order, element)
 			}
 			if element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
-				l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
+				lowering.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
 				key.every = true
 			}
 			hold(element, false)
 		case checker.IsTupleType(target):
-			for _, element := range l.checker.GetTypeArguments(target) {
+			for _, element := range lowering.checker.GetTypeArguments(target) {
 				hold(element, false)
 			}
 		case target.Flags()&checker.TypeFlagsObject != 0:
 			signatures := append(
-				append([]*checker.Signature{}, l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)...),
-				l.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)...,
+				append(
+					[]*checker.Signature{},
+					lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)...,
+				),
+				lowering.checker.GetSignaturesOfType(target, checker.SignatureKindConstruct)...,
 			)
 			if len(signatures) != 0 {
 				// A callable's contract is a leaf, but a callable union arm's holds its parameters
@@ -172,15 +175,15 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 				if arm {
 					for _, signature := range signatures {
 						for _, parameter := range signature.Parameters() {
-							hold(l.checker.GetTypeOfSymbol(parameter), false)
+							hold(lowering.checker.GetTypeOfSymbol(parameter), false)
 						}
-						hold(l.checker.GetReturnTypeOfSignature(signature), false)
+						hold(lowering.checker.GetReturnTypeOfSignature(signature), false)
 					}
 				}
 				return
 			}
-			for _, property := range l.checker.GetPropertiesOfType(target) {
-				hold(l.checker.GetTypeOfSymbol(property), false)
+			for _, property := range lowering.checker.GetPropertiesOfType(target) {
+				hold(lowering.checker.GetTypeOfSymbol(property), false)
 			}
 		}
 	}
@@ -188,7 +191,7 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 		if target == nil {
 			return
 		}
-		if l.mentionsTypeParameter(target, map[*checker.Type]bool{}) {
+		if lowering.mentionsTypeParameter(target, map[*checker.Type]bool{}) {
 			key.every = true
 		}
 		site = node
@@ -198,13 +201,13 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 	visit = func(node *ast.Node) bool {
 		switch node.Kind {
 		case ast.KindAsExpression, ast.KindTypeAssertionExpression:
-			view(node, l.checker.GetTypeAtLocation(node))
+			view(node, lowering.checker.GetTypeAtLocation(node))
 		case ast.KindTypePredicate:
 			if written := node.AsTypePredicateNode().Type; written != nil {
-				view(node, l.checker.GetTypeAtLocation(written))
+				view(node, lowering.checker.GetTypeAtLocation(written))
 			}
 		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
-			if declared := l.recordSlotArrayRead(node); declared != nil {
+			if declared := lowering.recordSlotArrayRead(node); declared != nil {
 				view(node, declared)
 			}
 		}
@@ -222,12 +225,12 @@ func (l *lowering) walkViewedElements(modules []*ast.SourceFile) error {
 // wider read (object, a Node supertype) takes a viewed Node, and so does a narrower one, since
 // filter with a type predicate, or a narrowing, hands a viewed Node out as an Identifier, and Node
 // isn't assignable to Identifier.
-func (l *lowering) elementKeyed(element *checker.Type) bool {
-	key := l.elementKey
+func (lowering *lowering) elementKeyed(element *checker.Type) bool {
+	key := lowering.elementKey
 	if key == nil ||
 		key.every ||
 		element.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
-		l.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
+		lowering.mentionsTypeParameter(element, map[*checker.Type]bool{}) {
 		return true
 	}
 	if related, known := key.related[element]; known {
@@ -235,7 +238,8 @@ func (l *lowering) elementKeyed(element *checker.Type) bool {
 	}
 	related := false
 	for _, viewed := range key.order {
-		if l.checker.IsTypeAssignableTo(viewed, element) || l.checker.IsTypeAssignableTo(element, viewed) {
+		if lowering.checker.IsTypeAssignableTo(viewed, element) ||
+			lowering.checker.IsTypeAssignableTo(element, viewed) {
 			related = true
 			break
 		}
@@ -244,25 +248,25 @@ func (l *lowering) elementKeyed(element *checker.Type) bool {
 	return related
 }
 
-func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElementCheck, error) {
+func (lowering *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElementCheck, error) {
 	// Road B's keyed reads first (overload_certificate_visit_nodes_reads.go): checked wherever they're
 	// lowered, by their element type, never by what the array reaches.
-	if check, overloadGuardedElementCheckError := l.overloadGuardedElementCheck(
+	if check, overloadGuardedElementCheckError := lowering.overloadGuardedElementCheck(
 		node,
 		source,
 	); overloadGuardedElementCheckError != nil || check != nil {
 		return check, overloadGuardedElementCheckError
 	}
-	target := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(source)))
-	element := l.viewArrayElementType(target)
+	target := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(source)))
+	element := lowering.viewArrayElementType(target)
 	if element == nil {
 		return nil, nil
 	}
-	element = l.concrete(element)
+	element = lowering.concrete(element)
 	if element.Flags()&checker.TypeFlagsUnknown != 0 {
 		// An erased element needs a storage-aware read even when no checked view reaches it.
 		return &ir.ViewElementCheck{
-			Where:    l.program.Where(node),
+			Where:    lowering.program.Where(node),
 			View:     elementReadView(node, source),
 			ViewType: "unknown",
 		}, nil
@@ -271,44 +275,44 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 	// array's own elements to a new mutable array, so a mutable array can hold viewed elements too (Lower's seam 1
 	// on #6wfvfhm). It's scoped by what the program views (viewElementKey), so a program that views no array has
 	// no check at all. The check reads its array lent, as ArrayIndex does, so it adds no ownership calls.
-	if key := l.elementKey; key != nil && !key.every && len(key.order) == 0 {
+	if key := lowering.elementKey; key != nil && !key.every && len(key.order) == 0 {
 		// No view holds an array, so nothing can demand a check, whatever the element type.
 		return nil, nil
 	}
 	check := &ir.ViewElementCheck{
-		Where:    l.program.Where(node),
+		Where:    lowering.program.Where(node),
 		View:     elementReadView(node, source),
-		ViewType: l.checker.TypeToString(element),
+		ViewType: lowering.checker.TypeToString(element),
 	}
-	if !l.elementKeyed(element) {
+	if !lowering.elementKeyed(element) {
 		// An unrelated read is marked, so checkViewArrays reads it raw rather than stopping it as unchecked.
 		check.Unrelated = true
 		return check, nil
 	}
-	start, getters := len(l.result.ViewContracts), len(l.contractGetters)
-	id, viewContractError := l.viewContract(node, element)
+	start, getters := len(lowering.result.ViewContracts), len(lowering.contractGetters)
+	id, viewContractError := lowering.viewContract(node, element)
 	// Recursive builders can discard an unavailable union arm. Do not retain
 	// producer targets whose reserved rows were discarded or reused by that build.
-	for candidate, target := range l.untaggedCallableTargets {
-		if int(candidate) > start && (int(candidate) > len(l.result.ViewContracts) ||
-			l.result.ViewContractTypes[int(target.Id())] != candidate ||
-			l.result.ViewContracts[candidate-1].Kind != ir.ViewCallable) {
-			delete(l.untaggedCallableTargets, candidate)
+	for candidate, target := range lowering.untaggedCallableTargets {
+		if int(candidate) > start && (int(candidate) > len(lowering.result.ViewContracts) ||
+			lowering.result.ViewContractTypes[int(target.Id())] != candidate ||
+			lowering.result.ViewContracts[candidate-1].Kind != ir.ViewCallable) {
+			delete(lowering.untaggedCallableTargets, candidate)
 		}
 	}
 	if viewContractError != nil {
 		// A tentative annotation must not stop an ordinary, unviewed array read.
 		// Missing annotations fail closed later if the operand reaches a view.
-		l.result.ViewContracts = l.result.ViewContracts[:start]
-		l.contractGetters = l.contractGetters[:getters]
-		for key, value := range l.result.ViewContractTypes {
+		lowering.result.ViewContracts = lowering.result.ViewContracts[:start]
+		lowering.contractGetters = lowering.contractGetters[:getters]
+		for key, value := range lowering.result.ViewContractTypes {
 			if int(value) > start {
-				delete(l.result.ViewContractTypes, key)
+				delete(lowering.result.ViewContractTypes, key)
 			}
 		}
-		for id := range l.untaggedCallableTargets {
+		for id := range lowering.untaggedCallableTargets {
 			if int(id) > start {
-				delete(l.untaggedCallableTargets, id)
+				delete(lowering.untaggedCallableTargets, id)
 			}
 		}
 		switch viewContractError.(type) {
@@ -321,10 +325,10 @@ func (l *lowering) viewArrayElementCheck(node, source *ast.Node) (*ir.ViewElemen
 	return check, nil
 }
 
-func (l *lowering) viewArrayIndex(node, source *ast.Node, read ir.ArrayIndex) (ir.Expression, error) {
-	check, viewArrayElementCheckError := l.viewArrayElementCheck(node, source)
+func (lowering *lowering) viewArrayIndex(node, source *ast.Node, read ir.ArrayIndex) (ir.Expression, error) {
+	check, viewArrayElementCheckError := lowering.viewArrayElementCheck(node, source)
 	if viewArrayElementCheckError == nil && check == nil {
-		l.recordViewArrayUse(node, read.Array, "index")
+		lowering.recordViewArrayUse(node, read.Array, "index")
 	}
 	if viewArrayElementCheckError != nil || check == nil {
 		return read, viewArrayElementCheckError
@@ -413,19 +417,19 @@ func elementContractCheckable(program *ir.Program, id ir.ViewContractID, seen ma
 	return false
 }
 
-func (l *lowering) checkViewArrays() error {
-	program := l.result
+func (lowering *lowering) checkViewArrays() error {
+	program := lowering.result
 	// Callable producers become known after descriptor construction. Retire an
 	// array's provisional stop once its element row is ready for checked loads.
-	for i, contract := range program.ViewContracts {
+	for index, contract := range program.ViewContracts {
 		if contract.Kind == ir.ViewArray &&
 			contract.ArrayReadonly &&
 			contract.Unsupported == "array element contract" &&
 			elementContractCheckable(program, contract.Element, map[ir.ViewContractID]bool{}) {
-			program.ViewContracts[i].Unsupported = ""
+			program.ViewContracts[index].Unsupported = ""
 		}
 	}
-	graph, viewed, unknown := l.viewedAllocations(program, true)
+	graph, viewed, unknown := lowering.viewedAllocations(program, true)
 	hasArrayView := false
 	for _, contract := range program.ViewContracts {
 		hasArrayView = hasArrayView || contract.Kind == ir.ViewArray && contract.ArrayReadonly
@@ -525,8 +529,8 @@ func (l *lowering) checkViewArrays() error {
 	// It's asked only of a program holding such a view, which no program lowered before that slice could.
 	var elementViewed map[int]bool
 	elementUnknown := false
-	if len(l.relationContainerOrigins) != 0 {
-		elementViewed, elementUnknown = graph.viewedFrom(l.relationContainerOrigins, true)
+	if len(lowering.relationContainerOrigins) != 0 {
+		elementViewed, elementUnknown = graph.viewedFrom(lowering.relationContainerOrigins, true)
 	}
 	elementDemanded := func(value ir.Expression) bool {
 		if elementViewed == nil || !viewArrayAggregate(value) {
@@ -685,8 +689,8 @@ func (l *lowering) checkViewArrays() error {
 				stop(program.Source, "Object.keys")
 			}
 		case ir.ArrayLiteral:
-			for i, item := range value.Elements {
-				if i < len(value.Spread) && value.Spread[i] && demanded(item) {
+			for index, item := range value.Elements {
+				if index < len(value.Spread) && value.Spread[index] && demanded(item) {
 					stop(program.Source, "spread")
 				}
 			}
@@ -801,8 +805,8 @@ func (l *lowering) checkViewArrays() error {
 		return node
 	}
 	program.Main = rewriteShapeStatements(program.Main, rewrite)
-	for i := range program.Functions {
-		program.Functions[i].Body = rewriteShapeStatements(program.Functions[i].Body, rewrite)
+	for index := range program.Functions {
+		program.Functions[index].Body = rewriteShapeStatements(program.Functions[index].Body, rewrite)
 	}
 	// Pure annotations must not leave checker-private symbol names in programs
 	// that have no view reads. They are dead after the ordinary reads are restored.
@@ -835,77 +839,77 @@ func (l *lowering) checkViewArrays() error {
 		if !live {
 			program.ViewContracts = nil
 			program.ViewContractTypes = nil
-			l.untaggedCallableTargets = nil
+			lowering.untaggedCallableTargets = nil
 		}
 	}
 	return refused
 }
 
-func (l *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {
-	l.result.ViewArrayUses = append(
-		l.result.ViewArrayUses,
-		ir.ViewArrayUse{Array: array, Member: member, Where: l.program.Where(node)},
+func (lowering *lowering) recordViewArrayUse(node *ast.Node, array ir.Expression, member string) {
+	lowering.result.ViewArrayUses = append(
+		lowering.result.ViewArrayUses,
+		ir.ViewArrayUse{Array: array, Member: member, Where: lowering.program.Where(node)},
 	)
 }
 
-func (l *lowering) recordWholeViewArrayUse(node *ast.Node, array ir.Expression) {
-	l.result.ViewArrayUses = append(
-		l.result.ViewArrayUses,
-		ir.ViewArrayUse{Array: array, Member: "JSON.stringify", Where: l.program.Where(node), Whole: true},
+func (lowering *lowering) recordWholeViewArrayUse(node *ast.Node, array ir.Expression) {
+	lowering.result.ViewArrayUses = append(
+		lowering.result.ViewArrayUses,
+		ir.ViewArrayUse{Array: array, Member: "JSON.stringify", Where: lowering.program.Where(node), Whole: true},
 	)
 }
 
 // The static checker type is instantiated before this boundary, never keyed by
 // an interface's name or by an array allocation's first contents.
 
-func (l *lowering) cast(node *ast.Node) (ir.Expression, error) {
-	start := len(l.result.ViewOrigins)
-	value, castValueError := l.castValue(node)
+func (lowering *lowering) cast(node *ast.Node) (ir.Expression, error) {
+	start := len(lowering.result.ViewOrigins)
+	value, castValueError := lowering.castValue(node)
 	if castValueError != nil {
 		return nil, castValueError
 	}
-	target := l.concrete(l.checker.GetTypeAtLocation(node))
-	if l.viewMakesArrayWritable(target, map[*checker.Type]bool{}) {
-		l.result.ViewArrayCasts = append(l.result.ViewArrayCasts, ir.ViewArrayCast{
+	target := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	if lowering.viewMakesArrayWritable(target, map[*checker.Type]bool{}) {
+		lowering.result.ViewArrayCasts = append(lowering.result.ViewArrayCasts, ir.ViewArrayCast{
 			Value:       value,
-			Where:       l.program.Where(node),
+			Where:       lowering.program.Where(node),
 			OriginStart: start,
-			OriginEnd:   len(l.result.ViewOrigins),
+			OriginEnd:   len(lowering.result.ViewOrigins),
 		})
 	}
 	return value, nil
 }
 
-func (l *lowering) viewMakesArrayWritable(target *checker.Type, seen map[*checker.Type]bool) bool {
+func (lowering *lowering) viewMakesArrayWritable(target *checker.Type, seen map[*checker.Type]bool) bool {
 	if target == nil || seen[target] {
 		return false
 	}
 	seen[target] = true
-	if l.isArrayType(target) {
-		if !l.isLibraryType(target, "ReadonlyArray") {
+	if lowering.isArrayType(target) {
+		if !lowering.isLibraryType(target, "ReadonlyArray") {
 			return true
 		}
-		return l.viewMakesArrayWritable(l.viewArrayElementType(target), seen)
+		return lowering.viewMakesArrayWritable(lowering.viewArrayElementType(target), seen)
 	}
 	if target.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
 		for _, member := range target.Types() {
-			if l.viewMakesArrayWritable(member, seen) {
+			if lowering.viewMakesArrayWritable(member, seen) {
 				return true
 			}
 		}
 		return false
 	}
 	if checker.IsTupleType(target) {
-		for _, element := range l.checker.GetTypeArguments(target) {
-			if l.viewMakesArrayWritable(element, seen) {
+		for _, element := range lowering.checker.GetTypeArguments(target) {
+			if lowering.viewMakesArrayWritable(element, seen) {
 				return true
 			}
 		}
 		return false
 	}
 	if target.Flags()&checker.TypeFlagsObject != 0 {
-		for _, field := range l.checker.GetPropertiesOfType(target) {
-			if l.viewMakesArrayWritable(l.checker.GetTypeOfSymbol(field), seen) {
+		for _, field := range lowering.checker.GetPropertiesOfType(target) {
+			if lowering.viewMakesArrayWritable(lowering.checker.GetTypeOfSymbol(field), seen) {
 				return true
 			}
 		}
@@ -916,12 +920,12 @@ func (l *lowering) viewMakesArrayWritable(target *checker.Type, seen map[*checke
 // An erased operand is Unknown reach, including hiding behind object. Diagnose
 // the writable target before the generic cast proof can give a less precise stop.
 // Adamic files retain rule 1950's existing refusal for unproven assertions.
-func (l *lowering) erasedWritableViewCast(node *ast.Node) error {
-	if strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
+func (lowering *lowering) erasedWritableViewCast(node *ast.Node) error {
+	if strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
 		return nil
 	}
-	target := l.concrete(l.checker.GetTypeAtLocation(node))
-	if !l.viewMakesArrayWritable(target, map[*checker.Type]bool{}) {
+	target := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	if !lowering.viewMakesArrayWritable(target, map[*checker.Type]bool{}) {
 		return nil
 	}
 	// A cast to a phantom brand (tsc's SortedArray<T>, #gb0fqaa) is castProof's to judge: a mint, whose
@@ -929,13 +933,13 @@ func (l *lowering) erasedWritableViewCast(node *ast.Node) error {
 	// minted writable, or else a refusal naming the fix. Seen as its base, SortedArray<T> is a writable
 	// array, and this stop, which only words the cast earlier, would replace both. checkViewArrays still
 	// judges every recorded cast's reach.
-	if base, _ := l.phantomExtension(target); base != nil {
+	if base, _ := lowering.phantomExtension(target); base != nil {
 		return nil
 	}
-	source := l.concrete(l.checker.GetTypeAtLocation(node.AsAsExpression().Expression))
+	source := lowering.concrete(lowering.checker.GetTypeAtLocation(node.AsAsExpression().Expression))
 	if source.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0 ||
-		l.isLibraryType(source, "ReadonlyArray") {
-		return l.notYet(node, "a cast that makes a viewed readonly array writable")
+		lowering.isLibraryType(source, "ReadonlyArray") {
+		return lowering.notYet(node, "a cast that makes a viewed readonly array writable")
 	}
 	return nil
 }
@@ -943,26 +947,26 @@ func (l *lowering) erasedWritableViewCast(node *ast.Node) error {
 // Reference arrays currently share NULL for legacy null and undefined slots.
 // Until storage preserves a distinct tag, an erased or checked handout cannot
 // reconstruct that value from its heap header. Never guess from the static view.
-func (l *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) error {
+func (lowering *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) error {
 	if value.Type() != ir.Array {
 		return nil
 	}
-	target := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
-	if !l.isArrayType(target) {
+	target := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(node)))
+	if !lowering.isArrayType(target) {
 		return nil
 	}
-	element := l.concrete(l.elementTypeOfArray(target))
+	element := lowering.concrete(lowering.elementTypeOfArray(target))
 	if element.Flags()&checker.TypeFlagsUnknown != 0 {
-		if unknownArrayMutationError := l.unknownArrayMutation(node); unknownArrayMutationError != nil {
+		if unknownArrayMutationError := lowering.unknownArrayMutation(node); unknownArrayMutationError != nil {
 			return unknownArrayMutationError
 		}
 	}
 	if literal, ok := value.(ir.ArrayLiteral); ok && literal.Element == ir.Union {
 		return nil
 	}
-	if l.includesNull(element) {
-		if of, known := l.representation(element); known && of != ir.Union {
-			l.result.ViewLegacyNullArrays = true
+	if lowering.includesNull(element) {
+		if of, known := lowering.representation(element); known && of != ir.Union {
+			lowering.result.ViewLegacyNullArrays = true
 		}
 	}
 	return nil
@@ -971,7 +975,7 @@ func (l *lowering) noteViewArrayStorage(node *ast.Node, value ir.Expression) err
 // Unknown slots have no ownership schema. The compiler pin writes a scalar
 // through an original unknown[] owner. That does not license reference cycles
 // or ownership of a scalar-storage array widened to a mutable unknown[].
-func (l *lowering) unknownArrayMutation(node *ast.Node) error {
+func (lowering *lowering) unknownArrayMutation(node *ast.Node) error {
 	source := node
 	parent := node.Parent
 	for parent != nil && (parent.Kind == ast.KindParenthesizedExpression ||
@@ -983,14 +987,14 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 		return nil
 	}
 	if parent.Kind == ast.KindSpreadElement {
-		return l.notYet(parent, "a checked view's array read through spread (not checked yet)")
+		return lowering.notYet(parent, "a checked view's array read through spread (not checked yet)")
 	}
 	if parent.Kind == ast.KindCallExpression {
 		callee := ast.SkipParentheses(parent.AsCallExpression().Expression)
 		if callee.Kind == ast.KindPropertyAccessExpression &&
-			l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") &&
+			lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Array") &&
 			callee.Name().Text() != "isArray" {
-			return l.notYet(
+			return lowering.notYet(
 				parent,
 				"a checked view's array read through Array."+callee.Name().Text()+" (not checked yet)",
 			)
@@ -1005,7 +1009,7 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 		if outer != nil && outer.Kind == ast.KindBinaryExpression {
 			binary := outer.AsBinaryExpression()
 			if binary.Left == access && ast.IsAssignmentOperator(binary.OperatorToken.Kind) {
-				return l.notYet(outer, "an index write into an unknown array whose ownership is not proven")
+				return lowering.notYet(outer, "an index write into an unknown array whose ownership is not proven")
 			}
 		}
 	}
@@ -1020,12 +1024,12 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 			return nil
 		}
 		for _, argument := range call.AsCallExpression().Arguments.Nodes {
-			if !l.unknownArrayScalar(l.concrete(l.checker.GetTypeAtLocation(argument))) {
-				return l.notYet(call, "a reference write into an unknown array whose ownership is not proven")
+			if !lowering.unknownArrayScalar(lowering.concrete(lowering.checker.GetTypeAtLocation(argument))) {
+				return lowering.notYet(call, "a reference write into an unknown array whose ownership is not proven")
 			}
 		}
 	case "pop", "shift", "unshift", "splice", "fill", "copyWithin", "reverse", "sort":
-		return l.notYet(parent, "a mutation of an unknown array through "+member+" (not checked yet)")
+		return lowering.notYet(parent, "a mutation of an unknown array through "+member+" (not checked yet)")
 	default:
 		admitted := false
 		if member == "at" {
@@ -1048,16 +1052,16 @@ func (l *lowering) unknownArrayMutation(node *ast.Node) error {
 			}
 		}
 		if !admitted {
-			return l.notYet(parent, "a checked view's array read through "+member+" (not checked yet)")
+			return lowering.notYet(parent, "a checked view's array read through "+member+" (not checked yet)")
 		}
 	}
 	return nil
 }
 
-func (l *lowering) unknownArrayScalar(target *checker.Type) bool {
+func (lowering *lowering) unknownArrayScalar(target *checker.Type) bool {
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if !l.unknownArrayScalar(member) {
+			if !lowering.unknownArrayScalar(member) {
 				return false
 			}
 		}

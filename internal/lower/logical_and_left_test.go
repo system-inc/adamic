@@ -47,12 +47,12 @@ console.log("probe");
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
 	got := map[string]string{}
 	var walk func(node *ast.Node) bool
 	walk = func(node *ast.Node) bool {
 		if node.Kind == ast.KindParameter && ast.IsIdentifier(node.Name()) {
-			kept := l.falsyArms(checked.GetTypeAtLocation(node.Name()))
+			kept := lowering.falsyArms(checked.GetTypeAtLocation(node.Name()))
 			got[node.Name().Text()] = "nothing"
 			if kept != nil {
 				got[node.Name().Text()] = checked.TypeToString(kept)

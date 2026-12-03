@@ -92,9 +92,9 @@ type inheritedIgnoresResult struct {
 
 func inheritedIgnoresRun(test *testing.T, binary, status string) inheritedIgnoresResult {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	output, combinedOutputError := exec.CommandContext(ctx, binary, status).CombinedOutput()
+	output, combinedOutputError := exec.CommandContext(timeoutContext, binary, status).CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("%s %s: %v\n%s", filepath.Base(binary), status, combinedOutputError, output)
 	}
@@ -193,11 +193,11 @@ func inheritedIgnoresCases() []inheritedIgnoresCase {
 
 // inheritedIgnoresHolds says what the reset did wrong with one case, or nothing. Off Linux every case is the
 // sweep, since only Linux has the mask.
-func inheritedIgnoresHolds(c inheritedIgnoresCase, result inheritedIgnoresResult) string {
+func inheritedIgnoresHolds(ignoresCase inheritedIgnoresCase, result inheritedIgnoresResult) string {
 	if len(result.before) != 4 {
 		return fmt.Sprintf("the harness ignored %v before the reset, not four signals", result.before)
 	}
-	named := c.named
+	named := ignoresCase.named
 	if goruntime.GOOS != "linux" {
 		named = nil
 	}
@@ -248,15 +248,15 @@ func TestInheritedIgnoresReadTheMaskOnce(test *testing.T) {
 		options native_runtime.Options
 	}{{"release", native_runtime.Options{}}, {"asan", native_runtime.Options{Sanitize: true}}} {
 		binary := inheritedIgnoresBuild(test, directory, "control-"+build.name, "", "", build.options)
-		for _, c := range inheritedIgnoresCases() {
-			test.Run(build.name+"/"+c.name, func(test *testing.T) {
+		for _, ignoresCase := range inheritedIgnoresCases() {
+			test.Run(build.name+"/"+ignoresCase.name, func(test *testing.T) {
 				cases := test.TempDir()
 				result := inheritedIgnoresRun(
 					test,
 					binary,
-					c.status(test, cases, inheritedIgnoresRun(test, binary, "/proc/self/status").before),
+					ignoresCase.status(test, cases, inheritedIgnoresRun(test, binary, "/proc/self/status").before),
 				)
-				if failure := inheritedIgnoresHolds(c, result); failure != "" {
+				if failure := inheritedIgnoresHolds(ignoresCase, result); failure != "" {
 					test.Fatal(failure)
 				}
 			})
@@ -283,21 +283,21 @@ func TestInheritedIgnoresMutants(test *testing.T) {
 				mutant.after,
 				native_runtime.Options{},
 			)
-			for _, c := range inheritedIgnoresCases() {
-				if c.name != mutant.red {
+			for _, ignoresCase := range inheritedIgnoresCases() {
+				if ignoresCase.name != mutant.red {
 					continue
 				}
 				cases := test.TempDir()
 				result := inheritedIgnoresRun(
 					test,
 					binary,
-					c.status(test, cases, inheritedIgnoresRun(test, binary, "/proc/self/status").before),
+					ignoresCase.status(test, cases, inheritedIgnoresRun(test, binary, "/proc/self/status").before),
 				)
-				failure := inheritedIgnoresHolds(c, result)
+				failure := inheritedIgnoresHolds(ignoresCase, result)
 				if failure == "" {
-					test.Fatalf("%s escaped case %s", mutant.name, c.name)
+					test.Fatalf("%s escaped case %s", mutant.name, ignoresCase.name)
 				}
-				test.Logf("caught %s on case %s: %s", mutant.name, c.name, failure)
+				test.Logf("caught %s on case %s: %s", mutant.name, ignoresCase.name, failure)
 				return
 			}
 			test.Fatalf("%s names case %s, which isn't one", mutant.name, mutant.red)

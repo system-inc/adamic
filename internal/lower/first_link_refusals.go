@@ -15,7 +15,7 @@ import (
 // directive, a pragma or any other stop no unit holds is a row with no unit, a measurement gap, and the
 // judging goes on past it. Its rules and its order are refuse's own: only what happens at a stop differs.
 // Only a context's cancellation or deadline is returned, as refuse returns it.
-func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
+func (lowering *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 	// As refuse words them, each one, where refuse stops at the first.
 	for _, directive := range module.CommentDirectives {
 		name := "@ts-ignore"
@@ -23,8 +23,8 @@ func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 			name = "@ts-expect-error"
 		}
 		line, column := scanner.GetLineAndCharacterOfPosition(module, directive.Loc.Pos())
-		l.firstLinkRefusalGap(&Refused{
-			Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1),
+		lowering.firstLinkRefusalGap(&Refused{
+			Where: fmt.Sprintf("%s:%d:%d", lowering.program.FileName(module), line+1, column+1),
 			What:  name + " suppression directive",
 			Fix:   "remove it and fix the type error",
 		})
@@ -32,8 +32,8 @@ func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 	for _, pragma := range module.Pragmas {
 		if pragma.Name == "ts-nocheck" || pragma.Name == "ts-check" {
 			line, column := scanner.GetLineAndCharacterOfPosition(module, pragma.Pos())
-			l.firstLinkRefusalGap(&Refused{
-				Where: fmt.Sprintf("%s:%d:%d", l.program.FileName(module), line+1, column+1),
+			lowering.firstLinkRefusalGap(&Refused{
+				Where: fmt.Sprintf("%s:%d:%d", lowering.program.FileName(module), line+1, column+1),
 				What:  "@" + pragma.Name + " checking pragma",
 				Fix:   "remove it and fix any type errors",
 			})
@@ -41,24 +41,24 @@ func (l *lowering) firstLinkRefuse(module *ast.SourceFile) error {
 	}
 	// refuse's pre-checks, in its order.
 	for _, check := range []func(*ast.SourceFile) error{
-		l.referenceRefusal,
-		l.parallelPreflight,
-		l.mergedFieldRulings,
-		l.functionAnnotations,
-		l.predicateFalseReads,
-		l.firstLinkContracts,
+		lowering.referenceRefusal,
+		lowering.parallelPreflight,
+		lowering.mergedFieldRulings,
+		lowering.functionAnnotations,
+		lowering.predicateFalseReads,
+		lowering.firstLinkContracts,
 	} {
-		if firstLinkPrecheckError := l.firstLinkPrecheck(module, check); firstLinkPrecheckError != nil {
+		if firstLinkPrecheckError := lowering.firstLinkPrecheck(module, check); firstLinkPrecheckError != nil {
 			return firstLinkPrecheckError
 		}
 	}
-	return l.firstLinkRefusalWalk(module)
+	return lowering.firstLinkRefusalWalk(module)
 }
 
 // firstLinkRefusalGap records a refusal stop no unit holds.
-func (l *lowering) firstLinkRefusalGap(stop error) {
-	if row, stopped := l.firstLinkRow(nil, stop, "Refusal", nil, nil); stopped {
-		l.firstLinkRecord(row, nil)
+func (lowering *lowering) firstLinkRefusalGap(stop error) {
+	if row, stopped := lowering.firstLinkRow(nil, stop, "Refusal", nil, nil); stopped {
+		lowering.firstLinkRecord(row, nil)
 	}
 }
 
@@ -68,7 +68,7 @@ func (l *lowering) firstLinkRefusalGap(stop error) {
 // in a unit trapped already, which the check doesn't pass over, ends the check with a row with no unit, so
 // the loop is bounded by the module's units. A Go panic in the check, or an error that's neither a NotYet
 // nor a Refused, which names no site to place, ends it the same way.
-func (l *lowering) firstLinkPrecheck(module *ast.SourceFile, check func(*ast.SourceFile) error) error {
+func (lowering *lowering) firstLinkPrecheck(module *ast.SourceFile, check func(*ast.SourceFile) error) error {
 	for {
 		var recovered any
 		err := func() error {
@@ -78,41 +78,41 @@ func (l *lowering) firstLinkPrecheck(module *ast.SourceFile, check func(*ast.Sou
 		if recovered == nil && err == nil {
 			return nil
 		}
-		row, stopped := l.firstLinkRow(recovered, err, "Refusal", module.AsNode(), nil)
+		row, stopped := lowering.firstLinkRow(recovered, err, "Refusal", module.AsNode(), nil)
 		if !stopped {
 			return err
 		}
 		var unit *ast.Node
 		if row.Kind != "Panic" && row.Kind != "Error" {
-			unit = l.firstLinkPlace(module, row.Site)
+			unit = lowering.firstLinkPlace(module, row.Site)
 		}
 		if unit == nil {
-			l.firstLinkRecord(row, nil)
+			lowering.firstLinkRecord(row, nil)
 			return nil
 		}
-		if _, trapped := l.firstLinkTrappedAt(unit); trapped {
-			l.firstLinkRecord(row, nil)
+		if _, trapped := lowering.firstLinkTrappedAt(unit); trapped {
+			lowering.firstLinkRecord(row, nil)
 			return nil
 		}
-		row.Unit = l.firstLinkUnitName(unit)
-		l.firstLinkRecord(row, unit)
+		row.Unit = lowering.firstLinkUnitName(unit)
+		lowering.firstLinkRecord(row, unit)
 	}
 }
 
 // firstLinkContracts is refuse's walk of the module's calls for their predicate contracts, passing over
 // trapped units.
-func (l *lowering) firstLinkContracts(module *ast.SourceFile) error {
+func (lowering *lowering) firstLinkContracts(module *ast.SourceFile) error {
 	var contractError error
 	var contracts ast.Visitor
 	contracts = func(node *ast.Node) bool {
 		if contractError != nil {
 			return true
 		}
-		if l.firstLinkTrapped[node] {
+		if lowering.firstLinkTrapped[node] {
 			return false
 		}
 		if node.Kind == ast.KindCallExpression {
-			contractError = l.predicateArguments(node)
+			contractError = lowering.predicateArguments(node)
 		}
 		if contractError == nil {
 			node.ForEachChild(contracts)
@@ -133,7 +133,7 @@ type firstLinkStop struct {
 // traps the node's unit, and the walk leaves that unit and goes on after it. A deferred stop, the lowest of
 // them (refusalPass's deferred), is kept with its node and placed once the walk is done, so a stronger stop
 // in its unit traps the unit first, as refuse prefers the stronger one in the module.
-func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
+func (lowering *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 	var deferred []firstLinkStop
 	// stopped is a context's cancellation or deadline, which ends the walk as it ends refuse's. leaving is the
 	// unit just trapped, which the walk leaves without visiting more of it.
@@ -144,10 +144,10 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 		if stopped != nil || leaving != nil {
 			return true
 		}
-		if l.firstLinkTrapped[node] {
+		if lowering.firstLinkTrapped[node] {
 			return false
 		}
-		if branch := l.literalCallableBranch(node); branch != nil {
+		if branch := lowering.literalCallableBranch(node); branch != nil {
 			visit(branch)
 			if leaving == node {
 				leaving = nil
@@ -158,7 +158,7 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 		pruned := false
 		// Each rule registers from its own file (refusal_rules.go); the first that refuses a node wins.
 		for _, rule := range refusalRules.rules {
-			prune, checkError := rule.check(l, node)
+			prune, checkError := rule.check(lowering, node)
 			if checkError != nil {
 				stop = checkError
 				break
@@ -168,18 +168,18 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 				break
 			}
 		}
-		if l.refusal.deferred != nil {
-			deferred = append(deferred, firstLinkStop{node: node, stop: l.refusal.deferred})
-			l.refusal.deferred = nil
+		if lowering.refusal.deferred != nil {
+			deferred = append(deferred, firstLinkStop{node: node, stop: lowering.refusal.deferred})
+			lowering.refusal.deferred = nil
 		}
 		if stop != nil {
 			unit := firstLinkUnitOf(node)
-			row, isStop := l.firstLinkRow(nil, stop, "Refusal", node, unit)
+			row, isStop := lowering.firstLinkRow(nil, stop, "Refusal", node, unit)
 			if !isStop {
 				stopped = stop
 				return true
 			}
-			l.firstLinkRecord(row, unit)
+			lowering.firstLinkRecord(row, unit)
 			if unit == nil || unit == node {
 				return false
 			}
@@ -195,22 +195,24 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 		}
 		return stopped != nil || leaving != nil
 	}
-	l.refusal.deferred = nil
+	lowering.refusal.deferred = nil
 	module.AsNode().ForEachChild(func(statement *ast.Node) bool {
-		l.firstLinkRefusalStatement(statement, visit)
+		lowering.firstLinkRefusalStatement(statement, visit)
 		if leaving != nil {
 			// The unit trapped lies outside the statement the walk was in, so the rest of the statement went
 			// unjudged, and the statement is trapped whole.
-			if _, trapped := l.firstLinkTrappedAt(statement); !trapped {
-				l.firstLinkRecord(ir.Trap{
+			if _, trapped := lowering.firstLinkTrappedAt(statement); !trapped {
+				lowering.firstLinkRecord(ir.Trap{
 					Kind: "Gap",
 					Reason: "the refusal walk left " +
-						l.firstLinkUnitName(leaving) +
+						lowering.firstLinkUnitName(leaving) +
 						", which is outside this statement",
-					Site:    l.program.Where(statement),
-					Unit:    l.firstLinkUnitName(statement),
-					Phase:   "Refusal",
-					Suspect: l.firstLinkSuspect || l.firstLinkRewriteSkipped || l.firstLinkJudgmentAbandoned,
+					Site:  lowering.program.Where(statement),
+					Unit:  lowering.firstLinkUnitName(statement),
+					Phase: "Refusal",
+					Suspect: lowering.firstLinkSuspect ||
+						lowering.firstLinkRewriteSkipped ||
+						lowering.firstLinkJudgmentAbandoned,
 				}, statement)
 			}
 			leaving = nil
@@ -222,11 +224,11 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 	}
 	for _, one := range deferred {
 		unit := firstLinkUnitOf(one.node)
-		if _, trapped := l.firstLinkTrappedAt(one.node); trapped {
+		if _, trapped := lowering.firstLinkTrappedAt(one.node); trapped {
 			continue
 		}
-		if row, isStop := l.firstLinkRow(nil, one.stop, "Refusal", one.node, unit); isStop {
-			l.firstLinkRecord(row, unit)
+		if row, isStop := lowering.firstLinkRow(nil, one.stop, "Refusal", one.node, unit); isStop {
+			lowering.firstLinkRecord(row, unit)
 		}
 	}
 	return nil
@@ -234,11 +236,11 @@ func (l *lowering) firstLinkRefusalWalk(module *ast.SourceFile) error {
 
 // firstLinkRefusalStatement walks one top-level statement. A Go panic in a rule traps the statement whole,
 // since the rest of it went unjudged.
-func (l *lowering) firstLinkRefusalStatement(statement *ast.Node, visit ast.Visitor) {
+func (lowering *lowering) firstLinkRefusalStatement(statement *ast.Node, visit ast.Visitor) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			row, _ := l.firstLinkRow(recovered, nil, "Refusal", statement, statement)
-			l.firstLinkRecord(row, statement)
+			row, _ := lowering.firstLinkRow(recovered, nil, "Refusal", statement, statement)
+			lowering.firstLinkRecord(row, statement)
 		}
 	}()
 	visit(statement)

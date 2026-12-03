@@ -58,8 +58,8 @@ func TestUnlistedLiteralMemberKindFailsClosed(test *testing.T) {
 		test.Fatalf("%v is judged, so it can't stand in for an unlisted kind", member.Kind)
 	}
 	member.Parent = literal
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
-	refuseWideningError := l.refuseWidening(member)
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
+	refuseWideningError := lowering.refuseWidening(member)
 	var notYet *NotYet
 	if !errors.As(refuseWideningError, &notYet) ||
 		!strings.Contains(refuseWideningError.Error(), "in an object literal written where a slot names its property") {
@@ -105,7 +105,7 @@ func TestMethodSlotMembersFallBackToEveryCallable(test *testing.T) {
 	if own == nil || slot == nil {
 		test.Fatalf("probe shape: own %v, slot %v", own, slot)
 	}
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
 	ownType, slotType := checked.GetTypeAtLocation(own), checked.GetTypeAtLocation(slot)
 	if slotType.Flags()&checker.TypeFlagsUnion == 0 || len(slotType.Types()) != 2 {
 		test.Fatalf("slot %s isn't a union of two", checked.TypeToString(slotType))
@@ -119,7 +119,7 @@ func TestMethodSlotMembersFallBackToEveryCallable(test *testing.T) {
 			)
 		}
 	}
-	if members := l.methodSlotMembers(ownType, slotType); len(members) != 2 {
+	if members := lowering.methodSlotMembers(ownType, slotType); len(members) != 2 {
 		test.Fatalf("got %d members, want both of %s", len(members), checked.TypeToString(slotType))
 	}
 }

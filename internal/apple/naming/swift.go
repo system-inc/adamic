@@ -21,16 +21,21 @@ type omissionType struct {
 }
 
 func omission(t Type) omissionType {
-	s := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(t.Spelling), "*"))
-	switch s {
+	text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(t.Spelling), "*"))
+	switch text {
 	case "id":
-		s = "AnyObject"
+		text = "AnyObject"
 	case "BOOL", "bool", "_Bool":
-		s = "Bool"
+		text = "Bool"
 	case "NSInteger", "NSUInteger", "int", "unsigned int":
-		s = "Int"
+		text = "Int"
 	}
-	return omissionType{name: s, element: t.Element, boolean: s == "Bool", function: t.Function != nil || strings.Contains(s, "(^")}
+	return omissionType{
+		name:     text,
+		element:  t.Element,
+		boolean:  text == "Bool",
+		function: t.Function != nil || strings.Contains(text, "(^"),
+	}
 }
 func matchWord(n, t string) bool {
 	if len(n) > len(t) || n == "" {
@@ -40,16 +45,16 @@ func matchWord(n, t string) bool {
 		return true
 	}
 	if strings.HasSuffix(strings.ToLower(t), strings.ToLower(n)) && !lower(t[len(t)-len(n)]) {
-		for i := 0; i < len(n); i++ {
-			if lower(t[i]) || t[i] == '_' {
+		for index := 0; index < len(n); index++ {
+			if lower(t[index]) || t[index] == '_' {
 				return false
 			}
 		}
 		return true
 	}
 	if strings.HasPrefix(strings.ToLower(t), strings.ToLower(n)) {
-		for i := len(n); i < len(t); i++ {
-			if !digit(t[i]) {
+		for index := len(n); index < len(t); index++ {
+			if !digit(t[index]) {
 				return false
 			}
 		}
@@ -57,22 +62,22 @@ func matchWord(n, t string) bool {
 	}
 	return false
 }
-func skipSuffix(s string) string {
+func skipSuffix(text string) string {
 	for _, suffix := range []string{"Type", "Ref", "Mask", "_t"} {
-		if strings.HasSuffix(s, suffix) && len(s) > len(suffix) {
-			return strings.TrimSuffix(s, suffix)
+		if strings.HasSuffix(text, suffix) && len(text) > len(suffix) {
+			return strings.TrimSuffix(text, suffix)
 		}
 	}
-	if strings.HasSuffix(s, "D") {
-		i := len(s) - 1
-		for i > 0 && digit(s[i-1]) {
-			i--
+	if strings.HasSuffix(text, "D") {
+		index := len(text) - 1
+		for index > 0 && digit(text[index-1]) {
+			index--
 		}
-		if i < len(s)-1 {
-			return s[:i]
+		if index < len(text)-1 {
+			return text[:index]
 		}
 	}
-	return s
+	return text
 }
 func matchLeading(n, t string) string {
 	nw, tw := words(n), words(t)
@@ -105,7 +110,10 @@ func matchBack(n string, t omissionType) int {
 			j--
 			continue
 		}
-		if (strings.EqualFold(nw[i], "Indexes") || strings.EqualFold(nw[i], "Indices")) && tw[j] == "Set" && j > 0 && matchWord("Index", tw[j-1]) {
+		if (strings.EqualFold(nw[i], "Indexes") || strings.EqualFold(nw[i], "Indices")) &&
+			tw[j] == "Set" &&
+			j > 0 &&
+			matchWord("Index", tw[j-1]) {
 			i--
 			j -= 2
 			continue
@@ -115,7 +123,10 @@ func matchBack(n string, t omissionType) int {
 			j--
 			continue
 		}
-		if strings.EqualFold(tw[j], "Object") && strings.EqualFold(nw[i], "Value") && i > 0 && strings.EqualFold(nw[i-1], "Object") {
+		if strings.EqualFold(tw[j], "Object") &&
+			strings.EqualFold(nw[i], "Value") &&
+			i > 0 &&
+			strings.EqualFold(nw[i-1], "Object") {
 			i -= 2
 			j--
 			continue
@@ -141,100 +152,106 @@ func matchBack(n string, t omissionType) int {
 	}
 	return i + 1
 }
-func vacuous(s string) bool {
-	return strings.Contains("|get|for|set|using|with|", "|"+strings.ToLower(s)+"|")
+func vacuous(text string) bool {
+	return strings.Contains("|get|for|set|using|with|", "|"+strings.ToLower(text)+"|")
 }
-func memberName(s string) bool {
-	switch s {
+func memberName(text string) bool {
+	switch text {
 	case "init", "Protocol", "self", "Type":
 		return false
 	}
-	return s != ""
+	return text != ""
 }
-func propertyMatch(s string, properties []string) bool {
-	s = swiftLower(s)
-	for _, p := range properties {
-		if p == s || p == s+"s" || p == s+"es" || (strings.HasSuffix(s, "y") && p == strings.TrimSuffix(s, "y")+"ies") {
+func propertyMatch(text string, properties []string) bool {
+	text = swiftLower(text)
+	for _, property := range properties {
+		if property == text ||
+			property == text+"s" ||
+			property == text+"es" ||
+			(strings.HasSuffix(text, "y") && property == strings.TrimSuffix(text, "y")+"ies") {
 			return true
 		}
 	}
 	return false
 }
-func trailing(n string, t omissionType, role string, properties []string) string {
-	if n == "" || t.name == "" {
+func trailing(n string, omissionType omissionType, role string, properties []string) string {
+	if n == "" || omissionType.name == "" {
 		return n
 	}
 	ws := words(n)
-	i := matchBack(n, t)
-	if i == len(ws) {
+	index := matchBack(n, omissionType)
+	if index == len(ws) {
 		return n
 	}
-	if i == 0 {
+	if index == 0 {
 		if role == "first" || role == "partial" {
 			return ""
 		}
 		return n
 	}
-	if i == len(ws)-1 && ws[i] == "Error" {
+	if index == len(ws)-1 && ws[index] == "Error" {
 		return n
 	}
-	previous := speech(ws[i-1])
+	previous := speech(ws[index-1])
 	if role != "property" {
 		if previous == "" {
 			return n
 		}
 		if role == "base" {
-			if previous == "preposition" && i == 1 {
+			if previous == "preposition" && index == 1 {
 				return n
 			}
-			if previous != "preposition" && propertyMatch(strings.Join(ws[i:], ""), properties) {
+			if previous != "preposition" && propertyMatch(strings.Join(ws[index:], ""), properties) {
 				return n
 			}
 		}
 	}
-	next := strings.Join(ws[:i], "")
+	next := strings.Join(ws[:index], "")
 	if (role == "base" || role == "property") && (!memberName(next) || vacuous(next)) {
 		return n
 	}
 	return next
 }
-func omitSelf(n string, t omissionType, properties []string) string {
-	if t.name == "" {
+func omitSelf(n string, omissionType omissionType, properties []string) string {
+	if omissionType.name == "" {
 		return n
 	}
-	t.element = ""
+	omissionType.element = ""
 	ws := words(n)
 	for end := len(ws); end > 0; end-- {
-		i := matchBack(strings.Join(ws[:end], ""), t)
-		if i != end {
-			if i == 0 || (end == len(ws) && i == end-1 && ws[i] == "Error") || speech(ws[i-1]) != "verb" || propertyMatch(strings.Join(ws[i:end], ""), properties) {
+		index := matchBack(strings.Join(ws[:end], ""), omissionType)
+		if index != end {
+			if index == 0 ||
+				(end == len(ws) && index == end-1 && ws[index] == "Error") ||
+				speech(ws[index-1]) != "verb" ||
+				propertyMatch(strings.Join(ws[index:end], ""), properties) {
 				return n
 			}
-			next := strings.Join(ws[:i], "") + strings.Join(ws[end:], "")
+			next := strings.Join(ws[:index], "") + strings.Join(ws[end:], "")
 			if !memberName(next) || vacuous(next) {
 				return n
 			}
 			return next
 		}
 		for {
-			short := skipSuffix(t.name)
-			if short == t.name {
+			short := skipSuffix(omissionType.name)
+			if short == omissionType.name {
 				break
 			}
-			t.name = short
+			omissionType.name = short
 		}
 	}
 	return n
 }
-func splitBase(n string, t omissionType, parameter string) (string, string) {
+func splitBase(n string, omissionType omissionType, parameter string) (string, string) {
 	ws := words(n)
 	if len(ws) == 0 {
 		return n, ""
 	}
-	if t.boolean && ws[len(ws)-1] == "Animated" {
+	if omissionType.boolean && ws[len(ws)-1] == "Animated" {
 		return strings.TrimSuffix(n, "Animated"), "animated"
 	}
-	if ws[0] == "set" || (parameter == "sender" && strings.HasSuffix(t.name, "Object")) {
+	if ws[0] == "set" || (parameter == "sender" && strings.HasSuffix(omissionType.name, "Object")) {
 		return n, ""
 	}
 	i := -1
@@ -265,11 +282,18 @@ func splitBase(n string, t omissionType, parameter string) (string, string) {
 	if i+1 < len(ws) {
 		after = strings.ToLower(ws[i+1])
 	}
-	if (pre == "in" && before == "plug") || (pre == "with" && (after == "error" || after == "no")) || ((pre == "to" || pre == "from") && after == "backing") || (pre == "to" && after == "visible") {
+	if (pre == "in" && before == "plug") ||
+		(pre == "with" && (after == "error" || after == "no")) ||
+		((pre == "to" || pre == "from") && after == "backing") ||
+		(pre == "to" && after == "visible") {
 		return n, ""
 	}
 	start := i
-	if (before == "compatible" && pre == "with") || (before == "best" && pre == "matching") || (before == "according" && pre == "to") || (before == "bound" && pre == "by") || (before == "separated" && pre == "by") {
+	if (before == "compatible" && pre == "with") ||
+		(before == "best" && pre == "matching") ||
+		(before == "according" && pre == "to") ||
+		(before == "bound" && pre == "by") ||
+		(before == "separated" && pre == "by") {
 		start--
 	}
 	argumentStart, baseEnd := start, start
@@ -277,7 +301,7 @@ func splitBase(n string, t omissionType, parameter string) (string, string) {
 		argumentStart = i + 1
 		baseEnd = i + 1
 	}
-	if (pre == "with" || pre == "using") && after != "zone" && (t.defaultArgument || t.function) {
+	if (pre == "with" || pre == "using") && after != "zone" && (omissionType.defaultArgument || omissionType.function) {
 		argumentStart = i + 1
 		baseEnd = start
 	}
@@ -290,9 +314,9 @@ func splitBase(n string, t omissionType, parameter string) (string, string) {
 	}
 	return base, strings.Join(ws[argumentStart:], "")
 }
-func omitNeedlessWords(base string, labels []string, d Declaration) (string, []string) {
-	context, result := omission(Type{Spelling: d.Parent}), omission(d.Result)
-	if d.Result.Spelling == "instancetype" {
+func omitNeedlessWords(base string, labels []string, declaration Declaration) (string, []string) {
+	context, result := omission(Type{Spelling: declaration.Parent}), omission(declaration.Result)
+	if declaration.Result.Spelling == "instancetype" {
 		result = context
 	}
 	same := context.name != "" && context.name == result.name
@@ -306,40 +330,40 @@ func omitNeedlessWords(base string, labels []string, d Declaration) (string, []s
 			}
 		}
 	}
-	if d.Kind != Property {
-		base = omitSelf(base, context, d.PropertyNames)
+	if declaration.Kind != Property {
+		base = omitSelf(base, context, declaration.PropertyNames)
 	}
-	if len(d.Parameters) == 0 {
+	if len(declaration.Parameters) == 0 {
 		if same {
-			base = trailing(base, result, "property", d.PropertyNames)
+			base = trailing(base, result, "property", declaration.PropertyNames)
 		}
 	} else {
 		if words(base)[0] == "set" {
-			base = trailing(base, context, "property", d.PropertyNames)
+			base = trailing(base, context, "property", declaration.PropertyNames)
 		}
-		first := omission(d.Parameters[0].Type)
-		first.defaultArgument = d.Parameters[0].DefaultArgument
+		first := omission(declaration.Parameters[0].Type)
+		first.defaultArgument = declaration.Parameters[0].DefaultArgument
 		if labels[0] == "" {
-			base, labels[0] = splitBase(base, first, d.Parameters[0].Name)
+			base, labels[0] = splitBase(base, first, declaration.Parameters[0].Name)
 		}
-		for i, p := range d.Parameters {
-			t := omission(p.Type)
+		for index, parameter := range declaration.Parameters {
+			omissionType := omission(parameter.Type)
 			role := "subsequent"
-			if i == 0 && labels[i] == "" {
+			if index == 0 && labels[index] == "" {
 				role = "base"
-			} else if i == 0 && base != "init" && !p.DefaultArgument {
+			} else if index == 0 && base != "init" && !parameter.DefaultArgument {
 				role = "first"
 			}
 			if role == "base" {
-				base = trailing(base, t, role, d.PropertyNames)
+				base = trailing(base, omissionType, role, declaration.PropertyNames)
 			} else {
-				labels[i] = trailing(labels[i], t, role, nil)
+				labels[index] = trailing(labels[index], omissionType, role, nil)
 			}
 		}
 	}
 	base = swiftLower(base)
-	for i, l := range labels {
-		labels[i] = swiftLower(l)
+	for index, label := range labels {
+		labels[index] = swiftLower(label)
 	}
 	return base, labels
 }
@@ -395,20 +419,20 @@ func importedType(n, framework string) string {
 	}
 	return n
 }
-func parentName(d Declaration) string {
-	if d.ParentSwiftName != "" {
-		return d.ParentSwiftName
+func parentName(declaration Declaration) string {
+	if declaration.ParentSwiftName != "" {
+		return declaration.ParentSwiftName
 	}
-	return importedType(d.Parent, d.Framework)
+	return importedType(declaration.Parent, declaration.Framework)
 }
 
-func swiftName(d Declaration) (string, string, []string, error) {
-	callable := isCallable(d.Kind) && d.AccessorProperty == ""
+func swiftName(declaration Declaration) (string, string, []string, error) {
+	callable := isCallable(declaration.Kind) && declaration.AccessorProperty == ""
 	var base string
 	var labels []string
-	context := parentName(d)
-	if explicitName(d) != "" {
-		name := explicitName(d)
+	context := parentName(declaration)
+	if explicitName(declaration) != "" {
+		name := explicitName(declaration)
 		if callable {
 			left := strings.IndexByte(name, '(')
 			if left < 0 || !strings.HasSuffix(name, ")") {
@@ -422,8 +446,8 @@ func swiftName(d Declaration) (string, string, []string, error) {
 				}
 				labels = strings.Split(strings.TrimSuffix(args, ":"), ":")
 			}
-			if len(labels) != len(d.Parameters) {
-				return "", "", nil, fmt.Errorf("Swift label count does not match parameters for %s", d.Name)
+			if len(labels) != len(declaration.Parameters) {
+				return "", "", nil, fmt.Errorf("Swift label count does not match parameters for %s", declaration.Name)
 			}
 		} else {
 			base = name
@@ -433,26 +457,28 @@ func swiftName(d Declaration) (string, string, []string, error) {
 			base = base[dot+1:]
 		}
 	} else if callable {
-		if d.Kind == CFunction {
-			base = d.Name
-			labels = make([]string, len(d.Parameters))
+		if declaration.Kind == CFunction {
+			base = declaration.Name
+			labels = make([]string, len(declaration.Parameters))
 		} else {
-			count := strings.Count(d.Name, ":")
-			if count != len(d.Parameters) || (count > 0 && !strings.HasSuffix(d.Name, ":")) {
-				return "", "", nil, fmt.Errorf("selector/parameter mismatch for %q", d.Name)
+			count := strings.Count(declaration.Name, ":")
+			if count != len(declaration.Parameters) || (count > 0 && !strings.HasSuffix(declaration.Name, ":")) {
+				return "", "", nil, fmt.Errorf("selector/parameter mismatch for %q", declaration.Name)
 			}
-			pieces := strings.Split(strings.TrimSuffix(d.Name, ":"), ":")
+			pieces := strings.Split(strings.TrimSuffix(declaration.Name, ":"), ":")
 			if !identifier(pieces[0]) {
 				return "", "", nil, fmt.Errorf("invalid first selector piece %q", pieces[0])
 			}
 			base = pieces[0]
 			labels = make([]string, count)
-			for i := 1; i < count; i++ {
-				labels[i] = pieces[i]
+			for index := 1; index < count; index++ {
+				labels[index] = pieces[index]
 			}
-			factoryTail := matchLeading(base, d.Parent)
-			resultType := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(d.Result.Spelling), "*"))
-			factory := d.Kind == ClassMethod && factoryTail != base && (resultType == d.Parent || resultType == "instancetype")
+			factoryTail := matchLeading(base, declaration.Parent)
+			resultType := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(declaration.Result.Spelling), "*"))
+			factory := declaration.Kind == ClassMethod &&
+				factoryTail != base &&
+				(resultType == declaration.Parent || resultType == "instancetype")
 			if factory {
 				base = "init" + factoryTail
 			}
@@ -461,50 +487,53 @@ func swiftName(d Declaration) (string, string, []string, error) {
 				tail = strings.TrimPrefix(tail, "With")
 				base = "init"
 				if count == 0 && tail != "" {
-					return "", "", nil, fmt.Errorf("zero-argument named initializer %s needs an explicit Swift name", d.Name)
+					return "", "", nil, fmt.Errorf(
+						"zero-argument named initializer %s needs an explicit Swift name",
+						declaration.Name,
+					)
 				}
 				if count > 0 {
 					labels[0] = swiftLower(tail)
 				}
 			}
 		}
-		if d.Kind != CFunction && !d.KeepNeedlessWords {
-			base, labels = omitNeedlessWords(base, labels, d)
+		if declaration.Kind != CFunction && !declaration.KeepNeedlessWords {
+			base, labels = omitNeedlessWords(base, labels, declaration)
 		}
-	} else if isCase(d.Kind) {
-		if len(d.Enumerators) == 0 {
-			return "", "", nil, fmt.Errorf("%s needs all enum siblings", d.Name)
+	} else if isCase(declaration.Kind) {
+		if len(declaration.Enumerators) == 0 {
+			return "", "", nil, fmt.Errorf("%s needs all enum siblings", declaration.Name)
 		}
-		prefix := enumPrefix(d.Parent, d.Enumerators)
-		base = strings.TrimPrefix(d.Name, prefix)
-		if base == d.Name && prefix != "" {
-			base = strings.TrimPrefix(d.Name, commonWordPrefix(prefix, d.Name))
+		prefix := enumPrefix(declaration.Parent, declaration.Enumerators)
+		base = strings.TrimPrefix(declaration.Name, prefix)
+		if base == declaration.Name && prefix != "" {
+			base = strings.TrimPrefix(declaration.Name, commonWordPrefix(prefix, declaration.Name))
 		}
 		base = swiftLower(base)
 	} else {
-		base = importedType(d.Name, d.Framework)
-		if d.AccessorProperty != "" {
-			base = d.AccessorProperty
+		base = importedType(declaration.Name, declaration.Framework)
+		if declaration.AccessorProperty != "" {
+			base = declaration.AccessorProperty
 		}
-		if d.Kind == Property {
-			if omission(d.Result).boolean && d.Getter != "" {
-				base = d.Getter
+		if declaration.Kind == Property {
+			if omission(declaration.Result).boolean && declaration.Getter != "" {
+				base = declaration.Getter
 			}
 			// Swift property omission uses context type, not arbitrary result type.
-			base, _ = omitNeedlessWords(base, nil, d)
+			base, _ = omitNeedlessWords(base, nil, declaration)
 		}
 	}
 	if !identifier(base) {
 		return "", "", nil, fmt.Errorf("invalid imported identifier %q", base)
 	}
-	for i, l := range labels {
-		if l == "" {
-			labels[i] = "_"
-		} else if l != "_" && !identifier(l) {
-			return "", "", nil, fmt.Errorf("invalid Swift label %q", l)
+	for index, label := range labels {
+		if label == "" {
+			labels[index] = "_"
+		} else if label != "_" && !identifier(label) {
+			return "", "", nil, fmt.Errorf("invalid Swift label %q", label)
 		}
 	}
-	if d.RefinedForSwift {
+	if declaration.RefinedForSwift {
 		if base == "init" && len(labels) > 0 {
 			labels[0] = "__" + labels[0]
 		} else {
@@ -517,26 +546,26 @@ func swiftName(d Declaration) (string, string, []string, error) {
 	}
 	if callable {
 		name += "("
-		for _, l := range labels {
-			name += l + ":"
+		for _, label := range labels {
+			name += label + ":"
 		}
 		name += ")"
 	}
 	return name, base, labels, nil
 }
 
-func commonWordPrefix(a, b string) string {
-	aw, bw := words(a), words(b)
-	i := 0
-	for i < len(aw) && i < len(bw) && aw[i] == bw[i] {
-		i++
+func commonWordPrefix(left, right string) string {
+	aw, bw := words(left), words(right)
+	index := 0
+	for index < len(aw) && index < len(bw) && aw[index] == bw[index] {
+		index++
 	}
-	if (i < len(aw) && !identifier(aw[i])) || (i < len(bw) && !identifier(bw[i])) {
-		if i > 0 {
-			i--
+	if (index < len(aw) && !identifier(aw[index])) || (index < len(bw) && !identifier(bw[index])) {
+		if index > 0 {
+			index--
 		}
 	}
-	return strings.Join(aw[:i], "")
+	return strings.Join(aw[:index], "")
 }
 func commonPluralPrefix(singular, plural string) string {
 	common := commonWordPrefix(singular, plural)
@@ -549,7 +578,9 @@ func commonPluralPrefix(singular, plural string) string {
 		return common
 	}
 	candidate := common + ws[0]
-	if strings.HasPrefix(plural, candidate+"s") || strings.HasPrefix(plural, candidate+"es") || (strings.HasSuffix(candidate, "y") && strings.HasPrefix(plural, strings.TrimSuffix(candidate, "y")+"ies")) {
+	if strings.HasPrefix(plural, candidate+"s") ||
+		strings.HasPrefix(plural, candidate+"es") ||
+		(strings.HasSuffix(candidate, "y") && strings.HasPrefix(plural, strings.TrimSuffix(candidate, "y")+"ies")) {
 		return candidate
 	}
 	return common
@@ -557,16 +588,16 @@ func commonPluralPrefix(singular, plural string) string {
 func enumPrefix(parent string, cases []Enumerator) string {
 	var eligible []string
 	available := false
-	for _, c := range cases {
-		if c.SwiftName == "" && !c.Deprecated && !c.Unavailable {
+	for _, enumerator := range cases {
+		if enumerator.SwiftName == "" && !enumerator.Deprecated && !enumerator.Unavailable {
 			available = true
 		}
 	}
-	for _, c := range cases {
-		if c.SwiftName != "" || (available && (c.Deprecated || c.Unavailable)) {
+	for _, enumerator := range cases {
+		if enumerator.SwiftName != "" || (available && (enumerator.Deprecated || enumerator.Unavailable)) {
 			continue
 		}
-		eligible = append(eligible, c.Name)
+		eligible = append(eligible, enumerator.Name)
 	}
 	if len(eligible) == 0 {
 		return ""

@@ -53,17 +53,17 @@ func TestGraphViewDepthEdges(test *testing.T) {
 			"",
 		},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
-			if c.stop != "" {
-				if loweredError == nil || !strings.Contains(loweredError.Error(), c.stop) {
-					test.Fatalf("want the stop %q, got %v", c.stop, loweredError)
+			if testCase.stop != "" {
+				if loweredError == nil || !strings.Contains(loweredError.Error(), testCase.stop) {
+					test.Fatalf("want the stop %q, got %v", testCase.stop, loweredError)
 				}
 				return
 			}

@@ -442,7 +442,7 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 			test.Errorf("a refusal with no .refusal sidecar was held to one: %v", got)
 		}
 		pin := strings.TrimSuffix(path, ".a") + ".refusal"
-		for _, c := range []struct {
+		for _, testCase := range []struct {
 			pinned string
 			holds  bool
 		}{
@@ -451,11 +451,11 @@ func TestReviewProgramsSelfTest(test *testing.T) {
 			{"3:5: stage 0 can't lower a pinned construct yet\n", false},
 			{"stage 0 can't lower a pinned construct yet\n", false},
 		} {
-			if writeError := os.WriteFile(pin, []byte(c.pinned), 0644); writeError != nil {
+			if writeError := os.WriteFile(pin, []byte(testCase.pinned), 0644); writeError != nil {
 				test.Fatal(writeError)
 			}
-			if got := reviewRefusalWords(path, err); (got == nil) != c.holds {
-				test.Errorf("pinned %q: held %v, want %v (%v)", c.pinned, got == nil, c.holds, got)
+			if got := reviewRefusalWords(path, err); (got == nil) != testCase.holds {
+				test.Errorf("pinned %q: held %v, want %v (%v)", testCase.pinned, got == nil, testCase.holds, got)
 			}
 		}
 	})

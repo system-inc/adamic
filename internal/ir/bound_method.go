@@ -5,6 +5,6 @@ package ir
 // does, before any fixed argument runs (#8vptg16). An optional one is undefined there instead. Lowering
 // counts it as a throw, the flow graph gives it an exception edge, and native throws it where its lookup
 // found nothing (emit_expressions.go's boundMethod).
-func (b BoundMethod) Throws() bool {
-	return !b.Optional
+func (method BoundMethod) Throws() bool {
+	return !method.Optional
 }

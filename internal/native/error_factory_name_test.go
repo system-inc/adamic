@@ -163,18 +163,18 @@ func TestErrorFactoryNameStates(test *testing.T) {
 				test.Fatal(cTokensError)
 			}
 			sources[file] = map[string]string{}
-			for i := 0; i < len(tokens); i++ {
-				token := tokens[i]
+			for index := 0; index < len(tokens); index++ {
+				token := tokens[index]
 				if token.text != "{" {
 					continue
 				}
-				end := closingBrace(tokens, i)
+				end := closingBrace(tokens, index)
 				if end < 0 {
 					test.Fatalf("%s: unbalanced braces", file)
 				}
-				if scope := braceScope(tokens, i); scope != "" {
+				if scope := braceScope(tokens, index); scope != "" {
 					var body strings.Builder
-					for _, token := range tokens[i+1 : end] {
+					for _, token := range tokens[index+1 : end] {
 						if token.text == "raise_error" || token.text == "node_system_error" {
 							body.WriteByte(' ')
 						}
@@ -183,7 +183,7 @@ func TestErrorFactoryNameStates(test *testing.T) {
 					sources[file][scope] += body.String()
 				}
 				// The body includes all nested calls.
-				i = end
+				index = end
 			}
 		}
 		// A file-scope shape can be allocated by any function in its file.

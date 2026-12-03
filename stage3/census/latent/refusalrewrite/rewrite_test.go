@@ -47,8 +47,8 @@ func TestCompiler41231d51Shape(test *testing.T) {
 	}
 	latent := find(after, "latentRefuse")
 	count := 0
-	ast.Inspect(latent.Body, func(n ast.Node) bool {
-		if _, ok := n.(*ast.DeferStmt); ok {
+	ast.Inspect(latent.Body, func(node ast.Node) bool {
+		if _, ok := node.(*ast.DeferStmt); ok {
 			count++
 		}
 		return true

@@ -14,11 +14,12 @@ import (
 
 // placeholderDeclaration admits only literal slot initializers. A shadowed
 // undefined binding is an ordinary assertion, as are calls and standalone values.
-func (l *lowering) placeholderDeclaration(node *ast.Node) bool {
-	if !l.uninitializedInitializer(node) {
+func (lowering *lowering) placeholderDeclaration(node *ast.Node) bool {
+	if !lowering.uninitializedInitializer(node) {
 		return false
 	}
-	for node.Parent != nil && (node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
+	for node.Parent != nil &&
+		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
 		node = node.Parent
 	}
 	if node.Parent == nil {
@@ -60,8 +61,8 @@ func placeholderStorage(of ir.Type) ir.Type {
 	return ir.Union
 }
 
-func (l *lowering) placeholderInitialValue(node *ast.Node, of ir.Type) ir.Expression {
-	if node != nil && l.uninitializedInitializer(node) {
+func (lowering *lowering) placeholderInitialValue(node *ast.Node, of ir.Type) ir.Expression {
+	if node != nil && lowering.uninitializedInitializer(node) {
 		node = ast.SkipParentheses(node)
 		for node.Kind == ast.KindAsExpression {
 			node = ast.SkipParentheses(node.AsAsExpression().Expression)
@@ -81,10 +82,10 @@ func (l *lowering) placeholderInitialValue(node *ast.Node, of ir.Type) ir.Expres
 // await is in another. Each such reset wrote an undeclared flag: C that does not compile,
 // JavaScript that throws a ReferenceError. A defaulted or destructured parameter is declared from
 // its incoming value, so it has its flag.
-func (l *lowering) placeholderResetRefusal(target *ast.Node, local int) error {
+func (lowering *lowering) placeholderResetRefusal(target *ast.Node, local int) error {
 	what, fix := "", ""
 	var declaration *ast.Node
-	if symbol := l.symbol(target); symbol != nil {
+	if symbol := lowering.symbol(target); symbol != nil {
 		declaration = symbol.ValueDeclaration
 	}
 	root := declaration
@@ -92,25 +93,36 @@ func (l *lowering) placeholderResetRefusal(target *ast.Node, local int) error {
 		root = root.Parent.Parent
 	}
 	switch {
-	case l.result.Locals[local].Global:
+	case lowering.result.Locals[local].Global:
 		// A global's flag is static, declared once for the whole program.
-	case !l.result.Locals[local].Captured && declaration != nil && declaration.Kind == ast.KindParameter && declaration.AsParameterDeclaration().Initializer == nil:
+	case !lowering.result.Locals[local].Captured &&
+		declaration != nil &&
+		declaration.Kind == ast.KindParameter &&
+		declaration.AsParameterDeclaration().Initializer == nil:
 		what, fix = "a parameter", "declare a local with let and assign the placeholder to it, or give the parameter a value of its type"
-	case !l.result.Locals[local].Captured && root != nil && root.Kind == ast.KindVariableDeclaration && root.Parent.Parent.Kind == ast.KindForOfStatement:
+	case !lowering.result.Locals[local].Captured &&
+		root != nil &&
+		root.Kind == ast.KindVariableDeclaration &&
+		root.Parent.Parent.Kind == ast.KindForOfStatement:
 		what, fix = "a for-of loop variable", "declare a local with let in the loop body and assign the placeholder to it, or give the loop variable a value of its type"
-	case !l.result.Locals[local].Captured && root != nil && root.Kind == ast.KindVariableDeclaration && root.Parent.Parent.Kind == ast.KindForInStatement:
+	case !lowering.result.Locals[local].Captured &&
+		root != nil &&
+		root.Kind == ast.KindVariableDeclaration &&
+		root.Parent.Parent.Kind == ast.KindForInStatement:
 		what, fix = "a for-in loop variable", "declare a local with let in the loop body and assign the placeholder to it, or give the loop variable a value of its type"
-	case l.result.Locals[local].Function >= 0 && l.result.Functions[l.result.Locals[local].Function].Generator:
+	case lowering.result.Locals[local].Function >= 0 &&
+		lowering.result.Functions[lowering.result.Locals[local].Function].Generator:
 		what, fix = "a local of a generator function", "give the local a value of its type, or hold the placeholder in a local of a function that isn't a generator"
-	case l.result.Locals[local].Function >= 0 && l.result.Functions[l.result.Locals[local].Function].Async:
+	case lowering.result.Locals[local].Function >= 0 &&
+		lowering.result.Functions[lowering.result.Locals[local].Function].Async:
 		what, fix = "a local of an async function", "give the local a value of its type, or hold the placeholder in a local of a synchronous function"
-	case l.result.Locals[local].Function < 0 && moduleAwaits(ast.GetSourceFileOfNode(target).AsNode()):
+	case lowering.result.Locals[local].Function < 0 && moduleAwaits(ast.GetSourceFileOfNode(target).AsNode()):
 		what, fix = "a block local of a module that awaits at its top level", "give the local a value of its type, or hold the placeholder in a top-level let"
 	}
 	if what == "" {
 		return nil
 	}
-	return &Refused{Where: l.program.Where(target), What: "a placeholder reset of " + what, Fix: fix}
+	return &Refused{Where: lowering.program.Where(target), What: "a placeholder reset of " + what, Fix: fix}
 }
 
 // moduleAwaits is whether a file awaits outside every function, which makes its top level an
@@ -121,7 +133,8 @@ func moduleAwaits(file *ast.Node) bool {
 		if ast.IsFunctionLike(node) {
 			return false
 		}
-		if node.Kind == ast.KindAwaitExpression || node.Kind == ast.KindForOfStatement && node.AsForInOrOfStatement().AwaitModifier != nil {
+		if node.Kind == ast.KindAwaitExpression ||
+			node.Kind == ast.KindForOfStatement && node.AsForInOrOfStatement().AwaitModifier != nil {
 			return true
 		}
 		return node.ForEachChild(awaits)
@@ -129,13 +142,13 @@ func moduleAwaits(file *ast.Node) bool {
 	return file.ForEachChild(awaits)
 }
 
-func (l *lowering) placeholderOptional(of *checker.Type) bool {
-	return l.includesUndefined(of) || l.includesNull(of)
+func (lowering *lowering) placeholderOptional(of *checker.Type) bool {
+	return lowering.includesUndefined(of) || lowering.includesNull(of)
 }
 
 // Only a placeholder compared with literal null gets the ruling's loose
 // nullish comparison. General coercing equality retains its refusal.
-func (l *lowering) placeholderNullishTest(node *ast.Node) bool {
+func (lowering *lowering) placeholderNullishTest(node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
@@ -146,30 +159,32 @@ func (l *lowering) placeholderNullishTest(node *ast.Node) bool {
 		return false
 	}
 	binary := node.AsBinaryExpression()
-	if binary.OperatorToken.Kind != ast.KindEqualsEqualsToken && binary.OperatorToken.Kind != ast.KindExclamationEqualsToken {
+	if binary.OperatorToken.Kind != ast.KindEqualsEqualsToken &&
+		binary.OperatorToken.Kind != ast.KindExclamationEqualsToken {
 		return false
 	}
 	left, right := ast.SkipParentheses(binary.Left), ast.SkipParentheses(binary.Right)
-	return left.Kind == ast.KindNullKeyword && l.placeholderReadOrigin(right) != "" || right.Kind == ast.KindNullKeyword && l.placeholderReadOrigin(left) != ""
+	return left.Kind == ast.KindNullKeyword && lowering.placeholderReadOrigin(right) != "" ||
+		right.Kind == ast.KindNullKeyword && lowering.placeholderReadOrigin(left) != ""
 }
 
-func (l *lowering) placeholderKey(symbol *ast.Symbol) string {
+func (lowering *lowering) placeholderKey(symbol *ast.Symbol) string {
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return ""
 	}
 	declaration := symbol.Declarations[0]
-	return l.program.Where(declaration) + ":" + symbol.Name
+	return lowering.program.Where(declaration) + ":" + symbol.Name
 }
 
-func (l *lowering) placeholderSymbolOrigin(symbol *ast.Symbol) string {
-	return l.result.PlaceholderSources[l.placeholderKey(symbol)]
+func (lowering *lowering) placeholderSymbolOrigin(symbol *ast.Symbol) string {
+	return lowering.result.PlaceholderSources[lowering.placeholderKey(symbol)]
 }
 
-func (l *lowering) placeholderOrigin(node *ast.Node) string {
+func (lowering *lowering) placeholderOrigin(node *ast.Node) string {
 	if node == nil {
 		return ""
 	}
-	return l.placeholderSymbolOrigin(l.symbol(ast.SkipParentheses(node)))
+	return lowering.placeholderSymbolOrigin(lowering.symbol(ast.SkipParentheses(node)))
 }
 
 // notePlaceholderSlots' answer, PlaceholderSources and PlaceholderViews, reads only the checker and the
@@ -211,54 +226,71 @@ var placeholderSlotCompare atomic.Bool
 
 // notePlaceholderSlots fills PlaceholderSources and PlaceholderViews once a lowering: a copy of the cached
 // answer where this lowering may take one, else its own walk.
-func (l *lowering) notePlaceholderSlots() {
+func (lowering *lowering) notePlaceholderSlots() {
 	// The refusal pass is also used independently of IR construction.
-	if l.result == nil {
-		l.result = &ir.Program{}
+	if lowering.result == nil {
+		lowering.result = &ir.Program{}
 	}
-	if l.result.PlaceholderSources != nil {
+	if lowering.result.PlaceholderSources != nil {
 		return
 	}
 	// A type mapper or a kept slot can give this lowering an answer of its own, so it walks, and neither
 	// reads the cache nor fills it. Nothing calls this under either today, so the guard is held by a pin alone.
-	if l.placeholderSlots == nil || l.typeMapper != nil || len(l.slots.explicit) != 0 {
-		l.walkPlaceholderSlots()
+	if lowering.placeholderSlots == nil || lowering.typeMapper != nil || len(lowering.slots.explicit) != 0 {
+		lowering.walkPlaceholderSlots()
 		return
 	}
-	key := placeholderSlotKey{checker: l.checker, program: l.program}
-	if answer, found := l.placeholderSlots.answers[key]; found {
+	key := placeholderSlotKey{checker: lowering.checker, program: lowering.program}
+	if answer, found := lowering.placeholderSlots.answers[key]; found {
 		if placeholderSlotCompare.Load() {
-			l.placeholderSlotsCompared(answer)
+			lowering.placeholderSlotsCompared(answer)
 		}
 		// Clones, since a lowering writes its own maps and every later lowering's copy comes from these.
-		l.result.PlaceholderSources, l.result.PlaceholderViews = maps.Clone(answer.sources), maps.Clone(answer.views)
+		lowering.result.PlaceholderSources, lowering.result.PlaceholderViews = maps.Clone(
+			answer.sources,
+		), maps.Clone(answer.views)
 		return
 	}
-	l.walkPlaceholderSlots()
-	if l.placeholderSlots.answers == nil {
-		l.placeholderSlots.answers = map[placeholderSlotKey]placeholderSlotAnswer{}
+	lowering.walkPlaceholderSlots()
+	if lowering.placeholderSlots.answers == nil {
+		lowering.placeholderSlots.answers = map[placeholderSlotKey]placeholderSlotAnswer{}
 	}
-	l.placeholderSlots.answers[key] = placeholderSlotAnswer{sources: maps.Clone(l.result.PlaceholderSources), views: maps.Clone(l.result.PlaceholderViews)}
+	lowering.placeholderSlots.answers[key] = placeholderSlotAnswer{
+		sources: maps.Clone(lowering.result.PlaceholderSources),
+		views:   maps.Clone(lowering.result.PlaceholderViews),
+	}
 }
 
 // placeholderSlotsCompared walks the program into a scratch result beside an answer taken from the cache,
 // and panics where the fresh maps aren't the cached ones. The lowering goes on from the cached answer, as
 // it would without the comparison.
-func (l *lowering) placeholderSlotsCompared(answer placeholderSlotAnswer) {
-	outer := l.result
-	l.result = &ir.Program{}
-	l.walkPlaceholderSlots()
-	walked := placeholderSlotAnswer{sources: l.result.PlaceholderSources, views: l.result.PlaceholderViews}
-	l.result = outer
+func (lowering *lowering) placeholderSlotsCompared(answer placeholderSlotAnswer) {
+	outer := lowering.result
+	lowering.result = &ir.Program{}
+	lowering.walkPlaceholderSlots()
+	walked := placeholderSlotAnswer{
+		sources: lowering.result.PlaceholderSources,
+		views:   lowering.result.PlaceholderViews,
+	}
+	lowering.result = outer
 	var differences []string
 	if !maps.Equal(answer.sources, walked.sources) {
-		differences = append(differences, "PlaceholderSources: only cached "+placeholderSlotsOnly(answer.sources, walked.sources)+", only fresh "+placeholderSlotsOnly(walked.sources, answer.sources))
+		differences = append(differences, "PlaceholderSources: only cached "+
+			placeholderSlotsOnly(answer.sources, walked.sources)+
+			", only fresh "+
+			placeholderSlotsOnly(walked.sources, answer.sources))
 	}
 	if !maps.Equal(answer.views, walked.views) {
-		differences = append(differences, "PlaceholderViews: only cached "+placeholderSlotsOnly(answer.views, walked.views)+", only fresh "+placeholderSlotsOnly(walked.views, answer.views))
+		differences = append(differences, "PlaceholderViews: only cached "+
+			placeholderSlotsOnly(answer.views, walked.views)+
+			", only fresh "+
+			placeholderSlotsOnly(walked.views, answer.views))
 	}
 	if len(differences) != 0 {
-		panic("placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program isn't a fresh walk's; " + strings.Join(differences, "; "))
+		panic(
+			"placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program isn't a fresh walk's; " +
+				strings.Join(differences, "; "),
+		)
 	}
 }
 
@@ -279,12 +311,12 @@ func placeholderSlotsOnly(one, other ir.SortedMap[string, string]) string {
 // The transfer graph is conservative across branches and loops. A copied local
 // never loses its origin when another path writes it. Readiness still proves
 // individual writes using the existing CFG; every remaining use as T is checked.
-func (l *lowering) walkPlaceholderSlots() {
+func (lowering *lowering) walkPlaceholderSlots() {
 	if counter := placeholderSlotWalks.Load(); counter != nil {
 		counter.Add(1)
 	}
-	l.result.PlaceholderSources = map[string]string{}
-	l.result.PlaceholderViews = map[string]string{}
+	lowering.result.PlaceholderSources = map[string]string{}
+	lowering.result.PlaceholderViews = map[string]string{}
 	type transfer struct {
 		to   string
 		from *ast.Node
@@ -308,19 +340,22 @@ func (l *lowering) walkPlaceholderSlots() {
 		case ast.KindVariableDeclaration:
 			target, value = node.Name(), node.AsVariableDeclaration().Initializer
 			if ast.IsIdentifier(target) {
-				key := l.placeholderKey(l.symbol(target))
-				inferred[key] = node.AsVariableDeclaration().Type == nil || l.placeholderOptional(l.checker.GetTypeOfSymbol(l.symbol(target)))
+				key := lowering.placeholderKey(lowering.symbol(target))
+				inferred[key] = node.AsVariableDeclaration().Type == nil ||
+					lowering.placeholderOptional(lowering.checker.GetTypeOfSymbol(lowering.symbol(target)))
 				if value != nil {
 					transfers = append(transfers, transfer{key, value})
 				}
-			} else if target.Kind == ast.KindObjectBindingPattern && node.AsVariableDeclaration().Type == nil && value != nil {
+			} else if target.Kind == ast.KindObjectBindingPattern &&
+				node.AsVariableDeclaration().Type == nil &&
+				value != nil {
 				// const { parent } = node is const parent = node.parent (#s59xxn3): each plain name the pattern
 				// reads a field into is a slot of the field's placeholder, its read flowing unset and its first
 				// use checked. A typed pattern, a default or a nested pattern stays checked at the binding.
-				destructured := l.checker.GetTypeAtLocation(value)
+				destructured := lowering.checker.GetTypeAtLocation(value)
 				for _, binding := range target.AsBindingPattern().Elements.Nodes {
-					if field := l.placeholderBindingField(binding, destructured); field != nil {
-						key := l.placeholderKey(l.symbol(binding.Name()))
+					if field := lowering.placeholderBindingField(binding, destructured); field != nil {
+						key := lowering.placeholderKey(lowering.symbol(binding.Name()))
 						inferred[key] = true
 						fieldTransfers = append(fieldTransfers, fieldTransfer{key, field})
 					}
@@ -328,19 +363,20 @@ func (l *lowering) walkPlaceholderSlots() {
 			}
 		case ast.KindPropertyDeclaration:
 			target, value = node.Name(), node.AsPropertyDeclaration().Initializer
-			key := l.placeholderKey(l.symbol(target))
-			inferred[key] = l.placeholderOptional(l.checker.GetTypeOfSymbol(l.symbol(target)))
+			key := lowering.placeholderKey(lowering.symbol(target))
+			inferred[key] = lowering.placeholderOptional(lowering.checker.GetTypeOfSymbol(lowering.symbol(target)))
 			if value != nil {
 				transfers = append(transfers, transfer{key, value})
 			}
 		case ast.KindParameter:
 			target, value = node.Name(), node.AsParameterDeclaration().Initializer
 		case ast.KindCallExpression:
-			if signature := l.checker.GetResolvedSignature(node); signature != nil {
+			if signature := lowering.checker.GetResolvedSignature(node); signature != nil {
 				parameters := signature.Parameters()
 				for index, argument := range nodesOf(node.AsCallExpression().Arguments) {
-					if index < len(parameters) && l.placeholderOptional(l.checker.GetTypeOfSymbol(parameters[index])) {
-						key := l.placeholderKey(parameters[index])
+					if index < len(parameters) &&
+						lowering.placeholderOptional(lowering.checker.GetTypeOfSymbol(parameters[index])) {
+						key := lowering.placeholderKey(parameters[index])
 						inferred[key] = true
 						transfers = append(transfers, transfer{key, argument})
 					}
@@ -348,8 +384,8 @@ func (l *lowering) walkPlaceholderSlots() {
 			}
 		case ast.KindPropertyAssignment:
 			target, value = node.Name(), node.AsPropertyAssignment().Initializer
-			key := l.placeholderKey(l.symbol(target))
-			inferred[key] = l.placeholderOptional(l.checker.GetTypeOfSymbol(l.symbol(target)))
+			key := lowering.placeholderKey(lowering.symbol(target))
+			inferred[key] = lowering.placeholderOptional(lowering.checker.GetTypeOfSymbol(lowering.symbol(target)))
 			transfers = append(transfers, transfer{key, value})
 		case ast.KindBinaryExpression:
 			binary := node.AsBinaryExpression()
@@ -358,48 +394,59 @@ func (l *lowering) walkPlaceholderSlots() {
 				if ast.IsIdentifier(target) || target.Kind == ast.KindPropertyAccessExpression {
 					if target.Kind == ast.KindPropertyAccessExpression {
 						// An any-valued receiver has no declared property symbol. It cannot carry a placeholder slot.
-						if symbol := l.symbol(target); symbol != nil {
-							key := l.placeholderKey(symbol)
-							inferred[key] = l.placeholderOptional(l.checker.GetTypeOfSymbol(symbol))
+						if symbol := lowering.symbol(target); symbol != nil {
+							key := lowering.placeholderKey(symbol)
+							inferred[key] = lowering.placeholderOptional(lowering.checker.GetTypeOfSymbol(symbol))
 						}
 					}
-					transfers = append(transfers, transfer{l.placeholderKey(l.symbol(target)), value})
+					transfers = append(transfers, transfer{lowering.placeholderKey(lowering.symbol(target)), value})
 				}
 			}
 		}
 		if node.Kind == ast.KindObjectLiteralExpression {
 			properties := node.AsObjectLiteralExpression().Properties.Nodes
 			if len(properties) > 0 && properties[0].Kind == ast.KindSpreadAssignment {
-				source := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(properties[0].AsSpreadAssignment().Expression))
-				target := l.checker.GetTypeAtLocation(node)
-				for _, field := range l.checker.GetPropertiesOfType(target) {
-					if from := l.checker.GetPropertyOfType(source, field.Name); from != nil && len(from.Declarations) > 0 {
-						views = append(views, transfer{l.placeholderKey(field), from.Declarations[0].Name()})
+				source := lowering.checker.GetNonNullableType(
+					lowering.checker.GetTypeAtLocation(properties[0].AsSpreadAssignment().Expression),
+				)
+				target := lowering.checker.GetTypeAtLocation(node)
+				for _, field := range lowering.checker.GetPropertiesOfType(target) {
+					if from := lowering.checker.GetPropertyOfType(
+						source,
+						field.Name,
+					); from != nil && len(from.Declarations) > 0 {
+						views = append(views, transfer{lowering.placeholderKey(field), from.Declarations[0].Name()})
 					}
 				}
 			}
 		}
 		if node.Parent != nil && ast.IsExpression(node) && !ast.IsDeclarationName(node) && !ast.IsPartOfTypeNode(node) {
-			if targetType := l.slotType(node); targetType != nil {
-				sourceType := l.checker.GetTypeAtLocation(node)
+			if targetType := lowering.slotType(node); targetType != nil {
+				sourceType := lowering.checker.GetTypeAtLocation(node)
 				if sourceType.Flags()&checker.TypeFlagsObject != 0 && targetType.Flags()&checker.TypeFlagsObject != 0 {
-					for _, field := range l.checker.GetPropertiesOfType(targetType) {
-						if source := l.checker.GetPropertyOfType(sourceType, field.Name); source != nil && len(source.Declarations) > 0 {
-							views = append(views, transfer{l.placeholderKey(field), source.Declarations[0].Name()})
+					for _, field := range lowering.checker.GetPropertiesOfType(targetType) {
+						if source := lowering.checker.GetPropertyOfType(
+							sourceType,
+							field.Name,
+						); source != nil && len(source.Declarations) > 0 {
+							views = append(
+								views,
+								transfer{lowering.placeholderKey(field), source.Declarations[0].Name()},
+							)
 						}
 					}
 				}
 			}
 		}
-		if target != nil && l.uninitializedInitializer(value) {
-			key := l.placeholderKey(l.symbol(target))
-			if key != "" && l.result.PlaceholderSources[key] == "" {
-				l.result.PlaceholderSources[key] = sourceExpression(target)
+		if target != nil && lowering.uninitializedInitializer(value) {
+			key := lowering.placeholderKey(lowering.symbol(target))
+			if key != "" && lowering.result.PlaceholderSources[key] == "" {
+				lowering.result.PlaceholderSources[key] = sourceExpression(target)
 			}
 		}
 		return node.ForEachChild(visit)
 	}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		if !load.IsLibrary(file) && !load.IsPrelude(file) {
 			visit(file.AsNode())
 		}
@@ -421,41 +468,43 @@ func (l *lowering) walkPlaceholderSlots() {
 			return origins(node.AsAsExpression().Expression)
 		}
 		if ast.IsIdentifier(node) || node.Kind == ast.KindPropertyAccessExpression {
-			return l.placeholderReadOrigin(node)
+			return lowering.placeholderReadOrigin(node)
 		}
 		return ""
 	}
 	for changed := true; changed; {
 		changed = false
 		for _, edge := range views {
-			if edge.to == "" || l.result.PlaceholderSources[edge.to] != "" || l.result.PlaceholderViews[edge.to] != "" {
+			if edge.to == "" ||
+				lowering.result.PlaceholderSources[edge.to] != "" ||
+				lowering.result.PlaceholderViews[edge.to] != "" {
 				continue
 			}
 			if origin := origins(edge.from); origin != "" {
-				l.result.PlaceholderViews[edge.to] = origin
+				lowering.result.PlaceholderViews[edge.to] = origin
 				changed = true
 			}
 		}
 		for _, edge := range transfers {
-			if edge.to == "" || l.result.PlaceholderSources[edge.to] != "" || !inferred[edge.to] {
+			if edge.to == "" || lowering.result.PlaceholderSources[edge.to] != "" || !inferred[edge.to] {
 				continue
 			}
 			if origin := origins(edge.from); origin != "" {
-				l.result.PlaceholderSources[edge.to] = origin
+				lowering.result.PlaceholderSources[edge.to] = origin
 				changed = true
 			}
 		}
 		for _, edge := range fieldTransfers {
-			if edge.to == "" || l.result.PlaceholderSources[edge.to] != "" || !inferred[edge.to] {
+			if edge.to == "" || lowering.result.PlaceholderSources[edge.to] != "" || !inferred[edge.to] {
 				continue
 			}
 			// The field's own placeholder, or the one a view of it holds, as placeholderDestructuredRead reads it.
-			origin := l.placeholderSymbolOrigin(edge.field)
+			origin := lowering.placeholderSymbolOrigin(edge.field)
 			if origin == "" {
-				origin = l.result.PlaceholderViews[l.placeholderKey(edge.field)]
+				origin = lowering.result.PlaceholderViews[lowering.placeholderKey(edge.field)]
 			}
 			if origin != "" {
-				l.result.PlaceholderSources[edge.to] = origin
+				lowering.result.PlaceholderSources[edge.to] = origin
 				changed = true
 			}
 		}
@@ -465,7 +514,7 @@ func (l *lowering) walkPlaceholderSlots() {
 // placeholderBindingField is the field a declaration's object pattern reads into binding when the binding can
 // be a placeholder slot as a plain name is (#s59xxn3): a plain name at the pattern's top level, with no default
 // and no rest, read from a field destructured names, by an identifier or a string. Anything else is nil.
-func (l *lowering) placeholderBindingField(binding *ast.Node, destructured *checker.Type) *ast.Symbol {
+func (lowering *lowering) placeholderBindingField(binding *ast.Node, destructured *checker.Type) *ast.Symbol {
 	if binding.Kind != ast.KindBindingElement || binding.Name() == nil || !ast.IsIdentifier(binding.Name()) {
 		return nil
 	}
@@ -480,17 +529,18 @@ func (l *lowering) placeholderBindingField(binding *ast.Node, destructured *chec
 		}
 		field = element.PropertyName.Text()
 	}
-	return l.checker.GetPropertyOfType(destructured, field)
+	return lowering.checker.GetPropertyOfType(destructured, field)
 }
 
 // placeholderAllowsUnset is deliberately narrower than acceptsUndefined: a
 // template or a container element is a use as T, even when Node tolerates it.
-func (l *lowering) placeholderAllowsUnset(node *ast.Node) bool {
-	if comparedWithUndefined(node) || l.placeholderNullishTest(node.Parent) {
+func (lowering *lowering) placeholderAllowsUnset(node *ast.Node) bool {
+	if comparedWithUndefined(node) || lowering.placeholderNullishTest(node.Parent) {
 		return true
 	}
 	original := node
-	for node.Parent != nil && (node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
+	for node.Parent != nil &&
+		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
 		node = node.Parent
 	}
 	parent := node.Parent
@@ -502,7 +552,7 @@ func (l *lowering) placeholderAllowsUnset(node *ast.Node) bool {
 		// The receiver of a ?. is a presence test (rulings.md:55): the ?. reads undefined where the
 		// placeholder is still unset, as Node does (#0d56xpd). Only ?. exactly: a plain read through the
 		// placeholder is a use as T, checked.
-		if l.placeholderChainObject(original) {
+		if lowering.placeholderChainObject(original) {
 			return true
 		}
 	case ast.KindIfStatement:
@@ -519,30 +569,39 @@ func (l *lowering) placeholderAllowsUnset(node *ast.Node) bool {
 		if parent.AsConditionalExpression().Condition == node {
 			return true
 		}
-		return l.placeholderAllowsUnset(parent)
+		return lowering.placeholderAllowsUnset(parent)
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
-		if binary.OperatorToken.Kind == ast.KindEqualsToken && binary.Right == node && ast.SkipParentheses(binary.Left).Kind == ast.KindElementAccessExpression {
+		if binary.OperatorToken.Kind == ast.KindEqualsToken &&
+			binary.Right == node &&
+			ast.SkipParentheses(binary.Left).Kind == ast.KindElementAccessExpression {
 			return false
 		}
-		if binary.Left == node && (binary.OperatorToken.Kind == ast.KindQuestionQuestionToken || binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken || binary.OperatorToken.Kind == ast.KindBarBarToken) {
+		if binary.Left == node && (binary.OperatorToken.Kind == ast.KindQuestionQuestionToken ||
+			binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
+			binary.OperatorToken.Kind == ast.KindBarBarToken) {
 			return true
 		}
-		if binary.OperatorToken.Kind == ast.KindEqualsToken && binary.Right == node && l.placeholderOrigin(binary.Left) != "" {
+		if binary.OperatorToken.Kind == ast.KindEqualsToken &&
+			binary.Right == node &&
+			lowering.placeholderOrigin(binary.Left) != "" {
 			return true
 		}
-		if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken || binary.OperatorToken.Kind == ast.KindBarBarToken {
-			return l.placeholderAllowsUnset(parent)
+		if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
+			binary.OperatorToken.Kind == ast.KindBarBarToken {
+			return lowering.placeholderAllowsUnset(parent)
 		}
 	case ast.KindVariableDeclaration:
-		return parent.AsVariableDeclaration().Initializer == node && l.placeholderOrigin(parent.Name()) != ""
+		return parent.AsVariableDeclaration().Initializer == node && lowering.placeholderOrigin(parent.Name()) != ""
 	case ast.KindPropertyAssignment:
-		return parent.AsPropertyAssignment().Initializer == node && l.placeholderOrigin(parent.Name()) != ""
+		return parent.AsPropertyAssignment().Initializer == node && lowering.placeholderOrigin(parent.Name()) != ""
 	case ast.KindCallExpression:
 		callee := ast.SkipParentheses(parent.AsCallExpression().Expression)
 		if callee.Kind == ast.KindPropertyAccessExpression {
-			receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(callee.AsPropertyAccessExpression().Expression))
-			if l.isArrayType(receiver) || l.isLibraryType(receiver, "Map", "Set") {
+			receiver := lowering.checker.GetNonNullableType(
+				lowering.checker.GetTypeAtLocation(callee.AsPropertyAccessExpression().Expression),
+			)
+			if lowering.isArrayType(receiver) || lowering.isLibraryType(receiver, "Map", "Set") {
 				switch callee.Name().Text() {
 				case "set", "add", "push", "unshift", "splice", "fill":
 					return false
@@ -552,8 +611,8 @@ func (l *lowering) placeholderAllowsUnset(node *ast.Node) bool {
 	case ast.KindArrayLiteralExpression, ast.KindSpreadElement:
 		return false
 	}
-	contextual := l.slotType(node)
-	return contextual != nil && l.placeholderOptional(contextual)
+	contextual := lowering.slotType(node)
+	return contextual != nil && lowering.placeholderOptional(contextual)
 }
 
 // placeholderChainObject reports whether node, a placeholder's read, is the receiver a property access
@@ -562,29 +621,35 @@ func (l *lowering) placeholderAllowsUnset(node *ast.Node) bool {
 // the ?. as the nullable object pointer it tests. A receiver of any other representation keeps its checked
 // use, as before. The ?. is questionDot's: a guarded chain's step runs as a plain read (#cdpxjmb), and so
 // keeps the placeholder's check.
-func (l *lowering) placeholderChainObject(node *ast.Node) bool {
+func (lowering *lowering) placeholderChainObject(node *ast.Node) bool {
 	at := node
-	for at.Parent != nil && (at.Parent.Kind == ast.KindParenthesizedExpression || at.Parent.Kind == ast.KindAsExpression) {
+	for at.Parent != nil &&
+		(at.Parent.Kind == ast.KindParenthesizedExpression || at.Parent.Kind == ast.KindAsExpression) {
 		at = at.Parent
 	}
 	access := at.Parent
-	if access == nil || access.Kind != ast.KindPropertyAccessExpression || access.AsPropertyAccessExpression().Expression != at || !l.questionDot(access) {
+	if access == nil ||
+		access.Kind != ast.KindPropertyAccessExpression ||
+		access.AsPropertyAccessExpression().Expression != at ||
+		!lowering.questionDot(access) {
 		return false
 	}
-	present, known := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node)))
+	present, known := lowering.representation(
+		lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(node)),
+	)
 	return known && present == ir.Object
 }
 
-func (l *lowering) placeholderRead(node *ast.Node, value ir.Expression, origin string) ir.Expression {
-	if l.placeholderAllowsUnset(node) {
-		if !l.placeholderChainObject(node) {
+func (lowering *lowering) placeholderRead(node *ast.Node, value ir.Expression, origin string) ir.Expression {
+	if lowering.placeholderAllowsUnset(node) {
+		if !lowering.placeholderChainObject(node) {
 			return value
 		}
 		// An unset placeholder reads undefined at the ?., and a set one is the object it holds. A storage
 		// that isn't a union has no undefined for the ?. to test, so it keeps the placeholder's check below
 		// and fails closed (Lower's should on #0d56xpd); placeholderStorage makes every one a union today.
 		if value.Type() == ir.Union {
-			return l.optionalNullableObject(value)
+			return lowering.optionalNullableObject(value)
 		}
 	}
 	use := "use as T"
@@ -609,19 +674,31 @@ func (l *lowering) placeholderRead(node *ast.Node, value ir.Expression, origin s
 			use = "container element"
 		}
 	}
-	of, known := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node)))
+	of, known := lowering.representation(lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(node)))
 	if !known {
 		of = ir.Union
 	}
 	checkArm := false
-	if symbol := l.symbol(node); symbol != nil {
-		declared, _ := l.representation(l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(symbol)))
+	if symbol := lowering.symbol(node); symbol != nil {
+		declared, _ := lowering.representation(
+			lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(symbol)),
+		)
 		checkArm = declared == ir.Union && of != ir.Union
 		if checkArm && (of == ir.Weak || of.IsTypedArray()) {
-			l.holdUnlowerable(l.notYet(node, "a placeholder narrowing without a present-arm storage check"))
+			lowering.holdUnlowerable(
+				lowering.notYet(node, "a placeholder narrowing without a present-arm storage check"),
+			)
 		}
 	}
-	return ir.PlaceholderUse{Value: value, Origin: origin, Use: use, Path: sourceExpression(node), Where: l.program.Where(node), CheckArm: checkArm, Of: of}
+	return ir.PlaceholderUse{
+		Value:    value,
+		Origin:   origin,
+		Use:      use,
+		Path:     sourceExpression(node),
+		Where:    lowering.program.Where(node),
+		CheckArm: checkArm,
+		Of:       of,
+	}
 }
 
 func placeholderProven(value ir.Expression, program *ir.Program, ready []bool, fields map[fieldReadiness]int) bool {
@@ -647,23 +724,38 @@ func placeholderProven(value ir.Expression, program *ir.Program, ready []bool, f
 	case ir.PlaceholderUse:
 		return true // Its checked boundary produces T or stops.
 	case ir.Conditional:
-		return placeholderProven(value.WhenTrue, program, ready, fields) && placeholderProven(value.WhenNot, program, ready, fields)
+		return placeholderProven(value.WhenTrue, program, ready, fields) &&
+			placeholderProven(value.WhenNot, program, ready, fields)
 	case ir.Coalesce:
 		return value.Panic != nil || placeholderProven(value.Fallback, program, ready, fields)
 	}
 	return !value.Type().IsMaybe() && value.Type() != ir.Union
 }
 
-func placeholderUseValue(use ir.PlaceholderUse, program *ir.Program, ready []bool, fields map[fieldReadiness]int) ir.Expression {
+func placeholderUseValue(
+	use ir.PlaceholderUse,
+	program *ir.Program,
+	ready []bool,
+	fields map[fieldReadiness]int,
+) ir.Expression {
 	proven := placeholderProven(use.Value, program, ready, fields)
 	status := "checked"
 	if proven {
 		status = "proven"
 	}
-	program.PlaceholderChecks = append(program.PlaceholderChecks, ir.PlaceholderCheck{Origin: use.Origin, Use: use.Use, Path: use.Path, Where: use.Where, Status: status})
+	program.PlaceholderChecks = append(
+		program.PlaceholderChecks,
+		ir.PlaceholderCheck{Origin: use.Origin, Use: use.Use, Path: use.Path, Where: use.Where, Status: status},
+	)
 	armMessage := "placeholder '" + use.Origin + "' has the wrong present arm at " + use.Use + " via " + use.Path
 	if use.CheckArm {
-		program.PlaceholderChecks = append(program.PlaceholderChecks, ir.PlaceholderCheck{Origin: use.Origin, Use: "present arm at " + use.Use, Path: use.Path, Where: use.Where, Status: "checked"})
+		program.PlaceholderChecks = append(program.PlaceholderChecks, ir.PlaceholderCheck{
+			Origin: use.Origin,
+			Use:    "present arm at " + use.Use,
+			Path:   use.Path,
+			Where:  use.Where,
+			Status: "checked",
+		})
 	}
 	presentValue := func(value ir.Expression) ir.Expression {
 		if value.Type() == ir.Union && use.Of != ir.Union {
@@ -680,14 +772,16 @@ func placeholderUseValue(use ir.PlaceholderUse, program *ir.Program, ready []boo
 	message := "placeholder '" + use.Origin + "' is unset at " + use.Use + " via " + use.Path
 	index := len(program.Strings)
 	program.Strings = append(program.Strings, message)
-	return presentValue(ir.Coalesce{Value: use.Value, Panic: ir.StringConstant{Index: index}, Of: use.Value.Type().Present()})
+	return presentValue(
+		ir.Coalesce{Value: use.Value, Panic: ir.StringConstant{Index: index}, Of: use.Value.Type().Present()},
+	)
 }
 
 // Structural views preserve the source slot's optional storage but do not make
 // the target's ordinary T fields legal destinations for an unset write.
-func (l *lowering) placeholderReadOrigin(node *ast.Node) string {
-	if origin := l.placeholderOrigin(node); origin != "" {
+func (lowering *lowering) placeholderReadOrigin(node *ast.Node) string {
+	if origin := lowering.placeholderOrigin(node); origin != "" {
 		return origin
 	}
-	return l.result.PlaceholderViews[l.placeholderKey(l.symbol(node))]
+	return lowering.result.PlaceholderViews[lowering.placeholderKey(lowering.symbol(node))]
 }

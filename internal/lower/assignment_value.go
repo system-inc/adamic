@@ -7,40 +7,44 @@ import (
 
 // assignmentValue keeps the assignment visible to write analysis and reads its
 // stored value immediately. A local has no setter that could replace that value.
-func (l *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
-	if l.uninitializedInitializer(node.AsBinaryExpression().Right) {
-		return nil, l.notYet(node, "using the result of a placeholder reset")
+func (lowering *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
+	if lowering.uninitializedInitializer(node.AsBinaryExpression().Right) {
+		return nil, lowering.notYet(node, "using the result of a placeholder reset")
 	}
 	target := ast.SkipParentheses(node.AsBinaryExpression().Left)
 	if target.Kind == ast.KindPropertyAccessExpression &&
 		node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken &&
-		!l.namespaceMember(target) {
-		return l.memberAssignmentValue(node, target)
+		!lowering.namespaceMember(target) {
+		return lowering.memberAssignmentValue(node, target)
 	}
 	if !ast.IsIdentifier(target) {
-		return nil, l.notYet(target, "an assignment value to a member")
+		return nil, lowering.notYet(target, "an assignment value to a member")
 	}
-	body, assignmentError := l.assignment(node)
+	body, assignmentError := lowering.assignment(node)
 	if assignmentError != nil {
 		return nil, assignmentError
 	}
-	local, known := l.local(target)
+	local, known := lowering.local(target)
 	if !known {
-		return nil, l.notYet(target, "an assignment value to this binding")
+		return nil, lowering.notYet(target, "an assignment value to this binding")
 	}
-	l.result.Locals[local].ExpressionAssigned = true
-	result, typeOfError := l.typeOf(node)
+	lowering.result.Locals[local].ExpressionAssigned = true
+	result, typeOfError := lowering.typeOf(node)
 	if typeOfError != nil {
 		return nil, typeOfError
 	}
-	var value ir.Expression = ir.Read{Local: local, Of: l.result.Locals[local].Type, Checked: l.checked(local)}
-	if origin := l.result.Locals[local].Placeholder; origin != "" && !l.placeholderAllowsUnset(node) {
+	var value ir.Expression = ir.Read{
+		Local:   local,
+		Of:      lowering.result.Locals[local].Type,
+		Checked: lowering.checked(local),
+	}
+	if origin := lowering.result.Locals[local].Placeholder; origin != "" && !lowering.placeholderAllowsUnset(node) {
 		value = ir.PlaceholderUse{
 			Value:  value,
 			Origin: origin,
 			Use:    "assignment result",
 			Path:   sourceExpression(node),
-			Where:  l.program.Where(node),
+			Where:  lowering.program.Where(node),
 			Of:     result,
 		}
 	}
@@ -50,7 +54,7 @@ func (l *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
 		value = fit(value, result)
 	}
 	if value.Type() != result {
-		return nil, l.notYet(node, "an assignment result with different storage")
+		return nil, lowering.notYet(node, "an assignment result with different storage")
 	}
 	return ir.Effects{Body: body, Result: value}, nil
 }
@@ -63,13 +67,13 @@ func (l *lowering) assignmentValue(node *ast.Node) (ir.Expression, error) {
 // the store, so a value that rebinds the receiver's name still stores into the object named first. The
 // result reads the value's local back: the value is evaluated once, and a store is never read back, since
 // a getter may not give it.
-func (l *lowering) memberAssignmentValue(node, target *ast.Node) (ir.Expression, error) {
-	body, assignmentError := l.assignment(node)
+func (lowering *lowering) memberAssignmentValue(node, target *ast.Node) (ir.Expression, error) {
+	body, assignmentError := lowering.assignment(node)
 	if assignmentError != nil {
 		return nil, assignmentError
 	}
 	if len(body) == 0 {
-		return nil, l.notYet(target, "an assignment value to a member with no field store")
+		return nil, lowering.notYet(target, "an assignment value to a member with no field store")
 	}
 	store, isStore := body[len(body)-1].(ir.SetProperty)
 	if !isStore || store.Uninitialized || store.Unset || store.Define {
@@ -79,40 +83,45 @@ func (l *lowering) memberAssignmentValue(node, target *ast.Node) (ir.Expression,
 		// setter the statement form writes as a field store: finishAccessors turns that store into its
 		// dispatcher call, which takes the two reads, so the result is still the value, never what a getter
 		// gives back.
-		return nil, l.notYet(target, "an assignment value to a member that isn't a plain field store")
+		return nil, lowering.notYet(target, "an assignment value to a member that isn't a plain field store")
 	}
-	result, typeOfError := l.typeOf(node)
+	result, typeOfError := lowering.typeOf(node)
 	if typeOfError != nil {
 		return nil, typeOfError
 	}
-	receiver := len(l.result.Locals)
-	l.result.Locals = append(l.result.Locals, ir.Local{
+	receiver := len(lowering.result.Locals)
+	lowering.result.Locals = append(lowering.result.Locals, ir.Local{
 		Name:               "assigned_receiver",
 		Type:               store.Object.Type(),
-		Function:           l.functionIndex,
+		Function:           lowering.functionIndex,
 		ExpressionAssigned: true,
 	})
-	held := len(l.result.Locals)
-	l.result.Locals = append(
-		l.result.Locals,
-		ir.Local{Name: "assigned", Type: store.Value.Type(), Function: l.functionIndex, ExpressionAssigned: true},
+	held := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
+		ir.Local{
+			Name:               "assigned",
+			Type:               store.Value.Type(),
+			Function:           lowering.functionIndex,
+			ExpressionAssigned: true,
+		},
 	)
 	statements := append(
 		append([]ir.Statement{}, body[:len(body)-1]...),
 		ir.Declare{Local: receiver, Value: store.Object},
 		ir.Declare{Local: held, Value: store.Value},
 	)
-	store.Object = ir.Read{Local: receiver, Of: l.result.Locals[receiver].Type}
-	store.Value = ir.Read{Local: held, Of: l.result.Locals[held].Type}
+	store.Object = ir.Read{Local: receiver, Of: lowering.result.Locals[receiver].Type}
+	store.Value = ir.Read{Local: held, Of: lowering.result.Locals[held].Type}
 	statements = append(statements, store)
-	var value ir.Expression = ir.Read{Local: held, Of: l.result.Locals[held].Type}
+	var value ir.Expression = ir.Read{Local: held, Of: lowering.result.Locals[held].Type}
 	if value.Type() == ir.Union && result != ir.Union {
 		value = ir.Narrow{Value: value, To: result}
 	} else {
 		value = fit(value, result)
 	}
 	if value.Type() != result {
-		return nil, l.notYet(node, "an assignment result with different storage")
+		return nil, lowering.notYet(node, "an assignment result with different storage")
 	}
 	return ir.Effects{Body: statements, Result: value}, nil
 }

@@ -143,15 +143,15 @@ func TestWorkerAsyncContract(test *testing.T) {
 			false,
 		},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "entry.a")
-			write(test, path, prefix+c.source)
+			write(test, path, prefix+testCase.source)
 			program, loadError := load.Load([]string{path})
-			if c.checker != "" {
-				if loadError == nil || !strings.Contains(loadError.Error(), c.checker) {
-					test.Fatalf("want checker %s, got %v", c.checker, loadError)
+			if testCase.checker != "" {
+				if loadError == nil || !strings.Contains(loadError.Error(), testCase.checker) {
+					test.Fatalf("want checker %s, got %v", testCase.checker, loadError)
 				}
 				test.Log(loadError)
 				return
@@ -160,10 +160,10 @@ func TestWorkerAsyncContract(test *testing.T) {
 				test.Fatal(loadError)
 			}
 			checkSignatureError := CheckSignature(context.Background(), program)
-			if (checkSignatureError == nil) != c.accepted {
-				test.Fatalf("async contract accepted=%t: %v", c.accepted, checkSignatureError)
+			if (checkSignatureError == nil) != testCase.accepted {
+				test.Fatalf("async contract accepted=%t: %v", testCase.accepted, checkSignatureError)
 			}
-			if checkSignatureError != nil && c.name != "extra" && (!strings.Contains(
+			if checkSignatureError != nil && testCase.name != "extra" && (!strings.Contains(
 				checkSignatureError.Error(),
 				"function handle(request: HttpRequest[, environment: Environment]): HttpResponse or async function handle(request: HttpRequest[, environment: Environment]): Promise<HttpResponse>",
 			) || !strings.Contains(
@@ -172,7 +172,7 @@ func TestWorkerAsyncContract(test *testing.T) {
 			)) {
 				test.Fatalf("async contract diagnostic: %v", checkSignatureError)
 			}
-			test.Logf("accepted=%t: %v", c.accepted, checkSignatureError)
+			test.Logf("accepted=%t: %v", testCase.accepted, checkSignatureError)
 		})
 	}
 }
@@ -183,7 +183,7 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 	const sync = "export function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.path}; }\n"
 	const async = "export async function handle(request: HttpRequest): Promise<HttpResponse> { await Promise.resolve(); return {status:200,headers:[],body:request.path}; }\n"
 	const helper = "async function later(): Promise<number> { return 1; } function compute(value: number): number { return value + 1; }\n"
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, source string
 		names        []string
 		want         string
@@ -221,10 +221,10 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 	} {
 		root := test.TempDir()
 		entry := filepath.Join(root, "entry.a")
-		write(test, entry, prefix+c.source)
+		write(test, entry, prefix+testCase.source)
 		out := filepath.Join(root, "output")
 		builds := 0
-		buildWithError := BuildWith(entry, out, Options{Wasm: c.names, BuildWasm: func(
+		buildWithError := BuildWith(entry, out, Options{Wasm: testCase.names, BuildWasm: func(
 			string,
 			string,
 			string,
@@ -233,8 +233,14 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 			builds++
 			return fmt.Errorf("unexpected Wasm build")
 		}})
-		if buildWithError == nil || buildWithError.Error() != c.want || builds != 0 {
-			test.Fatalf("async Wasm refusal %s: got %v, builds %d; want %s", c.name, buildWithError, builds, c.want)
+		if buildWithError == nil || buildWithError.Error() != testCase.want || builds != 0 {
+			test.Fatalf(
+				"async Wasm refusal %s: got %v, builds %d; want %s",
+				testCase.name,
+				buildWithError,
+				builds,
+				testCase.want,
+			)
 		}
 		if _, statError := os.Stat(out); !os.IsNotExist(statError) {
 			test.Fatalf("async Wasm refusal wrote output: %v", statError)
@@ -244,7 +250,7 @@ func TestWorkerAsyncWasmRefusals(test *testing.T) {
 
 func TestWorkerAsyncRejectionForms(test *testing.T) {
 	test.Parallel()
-	for _, c := range []struct{ name, source, want string }{
+	for _, testCase := range []struct{ name, source, want string }{
 		{"throw-error", `async function f(): Promise<string> { throw new Error("x"); } console.log(await f());`, ""},
 		{
 			"reject-error",
@@ -267,24 +273,24 @@ func TestWorkerAsyncRejectionForms(test *testing.T) {
 			"",
 		},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "entry.a")
-			write(test, path, c.source)
-			p, loadError := load.Load([]string{path})
+			write(test, path, testCase.source)
+			program, loadError := load.Load([]string{path})
 			if loadError != nil {
 				test.Fatal(loadError)
 			}
-			_, lowerError := lower.Lower(context.Background(), p)
-			if c.want == "" {
+			_, lowerError := lower.Lower(context.Background(), program)
+			if testCase.want == "" {
 				if lowerError != nil {
 					test.Fatal(lowerError)
 				}
 				return
 			}
 			stop, ok := lowerError.(*lower.NotYet)
-			if !ok || stop.What != c.want {
-				test.Fatalf("rejection stop: got %v, want NotYet %q", lowerError, c.want)
+			if !ok || stop.What != testCase.want {
+				test.Fatalf("rejection stop: got %v, want NotYet %q", lowerError, testCase.want)
 			}
 		})
 	}
@@ -341,7 +347,7 @@ func TestAsyncBridgePreservesErrorRejection(test *testing.T) {
 func TestWorkerAsyncWasmCommand(test *testing.T) {
 	test.Parallel()
 	compiler := workerCompilerProduct(test, nil, false)
-	for _, c := range []struct{ source, names, want string }{
+	for _, testCase := range []struct{ source, names, want string }{
 		{
 			`import type {HttpRequest,HttpResponse} from 'adamic/http'; export async function handle(request: HttpRequest): Promise<HttpResponse> { return {status:200,headers:[],body:request.path}; }`,
 			"missing",
@@ -356,10 +362,19 @@ func TestWorkerAsyncWasmCommand(test *testing.T) {
 		root := test.TempDir()
 		entry := filepath.Join(root, "entry.a")
 		output := filepath.Join(root, "worker")
-		write(test, entry, c.source)
-		command := exec.CommandContext(test.Context(), compiler, "worker", entry, "--out", output, "--wasm", c.names)
+		write(test, entry, testCase.source)
+		command := exec.CommandContext(
+			test.Context(),
+			compiler,
+			"worker",
+			entry,
+			"--out",
+			output,
+			"--wasm",
+			testCase.names,
+		)
 		report, combinedOutputError := command.CombinedOutput()
-		if combinedOutputError == nil || string(report) != "adamic: "+c.want+"\n" {
+		if combinedOutputError == nil || string(report) != "adamic: "+testCase.want+"\n" {
 			test.Fatalf("async Wasm command: %v\n%s", combinedOutputError, report)
 		}
 		if _, statError := os.Stat(output); !os.IsNotExist(statError) {
@@ -372,20 +387,20 @@ func TestAsyncBridgeRequiresExactlyOneCall(test *testing.T) {
 	test.Parallel()
 	const needle = "output = handle(input);"
 	original := Bridge("./handler.mjs")
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, text string
 		count      int
 	}{
 		{"missing", strings.Replace(original, needle, "output = handle (input);", 1), 0},
 		{"duplicate", original + needle, 2},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			text, awaitHandlerCallError := awaitHandlerCall(c.text)
+			text, awaitHandlerCallError := awaitHandlerCall(testCase.text)
 			want := fmt.Sprintf(
 				"worker: refused async bridge: expected exactly one %q, found %d; fix: restore the generated handler call",
 				needle,
-				c.count,
+				testCase.count,
 			)
 			if awaitHandlerCallError == nil || awaitHandlerCallError.Error() != want || text != "" {
 				test.Fatalf(

@@ -20,7 +20,7 @@ func TestKindUnionSourceAssignmentReadUsesWideProof(test *testing.T) {
 	file := program.Files()[0]
 	check, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{
+	lowering := &lowering{
 		checker:   check,
 		program:   program,
 		result:    &ir.Program{},
@@ -31,7 +31,7 @@ func TestKindUnionSourceAssignmentReadUsesWideProof(test *testing.T) {
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindAsExpression && wide == nil {
-			wide = l.kindUnionExpressionCast(node)
+			wide = lowering.kindUnionExpressionCast(node)
 		}
 		if node.Kind == ast.KindBinaryExpression {
 			assignment := node.AsBinaryExpression()
@@ -47,7 +47,7 @@ func TestKindUnionSourceAssignmentReadUsesWideProof(test *testing.T) {
 	if wide == nil || len(wide.literals) != 3 || read == nil {
 		test.Fatalf("fixture needs a three-tag proof and an assignment-side read")
 	}
-	if got := l.kindUnionWriteLiterals(read, wide); len(got) != len(wide.literals) {
+	if got := lowering.kindUnionWriteLiterals(read, wide); len(got) != len(wide.literals) {
 		test.Fatalf("assignment-side read used %d tags, want the wide proof's %d", len(got), len(wide.literals))
 	}
 }

@@ -10,37 +10,48 @@ import (
 // invalidates the whole outer predicate, never a partially collected set.
 const kindHelperMaxDepth = 8
 
-func (r *kindSetBody) kindHelperCall(node *ast.Node) bool {
+func (setBody *kindSetBody) kindHelperCall(node *ast.Node) bool {
 	call := node.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
-	if callee.Kind != ast.KindIdentifier || call.QuestionDotToken != nil || node.Flags&ast.NodeFlagsOptionalChain != 0 || len(call.Arguments.Nodes) != 1 || (call.TypeArguments != nil && len(call.TypeArguments.Nodes) != 0) {
+	if callee.Kind != ast.KindIdentifier ||
+		call.QuestionDotToken != nil ||
+		node.Flags&ast.NodeFlagsOptionalChain != 0 ||
+		len(call.Arguments.Nodes) != 1 ||
+		(call.TypeArguments != nil && len(call.TypeArguments.Nodes) != 0) {
 		return false
 	}
 	// The ruling names p.f, or the helper parameter itself, not a saved alias.
-	if r.alias != nil {
+	if setBody.alias != nil {
 		return false
 	}
-	if !r.read(call.Arguments.Nodes[0]) {
+	if !setBody.read(call.Arguments.Nodes[0]) {
 		return false
 	}
-	symbol := r.l.symbol(callee)
+	symbol := setBody.l.symbol(callee)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
 	function := symbol.Declarations[0]
 	if function.Kind == ast.KindVariableDeclaration {
-		v := function.AsVariableDeclaration()
-		if function.Parent == nil || function.Parent.Flags&ast.NodeFlagsConst == 0 || v.Type != nil || v.Initializer == nil {
+		declaration := function.AsVariableDeclaration()
+		if function.Parent == nil ||
+			function.Parent.Flags&ast.NodeFlagsConst == 0 ||
+			declaration.Type != nil ||
+			declaration.Initializer == nil {
 			return false
 		}
-		function = ast.SkipParentheses(v.Initializer)
+		function = ast.SkipParentheses(declaration.Initializer)
 		if function.Kind != ast.KindArrowFunction {
 			return false
 		}
 	} else if function.Kind != ast.KindFunctionDeclaration {
 		return false
 	}
-	if function.Body() == nil || generatorDeclaration(function) || ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) || len(function.TypeParameters()) != 0 || r.kindHelperReassigned(symbol) {
+	if function.Body() == nil ||
+		generatorDeclaration(function) ||
+		ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) ||
+		len(function.TypeParameters()) != 0 ||
+		setBody.kindHelperReassigned(symbol) {
 		return false
 	}
 	parameters := function.Parameters()
@@ -50,49 +61,56 @@ func (r *kindSetBody) kindHelperCall(node *ast.Node) bool {
 	if len(parameters) != 1 || !ast.IsIdentifier(parameters[0].Name()) {
 		return false
 	}
-	p := parameters[0].AsParameterDeclaration()
-	if p.Initializer != nil || p.QuestionToken != nil || p.DotDotDotToken != nil {
+	declaration := parameters[0].AsParameterDeclaration()
+	if declaration.Initializer != nil || declaration.QuestionToken != nil || declaration.DotDotDotToken != nil {
 		return false
 	}
-	if r.depth >= kindHelperMaxDepth {
+	if setBody.depth >= kindHelperMaxDepth {
 		return false
 	}
-	if r.active == nil {
-		r.active = map[*ast.Node]bool{}
+	if setBody.active == nil {
+		setBody.active = map[*ast.Node]bool{}
 	}
-	if r.active[function] {
+	if setBody.active[function] {
 		return false
 	}
-	r.active[function] = true
-	defer delete(r.active, function)
-	child := &kindSetBody{l: r.l, parameter: r.l.symbol(parameters[0].Name()), enum: r.enum, scalar: true, depth: r.depth + 1, active: r.active}
+	setBody.active[function] = true
+	defer delete(setBody.active, function)
+	child := &kindSetBody{
+		l:         setBody.l,
+		parameter: setBody.l.symbol(parameters[0].Name()),
+		enum:      setBody.enum,
+		scalar:    true,
+		depth:     setBody.depth + 1,
+		active:    setBody.active,
+	}
 	// Only plain parameter reads exist in this grammar. A write, including one
 	// hidden among statements before a return, makes the complete body fail.
 	if !child.kindHelperBody(function.Body()) {
 		return false
 	}
-	r.enum = child.enum
+	setBody.enum = child.enum
 	for _, kind := range child.members {
-		r.add(kind)
+		setBody.add(kind)
 	}
 	return true
 }
 
 // A function declaration can be rebound even though a const arrow cannot. Read
 // value symbols at assignment targets, including shorthand/destructuring writes.
-func (r *kindSetBody) kindHelperReassigned(symbol *ast.Symbol) bool {
+func (setBody *kindSetBody) kindHelperReassigned(symbol *ast.Symbol) bool {
 	changed := false
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if ast.IsIdentifier(n) && ast.IsAssignmentTarget(n) && r.l.valueSymbol(n) == symbol {
+	visit = func(node *ast.Node) bool {
+		if ast.IsIdentifier(node) && ast.IsAssignmentTarget(node) && setBody.l.valueSymbol(node) == symbol {
 			changed = true
 		}
 		if changed {
 			return true
 		}
-		return n.ForEachChild(visit)
+		return node.ForEachChild(visit)
 	}
-	for _, file := range r.l.program.SourceFiles() {
+	for _, file := range setBody.l.program.SourceFiles() {
 		if visit(file.AsNode()) {
 			break
 		}
@@ -100,9 +118,9 @@ func (r *kindSetBody) kindHelperReassigned(symbol *ast.Symbol) bool {
 	return changed
 }
 
-func (r *kindSetBody) kindHelperBody(body *ast.Node) bool {
+func (setBody *kindSetBody) kindHelperBody(body *ast.Node) bool {
 	if body.Kind != ast.KindBlock {
-		return r.comparisons(body)
+		return setBody.comparisons(body)
 	}
 	statements := body.AsBlock().Statements.Nodes
 	if len(statements) == 1 && kindSetFalse(statements[0]) {
@@ -120,51 +138,51 @@ func (r *kindSetBody) kindHelperBody(body *ast.Node) bool {
 				if expression.Kind != ast.KindCallExpression {
 					return false
 				}
-				fork := *r
+				fork := *setBody
 				fork.members = nil
 				if !fork.kindHelperCall(expression) {
 					return false
 				}
-				r.enum = fork.enum
+				setBody.enum = fork.enum
 				tail = fork.members
 			}
 		} else if len(statements) != 1 {
 			return false
 		}
-		return r.kindHelperSwitch(statements[0], len(statements) == 2, tail)
+		return setBody.kindHelperSwitch(statements[0], len(statements) == 2, tail)
 	}
-	return r.body(body)
+	return setBody.body(body)
 }
 
 // A default helper is evaluated only after every explicit label failed. Its
 // true set therefore excludes all labels, including explicit false cases.
-func (r *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet []*checker.Type) bool {
-	s := node.AsSwitchStatement()
-	if !r.read(s.Expression) {
+func (setBody *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet []*checker.Type) bool {
+	statement := node.AsSwitchStatement()
+	if !setBody.read(statement.Expression) {
 		return false
 	}
-	clauses := s.CaseBlock.AsCaseBlock().Clauses.Nodes
+	clauses := statement.CaseBlock.AsCaseBlock().Clauses.Nodes
 	var seen []*checker.Type
 	fallback := tailSet
 	outcome := false
 	dynamic := tailSet
 	falls := !tail
 	hasDefault := false
-	for i := len(clauses) - 1; i >= 0; i-- {
-		c := clauses[i]
+	for index := len(clauses) - 1; index >= 0; index-- {
+		clause := clauses[index]
 		var kind *checker.Type
-		if c.Kind == ast.KindCaseClause {
-			kind = r.member(c.AsCaseOrDefaultClause().Expression)
+		if clause.Kind == ast.KindCaseClause {
+			kind = setBody.member(clause.AsCaseOrDefaultClause().Expression)
 			if kind == nil {
 				return false
 			}
 			for _, held := range seen {
-				if checker.Checker_isTypeIdenticalTo(r.l.checker, held, kind) {
+				if checker.Checker_isTypeIdenticalTo(setBody.l.checker, held, kind) {
 					return false
 				}
 			}
 			seen = append(seen, kind)
-		} else if c.Kind == ast.KindDefaultClause {
+		} else if clause.Kind == ast.KindDefaultClause {
 			if hasDefault {
 				return false
 			}
@@ -172,28 +190,30 @@ func (r *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet []*che
 		} else {
 			return false
 		}
-		statements := c.AsCaseOrDefaultClause().Statements.Nodes
+		statements := clause.AsCaseOrDefaultClause().Statements.Nodes
 		if len(statements) > 0 {
-			if len(statements) != 1 || statements[0].Kind != ast.KindReturnStatement || statements[0].AsReturnStatement().Expression == nil {
+			if len(statements) != 1 ||
+				statements[0].Kind != ast.KindReturnStatement ||
+				statements[0].AsReturnStatement().Expression == nil {
 				return false
 			}
 			expression := ast.SkipParentheses(statements[0].AsReturnStatement().Expression)
 			dynamic = nil
 			if expression.Kind == ast.KindTrueKeyword || expression.Kind == ast.KindFalseKeyword {
 				outcome = expression.Kind == ast.KindTrueKeyword
-				if c.Kind == ast.KindDefaultClause {
+				if clause.Kind == ast.KindDefaultClause {
 					if outcome {
 						return false
 					}
 					fallback = nil
 				}
-			} else if c.Kind == ast.KindDefaultClause && expression.Kind == ast.KindCallExpression {
-				fork := *r
+			} else if clause.Kind == ast.KindDefaultClause && expression.Kind == ast.KindCallExpression {
+				fork := *setBody
 				fork.members = nil
 				if !fork.kindHelperCall(expression) {
 					return false
 				}
-				r.enum = fork.enum
+				setBody.enum = fork.enum
 				dynamic = fork.members
 				fallback = dynamic
 				outcome = false
@@ -202,14 +222,14 @@ func (r *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet []*che
 			}
 			falls = false
 		}
-		if c.Kind == ast.KindDefaultClause {
+		if clause.Kind == ast.KindDefaultClause {
 			fallback = dynamic // An empty default inherits its successor, not the tail.
 		}
-		if falls || c.Kind == ast.KindDefaultClause && outcome {
+		if falls || clause.Kind == ast.KindDefaultClause && outcome {
 			return false
 		}
-		if kind != nil && (outcome || r.l.kindSetInside(kind, dynamic)) {
-			r.add(kind)
+		if kind != nil && (outcome || setBody.l.kindSetInside(kind, dynamic)) {
+			setBody.add(kind)
 		}
 	}
 	if !hasDefault && !tail {
@@ -218,13 +238,13 @@ func (r *kindSetBody) kindHelperSwitch(node *ast.Node, tail bool, tailSet []*che
 	for _, kind := range fallback {
 		excluded := false
 		for _, label := range seen {
-			if checker.Checker_isTypeIdenticalTo(r.l.checker, label, kind) {
+			if checker.Checker_isTypeIdenticalTo(setBody.l.checker, label, kind) {
 				excluded = true
 				break
 			}
 		}
 		if !excluded {
-			r.add(kind)
+			setBody.add(kind)
 		}
 	}
 	return true

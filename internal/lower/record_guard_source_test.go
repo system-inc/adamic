@@ -159,18 +159,18 @@ put(String(1));
 		{"from Weak, then Node", []*checker.Type{types["Weak"], types["Node"]}, false, true},
 		{"past markCheckedField", nil, true, true},
 	} {
-		l := &lowering{program: program, checker: checked, result: &ir.Program{}}
+		lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
 		for _, source := range row.sources {
-			l.markCheckedField(key, "phaseModifier", l.viewRecordFree(source, []*checker.Type{clause}))
+			lowering.markCheckedField(key, "phaseModifier", lowering.viewRecordFree(source, []*checker.Type{clause}))
 		}
 		if row.direct {
-			l.result.CheckedFields = map[string]bool{key: true}
+			lowering.result.CheckedFields = map[string]bool{key: true}
 		}
-		l.recordGuardedReads = append(
-			l.recordGuardedReads,
+		lowering.recordGuardedReads = append(
+			lowering.recordGuardedReads,
 			recordGuardedRead{node: file.Statements.Nodes[0], receiverTypeID: int(clause.Id()), name: "phaseModifier"},
 		)
-		checkRecordGuardedReadsError := l.checkRecordGuardedReads()
+		checkRecordGuardedReadsError := lowering.checkRecordGuardedReads()
 		var notYet *NotYet
 		if stopped := errors.As(
 			checkRecordGuardedReadsError,

@@ -12,9 +12,13 @@ import (
 )
 
 // Rows 153 to 155, Nov 29 (#etgb12g): a checked inline arrow carries its inferred claim into a reviewed slot.
-func (l *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredicate {
-	if arrow == nil || arrow.Kind != ast.KindArrowFunction || arrow.Type() != nil || !l.checkedAssertionSource(arrow) ||
-		ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) || len(arrow.TypeParameters()) != 0 {
+func (lowering *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredicate {
+	if arrow == nil ||
+		arrow.Kind != ast.KindArrowFunction ||
+		arrow.Type() != nil ||
+		!lowering.checkedAssertionSource(arrow) ||
+		ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) ||
+		len(arrow.TypeParameters()) != 0 {
 		return nil
 	}
 	parameters := arrow.Parameters()
@@ -31,10 +35,10 @@ func (l *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredic
 	}
 	call := value.Parent
 	// A slot a caller set (slotSet) isn't the callee's parameter, so the arrow isn't judged against it.
-	if l.slotSet(value) {
+	if lowering.slotSet(value) {
 		return nil
 	}
-	signature := l.checker.GetResolvedSignature(call)
+	signature := lowering.checker.GetResolvedSignature(call)
 	if signature == nil {
 		return nil
 	}
@@ -50,7 +54,8 @@ func (l *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredic
 	if slot < 0 || slot >= len(signature.Parameters()) || predicateContract(signature.Parameters()[slot]) == nil {
 		return nil
 	}
-	if !l.inferredArrowConsumer(call, signature, slot) || !l.inferredArrowFalseUnchanged(call, signature) {
+	if !lowering.inferredArrowConsumer(call, signature, slot) ||
+		!lowering.inferredArrowFalseUnchanged(call, signature) {
 		return nil
 	}
 	body := arrow.Body()
@@ -64,7 +69,7 @@ func (l *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredic
 		}
 		body = statements[0].Expression()
 	}
-	claim := predicateOfSignature(l.checker, l.checker.GetSignatureFromDeclaration(arrow))
+	claim := predicateOfSignature(lowering.checker, lowering.checker.GetSignatureFromDeclaration(arrow))
 	if body == nil || claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier ||
 		claim.ParameterIndex() != 0 || claim.Type() == nil {
 		return nil
@@ -73,9 +78,9 @@ func (l *lowering) checkedInferredArrowSlot(arrow *ast.Node) *checker.TypePredic
 	name := consumer.Name().Text()
 	retainsArray := name == "every" || name == "filter" && consumer.Kind == ast.KindFunctionDeclaration
 	reach := &codeReach{functions: map[*ast.Node]bool{}, rejects: func(node *ast.Node) bool {
-		return l.inferredArrowTagEffect(node, retainsArray)
+		return lowering.inferredArrowTagEffect(node, retainsArray)
 	}}
-	if !l.inferredArrowOperands(body, l.symbol(parameters[0].Name()), reach) || reach.everything {
+	if !lowering.inferredArrowOperands(body, lowering.symbol(parameters[0].Name()), reach) || reach.everything {
 		return nil
 	}
 	return claim
@@ -90,7 +95,7 @@ var inferredArrowTscConsumers = map[string]struct{ file, digest string }{
 	"findAncestor": {"utilitiesPublic.ts", "9f3a8e438393167388ae60a91b8dfcae0d39ea15af0ddfe354952ba3f70c61e4"},
 }
 
-func (l *lowering) inferredArrowConsumer(call *ast.Node, signature *checker.Signature, slot int) bool {
+func (lowering *lowering) inferredArrowConsumer(call *ast.Node, signature *checker.Signature, slot int) bool {
 	declaration := signature.Declaration()
 	if declaration == nil || declaration.Name() == nil || call.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
@@ -98,28 +103,40 @@ func (l *lowering) inferredArrowConsumer(call *ast.Node, signature *checker.Sign
 	name := declaration.Name().Text()
 	callee := ast.SkipParentheses(call.Expression())
 	if load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
-		if slot != 0 || callee.Kind != ast.KindPropertyAccessExpression || declaration.Kind != ast.KindMethodSignature ||
+		if slot != 0 ||
+			callee.Kind != ast.KindPropertyAccessExpression ||
+			declaration.Kind != ast.KindMethodSignature ||
 			declaration.Parent.Kind != ast.KindInterfaceDeclaration {
 			return false
 		}
 		owner := declaration.Parent.Name().Text()
-		symbol := l.symbol(callee)
-		return (owner == "Array" || owner == "ReadonlyArray") && symbol != nil &&
-			(l.checker.GetMergedSymbol(l.checker.GetTargetSymbol(symbol)) == l.checker.GetSymbolOfDeclaration(declaration) ||
-				slices.Contains(symbol.Declarations, declaration) && l.declaredByLibrary(symbol)) && (name == "filter" || name == "find" || name == "every")
+		symbol := lowering.symbol(callee)
+		return (owner == "Array" || owner == "ReadonlyArray") &&
+			symbol != nil &&
+			(lowering.checker.GetMergedSymbol(
+				lowering.checker.GetTargetSymbol(symbol),
+			) == lowering.checker.GetSymbolOfDeclaration(declaration) ||
+				slices.Contains(symbol.Declarations, declaration) && lowering.declaredByLibrary(symbol)) &&
+			(name == "filter" || name == "find" || name == "every")
 	}
 	consumer, known := inferredArrowTscConsumers[name]
 	if !known || slot != 1 {
 		return false
 	}
-	implementation := l.inferredArrowDirectBody(call, signature)
+	implementation := lowering.inferredArrowDirectBody(call, signature)
 	return implementation != nil &&
-		strings.HasSuffix(ast.GetSourceFileOfNode(implementation).FileName().AsString(), "/src/compiler/"+consumer.file) &&
-		fmt.Sprintf("%x", sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(implementation), "\r\n", "\n")))) == consumer.digest
+		strings.HasSuffix(
+			ast.GetSourceFileOfNode(implementation).FileName().AsString(),
+			"/src/compiler/"+consumer.file,
+		) &&
+		fmt.Sprintf(
+			"%x",
+			sha256.Sum256([]byte(strings.ReplaceAll(sourceExpression(implementation), "\r\n", "\n"))),
+		) == consumer.digest
 }
 
-func (l *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature *checker.Signature) bool {
-	claim := predicateOfSignature(l.checker, signature)
+func (lowering *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature *checker.Signature) bool {
+	claim := predicateOfSignature(lowering.checker, signature)
 	if claim == nil {
 		return true
 	}
@@ -140,66 +157,81 @@ func (l *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature *checke
 		return false
 	}
 	reference = ast.SkipParentheses(reference)
-	initial := l.checker.GetTypeAtLocation(reference)
+	initial := lowering.checker.GetTypeAtLocation(reference)
 	declared := initial
 	if reference.Kind == ast.KindIdentifier || reference.Kind == ast.KindPropertyAccessExpression {
-		if symbol := l.symbol(reference); symbol != nil {
-			declared = l.checker.GetTypeOfSymbol(symbol)
+		if symbol := lowering.symbol(reference); symbol != nil {
+			declared = lowering.checker.GetTypeOfSymbol(symbol)
 		}
 	}
-	flow := &ast.FlowNode{Flags: ast.FlowFlagsFalseCondition, Node: call, Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart}}
-	narrowed := predicateFlowType(l.checker, reference, declared, initial, nil, flow)
-	return checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(declared), l.concrete(narrowed))
+	flow := &ast.FlowNode{
+		Flags:      ast.FlowFlagsFalseCondition,
+		Node:       call,
+		Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart},
+	}
+	narrowed := predicateFlowType(lowering.checker, reference, declared, initial, nil, flow)
+	return checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(declared), lowering.concrete(narrowed))
 }
 
-func (l *lowering) inferredArrowOperands(node *ast.Node, parameter *ast.Symbol, reach *codeReach) bool {
+func (lowering *lowering) inferredArrowOperands(node *ast.Node, parameter *ast.Symbol, reach *codeReach) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind == ast.KindBinaryExpression {
 		binary := node.AsBinaryExpression()
 		operator := binary.OperatorToken.Kind
 		return (operator == ast.KindAmpersandAmpersandToken || operator == ast.KindBarBarToken) &&
-			l.inferredArrowOperands(binary.Left, parameter, reach) && l.inferredArrowOperands(binary.Right, parameter, reach)
+			lowering.inferredArrowOperands(binary.Left, parameter, reach) &&
+			lowering.inferredArrowOperands(binary.Right, parameter, reach)
 	}
 	if node.Kind != ast.KindCallExpression || node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
 	}
-	signature := l.checker.GetResolvedSignature(node)
+	signature := lowering.checker.GetResolvedSignature(node)
 	if signature == nil {
 		return false
 	}
-	claim := predicateOfSignature(l.checker, signature)
+	claim := predicateOfSignature(lowering.checker, signature)
 	arguments := node.Arguments()
-	if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil ||
-		claim.ParameterIndex() != 0 || len(arguments) == 0 || arguments[0].Kind != ast.KindIdentifier ||
-		parameter == nil || l.valueSymbol(arguments[0]) != parameter || !l.checkedPredicateDeclaration(signature.Declaration()) {
+	if claim == nil ||
+		claim.Kind() != checker.TypePredicateKindIdentifier ||
+		claim.Type() == nil ||
+		claim.ParameterIndex() != 0 ||
+		len(arguments) == 0 ||
+		arguments[0].Kind != ast.KindIdentifier ||
+		parameter == nil ||
+		lowering.valueSymbol(arguments[0]) != parameter ||
+		!lowering.checkedPredicateDeclaration(signature.Declaration()) {
 		return false
 	}
-	body := l.inferredArrowDirectBody(node, signature)
+	body := lowering.inferredArrowDirectBody(node, signature)
 	if body == nil {
 		return false
 	}
 	// No intervening code in operand arguments, including a suspension or anything that can run a getter.
 	for _, argument := range arguments[1:] {
-		if !l.primitiveTyped(argument) || predicateEffects(argument) || l.mayRunCode(argument) || inferredArrowBangOrSuspend(argument) {
+		if !lowering.primitiveTyped(argument) ||
+			predicateEffects(argument) ||
+			lowering.mayRunCode(argument) ||
+			inferredArrowBangOrSuspend(argument) {
 			return false
 		}
 	}
-	l.reachFunction(body, reach)
+	lowering.reachFunction(body, reach)
 	return true
 }
 
-func (l *lowering) inferredArrowDirectBody(call *ast.Node, signature *checker.Signature) *ast.Node {
+func (lowering *lowering) inferredArrowDirectBody(call *ast.Node, signature *checker.Signature) *ast.Node {
 	declaration := signature.Declaration()
-	if !l.directPredicateCallee(call.Expression(), declaration) || l.assignedSymbol(l.symbol(declaration.Name())) {
+	if !lowering.directPredicateCallee(call.Expression(), declaration) ||
+		lowering.assignedSymbol(lowering.symbol(declaration.Name())) {
 		return nil
 	}
 	if declaration.Body() != nil {
 		return declaration
 	}
-	return l.censusImplementation(declaration)
+	return lowering.censusImplementation(declaration)
 }
 
-func (l *lowering) inferredArrowTagEffect(node *ast.Node, retainsArray bool) bool {
+func (lowering *lowering) inferredArrowTagEffect(node *ast.Node, retainsArray bool) bool {
 	if node.Kind == ast.KindAwaitExpression || node.Kind == ast.KindYieldExpression {
 		return true
 	}
@@ -210,11 +242,11 @@ func (l *lowering) inferredArrowTagEffect(node *ast.Node, retainsArray bool) boo
 	}
 	switch node.Kind {
 	case ast.KindPropertyAccessExpression:
-		return node.Name().Text() == "kind" || l.accessorName(node.Name().Text())
+		return node.Name().Text() == "kind" || lowering.accessorName(node.Name().Text())
 	case ast.KindElementAccessExpression:
 		key := ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression)
 		return retainsArray || (key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNumericLiteral) ||
-			key.Text() == "kind" || !l.elementReadRunsNothing()
+			key.Text() == "kind" || !lowering.elementReadRunsNothing()
 	}
 	return false
 }

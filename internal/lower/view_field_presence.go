@@ -36,24 +36,24 @@ import (
 // Native's Date keeps its time in a private slot named with #, as its other private host slots are
 // (native/fields.go), so no field name a program can write reaches it. Anything this test doesn't take
 // keeps the view's read and its stop, which fails closed.
-func (l *lowering) viewFieldPresence(node *ast.Node, defined bool) (ir.Expression, bool, error) {
-	operand := l.viewFieldPresenceOperand(node, defined)
+func (lowering *lowering) viewFieldPresence(node *ast.Node, defined bool) (ir.Expression, bool, error) {
+	operand := lowering.viewFieldPresenceOperand(node, defined)
 	if operand == nil {
 		return nil, false, nil
 	}
-	value, expressionError := l.expression(operand)
+	value, expressionError := lowering.expression(operand)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
 	if value.Type() != ir.Object {
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			node,
 			"a presence test of a field through a view whose value isn't held as an object",
 		)
 	}
 	return ir.Property{
 		Object:           value,
-		Name:             l.fieldName(node.AsPropertyAccessExpression().Name()),
+		Name:             lowering.fieldName(node.AsPropertyAccessExpression().Name()),
 		Of:               ir.Boolean,
 		MethodTruthiness: !defined,
 		SlotDefined:      defined,
@@ -62,8 +62,8 @@ func (l *lowering) viewFieldPresence(node *ast.Node, defined bool) (ir.Expressio
 
 // viewFieldPresenceOperand is the cast's operand when viewFieldPresence takes node, a truthiness test unless
 // defined, and nil when the read keeps its view. It lowers nothing, so a consumer can ask before it lowers.
-func (l *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.Node {
-	if node.Kind != ast.KindPropertyAccessExpression || l.questionDot(node) || l.inOptionalChain(node) {
+func (lowering *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.Node {
+	if node.Kind != ast.KindPropertyAccessExpression || lowering.questionDot(node) || lowering.inOptionalChain(node) {
 		return nil
 	}
 	if !defined && !truthinessOnly(node) {
@@ -71,16 +71,18 @@ func (l *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.N
 	}
 	access := node.AsPropertyAccessExpression()
 	cast := ast.SkipParentheses(access.Expression)
-	if cast.Kind != ast.KindAsExpression || !l.presenceFieldDeclared(node) {
+	if cast.Kind != ast.KindAsExpression || !lowering.presenceFieldDeclared(node) {
 		return nil
 	}
-	proof, castProofError := l.castProof(cast)
+	proof, castProofError := lowering.castProof(cast)
 	if castProofError != nil || !proof.untagged && !proof.overlap && !proof.structuralView {
 		// A cast that stops keeps its own words, which lowering the cast as a value gives.
 		return nil
 	}
-	source := l.concrete(l.checker.GetTypeAtLocation(cast.AsAsExpression().Expression))
-	if l.includesUndefined(source) || l.includesNull(source) || !l.presenceAnsweredOwn(source, access.Name().Text()) {
+	source := lowering.concrete(lowering.checker.GetTypeAtLocation(cast.AsAsExpression().Expression))
+	if lowering.includesUndefined(source) ||
+		lowering.includesNull(source) ||
+		!lowering.presenceAnsweredOwn(source, access.Name().Text()) {
 		return nil
 	}
 	return cast.AsAsExpression().Expression
@@ -89,13 +91,13 @@ func (l *lowering) viewFieldPresenceOperand(node *ast.Node, defined bool) *ast.N
 // presenceFieldDeclared is whether node reads a required data field each declaration of which is the
 // program's own property: an optional one already reads as absent through the view, and a method, an
 // accessor or a library's field isn't the test's to answer.
-func (l *lowering) presenceFieldDeclared(node *ast.Node) bool {
-	symbol := l.checker.GetSymbolAtLocation(node.AsPropertyAccessExpression().Name())
+func (lowering *lowering) presenceFieldDeclared(node *ast.Node) bool {
+	symbol := lowering.checker.GetSymbolAtLocation(node.AsPropertyAccessExpression().Name())
 	if symbol == nil ||
 		len(symbol.Declarations) == 0 ||
 		symbol.Flags&ast.SymbolFlagsOptional != 0 ||
 		accessorSymbol(symbol) ||
-		l.accessorNames[symbol.Name] {
+		lowering.accessorNames[symbol.Name] {
 		return false
 	}
 	for _, declaration := range symbol.Declarations {
@@ -112,21 +114,21 @@ func (l *lowering) presenceFieldDeclared(node *ast.Node) bool {
 
 // presenceAnsweredOwn is whether every value of source answers a lookup of name from its own slots as
 // Node answers it through its prototype chain (viewFieldPresence's second condition).
-func (l *lowering) presenceAnsweredOwn(source *checker.Type, name string) bool {
-	if l.objectPrototypeName(name) {
+func (lowering *lowering) presenceAnsweredOwn(source *checker.Type, name string) bool {
+	if lowering.objectPrototypeName(name) {
 		return false
 	}
 	for _, member := range castMembers(source) {
-		if l.isLibraryType(member, "Date") {
-			if l.checker.GetPropertyOfType(l.checker.GetApparentType(member), name) != nil {
+		if lowering.isLibraryType(member, "Date") {
+			if lowering.checker.GetPropertyOfType(lowering.checker.GetApparentType(member), name) != nil {
 				return false
 			}
 			continue
 		}
-		if !l.plainViewObject(member) || !l.programDeclared(member) {
+		if !lowering.plainViewObject(member) || !lowering.programDeclared(member) {
 			return false
 		}
-		if property := l.checker.GetPropertyOfType(
+		if property := lowering.checker.GetPropertyOfType(
 			member,
 			name,
 		); property != nil && (property.Flags&ast.SymbolFlagsMethod != 0 || accessorSymbol(property)) {
@@ -137,7 +139,7 @@ func (l *lowering) presenceAnsweredOwn(source *checker.Type, name string) bool {
 }
 
 // programDeclared is whether every declaration of a type's symbol is in the program's own files.
-func (l *lowering) programDeclared(proven *checker.Type) bool {
+func (lowering *lowering) programDeclared(proven *checker.Type) bool {
 	symbol := proven.Symbol()
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
@@ -153,7 +155,7 @@ func (l *lowering) programDeclared(proven *checker.Type) bool {
 
 // viewFieldDefined lowers `(value as T).f === undefined` and `!== undefined` when viewFieldPresence takes the
 // read: whether the value holds the field as something other than undefined, negated for ===.
-func (l *lowering) viewFieldDefined(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) viewFieldDefined(node *ast.Node) (ir.Expression, bool, error) {
 	binary := node.AsBinaryExpression()
 	operator := binary.OperatorToken.Kind
 	if operator != ast.KindEqualsEqualsEqualsToken && operator != ast.KindExclamationEqualsEqualsToken {
@@ -166,7 +168,7 @@ func (l *lowering) viewFieldDefined(node *ast.Node) (ir.Expression, bool, error)
 	if !undefinedIdentifier(other) {
 		return nil, false, nil
 	}
-	present, handled, viewFieldPresenceError := l.viewFieldPresence(read, true)
+	present, handled, viewFieldPresenceError := lowering.viewFieldPresence(read, true)
 	if !handled || viewFieldPresenceError != nil {
 		return nil, handled, viewFieldPresenceError
 	}

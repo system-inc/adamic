@@ -26,7 +26,7 @@ type implementCheck struct {
 // protocolNames names a protocol's methods. Swift tells them apart by their labels
 // (tableView(_:objectValueFor:row:) beside tableView(_:viewFor:row:)), and a class has one method
 // per name, so where two share a name each folds its labels into it: tableViewObjectValueForRow.
-func (g *generator) protocolNames(def *definition, nodes []*node, accessors map[string]bool) map[*node]string {
+func (generator *generator) protocolNames(def *definition, nodes []*node, accessors map[string]bool) map[*node]string {
 	names := map[*node]string{}
 	folded := map[*node]string{}
 	selectors := map[string]map[string]bool{}
@@ -34,12 +34,12 @@ func (g *generator) protocolNames(def *definition, nodes []*node, accessors map[
 		if child.Kind != "ObjCMethodDecl" || child.Implicit || !child.Instance || accessors[child.Name] {
 			continue
 		}
-		_, out, _, _, reason, callableError := g.callable(
+		_, out, _, _, reason, callableError := generator.callable(
 			child,
 			naming.InstanceMethod,
 			def.node.Name,
 			def.declaration.SwiftName,
-			g.propertyNames(def, map[string]bool{}),
+			generator.propertyNames(def, map[string]bool{}),
 			nil,
 		)
 		if callableError != nil || reason != "" {
@@ -142,26 +142,26 @@ func parameterName(name string, used map[string]bool) string {
 }
 
 // emitProtocolMethod writes one of a protocol's methods, named by protocolNames.
-func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) (string, error) {
-	m := g.getModule(owner.output.Module)
-	original := methodOriginal(owner.node.Name, n.Name, n.Instance)
+func (generator *generator) emitProtocolMethod(owner *definition, node *node, name string) (string, error) {
+	module := generator.getModule(owner.output.Module)
+	original := methodOriginal(owner.node.Name, node.Name, node.Instance)
 	skip := func(reason string) (string, error) {
-		m.comments = append(m.comments, "// Skipped "+original+": "+reason+".")
+		module.comments = append(module.comments, "// Skipped "+original+": "+reason+".")
 		return "", nil
 	}
-	optional, protocolOptionalError := g.protocolOptional(owner.node, n)
+	optional, protocolOptionalError := generator.protocolOptional(owner.node, node)
 	if protocolOptionalError != nil {
 		return "", protocolOptionalError
 	}
-	if !n.Instance {
+	if !node.Instance {
 		return skip("protocol class messages need a concrete class")
 	}
-	d, out, natives, result, reason, callableError := g.callable(
-		n,
+	declaration, out, natives, result, reason, callableError := generator.callable(
+		node,
 		naming.InstanceMethod,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		g.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner, map[string]bool{}),
 		nil,
 	)
 	if callableError != nil {
@@ -176,7 +176,7 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 	if name == "" {
 		return skip("another of the protocol's methods has its name")
 	}
-	cannot := implementable(n.Name, natives, result)
+	cannot := implementable(node.Name, natives, result)
 	if optional && cannot != "" {
 		return skip(cannot)
 	}
@@ -185,13 +185,13 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 			return skip("a target and its action can't be handed to a protocol's method yet")
 		}
 	}
-	g.declarations = append(g.declarations, d)
+	generator.declarations = append(generator.declarations, declaration)
 	for _, native := range append(append([]nativeType{}, natives...), result) {
 		for _, reference := range native.references() {
-			g.addImport(m, owner.output.Module, reference)
+			generator.addImport(module, owner.output.Module, reference)
 		}
 	}
-	parameters := children(n, "ParmVarDecl")
+	parameters := children(node, "ParmVarDecl")
 	written, sources := []string{}, []string{}
 	used := map[string]bool{}
 	for index, native := range natives {
@@ -202,20 +202,21 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 	if !optional {
 		returns := " -> " + result.tag
 		if result.c == "id" &&
-			(has(n, "NSReturnsRetainedAttr") || retainedFamily(n.Name) && !has(n, "NSReturnsNotRetainedAttr")) {
+			(has(node, "NSReturnsRetainedAttr") ||
+				retainedFamily(node.Name) && !has(node, "NSReturnsNotRetainedAttr")) {
 			returns = " -> new " + result.tag
 		}
-		tags = append(tags, "method "+n.Name+strings.Join(sources, "")+returns)
-		g.checks = append(
-			g.checks,
-			checkCall{owner: owner, selector: n.Name, instance: true, parameters: natives, result: result},
+		tags = append(tags, "method "+node.Name+strings.Join(sources, "")+returns)
+		generator.checks = append(
+			generator.checks,
+			checkCall{owner: owner, selector: node.Name, instance: true, parameters: natives, result: result},
 		)
 	}
 	if cannot == "" {
-		tags = append(tags, "implement "+n.Name+strings.Join(sources, "")+" -> "+result.tag)
-		g.implements = append(
-			g.implements,
-			implementCheck{owner: owner, selector: n.Name, parameters: natives, result: result},
+		tags = append(tags, "implement "+node.Name+strings.Join(sources, "")+" -> "+result.tag)
+		generator.implements = append(
+			generator.implements,
+			implementCheck{owner: owner, selector: node.Name, parameters: natives, result: result},
 		)
 	}
 	mark := ""
@@ -240,9 +241,9 @@ func (g *generator) emitProtocolMethod(owner *definition, n *node, name string) 
 // leaves out are the protocol's business, not the bridge's (-Wprotocol is off around them, and
 // -Wobjc-protocol-property-synthesis and -Wobjc-property-implementation for the properties it
 // requires).
-func (g *generator) emitImplementChecks(text *strings.Builder) {
+func (generator *generator) emitImplementChecks(text *strings.Builder) {
 	byProtocol := map[string][]implementCheck{}
-	for _, check := range g.implements {
+	for _, check := range generator.implements {
 		byProtocol[check.owner.node.Name] = append(byProtocol[check.owner.node.Name], check)
 	}
 	protocols := sortedKeys(byProtocol)
@@ -254,7 +255,7 @@ func (g *generator) emitImplementChecks(text *strings.Builder) {
 	)
 	for index, protocol := range protocols {
 		checks := byProtocol[protocol]
-		sort.Slice(checks, func(i, j int) bool { return checks[i].selector < checks[j].selector })
+		sort.Slice(checks, func(left, right int) bool { return checks[left].selector < checks[right].selector })
 		methods := strings.Builder{}
 		// A root class of its own: what it inherits is nobody's business here.
 		fmt.Fprintf(

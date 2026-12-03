@@ -12,74 +12,76 @@ import (
 // value itself. A downcast to members of a discriminated union is checked at runtime: the tag is
 // there to read. Any other cast is a type the compiler would have to trust, and 0.1 refuses it
 // (adamic/no-unchecked-cast).
-func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 	as := node.AsAsExpression()
-	proof, castProofError := l.castProof(node)
+	proof, castProofError := lowering.castProof(node)
 	if castProofError != nil {
 		return nil, castProofError
 	}
 	if proof.speculation {
-		return l.checkedSpeculativeResult(node)
+		return lowering.checkedSpeculativeResult(node)
 	}
 	if proof.nodeArray {
-		return l.constructNodeArray(node)
+		return lowering.constructNodeArray(node)
 	}
 	if proof.construction {
-		return l.constructLiteral(node)
+		return lowering.constructLiteral(node)
 	}
 	if proof.brandMint != nil {
-		return l.brandMintValue(node, as, proof.brandMint)
+		return lowering.brandMintValue(node, as, proof.brandMint)
 	}
 	if proof.overloadDefault {
 		// The pair's hop to unknown makes no value of its own: x is lowered as itself, and it must already
 		// be stored as the target reads it.
 		operand := ast.SkipParentheses(as.Expression).AsAsExpression().Expression
-		from, target := l.concrete(l.checker.GetTypeAtLocation(operand)), l.concrete(l.checker.GetTypeAtLocation(node))
-		if !l.sameKeeping(from, target, map[[2]*checker.Type]bool{}) {
-			return nil, l.notYet(
+		from, target := lowering.concrete(
+			lowering.checker.GetTypeAtLocation(operand),
+		), lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+		if !lowering.sameKeeping(from, target, map[[2]*checker.Type]bool{}) {
+			return nil, lowering.notYet(
 				node,
-				"a proven default cast that changes the runtime representation of "+l.checker.TypeToString(from),
+				"a proven default cast that changes the runtime representation of "+lowering.checker.TypeToString(from),
 			)
 		}
 		// x goes where the pair goes, never into the hop's unknown, which would read it as a value viewed
 		// as unknown (valueSlotTags).
-		l.keepSlot(operand, l.checker.GetTypeAtLocation(node))
-		return l.expression(operand)
+		lowering.keepSlot(operand, lowering.checker.GetTypeAtLocation(node))
+		return lowering.expression(operand)
 	}
 	if proof.present {
 		// The claim is presence alone, so the cast is the check `!` makes, with the value and type `!` gives:
 		// one presence check for both spellings, not a second one here.
-		value, expressionError := l.expression(as.Expression)
+		value, expressionError := lowering.expression(as.Expression)
 		if expressionError != nil {
 			return nil, expressionError
 		}
-		return l.nonNullValue(node, value)
+		return lowering.nonNullValue(node, value)
 	}
 	if proof.dictionaryView {
 		// The view changes the representation on purpose, a union to the record it tests for, so it's lowered
 		// before sameKeeping, which would stop it.
-		return l.dictionaryViewValue(node)
+		return lowering.dictionaryViewValue(node)
 	}
-	source := l.concrete(l.checker.GetTypeAtLocation(as.Expression))
-	target := l.concrete(l.checker.GetTypeAtLocation(node))
+	source := lowering.concrete(lowering.checker.GetTypeAtLocation(as.Expression))
+	target := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
 	// The message names the source as written, undefined included; everything after the absent check
 	// reads the present members (absentArm).
-	message := l.castFailure(source, target)
+	message := lowering.castFailure(source, target)
 	// The road castProof proved, judged on the unbranded source; the message above keeps the source as written.
-	source = l.unbrandedCastSource(source, target)
+	source = lowering.unbrandedCastSource(source, target)
 	if proof.arrayArm != nil {
-		return l.arrayArmValue(node, proof.arrayArm, source, target, message)
+		return lowering.arrayArmValue(node, proof.arrayArm, source, target, message)
 	}
 	if proof.keepsNullish {
-		return l.keepsNullishValue(node, proof, source, target, message)
+		return lowering.keepsNullishValue(node, proof, source, target, message)
 	}
 	if proof.absent {
-		source = l.absentArm(source, target)
+		source = lowering.absentArm(source, target)
 	}
-	if !l.sameKeeping(source, target, map[[2]*checker.Type]bool{}) {
-		return nil, l.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
+	if !lowering.sameKeeping(source, target, map[[2]*checker.Type]bool{}) {
+		return nil, lowering.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
 	}
-	value, expressionError := l.expression(as.Expression)
+	value, expressionError := lowering.expression(as.Expression)
 	if expressionError != nil {
 		return nil, expressionError
 	}
@@ -88,18 +90,24 @@ func (l *lowering) castValue(node *ast.Node) (ir.Expression, error) {
 		// target doesn't hold, so it fails the cast as a wrong tag would, and the tag is never read.
 		// An object that may be undefined is held as an Object whose undefined is a null reference.
 		if value.Type() != ir.Object {
-			return nil, l.notYet(node, "a member cast whose source holds undefined, held as other than an object")
+			return nil, lowering.notYet(
+				node,
+				"a member cast whose source holds undefined, held as other than an object",
+			)
 		}
-		value = ir.Coalesce{Value: value, Panic: ir.StringConstant{Index: l.constant(message)}, Of: ir.Object}
+		value = ir.Coalesce{Value: value, Panic: ir.StringConstant{Index: lowering.constant(message)}, Of: ir.Object}
 	}
-	return l.castRoadValue(node, proof, value, source, target, message)
+	return lowering.castRoadValue(node, proof, value, source, target, message)
 }
 
 // castFailure is row 9's message (docs/rulings.md:9), the words every tag check panics with where a value isn't the
 // type it's claimed as: `cast failed: this <source> is not a <target>`, each type as the checker prints it. A cast's
 // check, a non-null assertion written as a cast, and ruling 17's dispatch check (dispatch_lower.go) all say it.
-func (l *lowering) castFailure(source, target *checker.Type) string {
-	return "cast failed: this " + l.checker.TypeToString(source) + " is not a " + l.checker.TypeToString(target)
+func (lowering *lowering) castFailure(source, target *checker.Type) string {
+	return "cast failed: this " +
+		lowering.checker.TypeToString(source) +
+		" is not a " +
+		lowering.checker.TypeToString(target)
 }
 
 // keepsNullishValue lowers a cast that keeps its source's undefined or null (keepsNullishCast): the operand
@@ -108,18 +116,18 @@ func (l *lowering) castFailure(source, target *checker.Type) string {
 // the present arm. A present pair with no test at all (an upcast) is the value itself. The test is the one
 // optionalIndex makes, IsNull beside IsUndefined where the source holds null, since the JavaScript backend
 // holds an object's null as null and IsUndefined there is === undefined.
-func (l *lowering) keepsNullishValue(
+func (lowering *lowering) keepsNullishValue(
 	node *ast.Node,
 	proof castProof,
 	source, target *checker.Type,
 	message string,
 ) (ir.Expression, error) {
-	present, wanted := l.checker.GetNonNullableType(source), l.checker.GetNonNullableType(target)
+	present, wanted := lowering.checker.GetNonNullableType(source), lowering.checker.GetNonNullableType(target)
 	// castValue's check, made on the pair the road runs on: castRoadValue doesn't make it.
-	if !l.sameKeeping(present, wanted, map[[2]*checker.Type]bool{}) {
-		return nil, l.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
+	if !lowering.sameKeeping(present, wanted, map[[2]*checker.Type]bool{}) {
+		return nil, lowering.notYet(node, "a cast that changes the runtime representation or ownership of a reference")
 	}
-	value, expressionError := l.expression(node.AsAsExpression().Expression)
+	value, expressionError := lowering.expression(node.AsAsExpression().Expression)
 	if expressionError != nil {
 		return nil, expressionError
 	}
@@ -131,26 +139,26 @@ func (l *lowering) keepsNullishValue(
 	}
 	// An object that may be undefined or null is held as an Object whose nullish value is a null reference,
 	// and the result is one too. A value held otherwise, a Union, would need its own tests: it keeps the stop.
-	held, known := l.representation(target)
+	held, known := lowering.representation(target)
 	if value.Type() != ir.Object || !known || held != ir.Object {
-		return nil, l.castStop(node, castKeepsNullish, source, target, "")
+		return nil, lowering.castStop(node, castKeepsNullish, source, target, "")
 	}
 	function := -1
-	if l.function != nil {
-		function = l.functionIndex
+	if lowering.function != nil {
+		function = lowering.functionIndex
 	}
-	local := len(l.result.Locals)
-	l.result.Locals = append(
-		l.result.Locals,
+	local := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
 		ir.Local{Name: "cast_operand", Type: ir.Object, Function: function, ExpressionAssigned: true},
 	)
 	read := ir.Read{Local: local, Of: ir.Object}
-	cast, castRoadValueError := l.castRoadValue(node, proof, read, present, wanted, message)
+	cast, castRoadValueError := lowering.castRoadValue(node, proof, read, present, wanted, message)
 	if castRoadValueError != nil {
 		return nil, castRoadValueError
 	}
 	nullish := ir.Expression(ir.IsUndefined{Value: read})
-	if l.includesNull(source) {
+	if lowering.includesNull(source) {
 		nullish = ir.Binary{Operator: ir.Or, Left: nullish, Right: ir.IsNull{Value: read}}
 	}
 	return ir.Effects{Body: []ir.Statement{ir.Declare{Local: local, Value: value}}, Result: ir.Conditional{
@@ -178,7 +186,7 @@ func (proof castProof) checksRoad() bool {
 // cast's operand, so a composed cast can lower its inner road over a value it made itself (the present
 // value of a cast that keeps nullish, once tested, #b5w3ycg). node is the cast, for its place and its
 // view's site.
-func (l *lowering) castRoadValue(
+func (lowering *lowering) castRoadValue(
 	node *ast.Node,
 	proof castProof,
 	value ir.Expression,
@@ -186,30 +194,30 @@ func (l *lowering) castRoadValue(
 	message string,
 ) (ir.Expression, error) {
 	if proof.overlap {
-		return l.overlapViewCast(node, value, source, target)
+		return lowering.overlapViewCast(node, value, source, target)
 	}
 	if proof.untagged {
-		return l.untaggedUnionCast(node, value, source, target)
+		return lowering.untaggedUnionCast(node, value, source, target)
 	}
 	if proof.kindUnion != nil {
-		return l.kindUnionValue(node, value, source, proof.kindUnion, message)
+		return lowering.kindUnionValue(node, value, source, proof.kindUnion, message)
 	}
 	if proof.structuralView {
 		// The recorded relation view installs and verifies this cast's contract in value.
-		if l.castHasRelationView(node, target) {
+		if lowering.castHasRelationView(node, target) {
 			return value, nil
 		}
-		return l.structuralViewCast(node, value, source, target)
+		return lowering.structuralViewCast(node, value, source, target)
 	}
 	if proof.interfaceView {
-		checked, interfaceCastError := l.interfaceCast(node, value, source, target)
+		checked, interfaceCastError := lowering.interfaceCast(node, value, source, target)
 		// castProof found the tag on an object placeholder. A value held otherwise, an array cast to a
 		// tuple whose length is the tag (never[] as []), gets no checked cast back, and nil is no value.
 		if interfaceCastError == nil && checked == nil {
-			return nil, l.notYet(node, "a checked cast from "+
-				l.checker.TypeToString(source)+
+			return nil, lowering.notYet(node, "a checked cast from "+
+				lowering.checker.TypeToString(source)+
 				" to "+
-				l.checker.TypeToString(target)+
+				lowering.checker.TypeToString(target)+
 				" whose value isn't a plain object")
 		}
 		return checked, interfaceCastError
@@ -218,41 +226,41 @@ func (l *lowering) castRoadValue(
 		return value, nil
 	}
 	refused := &Refused{
-		Where: l.program.Where(node),
+		Where: lowering.program.Where(node),
 		What:  "a cast without an object tag representation",
-		Fix:   l.castRepair(node),
+		Fix:   lowering.castRepair(node),
 	}
 	if value.Type() != ir.Object {
 		return nil, refused
 	}
 	if len(proof.classes) > 0 {
-		return l.checkedClassCast(node, value, proof.classes, message)
+		return lowering.checkedClassCast(node, value, proof.classes, message)
 	}
 	cast := ir.CheckedCast{Value: value, Field: proof.field, Message: message}
 	for _, literal := range proof.allowed {
-		allowed, fieldType, constant := l.literalConstant(literal)
+		allowed, fieldType, constant := lowering.literalConstant(literal)
 		if !constant || (cast.FieldType != 0 && cast.FieldType != fieldType) {
 			return nil, refused
 		}
 		cast.Allowed = append(cast.Allowed, allowed)
 		cast.FieldType = fieldType
 	}
-	if _, viewError := l.view(node, value, source, target); viewError != nil {
+	if _, viewError := lowering.view(node, value, source, target); viewError != nil {
 		return nil, viewError
 	}
-	l.viewSources[len(l.viewSources)-1].cast = true
+	lowering.viewSources[len(lowering.viewSources)-1].cast = true
 	cast.CheckedFields = true
 	return cast, nil
 }
 
 // fieldLiteral is a member's type for a field when it's a single literal ('Circle', 1, true), the
 // kind of field a runtime check can read the member from.
-func (l *lowering) fieldLiteral(member *checker.Type, field string) *checker.Type {
-	for _, property := range l.checker.GetPropertiesOfType(member) {
+func (lowering *lowering) fieldLiteral(member *checker.Type, field string) *checker.Type {
+	for _, property := range lowering.checker.GetPropertiesOfType(member) {
 		if property.Name != field {
 			continue
 		}
-		fieldType := l.checker.GetTypeOfSymbol(property)
+		fieldType := lowering.checker.GetTypeOfSymbol(property)
 		if fieldType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 {
 			return fieldType
 		}
@@ -261,12 +269,12 @@ func (l *lowering) fieldLiteral(member *checker.Type, field string) *checker.Typ
 }
 
 // literalConstant is a literal type as a constant to compare a field with.
-func (l *lowering) literalConstant(literal *checker.Type) (ir.Expression, ir.Type, bool) {
+func (lowering *lowering) literalConstant(literal *checker.Type) (ir.Expression, ir.Type, bool) {
 	flags := literal.Flags()
 	switch {
 	case flags&checker.TypeFlagsStringLiteral != 0:
 		text, isText := literal.AsLiteralType().Value().(string)
-		return ir.StringConstant{Index: l.constant(text)}, ir.String, isText
+		return ir.StringConstant{Index: lowering.constant(text)}, ir.String, isText
 	case flags&checker.TypeFlagsNumberLiteral != 0:
 		value := reflect.ValueOf(literal.AsLiteralType().Value())
 		if value.Kind() != reflect.Float64 {
@@ -274,7 +282,7 @@ func (l *lowering) literalConstant(literal *checker.Type) (ir.Expression, ir.Typ
 		}
 		return ir.NumberConstant{Value: value.Float()}, ir.Number, true
 	case flags&checker.TypeFlagsBooleanLiteral != 0:
-		return ir.BooleanConstant{Value: l.checker.TypeToString(literal) == "true"}, ir.Boolean, true
+		return ir.BooleanConstant{Value: lowering.checker.TypeToString(literal) == "true"}, ir.Boolean, true
 	}
 	return nil, 0, false
 }

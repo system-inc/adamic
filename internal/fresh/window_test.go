@@ -54,7 +54,7 @@ func TestConstructionWindowWrites(test *testing.T) {
 	handed := func(arguments ...ir.Expression) ir.Statement {
 		return ir.Evaluate{Value: ir.CallClosure{Closure: ir.Read{Local: 2, Of: ir.Closure}, Arguments: arguments}}
 	}
-	o := ir.Read{Local: 0, Of: ir.Object}
+	read := ir.Read{Local: 0, Of: ir.Object}
 	for _, row := range []struct {
 		name    string
 		between []ir.Statement
@@ -87,18 +87,18 @@ func TestConstructionWindowWrites(test *testing.T) {
 		}}}, map[string]fresh.WindowWrite{"checker": fresh.WindowSomePaths}, nil},
 		{
 			"after a store in a global",
-			[]ir.Statement{windowWrite("flags"), ir.Assign{Local: 3, Value: o}, windowWrite("checker")},
+			[]ir.Statement{windowWrite("flags"), ir.Assign{Local: 3, Value: read}, windowWrite("checker")},
 			map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten},
 			[]string{"flags"},
 		},
 		{
 			"after a callback is handed it",
-			[]ir.Statement{windowWrite("flags"), handed(o), windowWrite("checker")},
+			[]ir.Statement{windowWrite("flags"), handed(read), windowWrite("checker")},
 			map[string]fresh.WindowWrite{"flags": fresh.WindowEveryPath, "checker": fresh.WindowUnwritten},
 			[]string{"flags"},
 		},
 		{"after a direct call is handed it", []ir.Statement{
-			ir.Evaluate{Value: ir.Call{Function: 1, Arguments: []ir.Expression{o}}},
+			ir.Evaluate{Value: ir.Call{Function: 1, Arguments: []ir.Expression{read}}},
 			windowWrite("checker"),
 		}, map[string]fresh.WindowWrite{"checker": fresh.WindowUnwritten}, []string{}},
 		{

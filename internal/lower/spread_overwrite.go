@@ -28,9 +28,16 @@ import (
 // Writes that keep the slot's kind fit it, as on main: a reference over a reference releases the old one and
 // stores the new (undefined over a string slot agrees with Node), and a scalar over a scalar stores its member
 // (boolean | undefined over a number slot, review/agree's fxspptb_oct9_native_p01_maybe_boolean_spread.ts).
-func (l *lowering) spreadOverwrite(literal *ast.Node, name string, value ir.Expression) (ir.Expression, string, error) {
+func (lowering *lowering) spreadOverwrite(
+	literal *ast.Node,
+	name string,
+	value ir.Expression,
+) (ir.Expression, string, error) {
 	source := literal.AsObjectLiteralExpression().Properties.Nodes[0].AsSpreadAssignment().Expression
-	field := l.checker.GetPropertyOfType(l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(source)), name)
+	field := lowering.checker.GetPropertyOfType(
+		lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(source)),
+		name,
+	)
 	if field == nil {
 		return value, spreadAddsField, nil
 	}
@@ -41,7 +48,7 @@ func (l *lowering) spreadOverwrite(literal *ast.Node, name string, value ir.Expr
 			name +
 			" optional), so the copied object may have no slot to write", nil
 	}
-	held, typeOfSymbolError := l.typeOfSymbol(source, field)
+	held, typeOfSymbolError := lowering.typeOfSymbol(source, field)
 	if typeOfSymbolError != nil {
 		return nil, "", typeOfSymbolError
 	}

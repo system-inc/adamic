@@ -15,17 +15,20 @@ import (
 // with no error, when the left isn't such a reference, and ir.Logical keeps it as before: a string
 // or a union says its own falsy value, and a reference that may be only undefined holds it as the
 // null pointer a union reads as undefined too.
-func (l *lowering) logicalNullLeft(leftNode *ast.Node, left ir.Expression) (ir.Expression, error) {
+func (lowering *lowering) logicalNullLeft(leftNode *ast.Node, left ir.Expression) (ir.Expression, error) {
 	held := left.Type()
 	if !held.IsReference() || held == ir.String || held == ir.Union || held == ir.Weak {
 		return nil, nil
 	}
-	own := l.concrete(l.checker.GetTypeAtLocation(leftNode))
-	if !l.includesNull(own) {
+	own := lowering.concrete(lowering.checker.GetTypeAtLocation(leftNode))
+	if !lowering.includesNull(own) {
 		return nil, nil
 	}
-	if l.includesUndefined(own) {
-		return nil, l.notYet(leftNode, "a logical "+typeName(held)+" operand that may be null or undefined, kept in a union result")
+	if lowering.includesUndefined(own) {
+		return nil, lowering.notYet(
+			leftNode,
+			"a logical "+typeName(held)+" operand that may be null or undefined, kept in a union result",
+		)
 	}
 	return ir.Box{Value: ir.Null{}}, nil
 }

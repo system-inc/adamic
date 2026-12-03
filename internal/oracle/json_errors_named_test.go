@@ -41,13 +41,13 @@ func TestJSONNamedErrorsJavaScript(test *testing.T) {
 	if len(sourceLines) != len(want) || len(backendLines) != len(want)-1 {
 		test.Fatalf("want %d rows; source stdout %q, backend stdout %q", len(want), truth.stdout, backend.stdout)
 	}
-	for i, name := range names {
+	for index, name := range names {
 		test.Run(name, func(test *testing.T) {
-			if sourceLines[i] != want[i] {
-				test.Fatalf("Node printed %q, want %q", sourceLines[i], want[i])
+			if sourceLines[index] != want[index] {
+				test.Fatalf("Node printed %q, want %q", sourceLines[index], want[index])
 			}
-			if i < len(backendLines) && backendLines[i] != sourceLines[i] {
-				test.Fatalf("Node printed %q, backend printed %q", sourceLines[i], backendLines[i])
+			if index < len(backendLines) && backendLines[index] != sourceLines[index] {
+				test.Fatalf("Node printed %q, backend printed %q", sourceLines[index], backendLines[index])
 			}
 		})
 	}

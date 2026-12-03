@@ -9,51 +9,51 @@ import (
 )
 
 // Registration is the trust gate, not the interface's spelling (Adamic #bxaz0p1).
-func (r *workerEnvironmentRules) kv(t *checker.Type) bool {
-	if !load.WorkerKV(r.l.checker, t) {
+func (rules *workerEnvironmentRules) kv(subjectType *checker.Type) bool {
+	if !load.WorkerKV(rules.l.checker, subjectType) {
 		return false
 	}
-	_, registered := r.l.nodeHostObject(t)
+	_, registered := rules.l.nodeHostObject(subjectType)
 	return registered
 }
-func (r *workerEnvironmentRules) kvRefused(n *ast.Node, form string) error {
+func (rules *workerEnvironmentRules) kvRefused(node *ast.Node, form string) error {
 	return &Refused{
-		Where: r.l.program.Where(n),
+		Where: rules.l.program.Where(node),
 		What:  "workers:KvNamespace in " + form,
 		Fix:   "read a declared environment binding and keep it in an exact const local or parameter",
 	}
 }
-func (r *workerEnvironmentRules) kvSlot(n *ast.Node, t *checker.Type) bool {
-	if !r.kv(t) {
+func (rules *workerEnvironmentRules) kvSlot(n *ast.Node, subjectType *checker.Type) bool {
+	if !rules.kv(subjectType) {
 		return false
 	}
 	switch n.Kind {
 	case ast.KindParameter:
-		p := n.AsParameterDeclaration()
+		declaration := n.AsParameterDeclaration()
 		return !ast.IsThisIdentifier(n.Name()) &&
-			p.QuestionToken == nil &&
-			p.DotDotDotToken == nil &&
+			declaration.QuestionToken == nil &&
+			declaration.DotDotDotToken == nil &&
 			!ast.HasSyntacticModifier(n, ast.ModifierFlagsParameterPropertyModifier)
 	case ast.KindVariableDeclaration:
 		return n.Parent.Flags&ast.NodeFlagsConst != 0 && workerEnvironmentFunction(n) != nil
 	case ast.KindBindingElement:
 		for p := n.Parent; p != nil && !ast.IsFunctionLike(p); p = p.Parent {
 			if p.Kind == ast.KindParameter {
-				return r.exact(r.l.checker.GetTypeAtLocation(p))
+				return rules.exact(rules.l.checker.GetTypeAtLocation(p))
 			}
 			if p.Kind == ast.KindVariableDeclaration {
 				return p.Name().Kind == ast.KindObjectBindingPattern &&
 					p.Initializer() != nil &&
-					r.environmentValue(r.l.checker.GetTypeAtLocation(p.Initializer())) &&
+					rules.environmentValue(rules.l.checker.GetTypeAtLocation(p.Initializer())) &&
 					p.Parent.Flags&ast.NodeFlagsConst != 0 &&
 					workerEnvironmentFunction(p) != nil
 			}
 		}
 	case ast.KindPropertySignature:
-		if r.environment != nil {
-			for _, f := range r.l.checker.GetPropertiesOfType(r.environment) {
-				for _, d := range f.Declarations {
-					if d == n {
+		if rules.environment != nil {
+			for _, symbol := range rules.l.checker.GetPropertiesOfType(rules.environment) {
+				for _, declaration := range symbol.Declarations {
+					if declaration == n {
 						return true
 					}
 				}
@@ -62,22 +62,22 @@ func (r *workerEnvironmentRules) kvSlot(n *ast.Node, t *checker.Type) bool {
 	}
 	return false
 }
-func (r *workerEnvironmentRules) kvOrigin(n *ast.Node) bool {
-	n = ast.SkipParentheses(n)
-	if (n.Kind == ast.KindPropertyAccessExpression || n.Kind == ast.KindElementAccessExpression) &&
-		r.environmentValue(r.l.checker.GetTypeAtLocation(n.Expression())) &&
-		r.declared(n) {
+func (rules *workerEnvironmentRules) kvOrigin(node *ast.Node) bool {
+	node = ast.SkipParentheses(node)
+	if (node.Kind == ast.KindPropertyAccessExpression || node.Kind == ast.KindElementAccessExpression) &&
+		rules.environmentValue(rules.l.checker.GetTypeAtLocation(node.Expression())) &&
+		rules.declared(node) {
 		return true
 	}
-	if n.Kind != ast.KindIdentifier {
+	if node.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := r.l.checker.GetSymbolAtLocation(n)
+	symbol := rules.l.checker.GetSymbolAtLocation(node)
 	if symbol == nil {
 		return false
 	}
-	for _, d := range symbol.Declarations {
-		if r.kvSlot(d, r.l.checker.GetTypeOfSymbol(symbol)) {
+	for _, declaration := range symbol.Declarations {
+		if rules.kvSlot(declaration, rules.l.checker.GetTypeOfSymbol(symbol)) {
 			return true
 		}
 	}
@@ -85,19 +85,21 @@ func (r *workerEnvironmentRules) kvOrigin(n *ast.Node) bool {
 }
 
 // Lower #bxaz0p1 rule 3: a function with a KV parameter is only a direct callee.
-func (r *workerEnvironmentRules) kvFunction(symbol *ast.Symbol) bool {
+func (rules *workerEnvironmentRules) kvFunction(symbol *ast.Symbol) bool {
 	if symbol == nil {
 		return false
 	}
 	if symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = r.l.checker.GetAliasedSymbol(symbol)
+		symbol = rules.l.checker.GetAliasedSymbol(symbol)
 	}
-	for _, d := range symbol.Declarations {
-		if !ast.IsFunctionLike(d) {
+	for _, declaration := range symbol.Declarations {
+		if !ast.IsFunctionLike(declaration) {
 			continue
 		}
-		for _, p := range d.Parameters() {
-			if t := r.l.checker.GetTypeAtLocation(p); r.kvSlot(p, t) && r.holds(t, map[*checker.Type]bool{}, 0, true) {
+		for _, parameter := range declaration.Parameters() {
+			if subjectType := rules.l.checker.GetTypeAtLocation(
+				parameter,
+			); rules.kvSlot(parameter, subjectType) && rules.holds(subjectType, map[*checker.Type]bool{}, 0, true) {
 				return true
 			}
 		}
@@ -106,20 +108,22 @@ func (r *workerEnvironmentRules) kvFunction(symbol *ast.Symbol) bool {
 }
 
 // KV purity facts use existing function source positions, never new IR fields.
-func (r *workerEnvironmentRules) noteCapability(n *ast.Node, t *checker.Type) {
-	if r.capabilitySites == nil || t == nil || !r.holds(t, map[*checker.Type]bool{}, 0, true) {
+func (rules *workerEnvironmentRules) noteCapability(node *ast.Node, subjectType *checker.Type) {
+	if rules.capabilitySites == nil ||
+		subjectType == nil ||
+		!rules.holds(subjectType, map[*checker.Type]bool{}, 0, true) {
 		return
 	}
-	function := workerEnvironmentFunction(n)
-	if ast.IsFunctionLike(n) {
-		function = n
+	function := workerEnvironmentFunction(node)
+	if ast.IsFunctionLike(node) {
+		function = node
 	}
 	if function == nil {
 		return
 	}
 	functions := []*ast.Node{function}
 	if name := function.Name(); name != nil {
-		if symbol := r.l.checker.GetSymbolAtLocation(name); symbol != nil {
+		if symbol := rules.l.checker.GetSymbolAtLocation(name); symbol != nil {
 			functions = append(functions, symbol.Declarations...)
 		}
 	}
@@ -133,29 +137,29 @@ func (r *workerEnvironmentRules) noteCapability(n *ast.Node, t *checker.Type) {
 		}
 		file := ast.GetSourceFileOfNode(name)
 		line, column := scanner.GetLineAndCharacterOfPosition(file, scanner.GetTokenPosOfNode(name, file, false))
-		r.capabilitySites[ir.SourcePosition{
-			File:   r.l.program.FileName(file),
+		rules.capabilitySites[ir.SourcePosition{
+			File:   rules.l.program.FileName(file),
 			Line:   line + 1,
 			Column: column + 1,
 		}] = true
 	}
 }
-func (r *workerEnvironmentRules) envOrigin(n *ast.Node) bool {
-	n = ast.SkipParentheses(n)
-	if n.Kind != ast.KindIdentifier {
+func (rules *workerEnvironmentRules) envOrigin(node *ast.Node) bool {
+	node = ast.SkipParentheses(node)
+	if node.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := r.l.checker.GetSymbolAtLocation(n)
-	if symbol == nil || !r.exact(r.l.checker.GetTypeOfSymbol(symbol)) {
+	symbol := rules.l.checker.GetSymbolAtLocation(node)
+	if symbol == nil || !rules.exact(rules.l.checker.GetTypeOfSymbol(symbol)) {
 		return false
 	}
-	for _, d := range symbol.Declarations {
-		if d.Kind == ast.KindParameter {
+	for _, declaration := range symbol.Declarations {
+		if declaration.Kind == ast.KindParameter {
 			return true
 		}
-		if d.Kind == ast.KindVariableDeclaration &&
-			d.Parent.Flags&ast.NodeFlagsConst != 0 &&
-			workerEnvironmentFunction(d) != nil {
+		if declaration.Kind == ast.KindVariableDeclaration &&
+			declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
+			workerEnvironmentFunction(declaration) != nil {
 			return true
 		}
 	}
@@ -170,22 +174,22 @@ func (r *workerEnvironmentRules) envOrigin(n *ast.Node) bool {
 // subject of a for-of. The call is judged, never its callee: an async IIFE, a
 // conditional callee and a method all meet the same test. Keeping a Promise or a
 // Generator is a valid program, so anything else waits, never refuses.
-func (r *workerEnvironmentRules) kvSuspended(n *ast.Node) error {
-	if n.Kind != ast.KindCallExpression && n.Kind != ast.KindNewExpression {
+func (rules *workerEnvironmentRules) kvSuspended(node *ast.Node) error {
+	if node.Kind != ast.KindCallExpression && node.Kind != ast.KindNewExpression {
 		return nil
 	}
 	handsBinding := false
-	if arguments := n.Arguments(); arguments != nil {
+	if arguments := node.Arguments(); arguments != nil {
 		for _, argument := range arguments {
-			if r.holds(r.l.checker.GetTypeAtLocation(argument), map[*checker.Type]bool{}, 0, false) {
+			if rules.holds(rules.l.checker.GetTypeAtLocation(argument), map[*checker.Type]bool{}, 0, false) {
 				handsBinding = true
 			}
 		}
 	}
-	if !handsBinding || !r.suspendedResult(r.l.checker.GetTypeAtLocation(n)) {
+	if !handsBinding || !rules.suspendedResult(rules.l.checker.GetTypeAtLocation(node)) {
 		return nil
 	}
-	site := n
+	site := node
 	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
 		site = site.Parent
 	}
@@ -193,8 +197,8 @@ func (r *workerEnvironmentRules) kvSuspended(n *ast.Node) error {
 		parent.Kind == ast.KindForOfStatement && parent.AsForInOrOfStatement().Expression == site) {
 		return nil
 	}
-	return r.l.notYet(
-		n,
+	return rules.l.notYet(
+		node,
 		"a call handing a Worker binding to an async or generator result that isn't awaited or iterated by a for-of in the same frame; kept, it would hold the binding past the request",
 	)
 }
@@ -202,128 +206,130 @@ func (r *workerEnvironmentRules) kvSuspended(n *ast.Node) error {
 // suspendedResult reports whether a result type, or any member of its union, is a
 // library Promise, PromiseLike, generator or iterator: the results that can run on
 // after the call returns.
-func (r *workerEnvironmentRules) suspendedResult(t *checker.Type) bool {
-	if t == nil {
+func (rules *workerEnvironmentRules) suspendedResult(subjectType *checker.Type) bool {
+	if subjectType == nil {
 		return false
 	}
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range t.Types() {
-			if r.suspendedResult(member) {
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range subjectType.Types() {
+			if rules.suspendedResult(member) {
 				return true
 			}
 		}
 		return false
 	}
-	return r.l.isLibraryType(t, append([]string{"Promise", "PromiseLike"}, looseIterators...)...)
+	return rules.l.isLibraryType(subjectType, append([]string{"Promise", "PromiseLike"}, looseIterators...)...)
 }
 
-func (r *workerEnvironmentRules) kvUse(n *ast.Node) error {
-	if kvSuspendedError := r.kvSuspended(n); kvSuspendedError != nil {
+func (rules *workerEnvironmentRules) kvUse(node *ast.Node) error {
+	if kvSuspendedError := rules.kvSuspended(node); kvSuspendedError != nil {
 		return kvSuspendedError
 	}
 	// Rule 1 includes inferred generic bindings; judgeBinding's inventory supplies them.
-	if typeArgumentBindingsError := r.l.typeArgumentBindings(n, func(b typeArgumentBinding) error {
-		if r.holds(b.argument, map[*checker.Type]bool{}, 0, true) {
-			site := b.written
+	if typeArgumentBindingsError := rules.l.typeArgumentBindings(node, func(binding typeArgumentBinding) error {
+		if rules.holds(binding.argument, map[*checker.Type]bool{}, 0, true) {
+			site := binding.written
 			if site == nil {
-				site = b.site
+				site = binding.site
 			}
-			return r.kvRefused(site, "a generic binding")
+			return rules.kvRefused(site, "a generic binding")
 		}
 		return nil
 	}); typeArgumentBindingsError != nil {
 		return typeArgumentBindingsError
 	}
-	if n.Kind == ast.KindParenthesizedExpression ||
-		!r.l.isExpression(n) ||
-		ast.IsDeclarationName(n) ||
-		hasTypeAncestor(n) {
+	if node.Kind == ast.KindParenthesizedExpression ||
+		!rules.l.isExpression(node) ||
+		ast.IsDeclarationName(node) ||
+		hasTypeAncestor(node) {
 		return nil
 	}
-	if n.Parent != nil && n.Parent.Kind == ast.KindPropertyAccessExpression && n.Parent.Name() == n {
+	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
 		return nil
 	}
 	// Rule 4 precedes the write's result and right-hand value.
-	field := n
-	if n.Kind == ast.KindBinaryExpression && ast.IsAssignmentTarget(n.AsBinaryExpression().Left) {
-		field = ast.SkipParentheses(n.AsBinaryExpression().Left)
+	field := node
+	if node.Kind == ast.KindBinaryExpression && ast.IsAssignmentTarget(node.AsBinaryExpression().Left) {
+		field = ast.SkipParentheses(node.AsBinaryExpression().Left)
 	}
 	if (field.Kind == ast.KindPropertyAccessExpression || field.Kind == ast.KindElementAccessExpression) &&
 		ast.IsAssignmentTarget(field) &&
-		r.kv(r.l.checker.GetTypeAtLocation(field)) &&
-		r.environmentValue(r.l.checker.GetTypeAtLocation(field.Expression())) &&
-		r.declared(field) {
-		return r.kvRefused(field, "a write to an environment field")
+		rules.kv(rules.l.checker.GetTypeAtLocation(field)) &&
+		rules.environmentValue(rules.l.checker.GetTypeAtLocation(field.Expression())) &&
+		rules.declared(field) {
+		return rules.kvRefused(field, "a write to an environment field")
 	}
-	if n.Kind == ast.KindBinaryExpression &&
-		ast.IsAssignmentTarget(n.AsBinaryExpression().Left) &&
-		n.Parent != nil &&
-		n.Parent.Kind == ast.KindExpressionStatement {
+	if node.Kind == ast.KindBinaryExpression &&
+		ast.IsAssignmentTarget(node.AsBinaryExpression().Left) &&
+		node.Parent != nil &&
+		node.Parent.Kind == ast.KindExpressionStatement {
 		return nil
 	}
-	if ast.IsAssignmentTarget(n) && r.kv(r.l.checker.GetTypeAtLocation(n)) && r.parameterField(n) {
-		return r.kvRefused(n, "a write to a destructured parameter binding")
+	if ast.IsAssignmentTarget(node) && rules.kv(rules.l.checker.GetTypeAtLocation(node)) && rules.parameterField(node) {
+		return rules.kvRefused(node, "a write to a destructured parameter binding")
 	}
-	if n.Kind == ast.KindIdentifier {
+	if node.Kind == ast.KindIdentifier {
 		// valueSymbol, never GetSymbolAtLocation: a shorthand { f } names the property to the checker,
 		// and rule 3 and the capture check ask about the variable it reads (Lower, #3sdynvn).
-		symbol := r.l.valueSymbol(n)
-		if r.kvFunction(symbol) {
-			site := n
+		symbol := rules.l.valueSymbol(node)
+		if rules.kvFunction(symbol) {
+			site := node
 			for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
 				site = site.Parent
 			}
 			if site.Parent == nil ||
 				site.Parent.Kind != ast.KindCallExpression ||
 				site.Parent.AsCallExpression().Expression != site {
-				return r.kvRefused(n, "a function used as a value instead of a direct callee")
+				return rules.kvRefused(node, "a function used as a value instead of a direct callee")
 			}
 		}
 		if symbol != nil {
-			declared := r.l.checker.GetTypeOfSymbol(symbol)
-			if r.kv(declared) || r.exact(declared) && r.holds(declared, map[*checker.Type]bool{}, 0, true) {
-				for _, d := range symbol.Declarations {
-					if owner := workerEnvironmentFunction(d); owner != nil && owner != workerEnvironmentFunction(n) {
-						return r.kvRefused(n, "a closure capture")
+			declared := rules.l.checker.GetTypeOfSymbol(symbol)
+			if rules.kv(declared) || rules.exact(declared) && rules.holds(declared, map[*checker.Type]bool{}, 0, true) {
+				for _, declaration := range symbol.Declarations {
+					if owner := workerEnvironmentFunction(
+						declaration,
+					); owner != nil && owner != workerEnvironmentFunction(node) {
+						return rules.kvRefused(node, "a closure capture")
 					}
 				}
 			}
 		}
 	}
-	name, source, target := r.l.relationSite(n)
+	name, source, target := rules.l.relationSite(node)
 	// Lower rule 2: every value into an admitted KV slot is an admitted read.
 	// relationSite owns defaults, initializers, arguments, assignments and assertions.
-	if r.exact(target) && r.holds(target, map[*checker.Type]bool{}, 0, true) && !r.envOrigin(n) {
-		return r.kvRefused(n, "a program-created environment holding a binding")
+	if rules.exact(target) && rules.holds(target, map[*checker.Type]bool{}, 0, true) && !rules.envOrigin(node) {
+		return rules.kvRefused(node, "a program-created environment holding a binding")
 	}
-	if (n.Kind == ast.KindArrayLiteralExpression || n.Kind == ast.KindObjectLiteralExpression) &&
-		r.holds(r.l.checker.GetTypeAtLocation(n), map[*checker.Type]bool{}, 0, true) &&
-		!r.kv(r.l.checker.GetTypeAtLocation(n)) {
-		return r.kvRefused(n, "a container value")
+	if (node.Kind == ast.KindArrayLiteralExpression || node.Kind == ast.KindObjectLiteralExpression) &&
+		rules.holds(rules.l.checker.GetTypeAtLocation(node), map[*checker.Type]bool{}, 0, true) &&
+		!rules.kv(rules.l.checker.GetTypeAtLocation(node)) {
+		return rules.kvRefused(node, "a container value")
 	}
-	if r.kv(target) {
-		if name == "assertion" || !r.kvOrigin(n) {
-			return r.kvRefused(n, name+" from a program value")
+	if rules.kv(target) {
+		if name == "assertion" || !rules.kvOrigin(node) {
+			return rules.kvRefused(node, name+" from a program value")
 		}
 		return nil
 	}
-	if !r.kv(r.l.checker.GetTypeAtLocation(n)) {
+	if !rules.kv(rules.l.checker.GetTypeAtLocation(node)) {
 		return nil
 	}
 	if target != nil {
-		if reached := r.l.nodeHostViewAt(source, target); reached != "" {
-			return r.l.nodeHostViewRefusal(n, source, target, reached)
+		if reached := rules.l.nodeHostViewAt(source, target); reached != "" {
+			return rules.l.nodeHostViewRefusal(node, source, target, reached)
 		}
 	}
-	site := n
+	site := node
 	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
 		site = site.Parent
 	}
 	if parent := site.Parent; parent != nil &&
 		(parent.Kind == ast.KindPropertyAccessExpression || parent.Kind == ast.KindElementAccessExpression) &&
 		parent.Expression() == site &&
-		r.kvOrigin(n) {
+		rules.kvOrigin(node) {
 		return nil
 	}
-	return r.kvRefused(n, "a value outside an admitted KV slot")
+	return rules.kvRefused(node, "a value outside an admitted KV slot")
 }

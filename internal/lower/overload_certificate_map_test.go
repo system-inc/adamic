@@ -426,8 +426,8 @@ func TestOverloadCertificateMapGate(test *testing.T) {
 				"const items: string[] = [\"a\", \"bb\"];\n" +
 				probe.call +
 				"console.log(String(got.size));\n"}
-			l, node, overload := overloadCertificateProbe(test, "arrayToMap", modules)
-			if erase := l.overloadCertificateEntry(node, overload); erase != probe.direct {
+			lowering, node, overload := overloadCertificateProbe(test, "arrayToMap", modules)
+			if erase := lowering.overloadCertificateEntry(node, overload); erase != probe.direct {
 				test.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
 			}
 			_, lowerModulesError := lowerModules(test, modules)

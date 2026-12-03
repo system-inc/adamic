@@ -62,9 +62,9 @@ declare const unit: "unit";
 
 // sharedAllocationChecked is the checker's own answer for a pair, as deriveRelated reads one (each by its
 // relatedShape, assignable either way), asked of IsTypeAssignableTo so a function's type is read too.
-func sharedAllocationChecked(f *cycleFinder, one, other *checker.Type) bool {
-	one, other = f.l.relatedShape(one), f.l.relatedShape(other)
-	return f.l.checker.IsTypeAssignableTo(one, other) || f.l.checker.IsTypeAssignableTo(other, one)
+func sharedAllocationChecked(finder *cycleFinder, one, other *checker.Type) bool {
+	one, other = finder.l.relatedShape(one), finder.l.relatedShape(other)
+	return finder.l.checker.IsTypeAssignableTo(one, other) || finder.l.checker.IsTypeAssignableTo(other, one)
 }
 
 // The finder's own relation for selection fails closed on every type it can't read by its names, and cuts only a
@@ -77,7 +77,7 @@ func sharedAllocationChecked(f *cycleFinder, one, other *checker.Type) bool {
 // relation never asks the checker's relation; the test does, to hold it to the checker.
 func TestMayShareAllocationFailsClosed(test *testing.T) {
 	test.Parallel()
-	f, types := cycleIndexTypes(test, sharedAllocationSource)
+	finder, types := cycleIndexTypes(test, sharedAllocationSource)
 	for _, row := range []struct {
 		name, one, other string
 		want, checked    bool
@@ -113,33 +113,33 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 			if one == nil || other == nil {
 				test.Fatalf("the source declares no %s or no %s", row.one, row.other)
 			}
-			if got, back := f.mayShareAllocation(
+			if got, back := finder.mayShareAllocation(
 				one,
 				other,
-			), f.mayShareAllocation(other, one); got != row.want || back != row.want {
+			), finder.mayShareAllocation(other, one); got != row.want || back != row.want {
 				test.Fatalf(
 					"mayShareAllocation(%s, %s) = %t, and the other way %t, want %t",
-					f.l.checker.TypeToString(one),
-					f.l.checker.TypeToString(other),
+					finder.l.checker.TypeToString(one),
+					finder.l.checker.TypeToString(other),
 					got,
 					back,
 					row.want,
 				)
 			}
-			if checked := sharedAllocationChecked(f, one, other); checked != row.checked {
+			if checked := sharedAllocationChecked(finder, one, other); checked != row.checked {
 				test.Fatalf(
 					"the checker relates %s and %s: %t, the row says %t",
-					f.l.checker.TypeToString(one),
-					f.l.checker.TypeToString(other),
+					finder.l.checker.TypeToString(one),
+					finder.l.checker.TypeToString(other),
 					checked,
 					row.checked,
 				)
 			}
-			if !row.want && f.deriveRelated(one, other) {
+			if !row.want && finder.deriveRelated(one, other) {
 				test.Fatalf(
 					"mayShareAllocation cut %s from %s, which deriveRelated relates",
-					f.l.checker.TypeToString(one),
-					f.l.checker.TypeToString(other),
+					finder.l.checker.TypeToString(one),
+					finder.l.checker.TypeToString(other),
 				)
 			}
 		})
@@ -149,17 +149,17 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 		for name, proven := range types {
 			// A generic mapped type is related to everything already, and the checker reads it through its
 			// constraint, so it holds nothing here.
-			if allocationGeneric(f.l.checker, proven) {
+			if allocationGeneric(finder.l.checker, proven) {
 				continue
 			}
-			if !f.mayShareAllocation(printable, proven) || !f.mayBeSeenAs(proven, printable) {
-				test.Errorf("Printable isn't related to %s (%s)", name, f.l.checker.TypeToString(proven))
+			if !finder.mayShareAllocation(printable, proven) || !finder.mayBeSeenAs(proven, printable) {
+				test.Errorf("Printable isn't related to %s (%s)", name, finder.l.checker.TypeToString(proven))
 			}
-			if !f.l.checker.IsTypeAssignableTo(f.l.relatedShape(proven), printable) {
+			if !finder.l.checker.IsTypeAssignableTo(finder.l.relatedShape(proven), printable) {
 				test.Errorf(
 					"the checker doesn't take %s (%s) as a Printable, so the row pins nothing there",
 					name,
-					f.l.checker.TypeToString(proven),
+					finder.l.checker.TypeToString(proven),
 				)
 			}
 		}
@@ -167,14 +167,14 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 	// The one-way form graphLinks' shapes road asks: a Sub may be seen as a Plain, and a Plain never as a Sub, which
 	// requires extra, as the checker has it.
 	test.Run("one way", func(test *testing.T) {
-		if !f.mayBeSeenAs(types["sub"], types["plain"]) || f.mayBeSeenAs(types["plain"], types["sub"]) {
+		if !finder.mayBeSeenAs(types["sub"], types["plain"]) || finder.mayBeSeenAs(types["plain"], types["sub"]) {
 			test.Fatalf(
 				"mayBeSeenAs: Sub as Plain %t, Plain as Sub %t, want true and false",
-				f.mayBeSeenAs(types["sub"], types["plain"]),
-				f.mayBeSeenAs(types["plain"], types["sub"]),
+				finder.mayBeSeenAs(types["sub"], types["plain"]),
+				finder.mayBeSeenAs(types["plain"], types["sub"]),
 			)
 		}
-		if f.l.checker.IsTypeAssignableTo(types["plain"], types["sub"]) {
+		if finder.l.checker.IsTypeAssignableTo(types["plain"], types["sub"]) {
 			test.Fatal("the checker takes a Plain as a Sub, so the cut pins nothing")
 		}
 	})
@@ -186,7 +186,7 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 // among them, so each arm of the index meets each kind of group.
 func TestMayShareAllocationIndexMatchesTheRelation(test *testing.T) {
 	test.Parallel()
-	f, types := cycleIndexTypes(test, sharedAllocationSource)
+	finder, types := cycleIndexTypes(test, sharedAllocationSource)
 	names := []string{}
 	for name := range types {
 		names = append(names, name)
@@ -196,40 +196,45 @@ func TestMayShareAllocationIndexMatchesTheRelation(test *testing.T) {
 	for _, name := range names {
 		candidates = append(candidates, cycleNode{proven: types[name]})
 		if types[name].Flags()&checker.TypeFlagsObject != 0 {
-			f.shapes = append(f.shapes, types[name])
+			finder.shapes = append(finder.shapes, types[name])
 		}
 	}
-	f.allocation = f.allocationIndexOf(candidates)
+	finder.allocation = finder.allocationIndexOf(candidates)
 	for _, name := range names {
 		proven := types[name]
-		if !f.allocationView(proven) {
+		if !finder.allocationView(proven) {
 			continue
 		}
 		want := []cycleNode{}
 		for _, view := range candidates {
-			if f.allocationView(view.proven) && f.mayShareAllocation(proven, view.proven) {
+			if finder.allocationView(view.proven) && finder.mayShareAllocation(proven, view.proven) {
 				want = append(want, view)
 			}
 		}
-		if got := f.allocationViews(proven); !sameAllocationNodes(got, want) {
-			test.Errorf("views of %s: index %d, relation %d", f.l.checker.TypeToString(proven), len(got), len(want))
+		if got := finder.allocationViews(proven); !sameAllocationNodes(got, want) {
+			test.Errorf(
+				"views of %s: index %d, relation %d",
+				finder.l.checker.TypeToString(proven),
+				len(got),
+				len(want),
+			)
 		}
 		wantShapes := []*checker.Type{}
-		for _, shape := range f.shapes {
-			if shape != proven && f.mayBeSeenAs(shape, proven) {
+		for _, shape := range finder.shapes {
+			if shape != proven && finder.mayBeSeenAs(shape, proven) {
 				wantShapes = append(wantShapes, shape)
 			}
 		}
-		if got := f.allocationShapesSeenAs(proven); !sameAllocationTypes(got, wantShapes) {
+		if got := finder.allocationShapesSeenAs(proven); !sameAllocationTypes(got, wantShapes) {
 			test.Errorf(
 				"shapes seen as %s: index %d, relation %d",
-				f.l.checker.TypeToString(proven),
+				finder.l.checker.TypeToString(proven),
 				len(got),
 				len(wantShapes),
 			)
 		}
 	}
-	if f.allocationTests == 0 {
+	if finder.allocationTests == 0 {
 		test.Fatal("the index made no name test, so no plain node was asked")
 	}
 }
@@ -268,29 +273,29 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 	// The pins' declared types, mapped ones among them, every pair of them asked as the sweep and the shapes road
 	// ask a pair.
 	test.Run("the declared types", func(test *testing.T) {
-		f, types := cycleIndexTypes(test, sharedAllocationSource)
+		finder, types := cycleIndexTypes(test, sharedAllocationSource)
 		for _, one := range types {
 			for _, other := range types {
-				if !f.allocationView(one) || !f.allocationView(other) {
+				if !finder.allocationView(one) || !finder.allocationView(other) {
 					continue
 				}
-				if !f.mayShareAllocation(one, other) {
+				if !finder.mayShareAllocation(one, other) {
 					cut++
-					if f.deriveRelated(one, other) {
+					if finder.deriveRelated(one, other) {
 						test.Errorf(
 							"mayShareAllocation cut %s from %s, which deriveRelated relates",
-							f.l.checker.TypeToString(one),
-							f.l.checker.TypeToString(other),
+							finder.l.checker.TypeToString(one),
+							finder.l.checker.TypeToString(other),
 						)
 					}
 				}
-				if one != other && !f.mayBeSeenAs(one, other) {
+				if one != other && !finder.mayBeSeenAs(one, other) {
 					cut++
-					if f.l.checker.IsTypeAssignableTo(f.l.relatedShape(one), other) {
+					if finder.l.checker.IsTypeAssignableTo(finder.l.relatedShape(one), other) {
 						test.Errorf(
 							"mayBeSeenAs cut %s from %s, which the checker takes as one",
-							f.l.checker.TypeToString(one),
-							f.l.checker.TypeToString(other),
+							finder.l.checker.TypeToString(one),
+							finder.l.checker.TypeToString(other),
 						)
 					}
 				}
@@ -310,21 +315,21 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 			if lowerCheckedError != nil {
 				test.Fatal(lowerCheckedError)
 			}
-			f := lowered.cycleDiscovery(loaded.Files())
-			candidates := f.graphCandidates(loaded.Files())
-			f.allocation = f.allocationIndexOf(candidates)
+			finder := lowered.cycleDiscovery(loaded.Files())
+			candidates := finder.graphCandidates(loaded.Files())
+			finder.allocation = finder.allocationIndexOf(candidates)
 			pairs, shapes := 0, 0
-			for _, node := range f.allocation.views {
+			for _, node := range finder.allocation.views {
 				related := map[cycleNode]bool{}
-				for _, view := range f.allocationViews(node.proven) {
+				for _, view := range finder.allocationViews(node.proven) {
 					related[view] = true
 				}
-				for _, view := range f.allocation.views {
+				for _, view := range finder.allocation.views {
 					if related[view] {
 						continue
 					}
 					pairs++
-					if f.deriveRelated(node.proven, view.proven) {
+					if finder.deriveRelated(node.proven, view.proven) {
 						test.Errorf(
 							"the sweep cut %s from %s, which deriveRelated relates",
 							check.TypeToString(node.proven),
@@ -333,10 +338,10 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 					}
 				}
 				seen := map[*checker.Type]bool{}
-				for _, shape := range f.allocationShapesSeenAs(node.proven) {
+				for _, shape := range finder.allocationShapesSeenAs(node.proven) {
 					seen[shape] = true
 				}
-				for _, shape := range f.shapes {
+				for _, shape := range finder.shapes {
 					if shape == node.proven || seen[shape] {
 						continue
 					}
@@ -353,7 +358,7 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 			test.Logf(
 				"%d candidates, %d views, %d cut pairs and %d cut shapes asked of the checker",
 				len(candidates),
-				len(f.allocation.views),
+				len(finder.allocation.views),
 				pairs,
 				shapes,
 			)

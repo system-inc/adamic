@@ -227,13 +227,13 @@ func TestHostBindingProcessModel(test *testing.T) {
 			core := program.Files()[0]
 			checked, release := program.Checker(test.Context(), core)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			declaration := core.Statements.Nodes[1].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0]
 			row := hostBindingNamed("process", "core.ts")
 			if row == nil {
 				test.Fatal("no process row")
 			}
-			model := l.hostBindingModel(*row)
+			model := lowering.hostBindingModel(*row)
 			if model == nil {
 				test.Fatal("export= process model not found")
 			}
@@ -241,17 +241,17 @@ func TestHostBindingProcessModel(test *testing.T) {
 			if module.Exports[ast.InternalSymbolNameExportEquals] == nil {
 				test.Fatal("node:process has no export=")
 			}
-			if l.hostBindingExportEqualsModel(module, "other") != nil {
+			if lowering.hostBindingExportEqualsModel(module, "other") != nil {
 				test.Error("export= admitted another name")
 			}
-			hostBindingModelRefusalError := l.hostBindingModelRefusal(declaration, *row)
+			hostBindingModelRefusalError := lowering.hostBindingModelRefusal(declaration, *row)
 			if probe.want == "" {
 				if hostBindingModelRefusalError != nil {
 					test.Fatal(hostBindingModelRefusalError)
 				}
 				view := checked.GetNonNullableType(checked.GetTypeAtLocation(declaration.Name()))
 				member := checked.GetPropertyOfType(view, "browser")
-				registered, host := l.nodeHostObject(view)
+				registered, host := lowering.nodeHostObject(view)
 				if !host || registered(member) {
 					test.Error("browser registered for a later view")
 				}

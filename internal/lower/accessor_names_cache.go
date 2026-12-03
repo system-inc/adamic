@@ -55,38 +55,46 @@ var accessorNamesCompare atomic.Bool
 // cache, else its own walk (walkAccessorNames). It needs no guard, as collectViewedElements'
 // viewedElementsFresh is: the walk reads nothing of the lowering's, and writes accessorNames alone, whole, which
 // a hit replaces as the walk would (#hjspb3b).
-func (l *lowering) noteAccessorNames(modules []*ast.SourceFile) {
-	if l.accessorNamesHeld == nil {
-		l.walkAccessorNames(modules)
+func (lowering *lowering) noteAccessorNames(modules []*ast.SourceFile) {
+	if lowering.accessorNamesHeld == nil {
+		lowering.walkAccessorNames(modules)
 		return
 	}
-	key := accessorNamesKey{program: l.program}
-	if answer, found := l.accessorNamesHeld.answers[key]; found && slices.Equal(answer.modules, modules) {
+	key := accessorNamesKey{program: lowering.program}
+	if answer, found := lowering.accessorNamesHeld.answers[key]; found && slices.Equal(answer.modules, modules) {
 		if accessorNamesCompare.Load() {
-			l.accessorNamesCompared(answer)
+			lowering.accessorNamesCompared(answer)
 		}
 		// A clone, since a lowering holds its own map and every later lowering's copy comes from this one
 		// (#hjspb3b).
-		l.accessorNames = maps.Clone(answer.accessorNames)
+		lowering.accessorNames = maps.Clone(answer.accessorNames)
 		return
 	}
-	l.walkAccessorNames(modules)
-	if l.accessorNamesHeld.answers == nil {
-		l.accessorNamesHeld.answers = map[accessorNamesKey]accessorNamesAnswer{}
+	lowering.walkAccessorNames(modules)
+	if lowering.accessorNamesHeld.answers == nil {
+		lowering.accessorNamesHeld.answers = map[accessorNamesKey]accessorNamesAnswer{}
 	}
 	// Other modules for the same program replace the held answer, as another entry replaces moduleOrder's
 	// (#hjspb3b).
-	l.accessorNamesHeld.answers[key] = accessorNamesAnswer{modules: slices.Clone(modules), accessorNames: maps.Clone(l.accessorNames)}
+	lowering.accessorNamesHeld.answers[key] = accessorNamesAnswer{
+		modules:       slices.Clone(modules),
+		accessorNames: maps.Clone(lowering.accessorNames),
+	}
 }
 
 // accessorNamesCompared walks the program on a scratch copy of this lowering beside an answer taken from the
 // cache, and panics where the walk's accessorNames isn't the cached one. The walk gives the copy a map of its
 // own, so this lowering goes on from the cached answer, as it would without the comparison (#hjspb3b).
-func (l *lowering) accessorNamesCompared(answer accessorNamesAnswer) {
-	scratch := *l
+func (lowering *lowering) accessorNamesCompared(answer accessorNamesAnswer) {
+	scratch := *lowering
 	scratch.walkAccessorNames(answer.modules)
 	if !maps.Equal(answer.accessorNames, scratch.accessorNames) {
-		panic("accessor names comparison (#hjspb3b): the cached answer for this program isn't a fresh walk's; accessorNames: only cached " + accessorNamesOnly(answer.accessorNames, scratch.accessorNames) + ", only fresh " + accessorNamesOnly(scratch.accessorNames, answer.accessorNames))
+		panic(
+			"accessor names comparison (#hjspb3b): the cached answer for this program isn't a fresh walk's; accessorNames: only cached " +
+				accessorNamesOnly(answer.accessorNames, scratch.accessorNames) +
+				", only fresh " +
+				accessorNamesOnly(scratch.accessorNames, answer.accessorNames),
+		)
 	}
 }
 

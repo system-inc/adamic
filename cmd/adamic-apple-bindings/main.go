@@ -26,15 +26,15 @@ func run(arguments []string) error {
 	headerRoot := ""
 	names := []string{}
 	// Accept flags after framework operands, as documented by the command's API.
-	for i := 0; i < len(arguments); i++ {
-		arg := arguments[i]
+	for index := 0; index < len(arguments); index++ {
+		arg := arguments[index]
 		switch arg {
 		case "-o", "-sdk", "-platform", "-clang", "-umbrella", "-headers":
-			if i+1 == len(arguments) {
+			if index+1 == len(arguments) {
 				return fmt.Errorf("%s needs a value", arg)
 			}
-			i++
-			value := arguments[i]
+			index++
+			value := arguments[index]
 			switch arg {
 			case "-o":
 				directory = value

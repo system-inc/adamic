@@ -246,9 +246,9 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
 		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	_, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(ctx, binary))
+	_, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(timeoutContext, binary))
 	if captureError != nil {
 		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}

@@ -82,15 +82,15 @@ a.pairs = [...map.entries()];
 console.log(String(a.pairs.length));
 `, "either"},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
-			if c.stopped == "either" {
+			if testCase.stopped == "either" {
 				var notYet *lower.NotYet
 				if errors.As(loweredError, &notYet) {
 					if !strings.Contains(notYet.What, "pair held as another graph type") {
@@ -100,10 +100,10 @@ console.log(String(a.pairs.length));
 					return
 				}
 				test.Log("lowered: its pairs are planned")
-			} else if c.stopped != "" {
+			} else if testCase.stopped != "" {
 				var notYet *lower.NotYet
-				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					test.Fatalf("got %v, want NotYet naming %q", loweredError, c.stopped)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, testCase.stopped) {
+					test.Fatalf("got %v, want NotYet naming %q", loweredError, testCase.stopped)
 				}
 				return
 			}

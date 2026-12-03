@@ -34,11 +34,15 @@ import (
 //
 // expansiveGenerics runs it, or takes the stop a latent census run already walked to over the same
 // checker and program (expansive_generics_cache.go, #bmqm0k1).
-func (l *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error {
+func (lowering *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error {
 	if counter := expansiveGenericsWalks.Load(); counter != nil {
 		counter.Add(1)
 	}
-	graph := &expansiveGraph{l: l, walked: map[*ast.SourceFile]bool{}, successors: map[expansiveParameter][]expansiveParameter{}}
+	graph := &expansiveGraph{
+		l:          lowering,
+		walked:     map[*ast.SourceFile]bool{},
+		successors: map[expansiveParameter][]expansiveParameter{},
+	}
 	for _, module := range modules {
 		graph.enqueue(module)
 	}
@@ -51,7 +55,9 @@ func (l *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error {
 			switch {
 			case node.Kind == ast.KindTypeReference:
 				graph.reference(node, node.AsTypeReferenceNode().TypeName)
-			case node.Kind == ast.KindExpressionWithTypeArguments && node.Parent != nil && node.Parent.Kind == ast.KindHeritageClause:
+			case node.Kind == ast.KindExpressionWithTypeArguments &&
+				node.Parent != nil &&
+				node.Parent.Kind == ast.KindHeritageClause:
 				// interface A<T> extends B<A<T>>: a base is instantiated as surely as a member's type is.
 				graph.reference(node, node.AsExpressionWithTypeArguments().Expression)
 			}
@@ -66,9 +72,13 @@ func (l *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error {
 	for _, edge := range graph.edges {
 		if edge.expanding && component[edge.from] == component[edge.to] {
 			return &Refused{
-				Where: l.program.Where(edge.reference),
-				What:  "a generic instantiated without end (polymorphic recursion): " + sourceExpression(edge.reference) + " in " + l.expansiveOwnerName(edge.reference) + " instantiates it deeper at each level",
-				Fix:   "keep recursive type arguments unchanged, or write a type per instantiation",
+				Where: lowering.program.Where(edge.reference),
+				What: "a generic instantiated without end (polymorphic recursion): " +
+					sourceExpression(edge.reference) +
+					" in " +
+					lowering.expansiveOwnerName(edge.reference) +
+					" instantiates it deeper at each level",
+				Fix: "keep recursive type arguments unchanged, or write a type per instantiation",
 			}
 		}
 	}
@@ -109,22 +119,22 @@ type expansiveGraph struct {
 
 // enqueue adds a file to the walk once. The library, the prelude and Node's declarations aren't the
 // program's: their generics are tsc's and Adamic's, and nothing the program writes can make them grow.
-func (g *expansiveGraph) enqueue(file *ast.SourceFile) {
-	if file == nil || g.walked[file] || load.IsLibrary(file) || load.IsPrelude(file) || load.IsNodeLibrary(file) {
+func (graph *expansiveGraph) enqueue(file *ast.SourceFile) {
+	if file == nil || graph.walked[file] || load.IsLibrary(file) || load.IsPrelude(file) || load.IsNodeLibrary(file) {
 		return
 	}
-	g.walked[file] = true
-	g.files = append(g.files, file)
+	graph.walked[file] = true
+	graph.files = append(graph.files, file)
 }
 
 // reference adds the edges a reference to a program-declared generic makes, one for each type
 // parameter written in each of its arguments.
-func (g *expansiveGraph) reference(reference, name *ast.Node) {
+func (graph *expansiveGraph) reference(reference, name *ast.Node) {
 	arguments := reference.TypeArguments()
 	if len(arguments) == 0 {
 		return
 	}
-	declaration := g.generic(name)
+	declaration := graph.generic(name)
 	if declaration == nil {
 		return
 	}
@@ -133,30 +143,30 @@ func (g *expansiveGraph) reference(reference, name *ast.Node) {
 		if position >= len(parameters) {
 			break
 		}
-		to := expansiveParameter{owner: g.ownerKey(declaration), index: position}
-		g.occurrences(argument, expansivePlain, func(from expansiveParameter, expanding bool) {
-			g.edge(expansiveEdge{from: from, to: to, expanding: expanding, reference: reference})
+		to := expansiveParameter{owner: graph.ownerKey(declaration), index: position}
+		graph.occurrences(argument, expansivePlain, func(from expansiveParameter, expanding bool) {
+			graph.edge(expansiveEdge{from: from, to: to, expanding: expanding, reference: reference})
 		})
 	}
 }
 
-func (g *expansiveGraph) edge(edge expansiveEdge) {
-	g.meet(edge.from)
-	g.meet(edge.to)
-	g.edges = append(g.edges, edge)
-	g.successors[edge.from] = append(g.successors[edge.from], edge.to)
+func (graph *expansiveGraph) edge(edge expansiveEdge) {
+	graph.meet(edge.from)
+	graph.meet(edge.to)
+	graph.edges = append(graph.edges, edge)
+	graph.successors[edge.from] = append(graph.successors[edge.from], edge.to)
 }
 
-func (g *expansiveGraph) meet(parameter expansiveParameter) {
-	if _, met := g.successors[parameter]; !met {
-		g.successors[parameter] = nil
-		g.order = append(g.order, parameter)
+func (graph *expansiveGraph) meet(parameter expansiveParameter) {
+	if _, met := graph.successors[parameter]; !met {
+		graph.successors[parameter] = nil
+		graph.order = append(graph.order, parameter)
 	}
 }
 
 // generic is the declaration of the generic a reference's name resolves to, through import aliases,
 // when the program declares it, or nil.
-func (g *expansiveGraph) generic(name *ast.Node) *ast.Node {
+func (graph *expansiveGraph) generic(name *ast.Node) *ast.Node {
 	switch name.Kind {
 	case ast.KindQualifiedName:
 		name = name.AsQualifiedName().Right
@@ -166,7 +176,7 @@ func (g *expansiveGraph) generic(name *ast.Node) *ast.Node {
 	if name == nil || !ast.IsIdentifier(name) {
 		return nil
 	}
-	symbol := g.l.symbol(name)
+	symbol := graph.l.symbol(name)
 	if symbol == nil || symbol.Flags&(ast.SymbolFlagsInterface|ast.SymbolFlagsClass|ast.SymbolFlagsTypeAlias) == 0 {
 		return nil
 	}
@@ -174,10 +184,14 @@ func (g *expansiveGraph) generic(name *ast.Node) *ast.Node {
 		switch declaration.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
 			file := ast.GetSourceFileOfNode(declaration)
-			if file == nil || load.IsLibrary(file) || load.IsPrelude(file) || load.IsNodeLibrary(file) || len(declaration.TypeParameters()) == 0 {
+			if file == nil ||
+				load.IsLibrary(file) ||
+				load.IsPrelude(file) ||
+				load.IsNodeLibrary(file) ||
+				len(declaration.TypeParameters()) == 0 {
 				return nil
 			}
-			g.enqueue(file)
+			graph.enqueue(file)
 			return declaration
 		}
 	}
@@ -186,23 +200,23 @@ func (g *expansiveGraph) generic(name *ast.Node) *ast.Node {
 
 // ownerKey is what expansiveParameter keys a declaring node by: the merged symbol of a generic a
 // reference can name, which a reference resolves to from any of its declarations, or the node.
-func (g *expansiveGraph) ownerKey(owner *ast.Node) any {
+func (graph *expansiveGraph) ownerKey(owner *ast.Node) any {
 	switch owner.Kind {
 	case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
 		if symbol := owner.Symbol(); symbol != nil {
-			return g.l.checker.GetExportSymbolOfSymbol(symbol)
+			return graph.l.checker.GetExportSymbolOfSymbol(symbol)
 		}
 	}
 	return owner
 }
 
 // parameter is the type parameter a type reference names, when it names one.
-func (g *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter, bool) {
+func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter, bool) {
 	name := reference.AsTypeReferenceNode().TypeName
 	if !ast.IsIdentifier(name) {
 		return expansiveParameter{}, false
 	}
-	symbol := g.l.symbol(name)
+	symbol := graph.l.symbol(name)
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsTypeParameter == 0 {
 		return expansiveParameter{}, false
 	}
@@ -223,7 +237,7 @@ func (g *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter, boo
 			}
 		}
 		if index := slices.Index(owner.TypeParameters(), declaration); index >= 0 {
-			return expansiveParameter{owner: g.ownerKey(owner), index: index}, true
+			return expansiveParameter{owner: graph.ownerKey(owner), index: index}, true
 		}
 	}
 	return expansiveParameter{}, false
@@ -241,19 +255,23 @@ const (
 
 // occurrences calls each for every program type parameter written in node, as exposure says it
 // stands, and whether that makes the edge expanding.
-func (g *expansiveGraph) occurrences(node *ast.Node, exposure expansiveExposure, each func(parameter expansiveParameter, expanding bool)) {
+func (graph *expansiveGraph) occurrences(
+	node *ast.Node,
+	exposure expansiveExposure,
+	each func(parameter expansiveParameter, expanding bool),
+) {
 	if node == nil {
 		return
 	}
 	switch node.Kind {
 	case ast.KindParenthesizedType:
-		g.occurrences(node.AsParenthesizedTypeNode().Type, exposure, each)
+		graph.occurrences(node.AsParenthesizedTypeNode().Type, exposure, each)
 		return
 	case ast.KindIndexedAccessType:
 		// T[K] is one of T's members, held inside T, so it's no larger than T: the object keeps its
 		// exposure. K only picks which member, and a key is drawn from what T already has, so its
 		// occurrences make no edge.
-		g.occurrences(node.AsIndexedAccessTypeNode().ObjectType, exposure, each)
+		graph.occurrences(node.AsIndexedAccessTypeNode().ObjectType, exposure, each)
 		return
 	case ast.KindTypeOperator:
 		if node.AsTypeOperatorNode().Operator == ast.KindKeyOfKeyword {
@@ -267,12 +285,12 @@ func (g *expansiveGraph) occurrences(node *ast.Node, exposure expansiveExposure,
 		// becomes is one of its branches, whose occurrences are counted where they're written, so the
 		// check type's make no edge.
 		conditional := node.AsConditionalTypeNode()
-		g.occurrences(conditional.ExtendsType, expansiveExpanding, each)
-		g.occurrences(conditional.TrueType, expansiveExpanding, each)
-		g.occurrences(conditional.FalseType, expansiveExpanding, each)
+		graph.occurrences(conditional.ExtendsType, expansiveExpanding, each)
+		graph.occurrences(conditional.TrueType, expansiveExpanding, each)
+		graph.occurrences(conditional.FalseType, expansiveExpanding, each)
 		return
 	case ast.KindTypeReference:
-		if parameter, ok := g.parameter(node); ok {
+		if parameter, ok := graph.parameter(node); ok {
 			each(parameter, exposure == expansiveExpanding)
 			return
 		}
@@ -280,14 +298,17 @@ func (g *expansiveGraph) occurrences(node *ast.Node, exposure expansiveExposure,
 	// Everything else builds a type around what it holds: another reference's arguments, a tuple, an
 	// array, an object type, a union, an intersection, a function type.
 	node.ForEachChild(func(child *ast.Node) bool {
-		g.occurrences(child, expansiveExpanding, each)
+		graph.occurrences(child, expansiveExpanding, each)
 		return false
 	})
 }
 
 // expansiveComponents numbers each parameter's strongly connected component by Tarjan's algorithm:
 // two parameters share a number exactly when each reaches the other.
-func expansiveComponents(order []expansiveParameter, successors map[expansiveParameter][]expansiveParameter) map[expansiveParameter]int {
+func expansiveComponents(
+	order []expansiveParameter,
+	successors map[expansiveParameter][]expansiveParameter,
+) map[expansiveParameter]int {
 	index := map[expansiveParameter]int{}
 	low := map[expansiveParameter]int{}
 	onStack := map[expansiveParameter]bool{}
@@ -332,7 +353,7 @@ func expansiveComponents(order []expansiveParameter, successors map[expansivePar
 
 // expansiveOwnerName is the name of the nearest named declaration around a reference, as the stop
 // names where the generic grows, or the file's name.
-func (l *lowering) expansiveOwnerName(reference *ast.Node) string {
+func (lowering *lowering) expansiveOwnerName(reference *ast.Node) string {
 	for ancestor := reference.Parent; ancestor != nil; ancestor = ancestor.Parent {
 		switch ancestor.Kind {
 		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration, ast.KindFunctionDeclaration, ast.KindMethodDeclaration, ast.KindMethodSignature, ast.KindVariableDeclaration:
@@ -341,5 +362,5 @@ func (l *lowering) expansiveOwnerName(reference *ast.Node) string {
 			}
 		}
 	}
-	return filepath.Base(l.program.FileName(ast.GetSourceFileOfNode(reference)))
+	return filepath.Base(lowering.program.FileName(ast.GetSourceFileOfNode(reference)))
 }

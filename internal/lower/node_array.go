@@ -10,12 +10,12 @@ import (
 
 // Recognize declaration ancestry, never a coincidental type name or structural
 // array-like object. Element and extra storage are then resolved by the checker.
-func (l *lowering) nodeArrayBase(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
+func (lowering *lowering) nodeArrayBase(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
 	if proven == nil || seen[proven] || proven.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
 	seen[proven] = true
-	if l.isLibraryType(proven, "Array", "ReadonlyArray") {
+	if lowering.isLibraryType(proven, "Array", "ReadonlyArray") {
 		return proven
 	}
 	target := proven
@@ -25,46 +25,46 @@ func (l *lowering) nodeArrayBase(proven *checker.Type, seen map[*checker.Type]bo
 	if target.ObjectFlags()&checker.ObjectFlagsInterface == 0 {
 		return nil
 	}
-	for _, base := range l.checker.GetBaseTypes(target) {
-		if found := l.nodeArrayBase(base, seen); found != nil {
+	for _, base := range lowering.checker.GetBaseTypes(target) {
+		if found := lowering.nodeArrayBase(base, seen); found != nil {
 			return found
 		}
 	}
 	return nil
 }
 
-func (l *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, *checker.Type, bool) {
-	if proven == nil || l.isArrayType(proven) || checker.IsTupleType(proven) {
+func (lowering *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, *checker.Type, bool) {
+	if proven == nil || lowering.isArrayType(proven) || checker.IsTupleType(proven) {
 		return ArrayLayout{}, nil, false
 	}
-	base := l.nodeArrayBase(proven, map[*checker.Type]bool{})
+	base := lowering.nodeArrayBase(proven, map[*checker.Type]bool{})
 	if base == nil {
 		return ArrayLayout{}, nil, false
 	}
-	element := l.checker.GetIndexTypeOfType(proven, l.checker.GetNumberType())
+	element := lowering.checker.GetIndexTypeOfType(proven, lowering.checker.GetNumberType())
 	if element == nil {
 		return ArrayLayout{}, nil, false
 	}
-	if l.nodeArrayBase(element, map[*checker.Type]bool{}) != nil && !l.isArrayType(element) {
+	if lowering.nodeArrayBase(element, map[*checker.Type]bool{}) != nil && !lowering.isArrayType(element) {
 		return ArrayLayout{}, nil, false
 	}
-	held, known := l.representation(element)
+	held, known := lowering.representation(element)
 	if !known || slotless(held) {
 		return ArrayLayout{}, nil, false
 	}
 	extras := []FieldContract{}
-	for _, property := range l.checker.GetPropertiesOfType(proven) {
-		if l.checker.GetPropertyOfType(base, property.Name) != nil {
+	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
+		if lowering.checker.GetPropertyOfType(base, property.Name) != nil {
 			continue
 		}
-		declared := l.checker.GetTypeOfSymbol(property)
-		of, known := l.representation(declared)
+		declared := lowering.checker.GetTypeOfSymbol(property)
+		of, known := lowering.representation(declared)
 		if !known {
 			return ArrayLayout{}, nil, false
 		}
 		extras = append(extras, FieldContract{
 			Name:         property.Name,
-			DeclaredType: l.checker.TypeToString(declared),
+			DeclaredType: lowering.checker.TypeToString(declared),
 			Of:           of,
 			Optional:     property.Flags&ast.SymbolFlagsOptional != 0,
 		})
@@ -73,21 +73,21 @@ func (l *lowering) nodeArrayLayoutOf(proven *checker.Type) (ArrayLayout, *checke
 	return layout, element, nodeArrayLayoutError == nil
 }
 
-func (l *lowering) nodeArrayCast(node *ast.Node) bool {
+func (lowering *lowering) nodeArrayCast(node *ast.Node) bool {
 	as := node.AsAsExpression()
 	if ast.SkipParentheses(as.Expression).Kind != ast.KindArrayLiteralExpression {
 		return false
 	}
-	layout, element, known := l.nodeArrayLayoutOf(l.concrete(l.checker.GetTypeAtLocation(node)))
+	layout, element, known := lowering.nodeArrayLayoutOf(lowering.concrete(lowering.checker.GetTypeAtLocation(node)))
 	if !known || len(layout.Fields) == 0 {
 		return false
 	}
-	actual := l.elementTypeOfArray(l.checker.GetTypeAtLocation(as.Expression))
+	actual := lowering.elementTypeOfArray(lowering.checker.GetTypeAtLocation(as.Expression))
 	// Mutable array elements keep their representation and their full element contract.
 	return actual != nil &&
-		l.castAssignable(actual, element) &&
-		l.castAssignable(element, l.checker.GetWidenedType(actual)) &&
-		l.sameKeeping(actual, element, map[[2]*checker.Type]bool{})
+		lowering.castAssignable(actual, element) &&
+		lowering.castAssignable(element, lowering.checker.GetWidenedType(actual)) &&
+		lowering.sameKeeping(actual, element, map[[2]*checker.Type]bool{})
 }
 
 // graphNodeArraySite is one NodeArray literal: where, and its NodeArray type.
@@ -96,21 +96,21 @@ type graphNodeArraySite struct {
 	array *checker.Type
 }
 
-func (l *lowering) constructNodeArray(node *ast.Node) (ir.Expression, error) {
-	arrayType := l.concrete(l.checker.GetTypeAtLocation(node))
-	layout, element, _ := l.nodeArrayLayoutOf(arrayType)
-	l.graphNodeArrays = append(l.graphNodeArrays, graphNodeArraySite{node: node, array: arrayType})
-	value, arrayLiteralError := l.arrayLiteral(ast.SkipParentheses(node.AsAsExpression().Expression))
+func (lowering *lowering) constructNodeArray(node *ast.Node) (ir.Expression, error) {
+	arrayType := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	layout, element, _ := lowering.nodeArrayLayoutOf(arrayType)
+	lowering.graphNodeArrays = append(lowering.graphNodeArrays, graphNodeArraySite{node: node, array: arrayType})
+	value, arrayLiteralError := lowering.arrayLiteral(ast.SkipParentheses(node.AsAsExpression().Expression))
 	if arrayLiteralError != nil {
 		return nil, arrayLiteralError
 	}
 	literal, known := value.(ir.ArrayLiteral)
 	if !known {
-		return nil, l.notYet(node, "NodeArray construction from a nonliteral array operation")
+		return nil, lowering.notYet(node, "NodeArray construction from a nonliteral array operation")
 	}
-	held, _ := l.representation(element)
+	held, _ := lowering.representation(element)
 	if literal.Element != held {
-		return nil, l.notYet(node, "NodeArray element storage conversion")
+		return nil, lowering.notYet(node, "NodeArray element storage conversion")
 	}
 	for _, field := range layout.Fields {
 		zero := ir.Expression(zeroValue(field.Of))
@@ -122,23 +122,29 @@ func (l *lowering) constructNodeArray(node *ast.Node) (ir.Expression, error) {
 	return literal, nil
 }
 
-func (l *lowering) nodeArrayProperty(node *ast.Node, object ir.Expression, name string) (ir.Expression, bool, error) {
-	receiver := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression))
+func (lowering *lowering) nodeArrayProperty(
+	node *ast.Node,
+	object ir.Expression,
+	name string,
+) (ir.Expression, bool, error) {
+	receiver := lowering.checker.GetNonNullableType(
+		lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression),
+	)
 	// A field of NodeArray<E> & readonly [T1..Tn] is its NodeArray part's, in the one storage (nodeArrayTuple).
-	if parts, isTuple := l.nodeArrayTuple(l.concrete(receiver)); isTuple {
+	if parts, isTuple := lowering.nodeArrayTuple(lowering.concrete(receiver)); isTuple {
 		receiver = parts.nodeArray
 	}
-	layout, _, known := l.nodeArrayLayoutOf(receiver)
+	layout, _, known := lowering.nodeArrayLayoutOf(receiver)
 	if !known {
 		return nil, false, nil
 	}
 	field, readError := layout.Read(name)
 	if readError != nil {
-		return nil, true, l.notYet(node, "a NodeArray field outside its fixed metadata layout")
+		return nil, true, lowering.notYet(node, "a NodeArray field outside its fixed metadata layout")
 	}
-	declared := l.checker.GetTypeOfSymbol(l.checker.GetSymbolAtLocation(node.Name()))
+	declared := lowering.checker.GetTypeOfSymbol(lowering.checker.GetSymbolAtLocation(node.Name()))
 	value := ir.DynamicProperty{Object: fit(object, ir.Union), Name: name}
-	checked, unsetSpecializationError := l.unsetSpecialization(
+	checked, unsetSpecializationError := lowering.unsetSpecialization(
 		node,
 		value,
 		declared,
@@ -166,7 +172,7 @@ type nodeArrayTupleParts struct {
 // part that isn't readonly or has an optional, rest or variadic element, a third part that isn't implied by the
 // NodeArray part (nodeArrayImpliedMember), a Ti that doesn't extend E or is held otherwise, and an E or a Ti that
 // admits undefined or null, whose absence a position read couldn't tell from a missing element.
-func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bool) {
+func (lowering *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bool) {
 	if proven == nil || proven.Flags()&checker.TypeFlagsIntersection == 0 {
 		return nodeArrayTupleParts{}, false
 	}
@@ -181,7 +187,7 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 		case checker.IsTupleType(part):
 			return nodeArrayTupleParts{}, false
 		case parts.nodeArray == nil:
-			if _, partElement, known := l.nodeArrayLayoutOf(part); known {
+			if _, partElement, known := lowering.nodeArrayLayoutOf(part); known {
 				parts.nodeArray, element = part, partElement
 				continue
 			}
@@ -197,27 +203,27 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 		return nodeArrayTupleParts{}, false
 	}
 	for _, member := range others {
-		if !l.nodeArrayImpliedMember(parts.nodeArray, member) {
+		if !lowering.nodeArrayImpliedMember(parts.nodeArray, member) {
 			return nodeArrayTupleParts{}, false
 		}
 	}
-	if l.includesUndefined(element) || l.includesNull(element) {
+	if lowering.includesUndefined(element) || lowering.includesNull(element) {
 		return nodeArrayTupleParts{}, false
 	}
-	held, _ := l.representation(element)
+	held, _ := lowering.representation(element)
 	count := len(tuple.TargetTupleType().ElementFlags())
-	arguments := l.typeArguments(tuple)
+	arguments := lowering.typeArguments(tuple)
 	if count == 0 || len(arguments) < count {
 		return nodeArrayTupleParts{}, false
 	}
 	for _, position := range arguments[:count] {
-		position = l.concrete(position)
-		if !l.checker.IsTypeAssignableTo(position, element) ||
-			l.includesUndefined(position) ||
-			l.includesNull(position) {
+		position = lowering.concrete(position)
+		if !lowering.checker.IsTypeAssignableTo(position, element) ||
+			lowering.includesUndefined(position) ||
+			lowering.includesNull(position) {
 			return nodeArrayTupleParts{}, false
 		}
-		if of, known := l.representation(position); !known || of != held {
+		if of, known := lowering.representation(position); !known || of != held {
 			return nodeArrayTupleParts{}, false
 		}
 		parts.positions = append(parts.positions, position)
@@ -232,27 +238,27 @@ func (l *lowering) nodeArrayTuple(proven *checker.Type) (nodeArrayTupleParts, bo
 // ReadonlyTextRange pos and end (types.ts:3056, BindableObjectDefinePropertyCall's arguments). A member that
 // declares any property mutable, optional where the NodeArray part's isn't, at another type or absent from the
 // NodeArray part isn't implied, and neither is one with a call, construct or index signature, or a tuple.
-func (l *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type) bool {
+func (lowering *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type) bool {
 	if member.Flags()&checker.TypeFlagsObject == 0 || checker.IsTupleType(member) {
 		return false
 	}
-	if len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 ||
-		len(l.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 ||
-		len(l.checker.GetIndexInfosOfType(member)) != 0 {
+	if len(lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(member, checker.SignatureKindConstruct)) != 0 ||
+		len(lowering.checker.GetIndexInfosOfType(member)) != 0 {
 		return false
 	}
-	for _, property := range l.checker.GetPropertiesOfType(member) {
-		own := l.checker.GetPropertyOfType(nodeArray, property.Name)
+	for _, property := range lowering.checker.GetPropertiesOfType(member) {
+		own := lowering.checker.GetPropertyOfType(nodeArray, property.Name)
 		if own == nil ||
 			property.Flags&ast.SymbolFlagsOptional != own.Flags&ast.SymbolFlagsOptional ||
-			!l.checker.IsReadonlySymbol(property) ||
-			!l.checker.IsReadonlySymbol(own) {
+			!lowering.checker.IsReadonlySymbol(property) ||
+			!lowering.checker.IsReadonlySymbol(own) {
 			return false
 		}
 		if !checker.Checker_isTypeIdenticalTo(
-			l.checker,
-			l.checker.GetTypeOfSymbol(property),
-			l.checker.GetTypeOfSymbol(own),
+			lowering.checker,
+			lowering.checker.GetTypeOfSymbol(property),
+			lowering.checker.GetTypeOfSymbol(own),
 		) {
 			return false
 		}
@@ -276,55 +282,57 @@ func (l *lowering) nodeArrayImpliedMember(nodeArray, member *checker.Type) bool 
 //     position, dominates it with no call and no write between. A length test alone never skips this check.
 //
 // Any other read, a computed index, a position the tuple part doesn't hold or an optional one, stops.
-func (l *lowering) nodeArrayTupleRead(
+func (lowering *lowering) nodeArrayTupleRead(
 	node *ast.Node,
 	object ir.Expression,
 	optional bool,
 ) (ir.Expression, bool, error) {
 	access := node.AsElementAccessExpression()
-	receiver := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(access.Expression)))
-	parts, isTuple := l.nodeArrayTuple(receiver)
+	receiver := lowering.checker.GetNonNullableType(
+		lowering.concrete(lowering.checker.GetTypeAtLocation(access.Expression)),
+	)
+	parts, isTuple := lowering.nodeArrayTuple(receiver)
 	if !isTuple || object.Type() != ir.Array {
 		return nil, false, nil
 	}
 	key := ast.SkipParentheses(access.ArgumentExpression)
 	if optional || key.Kind != ast.KindNumericLiteral {
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			node,
-			"a read of "+l.checker.TypeToString(receiver)+" other than at a literal position",
+			"a read of "+lowering.checker.TypeToString(receiver)+" other than at a literal position",
 		)
 	}
 	position, parseError := strconv.Atoi(key.Text())
 	if parseError != nil || position < 0 || position >= len(parts.positions) {
-		return nil, true, l.notYet(
+		return nil, true, lowering.notYet(
 			node,
-			"a read of "+l.checker.TypeToString(receiver)+" at a position its tuple part doesn't hold",
+			"a read of "+lowering.checker.TypeToString(receiver)+" at a position its tuple part doesn't hold",
 		)
 	}
-	held, _ := l.representation(parts.element)
+	held, _ := lowering.representation(parts.element)
 	read := ir.ArrayIndex{Array: object, Index: ir.NumberConstant{Value: float64(position)}, Element: held}
 	at := parts.positions[position]
-	if l.nodeArrayPositionProven(
+	if lowering.nodeArrayPositionProven(
 		node,
 		access.Expression,
 		receiver,
 		position,
 		at,
-		checker.Checker_isTypeIdenticalTo(l.checker, at, parts.element),
+		checker.Checker_isTypeIdenticalTo(lowering.checker, at, parts.element),
 	) {
 		return read, true, nil
 	}
-	id, viewContractError := l.viewContract(node, at)
+	id, viewContractError := lowering.viewContract(node, at)
 	if viewContractError != nil {
 		return nil, true, viewContractError
 	}
-	view := sourceExpression(node) + " at " + l.program.Where(node)
-	expected := l.checker.TypeToString(at)
+	view := sourceExpression(node) + " at " + lowering.program.Where(node)
+	expected := lowering.checker.TypeToString(at)
 	checked := ir.ViewElement{
 		Array:    object,
 		Index:    read.Index,
 		Contract: id,
-		Where:    l.program.Where(node),
+		Where:    lowering.program.Where(node),
 		View:     view,
 		ViewType: expected,
 		Of:       held,
@@ -341,7 +349,7 @@ func (l *lowering) nodeArrayTupleRead(
 	if parent := outer.Parent; parent != nil &&
 		parent.Kind == ast.KindPropertyAccessExpression &&
 		parent.AsPropertyAccessExpression().Expression == outer &&
-		!l.questionDot(parent) {
+		!lowering.questionDot(parent) {
 		absent = "TypeError: Cannot read properties of undefined (reading '" + parent.Name().Text() + "')"
 	}
 	return ir.Defined{Value: checked, Message: absent}, true, nil
@@ -354,7 +362,7 @@ func (l *lowering) nodeArrayTupleRead(
 // proves the position when it's a call of a predicate claiming intersection for receiver itself, or, where the
 // position's type is E (same), a length test covering it, or, where it's narrower, a test of that position's
 // kind against its literal. receiver must be a name; any other receiver is never proven.
-func (l *lowering) nodeArrayPositionProven(
+func (lowering *lowering) nodeArrayPositionProven(
 	read, receiver *ast.Node,
 	intersection *checker.Type,
 	position int,
@@ -365,23 +373,23 @@ func (l *lowering) nodeArrayPositionProven(
 	if receiver.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := l.valueSymbol(receiver)
+	symbol := lowering.valueSymbol(receiver)
 	if symbol == nil {
 		return false
 	}
 	names := func(node *ast.Node) bool {
 		node = ast.SkipParentheses(node)
-		return node.Kind == ast.KindIdentifier && l.valueSymbol(node) == symbol
+		return node.Kind == ast.KindIdentifier && lowering.valueSymbol(node) == symbol
 	}
 	proves := func(conjunct *ast.Node) bool {
 		conjunct = ast.SkipParentheses(conjunct)
 		if conjunct.Kind == ast.KindCallExpression {
 			call := conjunct.AsCallExpression()
-			signature := l.checker.GetResolvedSignature(conjunct)
+			signature := lowering.checker.GetResolvedSignature(conjunct)
 			if signature == nil {
 				return false
 			}
-			claim := predicateOfSignature(l.checker, signature)
+			claim := predicateOfSignature(lowering.checker, signature)
 			if claim == nil ||
 				claim.Kind() != checker.TypePredicateKindIdentifier ||
 				claim.Type() == nil ||
@@ -390,7 +398,7 @@ func (l *lowering) nodeArrayPositionProven(
 				return false
 			}
 			return names(call.Arguments.Nodes[claim.ParameterIndex()]) &&
-				checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(claim.Type()), intersection)
+				checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(claim.Type()), intersection)
 		}
 		if conjunct.Kind != ast.KindBinaryExpression {
 			return false
@@ -402,7 +410,7 @@ func (l *lowering) nodeArrayPositionProven(
 			return false
 		}
 		field := left.AsPropertyAccessExpression()
-		if l.questionDot(left) || l.inOptionalChain(left) {
+		if lowering.questionDot(left) || lowering.inOptionalChain(left) {
 			return false
 		}
 		if same {
@@ -421,7 +429,7 @@ func (l *lowering) nodeArrayPositionProven(
 			}
 			return false
 		}
-		tag := l.fieldLiteral(at, "kind")
+		tag := lowering.fieldLiteral(at, "kind")
 		if tag == nil ||
 			field.Name().Text() != "kind" ||
 			(operator != ast.KindEqualsEqualsEqualsToken && operator != ast.KindEqualsEqualsToken) {
@@ -429,7 +437,7 @@ func (l *lowering) nodeArrayPositionProven(
 		}
 		element := ast.SkipParentheses(field.Expression)
 		if element.Kind != ast.KindElementAccessExpression ||
-			l.questionDot(element) ||
+			lowering.questionDot(element) ||
 			!names(element.AsElementAccessExpression().Expression) {
 			return false
 		}
@@ -437,17 +445,17 @@ func (l *lowering) nodeArrayPositionProven(
 		if index.Kind != ast.KindNumericLiteral || index.Text() != strconv.Itoa(position) {
 			return false
 		}
-		compared := l.checker.GetTypeAtLocation(right)
+		compared := lowering.checker.GetTypeAtLocation(right)
 		return compared.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) != 0 &&
-			l.checker.IsTypeAssignableTo(compared, tag) &&
-			l.checker.IsTypeAssignableTo(tag, compared)
+			lowering.checker.IsTypeAssignableTo(compared, tag) &&
+			lowering.checker.IsTypeAssignableTo(tag, compared)
 	}
 	untouched := func(from int) bool {
-		if l.codeBetween(from, read, nil) {
+		if lowering.codeBetween(from, read, nil) {
 			return false
 		}
 		assigned := false
-		l.visitBetween(from, read, func(node *ast.Node) {
+		lowering.visitBetween(from, read, func(node *ast.Node) {
 			if node.Kind == ast.KindBinaryExpression &&
 				ast.IsAssignmentOperator(node.AsBinaryExpression().OperatorToken.Kind) &&
 				names(node.AsBinaryExpression().Left) {
@@ -507,7 +515,7 @@ func (l *lowering) nodeArrayPositionProven(
 // proof of every Ti, which nodeArrayTupleRead takes in place of a position's check only where nothing runs between
 // it and the read. A source not held as an array, or a position whose own membership needs statements ahead of
 // the length test, stops.
-func (l *lowering) nodeArrayTupleMembership(
+func (lowering *lowering) nodeArrayTupleMembership(
 	node *ast.Node,
 	value ir.Expression,
 	source *checker.Type,
@@ -515,21 +523,21 @@ func (l *lowering) nodeArrayTupleMembership(
 	local func(string, ir.Type) int,
 	depth int,
 ) ([]ir.Statement, ir.Expression, error) {
-	_, element, known := l.nodeArrayLayoutOf(source)
-	if !known && l.isArrayType(source) {
-		element, known = l.elementTypeOfArray(source), true
+	_, element, known := lowering.nodeArrayLayoutOf(source)
+	if !known && lowering.isArrayType(source) {
+		element, known = lowering.elementTypeOfArray(source), true
 	}
 	if value.Type() != ir.Array || !known || element == nil {
-		return nil, nil, l.notYet(node, "a predicate narrowing "+
-			l.checker.TypeToString(source)+
+		return nil, nil, lowering.notYet(node, "a predicate narrowing "+
+			lowering.checker.TypeToString(source)+
 			" to "+
-			l.checker.TypeToString(parts.nodeArray)+
+			lowering.checker.TypeToString(parts.nodeArray)+
 			" and a readonly tuple, from a value not held as an array")
 	}
-	held, known := l.representation(element)
-	if expected, _ := l.representation(parts.element); !known || held != expected {
-		return nil, nil, l.notYet(node, "a predicate narrowing "+
-			l.checker.TypeToString(source)+
+	held, known := lowering.representation(element)
+	if expected, _ := lowering.representation(parts.element); !known || held != expected {
+		return nil, nil, lowering.notYet(node, "a predicate narrowing "+
+			lowering.checker.TypeToString(source)+
 			" to a NodeArray and a readonly tuple whose element is held otherwise")
 	}
 	var test ir.Expression = ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: ir.Binary{
@@ -538,10 +546,10 @@ func (l *lowering) nodeArrayTupleMembership(
 		Right:    ir.NumberConstant{Value: float64(len(parts.positions))},
 	}}
 	for position, at := range parts.positions {
-		if checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(element), at) {
+		if checker.Checker_isTypeIdenticalTo(lowering.checker, lowering.concrete(element), at) {
 			continue
 		}
-		statements, member, predicateMembershipError := l.predicateMembership(
+		statements, member, predicateMembershipError := lowering.predicateMembership(
 			node,
 			ir.ArrayIndex{Array: value, Index: ir.NumberConstant{Value: float64(position)}, Element: held},
 			element,
@@ -554,9 +562,12 @@ func (l *lowering) nodeArrayTupleMembership(
 			return nil, nil, predicateMembershipError
 		}
 		if len(statements) != 0 {
-			return nil, nil, l.notYet(node, "a predicate narrowing to a NodeArray and a readonly tuple whose position "+
-				strconv.Itoa(position)+
-				" needs statements to test")
+			return nil, nil, lowering.notYet(
+				node,
+				"a predicate narrowing to a NodeArray and a readonly tuple whose position "+
+					strconv.Itoa(position)+
+					" needs statements to test",
+			)
 		}
 		test = ir.Binary{Operator: ir.And, Left: test, Right: member}
 	}

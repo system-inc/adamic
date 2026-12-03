@@ -24,9 +24,9 @@ func TestDebugAsyncTerminals(test *testing.T) {
 		test.Fatal(debugProgramError)
 	}
 	index := -1
-	for i, function := range program.Functions {
+	for functionIndex, function := range program.Functions {
 		if function.Name == "later" {
-			index = i
+			index = functionIndex
 			break
 		}
 	}
@@ -86,10 +86,10 @@ func TestDebugAsyncTerminals(test *testing.T) {
 	directory := debugLineProduct(test, false)
 	release := debugRunBinary(test, filepath.Join(directory, "release"))
 	debug := debugRunBinary(test, filepath.Join(directory, "program"))
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	command := toolchain.CommandContextIn(
-		ctx,
+		timeoutContext,
 		"../..",
 		"node",
 		"--disable-warning=ExperimentalWarning",

@@ -11,6 +11,6 @@ import "github.com/microsoft/TypeScript/tsc/shim/ast"
 // nodeCommonJSRequireThrows' two forms, through parentheses, assertions, non-nulls and the member
 // accesses and calls made on it, which nodeCommonJSRequireRoot already finds. The require throws before
 // anything after it in the chain runs, so no part of the chain is ever had.
-func (l *lowering) hostModelledNever(node *ast.Node) bool {
-	return l.nodeCommonJSRequireRoot(node) != nil
+func (lowering *lowering) hostModelledNever(node *ast.Node) bool {
+	return lowering.nodeCommonJSRequireRoot(node) != nil
 }

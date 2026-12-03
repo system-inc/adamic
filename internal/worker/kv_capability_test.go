@@ -17,18 +17,18 @@ import (
 
 func kvCapabilityCheck(test *testing.T, name string) error {
 	test.Helper()
-	p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+	program, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	types, release := p.Checker(context.Background(), p.Files()[0])
+	types, release := program.Checker(context.Background(), program.Files()[0])
 	// These are compiler-rule tests, not runtime ingress: the fixture's known
 	// environment declaration supplies the checked type directly. The production
 	// contract is tested separately and must still stop every KV field.
 	var envSymbol *ast.Symbol
-	for _, n := range p.Files()[0].Statements.Nodes {
-		if n.Kind == ast.KindInterfaceDeclaration && n.Name().Text() == "Environment" {
-			envSymbol = types.GetSymbolAtLocation(n.Name())
+	for _, node := range program.Files()[0].Statements.Nodes {
+		if node.Kind == ast.KindInterfaceDeclaration && node.Name().Text() == "Environment" {
+			envSymbol = types.GetSymbolAtLocation(node.Name())
 		}
 	}
 	if envSymbol == nil {
@@ -37,10 +37,10 @@ func kvCapabilityCheck(test *testing.T, name string) error {
 	}
 	env := types.GetDeclaredTypeOfSymbol(envSymbol)
 	symbol := env.Symbol()
-	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, env, nil)
+	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(program, types, env, nil)
 	release()
 	if checkWorkerEnvironmentError == nil {
-		_, ordinary := lower.LowerWorker(context.Background(), p, symbol)
+		_, ordinary := lower.LowerWorker(context.Background(), program, symbol)
 		if name == "get" || name == "put" || name == "delete" {
 			return ordinary
 		}
@@ -123,13 +123,13 @@ func TestWorkerKVBindingReadsLower(test *testing.T) {
 }
 func TestWorkerKVFieldIdentityIsPreludeSymbol(test *testing.T) {
 	test.Parallel()
-	p, loadError := load.Load([]string{"testdata/kv_capability/fake_name.a"})
+	program, loadError := load.Load([]string{"testdata/kv_capability/fake_name.a"})
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
 	if checkSignatureError := CheckSignature(
 		context.Background(),
-		p,
+		program,
 	); checkSignatureError == nil || !strings.Contains(checkSignatureError.Error(), "must have type exactly string") {
 		test.Fatalf("KV field identity: program lookalike admitted: %v", checkSignatureError)
 	}
@@ -154,32 +154,37 @@ func TestWorkerKVImportIsWorkerOnly(test *testing.T) {
 }
 func TestWorkerKVPurityRefusesOpaqueBindings(test *testing.T) {
 	test.Parallel()
-	p, loadError := load.Load([]string{"testdata/kv_capability/pure.a"})
+	program, loadError := load.Load([]string{"testdata/kv_capability/pure.a"})
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	types, release := p.Checker(context.Background(), p.Files()[0])
+	types, release := program.Checker(context.Background(), program.Files()[0])
 	var symbol *ast.Symbol
-	for _, n := range p.Files()[0].Statements.Nodes {
-		if n.Kind == ast.KindInterfaceDeclaration && n.Name().Text() == "Environment" {
-			symbol = types.GetSymbolAtLocation(n.Name())
+	for _, node := range program.Files()[0].Statements.Nodes {
+		if node.Kind == ast.KindInterfaceDeclaration && node.Name().Text() == "Environment" {
+			symbol = types.GetSymbolAtLocation(node.Name())
 		}
 	}
 	sites := map[ir.SourcePosition]bool{}
-	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, types.GetDeclaredTypeOfSymbol(symbol), sites)
+	checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(
+		program,
+		types,
+		types.GetDeclaredTypeOfSymbol(symbol),
+		sites,
+	)
 	release()
 	if checkWorkerEnvironmentError != nil {
 		test.Fatal(checkWorkerEnvironmentError)
 	}
-	lowered, lowerWorkerError := lower.LowerWorker(context.Background(), p, symbol)
+	lowered, lowerWorkerError := lower.LowerWorker(context.Background(), program, symbol)
 	if lowerWorkerError != nil {
 		test.Fatal(lowerWorkerError)
 	}
 	found := false
-	for i, f := range lowered.Functions {
-		if f.Name == "observe" {
+	for index, function := range lowered.Functions {
+		if function.Name == "observe" {
 			found = true
-			checkPureError := CheckPure(lowered, i, sites)
+			checkPureError := CheckPure(lowered, index, sites)
 			if checkPureError == nil || !strings.Contains(checkPureError.Error(), "impure: holds workers:KvNamespace") {
 				test.Fatalf("KV purity: %v", checkPureError)
 			}
@@ -217,15 +222,15 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+			program, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
 			if loadError != nil {
 				test.Fatal(loadError)
 			}
-			types, release := p.Checker(context.Background(), p.Files()[0])
+			types, release := program.Checker(context.Background(), program.Files()[0])
 			var envSymbol *ast.Symbol
-			for _, n := range p.Files()[0].Statements.Nodes {
-				if n.Kind == ast.KindInterfaceDeclaration && n.Name().Text() == "Environment" {
-					envSymbol = types.GetSymbolAtLocation(n.Name())
+			for _, node := range program.Files()[0].Statements.Nodes {
+				if node.Kind == ast.KindInterfaceDeclaration && node.Name().Text() == "Environment" {
+					envSymbol = types.GetSymbolAtLocation(node.Name())
 				}
 			}
 			if envSymbol == nil {
@@ -233,7 +238,7 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 				test.Fatal("fixture environment declaration missing")
 			}
 			env := types.GetDeclaredTypeOfSymbol(envSymbol)
-			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(p, types, env, nil)
+			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(program, types, env, nil)
 			release()
 			if checkWorkerEnvironmentError != nil {
 				test.Fatalf(
@@ -242,7 +247,7 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 					checkWorkerEnvironmentError,
 				)
 			}
-			_, lowerWorkerError := lower.LowerWorker(context.Background(), p, env.Symbol())
+			_, lowerWorkerError := lower.LowerWorker(context.Background(), program, env.Symbol())
 			if lowerWorkerError == nil || !strings.Contains(lowerWorkerError.Error(), words) {
 				test.Fatalf(
 					"KV neighbor stop %s: its neighbor rule moved, so a KV rule must now cover this road: want %q, got %v",
@@ -267,15 +272,15 @@ func TestWorkerKVSuspendedResultsWait(test *testing.T) {
 	for _, name := range []string{"held_generator", "held_promise", "held_void", "held_iife", "held_conditional"} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			p, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
+			program, loadError := load.Load([]string{filepath.Join("testdata/kv_capability", name+".a")})
 			if loadError != nil {
 				test.Fatal(loadError)
 			}
-			types, release := p.Checker(context.Background(), p.Files()[0])
+			types, release := program.Checker(context.Background(), program.Files()[0])
 			var envSymbol *ast.Symbol
-			for _, n := range p.Files()[0].Statements.Nodes {
-				if n.Kind == ast.KindInterfaceDeclaration && n.Name().Text() == "Environment" {
-					envSymbol = types.GetSymbolAtLocation(n.Name())
+			for _, node := range program.Files()[0].Statements.Nodes {
+				if node.Kind == ast.KindInterfaceDeclaration && node.Name().Text() == "Environment" {
+					envSymbol = types.GetSymbolAtLocation(node.Name())
 				}
 			}
 			if envSymbol == nil {
@@ -283,7 +288,7 @@ func TestWorkerKVSuspendedResultsWait(test *testing.T) {
 				test.Fatal("fixture environment declaration missing")
 			}
 			checkWorkerEnvironmentError := lower.CheckWorkerEnvironment(
-				p,
+				program,
 				types,
 				types.GetDeclaredTypeOfSymbol(envSymbol),
 				nil,

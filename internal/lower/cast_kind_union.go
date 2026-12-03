@@ -37,19 +37,19 @@ type kindUnion struct {
 // source's fields are tried in order, as interfaceCast tries them. In .a a test every source value passes is
 // vacuous and refused, as interfaceCast refuses it. Nil and no error is a cast this judgment doesn't hold, which
 // castProof refuses as before.
-func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (*kindUnion, error) {
+func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (*kindUnion, error) {
 	unionSource := source.Flags()&checker.TypeFlagsUnion != 0
 	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion) == 0 ||
 		target.Flags()&checker.TypeFlagsUnion == 0 ||
 		len(target.Types()) < 2 {
 		return nil, nil
 	}
-	if from, known := l.representation(source); !known || from != ir.Object {
+	if from, known := lowering.representation(source); !known || from != ir.Object {
 		return nil, nil
 	}
 	if unionSource {
 		for _, member := range source.Types() {
-			if !l.plainViewObject(member) {
+			if !lowering.plainViewObject(member) {
 				return nil, nil
 			}
 		}
@@ -58,37 +58,37 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 	for _, member := range members {
 		admitted := member.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(member)
 		if member.Flags()&checker.TypeFlagsIntersection != 0 {
-			ok, neverField := l.viewableIntersection(member)
+			ok, neverField := lowering.viewableIntersection(member)
 			admitted = ok && neverField == nil
 		}
 		if !admitted {
 			return nil, nil
 		}
-		if !l.checker.IsTypeAssignableTo(member, source) {
+		if !lowering.checker.IsTypeAssignableTo(member, source) {
 			return nil, nil
 		}
 		if unionSource {
-			if l.unionSourceWidened(member, source) {
+			if lowering.unionSourceWidened(member, source) {
 				return nil, nil
 			}
-		} else if l.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
+		} else if lowering.widened(member, source, map[[2]*checker.Type]bool{}) != nil {
 			return nil, nil
 		}
 	}
 	var vacuous *Refused
-	for _, property := range l.checker.GetPropertiesOfType(source) {
+	for _, property := range lowering.checker.GetPropertiesOfType(source) {
 		cast := &kindUnion{field: property.Name, members: members}
 		var fieldType ir.Type
 		valid := true
 		if unionSource {
 			for _, member := range source.Types() {
-				tag := l.checker.GetPropertyOfType(member, cast.field)
+				tag := lowering.checker.GetPropertyOfType(member, cast.field)
 				if tag == nil || accessorSymbol(tag) || tag.Flags&ast.SymbolFlagsOptional != 0 {
 					valid = false
 					break
 				}
-				literal := l.fieldLiteral(member, cast.field)
-				if literal == nil || l.tagHoldsAnyNumber(literal) {
+				literal := lowering.fieldLiteral(member, cast.field)
+				if literal == nil || lowering.tagHoldsAnyNumber(literal) {
 					valid = false
 					break
 				}
@@ -98,12 +98,12 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 			}
 		}
 		for _, member := range members {
-			literal := l.fieldLiteral(member, cast.field)
+			literal := lowering.fieldLiteral(member, cast.field)
 			if literal == nil {
 				valid = false
 				break
 			}
-			_, of, constant := l.literalConstant(literal)
+			_, of, constant := lowering.literalConstant(literal)
 			if !constant || (fieldType != 0 && fieldType != of) {
 				valid = false
 				break
@@ -120,19 +120,20 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 		if !valid {
 			continue
 		}
-		if !l.checkedAssertionSource(node) && l.withinLiterals(l.checker.GetTypeOfSymbol(property), cast.literals) {
+		if !lowering.checkedAssertionSource(node) &&
+			lowering.withinLiterals(lowering.checker.GetTypeOfSymbol(property), cast.literals) {
 			if vacuous == nil {
 				vacuous = &Refused{
-					Where: l.program.Where(node),
+					Where: lowering.program.Where(node),
 					What: "a downcast to " +
-						l.checker.TypeToString(target) +
+						lowering.checker.TypeToString(target) +
 						" whose tag test is vacuous: every " +
-						l.checker.TypeToString(source) +
+						lowering.checker.TypeToString(source) +
 						"'s " +
 						cast.field +
 						" is one of the target's",
 					Fix: "give each of " +
-						l.checker.TypeToString(target) +
+						lowering.checker.TypeToString(target) +
 						" a tag of its own in a discriminated union, or build the value as one so the compiler can prove it",
 				}
 			}
@@ -155,14 +156,14 @@ func (l *lowering) kindUnionCast(node *ast.Node, source, target *checker.Type) (
 // #1h9rbbr: `A { kind: "a"; x: number | string } | B` cast to `A2 { kind: "a"; x: number } | B` traps at A2's x
 // where Node reads the string, and the same cast from A alone is refused). A member no one source member takes is
 // one tsc let in by decomposing the source, judged by no slot here, so it refuses too.
-func (l *lowering) unionSourceWidened(member, source *checker.Type) bool {
+func (lowering *lowering) unionSourceWidened(member, source *checker.Type) bool {
 	taken := false
 	for _, held := range source.Types() {
-		if !l.checker.IsTypeAssignableTo(member, held) {
+		if !lowering.checker.IsTypeAssignableTo(member, held) {
 			continue
 		}
 		taken = true
-		if l.widenedPastReadonly(member, held) != nil {
+		if lowering.widenedPastReadonly(member, held) != nil {
 			return true
 		}
 	}
@@ -174,40 +175,40 @@ func (l *lowering) unionSourceWidened(member, source *checker.Type) bool {
 // fields, then the walk into the field's type. Any other widening, one inside a field's type included, is returned
 // as widened finds it. Only a pair widened walks by its properties is lifted, never a record's index, a container's
 // elements or a signature's parameters, which reach readonlyField through a walk of their own.
-func (l *lowering) widenedPastReadonly(from, to *checker.Type) *widening {
-	found := l.widened(from, to, map[[2]*checker.Type]bool{})
-	byProperties := l.recordElement(to) == nil &&
-		len(l.containers(to)) == 0 &&
-		len(l.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) == 0
+func (lowering *lowering) widenedPastReadonly(from, to *checker.Type) *widening {
+	found := lowering.widened(from, to, map[[2]*checker.Type]bool{})
+	byProperties := lowering.recordElement(to) == nil &&
+		len(lowering.containers(to)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) == 0
 	lifted := map[string]bool{}
 	for found != nil && found.readonlyField != "" && byProperties && !lifted[found.readonlyField] {
-		viewed, inside := l.checker.GetPropertyOfType(
+		viewed, inside := lowering.checker.GetPropertyOfType(
 			to,
 			found.readonlyField,
-		), l.checker.GetPropertyOfType(from, found.readonlyField)
+		), lowering.checker.GetPropertyOfType(from, found.readonlyField)
 		if viewed == nil ||
 			inside == nil ||
-			l.checker.IsReadonlySymbol(viewed) ||
-			!l.checker.IsReadonlySymbol(inside) ||
+			lowering.checker.IsReadonlySymbol(viewed) ||
+			!lowering.checker.IsReadonlySymbol(inside) ||
 			(viewed.Flags|inside.Flags)&ast.SymbolFlagsMethod != 0 {
 			return found
 		}
-		source, target := l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(viewed)
+		source, target := lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)
 		if source != found.source || target != found.target {
 			// The readonly field widened reported is one inside a field's type that shares a top-level name.
 			return found
 		}
-		if !l.enumAssignable(target, source) || !l.checker.IsTypeAssignableTo(target, source) {
+		if !lowering.enumAssignable(target, source) || !lowering.checker.IsTypeAssignableTo(target, source) {
 			return &widening{source: source, target: target}
 		}
-		if l.writeHidesField(target, source) {
-			return l.hidingWrite(source, target, map[[2]*checker.Type]bool{})
+		if lowering.writeHidesField(target, source) {
+			return lowering.hidingWrite(source, target, map[[2]*checker.Type]bool{})
 		}
-		if inner := l.widened(source, target, map[[2]*checker.Type]bool{}); inner != nil {
+		if inner := lowering.widened(source, target, map[[2]*checker.Type]bool{}); inner != nil {
 			return inner
 		}
 		lifted[found.readonlyField] = true
-		found = l.widenedProperties(from, to, lifted, nil, false, map[[2]*checker.Type]bool{})
+		found = lowering.widenedProperties(from, to, lifted, nil, false, map[[2]*checker.Type]bool{})
 	}
 	return found
 }
@@ -218,7 +219,7 @@ func (l *lowering) widenedPastReadonly(from, to *checker.Type) *widening {
 // never viewed whole: legacyView refuses every non-scalar field, which every tsc node has (predicates.go
 // views a union target the same way, member by member). An intersection member's view is the one a cast to it
 // alone makes, over the checker's merged properties.
-func (l *lowering) kindUnionValue(
+func (lowering *lowering) kindUnionValue(
 	node *ast.Node,
 	value ir.Expression,
 	source *checker.Type,
@@ -226,24 +227,24 @@ func (l *lowering) kindUnionValue(
 	message string,
 ) (ir.Expression, error) {
 	if value.Type() != ir.Object {
-		return nil, l.notYet(
+		return nil, lowering.notYet(
 			node,
-			"a checked kind cast from "+l.checker.TypeToString(source)+" whose value isn't a plain object",
+			"a checked kind cast from "+lowering.checker.TypeToString(source)+" whose value isn't a plain object",
 		)
 	}
 	cast := ir.CheckedCast{Value: value, Field: proof.field, CheckedFields: true, Message: message}
 	for _, literal := range proof.literals {
-		allowed, fieldType, _ := l.literalConstant(literal)
+		allowed, fieldType, _ := lowering.literalConstant(literal)
 		cast.Allowed = append(cast.Allowed, allowed)
 		cast.FieldType = fieldType
 	}
 	for _, member := range proof.members {
-		if _, viewError := l.view(node, value, source, member); viewError != nil {
+		if _, viewError := lowering.view(node, value, source, member); viewError != nil {
 			return nil, viewError
 		}
-		l.viewSources[len(l.viewSources)-1].cast = true
+		lowering.viewSources[len(lowering.viewSources)-1].cast = true
 	}
-	if kindUnionWritesError := l.kindUnionWrites(proof); kindUnionWritesError != nil {
+	if kindUnionWritesError := lowering.kindUnionWrites(proof); kindUnionWritesError != nil {
 		return nil, kindUnionWritesError
 	}
 	return cast, nil
@@ -259,15 +260,15 @@ func (l *lowering) kindUnionValue(
 // judged here: it goes on main's checked-write road through X's view, the road main's one-kind cast (interfaceCast)
 // already admits. Views are keyed by type, so a write through a value of the union's type that no cast made is judged
 // here too. It reads view's site index, every access of the program built once (view_sites.go), so it walks no module.
-func (l *lowering) kindUnionWrites(proof *kindUnion) error {
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+func (lowering *lowering) kindUnionWrites(proof *kindUnion) error {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return moduleOrderError
 	}
-	if l.viewSites == nil {
-		l.viewSites = &viewSiteIndex{}
+	if lowering.viewSites == nil {
+		lowering.viewSites = &viewSiteIndex{}
 	}
-	for _, part := range l.viewSites.sites(modules).accesses {
+	for _, part := range lowering.viewSites.sites(modules).accesses {
 		if !ast.IsAssignmentTarget(part) && part.Parent.Kind != ast.KindDeleteExpression {
 			continue
 		}
@@ -277,7 +278,7 @@ func (l *lowering) kindUnionWrites(proof *kindUnion) error {
 		} else {
 			receiver = part.AsElementAccessExpression().Expression
 		}
-		held := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(receiver)))
+		held := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(receiver)))
 		if held.Flags()&checker.TypeFlagsUnion == 0 || len(held.Types()) < 2 {
 			continue
 		}
@@ -293,11 +294,11 @@ func (l *lowering) kindUnionWrites(proof *kindUnion) error {
 			continue
 		}
 		if part.Parent.Kind == ast.KindDeleteExpression || !kindUnionNamedWrite(part) {
-			return l.notYet(part, "a write through a kind-checked cast's union "+
-				l.checker.TypeToString(held)+
+			return lowering.notYet(part, "a write through a kind-checked cast's union "+
+				lowering.checker.TypeToString(held)+
 				" other than a named assignment, increment or decrement, which #b5w3ycg head 2 leaves waiting")
 		}
-		if kindUnionWriteHeldError := l.kindUnionWriteHeld(
+		if kindUnionWriteHeldError := lowering.kindUnionWriteHeld(
 			part,
 			proof,
 			part.Name().Text(),
@@ -307,12 +308,12 @@ func (l *lowering) kindUnionWrites(proof *kindUnion) error {
 		// The declared index refuses, never admits: what reaches the write is judged once the program is
 		// lowered (checkSlotWrites, Adamic's amendment of Nov 19), the slot as every optional write's is.
 		name := part.Name().Text()
-		l.recordSlotWrite(slotWrite{
+		lowering.recordSlotWrite(slotWrite{
 			part:     part,
 			receiver: part.AsPropertyAccessExpression().Expression,
 			name:     name,
 			opening:  "a write of " + name + " through a kind-checked cast's union",
-			written:  l.kindUnionWritten(proof, name),
+			written:  lowering.kindUnionWritten(proof, name),
 			proof:    proof,
 		})
 	}

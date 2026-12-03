@@ -69,8 +69,8 @@ func TestClosedIntersectionRemainderRefusesClassPart(test *testing.T) {
 	}
 
 	// That refusal precedes predicate lowering. Pin the member test directly as well.
-	l, types, _ := intersectionViewTypes(test)
-	if l.checkedPredicateRemainderField(types["Nominal"]) {
+	lowering, types, _ := intersectionViewTypes(test)
+	if lowering.checkedPredicateRemainderField(types["Nominal"]) {
 		test.Fatal("the remainder member test must refuse the class-instance part")
 	}
 }
@@ -80,12 +80,12 @@ func TestClosedIntersectionRemainderRefusesClassPart(test *testing.T) {
 // there too. A mapped kind with no declaration of its own separates the checks.
 func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 	test.Parallel()
-	l, types, _ := intersectionViewTypes(test)
+	lowering, types, _ := intersectionViewTypes(test)
 	member := types["MappedKind"]
-	if member == nil || !l.plainObjectIntersection(member) {
+	if member == nil || !lowering.plainObjectIntersection(member) {
 		test.Fatal("MappedKind must be a plain object intersection")
 	}
-	merged := l.checker.GetPropertyOfType(member, "kind")
+	merged := lowering.checker.GetPropertyOfType(member, "kind")
 	if merged == nil || len(merged.Declarations) == 0 {
 		test.Fatal("the merged kind must have a declaration")
 	}
@@ -97,15 +97,18 @@ func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 
 	missing := ""
 	for _, part := range member.Types() {
-		if property := l.checker.GetPropertyOfType(part, "kind"); property != nil && len(property.Declarations) == 0 {
-			missing = l.checker.TypeToString(part)
+		if property := lowering.checker.GetPropertyOfType(
+			part,
+			"kind",
+		); property != nil && len(property.Declarations) == 0 {
+			missing = lowering.checker.TypeToString(part)
 			break
 		}
 	}
 	if missing == "" {
 		test.Fatal("a part must have a kind with no declaration")
 	}
-	if l.checkedPredicateRemainderField(member) {
+	if lowering.checkedPredicateRemainderField(member) {
 		test.Fatalf("admitted %s, whose kind has no declaration", missing)
 	}
 
@@ -122,7 +125,7 @@ func TestClosedIntersectionRemainderRefusesUndeclaredPart(test *testing.T) {
 func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(test *testing.T) {
 	test.Parallel()
 	source := ruling12BSource(test, "b-empty")
-	withAccessChecker(test, source, func(l *lowering, statements []*ast.Node) {
+	withAccessChecker(test, source, func(lowering *lowering, statements []*ast.Node) {
 		read := namedStatement(statements, ast.KindFunctionDeclaration, "read")
 		if read == nil {
 			test.Fatal("missing read function")
@@ -141,14 +144,14 @@ func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(test *testing.T) {
 			test.Fatal("missing isLiteralAccess(expr) call")
 		}
 		argument := call.Arguments.Nodes[0]
-		incoming := l.checker.GetTypeAtLocation(argument)
-		if incoming.Flags()&checker.TypeFlagsIntersection == 0 || !l.checkedPredicateRemainderField(incoming) {
+		incoming := lowering.checker.GetTypeAtLocation(argument)
+		if incoming.Flags()&checker.TypeFlagsIntersection == 0 || !lowering.checkedPredicateRemainderField(incoming) {
 			test.Fatalf(
 				"want an intersection that passes the per-part field check, got %s",
-				l.checker.TypeToString(incoming),
+				lowering.checker.TypeToString(incoming),
 			)
 		}
-		if tag := l.fieldLiteral(incoming, "kind"); tag == nil || l.tagHoldsAnyNumber(tag) {
+		if tag := lowering.fieldLiteral(incoming, "kind"); tag == nil || lowering.tagHoldsAnyNumber(tag) {
 			test.Fatal("want a closed literal kind on LiteralAccess")
 		}
 		flow := &ast.FlowNode{
@@ -156,14 +159,14 @@ func TestClosedIntersectionNeverRemainderKeepsMainsRefusal(test *testing.T) {
 			Node:       call.AsNode(),
 			Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart},
 		}
-		remainder := l.concrete(predicateFlowType(l.checker, argument, incoming, incoming, nil, flow))
+		remainder := lowering.concrete(predicateFlowType(lowering.checker, argument, incoming, incoming, nil, flow))
 		if remainder.Flags()&checker.TypeFlagsNever == 0 {
-			test.Fatalf("want a never false remainder, got %s", l.checker.TypeToString(remainder))
+			test.Fatalf("want a never false remainder, got %s", lowering.checker.TypeToString(remainder))
 		}
-		if got := l.checkedPredicateClosedRemainder(call, 0); got != nil {
+		if got := lowering.checkedPredicateClosedRemainder(call, 0); got != nil {
 			test.Errorf(
 				"the empty-remainder intersection guard must refuse LiteralAccess, got %s",
-				l.checker.TypeToString(got),
+				lowering.checker.TypeToString(got),
 			)
 		}
 	})

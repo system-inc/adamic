@@ -109,15 +109,17 @@ var enumerationReachMutations = []enumerationReachMutation{
 	},
 }
 
-func enumerationReachMutantBinary(test *testing.T, m enumerationReachMutation) string {
+func enumerationReachMutantBinary(test *testing.T, mutation enumerationReachMutation) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"enumeration-reach-"+m.name+".test",
+		"enumeration-reach-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: "internal/lower/enumeration_accessor_reach.go", Before: m.before, After: m.after}},
+		[]buildcache.Mutation{
+			{File: "internal/lower/enumeration_accessor_reach.go", Before: mutation.before, After: mutation.after},
+		},
 	)
 }
 func TestProduct_EnumerationReachWholeGraphMutant(test *testing.T) {
@@ -187,14 +189,14 @@ func TestProduct_EnumerationReachViewPassMutant(test *testing.T) {
 // small box. Each pin fails fast under its mutant, so the walk stays far inside the test budget.
 func TestEnumerationReachMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range enumerationReachMutations {
-		test.Run(m.name, func(test *testing.T) {
-			binary := enumerationReachMutantBinary(test, m)
+	for _, enumerationReachMutation := range enumerationReachMutations {
+		test.Run(enumerationReachMutation.name, func(test *testing.T) {
+			binary := enumerationReachMutantBinary(test, enumerationReachMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$",
+				"^"+strings.ReplaceAll(enumerationReachMutation.pin, "/", "$/^")+"$",
 				"-test.count=1",
 				"-test.v",
 			)
@@ -203,19 +205,29 @@ func TestEnumerationReachMutantsAreCaught(test *testing.T) {
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
 				test.Fatalf(
 					"%s enumeration reach mutant missed %s: %v\n%s\n%s",
-					m.name,
-					m.pin,
+					enumerationReachMutation.name,
+					enumerationReachMutation.pin,
 					captureError,
 					stdout,
 					stderr,
 				)
 			}
-			for _, row := range m.rows {
+			for _, row := range enumerationReachMutation.rows {
 				if !strings.Contains(string(stdout), "enumeration reach row "+row) {
-					test.Fatalf("%s enumeration reach mutant missed %s:\n%s", m.name, row, stdout)
+					test.Fatalf(
+						"%s enumeration reach mutant missed %s:\n%s",
+						enumerationReachMutation.name,
+						row,
+						stdout,
+					)
 				}
 			}
-			test.Logf("%s enumeration reach mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf(
+				"%s enumeration reach mutant caught by %s:\n%s",
+				enumerationReachMutation.name,
+				enumerationReachMutation.pin,
+				stdout,
+			)
 		})
 	}
 }

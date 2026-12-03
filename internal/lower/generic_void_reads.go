@@ -24,7 +24,11 @@ import (
 // bound maps each declared type parameter to what this instantiation makes it, or nil where it
 // couldn't be read back; resolved and target are the call's signature and the declaration's, read for
 // an unmapped parameter, which fails closed. Each declaration is judged once per binding.
-func (l *lowering) refuseGenericVoidReads(where, declaration *ast.Node, bound map[*checker.Type]*checker.Type, target, resolved *checker.Signature) error {
+func (lowering *lowering) refuseGenericVoidReads(
+	where, declaration *ast.Node,
+	bound map[*checker.Type]*checker.Type,
+	target, resolved *checker.Signature,
+) error {
 	voidBound := map[*checker.Type]bool{}
 	names := []string{}
 	// The memo keys on each binding's type itself, never its rendering: two types that print alike
@@ -32,7 +36,7 @@ func (l *lowering) refuseGenericVoidReads(where, declaration *ast.Node, bound ma
 	identities := []string{}
 	unmapped := false
 	for _, parameter := range declaration.TypeParameters() {
-		parameterType := l.checker.GetTypeAtLocation(parameter.Name())
+		parameterType := lowering.checker.GetTypeAtLocation(parameter.Name())
 		concrete, known := bound[parameterType]
 		if !known || concrete == nil {
 			unmapped = true
@@ -41,21 +45,22 @@ func (l *lowering) refuseGenericVoidReads(where, declaration *ast.Node, bound ma
 		switch {
 		case concrete.Flags() == checker.TypeFlagsVoid:
 			voidBound[parameterType] = true
-		case l.holdsVoid(concrete):
+		case lowering.holdsVoid(concrete):
 			voidBound[parameterType] = false
 		default:
 			continue
 		}
-		names = append(names, parameter.Name().Text()+" = "+l.checker.TypeToString(concrete))
+		names = append(names, parameter.Name().Text()+" = "+lowering.checker.TypeToString(concrete))
 		identities = append(identities, parameter.Name().Text()+"="+fmt.Sprintf("%p", concrete))
 	}
-	if unmapped && l.signatureReachesVoid(target, resolved) {
+	if unmapped && lowering.signatureReachesVoid(target, resolved) {
 		// A type parameter not read back (it stands only inside an object, { items: T[] }) is taken to
 		// be void itself, the strictest binding, when the resolved signature holds void where the
 		// declared one is generic.
 		for _, parameter := range declaration.TypeParameters() {
-			parameterType := l.checker.GetTypeAtLocation(parameter.Name())
-			if concrete, known := bound[parameterType]; (!known || concrete == nil) && !l.genericVoidProvenNonvoid(declaration, parameterType, target, resolved) {
+			parameterType := lowering.checker.GetTypeAtLocation(parameter.Name())
+			if concrete, known := bound[parameterType]; (!known || concrete == nil) &&
+				!lowering.genericVoidProvenNonvoid(declaration, parameterType, target, resolved) {
 				voidBound[parameterType] = true
 				names = append(names, parameter.Name().Text()+" = void (read from the signature)")
 				identities = append(identities, parameter.Name().Text()+"=unmapped")
@@ -67,39 +72,54 @@ func (l *lowering) refuseGenericVoidReads(where, declaration *ast.Node, bound ma
 	}
 	sort.Strings(names)
 	sort.Strings(identities)
-	key := l.program.Where(declaration) + ";" + strings.Join(identities, ";")
-	if verdict, judged := l.genericVoidVerdicts[key]; judged {
+	key := lowering.program.Where(declaration) + ";" + strings.Join(identities, ";")
+	if verdict, judged := lowering.genericVoidVerdicts[key]; judged {
 		return verdict
 	}
-	outerBound, outerHolders := l.voidBound, l.voidHolders
-	l.voidBound, l.voidHolders = voidBound, map[*checker.Type]bool{}
-	read, role := l.genericVoidRead(declaration)
-	l.voidBound, l.voidHolders = outerBound, outerHolders
+	outerBound, outerHolders := lowering.voidBound, lowering.voidHolders
+	lowering.voidBound, lowering.voidHolders = voidBound, map[*checker.Type]bool{}
+	read, role := lowering.genericVoidRead(declaration)
+	lowering.voidBound, lowering.voidHolders = outerBound, outerHolders
 	var verdict error
 	if read != nil {
 		name := "the generic"
 		if declarationName := declaration.Name(); declarationName != nil {
 			name = declarationName.Text()
 		}
-		verdict = &Refused{Where: l.program.Where(where), What: "a generic instantiated at void whose body reads the value: " + name + "'s " + strings.Join(names, ", ") + ", read at " + l.program.Where(read) + " " + role, Fix: "give the function a return type, or don't hand a void container to a generic that reads its elements (adamic/no-void-read)"}
+		verdict = &Refused{
+			Where: lowering.program.Where(where),
+			What: "a generic instantiated at void whose body reads the value: " +
+				name +
+				"'s " +
+				strings.Join(names, ", ") +
+				", read at " +
+				lowering.program.Where(read) +
+				" " +
+				role,
+			Fix: "give the function a return type, or don't hand a void container to a generic that reads its elements (adamic/no-void-read)",
+		}
 	}
-	if l.genericVoidVerdicts == nil {
-		l.genericVoidVerdicts = map[string]error{}
+	if lowering.genericVoidVerdicts == nil {
+		lowering.genericVoidVerdicts = map[string]error{}
 	}
-	l.genericVoidVerdicts[key] = verdict
+	lowering.genericVoidVerdicts[key] = verdict
 	return verdict
 }
 
 // #za80713 cause 256, Nov 29 ruling: transfer a selected overload's binder only
 // across matching declarations and a checked instance (#c0cn7x8: read a resolved
 // binder, never infer it back). Read only closed nonvoid bindings on this road.
-func (l *lowering) genericVoidCallBindings(declaration *ast.Node, target, resolved *checker.Signature, bound map[*checker.Type]*checker.Type) map[*checker.Type]*checker.Type {
+func (lowering *lowering) genericVoidCallBindings(
+	declaration *ast.Node,
+	target, resolved *checker.Signature,
+	bound map[*checker.Type]*checker.Type,
+) map[*checker.Type]*checker.Type {
 	selected := resolved.Target()
 	if selected == nil || selected == target || target.Declaration() != declaration {
 		return bound
 	}
 	overload := selected.Declaration()
-	if overload == nil || overload.Body() != nil || l.censusImplementation(overload) != declaration {
+	if overload == nil || overload.Body() != nil || lowering.censusImplementation(overload) != declaration {
 		return bound
 	}
 	parameters, overloadParameters := declaration.TypeParameters(), overload.TypeParameters()
@@ -108,11 +128,11 @@ func (l *lowering) genericVoidCallBindings(declaration *ast.Node, target, resolv
 	}
 	implementationBinders := make([]*checker.Type, len(parameters))
 	missing := false
-	for i, parameter := range parameters {
-		implementationBinders[i] = l.checker.GetTypeAtLocation(parameter.Name())
-		missing = missing || bound[implementationBinders[i]] == nil
+	for index, parameter := range parameters {
+		implementationBinders[index] = lowering.checker.GetTypeAtLocation(parameter.Name())
+		missing = missing || bound[implementationBinders[index]] == nil
 	}
-	if !missing || !l.signatureReachesVoid(target, resolved) {
+	if !missing || !lowering.signatureReachesVoid(target, resolved) {
 		return bound
 	}
 	field := reflect.ValueOf(resolved).Elem().FieldByName("mapper")
@@ -121,43 +141,53 @@ func (l *lowering) genericVoidCallBindings(declaration *ast.Node, target, resolv
 	}
 	overloadMapper := (*typeMapper)(field.UnsafePointer())
 	givenBinders := make([]*checker.Type, len(parameters))
-	for i, parameter := range parameters {
-		other := overloadParameters[i]
+	for index, parameter := range parameters {
+		other := overloadParameters[index]
 		constraint := parameter.AsTypeParameterDeclaration().Constraint
 		otherConstraint := other.AsTypeParameterDeclaration().Constraint
 		if parameter.Name().Text() != other.Name().Text() || (constraint == nil) != (otherConstraint == nil) ||
-			constraint != nil && !checker.Checker_isTypeIdenticalTo(l.checker, l.checker.GetTypeAtLocation(constraint), l.checker.GetTypeAtLocation(otherConstraint)) {
+			constraint != nil && !checker.Checker_isTypeIdenticalTo(
+				lowering.checker,
+				lowering.checker.GetTypeAtLocation(constraint),
+				lowering.checker.GetTypeAtLocation(otherConstraint),
+			) {
 			return bound
 		}
-		binder := l.checker.GetTypeAtLocation(other.Name())
-		concrete := l.concrete(instantiateType(l.checker, binder, overloadMapper))
+		binder := lowering.checker.GetTypeAtLocation(other.Name())
+		concrete := lowering.concrete(instantiateType(lowering.checker, binder, overloadMapper))
 		if concrete == nil || concrete == binder {
 			return bound
 		}
-		givenBinders[i] = concrete
+		givenBinders[index] = concrete
 	}
 
 	mapper := newTypeMapper(implementationBinders, givenBinders)
-	instantiate := func(t *checker.Type) *checker.Type {
-		return l.concrete(instantiateType(l.checker, t, mapper))
+	instantiate := func(subjectType *checker.Type) *checker.Type {
+		return lowering.concrete(instantiateType(lowering.checker, subjectType, mapper))
 	}
 	takes, gives := target.Parameters(), resolved.Parameters()
 	if len(takes) < len(gives) {
 		return bound
 	}
-	for i, provided := range gives {
-		if !l.checker.IsTypeAssignableTo(l.concrete(l.checker.GetTypeOfSymbol(provided)), instantiate(l.checker.GetTypeOfSymbol(takes[i]))) {
+	for index, provided := range gives {
+		if !lowering.checker.IsTypeAssignableTo(
+			lowering.concrete(lowering.checker.GetTypeOfSymbol(provided)),
+			instantiate(lowering.checker.GetTypeOfSymbol(takes[index])),
+		) {
 			return bound
 		}
 	}
-	if !l.checker.IsTypeAssignableTo(instantiate(l.checker.GetReturnTypeOfSignature(target)), l.concrete(l.checker.GetReturnTypeOfSignature(resolved))) {
+	if !lowering.checker.IsTypeAssignableTo(
+		instantiate(lowering.checker.GetReturnTypeOfSignature(target)),
+		lowering.concrete(lowering.checker.GetReturnTypeOfSignature(resolved)),
+	) {
 		return bound
 	}
 	supplemented := make(map[*checker.Type]*checker.Type, len(bound)+len(parameters))
 	maps.Copy(supplemented, bound)
-	for i, binder := range implementationBinders {
-		if supplemented[binder] == nil && l.genericVoidBindingNonvoid(binder, givenBinders[i]) {
-			supplemented[binder] = givenBinders[i]
+	for index, binder := range implementationBinders {
+		if supplemented[binder] == nil && lowering.genericVoidBindingNonvoid(binder, givenBinders[index]) {
+			supplemented[binder] = givenBinders[index]
 		}
 	}
 	return supplemented
@@ -168,7 +198,11 @@ func (l *lowering) genericVoidCallBindings(declaration *ast.Node, target, resolv
 // signature walk can hit its depth cap at 32
 // in a result even when the triggering node is not void. Reading the exact binding
 // there leaves the cap, instanceTypes and subsequent body lowering unchanged.
-func (l *lowering) genericVoidProvenNonvoid(declaration *ast.Node, binder *checker.Type, target, resolved *checker.Signature) bool {
+func (lowering *lowering) genericVoidProvenNonvoid(
+	declaration *ast.Node,
+	binder *checker.Type,
+	target, resolved *checker.Signature,
+) bool {
 	if target == nil || resolved == nil || target.Declaration() != declaration || resolved.Target() != target {
 		return false
 	}
@@ -176,22 +210,25 @@ func (l *lowering) genericVoidProvenNonvoid(declaration *ast.Node, binder *check
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
 		return false
 	}
-	concrete := l.concrete(instantiateType(l.checker, binder, (*typeMapper)(field.UnsafePointer())))
-	return l.genericVoidBindingNonvoid(binder, concrete)
+	concrete := lowering.concrete(instantiateType(lowering.checker, binder, (*typeMapper)(field.UnsafePointer())))
+	return lowering.genericVoidBindingNonvoid(binder, concrete)
 }
 
-func (l *lowering) genericVoidBindingNonvoid(binder, concrete *checker.Type) bool {
-	if concrete == nil || concrete == binder || concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsVoid) != 0 {
+func (lowering *lowering) genericVoidBindingNonvoid(binder, concrete *checker.Type) bool {
+	if concrete == nil ||
+		concrete == binder ||
+		concrete.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter|checker.TypeFlagsVoid) != 0 {
 		return false
 	}
-	return !l.voidReadBindingOpen(concrete, map[*checker.Type]bool{}, map[*checker.Type]bool{}) && !l.holdsVoid(concrete)
+	return !lowering.voidReadBindingOpen(concrete, map[*checker.Type]bool{}, map[*checker.Type]bool{}) &&
+		!lowering.holdsVoid(concrete)
 }
 
 // voidReadBindingOpen owns the closure walk because relationSlotHolds chooses
 // its signature edges internally. Reusing that traversal would leave metadata
 // unchecked in nested signatures. Type identity keeps recursive revisits safe
 // across scopes as in relationSlotHolds.
-func (l *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
+func (lowering *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
 	if slot == nil {
 		return false
 	}
@@ -214,18 +251,18 @@ func (l *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*c
 	}
 	if slot.Flags()&checker.TypeFlagsObject != 0 {
 		if slot.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-			parts = append(parts, l.checker.GetTypeArguments(slot)...)
+			parts = append(parts, lowering.checker.GetTypeArguments(slot)...)
 		}
 		if slot.ObjectFlags()&checker.ObjectFlagsAnonymous != 0 {
-			for _, property := range l.checker.GetPropertiesOfType(slot) {
-				parts = append(parts, l.checker.GetTypeOfSymbol(property))
+			for _, property := range lowering.checker.GetPropertiesOfType(slot) {
+				parts = append(parts, lowering.checker.GetTypeOfSymbol(property))
 			}
-			for _, info := range l.checker.GetIndexInfosOfType(slot) {
+			for _, info := range lowering.checker.GetIndexInfosOfType(slot) {
 				parts = append(parts, info.ValueType())
 			}
 			for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-				for _, signature := range l.checker.GetSignaturesOfType(slot, kind) {
-					if l.voidReadSignatureOpen(signature, bound, visited) {
+				for _, signature := range lowering.checker.GetSignaturesOfType(slot, kind) {
+					if lowering.voidReadSignatureOpen(signature, bound, visited) {
 						return true
 					}
 				}
@@ -233,7 +270,7 @@ func (l *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*c
 		}
 	}
 	for _, part := range parts {
-		if l.voidReadBindingOpen(part, bound, visited) {
+		if lowering.voidReadBindingOpen(part, bound, visited) {
 			return true
 		}
 	}
@@ -241,7 +278,10 @@ func (l *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*c
 }
 
 // voidReadSignatureOpen checks the complete signature under its own binders.
-func (l *lowering) voidReadSignatureOpen(signature *checker.Signature, bound, visited map[*checker.Type]bool) bool {
+func (lowering *lowering) voidReadSignatureOpen(
+	signature *checker.Signature,
+	bound, visited map[*checker.Type]bool,
+) bool {
 	declared := signature.TypeParameters()
 	if len(declared) != 0 {
 		bound = maps.Clone(bound)
@@ -250,13 +290,14 @@ func (l *lowering) voidReadSignatureOpen(signature *checker.Signature, bound, vi
 		}
 	}
 	if receiver := signature.ThisParameter(); receiver != nil &&
-		l.voidReadBindingOpen(l.checker.GetTypeOfSymbol(receiver), bound, visited) {
+		lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(receiver), bound, visited) {
 		return true
 	}
 	for _, parameter := range declared {
-		constraint := l.checker.GetConstraintOfTypeParameter(parameter)
-		defaultType := l.checker.GetDefaultFromTypeParameter(parameter)
-		if l.voidReadBindingOpen(constraint, bound, visited) || l.voidReadBindingOpen(defaultType, bound, visited) {
+		constraint := lowering.checker.GetConstraintOfTypeParameter(parameter)
+		defaultType := lowering.checker.GetDefaultFromTypeParameter(parameter)
+		if lowering.voidReadBindingOpen(constraint, bound, visited) ||
+			lowering.voidReadBindingOpen(defaultType, bound, visited) {
 			return true
 		}
 		// The checker also returns nil for circular metadata. A declared edge
@@ -273,38 +314,44 @@ func (l *lowering) voidReadSignatureOpen(signature *checker.Signature, bound, vi
 		}
 	}
 	for _, parameter := range signature.Parameters() {
-		if l.voidReadBindingOpen(l.checker.GetTypeOfSymbol(parameter), bound, visited) {
+		if lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(parameter), bound, visited) {
 			return true
 		}
 	}
-	if predicate := l.checker.GetTypePredicateOfSignature(signature); predicate != nil &&
-		l.voidReadBindingOpen(predicate.Type(), bound, visited) {
+	if predicate := lowering.checker.GetTypePredicateOfSignature(signature); predicate != nil &&
+		lowering.voidReadBindingOpen(predicate.Type(), bound, visited) {
 		return true
 	}
-	return l.voidReadBindingOpen(l.checker.GetReturnTypeOfSignature(signature), bound, visited)
+	return lowering.voidReadBindingOpen(lowering.checker.GetReturnTypeOfSignature(signature), bound, visited)
 }
 
 // signatureReachesVoid is whether a parameter or the result the declaration states generically is,
 // as this call resolved it, void or a type holding void.
-func (l *lowering) signatureReachesVoid(target, resolved *checker.Signature) bool {
+func (lowering *lowering) signatureReachesVoid(target, resolved *checker.Signature) bool {
 	if target == nil || resolved == nil {
 		return true // Nothing to read back: fail closed.
 	}
 	reaches := func(declared, given *checker.Type) bool {
-		return declared != given && given != nil && l.voidAnywhere(l.concrete(given), 0, map[*checker.Type]bool{})
+		return declared != given &&
+			given != nil &&
+			lowering.voidAnywhere(lowering.concrete(given), 0, map[*checker.Type]bool{})
 	}
 	declared, given := target.Parameters(), resolved.Parameters()
 	for index := range declared {
-		if index < len(given) && reaches(l.checker.GetTypeOfSymbol(declared[index]), l.checker.GetTypeOfSymbol(given[index])) {
+		if index < len(given) &&
+			reaches(lowering.checker.GetTypeOfSymbol(declared[index]), lowering.checker.GetTypeOfSymbol(given[index])) {
 			return true
 		}
 	}
-	return reaches(l.checker.GetReturnTypeOfSignature(target), l.checker.GetReturnTypeOfSignature(resolved))
+	return reaches(
+		lowering.checker.GetReturnTypeOfSignature(target),
+		lowering.checker.GetReturnTypeOfSignature(resolved),
+	)
 }
 
 // genericVoidRead walks a declaration's body (nested functions and a class's members included) and
 // returns the first expression whose use reads a void value or a void position, with its role.
-func (l *lowering) genericVoidRead(declaration *ast.Node) (*ast.Node, string) {
+func (lowering *lowering) genericVoidRead(declaration *ast.Node) (*ast.Node, string) {
 	var read *ast.Node
 	role := ""
 	var visit ast.Visitor
@@ -312,7 +359,7 @@ func (l *lowering) genericVoidRead(declaration *ast.Node) (*ast.Node, string) {
 		if read != nil {
 			return true
 		}
-		if found := l.genericVoidUse(node); found != "" {
+		if found := lowering.genericVoidUse(node); found != "" {
 			read, role = node, found
 			return true
 		}
@@ -324,8 +371,8 @@ func (l *lowering) genericVoidRead(declaration *ast.Node) (*ast.Node, string) {
 
 // genericVoidUse judges one node in a body where type parameters are bound to void: a void value by
 // voidValueUse, a container holding void by the classifier's own rule.
-func (l *lowering) genericVoidUse(node *ast.Node) string {
-	if node.Kind == ast.KindParenthesizedExpression || !l.isExpression(node) || ast.IsDeclarationName(node) {
+func (lowering *lowering) genericVoidUse(node *ast.Node) string {
+	if node.Kind == ast.KindParenthesizedExpression || !lowering.isExpression(node) || ast.IsDeclarationName(node) {
 		return ""
 	}
 	if node.Kind == ast.KindExpressionWithTypeArguments {
@@ -337,22 +384,28 @@ func (l *lowering) genericVoidUse(node *ast.Node) string {
 		for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
 			site = site.Parent
 		}
-		if parent := site.Parent; parent != nil && parent.Kind == ast.KindBinaryExpression && parent.AsBinaryExpression().Left == site && logicalAssignment(parent.AsBinaryExpression().OperatorToken.Kind) && l.isVoidValue(l.checker.GetTypeAtLocation(node)) {
+		if parent := site.Parent; parent != nil &&
+			parent.Kind == ast.KindBinaryExpression &&
+			parent.AsBinaryExpression().Left == site &&
+			logicalAssignment(parent.AsBinaryExpression().OperatorToken.Kind) &&
+			lowering.isVoidValue(lowering.checker.GetTypeAtLocation(node)) {
 			return "as the target of " + scanner.TokenToString(parent.AsBinaryExpression().OperatorToken.Kind)
 		}
 		return ""
 	}
-	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.AsPropertyAccessExpression().Name() == node {
+	if node.Parent != nil &&
+		node.Parent.Kind == ast.KindPropertyAccessExpression &&
+		node.Parent.AsPropertyAccessExpression().Name() == node {
 		return ""
 	}
-	source := l.checker.GetTypeAtLocation(node)
+	source := lowering.checker.GetTypeAtLocation(node)
 	switch {
 	case source == nil:
 		return ""
-	case l.isVoidValue(source):
-		return l.voidValueUse(node, source)
-	case l.holdsVoid(source):
-		return l.voidContainerUse(node, source)
+	case lowering.isVoidValue(source):
+		return lowering.voidValueUse(node, source)
+	case lowering.holdsVoid(source):
+		return lowering.voidContainerUse(node, source)
 	}
 	return ""
 }
@@ -361,7 +414,7 @@ func (l *lowering) genericVoidUse(node *ast.Node) string {
 // of exactly that parameter keeps it, and flowing on where the whole expression stands keeps it while
 // the whole is judged in turn. Every other use reads it, identity included, since === compares the
 // value itself.
-func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
+func (lowering *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 	site := node
 	for site.Parent != nil && site.Parent.Kind == ast.KindParenthesizedExpression {
 		site = site.Parent
@@ -371,7 +424,7 @@ func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 		return "as a value"
 	}
 	keeps := func(target *checker.Type, role string) string {
-		if target == nil || !l.voidKeepsPosition(source, target, 0, map[[2]*checker.Type]bool{}) {
+		if target == nil || !lowering.voidKeepsPosition(source, target, 0, map[[2]*checker.Type]bool{}) {
 			return "as " + role
 		}
 		return ""
@@ -392,37 +445,37 @@ func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 			if binary.Left == site {
 				return ""
 			}
-			return l.voidContainerFlows(parent)
+			return lowering.voidContainerFlows(parent)
 		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken, ast.KindQuestionQuestionToken:
 			if binary.Right == site {
-				return l.voidContainerFlows(parent)
+				return lowering.voidContainerFlows(parent)
 			}
 		case ast.KindEqualsToken:
-			return keeps(l.checker.GetTypeAtLocation(binary.Left), "an assigned value")
+			return keeps(lowering.checker.GetTypeAtLocation(binary.Left), "an assigned value")
 		}
 		return "as an operand of " + scanner.TokenToString(binary.OperatorToken.Kind)
 	case ast.KindConditionalExpression:
 		if parent.AsConditionalExpression().Condition == site {
 			return "as a condition"
 		}
-		return l.voidContainerFlows(parent)
+		return lowering.voidContainerFlows(parent)
 	case ast.KindArrayLiteralExpression:
-		return l.voidContainerFlows(parent)
+		return lowering.voidContainerFlows(parent)
 	case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
-		return l.voidContainerFlows(parent.Parent)
+		return lowering.voidContainerFlows(parent.Parent)
 	case ast.KindAwaitExpression, ast.KindNonNullExpression:
-		return l.voidContainerFlows(parent)
+		return lowering.voidContainerFlows(parent)
 	case ast.KindAsExpression, ast.KindSatisfiesExpression:
-		if role := keeps(l.checker.GetTypeAtLocation(parent), "an assertion's operand"); role != "" {
+		if role := keeps(lowering.checker.GetTypeAtLocation(parent), "an assertion's operand"); role != "" {
 			return role
 		}
-		return l.voidContainerFlows(parent)
+		return lowering.voidContainerFlows(parent)
 	case ast.KindVariableDeclaration, ast.KindParameter, ast.KindPropertyDeclaration, ast.KindBindingElement:
 		name := parent.Name()
 		if name == nil || name.Kind != ast.KindIdentifier {
 			return "as a destructured value"
 		}
-		return keeps(l.checker.GetTypeAtLocation(name), "a binding's initializer")
+		return keeps(lowering.checker.GetTypeAtLocation(name), "a binding's initializer")
 	case ast.KindReturnStatement, ast.KindArrowFunction:
 		function := parent
 		if parent.Kind == ast.KindReturnStatement {
@@ -433,15 +486,16 @@ func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 		if function == nil || !ast.IsFunctionLike(function) {
 			return "as a returned value"
 		}
-		signature := l.checker.GetSignatureFromDeclaration(function)
+		signature := lowering.checker.GetSignatureFromDeclaration(function)
 		if signature == nil {
 			return "as a returned value"
 		}
-		returns := l.checker.GetReturnTypeOfSignature(signature)
+		returns := lowering.checker.GetReturnTypeOfSignature(signature)
 		if returns.Flags() == checker.TypeFlagsVoid {
 			return "" // #se1zcgr's discard: returned from a function that returns exactly void.
 		}
-		if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) && keeps(checker.Checker_getAwaitedType(l.checker, returns), "") == "" {
+		if ast.HasSyntacticModifier(function, ast.ModifierFlagsAsync) &&
+			keeps(checker.Checker_getAwaitedType(lowering.checker, returns), "") == "" {
 			return ""
 		}
 		return keeps(returns, "a returned value")
@@ -449,7 +503,7 @@ func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 		if parent.Kind == ast.KindCallExpression && parent.AsCallExpression().Expression == site {
 			break
 		}
-		return keeps(l.argumentSlot(parent, site), "an argument")
+		return keeps(lowering.argumentSlot(parent, site), "an argument")
 	case ast.KindTemplateSpan:
 		return "as a template literal part"
 	case ast.KindTypeOfExpression:
@@ -462,63 +516,66 @@ func (l *lowering) voidValueUse(node *ast.Node, source *checker.Type) string {
 
 // genericVoidBinding reads what each of a class's type parameters is in classType, for
 // refuseGenericVoidReads at the class's instantiation.
-func (l *lowering) genericVoidBinding(declaration *ast.Node, typeArguments []*checker.Type) map[*checker.Type]*checker.Type {
+func (lowering *lowering) genericVoidBinding(
+	declaration *ast.Node,
+	typeArguments []*checker.Type,
+) map[*checker.Type]*checker.Type {
 	bound := map[*checker.Type]*checker.Type{}
 	for index, parameter := range declaration.TypeParameters() {
 		if index < len(typeArguments) {
-			bound[l.checker.GetTypeAtLocation(parameter.Name())] = typeArguments[index]
+			bound[lowering.checker.GetTypeAtLocation(parameter.Name())] = typeArguments[index]
 		}
 	}
 	return bound
 }
 
-// voidAnywhere is whether void appears anywhere in t: at a position holdsVoid walks, and also in a
+// voidAnywhere is whether void appears anywhere in `subjectType`: at a position holdsVoid walks, and also in a
 // signature's parameters and result, where holdsVoid doesn't look. Only the unmapped fallback asks:
 // `{ make: () => T }` resolved to `{ make: () => void }` hands the body a T through a call (Lower, on
 // #p7t8tmh), and a parameter that can't be read back is judged as void when this says so.
-func (l *lowering) voidAnywhere(t *checker.Type, depth int, seen map[*checker.Type]bool) bool {
-	if t == nil || seen[t] {
+func (lowering *lowering) voidAnywhere(subjectType *checker.Type, depth int, seen map[*checker.Type]bool) bool {
+	if subjectType == nil || seen[subjectType] {
 		return false
 	}
-	if t.Flags() == checker.TypeFlagsVoid || depth >= 32 {
+	if subjectType.Flags() == checker.TypeFlagsVoid || depth >= 32 {
 		return true // Past the depth bound it fails closed.
 	}
-	seen[t] = true
-	if t.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range t.Types() {
-			if l.voidAnywhere(member, depth+1, seen) {
+	seen[subjectType] = true
+	if subjectType.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.voidAnywhere(member, depth+1, seen) {
 				return true
 			}
 		}
 		return false
 	}
-	if t.Flags()&checker.TypeFlagsObject == 0 {
+	if subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	if l.holdsVoid(t) {
+	if lowering.holdsVoid(subjectType) {
 		return true
 	}
-	if t.ObjectFlags()&checker.ObjectFlagsReference != 0 && t.Target() != nil {
-		for _, argument := range l.checker.GetTypeArguments(t) {
-			if l.voidAnywhere(argument, depth+1, seen) {
+	if subjectType.ObjectFlags()&checker.ObjectFlagsReference != 0 && subjectType.Target() != nil {
+		for _, argument := range lowering.checker.GetTypeArguments(subjectType) {
+			if lowering.voidAnywhere(argument, depth+1, seen) {
 				return true
 			}
 		}
 	}
 	for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-		for _, signature := range l.checker.GetSignaturesOfType(t, kind) {
-			if l.voidAnywhere(l.checker.GetReturnTypeOfSignature(signature), depth+1, seen) {
+		for _, signature := range lowering.checker.GetSignaturesOfType(subjectType, kind) {
+			if lowering.voidAnywhere(lowering.checker.GetReturnTypeOfSignature(signature), depth+1, seen) {
 				return true
 			}
 			for _, parameter := range signature.Parameters() {
-				if l.voidAnywhere(l.checker.GetTypeOfSymbol(parameter), depth+1, seen) {
+				if lowering.voidAnywhere(lowering.checker.GetTypeOfSymbol(parameter), depth+1, seen) {
 					return true
 				}
 			}
 		}
 	}
-	for _, property := range l.checker.GetPropertiesOfType(t) {
-		if l.voidAnywhere(l.checker.GetTypeOfSymbol(property), depth+1, seen) {
+	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
+		if lowering.voidAnywhere(lowering.checker.GetTypeOfSymbol(property), depth+1, seen) {
 			return true
 		}
 	}

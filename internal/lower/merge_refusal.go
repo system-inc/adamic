@@ -10,34 +10,37 @@ import (
 
 func init() { refusalRules.register(2075, "classMergeRefusal", (*lowering).classMergeRefusal) }
 
-func (l *lowering) classMergeRefusal(node *ast.Node) error {
+func (lowering *lowering) classMergeRefusal(node *ast.Node) error {
 	if node.Kind != ast.KindInterfaceDeclaration && node.Kind != ast.KindModuleDeclaration {
 		return nil
 	}
-	if !ast.IsIdentifier(node.Name()) || !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
+	if !ast.IsIdentifier(node.Name()) ||
+		!strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a") {
 		return nil
 	}
-	if node.Kind == ast.KindInterfaceDeclaration && len(node.Members()) == 0 && len(nodesOf(node.AsInterfaceDeclaration().HeritageClauses)) == 0 {
+	if node.Kind == ast.KindInterfaceDeclaration &&
+		len(node.Members()) == 0 &&
+		len(nodesOf(node.AsInterfaceDeclaration().HeritageClauses)) == 0 {
 		return nil
 	}
-	symbol := l.symbol(node.Name())
+	symbol := lowering.symbol(node.Name())
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsClass == 0 {
 		return nil
 	}
 
-	instanceNames, staticNames, indexKeys := l.classMergeDeclarations(symbol)
+	instanceNames, staticNames, indexKeys := lowering.classMergeDeclarations(symbol)
 	var kind, member, fix string
 	if node.Kind == ast.KindInterfaceDeclaration {
 		kind = "an interface"
 		for _, candidate := range node.Members() {
 			if name := candidate.Name(); name != nil {
-				if key := l.mergeMemberName(name); key != ast.InternalSymbolNameMissing && instanceNames[key] {
+				if key := lowering.mergeMemberName(name); key != ast.InternalSymbolNameMissing && instanceNames[key] {
 					continue
 				}
 				member = sourceExpression(name)
 				fix = "declare " + member + " on the class itself"
 			} else {
-				if candidate.Kind == ast.KindIndexSignature && indexKeys[l.mergeIndexKey(candidate)] {
+				if candidate.Kind == ast.KindIndexSignature && indexKeys[lowering.mergeIndexKey(candidate)] {
 					continue
 				}
 				member = strings.TrimPrefix(candidate.Kind.String(), "Kind")
@@ -46,7 +49,7 @@ func (l *lowering) classMergeRefusal(node *ast.Node) error {
 			break
 		}
 		if member == "" {
-			if inherited := l.firstInterfaceHeritageMember(node, instanceNames); inherited != "" {
+			if inherited := lowering.firstInterfaceHeritageMember(node, instanceNames); inherited != "" {
 				member = inherited
 				fix = "declare " + member + " on the class itself"
 			}
@@ -60,7 +63,7 @@ func (l *lowering) classMergeRefusal(node *ast.Node) error {
 		return nil
 	}
 	return &Refused{
-		Where: l.program.Where(node),
+		Where: lowering.program.Where(node),
 		What:  fmt.Sprintf("%s declaration merged into class %s, adding member %s", kind, node.Name().Text(), member),
 		Fix:   fix,
 	}
@@ -68,10 +71,12 @@ func (l *lowering) classMergeRefusal(node *ast.Node) error {
 
 // Keep the heritage clauses in source order and the checker's property order
 // within each instantiated heritage type.
-func (l *lowering) firstInterfaceHeritageMember(node *ast.Node, instanceNames map[string]bool) string {
+func (lowering *lowering) firstInterfaceHeritageMember(node *ast.Node, instanceNames map[string]bool) string {
 	for _, clause := range nodesOf(node.AsInterfaceDeclaration().HeritageClauses) {
 		for _, heritage := range clause.AsHeritageClause().Types.Nodes {
-			for _, property := range l.checker.GetPropertiesOfType(l.checker.GetTypeAtLocation(heritage)) {
+			for _, property := range lowering.checker.GetPropertiesOfType(
+				lowering.checker.GetTypeAtLocation(heritage),
+			) {
 				if instanceNames[property.Name] {
 					continue
 				}
@@ -88,7 +93,9 @@ func (l *lowering) firstInterfaceHeritageMember(node *ast.Node, instanceNames ma
 
 // Walk the class declarations' own extends clauses. The checker's merged
 // instance type can also inherit members through an interface's extends clause.
-func (l *lowering) classMergeDeclarations(symbol *ast.Symbol) (instanceNames, staticNames map[string]bool, indexKeys map[*checker.Type]bool) {
+func (lowering *lowering) classMergeDeclarations(
+	symbol *ast.Symbol,
+) (instanceNames, staticNames map[string]bool, indexKeys map[*checker.Type]bool) {
 	instanceNames, staticNames = map[string]bool{}, map[string]bool{}
 	indexKeys = map[*checker.Type]bool{}
 	seen := map[*ast.Symbol]bool{}
@@ -106,20 +113,20 @@ func (l *lowering) classMergeDeclarations(symbol *ast.Symbol) (instanceNames, st
 				switch {
 				case ast.HasSyntacticModifier(member, ast.ModifierFlagsStatic):
 					if name := member.Name(); name != nil {
-						staticNames[l.mergeMemberName(name)] = true
+						staticNames[lowering.mergeMemberName(name)] = true
 					}
 				case member.Kind == ast.KindIndexSignature:
-					indexKeys[l.mergeIndexKey(member)] = true
+					indexKeys[lowering.mergeIndexKey(member)] = true
 				default:
 					if name := member.Name(); name != nil {
-						instanceNames[l.mergeMemberName(name)] = true
+						instanceNames[lowering.mergeMemberName(name)] = true
 					}
 				}
 			}
 			for _, clause := range nodesOf(declaration.ClassLikeData().HeritageClauses) {
 				if clause.AsHeritageClause().Token == ast.KindExtendsKeyword {
 					base := clause.AsHeritageClause().Types.Nodes[0].Expression()
-					visit(l.checker.GetTypeAtLocation(base).Symbol())
+					visit(lowering.checker.GetTypeAtLocation(base).Symbol())
 				}
 			}
 		}
@@ -128,13 +135,13 @@ func (l *lowering) classMergeDeclarations(symbol *ast.Symbol) (instanceNames, st
 	return instanceNames, staticNames, indexKeys
 }
 
-func (l *lowering) mergeMemberName(name *ast.Node) string {
+func (lowering *lowering) mergeMemberName(name *ast.Node) string {
 	if name.Kind == ast.KindPrivateIdentifier {
 		return ast.InternalSymbolNameMissing
 	}
 	key := ast.GetPropertyNameForPropertyNameNode(name)
 	if key == ast.InternalSymbolNameMissing {
-		keyType := l.checker.GetTypeAtLocation(name.Expression())
+		keyType := lowering.checker.GetTypeAtLocation(name.Expression())
 		if checker.IsTypeUsableAsPropertyName(keyType) {
 			return checker.GetPropertyNameFromType(keyType)
 		}
@@ -142,8 +149,8 @@ func (l *lowering) mergeMemberName(name *ast.Node) string {
 	return key
 }
 
-func (l *lowering) mergeIndexKey(member *ast.Node) *checker.Type {
-	return l.checker.GetTypeAtLocation(member.Parameters()[0])
+func (lowering *lowering) mergeIndexKey(member *ast.Node) *checker.Type {
+	return lowering.checker.GetTypeAtLocation(member.Parameters()[0])
 }
 
 // The merged export table also contains class statics and exports from other

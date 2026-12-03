@@ -48,11 +48,11 @@ type relationView struct {
 // A failure found below the top of the relation (a field's own type) is admitted here and judged once the
 // view is made: relationViewValue refuses it unless the view registered that field checked through the
 // type it was found on, the nested contract viewSchema walks lazily at each depth (Language's condition 3).
-func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, site *relationSite) bool {
-	if site == nil || !l.relationViewAdmits(found) {
+func (lowering *lowering) recordRelationView(node *ast.Node, found *optionalWidening, site *relationSite) bool {
+	if site == nil || !lowering.relationViewAdmits(found) {
 		return false
 	}
-	if !strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") {
+	if !strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".ts") {
 		return false
 	}
 	// A call's argument is judged against the slot slotType gives it, the checker's contextual type, which
@@ -62,38 +62,38 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 	// holds no type parameter: in a generic body the resolved signature still names the body's own type
 	// parameters, and a relation there is refused, never viewed as one instantiation's type under the type
 	// mapper (Lower's hook 2 on #0b9xqhh).
-	if relationArgument(site.value) && l.relationSlotGeneric(site.target, map[*checker.Type]bool{}) {
+	if relationArgument(site.value) && lowering.relationSlotGeneric(site.target, map[*checker.Type]bool{}) {
 		return false
 	}
 	sourceNode := site.value
 	if site.operand != nil {
 		sourceNode = site.operand
 	}
-	source := l.checker.GetTypeAtLocation(sourceNode)
-	viewedSource, target, admitted := l.relationViewPair(source, site.target)
+	source := lowering.checker.GetTypeAtLocation(sourceNode)
+	viewedSource, target, admitted := lowering.relationViewPair(source, site.target)
 	if !admitted {
 		return false
 	}
 	// found is the first field of this same walk, so the walk run whole names it first and every field
 	// after it, each of which the view lets cross too. For an array the walk goes through the element pair.
-	fields := l.optionalWidenings(source, site.target, site.skip)
+	fields := lowering.optionalWidenings(source, site.target, site.skip)
 	if len(fields) == 0 {
 		return false
 	}
 	for index := range fields {
-		if !l.relationViewAdmits(&fields[index]) {
+		if !lowering.relationViewAdmits(&fields[index]) {
 			return false
 		}
 	}
 	key := ast.SkipParentheses(site.value)
-	if recorded, known := l.relationViews[key]; known &&
+	if recorded, known := lowering.relationViews[key]; known &&
 		(recorded.source != viewedSource || recorded.target != target) {
 		return false
 	}
-	if l.relationViews == nil {
-		l.relationViews = map[*ast.Node]relationView{}
+	if lowering.relationViews == nil {
+		lowering.relationViews = map[*ast.Node]relationView{}
 	}
-	l.relationViews[key] = relationView{
+	lowering.relationViews[key] = relationView{
 		source:  viewedSource,
 		target:  target,
 		refused: node,
@@ -117,27 +117,30 @@ func (l *lowering) recordRelationView(node *ast.Node, found *optionalWidening, s
 //
 // A pair is open to no field the checker never names and to no value that isn't a structural object the
 // program declares (relationViewOpen), and its source isn't a registered Node host object.
-func (l *lowering) relationViewPair(source, slot *checker.Type) (*checker.Type, *checker.Type, bool) {
-	if l.isArrayType(source) || l.isArrayType(slot) || checker.IsTupleType(source) || checker.IsTupleType(slot) {
-		return l.relationViewContainer(source, slot)
+func (lowering *lowering) relationViewPair(source, slot *checker.Type) (*checker.Type, *checker.Type, bool) {
+	if lowering.isArrayType(source) ||
+		lowering.isArrayType(slot) ||
+		checker.IsTupleType(source) ||
+		checker.IsTupleType(slot) {
+		return lowering.relationViewContainer(source, slot)
 	}
-	if l.relationViewOpen(source) || l.relationViewOpen(slot) {
+	if lowering.relationViewOpen(source) || lowering.relationViewOpen(slot) {
 		return nil, nil, false
 	}
-	if _, host := l.nodeHostObject(source); host {
+	if _, host := lowering.nodeHostObject(source); host {
 		return nil, nil, false
 	}
 	target := slot
 	if slot.Flags()&checker.TypeFlagsUnion != 0 {
-		if l.includesUndefined(source) || l.includesNull(source) {
-			if !l.relationViewNullablePointer(source) || !l.relationViewNullablePointer(slot) {
+		if lowering.includesUndefined(source) || lowering.includesNull(source) {
+			if !lowering.relationViewNullablePointer(source) || !lowering.relationViewNullablePointer(slot) {
 				return nil, nil, false
 			}
-			source = l.checker.GetNonNullableType(source)
+			source = lowering.checker.GetNonNullableType(source)
 		}
-		target = l.checker.GetNonNullableType(slot)
+		target = lowering.checker.GetNonNullableType(slot)
 	}
-	if target.Flags()&checker.TypeFlagsObject == 0 || l.isArrayType(target) || checker.IsTupleType(target) {
+	if target.Flags()&checker.TypeFlagsObject == 0 || lowering.isArrayType(target) || checker.IsTupleType(target) {
 		return nil, nil, false
 	}
 	return source, target, true
@@ -145,15 +148,15 @@ func (l *lowering) relationViewPair(source, slot *checker.Type) (*checker.Type, 
 
 // relationViewNullablePointer says whether a type is one plain object type with undefined or null beside
 // it, held as one nullable pointer.
-func (l *lowering) relationViewNullablePointer(nullable *checker.Type) bool {
-	present := l.checker.GetNonNullableType(nullable)
+func (lowering *lowering) relationViewNullablePointer(nullable *checker.Type) bool {
+	present := lowering.checker.GetNonNullableType(nullable)
 	if present == nullable ||
 		present.Flags()&checker.TypeFlagsObject == 0 ||
-		l.isArrayType(present) ||
+		lowering.isArrayType(present) ||
 		checker.IsTupleType(present) {
 		return false
 	}
-	of, known := l.representation(nullable)
+	of, known := lowering.representation(nullable)
 	return known && of == ir.Object
 }
 
@@ -170,41 +173,41 @@ func (l *lowering) relationViewNullablePointer(nullable *checker.Type) bool {
 //     this doesn't read), and both elements held as objects;
 //   - an element target that's one plain object type, and an element pair open to nothing
 //     (relationViewOpen) whose source isn't a registered Node host object.
-func (l *lowering) relationViewContainer(source, slot *checker.Type) (*checker.Type, *checker.Type, bool) {
-	if !l.isArrayType(source) ||
-		!l.isArrayType(slot) ||
+func (lowering *lowering) relationViewContainer(source, slot *checker.Type) (*checker.Type, *checker.Type, bool) {
+	if !lowering.isArrayType(source) ||
+		!lowering.isArrayType(slot) ||
 		checker.IsTupleType(source) ||
 		checker.IsTupleType(slot) ||
-		!l.isLibraryType(slot, "ReadonlyArray") {
+		!lowering.isLibraryType(slot, "ReadonlyArray") {
 		return nil, nil, false
 	}
-	if l.unbranded(source) != source || l.unbranded(slot) != slot {
+	if lowering.unbranded(source) != source || lowering.unbranded(slot) != slot {
 		return nil, nil, false
 	}
-	if _, _, layout := l.nodeArrayLayoutOf(source); layout {
+	if _, _, layout := lowering.nodeArrayLayoutOf(source); layout {
 		return nil, nil, false
 	}
-	if _, _, layout := l.nodeArrayLayoutOf(slot); layout {
+	if _, _, layout := lowering.nodeArrayLayoutOf(slot); layout {
 		return nil, nil, false
 	}
-	held, seen := l.elementTypeOfArray(source), l.elementTypeOfArray(slot)
+	held, seen := lowering.elementTypeOfArray(source), lowering.elementTypeOfArray(slot)
 	if held == nil ||
 		seen == nil ||
 		seen.Flags()&checker.TypeFlagsObject == 0 ||
-		l.isArrayType(seen) ||
+		lowering.isArrayType(seen) ||
 		checker.IsTupleType(seen) {
 		return nil, nil, false
 	}
-	if l.relationViewOpen(held) || l.relationViewOpen(seen) {
+	if lowering.relationViewOpen(held) || lowering.relationViewOpen(seen) {
 		return nil, nil, false
 	}
-	if _, host := l.nodeHostObject(held); host {
+	if _, host := lowering.nodeHostObject(held); host {
 		return nil, nil, false
 	}
-	array, arrayKnown := l.representation(source)
-	slotArray, slotKnown := l.representation(slot)
-	element, elementKnown := l.representation(held)
-	slotElement, slotElementKnown := l.representation(seen)
+	array, arrayKnown := lowering.representation(source)
+	slotArray, slotKnown := lowering.representation(slot)
+	element, elementKnown := lowering.representation(held)
+	slotElement, slotElementKnown := lowering.representation(seen)
 	if !arrayKnown ||
 		!slotKnown ||
 		!elementKnown ||
@@ -245,8 +248,8 @@ func relationArgument(value *ast.Node) bool {
 // local declaration captures is one of those arguments too, so a reference is judged by its arguments.
 // Any other instantiable type (an indexed access, a conditional, keyof), and a mapped type, holds one,
 // failing closed.
-func (l *lowering) relationSlotGeneric(slot *checker.Type, visited map[*checker.Type]bool) bool {
-	return l.relationSlotHolds(slot, map[*checker.Type]bool{}, visited)
+func (lowering *lowering) relationSlotGeneric(slot *checker.Type, visited map[*checker.Type]bool) bool {
+	return lowering.relationSlotHolds(slot, map[*checker.Type]bool{}, visited)
 }
 
 // relationSlotHolds is relationSlotGeneric's walk, with bound the type parameters the signatures it's
@@ -254,7 +257,7 @@ func (l *lowering) relationSlotGeneric(slot *checker.Type, visited map[*checker.
 // outside it answers from the first meeting. That can't change an answer: a type that holds one of the
 // signature's own parameters exists only inside that signature (another instantiation is another type),
 // and a type that holds none answers the same under either bound set (Lower's should on #0b9xqhh).
-func (l *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
+func (lowering *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
 	if slot == nil {
 		return false
 	}
@@ -277,17 +280,17 @@ func (l *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*che
 	}
 	if slot.Flags()&checker.TypeFlagsObject != 0 {
 		if slot.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-			parts = append(parts, l.checker.GetTypeArguments(slot)...)
+			parts = append(parts, lowering.checker.GetTypeArguments(slot)...)
 		}
 		if slot.ObjectFlags()&checker.ObjectFlagsAnonymous != 0 {
-			for _, property := range l.checker.GetPropertiesOfType(slot) {
-				parts = append(parts, l.checker.GetTypeOfSymbol(property))
+			for _, property := range lowering.checker.GetPropertiesOfType(slot) {
+				parts = append(parts, lowering.checker.GetTypeOfSymbol(property))
 			}
-			for _, info := range l.checker.GetIndexInfosOfType(slot) {
+			for _, info := range lowering.checker.GetIndexInfosOfType(slot) {
 				parts = append(parts, info.ValueType())
 			}
 			for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-				for _, signature := range l.checker.GetSignaturesOfType(slot, kind) {
+				for _, signature := range lowering.checker.GetSignaturesOfType(slot, kind) {
 					inside := bound
 					if declared := signature.TypeParameters(); len(declared) != 0 {
 						inside = map[*checker.Type]bool{}
@@ -299,11 +302,15 @@ func (l *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*che
 						}
 					}
 					for _, parameter := range signature.Parameters() {
-						if l.relationSlotHolds(l.checker.GetTypeOfSymbol(parameter), inside, visited) {
+						if lowering.relationSlotHolds(lowering.checker.GetTypeOfSymbol(parameter), inside, visited) {
 							return true
 						}
 					}
-					if l.relationSlotHolds(l.checker.GetReturnTypeOfSignature(signature), inside, visited) {
+					if lowering.relationSlotHolds(
+						lowering.checker.GetReturnTypeOfSignature(signature),
+						inside,
+						visited,
+					) {
 						return true
 					}
 				}
@@ -311,7 +318,7 @@ func (l *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*che
 		}
 	}
 	for _, part := range parts {
-		if l.relationSlotHolds(part, bound, visited) {
+		if lowering.relationSlotHolds(part, bound, visited) {
 			return true
 		}
 	}
@@ -332,20 +339,20 @@ func (l *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*che
 //   - the field isn't a Weak<T>, and its type has no call or construct signature: a Weak field is kept as
 //     a handle, not read as its target, and no checked read is built for one, nor for a callable field's
 //     contract.
-func (l *lowering) relationViewAdmits(field *optionalWidening) bool {
+func (lowering *lowering) relationViewAdmits(field *optionalWidening) bool {
 	if field.handle != nil || field.unstored != "" || field.constrained {
 		return false
 	}
-	if l.relationViewOpen(field.source) || l.relationViewOpen(field.target) {
+	if lowering.relationViewOpen(field.source) || lowering.relationViewOpen(field.target) {
 		return false
 	}
-	if _, host := l.nodeHostObject(field.source); host {
+	if _, host := lowering.nodeHostObject(field.source); host {
 		return false
 	}
-	absent := l.checker.GetPropertyOfType(field.target, field.property)
+	absent := lowering.checker.GetPropertyOfType(field.target, field.property)
 	return absent != nil &&
-		!l.relationViewWeak(l.checker.GetTypeOfSymbol(absent)) &&
-		!l.callableViewContract(l.checker.GetTypeOfSymbol(absent))
+		!lowering.relationViewWeak(lowering.checker.GetTypeOfSymbol(absent)) &&
+		!lowering.callableViewContract(lowering.checker.GetTypeOfSymbol(absent))
 }
 
 // relationViewOpen says whether a type may hold a field under a key the checker never names, or may hold a
@@ -353,19 +360,19 @@ func (l *lowering) relationViewAdmits(field *optionalWidening) bool {
 // has an index signature, is instantiable, is a class instance, is object or {} (which hold any object, a
 // record, a host value or a primitive), or is a type only a library declares (a host value's, read by the
 // runtime's own shape, #sn788gx).
-func (l *lowering) relationViewOpen(proven *checker.Type) bool {
+func (lowering *lowering) relationViewOpen(proven *checker.Type) bool {
 	if proven == nil {
 		return true
 	}
 	if proven.Flags()&(checker.TypeFlagsInstantiable|checker.TypeFlagsNonPrimitive) != 0 ||
 		isClassInstance(proven) ||
-		len(l.checker.GetIndexInfosOfType(proven)) != 0 {
+		len(lowering.checker.GetIndexInfosOfType(proven)) != 0 {
 		return true
 	}
 	if proven.Flags()&checker.TypeFlagsObject != 0 &&
-		len(l.checker.GetPropertiesOfType(proven)) == 0 &&
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0 {
+		len(lowering.checker.GetPropertiesOfType(proven)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0 {
 		return true
 	}
 	if symbol := proven.Symbol(); symbol != nil && len(symbol.Declarations) != 0 && !programDeclared(symbol) {
@@ -373,7 +380,7 @@ func (l *lowering) relationViewOpen(proven *checker.Type) bool {
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range proven.Types() {
-			if l.relationViewOpen(member) {
+			if lowering.relationViewOpen(member) {
 				return true
 			}
 		}
@@ -382,13 +389,13 @@ func (l *lowering) relationViewOpen(proven *checker.Type) bool {
 }
 
 // relationViewWeak says whether a field's type is a Weak<T>, or a union holding one.
-func (l *lowering) relationViewWeak(declared *checker.Type) bool {
-	if l.weakTarget(declared) != nil {
+func (lowering *lowering) relationViewWeak(declared *checker.Type) bool {
+	if lowering.weakTarget(declared) != nil {
 		return true
 	}
 	if declared.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range declared.Types() {
-			if l.weakTarget(member) != nil {
+			if lowering.weakTarget(member) != nil {
 				return true
 			}
 		}
@@ -399,23 +406,23 @@ func (l *lowering) relationViewWeak(declared *checker.Type) bool {
 // Compare the recorded target with the concrete type the cast road uses. If
 // concretizing changes its identity, castRoadValue keeps the structural view
 // and relationViewValue still verifies any recorded contract.
-func (l *lowering) castHasRelationView(node *ast.Node, target *checker.Type) bool {
-	entry, recorded := l.relationViews[ast.SkipParentheses(node)]
+func (lowering *lowering) castHasRelationView(node *ast.Node, target *checker.Type) bool {
+	entry, recorded := lowering.relationViews[ast.SkipParentheses(node)]
 	return recorded && entry.refused == node && entry.target == target
 }
 
-func (l *lowering) requireOptionalCastView(
+func (lowering *lowering) requireOptionalCastView(
 	node, expression *ast.Node,
 	source, target, concreteTarget *checker.Type,
 ) error {
-	if l.castHasRelationView(node, concreteTarget) {
+	if lowering.castHasRelationView(node, concreteTarget) {
 		return nil
 	}
-	field := l.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{})
-	return l.notYet(node, "a cast from "+
-		l.checker.TypeToString(source)+
+	field := lowering.optionalRelationFailure(source, target, expression, map[[2]*checker.Type]bool{})
+	return lowering.notYet(node, "a cast from "+
+		lowering.checker.TypeToString(source)+
 		" to "+
-		l.checker.TypeToString(target)+
+		lowering.checker.TypeToString(target)+
 		" whose only failure is an optional field the source lacks, which no relation view checks: "+
 		field)
 }
@@ -435,32 +442,35 @@ func (l *lowering) requireOptionalCastView(
 // reaches (interface_cast.go:332), but the hiding rule's walk reaches types no contract holds: a call
 // signature's result and parameters (optional_widening.go's signature arm), and the fields below a
 // contract the adapters left unsupported, which keeps its own fields only at the top (interface_cast.go:310).
-func (l *lowering) relationViewValue(node *ast.Node, value ir.Expression) (ir.Expression, error) {
+func (lowering *lowering) relationViewValue(node *ast.Node, value ir.Expression) (ir.Expression, error) {
 	key := ast.SkipParentheses(node)
-	entry, recorded := l.relationViews[key]
+	entry, recorded := lowering.relationViews[key]
 	if !recorded {
 		return value, nil
 	}
-	container := l.isArrayType(entry.target)
+	container := lowering.isArrayType(entry.target)
 	if held := value.Type(); held != ir.Object && !(container && held == ir.Array) {
-		return nil, l.optionalWideningRefusal(entry.refused, &entry.hidden)
+		return nil, lowering.optionalWideningRefusal(entry.refused, &entry.hidden)
 	}
-	viewed, viewError := l.view(node, value, l.concrete(entry.source), l.concrete(entry.target))
+	viewed, viewError := lowering.view(node, value, lowering.concrete(entry.source), lowering.concrete(entry.target))
 	if viewError != nil {
 		return nil, viewError
 	}
 	for _, field := range entry.fields {
-		if !l.result.CheckedFields[ir.CheckedFieldKey(int(l.concrete(field.target).Id()), field.property)] {
-			return nil, l.optionalWideningRefusal(entry.refused, &entry.hidden)
+		if !lowering.result.CheckedFields[ir.CheckedFieldKey(
+			int(lowering.concrete(field.target).Id()),
+			field.property,
+		)] {
+			return nil, lowering.optionalWideningRefusal(entry.refused, &entry.hidden)
 		}
 	}
 	if container {
-		l.relationContainerOrigins = append(l.relationContainerOrigins, value)
+		lowering.relationContainerOrigins = append(lowering.relationContainerOrigins, value)
 	}
-	if l.relationViewsTaken == nil {
-		l.relationViewsTaken = map[*ast.Node]bool{}
+	if lowering.relationViewsTaken == nil {
+		lowering.relationViewsTaken = map[*ast.Node]bool{}
 	}
-	l.relationViewsTaken[key] = true
+	lowering.relationViewsTaken[key] = true
 	return viewed, nil
 }
 
@@ -472,13 +482,13 @@ func (l *lowering) relationViewValue(node *ast.Node, value ir.Expression) (ir.Ex
 // refuses itself on every lowering, so one lowering's view can't mark a raw one taken; this pass holds
 // any road found later. Before checkViewWidenedReads, which weighs every view the relations registered. Entries are
 // judged in source order, so the stop is the same on every run.
-func (l *lowering) checkRelationViewsTaken() error {
+func (lowering *lowering) checkRelationViewsTaken() error {
 	var untaken []*ast.Node
-	for key := range l.relationViews {
-		if l.firstLinkSkips(key) {
+	for key := range lowering.relationViews {
+		if lowering.firstLinkSkips(key) {
 			continue
 		}
-		if !l.relationViewsTaken[key] {
+		if !lowering.relationViewsTaken[key] {
 			untaken = append(untaken, key)
 		}
 	}
@@ -486,15 +496,15 @@ func (l *lowering) checkRelationViewsTaken() error {
 		return nil
 	}
 	sort.Slice(untaken, func(i, j int) bool {
-		left, right := l.relationViews[untaken[i]].refused, l.relationViews[untaken[j]].refused
-		leftFile, rightFile := l.program.FileName(
+		left, right := lowering.relationViews[untaken[i]].refused, lowering.relationViews[untaken[j]].refused
+		leftFile, rightFile := lowering.program.FileName(
 			ast.GetSourceFileOfNode(left),
-		), l.program.FileName(ast.GetSourceFileOfNode(right))
+		), lowering.program.FileName(ast.GetSourceFileOfNode(right))
 		if leftFile != rightFile {
 			return leftFile < rightFile
 		}
 		return left.Pos() < right.Pos()
 	})
-	entry := l.relationViews[untaken[0]]
-	return l.optionalWideningRefusal(entry.refused, &entry.hidden)
+	entry := lowering.relationViews[untaken[0]]
+	return lowering.optionalWideningRefusal(entry.refused, &entry.hidden)
 }

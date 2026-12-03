@@ -15,9 +15,9 @@ import (
 // is judged on it (castProof, brandMintOf), and so is every observation of a brand member's presence,
 // which is refused before any of this runs (phantom_array_presence.go, rulings.md:31).
 
-// unbranded is t's base when t is a phantom extension of an array, followed while that base is one too,
-// or t. Only an interface whose own members are all phantom is one: a real member, a method or an own
-// index entry keeps t as it is. Two more keep it, each failing closed to today's stop:
+// unbranded is `subjectType`'s base when `subjectType` is a phantom extension of an array, followed while that base is
+// one too, or `subjectType`. Only an interface whose own members are all phantom is one: a real member, a method or an
+// own index entry keeps `subjectType` as it is. Two more keep it, each failing closed to today's stop:
 //   - A brand over anything but an array (a Map, an object): phantom_array_presence.go refuses the
 //     presence observations of array brands only, and a brand is phantom only while those are refused
 //     (rulings.md:31).
@@ -28,51 +28,57 @@ import (
 //     where the base has [T, T]. A brand whose arguments are its base's reads the same there as its base.
 //   - A brand with a member typed void: such a program fails closed under the void-container rule
 //     (rulings.md, Oct 29), so it doesn't gain its base's layout here. The cast is erased all the same.
-func (l *lowering) unbranded(t *checker.Type) *checker.Type {
-	base := t
+func (lowering *lowering) unbranded(subjectType *checker.Type) *checker.Type {
+	base := subjectType
 	for {
-		next, members := l.phantomExtension(base)
+		next, members := lowering.phantomExtension(base)
 		if next == nil {
 			break
 		}
 		for _, member := range members {
-			if l.voidBrandMember(base, member) {
-				return t
+			if lowering.voidBrandMember(base, member) {
+				return subjectType
 			}
 		}
 		base = next
 	}
-	if base == t || !l.checker.IsArrayType(base) || t.ObjectFlags()&checker.ObjectFlagsReference == 0 || !slices.Equal(l.checker.GetTypeArguments(t), l.checker.GetTypeArguments(base)) {
-		return t
+	if base == subjectType ||
+		!lowering.checker.IsArrayType(base) ||
+		subjectType.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
+		!slices.Equal(lowering.checker.GetTypeArguments(subjectType), lowering.checker.GetTypeArguments(base)) {
+		return subjectType
 	}
 	return base
 }
 
 // voidBrandMember is whether brand's member name is typed void, or a union holding void, as
 // phantomBrandMember reads a member's type.
-func (l *lowering) voidBrandMember(brand *checker.Type, name string) bool {
-	property := l.checker.GetPropertyOfType(brand, name)
+func (lowering *lowering) voidBrandMember(brand *checker.Type, name string) bool {
+	property := lowering.checker.GetPropertyOfType(brand, name)
 	if property == nil {
 		return false
 	}
-	proven := l.checker.GetTypeOfSymbol(property)
+	proven := lowering.checker.GetTypeOfSymbol(property)
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		return slices.ContainsFunc(proven.Types(), func(part *checker.Type) bool { return part.Flags()&checker.TypeFlagsVoid != 0 })
+		return slices.ContainsFunc(
+			proven.Types(),
+			func(part *checker.Type) bool { return part.Flags()&checker.TypeFlagsVoid != 0 },
+		)
 	}
 	return proven.Flags()&checker.TypeFlagsVoid != 0
 }
 
-// isArrayType is the checker's array test (Array or ReadonlyArray) of t held as its base.
-func (l *lowering) isArrayType(t *checker.Type) bool {
-	return l.checker.IsArrayType(l.unbranded(t))
+// isArrayType is the checker's array test (Array or ReadonlyArray) of `subjectType` held as its base.
+func (lowering *lowering) isArrayType(subjectType *checker.Type) bool {
+	return lowering.checker.IsArrayType(lowering.unbranded(subjectType))
 }
 
-// elementTypeOfArray is the checker's element type of t held as its base.
-func (l *lowering) elementTypeOfArray(t *checker.Type) *checker.Type {
-	if picked := l.pickedArray(t); picked != nil {
-		t = picked
+// elementTypeOfArray is the checker's element type of `subjectType` held as its base.
+func (lowering *lowering) elementTypeOfArray(subjectType *checker.Type) *checker.Type {
+	if picked := lowering.pickedArray(subjectType); picked != nil {
+		subjectType = picked
 	}
-	return l.checker.GetElementTypeOfArrayType(l.unbranded(t))
+	return lowering.checker.GetElementTypeOfArrayType(lowering.unbranded(subjectType))
 }
 
 // pickedArray is the array behind `Pick<A[], K>` when every key in K is one of the methods Array declares,
@@ -86,13 +92,16 @@ func (l *lowering) elementTypeOfArray(t *checker.Type) *checker.Type {
 // held as an array, as any object handed to an array does. Any key that isn't an Array method (length,
 // an index, a key of something else), and a Pick of anything but an array, keeps the Pick a mapped object,
 // held as today.
-func (l *lowering) pickedArray(t *checker.Type) *checker.Type {
-	pick := t.Alias()
-	if pick == nil || pick.Symbol().Name != "Pick" || !l.librarySymbol(pick.Symbol()) || len(pick.TypeArguments()) != 2 {
+func (lowering *lowering) pickedArray(subjectType *checker.Type) *checker.Type {
+	pick := subjectType.Alias()
+	if pick == nil ||
+		pick.Symbol().Name != "Pick" ||
+		!lowering.librarySymbol(pick.Symbol()) ||
+		len(pick.TypeArguments()) != 2 {
 		return nil
 	}
 	array, keys := pick.TypeArguments()[0], pick.TypeArguments()[1]
-	if !l.isArrayType(array) {
+	if !lowering.isArrayType(array) {
 		return nil
 	}
 	names := []*checker.Type{keys}
@@ -107,8 +116,8 @@ func (l *lowering) pickedArray(t *checker.Type) *checker.Type {
 		if !isText {
 			return nil
 		}
-		property := l.checker.GetPropertyOfType(array, text)
-		if property == nil || property.Flags&ast.SymbolFlagsMethod == 0 || !l.librarySymbol(property) {
+		property := lowering.checker.GetPropertyOfType(array, text)
+		if property == nil || property.Flags&ast.SymbolFlagsMethod == 0 || !lowering.librarySymbol(property) {
 			return nil
 		}
 	}

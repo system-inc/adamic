@@ -190,19 +190,19 @@ func parseValue(text string) (string, error) {
 	inQuotes := false
 	spaces := 0
 	for index := 0; index < len(text); index++ {
-		c := text[index]
-		if !inQuotes && (c == ' ' || c == '\t') {
+		character := text[index]
+		if !inQuotes && (character == ' ' || character == '\t') {
 			if value.Len() > 0 {
 				spaces++
 			}
 			continue
 		}
-		if !inQuotes && (c == '#' || c == ';') {
+		if !inQuotes && (character == '#' || character == ';') {
 			break
 		}
 		value.WriteString(strings.Repeat(" ", spaces))
 		spaces = 0
-		switch c {
+		switch character {
 		case '"':
 			inQuotes = !inQuotes
 		case '\\':
@@ -225,7 +225,7 @@ func parseValue(text string) (string, error) {
 				return "", fmt.Errorf("an escape git refuses: \\%c", text[index])
 			}
 		default:
-			value.WriteByte(c)
+			value.WriteByte(character)
 		}
 	}
 	if inQuotes {
@@ -252,12 +252,12 @@ func cleanPath(value string) (string, error) {
 	return cleaned, nil
 }
 
-func isLetter(c byte) bool {
-	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+func isLetter(character byte) bool {
+	return 'a' <= character && character <= 'z' || 'A' <= character && character <= 'Z'
 }
 
-func isAlphanumeric(c byte) bool {
-	return isLetter(c) || '0' <= c && c <= '9'
+func isAlphanumeric(character byte) bool {
+	return isLetter(character) || '0' <= character && character <= '9'
 }
 
 // Read is every submodule declared under root: root's own .gitmodules, then each submodule's own, read where the

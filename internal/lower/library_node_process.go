@@ -52,17 +52,17 @@ func init() {
 }
 
 // Ambient declarations are recognized by their module and declaration, never by a user's spelling.
-func (l *lowering) nodeProcessPath(node *ast.Node) string {
+func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 	node = ast.SkipParentheses(node)
 	if ast.IsIdentifier(node) {
 		// A Provided host binding the program declares reads as its model (host_bindings.go). The row is
 		// matched by the symbol the name resolves to, so a local of the same name stays the local.
-		if row, _ := l.hostBindingOf(node); row != nil && l.hostBindingRouted(*row) {
+		if row, _ := lowering.hostBindingOf(node); row != nil && lowering.hostBindingRouted(*row) {
 			return hostBindingRoute(*row)
 		}
-		symbol := l.symbol(node)
+		symbol := lowering.symbol(node)
 		if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment {
-			symbol = l.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+			symbol = lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
 		}
 		if symbol == nil || len(symbol.Declarations) == 0 {
 			return ""
@@ -108,7 +108,7 @@ func (l *lowering) nodeProcessPath(node *ast.Node) string {
 	if node.Kind == ast.KindPropertyAccessExpression {
 		access := node.AsPropertyAccessExpression()
 		if access.QuestionDotToken == nil {
-			if path := l.nodeProcessPath(access.Expression); path != "" {
+			if path := lowering.nodeProcessPath(access.Expression); path != "" {
 				if path == "performanceModule" && node.Name().Text() == "performance" {
 					return "performance"
 				}
@@ -120,7 +120,7 @@ func (l *lowering) nodeProcessPath(node *ast.Node) string {
 }
 
 // Mutations share main's declaration recognition, refusal order and key conversion.
-func (l *lowering) nodeProcessEnvironmentMutation(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeProcessEnvironmentMutation(node *ast.Node) (ir.Expression, bool, error) {
 	node = ast.SkipParentheses(node)
 	var target, assigned *ast.Node
 	operation := "host_env_delete"
@@ -132,19 +132,21 @@ func (l *lowering) nodeProcessEnvironmentMutation(node *ast.Node) (ir.Expression
 		return nil, false, nil
 	}
 	target = ast.SkipParentheses(target)
-	if _, known := l.nodeEnvironmentAccess(target); !known {
+	if _, known := lowering.nodeEnvironmentAccess(target); !known {
 		return nil, false, nil
 	}
-	if nodeEnvironmentReadRefusalError := l.nodeEnvironmentReadRefusal(target); nodeEnvironmentReadRefusalError != nil {
+	if nodeEnvironmentReadRefusalError := lowering.nodeEnvironmentReadRefusal(
+		target,
+	); nodeEnvironmentReadRefusalError != nil {
 		return nil, true, nodeEnvironmentReadRefusalError
 	}
-	key, nodeEnvironmentKeyError := l.nodeEnvironmentKey(target)
+	key, nodeEnvironmentKeyError := lowering.nodeEnvironmentKey(target)
 	if nodeEnvironmentKeyError != nil {
 		return nil, true, nodeEnvironmentKeyError
 	}
 	call := ir.NodeFSFile{Operation: operation, Arguments: []ir.Expression{key}, Of: ir.Boolean}
 	if assigned != nil {
-		value, expressionError := l.expression(assigned)
+		value, expressionError := lowering.expression(assigned)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
@@ -161,15 +163,15 @@ const nodeStackTraceLimitMember = "node:globals.ErrorConstructor.stackTraceLimit
 
 // nodeStackTraceLimitRefusal names every use of Error.stackTraceLimit but a plain read, or a plain =
 // write of a number, through the global Error identifier.
-func (l *lowering) nodeStackTraceLimitRefusal(node *ast.Node) error {
+func (lowering *lowering) nodeStackTraceLimitRefusal(node *ast.Node) error {
 	if node.Kind != ast.KindPropertyAccessExpression {
-		return l.notYet(
+		return lowering.notYet(
 			node,
 			nodeStackTraceLimitMember+" outside a property access (fix: read or write Error.stackTraceLimit)",
 		)
 	}
-	if !l.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Error") {
-		return l.notYet(node, nodeStackTraceLimitMember+
+	if !lowering.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Error") {
+		return lowering.notYet(node, nodeStackTraceLimitMember+
 			" through a receiver other than the global Error (fix: read or write Error.stackTraceLimit)")
 	}
 	outer := node
@@ -178,27 +180,27 @@ func (l *lowering) nodeStackTraceLimitRefusal(node *ast.Node) error {
 	}
 	switch {
 	case node.Flags&ast.NodeFlagsOptionalChain != 0:
-		return l.notYet(
+		return lowering.notYet(
 			node,
 			nodeStackTraceLimitMember+" read through an optional chain (fix: read Error.stackTraceLimit directly)",
 		)
 	case outer.Parent != nil && outer.Parent.Kind == ast.KindDeleteExpression:
-		return l.notYet(node, nodeStackTraceLimitMember+" deleted (fix: assign it a number)")
+		return lowering.notYet(node, nodeStackTraceLimitMember+" deleted (fix: assign it a number)")
 	case ast.IsAssignmentTarget(outer):
 		parent := outer.Parent
 		if parent == nil ||
 			parent.Kind != ast.KindBinaryExpression ||
 			parent.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
 			parent.AsBinaryExpression().Left != outer {
-			return l.notYet(
+			return lowering.notYet(
 				node,
 				nodeStackTraceLimitMember+" written other than by a plain = (fix: assign the computed number with =)",
 			)
 		}
-		if of, known := l.representation(
-			l.checker.GetTypeAtLocation(parent.AsBinaryExpression().Right),
+		if of, known := lowering.representation(
+			lowering.checker.GetTypeAtLocation(parent.AsBinaryExpression().Right),
 		); !known || of != ir.Number {
-			return l.notYet(
+			return lowering.notYet(
 				parent.AsBinaryExpression().Right,
 				nodeStackTraceLimitMember+" written with a value not typed number",
 			)
@@ -210,38 +212,39 @@ func (l *lowering) nodeStackTraceLimitRefusal(node *ast.Node) error {
 // nodeStackTraceLimitUseRefusal is the refusal visitor's view of Error.stackTraceLimit: its property
 // name is part of the access, the access is judged by nodeStackTraceLimitRefusal, and the member
 // anywhere else is NotYet.
-func (l *lowering) nodeStackTraceLimitUseRefusal(node *ast.Node) (bool, error) {
+func (lowering *lowering) nodeStackTraceLimitUseRefusal(node *ast.Node) (bool, error) {
 	if node.Parent != nil &&
 		node.Parent.Kind == ast.KindPropertyAccessExpression &&
 		node.Parent.Name() == node &&
-		l.nodeLibraryMember(node.Parent) == nodeStackTraceLimitMember {
-		return true, l.nodeStackTraceLimitRefusal(node.Parent)
+		lowering.nodeLibraryMember(node.Parent) == nodeStackTraceLimitMember {
+		return true, lowering.nodeStackTraceLimitRefusal(node.Parent)
 	}
-	if l.nodeLibraryMember(node) != nodeStackTraceLimitMember {
+	if lowering.nodeLibraryMember(node) != nodeStackTraceLimitMember {
 		return false, nil
 	}
-	return true, l.nodeStackTraceLimitRefusal(node)
+	return true, lowering.nodeStackTraceLimitRefusal(node)
 }
 
 // nodeStackTraceLimit lowers a read of Error.stackTraceLimit to the runtime's stored count, and a
 // plain = write of a number to a store that yields the number, as the assignment does in JavaScript.
-func (l *lowering) nodeStackTraceLimit(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeStackTraceLimit(node *ast.Node) (ir.Expression, bool, error) {
 	if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 		target := ast.SkipParentheses(node.AsBinaryExpression().Left)
-		if target.Kind != ast.KindPropertyAccessExpression || l.nodeLibraryMember(target) != nodeStackTraceLimitMember {
+		if target.Kind != ast.KindPropertyAccessExpression ||
+			lowering.nodeLibraryMember(target) != nodeStackTraceLimitMember {
 			return nil, false, nil
 		}
-		if nodeStackTraceLimitRefusalError := l.nodeStackTraceLimitRefusal(
+		if nodeStackTraceLimitRefusalError := lowering.nodeStackTraceLimitRefusal(
 			target,
 		); nodeStackTraceLimitRefusalError != nil {
 			return nil, true, nodeStackTraceLimitRefusalError
 		}
-		value, expressionError := l.expression(node.AsBinaryExpression().Right)
+		value, expressionError := lowering.expression(node.AsBinaryExpression().Right)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
 		if value.Type() != ir.Number {
-			return nil, true, l.notYet(
+			return nil, true, lowering.notYet(
 				node.AsBinaryExpression().Right,
 				nodeStackTraceLimitMember+" written with a value not typed number",
 			)
@@ -253,30 +256,32 @@ func (l *lowering) nodeStackTraceLimit(node *ast.Node) (ir.Expression, bool, err
 		}, true, nil
 	}
 	if (node.Kind != ast.KindPropertyAccessExpression && node.Kind != ast.KindElementAccessExpression) ||
-		l.nodeLibraryMember(node) != nodeStackTraceLimitMember {
+		lowering.nodeLibraryMember(node) != nodeStackTraceLimitMember {
 		return nil, false, nil
 	}
-	if nodeStackTraceLimitRefusalError := l.nodeStackTraceLimitRefusal(node); nodeStackTraceLimitRefusalError != nil {
+	if nodeStackTraceLimitRefusalError := lowering.nodeStackTraceLimitRefusal(
+		node,
+	); nodeStackTraceLimitRefusalError != nil {
 		return nil, true, nodeStackTraceLimitRefusalError
 	}
 	return ir.ProcessCall{Operation: "stackTraceLimit", Of: ir.Number}, true, nil
 }
 
-func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error) {
 
-	if value, known, nodeProcessEnvironmentMutationError := l.nodeProcessEnvironmentMutation(node); known {
+	if value, known, nodeProcessEnvironmentMutationError := lowering.nodeProcessEnvironmentMutation(node); known {
 		return value, known, nodeProcessEnvironmentMutationError
 	}
-	if value, known, nodeStackTraceLimitError := l.nodeStackTraceLimit(node); known {
+	if value, known, nodeStackTraceLimitError := lowering.nodeStackTraceLimit(node); known {
 		return value, known, nodeStackTraceLimitError
 	}
-	if value, known, nodeGlobalsValueError := l.nodeGlobalsValue(node); known {
+	if value, known, nodeGlobalsValueError := lowering.nodeGlobalsValue(node); known {
 		return value, known, nodeGlobalsValueError
 	}
-	if value, known, nodeCommonJsRequireValueError := l.nodeCommonJSRequireValue(node); known {
+	if value, known, nodeCommonJsRequireValueError := lowering.nodeCommonJSRequireValue(node); known {
 		return value, known, nodeCommonJsRequireValueError
 	}
-	if value, known, nodeCommonJsModuleValueError := l.nodeCommonJSModuleValue(node); known {
+	if value, known, nodeCommonJsModuleValueError := lowering.nodeCommonJSModuleValue(node); known {
 		return value, known, nodeCommonJsModuleValueError
 	}
 	if node.Kind == ast.KindPrefixUnaryExpression {
@@ -285,7 +290,7 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 		if outer.Operator == ast.KindExclamationToken && inner.Kind == ast.KindPrefixUnaryExpression {
 			innerPrefix := inner.AsPrefixUnaryExpression()
 			if innerPrefix.Operator == ast.KindExclamationToken &&
-				l.processPath(innerPrefix.Operand) == "process.nextTick" {
+				lowering.processPath(innerPrefix.Operand) == "process.nextTick" {
 				return ir.ProcessCall{Operation: "nextTickFeature", Of: ir.Boolean}, true, nil
 			}
 		}
@@ -293,40 +298,40 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 
 	if node.Kind == ast.KindPropertyAccessExpression &&
 		hostBindingProcessAbsent(node.Name().Text()) &&
-		l.processPath(node) == "process."+node.Name().Text() {
+		lowering.processPath(node) == "process."+node.Name().Text() {
 		// processPath admits only static host receivers here; a receiver with effects stays stopped.
 		// No process object slot is read, on any target: browser (#zqz01vh, Adamic and Lower, Nov 8 2026)
 		// and recordreplay (#b7phwab, Adamic on #b5w3ycg, Nov 7 2026).
-		of, known := l.representation(l.checker.GetTypeAtLocation(node))
+		of, known := lowering.representation(lowering.checker.GetTypeAtLocation(node))
 		if !known {
-			return nil, true, l.notYet(node, "process."+node.Name().Text()+" with an unrepresented type")
+			return nil, true, lowering.notYet(node, "process."+node.Name().Text()+" with an unrepresented type")
 		}
 		return fit(ir.Undefined{Of: ir.Object}, of), true, nil
 	}
 	if node.Kind == ast.KindTypeOfExpression {
 		operand := node.AsTypeOfExpression().Expression
-		if l.nodeProcessHostBinding(operand) {
-			return ir.StringConstant{Index: l.constant("object")}, true, nil
+		if lowering.nodeProcessHostBinding(operand) {
+			return ir.StringConstant{Index: lowering.constant("object")}, true, nil
 		}
-		path := l.processPath(operand)
+		path := lowering.processPath(operand)
 		if path == "" {
-			path = l.nodeProcessPath(operand)
+			path = lowering.nodeProcessPath(operand)
 		}
 		switch path {
 		case "process.nextTick", "performance.now", "performance.mark", "performance.measure", "performance.clearMarks", "performance.clearMeasures", "process.cwd", "process.memoryUsage":
-			return ir.StringConstant{Index: l.constant("function")}, true, nil
+			return ir.StringConstant{Index: lowering.constant("function")}, true, nil
 		}
 	}
-	path := l.processPath(node)
+	path := lowering.processPath(node)
 	if path == "" {
-		path = l.nodeProcessPath(node)
+		path = lowering.nodeProcessPath(node)
 	}
 	call := ir.ProcessCall{}
 	if node.Kind == ast.KindCallExpression {
 		written := node.AsCallExpression()
-		path = l.processPath(written.Expression)
+		path = lowering.processPath(written.Expression)
 		if path == "" {
-			path = l.nodeProcessPath(written.Expression)
+			path = lowering.nodeProcessPath(written.Expression)
 		}
 		count, minimum := 0, 0
 		switch path {
@@ -343,7 +348,7 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 			call.Operation, call.Of = "memoryUsage", ir.Object
 		case "process.stdout.write":
 			if node.Parent == nil || node.Parent.Kind != ast.KindExpressionStatement {
-				return nil, true, l.notYet(node, "observing the backpressure return of process.stdout.write")
+				return nil, true, lowering.notYet(node, "observing the backpressure return of process.stdout.write")
 			}
 			call.Operation, call.Of, count, minimum = "stdoutWrite", ir.Object, 1, 1
 		case "performance.now":
@@ -358,20 +363,20 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 			call.Operation, call.Of, count = "clearMeasures", ir.Object, 1
 		default:
 			if strings.HasPrefix(path, "os.") || strings.HasPrefix(path, "performance.") {
-				return nil, true, l.notYet(node, path)
+				return nil, true, lowering.notYet(node, path)
 			}
 			return nil, false, nil
 		}
 		if len(written.Arguments.Nodes) < minimum || len(written.Arguments.Nodes) > count {
-			return nil, true, l.notYet(node, path+" with arguments outside the census contract")
+			return nil, true, lowering.notYet(node, path+" with arguments outside the census contract")
 		}
 		for _, argument := range written.Arguments.Nodes {
-			value, expressionError := l.expression(argument)
+			value, expressionError := lowering.expression(argument)
 			if expressionError != nil {
 				return nil, true, expressionError
 			}
 			if _, absent := value.(ir.Undefined); !absent && value.Type() != ir.String {
-				return nil, true, l.notYet(argument, path+" with a non-string argument")
+				return nil, true, lowering.notYet(argument, path+" with a non-string argument")
 			}
 			if _, absent := value.(ir.Undefined); absent {
 				value = ir.Undefined{Of: ir.String}
@@ -385,13 +390,16 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 	}
 	switch path {
 	case "os":
-		return nil, true, l.notYet(node, "node:os namespace as a first-class value")
+		return nil, true, lowering.notYet(node, "node:os namespace as a first-class value")
 	case "performanceModule":
 		parent := node.Parent
 		if parent == nil ||
 			parent.Kind != ast.KindVariableDeclaration ||
 			parent.Name().Kind != ast.KindObjectBindingPattern {
-			return nil, true, l.notYet(node, "node:perf_hooks namespace as a value outside performance destructuring")
+			return nil, true, lowering.notYet(
+				node,
+				"node:perf_hooks namespace as a value outside performance destructuring",
+			)
 		}
 		for _, binding := range parent.Name().AsBindingPattern().Elements.Nodes {
 			name := binding.Name().Text()
@@ -399,15 +407,15 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 				name = binding.AsBindingElement().PropertyName.Text()
 			}
 			if name != "performance" {
-				return nil, true, l.notYet(node, "node:perf_hooks."+name)
+				return nil, true, lowering.notYet(node, "node:perf_hooks."+name)
 			}
 		}
-		l.result.ClosuresMayThrow = true
+		lowering.result.ClosuresMayThrow = true
 		return ir.ObjectLiteral{
 			Fields: []ir.Field{{Name: "performance", Value: ir.ProcessCall{Operation: "performance", Of: ir.Object}}},
 		}, true, nil
 	case "performance":
-		l.result.ClosuresMayThrow = true
+		lowering.result.ClosuresMayThrow = true
 		call.Operation, call.Of = "performance", ir.Object
 	case "process.platform":
 		call.Operation, call.Of = "platform", ir.String
@@ -418,12 +426,12 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 	case "process.execArgv":
 		call.Operation, call.Of = "execArgv", ir.Array
 	case "process.stdout._handle":
-		if stop := l.stdoutHandleView(node); stop != "" {
-			return nil, true, l.notYet(node, stop)
+		if stop := lowering.stdoutHandleView(node); stop != "" {
+			return nil, true, lowering.notYet(node, stop)
 		}
 		// Its setBlocking throws Illegal invocation called detached, a host closure no function of
 		// the program's stands for (#0bxc4jh).
-		l.result.ClosuresMayThrow = true
+		lowering.result.ClosuresMayThrow = true
 		call.Operation, call.Of = "handle", ir.Object
 	case "os.EOL":
 		call.Operation, call.Of = "eol", ir.String
@@ -431,21 +439,21 @@ func (l *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool, error)
 		call.Operation, call.Of = "timeOrigin", ir.Number
 	default:
 		if strings.HasPrefix(path, "os.") || strings.HasPrefix(path, "performance.") {
-			return nil, true, l.notYet(node, path)
+			return nil, true, lowering.notYet(node, path)
 		}
 		return nil, false, nil
 	}
-	if to, known := l.representation(l.checker.GetTypeAtLocation(node)); known {
+	if to, known := lowering.representation(lowering.checker.GetTypeAtLocation(node)); known {
 		return fit(call, to), true, nil
 	}
 	return call, true, nil
 }
 
-func (l *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
-	if l.nodeCaptureStackTraceRead(node) {
+func (lowering *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
+	if lowering.nodeCaptureStackTraceRead(node) {
 		return true
 	}
-	path := l.processPath(node)
+	path := lowering.processPath(node)
 	if path == "process.nextTick" && node.Parent != nil && node.Parent.Kind == ast.KindPrefixUnaryExpression {
 		inner := node.Parent.AsPrefixUnaryExpression()
 		outer := node.Parent.Parent
@@ -466,23 +474,25 @@ func (l *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
 	if node.Kind == ast.KindPropertyAccessExpression && node.Name().Text() == "setBlocking" {
 		receiver := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
 		if ast.IsIdentifier(receiver) {
-			symbol := l.symbol(receiver)
+			symbol := lowering.symbol(receiver)
 			if symbol != nil {
 				for _, declaration := range symbol.Declarations {
 					if declaration.Kind == ast.KindVariableDeclaration &&
 						declaration.AsVariableDeclaration().Initializer != nil &&
-						l.processPath(declaration.AsVariableDeclaration().Initializer) == "process.stdout._handle" {
+						lowering.processPath(
+							declaration.AsVariableDeclaration().Initializer,
+						) == "process.stdout._handle" {
 						return true
 					}
 				}
 			}
 		}
 	}
-	path = l.nodeProcessPath(node)
+	path = lowering.nodeProcessPath(node)
 	if path == "" {
-		path = l.processPath(node)
+		path = lowering.processPath(node)
 	}
-	if name := l.nodeLibraryMember(node); strings.HasPrefix(name, "node:perf_hooks.Performance.") {
+	if name := lowering.nodeLibraryMember(node); strings.HasPrefix(name, "node:perf_hooks.Performance.") {
 		path = "performance." + node.Name().Text()
 	}
 	switch path {
@@ -493,32 +503,32 @@ func (l *lowering) nodeProcessMethodObservation(node *ast.Node) bool {
 }
 
 // Only the external environment has deletable keys; ordinary object shapes remain fixed.
-func (l *lowering) nodeProcessEnvironmentDelete(node *ast.Node) bool {
+func (lowering *lowering) nodeProcessEnvironmentDelete(node *ast.Node) bool {
 	if node.Kind != ast.KindDeleteExpression {
 		return false
 	}
-	_, known := l.nodeEnvironmentAccess(node.AsDeleteExpression().Expression)
+	_, known := lowering.nodeEnvironmentAccess(node.AsDeleteExpression().Expression)
 	return known
 }
 
 // A presence descriptor is narrower than a callable method implementation.
 // These static host receivers have no evaluation effects; arbitrary typed objects
 // still use the compiler's receiver evaluation and runtime method lookup.
-func (l *lowering) nodeProcessMethodPresence(node *ast.Node) (ir.Expression, bool) {
-	if l.nodeFSRealpathPresence(node) {
+func (lowering *lowering) nodeProcessMethodPresence(node *ast.Node) (ir.Expression, bool) {
+	if lowering.nodeFSRealpathPresence(node) {
 		return ir.BooleanConstant{Value: true}, true
 	}
-	path := l.processPath(node)
+	path := lowering.processPath(node)
 	if path == "" {
-		path = l.nodeProcessPath(node)
+		path = lowering.nodeProcessPath(node)
 	}
 	// tsc's probe redeclares the global process with its official NodeJS type.
 	// An ambient global of another name, or a user method merely named nextTick,
 	// is not evidence of this host's process object.
 	if path == "" &&
 		node.Kind == ast.KindPropertyAccessExpression &&
-		l.nodeProcessHostBinding(node.AsPropertyAccessExpression().Expression) {
-		switch l.nodeLibraryMember(node) {
+		lowering.nodeProcessHostBinding(node.AsPropertyAccessExpression().Expression) {
+		switch lowering.nodeLibraryMember(node) {
 		case "node:process.Process.nextTick", "node:process.Process.cwd", "node:process.Process.memoryUsage":
 			path = "process." + node.Name().Text()
 		}
@@ -535,19 +545,19 @@ func (l *lowering) nodeProcessMethodPresence(node *ast.Node) (ir.Expression, boo
 
 // An ambient declaration of the official process global names the host binding,
 // not a null-initialized user object. A different name or user type proves nothing.
-func (l *lowering) nodeProcessHostBinding(node *ast.Node) bool {
+func (lowering *lowering) nodeProcessHostBinding(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
-	if l.processPath(node) == "process" {
+	if lowering.processPath(node) == "process" {
 		return true
 	}
 	if !ast.IsIdentifier(node) || node.Text() != "process" {
 		return false
 	}
-	binding := l.symbol(node)
+	binding := lowering.symbol(node)
 	if binding == nil {
 		return false
 	}
-	host := l.checker.GetTypeAtLocation(node).Symbol()
+	host := lowering.checker.GetTypeAtLocation(node).Symbol()
 	if host == nil || host.Name != "Process" {
 		return false
 	}
@@ -570,18 +580,18 @@ func (l *lowering) nodeProcessHostBinding(node *ast.Node) bool {
 
 // sys.ts reads the native variant from its static fs module. Never erase an
 // arbitrary receiver expression merely because it has realpathSync's type.
-func (l *lowering) nodeFSRealpathPresence(node *ast.Node) bool {
+func (lowering *lowering) nodeFSRealpathPresence(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind != ast.KindPropertyAccessExpression || node.Name().Text() != "native" {
 		return false
 	}
 	function := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
-	module, member := l.nodeHostMember(function)
+	module, member := lowering.nodeHostMember(function)
 	if module != "node:fs" || member != "realpathSync" {
 		return false
 	}
 	if ast.IsIdentifier(function) {
-		symbol := l.symbol(function)
+		symbol := lowering.symbol(function)
 		return symbol != nil &&
 			symbol.Name == "realpathSync" &&
 			len(symbol.Declarations) > 0 &&
@@ -594,7 +604,7 @@ func (l *lowering) nodeFSRealpathPresence(node *ast.Node) bool {
 	if !ast.IsIdentifier(receiver) {
 		return false
 	}
-	symbol := l.symbol(receiver)
+	symbol := lowering.symbol(receiver)
 	if symbol == nil {
 		return false
 	}
@@ -611,11 +621,11 @@ func (l *lowering) nodeFSRealpathPresence(node *ast.Node) bool {
 
 // Const aliases keep the full overloaded Node declaration. Its options overload
 // must not reach the string-only native closure ABI through a generic method call.
-func (l *lowering) nodeProcessSignature(node *ast.Node) error {
+func (lowering *lowering) nodeProcessSignature(node *ast.Node) error {
 	if node.Kind != ast.KindCallExpression {
 		return nil
 	}
-	name := l.nodeLibraryMember(node)
+	name := lowering.nodeLibraryMember(node)
 	prefix := "node:perf_hooks.Performance."
 	if !strings.HasPrefix(name, prefix) {
 		return nil
@@ -631,11 +641,11 @@ func (l *lowering) nodeProcessSignature(node *ast.Node) error {
 	case "clearMarks", "clearMeasures":
 		maximum = 1
 	default:
-		return l.notYet(node, "performance."+member)
+		return lowering.notYet(node, "performance."+member)
 	}
 	arguments := node.AsCallExpression().Arguments.Nodes
 	if len(arguments) < minimum || len(arguments) > maximum {
-		return l.notYet(node, "performance."+member+" outside the string host contract")
+		return lowering.notYet(node, "performance."+member+" outside the string host contract")
 	}
 	var stringArgument func(*checker.Type, bool) bool
 	stringArgument = func(proven *checker.Type, optional bool) bool {
@@ -652,8 +662,8 @@ func (l *lowering) nodeProcessSignature(node *ast.Node) error {
 	}
 	for index, argument := range arguments {
 		if argument.Kind == ast.KindSpreadElement ||
-			!stringArgument(l.checker.GetTypeAtLocation(argument), index >= minimum) {
-			return l.notYet(argument, "performance."+member+" with an argument outside the string host ABI")
+			!stringArgument(lowering.checker.GetTypeAtLocation(argument), index >= minimum) {
+			return lowering.notYet(argument, "performance."+member+" with an argument outside the string host ABI")
 		}
 	}
 	return nil
@@ -662,7 +672,7 @@ func (l *lowering) nodeProcessSignature(node *ast.Node) error {
 // Structural interfaces can hide the overloaded declaration. Once a program
 // holds performance, unresolved calls and writes to its slot names must retain
 // the runtime's string/number ABI; otherwise refuse before C emission.
-func (l *lowering) nodeProcessStorageABI(modules []*ast.SourceFile) error {
+func (lowering *lowering) nodeProcessStorageABI(modules []*ast.SourceFile) error {
 	host := false
 	var failure string
 	check := func(statements []ir.Statement) {
@@ -717,19 +727,19 @@ func (l *lowering) nodeProcessStorageABI(modules []*ast.SourceFile) error {
 			return true
 		})
 	}
-	check(l.result.Main)
-	for _, function := range l.result.Functions {
+	check(lowering.result.Main)
+	for _, function := range lowering.result.Functions {
 		check(function.Body)
 	}
 	if host && failure != "" {
-		return l.notYet(modules[0].AsNode(), failure)
+		return lowering.notYet(modules[0].AsNode(), failure)
 	}
 	return nil
 }
 
 // The narrow process adapter owns only the optional stdout handle.
 // Keep the raw stdout scanner's refusals for all other stream observations.
-func (l *lowering) nodeProcessGuardedStdoutUse(node *ast.Node) bool {
+func (lowering *lowering) nodeProcessGuardedStdoutUse(node *ast.Node) bool {
 	outer := node
 	if outer.Parent != nil && outer.Parent.Kind == ast.KindPropertyAccessExpression && outer.Parent.Name() == outer {
 		outer = outer.Parent
@@ -744,7 +754,7 @@ func (l *lowering) nodeProcessGuardedStdoutUse(node *ast.Node) bool {
 		}
 		break
 	}
-	return l.processPath(outer) == "process.stdout._handle"
+	return lowering.processPath(outer) == "process.stdout._handle"
 }
 
 // stdoutHandleSetBlockingValue is the stop's words for setBlocking read off stdout's handle as a value.
@@ -755,24 +765,24 @@ const stdoutHandleSetBlockingValue = "a read of process.stdout._handle's setBloc
 // satisfies and a non-null !, and a const whose one declaration names it and whose initializer is
 // one of those. A let, a var, a parameter, a field, a destructured binding or a call's result isn't
 // followed, so a setBlocking read off one of those stays as it was.
-func (l *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
+func (lowering *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
 	if node == nil || depth > 32 {
 		return false
 	}
 	node = ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
 	if ast.IsIdentifier(node) {
-		symbol := l.symbol(node)
+		symbol := lowering.symbol(node)
 		if symbol != nil && len(symbol.Declarations) == 1 {
 			declaration := symbol.Declarations[0]
 			if declaration.Kind == ast.KindVariableDeclaration &&
 				ast.IsIdentifier(declaration.Name()) &&
 				declaration.Parent != nil &&
 				declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
-				return l.stdoutHandleOrigin(declaration.Initializer(), depth+1)
+				return lowering.stdoutHandleOrigin(declaration.Initializer(), depth+1)
 			}
 		}
 	}
-	return l.processPath(node) == "process.stdout._handle"
+	return lowering.processPath(node) == "process.stdout._handle"
 }
 
 // stdoutHandleSetBlockingRefusal stops a read of setBlocking off stdout's handle anywhere but a
@@ -783,18 +793,18 @@ func (l *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
 // whatever road reaches it (#0bxc4jh), so this is the early, named answer on the roads the origin
 // walk follows. A typeof reads the value without calling it, as node_process_terminal.a does. A
 // write or a delete isn't a read and stays as it was.
-func (l *lowering) stdoutHandleSetBlockingRefusal(node *ast.Node) error {
+func (lowering *lowering) stdoutHandleSetBlockingRefusal(node *ast.Node) error {
 	switch node.Kind {
 	case ast.KindPropertyAccessExpression:
 		if node.Name().Text() != "setBlocking" ||
-			!l.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {
+			!lowering.stdoutHandleOrigin(node.AsPropertyAccessExpression().Expression, 0) {
 			return nil
 		}
 	case ast.KindElementAccessExpression:
 		argument := node.AsElementAccessExpression().ArgumentExpression
 		if !ast.IsStringLiteralLike(argument) ||
 			argument.Text() != "setBlocking" ||
-			!l.stdoutHandleOrigin(node.AsElementAccessExpression().Expression, 0) {
+			!lowering.stdoutHandleOrigin(node.AsElementAccessExpression().Expression, 0) {
 			return nil
 		}
 	case ast.KindBindingElement:
@@ -811,10 +821,10 @@ func (l *lowering) stdoutHandleSetBlockingRefusal(node *ast.Node) error {
 		name := node.PropertyNameOrName()
 		if !(ast.IsIdentifier(name) || ast.IsStringLiteralLike(name)) ||
 			name.Text() != "setBlocking" ||
-			!l.stdoutHandleOrigin(pattern.Parent.Initializer(), 0) {
+			!lowering.stdoutHandleOrigin(pattern.Parent.Initializer(), 0) {
 			return nil
 		}
-		return l.notYet(node, stdoutHandleSetBlockingValue)
+		return lowering.notYet(node, stdoutHandleSetBlockingValue)
 	default:
 		return nil
 	}
@@ -829,7 +839,7 @@ func (l *lowering) stdoutHandleSetBlockingRefusal(node *ast.Node) error {
 		(outer.Parent.Kind == ast.KindTypeOfExpression || outer.Parent.Kind == ast.KindDeleteExpression) {
 		return nil
 	}
-	return l.notYet(node, stdoutHandleSetBlockingValue)
+	return lowering.notYet(node, stdoutHandleSetBlockingValue)
 }
 
 // stdoutHandleComputedCall and stdoutHandleBind are stdoutHandleUnheldRefusal's words. The first names
@@ -848,7 +858,7 @@ const (
 // where this head's closure would throw Illegal invocation (Runtime's must 2 on #0bxc4jh, Lower's
 // ruling (b)). Only a program that reads the handle is asked, since only there can the closure be
 // the one reached; the name test comes first, so the scan runs only on a call that names it.
-func (l *lowering) stdoutHandleUnheldRefusal(node *ast.Node) error {
+func (lowering *lowering) stdoutHandleUnheldRefusal(node *ast.Node) error {
 	if node.Kind != ast.KindCallExpression {
 		return nil
 	}
@@ -860,38 +870,39 @@ func (l *lowering) stdoutHandleUnheldRefusal(node *ast.Node) error {
 	switch callee.Kind {
 	case ast.KindElementAccessExpression:
 		if !keyMayNameSetBlocking(
-			l.checker,
-			l.checker.GetTypeAtLocation(callee.AsElementAccessExpression().ArgumentExpression),
+			lowering.checker,
+			lowering.checker.GetTypeAtLocation(callee.AsElementAccessExpression().ArgumentExpression),
 			0,
 		) {
 			return nil
 		}
 		words = stdoutHandleComputedCall
 	case ast.KindPropertyAccessExpression:
-		if callee.Name().Text() != "bind" || !l.namesSetBlocking(callee.AsPropertyAccessExpression().Expression) {
+		if callee.Name().Text() != "bind" ||
+			!lowering.namesSetBlocking(callee.AsPropertyAccessExpression().Expression) {
 			return nil
 		}
 		words = stdoutHandleBind
 	default:
 		return nil
 	}
-	if !l.readsStdoutHandle() {
+	if !lowering.readsStdoutHandle() {
 		return nil
 	}
-	return l.notYet(callee, words)
+	return lowering.notYet(callee, words)
 }
 
 // namesSetBlocking says whether node, through parentheses and assertions, reads a field that may be
 // named setBlocking: o.setBlocking, or o[k] with a key keyMayNameSetBlocking admits.
-func (l *lowering) namesSetBlocking(node *ast.Node) bool {
+func (lowering *lowering) namesSetBlocking(node *ast.Node) bool {
 	node = ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
 	switch node.Kind {
 	case ast.KindPropertyAccessExpression:
 		return node.Name().Text() == "setBlocking"
 	case ast.KindElementAccessExpression:
 		return keyMayNameSetBlocking(
-			l.checker,
-			l.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression),
+			lowering.checker,
+			lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression),
 			0,
 		)
 	}
@@ -934,8 +945,8 @@ func keyMayNameSetBlocking(checks *checker.Checker, key *checker.Type, depth int
 // load's Files(), which holds only the roots, since tsc reads the handle in sys.ts, which isn't one
 // (Lower's must on #0bxc4jh). moduleOrder holds its answer per entry, so asking it here makes no new
 // side effect; where it refused, the program never reaches this walk, and the answer fails closed.
-func (l *lowering) readsStdoutHandle() bool {
-	modules, moduleOrderError := l.moduleOrder(l.entry)
+func (lowering *lowering) readsStdoutHandle() bool {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.entry)
 	if moduleOrderError != nil {
 		return true
 	}
@@ -945,7 +956,7 @@ func (l *lowering) readsStdoutHandle() bool {
 		// processPath reads process.stdout['_handle'] as the handle too (process.go), and lowering makes it
 		// one (Runtime's must B on #0bxc4jh).
 		if (node.Kind == ast.KindPropertyAccessExpression && node.Name().Text() == "_handle" ||
-			node.Kind == ast.KindElementAccessExpression) && l.processPath(node) == "process.stdout._handle" {
+			node.Kind == ast.KindElementAccessExpression) && lowering.processPath(node) == "process.stdout._handle" {
 			found = true
 		}
 		return found || node.ForEachChild(visit)

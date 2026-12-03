@@ -9,89 +9,92 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func (l *lowering) jsonCall(node *ast.Node, name string) (ir.Expression, bool, error) {
+func (lowering *lowering) jsonCall(node *ast.Node, name string) (ir.Expression, bool, error) {
 	if name == "parse" {
 		return nil, true, &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "JSON.parse: its result's type can't be proven from the text",
 			Fix:   "a checked parse against a declared type is a later design; construct typed values explicitly for now",
 		}
 	}
 	if name != "stringify" {
-		return nil, true, l.notYet(node, "JSON."+name)
+		return nil, true, lowering.notYet(node, "JSON."+name)
 	}
 	args := node.AsCallExpression().Arguments.Nodes
 	if len(args) > 3 || hasSpread(node) {
-		return nil, true, l.notYet(node, "JSON.stringify with spread or extra arguments")
+		return nil, true, lowering.notYet(node, "JSON.stringify with spread or extra arguments")
 	}
 	result := ir.JSONStringify{Value: ir.Undefined{}, Schema: &ir.JSONSchema{Kind: "undefined"}}
 	var jsonInputError error
 	if len(args) > 0 {
-		result.Value, result.Schema, jsonInputError = l.jsonInput(args[0])
+		result.Value, result.Schema, jsonInputError = lowering.jsonInput(args[0])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
 	}
 	if len(args) > 1 {
-		if t := l.checker.GetTypeAtLocation(
+		if subjectType := lowering.checker.GetTypeAtLocation(
 			args[1],
-		); len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) != 0 {
-			return nil, true, l.notYet(
+		); len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 {
+			return nil, true, lowering.notYet(
 				args[1],
 				"JSON.stringify replacer functions (the callback must have a proven type for every visited value and its holder)",
 			)
 		}
-		result.Replacer, result.ReplacerSchema, jsonInputError = l.jsonInput(args[1])
+		result.Replacer, result.ReplacerSchema, jsonInputError = lowering.jsonInput(args[1])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
 		k := result.ReplacerSchema.Kind
 		if k != "array" && k != "tuple" && k != "null" && k != "undefined" {
-			return nil, true, l.notYet(args[1], "JSON.stringify replacer other than a key array, null or undefined")
+			return nil, true, lowering.notYet(
+				args[1],
+				"JSON.stringify replacer other than a key array, null or undefined",
+			)
 		}
 		// Only scalar keys: objects could run coercion code, which this slice does not invoke.
 		if k == "tuple" {
-			for _, f := range result.ReplacerSchema.Fields {
-				if !jsonScalar(f.Schema) {
-					return nil, true, l.notYet(args[1], "JSON.stringify replacer keys with object coercion")
+			for _, field := range result.ReplacerSchema.Fields {
+				if !jsonScalar(field.Schema) {
+					return nil, true, lowering.notYet(args[1], "JSON.stringify replacer keys with object coercion")
 				}
 			}
 		}
 		if k == "array" && !jsonScalar(result.ReplacerSchema.Element) {
-			return nil, true, l.notYet(args[1], "JSON.stringify replacer keys with object coercion")
+			return nil, true, lowering.notYet(args[1], "JSON.stringify replacer keys with object coercion")
 		}
 	}
 	if len(args) > 2 {
-		result.Space, result.SpaceSchema, jsonInputError = l.jsonInput(args[2])
+		result.Space, result.SpaceSchema, jsonInputError = lowering.jsonInput(args[2])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
 		if !jsonScalar(result.SpaceSchema) {
-			return nil, true, l.notYet(args[2], "JSON.stringify space requiring object coercion")
+			return nil, true, lowering.notYet(args[2], "JSON.stringify space requiring object coercion")
 		}
 	}
-	l.recordWholeViewArrayUse(node, result.Value)
+	lowering.recordWholeViewArrayUse(node, result.Value)
 	return result, true, nil
 }
-func jsonScalar(s *ir.JSONSchema) bool {
-	return s.Kind == "number" ||
-		s.Kind == "boolean" ||
-		s.Kind == "string" ||
-		s.Kind == "undefined" ||
-		s.Kind == "null" ||
-		s.Kind == "union" ||
-		s.Kind == "maybe_number" ||
-		s.Kind == "maybe_boolean"
+func jsonScalar(schema *ir.JSONSchema) bool {
+	return schema.Kind == "number" ||
+		schema.Kind == "boolean" ||
+		schema.Kind == "string" ||
+		schema.Kind == "undefined" ||
+		schema.Kind == "null" ||
+		schema.Kind == "union" ||
+		schema.Kind == "maybe_number" ||
+		schema.Kind == "maybe_boolean"
 }
 
 // Direct literals establish their complete shape, and preserve evaluation order. Anything read
 // through an object type is printed from its allocation at run time (jsonReference): that type can
 // hide additional fields, and a cast can make it lie about the ones it shows.
-func (l *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, error) {
+func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, error) {
 	n := ast.SkipParentheses(node)
-	if l.uninitializedInitializer(n) && l.placeholderDeclaration(n) {
+	if lowering.uninitializedInitializer(n) && lowering.placeholderDeclaration(n) {
 		// This temporary field has a known nullish arm and never escapes the serializer.
-		if _, null := l.placeholderInitialValue(n, ir.Union).(ir.Box); null {
+		if _, null := lowering.placeholderInitialValue(n, ir.Union).(ir.Box); null {
 			return ir.JSONNull{}, &ir.JSONSchema{Kind: "null"}, nil
 		}
 		return ir.Undefined{}, &ir.JSONSchema{Kind: "undefined"}, nil
@@ -99,16 +102,16 @@ func (l *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, err
 	if n.Kind == ast.KindNullKeyword {
 		return ir.JSONNull{}, &ir.JSONSchema{Kind: "null"}, nil
 	}
-	if n.Kind == ast.KindObjectLiteralExpression && l.recordLiteralElement(n) != nil {
-		value, expressionError := l.expression(n)
+	if n.Kind == ast.KindObjectLiteralExpression && lowering.recordLiteralElement(n) != nil {
+		value, expressionError := lowering.expression(n)
 		if expressionError != nil {
 			return nil, nil, expressionError
 		}
-		proven := l.slotType(n)
-		if l.recordElement(proven) == nil {
-			proven = l.checker.GetTypeAtLocation(n)
+		proven := lowering.slotType(n)
+		if lowering.recordElement(proven) == nil {
+			proven = lowering.checker.GetTypeAtLocation(n)
 		}
-		schema, jsonTypeError := l.jsonType(node, proven, 0)
+		schema, jsonTypeError := lowering.jsonType(node, proven, 0)
 		return value, schema, jsonTypeError
 	}
 	if n.Kind == ast.KindArrayLiteralExpression || n.Kind == ast.KindObjectLiteralExpression {
@@ -117,62 +120,62 @@ func (l *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, err
 		if literal.Tuple {
 			schema.Kind = "tuple"
 		}
-		add := func(name string, v *ast.Node) error {
+		add := func(name string, node *ast.Node) error {
 			if name == "toJSON" || name == "__proto__" {
-				return l.notYet(v, "JSON.stringify a literal with "+name+" semantics")
+				return lowering.notYet(node, "JSON.stringify a literal with "+name+" semantics")
 			}
-			for _, f := range literal.Fields {
-				if f.Name == name {
-					return l.notYet(v, "JSON.stringify duplicate literal keys")
+			for _, field := range literal.Fields {
+				if field.Name == name {
+					return lowering.notYet(node, "JSON.stringify duplicate literal keys")
 				}
 			}
-			value, child, jsonLiteralFieldError := l.jsonLiteralField(v)
+			value, child, jsonLiteralFieldError := lowering.jsonLiteralField(node)
 			if jsonLiteralFieldError != nil {
 				return jsonLiteralFieldError
 			}
 			if value.Type() == ir.MaybeBoolean {
-				return l.notYet(v, "JSON.stringify a literal field with a two-word representation")
+				return lowering.notYet(node, "JSON.stringify a literal field with a two-word representation")
 			}
 			schema.Fields = append(
 				schema.Fields,
-				ir.JSONField{Name: l.constant(name), Slot: len(literal.Fields), Schema: child},
+				ir.JSONField{Name: lowering.constant(name), Slot: len(literal.Fields), Schema: child},
 			)
 			literal.Fields = append(literal.Fields, ir.Field{
 				Name:          name,
 				Value:         value,
-				Nullish:       l.fieldNullish(v, value),
-				Uninitialized: l.uninitializedInitializer(v),
-				Unset:         l.uninitializedInitializer(v),
+				Nullish:       lowering.fieldNullish(node, value),
+				Uninitialized: lowering.uninitializedInitializer(node),
+				Unset:         lowering.uninitializedInitializer(node),
 			})
 			return nil
 		}
 		if literal.Tuple {
-			for i, v := range n.AsArrayLiteralExpression().Elements.Nodes {
+			for index, v := range n.AsArrayLiteralExpression().Elements.Nodes {
 				if v.Kind == ast.KindSpreadElement || v.Kind == ast.KindOmittedExpression {
-					return nil, nil, l.notYet(v, "JSON.stringify a spread or hole in a literal")
+					return nil, nil, lowering.notYet(v, "JSON.stringify a spread or hole in a literal")
 				}
-				if addError := add(strconv.Itoa(i), v); addError != nil {
+				if addError := add(strconv.Itoa(index), v); addError != nil {
 					return nil, nil, addError
 				}
 			}
 		} else {
 			for _, f := range n.AsObjectLiteralExpression().Properties.Nodes {
 				if f.Kind != ast.KindPropertyAssignment && f.Kind != ast.KindShorthandPropertyAssignment {
-					return nil, nil, l.notYet(f, "JSON.stringify a literal with spread or methods")
+					return nil, nil, lowering.notYet(f, "JSON.stringify a literal with spread or methods")
 				}
 				key := f.Name()
 				if !ast.IsIdentifier(key) && key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNumericLiteral {
-					return nil, nil, l.notYet(key, "JSON.stringify computed keys")
+					return nil, nil, lowering.notYet(key, "JSON.stringify computed keys")
 				}
 				name := key.Text()
 				if key.Kind == ast.KindNumericLiteral {
-					v, parseError := strconv.ParseFloat(name, 64)
+					number, parseError := strconv.ParseFloat(name, 64)
 					if parseError != nil {
-						return nil, nil, l.notYet(key, "JSON.stringify this numeric key")
+						return nil, nil, lowering.notYet(key, "JSON.stringify this numeric key")
 					}
-					name = strconv.FormatFloat(v, 'f', -1, 64)
+					name = strconv.FormatFloat(number, 'f', -1, 64)
 					if _, ok := jsonIndex(name); !ok {
-						return nil, nil, l.notYet(
+						return nil, nil, lowering.notYet(
 							key,
 							"JSON.stringify a numeric key outside the array-index range (spell it as a string)",
 						)
@@ -187,9 +190,9 @@ func (l *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, err
 				}
 			}
 			// Integer indexes precede other strings, whose order is their insertion order.
-			sort.SliceStable(schema.Fields, func(i, j int) bool {
-				a, ai := jsonIndex(l.result.Strings[schema.Fields[i].Name])
-				b, bi := jsonIndex(l.result.Strings[schema.Fields[j].Name])
+			sort.SliceStable(schema.Fields, func(left, right int) bool {
+				a, ai := jsonIndex(lowering.result.Strings[schema.Fields[left].Name])
+				b, bi := jsonIndex(lowering.result.Strings[schema.Fields[right].Name])
 				if ai != bi {
 					return ai
 				}
@@ -198,44 +201,44 @@ func (l *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, err
 		}
 		return literal, schema, nil
 	}
-	if schema, known := l.constructionJSON(n); known {
-		value, expressionError := l.expression(node)
+	if schema, known := lowering.constructionJSON(n); known {
+		value, expressionError := lowering.expression(node)
 		return value, schema, expressionError
 	}
-	proven := l.checker.GetTypeAtLocation(node)
-	schema, jsonTypeError := l.jsonType(node, proven, 0)
+	proven := lowering.checker.GetTypeAtLocation(node)
+	schema, jsonTypeError := lowering.jsonType(node, proven, 0)
 	if jsonTypeError != nil {
 		return nil, nil, jsonTypeError
 	}
-	value, expressionError := l.expression(node)
+	value, expressionError := lowering.expression(node)
 	if expressionError != nil {
 		return nil, nil, expressionError
 	}
-	return l.jsonReferenceValue(value, proven, schema), schema, nil
+	return lowering.jsonReferenceValue(value, proven, schema), schema, nil
 }
 func jsonIndex(name string) (uint64, bool) {
-	n, parseError := strconv.ParseUint(name, 10, 32)
-	return n, parseError == nil && n < 4294967295 && strconv.FormatUint(n, 10) == name
+	number, parseError := strconv.ParseUint(name, 10, 32)
+	return number, parseError == nil && number < 4294967295 && strconv.FormatUint(number, 10) == name
 }
-func (l *lowering) jsonType(node *ast.Node, t *checker.Type, depth int) (*ir.JSONSchema, error) {
-	if depth == 0 && l.censusCallReturnsUndefined(node) {
+func (lowering *lowering) jsonType(node *ast.Node, subjectType *checker.Type, depth int) (*ir.JSONSchema, error) {
+	if depth == 0 && lowering.censusCallReturnsUndefined(node) {
 		return &ir.JSONSchema{Kind: "undefined"}, nil
 	}
 	if depth > 64 {
-		return nil, l.notYet(node, "JSON.stringify recursive array types")
+		return nil, lowering.notYet(node, "JSON.stringify recursive array types")
 	}
-	if t.Flags()&checker.TypeFlagsUndefined != 0 {
+	if subjectType.Flags()&checker.TypeFlagsUndefined != 0 {
 		return &ir.JSONSchema{Kind: "undefined"}, nil
 	}
-	if t.Flags()&checker.TypeFlagsNever != 0 {
+	if subjectType.Flags()&checker.TypeFlagsNever != 0 {
 		return &ir.JSONSchema{Kind: "undefined"}, nil
 	}
-	if t.Flags()&checker.TypeFlagsNull != 0 {
+	if subjectType.Flags()&checker.TypeFlagsNull != 0 {
 		return &ir.JSONSchema{Kind: "null"}, nil
 	}
-	of, known := l.representation(t)
+	of, known := lowering.representation(subjectType)
 	if !known {
-		return nil, l.notYet(node, "JSON.stringify a value of type "+l.checker.TypeToString(t))
+		return nil, lowering.notYet(node, "JSON.stringify a value of type "+lowering.checker.TypeToString(subjectType))
 	}
 	kinds := map[ir.Type]string{
 		ir.Number:       "number",
@@ -248,39 +251,45 @@ func (l *lowering) jsonType(node *ast.Node, t *checker.Type, depth int) (*ir.JSO
 		ir.Union:        "union",
 	}
 	if of == ir.Record {
-		child, jsonTypeError := l.jsonType(node, l.recordElement(l.checker.GetNonNullableType(t)), depth+1)
+		child, jsonTypeError := lowering.jsonType(
+			node,
+			lowering.recordElement(lowering.checker.GetNonNullableType(subjectType)),
+			depth+1,
+		)
 		if jsonTypeError != nil {
 			return nil, jsonTypeError
 		}
 		if child.Kind == "function" || child.Kind == "union" {
-			return nil, l.notYet(node, "JSON.stringify record values that may provide a callable toJSON")
+			return nil, lowering.notYet(node, "JSON.stringify record values that may provide a callable toJSON")
 		}
 		return &ir.JSONSchema{Kind: "record", Element: child}, nil
 	}
 	if of == ir.Array {
-		element := l.elementTypeOfArray(l.checker.GetNonNullableType(t))
-		if _, extraElement, known := l.nodeArrayLayoutOf(l.checker.GetNonNullableType(t)); known {
+		element := lowering.elementTypeOfArray(lowering.checker.GetNonNullableType(subjectType))
+		if _, extraElement, known := lowering.nodeArrayLayoutOf(
+			lowering.checker.GetNonNullableType(subjectType),
+		); known {
 			element = extraElement
 		}
 		if element == nil {
-			return nil, l.notYet(node, "JSON.stringify an array without a proven element type")
+			return nil, lowering.notYet(node, "JSON.stringify an array without a proven element type")
 		}
-		child, jsonTypeError := l.jsonType(node, element, depth+1)
+		child, jsonTypeError := lowering.jsonType(node, element, depth+1)
 		return &ir.JSONSchema{Kind: "array", Element: child}, jsonTypeError
 	}
 	if of == ir.Object || of == ir.Weak {
-		return l.jsonReference(node, t, of)
+		return lowering.jsonReference(node, subjectType, of)
 	}
 	reference := false
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, m := range t.Types() {
-			child, jsonTypeError := l.jsonType(node, m, depth+1)
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, memberType := range subjectType.Types() {
+			child, jsonTypeError := lowering.jsonType(node, memberType, depth+1)
 			if jsonTypeError != nil {
 				return nil, jsonTypeError
 			}
 			if of == ir.Union &&
 				(child.Kind == "array" || child.Kind == "object" || child.Kind == "tuple" || child.Kind == "record") {
-				return nil, l.notYet(
+				return nil, lowering.notYet(
 					node,
 					"JSON.stringify a union containing containers without runtime element metadata",
 				)
@@ -295,7 +304,7 @@ func (l *lowering) jsonType(node *ast.Node, t *checker.Type, depth int) (*ir.JSO
 	}
 	kind, ok := kinds[of]
 	if !ok {
-		return nil, l.notYet(node, "JSON.stringify this representation")
+		return nil, lowering.notYet(node, "JSON.stringify this representation")
 	}
 	return &ir.JSONSchema{Kind: kind}, nil
 }
@@ -303,27 +312,27 @@ func (l *lowering) jsonType(node *ast.Node, t *checker.Type, depth int) (*ir.JSO
 // A shorthand name is a property symbol, not the binding it reads. Resolve
 // the value symbol just as ordinary object-literal lowering does. Its declared
 // type describes the stored representation even when the occurrence is narrowed.
-func (l *lowering) jsonLiteralField(node *ast.Node) (ir.Expression, *ir.JSONSchema, error) {
+func (lowering *lowering) jsonLiteralField(node *ast.Node) (ir.Expression, *ir.JSONSchema, error) {
 	if node.Kind != ast.KindShorthandPropertyAssignment {
-		return l.jsonInput(node)
+		return lowering.jsonInput(node)
 	}
-	value, shorthandError := l.shorthand(node)
+	value, shorthandError := lowering.shorthand(node)
 	if shorthandError != nil {
 		return nil, nil, shorthandError
 	}
-	symbol := l.checker.GetShorthandAssignmentValueSymbol(node)
+	symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node)
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = l.checker.GetAliasedSymbol(symbol)
+		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol == nil {
-		return nil, nil, l.notYet(node, "JSON.stringify shorthand without a value binding")
+		return nil, nil, lowering.notYet(node, "JSON.stringify shorthand without a value binding")
 	}
-	proven := l.checker.GetTypeOfSymbol(symbol)
-	schema, jsonTypeError := l.jsonType(node.Name(), proven, 0)
+	proven := lowering.checker.GetTypeOfSymbol(symbol)
+	schema, jsonTypeError := lowering.jsonType(node.Name(), proven, 0)
 	if jsonTypeError != nil {
 		return nil, nil, jsonTypeError
 	}
-	return l.jsonReferenceValue(value, proven, schema), schema, nil
+	return lowering.jsonReferenceValue(value, proven, schema), schema, nil
 }
 
 // jsonReferenceRead is an object reference JSON.stringify prints, and the type it was proven at,
@@ -337,38 +346,47 @@ type jsonReferenceRead struct {
 // time: its actual names in Node's order, each slot by the representation byte its last write left,
 // never by this type, which a cast can make lie. What the type can reach is judged after lowering
 // (jsonReferenceReach), when the shapes it may really be are all known.
-func (l *lowering) jsonReference(node *ast.Node, t *checker.Type, of ir.Type) (*ir.JSONSchema, error) {
+func (lowering *lowering) jsonReference(node *ast.Node, subjectType *checker.Type, of ir.Type) (*ir.JSONSchema, error) {
 	if of == ir.Weak {
-		return nil, l.notYet(
+		return nil, lowering.notYet(
 			node,
 			"JSON.stringify a Weak reference (Node follows it, so what it reaches could close a cycle)",
 		)
 	}
-	present := l.checker.GetNonNullableType(t)
+	present := lowering.checker.GetNonNullableType(subjectType)
 	members := []*checker.Type{present}
 	if present.Flags()&checker.TypeFlagsUnion != 0 {
 		members = present.Types()
 	}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsObject == 0 || checker.IsTupleType(member) {
-			return nil, l.notYet(
+			return nil, lowering.notYet(
 				node,
-				"JSON.stringify a value of type "+l.checker.TypeToString(t)+" held as an object reference",
+				"JSON.stringify a value of type "+
+					lowering.checker.TypeToString(subjectType)+
+					" held as an object reference",
 			)
 		}
 	}
-	l.jsonReferenceReads = append(l.jsonReferenceReads, jsonReferenceRead{node: node, proven: t})
+	lowering.jsonReferenceReads = append(
+		lowering.jsonReferenceReads,
+		jsonReferenceRead{node: node, proven: subjectType},
+	)
 	return &ir.JSONSchema{Kind: "reference"}, nil
 }
 
 // jsonReferenceValue holds an object reference where the encoder reads a union. An object held as
 // T | null keeps null as a null pointer (representation), which a union reads as undefined, so that
 // one becomes the union's null; T and T | undefined are the union as they are.
-func (l *lowering) jsonReferenceValue(value ir.Expression, proven *checker.Type, schema *ir.JSONSchema) ir.Expression {
+func (lowering *lowering) jsonReferenceValue(
+	value ir.Expression,
+	proven *checker.Type,
+	schema *ir.JSONSchema,
+) ir.Expression {
 	if schema.Kind != "reference" || value.Type() != ir.Object {
 		return value
 	}
-	if l.includesNull(proven) {
+	if lowering.includesNull(proven) {
 		return ir.Logical{Left: value, Right: ir.Box{Value: ir.Null{Of: ir.Object}}, Of: ir.Union, KeepTruthy: true}
 	}
 	return fit(value, ir.Union)
@@ -381,12 +399,12 @@ func (l *lowering) jsonReferenceValue(value ir.Expression, proven *checker.Type,
 // graphTypes, so a graph type is known; json_objects.c stops at run time on what a type can't show.
 // A first-link lowering's run gathers each read's stop and judges the next read (cycleFinder.stop): a
 // read stops at most once, so the reads are judged to the end and ask no run again of their own.
-func (f *cycleFinder) jsonReferenceReach() error {
-	for _, read := range f.l.jsonReferenceReads {
+func (finder *cycleFinder) jsonReferenceReach() error {
+	for _, read := range finder.l.jsonReferenceReads {
 		// A first-link lowering passes over a read inside a trapped unit: the unit's stub replaced its code, so it
 		// never prints what the value can reach. A live read still stops here, which traps it, and the run again
 		// passes over it, where it met the read again, a Gap that abandoned findCycles' judgment (#wavembw, wall 9).
-		if f.l.firstLinkSkips(read.node) {
+		if finder.l.firstLinkSkips(read.node) {
 			continue
 		}
 		seen := map[*checker.Type]bool{}
@@ -398,10 +416,10 @@ func (f *cycleFinder) jsonReferenceReach() error {
 				continue
 			}
 			seen[proven] = true
-			reason, next := f.jsonReach(proven)
+			reason, next := finder.jsonReach(proven)
 			if reason != "" {
-				stop := f.l.notYet(read.node, "JSON.stringify "+reason)
-				if f.stop(stop, false) {
+				stop := finder.l.notYet(read.node, "JSON.stringify "+reason)
+				if finder.stop(stop, false) {
 					return stop
 				}
 				break
@@ -414,15 +432,15 @@ func (f *cycleFinder) jsonReferenceReach() error {
 
 // jsonReach is why JSON.stringify can't print what holds a value of this type, or else the types
 // it holds.
-func (f *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.Type) {
-	l := f.l
-	name := l.checker.TypeToString(proven)
-	if f.weak(proven) {
+func (finder *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.Type) {
+	lowering := finder.l
+	name := lowering.checker.TypeToString(proven)
+	if finder.weak(proven) {
 		return "a value that can reach a Weak reference, " +
 			name +
 			" (Node follows it, so what it reaches could close a cycle)", nil
 	}
-	if l.result.GraphTypes[int(proven.Id())] {
+	if lowering.result.GraphTypes[int(proven.Id())] {
 		return "a value that can reach " + name + ", a graph type whose values may form a cycle", nil
 	}
 	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
@@ -431,37 +449,37 @@ func (f *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.Type) 
 	if proven.Flags()&checker.TypeFlagsObject == 0 {
 		return "", nil
 	}
-	if len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
+	if len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0 {
 		return "a value that can reach " + name + ", a class itself", nil
 	}
-	if f.isFunction(proven) {
+	if finder.isFunction(proven) {
 		return "", nil
 	}
-	if element := l.recordElement(proven); element != nil {
+	if element := lowering.recordElement(proven); element != nil {
 		return "", []*checker.Type{element}
 	}
-	if l.isArrayType(proven) || checker.IsTupleType(proven) {
-		return "", l.checker.GetTypeArguments(proven)
+	if lowering.isArrayType(proven) || checker.IsTupleType(proven) {
+		return "", lowering.checker.GetTypeArguments(proven)
 	}
-	if l.jsonLibrary(proven, map[*checker.Type]bool{}) && !l.isLibraryType(proven, errorClasses...) {
+	if lowering.jsonLibrary(proven, map[*checker.Type]bool{}) && !lowering.isLibraryType(proven, errorClasses...) {
 		return "a value that can reach " + name + ", a library value whose own fields aren't what Node prints", nil
 	}
 	// The checker's properties of a class include what its bases declare: a toJSON a base declares is
 	// on the prototype chain, and Node calls it as it calls the leaf's own.
-	if l.checker.GetPropertyOfType(proven, "toJSON") != nil {
+	if lowering.checker.GetPropertyOfType(proven, "toJSON") != nil {
 		return "a value that can reach " + name + ", which has a toJSON member", nil
 	}
 	next := []*checker.Type{}
-	for _, property := range l.checker.GetPropertiesOfType(proven) {
+	for _, property := range lowering.checker.GetPropertiesOfType(proven) {
 		if accessorSymbol(property) && literalAccessor(property) {
 			return "a value that can reach " + name + ", whose own getter Node calls", nil
 		}
 	}
-	for _, field := range f.fields(proven) {
-		next = append(next, l.checker.GetTypeOfSymbol(field))
+	for _, field := range finder.fields(proven) {
+		next = append(next, lowering.checker.GetTypeOfSymbol(field))
 	}
-	for _, shape := range f.shapeCandidates(proven) {
-		if shape != proven && l.checker.IsTypeAssignableTo(l.relatedShape(shape), proven) {
+	for _, shape := range finder.shapeCandidates(proven) {
+		if shape != proven && lowering.checker.IsTypeAssignableTo(lowering.relatedShape(shape), proven) {
 			next = append(next, shape)
 		}
 	}
@@ -471,19 +489,19 @@ func (f *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.Type) 
 // jsonLibrary reports whether a type is the library's, the prelude's or Node's, or a class extending one:
 // such a value's storage is its own (a Date's, an Error's, a Map's), never the own fields Node prints. An
 // interface extending one declares no storage; the allocation behind it is judged as its own shape.
-func (l *lowering) jsonLibrary(proven *checker.Type, seen map[*checker.Type]bool) bool {
+func (lowering *lowering) jsonLibrary(proven *checker.Type, seen map[*checker.Type]bool) bool {
 	if seen[proven] {
 		return false
 	}
 	seen[proven] = true
-	if symbol := l.unbranded(proven).Symbol(); symbol != nil && libraryDeclared(symbol) {
+	if symbol := lowering.unbranded(proven).Symbol(); symbol != nil && libraryDeclared(symbol) {
 		return true
 	}
 	if !isClassInstance(proven) {
 		return false
 	}
-	for _, base := range l.classBases(proven) {
-		if l.jsonLibrary(base, seen) {
+	for _, base := range lowering.classBases(proven) {
+		if lowering.jsonLibrary(base, seen) {
 			return true
 		}
 	}

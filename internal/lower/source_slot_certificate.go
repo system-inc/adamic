@@ -105,7 +105,7 @@ var sourceSlotNamedKinds = map[reflect.Type]bool{
 // no-optional-widening refuses a view of Object.prototype that holds the field; and
 // Object.freeze on a shape not proven by a plain literal is NotYet, as Object.defineProperty
 // is refused. Lifting either of the last two must ask this question again.
-func (l *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
+func (lowering *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
 	if target.Kind != ast.KindPropertyAccessExpression ||
 		ast.SkipParentheses(target.AsPropertyAccessExpression().Expression).Kind != ast.KindThisKeyword {
 		return false
@@ -114,7 +114,7 @@ func (l *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
 	if declaration == nil || declaration.Kind != ast.KindFunctionDeclaration {
 		return false
 	}
-	constructor := l.functionConstructorRoads().constructors[l.closedKindFunctionSymbol(declaration)]
+	constructor := lowering.functionConstructorRoads().constructors[lowering.closedKindFunctionSymbol(declaration)]
 	return constructor != nil && slices.Contains(constructor.writes, target)
 }
 
@@ -129,11 +129,11 @@ func (l *lowering) isFunctionConstructorWrite(target *ast.Node) bool {
 // write in the program from types, lowered or not, and only a write lowering makes changes a slot
 // (checkSourceSlotPending, Adamic's ruling on #rgrtt32). A fresh object or array literal is made as the slot
 // it's written into (freshOrWidened), so it's recorded as the field's own type.
-func (l *lowering) recordSourceSlotWrite(target *ast.Node, field *ast.Symbol, stop error) error {
-	if l.isFunctionConstructorWrite(target) {
+func (lowering *lowering) recordSourceSlotWrite(target *ast.Node, field *ast.Symbol, stop error) error {
+	if lowering.isFunctionConstructorWrite(target) {
 		return nil
 	}
-	if l.sourceSlotsJudged {
+	if lowering.sourceSlotsJudged {
 		return stop
 	}
 	// finishToPrimitive reads an object's own toString and valueOf by name (plainToString) after
@@ -148,26 +148,28 @@ func (l *lowering) recordSourceSlotWrite(target *ast.Node, field *ast.Symbol, st
 	if assignment == nil {
 		return stop
 	}
-	declared := l.checker.GetTypeOfSymbol(field)
-	if field.Flags&ast.SymbolFlagsOptional != 0 || l.includesUndefined(declared) || l.includesNull(declared) {
-		return l.holdSourceSlotStop(target, assignment.Parent, l.notYet(
+	declared := lowering.checker.GetTypeOfSymbol(field)
+	if field.Flags&ast.SymbolFlagsOptional != 0 ||
+		lowering.includesUndefined(declared) ||
+		lowering.includesNull(declared) {
+		return lowering.holdSourceSlotStop(target, assignment.Parent, lowering.notYet(
 			target,
 			"writing a checked object field that may hold undefined or null, whose checked write can't change the representation its slot holds",
 		))
 	}
-	for _, write := range l.sourceSlotWrites {
+	for _, write := range lowering.sourceSlotWrites {
 		if write.target == target {
 			return nil
 		}
 	}
 	value := assignment.AsBinaryExpression().Right
-	written := l.checker.GetTypeAtLocation(value)
+	written := lowering.checker.GetTypeAtLocation(value)
 	switch ast.SkipParentheses(value).Kind {
 	case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression:
 		written = declared
 	}
-	l.sourceSlotWrites = append(
-		l.sourceSlotWrites,
+	lowering.sourceSlotWrites = append(
+		lowering.sourceSlotWrites,
 		sourceSlotWrite{target: target, name: target.Name().Text(), written: written, stop: stop},
 	)
 	return nil
@@ -190,21 +192,27 @@ const sourceSlotNullishWrite = "writing undefined or null into a checked field, 
 // before, and so does a write to a field whose type holds neither. Of a compound write only `??=`, `||=` and
 // `&&=` can store their right side, and arithmetic or `++`/`--` stores a number or a string; a write whose
 // value this can't name (a destructuring or a for-in or for-of target) stops where the field may hold either.
-func (l *lowering) sourceSlotScalarWrite(target *ast.Node, field *ast.Symbol) error {
-	if l.isFunctionConstructorWrite(target) {
+func (lowering *lowering) sourceSlotScalarWrite(target *ast.Node, field *ast.Symbol) error {
+	if lowering.isFunctionConstructorWrite(target) {
 		return nil
 	}
 	// The indexed walk asks every keyed access (viewSiteAccesses), a read among them, and a read writes nothing.
 	if !ast.IsAssignmentTarget(target) {
 		return nil
 	}
-	declared := l.checker.GetTypeOfSymbol(field)
-	if field.Flags&ast.SymbolFlagsOptional == 0 && !l.includesUndefined(declared) && !l.includesNull(declared) {
+	declared := lowering.checker.GetTypeOfSymbol(field)
+	if field.Flags&ast.SymbolFlagsOptional == 0 &&
+		!lowering.includesUndefined(declared) &&
+		!lowering.includesNull(declared) {
 		return nil
 	}
-	written, named := l.sourceSlotWrittenType(target)
-	if !named || l.includesUndefined(written) || l.mayHoldNull(written) {
-		return l.holdSourceSlotStop(target, sourceSlotWriteStatement(target), l.notYet(target, sourceSlotNullishWrite))
+	written, named := lowering.sourceSlotWrittenType(target)
+	if !named || lowering.includesUndefined(written) || lowering.mayHoldNull(written) {
+		return lowering.holdSourceSlotStop(
+			target,
+			sourceSlotWriteStatement(target),
+			lowering.notYet(target, sourceSlotNullishWrite),
+		)
 	}
 	return nil
 }
@@ -213,17 +221,17 @@ func (l *lowering) sourceSlotScalarWrite(target *ast.Node, field *ast.Symbol) er
 // statement whose lowering lowers the write, and gives back nil. A write with no such statement
 // (sourceSlotWriteStatement's nil) has none to wait for, so its stop is given back at once, as the view walk gave
 // it before #5qx6qv4. A target already held keeps its first stop.
-func (l *lowering) holdSourceSlotStop(target, statement *ast.Node, stop error) error {
+func (lowering *lowering) holdSourceSlotStop(target, statement *ast.Node, stop error) error {
 	if statement == nil {
 		return stop
 	}
-	for _, pending := range l.sourceSlotPending {
+	for _, pending := range lowering.sourceSlotPending {
 		if pending.target == target {
 			return nil
 		}
 	}
-	l.sourceSlotPending = append(
-		l.sourceSlotPending,
+	lowering.sourceSlotPending = append(
+		lowering.sourceSlotPending,
 		sourceSlotPendingStop{target: target, statement: statement, stop: stop},
 	)
 	return nil
@@ -282,12 +290,12 @@ var sourceSlotStatementKinds = map[ast.Kind]bool{
 // require makes doomed, a namespace member's assignment, an Apple property's setter, super's setter)
 // included, and so does a lowering that stopped or was thrown away. A write whose statement can't be found
 // keeps its stop too. Rule C's scalar arm (sourceSlotScalarWrite) holds its stop the same way.
-func (l *lowering) checkSourceSlotPending() error {
-	for _, pending := range l.sourceSlotPending {
-		if l.firstLinkSkips(pending.target) {
+func (lowering *lowering) checkSourceSlotPending() error {
+	for _, pending := range lowering.sourceSlotPending {
+		if lowering.firstLinkSkips(pending.target) {
 			continue
 		}
-		if pending.statement == nil || l.loweredStatements[pending.statement] {
+		if pending.statement == nil || lowering.loweredStatements[pending.statement] {
 			return pending.stop
 		}
 	}
@@ -306,7 +314,7 @@ func sourceSlotTargetWrapper(kind ast.Kind) bool {
 // sourceSlotWrittenType is the type of the value an assignment to target stores, and whether it could be named.
 // An assignment target may sit inside parentheses, a non-null `!` (`n.count!++`), an `as`, a `satisfies` or
 // an angle assertion, each of which leaves the target the same slot.
-func (l *lowering) sourceSlotWrittenType(target *ast.Node) (*checker.Type, bool) {
+func (lowering *lowering) sourceSlotWrittenType(target *ast.Node) (*checker.Type, bool) {
 	held := target
 	for held.Parent != nil && sourceSlotTargetWrapper(held.Parent.Kind) {
 		held = held.Parent
@@ -318,13 +326,13 @@ func (l *lowering) sourceSlotWrittenType(target *ast.Node) (*checker.Type, bool)
 		binary := parent.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken:
-			return l.checker.GetTypeAtLocation(binary.Right), true
+			return lowering.checker.GetTypeAtLocation(binary.Right), true
 		}
 		if ast.IsCompoundAssignment(binary.OperatorToken.Kind) {
-			return l.checker.GetTypeAtLocation(parent), true
+			return lowering.checker.GetTypeAtLocation(parent), true
 		}
 	case parent.Kind == ast.KindPrefixUnaryExpression || parent.Kind == ast.KindPostfixUnaryExpression:
-		return l.checker.GetNumberType(), true
+		return lowering.checker.GetNumberType(), true
 	}
 	return nil, false
 }
@@ -334,15 +342,15 @@ func (l *lowering) sourceSlotWrittenType(target *ast.Node) (*checker.Type, bool)
 // checked under its receiver's key, its declared type given a view contract. A read lowering can't name
 // a declared type for, or one that has no receiver key to check it under, gives back the first write's
 // stop, view's own, unchanged.
-func (l *lowering) certifySourceSlots() error {
-	l.sourceSlotsJudged = true
-	if len(l.sourceSlotWrites) == 0 {
+func (lowering *lowering) certifySourceSlots() error {
+	lowering.sourceSlotsJudged = true
+	if len(lowering.sourceSlotWrites) == 0 {
 		return nil
 	}
 	slots := map[string]*sourceSlot{}
-	for _, write := range l.sourceSlotWrites {
+	for _, write := range lowering.sourceSlotWrites {
 		// A first-link lowering's trapped unit never writes the slot: the trap replaced its code.
-		if l.firstLinkSkips(write.target) {
+		if lowering.firstLinkSkips(write.target) {
 			continue
 		}
 		if slots[write.name] == nil {
@@ -350,13 +358,13 @@ func (l *lowering) certifySourceSlots() error {
 		}
 		slots[write.name].writes = append(slots[write.name].writes, write)
 	}
-	if sourceSlotDeclaredError := l.sourceSlotDeclared(slots); sourceSlotDeclaredError != nil {
+	if sourceSlotDeclaredError := lowering.sourceSlotDeclared(slots); sourceSlotDeclaredError != nil {
 		return sourceSlotDeclaredError
 	}
-	if sourceSlotGenericReadsError := l.sourceSlotGenericReads(slots); sourceSlotGenericReadsError != nil {
+	if sourceSlotGenericReadsError := lowering.sourceSlotGenericReads(slots); sourceSlotGenericReadsError != nil {
 		return sourceSlotGenericReadsError
 	}
-	if sourceSlotWholeReadsError := l.sourceSlotWholeReads(slots); sourceSlotWholeReadsError != nil {
+	if sourceSlotWholeReadsError := lowering.sourceSlotWholeReads(slots); sourceSlotWholeReadsError != nil {
 		return sourceSlotWholeReadsError
 	}
 	// Each declared type a checked read reads, in the order first met, with its slot's first write.
@@ -400,12 +408,12 @@ func (l *lowering) certifySourceSlots() error {
 			}
 			return true
 		}
-		declared := l.viewTypes[read.ViewTypeID]
+		declared := lowering.viewTypes[read.ViewTypeID]
 		if declared == nil || declared.Flags()&checker.TypeFlagsInstantiable != 0 {
 			refused = slot.writes[0].stop
 			return false
 		}
-		if l.sourceSlotHeld(declared, slot) {
+		if lowering.sourceSlotHeld(declared, slot) {
 			return true
 		}
 		if read.ViewReceiverTypeID == 0 {
@@ -414,7 +422,7 @@ func (l *lowering) certifySourceSlots() error {
 		}
 		// Through markCheckedField, as every key lowering adds is, so a view made after this asks the
 		// accesses of its name again (viewWalkIndexed).
-		l.markCheckedField(ir.CheckedFieldKey(read.ViewReceiverTypeID, read.Name), read.Name, false)
+		lowering.markCheckedField(ir.CheckedFieldKey(read.ViewReceiverTypeID, read.Name), read.Name, false)
 		if _, seen := failing[declared]; !seen {
 			failing[declared] = slot.writes[0]
 			declaredTypes = append(declaredTypes, declared)
@@ -426,11 +434,11 @@ func (l *lowering) certifySourceSlots() error {
 	// passes after this one move statements (exceptions, NormalizeAsync) or clone a read judged here
 	// (finishAccessors' fallbacks), and a checked read stays checked wherever it goes, since its key is
 	// in CheckedFields.
-	walk(l.result.Main, inspect)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, inspect)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, inspect)
 	}
-	for _, class := range l.result.Classes {
+	for _, class := range lowering.result.Classes {
 		walk(class.Fields, inspect)
 		walk(class.PublicFields, inspect)
 	}
@@ -440,7 +448,7 @@ func (l *lowering) certifySourceSlots() error {
 	// The read's own check is its field's presence and representation. What's inside it is read again
 	// through the declared type, so that type's fields are checked under it too (viewSchema).
 	for _, declared := range declaredTypes {
-		if _, viewSchemaError := l.viewSchema(failing[declared].target, nil, declared); viewSchemaError != nil {
+		if _, viewSchemaError := lowering.viewSchema(failing[declared].target, nil, declared); viewSchemaError != nil {
 			return failing[declared].stop
 		}
 	}
@@ -451,11 +459,11 @@ func (l *lowering) certifySourceSlots() error {
 // value the slot can, each type a view wrote to it and each type a declaration gives it. A value of type
 // held is held where it's assignable to read, as the holder check relates a value to a slot
 // (hostMemberHolder), and seeing it as read widens no mutable slot inside it (widened).
-func (l *lowering) sourceSlotHeld(read *checker.Type, slot *sourceSlot) bool {
+func (lowering *lowering) sourceSlotHeld(read *checker.Type, slot *sourceSlot) bool {
 	holds := func(held *checker.Type) bool {
-		return l.enumAssignable(held, read) &&
-			l.checker.IsTypeAssignableTo(held, read) &&
-			l.widened(held, read, map[[2]*checker.Type]bool{}) == nil
+		return lowering.enumAssignable(held, read) &&
+			lowering.checker.IsTypeAssignableTo(held, read) &&
+			lowering.widened(held, read, map[[2]*checker.Type]bool{}) == nil
 	}
 	for _, write := range slot.writes {
 		if !holds(write.written) {
@@ -485,7 +493,7 @@ func (l *lowering) sourceSlotHeld(read *checker.Type, slot *sourceSlot) bool {
 // literal key. One whose key is a string the checker can't name could declare any name, so it gives back
 // the first write's stop, view's own. An index signature isn't counted: a fixed object is never seen as
 // a record (records.go's recordStorageView, #mez92e7), so none reads a fixed object's slot.
-func (l *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
+func (lowering *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
 	var refused error
 	var visit ast.Visitor
 	visit = func(part *ast.Node) bool {
@@ -497,7 +505,7 @@ func (l *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
 			if part.Kind == ast.KindParameter && !parameterProperty(part) {
 				break
 			}
-			name, named := l.sourceSlotDeclaredName(part)
+			name, named := lowering.sourceSlotDeclaredName(part)
 			if !named {
 				for _, slot := range slots {
 					refused = slot.writes[0].stop
@@ -508,12 +516,12 @@ func (l *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
 			if slot == nil {
 				break
 			}
-			symbol := l.checker.GetSymbolOfDeclaration(part)
+			symbol := lowering.checker.GetSymbolOfDeclaration(part)
 			if symbol == nil {
 				refused = slot.writes[0].stop
 				return true
 			}
-			slot.declared = append(slot.declared, l.checker.GetTypeOfSymbol(symbol))
+			slot.declared = append(slot.declared, lowering.checker.GetTypeOfSymbol(symbol))
 			absent := symbol.Flags&ast.SymbolFlagsOptional != 0
 			if part.Kind == ast.KindPropertyDeclaration &&
 				part.AsPropertyDeclaration().Initializer == nil &&
@@ -524,13 +532,13 @@ func (l *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
 				absent = true
 			}
 			if absent {
-				slot.declared = append(slot.declared, l.checker.GetUndefinedType())
+				slot.declared = append(slot.declared, lowering.checker.GetUndefinedType())
 			}
 		}
 		part.ForEachChild(visit)
 		return refused != nil
 	}
-	for _, file := range l.program.CompilerProgram().GetSourceFiles() {
+	for _, file := range lowering.program.CompilerProgram().GetSourceFiles() {
 		file.AsNode().ForEachChild(visit)
 		if refused != nil {
 			return refused
@@ -543,7 +551,7 @@ func (l *lowering) sourceSlotDeclared(slots map[string]*sourceSlot) error {
 // whether it could be named: "" for a private name, a symbol key or a numeric one, which no x.f write
 // names, since f is always an identifier there (hostMemberAssignment). A computed key the checker gives a
 // string literal type is that string, and one whose type is any other string isn't named.
-func (l *lowering) sourceSlotDeclaredName(declaration *ast.Node) (string, bool) {
+func (lowering *lowering) sourceSlotDeclaredName(declaration *ast.Node) (string, bool) {
 	name := declaration.Name()
 	if name == nil {
 		return "", true
@@ -552,7 +560,7 @@ func (l *lowering) sourceSlotDeclaredName(declaration *ast.Node) (string, bool) 
 	case ast.KindIdentifier, ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
 		return name.Text(), true
 	case ast.KindComputedPropertyName:
-		key := l.checker.GetTypeAtLocation(name.AsComputedPropertyName().Expression)
+		key := lowering.checker.GetTypeAtLocation(name.AsComputedPropertyName().Expression)
 		if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
 			text, isText := key.AsLiteralType().Value().(string)
 			return text, isText
@@ -570,8 +578,8 @@ func (l *lowering) sourceSlotDeclaredName(declaration *ast.Node) (string, bool) 
 // Its read is lowered with the declared type of the constraint's field, while the instantiation it's
 // called with may read the field narrower than that, as T["f"] for a T of Required<...>. A read by a
 // property access, a literal key or an object binding pattern is weighed, and a plain write isn't.
-func (l *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) error {
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+func (lowering *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) error {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return moduleOrderError
 	}
@@ -587,15 +595,15 @@ func (l *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) error {
 		case ast.KindPropertyAccessExpression:
 			if hostMemberAssignment(part) == nil && ast.IsIdentifier(part.Name()) {
 				name = part.Name().Text()
-				receiver = l.checker.GetTypeAtLocation(part.AsPropertyAccessExpression().Expression)
+				receiver = lowering.checker.GetTypeAtLocation(part.AsPropertyAccessExpression().Expression)
 			}
 		case ast.KindElementAccessExpression:
 			access := part.AsElementAccessExpression()
-			if key := l.checker.GetTypeAtLocation(
+			if key := lowering.checker.GetTypeAtLocation(
 				access.ArgumentExpression,
 			); key.Flags()&checker.TypeFlagsStringLiteral != 0 {
 				name, _ = key.AsLiteralType().Value().(string)
-				receiver = l.checker.GetTypeAtLocation(access.Expression)
+				receiver = lowering.checker.GetTypeAtLocation(access.Expression)
 			}
 		case ast.KindBindingElement:
 			binding := part.AsBindingElement()
@@ -606,11 +614,11 @@ func (l *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) error {
 				}
 				if key != nil && (ast.IsIdentifier(key) || key.Kind == ast.KindStringLiteral) {
 					name = key.Text()
-					receiver = l.checker.GetTypeAtLocation(part.Parent)
+					receiver = lowering.checker.GetTypeAtLocation(part.Parent)
 				}
 			}
 		}
-		if slot := slots[name]; slot != nil && receiver != nil && l.sourceSlotGeneric(receiver) {
+		if slot := slots[name]; slot != nil && receiver != nil && lowering.sourceSlotGeneric(receiver) {
 			refused = slot.writes[0].stop
 			return true
 		}
@@ -625,8 +633,8 @@ func (l *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) error {
 
 // sourceSlotGeneric is whether a receiver, or a member of it, is a type parameter other than this, or an
 // indexed access, conditional or substitution type.
-func (l *lowering) sourceSlotGeneric(receiver *checker.Type) bool {
-	receiver = l.checker.GetNonNullableType(receiver)
+func (lowering *lowering) sourceSlotGeneric(receiver *checker.Type) bool {
+	receiver = lowering.checker.GetNonNullableType(receiver)
 	members := []*checker.Type{receiver}
 	if receiver.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		members = receiver.Types()
@@ -645,18 +653,18 @@ func (l *lowering) sourceSlotGeneric(receiver *checker.Type) bool {
 // sourceSlotWholeReads gives back a write's stop where a reader that reads every field by its value's
 // declared type, JSON.stringify's schema or encodeJson's (wholeObjectCopies' readers), reads a value
 // whose type holds the name, at any depth, at a type that doesn't hold what the slot can.
-func (l *lowering) sourceSlotWholeReads(slots map[string]*sourceSlot) error {
+func (lowering *lowering) sourceSlotWholeReads(slots map[string]*sourceSlot) error {
 	seen := map[*checker.Type]bool{}
-	for _, copied := range l.wholeObjectCopies {
+	for _, copied := range lowering.wholeObjectCopies {
 		if copied.reader == "" {
 			// A copy, whose fields are read again at sites of their own.
 			continue
 		}
-		if write := l.sourceSlotHeldNarrower(copied.copied, slots, seen); write != nil {
+		if write := lowering.sourceSlotHeldNarrower(copied.copied, slots, seen); write != nil {
 			return write.stop
 		}
 	}
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return moduleOrderError
 	}
@@ -671,10 +679,10 @@ func (l *lowering) sourceSlotWholeReads(slots map[string]*sourceSlot) error {
 			callee := ast.SkipParentheses(call.Expression)
 			if callee.Kind == ast.KindPropertyAccessExpression &&
 				callee.Name().Text() == "stringify" &&
-				l.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "JSON") &&
+				lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "JSON") &&
 				len(call.Arguments.Nodes) != 0 {
-				if write := l.sourceSlotHeldNarrower(
-					l.checker.GetTypeAtLocation(call.Arguments.Nodes[0]),
+				if write := lowering.sourceSlotHeldNarrower(
+					lowering.checker.GetTypeAtLocation(call.Arguments.Nodes[0]),
 					slots,
 					seen,
 				); write != nil {
@@ -696,22 +704,22 @@ func (l *lowering) sourceSlotWholeReads(slots map[string]*sourceSlot) error {
 // its fields, elements and index signatures, declares at a type that doesn't hold what the slot can, or
 // nil. A generic holder can't be read, so it's the first write recorded. Seen holds the types already
 // weighed, each answered nil the second time, since the first answered for it.
-func (l *lowering) sourceSlotHeldNarrower(
+func (lowering *lowering) sourceSlotHeldNarrower(
 	holder *checker.Type,
 	slots map[string]*sourceSlot,
 	seen map[*checker.Type]bool,
 ) *sourceSlotWrite {
-	holder = l.checker.GetNonNullableType(l.concrete(holder))
+	holder = lowering.checker.GetNonNullableType(lowering.concrete(holder))
 	if seen[holder] {
 		return nil
 	}
 	seen[holder] = true
 	if holder.Flags()&checker.TypeFlagsInstantiable != 0 {
-		return &l.sourceSlotWrites[0]
+		return &lowering.sourceSlotWrites[0]
 	}
 	if holder.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range holder.Types() {
-			if write := l.sourceSlotHeldNarrower(member, slots, seen); write != nil {
+			if write := lowering.sourceSlotHeldNarrower(member, slots, seen); write != nil {
 				return write
 			}
 		}
@@ -720,17 +728,17 @@ func (l *lowering) sourceSlotHeldNarrower(
 	if holder.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
-	for _, property := range l.checker.GetPropertiesOfType(holder) {
-		declared := l.checker.GetTypeOfSymbol(property)
-		if slot := slots[property.Name]; slot != nil && !l.sourceSlotHeld(declared, slot) {
+	for _, property := range lowering.checker.GetPropertiesOfType(holder) {
+		declared := lowering.checker.GetTypeOfSymbol(property)
+		if slot := slots[property.Name]; slot != nil && !lowering.sourceSlotHeld(declared, slot) {
 			return &slot.writes[0]
 		}
-		if write := l.sourceSlotHeldNarrower(declared, slots, seen); write != nil {
+		if write := lowering.sourceSlotHeldNarrower(declared, slots, seen); write != nil {
 			return write
 		}
 	}
-	for _, info := range l.checker.GetIndexInfosOfType(holder) {
-		if write := l.sourceSlotHeldNarrower(info.ValueType(), slots, seen); write != nil {
+	for _, info := range lowering.checker.GetIndexInfosOfType(holder) {
+		if write := lowering.sourceSlotHeldNarrower(info.ValueType(), slots, seen); write != nil {
 			return write
 		}
 	}

@@ -54,13 +54,16 @@ const optionalHostCallNotYet = "a call through ?. to a Node host method whose lo
 // has a declaration, and a mapped type over a Node type reaches it through syntheticOrigin, which
 // GetRootSymbols follows. A declaration with no file can't be told from a Node host method's, so the
 // call stops.
-func (l *lowering) optionalHostCall(call *ast.Node, method *ast.Symbol) error {
+func (lowering *lowering) optionalHostCall(call *ast.Node, method *ast.Symbol) error {
 	unguarded := []string{}
-	for _, root := range append([]*ast.Symbol{method}, l.checker.GetRootSymbols(method)...) {
+	for _, root := range append([]*ast.Symbol{method}, lowering.checker.GetRootSymbols(method)...) {
 		for _, declaration := range root.Declarations {
 			source := ast.GetSourceFileOfNode(declaration)
 			if source == nil {
-				return l.notYet(call, optionalHostCallNotYet+" (a member whose declaration can't be read; #3625x53)")
+				return lowering.notYet(
+					call,
+					optionalHostCallNotYet+" (a member whose declaration can't be read; #3625x53)",
+				)
 			}
 			if !load.IsNodeLibrary(source) {
 				continue
@@ -74,5 +77,5 @@ func (l *lowering) optionalHostCall(call *ast.Node, method *ast.Symbol) error {
 		return nil
 	}
 	slices.Sort(unguarded)
-	return l.notYet(call, optionalHostCallNotYet+" ("+strings.Join(unguarded, ", ")+"; #3625x53)")
+	return lowering.notYet(call, optionalHostCallNotYet+" ("+strings.Join(unguarded, ", ")+"; #3625x53)")
 }

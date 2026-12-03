@@ -118,11 +118,11 @@ func TestProduct_InspectorDoomedFallthroughMutant(test *testing.T) {
 func inspectorDoomedCaught(test *testing.T, mode, pin string, lines ...string) {
 	test.Helper()
 	binary := inspectorDoomedMutant(test, mode)
-	ctx, cancel := context.WithTimeout(test.Context(), 60*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 60*time.Second)
 	defer cancel()
 	stdout, stderr, captureError := childguard.Capture(
-		ctx,
-		exec.CommandContext(ctx, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v"),
+		timeoutContext,
+		exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v"),
 	)
 	var exited *exec.ExitError
 	if !errors.As(captureError, &exited) || exited.ExitCode() != 1 {

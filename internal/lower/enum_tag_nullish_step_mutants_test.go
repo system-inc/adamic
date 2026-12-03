@@ -49,15 +49,17 @@ var nullishStepMutations = []nullishStepMutation{
 	},
 }
 
-func nullishStepMutantBinary(test *testing.T, m nullishStepMutation) string {
+func nullishStepMutantBinary(test *testing.T, mutation nullishStepMutation) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"nullish-step-"+m.name+".test",
+		"nullish-step-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: "internal/lower/enum_tag_nullish_step.go", Before: m.before, After: m.after}},
+		[]buildcache.Mutation{
+			{File: "internal/lower/enum_tag_nullish_step.go", Before: mutation.before, After: mutation.after},
+		},
 	)
 }
 func TestProduct_NullishStepLocalMutant(test *testing.T) {
@@ -75,29 +77,42 @@ func TestProduct_NullishStepFalseSideMutant(test *testing.T) {
 
 func TestNullishStepMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range nullishStepMutations {
-		test.Run(m.name, func(test *testing.T) {
+	for _, nullishStepMutation := range nullishStepMutations {
+		test.Run(nullishStepMutation.name, func(test *testing.T) {
 			test.Parallel()
-			binary := nullishStepMutantBinary(test, m)
+			binary := nullishStepMutantBinary(test, nullishStepMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+m.pin+"$",
+				"^"+nullishStepMutation.pin+"$",
 				"-test.count=1",
 				"-test.v",
 			)
 			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
 			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 {
-				test.Fatalf("%s mutant missed %s: %v\n%s\n%s", m.name, m.pin, captureError, stdout, stderr)
+				test.Fatalf(
+					"%s mutant missed %s: %v\n%s\n%s",
+					nullishStepMutation.name,
+					nullishStepMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			for _, row := range m.rows {
-				if !strings.Contains(string(stdout), "--- FAIL: "+m.pin+"/"+row+" ") {
-					test.Fatalf("%s mutant left %s/%s green:\n%s", m.name, m.pin, row, stdout)
+			for _, row := range nullishStepMutation.rows {
+				if !strings.Contains(string(stdout), "--- FAIL: "+nullishStepMutation.pin+"/"+row+" ") {
+					test.Fatalf(
+						"%s mutant left %s/%s green:\n%s",
+						nullishStepMutation.name,
+						nullishStepMutation.pin,
+						row,
+						stdout,
+					)
 				}
 			}
-			test.Logf("%s mutant caught by %s", m.name, m.pin)
+			test.Logf("%s mutant caught by %s", nullishStepMutation.name, nullishStepMutation.pin)
 		})
 	}
 }

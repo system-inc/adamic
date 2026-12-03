@@ -79,11 +79,11 @@ func git(root string, args ...string) ([]byte, error) {
 	return output, nil
 }
 func physicalLines(source []byte) int {
-	n := bytes.Count(source, []byte{'\n'})
+	count := bytes.Count(source, []byte{'\n'})
 	if len(source) > 0 && source[len(source)-1] != '\n' {
-		n++
+		count++
 	}
-	return n
+	return count
 }
 func production(name string) bool {
 	if !strings.HasPrefix(name, "internal/") || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -152,8 +152,8 @@ func loadInventory(root, pin string) (*inventory, error) {
 func credit(source []byte, declarations []string) (map[int]bool, error) {
 	marks := map[int]bool{}
 	if len(declarations) == 0 {
-		for n := 1; n <= physicalLines(source); n++ {
-			marks[n] = true
+		for index := 1; index <= physicalLines(source); index++ {
+			marks[index] = true
 		}
 		return marks, nil
 	}
@@ -183,8 +183,8 @@ func credit(source []byte, declarations []string) (map[int]bool, error) {
 		if function.Doc != nil {
 			start = function.Doc.Pos()
 		}
-		for n := files.Position(start).Line; n <= files.Position(function.End()).Line; n++ {
-			marks[n] = true
+		for index := files.Position(start).Line; index <= files.Position(function.End()).Line; index++ {
+			marks[index] = true
 		}
 	}
 	for name, found := range wanted {
@@ -232,7 +232,13 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			}
 		}
 	}
-	result := &report{Ref: ref, Commit: strings.TrimSpace(string(commit)), Cohere: pin, marks: map[string]map[int]bool{}, partial: map[string]bool{}}
+	result := &report{
+		Ref:     ref,
+		Commit:  strings.TrimSpace(string(commit)),
+		Cohere:  pin,
+		marks:   map[string]map[int]bool{},
+		partial: map[string]bool{},
+	}
 	evidence := map[string][]string{}
 	known := map[string]bool{}
 	for _, spec := range slices {
@@ -301,7 +307,10 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 	}
 	for directory := range directories {
 		if !known[directory] {
-			return nil, fmt.Errorf("unmapped stage1/cohere/%s: add reviewed source coverage before reporting", directory)
+			return nil, fmt.Errorf(
+				"unmapped stage1/cohere/%s: add reviewed source coverage before reporting",
+				directory,
+			)
 		}
 	}
 	for _, name := range []string{"scanner", "parser"} {
@@ -311,7 +320,10 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 			if err != nil {
 				return nil, err
 			}
-			result.External = append(result.External, directory+": "+firstParagraph(string(gaps))+" (outside cohere/internal denominator)")
+			result.External = append(
+				result.External,
+				directory+": "+firstParagraph(string(gaps))+" (outside cohere/internal denominator)",
+			)
 		}
 	}
 	for pkg, total := range inv.packages {
@@ -333,7 +345,10 @@ func measure(root, ref string, cache map[string]*inventory) (*report, error) {
 	return result, nil
 }
 func finish(result *report) {
-	sort.Slice(result.Packages, func(i, j int) bool { return result.Packages[i].Package < result.Packages[j].Package })
+	sort.Slice(
+		result.Packages,
+		func(left, right int) bool { return result.Packages[left].Package < result.Packages[right].Package },
+	)
 	for _, row := range result.Packages {
 		result.Total += row.GoLines
 		result.Ported += row.PortedLines
@@ -354,7 +369,13 @@ func finish(result *report) {
 // This is an evidence union, not a merge or a new executable composition.
 func union(reports []*report) (*report, error) {
 	first := reports[0]
-	result := &report{Ref: "main + pending evidence union (not a merge)", Commit: first.Commit, Cohere: first.Cohere, marks: map[string]map[int]bool{}, partial: map[string]bool{}}
+	result := &report{
+		Ref:     "main + pending evidence union (not a merge)",
+		Commit:  first.Commit,
+		Cohere:  first.Cohere,
+		marks:   map[string]map[int]bool{},
+		partial: map[string]bool{},
+	}
 	rows := map[string]*packageRow{}
 	for _, report := range reports {
 		if report.Cohere != first.Cohere {
@@ -453,7 +474,11 @@ func pending(root string) ([]string, []string, error) {
 func main() {
 	root := flag.String("repo", ".", "Adamic repository with initialized cohere submodule")
 	ref := flag.String("ref", "HEAD", "Git snapshot to inventory")
-	branches := flag.Bool("pending", false, "inventory origin/main and every unintegrated fetched stage 1/scanner branch")
+	branches := flag.Bool(
+		"pending",
+		false,
+		"inventory origin/main and every unintegrated fetched stage 1/scanner branch",
+	)
 	asJSON := flag.Bool("json", false, "write complete machine-readable reports")
 	flag.Parse()
 	refs := []string{*ref}
@@ -505,9 +530,23 @@ func main() {
 			fmt.Fprintln(writer)
 		}
 		writer.Flush()
-		fmt.Printf("TOTAL %d/%d Go lines = %.4f%% conservative credited coverage; %d complete, %d partial, %d not started packages\n", report.Ported, report.Total, report.Percent, report.Complete, report.Partial, report.NotStarted)
+		fmt.Printf(
+			"TOTAL %d/%d Go lines = %.4f%% conservative credited coverage; %d complete, %d partial, %d not started packages\n",
+			report.Ported,
+			report.Total,
+			report.Percent,
+			report.Complete,
+			report.Partial,
+			report.NotStarted,
+		)
 		for _, slice := range report.Slices {
-			fmt.Printf("SCOPE %s credited=%t: %s | GAPS: %s\n", slice.Directory, slice.Credited, slice.Note, slice.GapSummary)
+			fmt.Printf(
+				"SCOPE %s credited=%t: %s | GAPS: %s\n",
+				slice.Directory,
+				slice.Credited,
+				slice.Note,
+				slice.GapSummary,
+			)
 		}
 		for _, dependency := range report.External {
 			fmt.Println("EXTERNAL", dependency)

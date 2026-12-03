@@ -137,22 +137,22 @@ func newIterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
 // newIterableViewFlowGraph for one: each notes which functions the graph took to never run
 // (noteFlowDead), so checkFlowLiveness can hold lowering to that once nothing more changes the
 // program. Every graph lowering builds is built through one of them.
-func (l *lowering) flowGraph(program *ir.Program) *allocationFlowGraph {
-	return l.noteFlowDead(newAllocationFlowGraph(program))
+func (lowering *lowering) flowGraph(program *ir.Program) *allocationFlowGraph {
+	return lowering.noteFlowDead(newAllocationFlowGraph(program))
 }
 
-func (l *lowering) iterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
-	return l.noteFlowDead(newIterableViewFlowGraph(program))
+func (lowering *lowering) iterableViewFlowGraph(program *ir.Program) *allocationFlowGraph {
+	return lowering.noteFlowDead(newIterableViewFlowGraph(program))
 }
 
 // noteFlowDead adds the functions graph took to never run to flowDead, and hands graph back.
-func (l *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph {
+func (lowering *lowering) noteFlowDead(graph *allocationFlowGraph) *allocationFlowGraph {
 	for function, running := range graph.running {
 		if !running {
-			if l.flowDead == nil {
-				l.flowDead = map[int]bool{}
+			if lowering.flowDead == nil {
+				lowering.flowDead = map[int]bool{}
 			}
-			l.flowDead[function] = true
+			lowering.flowDead[function] = true
 		}
 	}
 	return graph
@@ -184,7 +184,12 @@ func checkFlowLiveness(program *ir.Program, dead map[int]bool) error {
 // collectAllocationFlowGraph collects the graph's edges. calls, when given, says which nested
 // functions are only ever called directly, whose closures the MakeClosure arm then leaves alone.
 func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *allocationFlowGraph {
-	graph := &allocationFlowGraph{program: program, sources: map[int][]ir.Expression{}, unknownParameters: map[int]bool{}, unknownWrites: map[int]string{}}
+	graph := &allocationFlowGraph{
+		program:           program,
+		sources:           map[int][]ir.Expression{},
+		unknownParameters: map[int]bool{},
+		unknownWrites:     map[int]string{},
+	}
 	// pass hands a call's arguments to its target's parameters, by position. An omitted argument is
 	// undefined where the parameter is optional or has a default: OptionalParameters is keyed by the
 	// local the argument arrives in, a default's incoming local among them (functions.go's signature),
@@ -194,10 +199,10 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	// move what lands at that position.
 	pass := func(target int, arguments []ir.Expression, spread []bool) {
 		function := &program.Functions[target]
-		for i, param := range function.Parameters {
+		for index, param := range function.Parameters {
 			switch {
-			case i < len(arguments):
-				graph.sources[param+1] = append(graph.sources[param+1], arguments[i])
+			case index < len(arguments):
+				graph.sources[param+1] = append(graph.sources[param+1], arguments[index])
 			case function.OptionalParameters[param] && !slices.Contains(spread, true):
 				graph.sources[param+1] = append(graph.sources[param+1], ir.Undefined{Of: program.Locals[param].Type})
 			default:
@@ -243,7 +248,10 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 				if value.Record {
 					graph.noteRecordWrite(value.Value, "an entries record write of "+value.Name, function)
 				} else {
-					fieldWrites = append(fieldWrites, fieldWrite{write: recordWrite{value: value.Value, by: "a field write of " + value.Name + ", which a record may take"}, function: function})
+					fieldWrites = append(fieldWrites, fieldWrite{write: recordWrite{
+						value: value.Value,
+						by:    "a field write of " + value.Name + ", which a record may take",
+					}, function: function})
 				}
 			case ir.BoundClosure:
 				for _, parameter := range program.Functions[value.Function].Parameters {
@@ -271,7 +279,9 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 				graph.sources[value.Local+1] = append(graph.sources[value.Local+1], value.Value)
 			case ir.Return:
 				if function >= 0 {
-					graph.sources[graph.resultNode(function)] = append(graph.sources[graph.resultNode(function)], value.Value)
+					graph.sources[graph.resultNode(
+						function,
+					)] = append(graph.sources[graph.resultNode(function)], value.Value)
 				}
 			case ir.Call:
 				for _, target := range program.CallTargets(value) {
@@ -303,11 +313,11 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	// call the exemption accounts for in a body left out here never runs, so the edge it would have
 	// collected passes nothing.
 	graph.running = runningFunctions(program)
-	for i, function := range program.Functions {
-		if !graph.running[i] {
+	for index, function := range program.Functions {
+		if !graph.running[index] {
 			continue
 		}
-		collect(function.Body, i)
+		collect(function.Body, index)
 	}
 	if entriesRecords {
 		for _, field := range fieldWrites {
@@ -402,8 +412,8 @@ func runningFunctions(program *ir.Program) []bool {
 				mark(int64(held), offset)
 			}
 		case reflect.Slice, reflect.Array:
-			for i := 0; i < value.Len(); i++ {
-				record(value.Index(i), offset)
+			for index := 0; index < value.Len(); index++ {
+				record(value.Index(index), offset)
 			}
 		case reflect.Map:
 			entries := value.MapRange()
@@ -426,12 +436,12 @@ func runningFunctions(program *ir.Program) []bool {
 			return known
 		}
 		made := &plan{}
-		for i := 0; i < structure.NumField(); i++ {
-			if offset, names := functionReferenceFields[structure.Name()+"."+structure.Field(i).Name]; names {
-				made.references = append(made.references, reference{field: i, offset: offset})
+		for index := 0; index < structure.NumField(); index++ {
+			if offset, names := functionReferenceFields[structure.Name()+"."+structure.Field(index).Name]; names {
+				made.references = append(made.references, reference{field: index, offset: offset})
 			}
-			if holdsProgram(structure.Field(i).Type) {
-				made.nested = append(made.nested, i)
+			if holdsProgram(structure.Field(index).Type) {
+				made.nested = append(made.nested, index)
 			}
 		}
 		plans[structure] = made
@@ -457,8 +467,8 @@ func runningFunctions(program *ir.Program) []bool {
 			visit(value.Elem())
 		case reflect.Slice, reflect.Array:
 			if holdsProgram(value.Type().Elem()) {
-				for i := 0; i < value.Len(); i++ {
-					visit(value.Index(i))
+				for index := 0; index < value.Len(); index++ {
+					visit(value.Index(index))
 				}
 			}
 		case reflect.Map:
@@ -474,8 +484,8 @@ func runningFunctions(program *ir.Program) []bool {
 			for _, named := range fields.references {
 				record(value.Field(named.field), named.offset)
 			}
-			for _, i := range fields.nested {
-				visit(value.Field(i))
+			for _, index := range fields.nested {
+				visit(value.Field(index))
 			}
 		}
 	}
@@ -537,14 +547,20 @@ func (calls *closureCalls) onlyCalledDirectly(function int) bool {
 // closureCallsOf walks program once for onlyCalledDirectly. A nested declaration's binding is the
 // Declare of its local to its MakeClosure, which nestedDeclarations' prologue makes.
 func closureCallsOf(program *ir.Program) *closureCalls {
-	calls := &closureCalls{candidates: map[int]bool{}, escapes: map[int]bool{}, uses: map[int]int{}, accounted: map[int]int{}}
+	calls := &closureCalls{
+		candidates: map[int]bool{},
+		escapes:    map[int]bool{},
+		uses:       map[int]int{},
+		accounted:  map[int]int{},
+	}
 	for index, function := range program.Functions {
 		calls.candidates[index] = function.NestedParent != 0 && function.RestElement == 0 && !function.Suspends()
 	}
 	bindings := map[int]int{}
 	bound := func(node any) bool {
 		if declared, isDeclare := node.(ir.Declare); isDeclare {
-			if made, isMade := declared.Value.(ir.MakeClosure); isMade && program.Locals[declared.Local].NestedFunction == made.Function+1 {
+			if made, isMade := declared.Value.(ir.MakeClosure); isMade &&
+				program.Locals[declared.Local].NestedFunction == made.Function+1 {
 				bindings[declared.Local] = made.Function
 			}
 		}
@@ -597,7 +613,10 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 						calls.accounted[closure.Function]++
 					}
 				case ir.Read:
-					if target, isBinding := bindings[closure.Local]; isBinding && !targets.Unknown && len(targets.Functions) == 1 && targets.Functions[0] == target {
+					if target, isBinding := bindings[closure.Local]; isBinding &&
+						!targets.Unknown &&
+						len(targets.Functions) == 1 &&
+						targets.Functions[0] == target {
 						calls.accounted[target]++
 					}
 				}
@@ -677,7 +696,9 @@ func writeFieldsFor(of reflect.Type) writeFieldsOf {
 		case field.Type.Kind() == reflect.Int && flowLocalWrites[name] != "":
 			fields.writes = append(fields.writes, writeField{index: index, name: name, why: flowLocalWrites[name]})
 		case field.Type.Kind() == reflect.Struct && !irNode(field.Type),
-			field.Type.Kind() == reflect.Slice && field.Type.Elem().Kind() == reflect.Struct && !irNode(field.Type.Elem()):
+			field.Type.Kind() == reflect.Slice &&
+				field.Type.Elem().Kind() == reflect.Struct &&
+				!irNode(field.Type.Elem()):
 			fields.inner = append(fields.inner, index)
 		}
 	}
@@ -717,7 +738,12 @@ func (graph *allocationFlowGraph) noteWrites(value reflect.Value) {
 	}
 }
 
-func (graph *allocationFlowGraph) follow(expression ir.Expression, allocation func(int), demand func(int), unknown func(string)) {
+func (graph *allocationFlowGraph) follow(
+	expression ir.Expression,
+	allocation func(int),
+	demand func(int),
+	unknown func(string),
+) {
 	program := graph.program
 	follow := func(value ir.Expression) { graph.follow(value, allocation, demand, unknown) }
 	if expression == nil {
@@ -844,8 +870,11 @@ func assignAllocationSites(program *ir.Program) bool {
 	}
 	next := 0
 	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
-	for i := range program.Functions {
-		program.Functions[i].Body = graphAllocationSites(reflect.ValueOf(program.Functions[i].Body), &next).Interface().([]ir.Statement)
+	for index := range program.Functions {
+		program.Functions[index].Body = graphAllocationSites(
+			reflect.ValueOf(program.Functions[index].Body),
+			&next,
+		).Interface().([]ir.Statement)
 	}
 	return true
 }

@@ -30,11 +30,11 @@ func New(exists func(file string) bool, read func(file string) (string, error)) 
 
 // Specifiers is every module specifier file names in an import, an export, an import-equals, an import() call or an
 // import type, as written.
-func (g *Graph) Specifiers(file string) ([]string, error) {
-	if imports, ok := g.imports[file]; ok {
+func (graph *Graph) Specifiers(file string) ([]string, error) {
+	if imports, ok := graph.imports[file]; ok {
 		return imports, nil
 	}
-	source, readError := g.read(file)
+	source, readError := graph.read(file)
 	if readError != nil {
 		return nil, readError
 	}
@@ -88,12 +88,12 @@ func (g *Graph) Specifiers(file string) ([]string, error) {
 		return false
 	}
 	visit(parsed.AsNode())
-	g.imports[file] = imports
+	graph.imports[file] = imports
 	return imports, nil
 }
 
 // local is the file a relative specifier in from names, "" when none in the tree is it or it leaves the tree.
-func (g *Graph) local(from, specifier string) string {
+func (graph *Graph) local(from, specifier string) string {
 	file := path.Clean(path.Join(path.Dir(from), specifier))
 	if file == ".." || strings.HasPrefix(file, "../") {
 		return ""
@@ -133,7 +133,7 @@ func (g *Graph) local(from, specifier string) string {
 		}
 	}
 	for _, candidate := range candidates {
-		if g.exists(candidate) {
+		if graph.exists(candidate) {
 			return candidate
 		}
 	}
@@ -141,15 +141,15 @@ func (g *Graph) local(from, specifier string) string {
 }
 
 // Reaches says whether file, or a file its relative imports lead to in the tree, imports an apple/ module.
-func (g *Graph) Reaches(file string) (bool, error) {
+func (graph *Graph) Reaches(file string) (bool, error) {
 	seen := map[string]bool{}
 	var walk func(string) (bool, error)
 	walk = func(file string) (bool, error) {
-		if seen[file] || !g.exists(file) {
+		if seen[file] || !graph.exists(file) {
 			return false, nil
 		}
 		seen[file] = true
-		imports, specifiersError := g.Specifiers(file)
+		imports, specifiersError := graph.Specifiers(file)
 		if specifiersError != nil {
 			return false, specifiersError
 		}
@@ -158,7 +158,7 @@ func (g *Graph) Reaches(file string) (bool, error) {
 				return true, nil
 			}
 			if strings.HasPrefix(specifier, "./") || strings.HasPrefix(specifier, "../") {
-				if local := g.local(file, specifier); local != "" {
+				if local := graph.local(file, specifier); local != "" {
 					found, walkError := walk(local)
 					if found || walkError != nil {
 						return found, walkError

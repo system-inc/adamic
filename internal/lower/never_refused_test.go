@@ -191,10 +191,10 @@ func TestNeverRefusalMutantsAreCaught(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			binary := neverRefusalMutantBinary(test, probe)
-			ctx, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
+			timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)
 			defer cancel()
-			stdout, stderr, captureError := childguard.Capture(ctx, exec.CommandContext(
-				ctx,
+			stdout, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(
+				timeoutContext,
 				binary,
 				"-test.run",
 				"^TestNeverConstructsAreRefused$/^("+probe.filter+")",

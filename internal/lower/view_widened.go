@@ -91,12 +91,12 @@ const (
 // views, entries, flow graphs and allocation sites are made once, not once for each trap: on tsc the
 // pass ran about 130 times, some 13 s each, until the door's bound (#vkfjcc1). A finding's read is
 // never marked, so a later round meets it again, and it's taken once.
-func (l *lowering) checkViewWidenedReads() error {
+func (lowering *lowering) checkViewWidenedReads() error {
 	if counter := viewWidenedReadRuns.Load(); counter != nil {
 		counter.Add(1)
 	}
 	names := map[string]bool{}
-	for key := range l.result.CheckedFields {
+	for key := range lowering.result.CheckedFields {
 		// A record's field is checked under its bare name, and is no view's.
 		receiver, name, keyed := strings.Cut(key, ":")
 		if _, parseError := strconv.Atoi(receiver); !keyed || parseError != nil {
@@ -107,29 +107,29 @@ func (l *lowering) checkViewWidenedReads() error {
 	if len(names) == 0 {
 		return nil
 	}
-	lies := make([]viewLie, len(l.viewSources))
+	lies := make([]viewLie, len(lowering.viewSources))
 	entryLocals := map[int]bool{}
 	var unentered []viewLie
-	contractNames := newViewContractNames(l.result.ViewContracts)
-	for i, view := range l.viewSources {
-		lies[i] = l.viewLie(view, contractNames)
+	contractNames := newViewContractNames(lowering.result.ViewContracts)
+	for index, view := range lowering.viewSources {
+		lies[index] = lowering.viewLie(view, contractNames)
 		if compare := viewLieCompared.Load(); compare != nil {
-			(*compare)(l, contractNames, view, lies[i])
+			(*compare)(lowering, contractNames, view, lies[index])
 		}
 		read, isRead := view.entry.(ir.Read)
 		switch {
 		case view.cast:
 		case view.narrows:
-			if !l.narrowedEntries(view.target, entryLocals) {
-				unentered = append(unentered, lies[i])
+			if !lowering.narrowedEntries(view.target, entryLocals) {
+				unentered = append(unentered, lies[index])
 			}
 		case isRead:
 			entryLocals[read.Local] = true
 		default:
-			unentered = append(unentered, lies[i])
+			unentered = append(unentered, lies[index])
 		}
 	}
-	assignAllocationSites(l.result)
+	assignAllocationSites(lowering.result)
 	entry := func(value ir.Expression) int {
 		switch value := value.(type) {
 		case ir.CheckedCast:
@@ -147,14 +147,14 @@ func (l *lowering) checkViewWidenedReads() error {
 			// one whose check registered a view: a second call site of the same overload finds its view
 			// cached and registers none (Language's q06 and v10 on #z5d0jye). A call whose result no view
 			// checks adds nothing, since only names some view checks are weighed.
-			if l.overloadCheckCalls[value.Function] {
+			if lowering.overloadCheckCalls[value.Function] {
 				return viewedValueSite
 			}
 		case ir.Property:
 			// A widened read this pass checked takes a value out of one that may be viewed, as a view member's
 			// checked read does, so what it reads is weighed as inside a viewed value.
-			if (l.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeID, value.Name)] ||
-				l.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
+			if (lowering.result.CheckedFields[ir.CheckedFieldKey(value.ViewReceiverTypeID, value.Name)] ||
+				lowering.result.WidenedReads[ir.WidenedReadKey(value)]) && viewAggregate(value) {
 				return viewedFieldSite
 			}
 		}
@@ -163,13 +163,13 @@ func (l *lowering) checkViewWidenedReads() error {
 	var entered *allocationFlowGraph
 	var graph *allocationFlowGraph
 	var viewed map[int]bool
-	unknown := len(l.result.ViewOrigins) == 0
+	unknown := len(lowering.result.ViewOrigins) == 0
 	var refused error
 	var gathered firstLinkFindings
 	// stops takes a finding, and says whether the pass stops at it: any lowering but a first-link one does,
 	// and a first-link one gathers it and goes on.
 	stops := func(stop error) bool {
-		if !l.firstLinkTraps {
+		if !lowering.firstLinkTraps {
 			return true
 		}
 		gathered.add(stop)
@@ -190,18 +190,22 @@ func (l *lowering) checkViewWidenedReads() error {
 		read, isProperty := node.(ir.Property)
 		// A read with no place in the source is lowering's own, a predicate's tag test, and no read
 		// through a type. A method read counts: a callable field is read raw too.
-		if !isProperty || read.ViewWhere == "" || !names[read.Name] || viewReadOf(l.result, read) != viewReadNotYet {
+		if !isProperty ||
+			read.ViewWhere == "" ||
+			!names[read.Name] ||
+			viewReadOf(lowering.result, read) != viewReadNotYet {
 			return true
 		}
-		field := l.viewTypes[read.ViewTypeID]
+		field := lowering.viewTypes[read.ViewTypeID]
 		reaches := entered.ReachingAllocations(read.Object)
 		inside := reaches.Unknown || slices.Contains(reaches.Sites, viewedFieldSite)
-		demanded := inside && !viewVouched(lies, read.Name, field, true, l.checker) ||
-			slices.Contains(reaches.Sites, viewedValueSite) && !viewVouched(lies, read.Name, field, false, l.checker)
-		if !demanded && len(unentered) != 0 && !viewVouched(unentered, read.Name, field, true, l.checker) {
+		demanded := inside && !viewVouched(lies, read.Name, field, true, lowering.checker) ||
+			slices.Contains(reaches.Sites, viewedValueSite) &&
+				!viewVouched(lies, read.Name, field, false, lowering.checker)
+		if !demanded && len(unentered) != 0 && !viewVouched(unentered, read.Name, field, true, lowering.checker) {
 			if graph == nil {
 				var reachUnknown bool
-				graph, viewed, reachUnknown = l.viewedAllocations(l.result, false)
+				graph, viewed, reachUnknown = lowering.viewedAllocations(lowering.result, false)
 				unknown = unknown || reachUnknown
 			}
 			allocations := graph.ReachingAllocations(read.Object)
@@ -220,17 +224,17 @@ func (l *lowering) checkViewWidenedReads() error {
 			return gather(&NotYet{Where: read.ViewWhere, What: "a read of method " +
 				read.Name +
 				" through " +
-				l.widenedThrough(read) +
+				lowering.widenedThrough(read) +
 				", which may hold a checked view's value"})
 		}
-		if l.accessorNames[read.Name] {
+		if lowering.accessorNames[read.Name] {
 			// A checked read looks only at data slots, so where a getter answers the name it reads "found missing" and
 			// stops a program Node runs. That divergence is caught here, at compile time, until the checked read can
 			// call a getter (Compiler on #zpzm9ta).
 			return gather(&NotYet{Where: read.ViewWhere, What: "a read of field " +
 				read.Name +
 				" through " +
-				l.widenedThrough(read) +
+				lowering.widenedThrough(read) +
 				", which may hold a checked view's value, where a getter named " +
 				read.Name +
 				" may answer it"})
@@ -243,21 +247,21 @@ func (l *lowering) checkViewWidenedReads() error {
 		// readiness), or it changes nothing. A key two reads share, two lowerings of one source read or two reads
 		// with no place, checks both, which only adds checks. A generator frame, which has no shape, never reaches a
 		// named-field read: checkGeneratorRoads keeps it to its iteration.
-		if l.result.WidenedReads == nil {
-			l.result.WidenedReads = ir.SortedMap[string, bool]{}
+		if lowering.result.WidenedReads == nil {
+			lowering.result.WidenedReads = ir.SortedMap[string, bool]{}
 		}
-		l.result.WidenedReads[ir.WidenedReadKey(read)] = true
+		lowering.result.WidenedReads[ir.WidenedReadKey(read)] = true
 		return true
 	}
 	// Each mark can make a read of what it reads demanded, and the graph keeps what it reached (its projection
 	// frames), so each round asks a fresh one, until a round marks nothing new. A marked read is checked, so a later
 	// round passes over it, and the rounds end.
 	for {
-		entered = l.flowGraph(l.result)
+		entered = lowering.flowGraph(lowering.result)
 		entered.entry = entry
-		marked := len(l.result.WidenedReads)
-		walk(l.result.Main, inspect)
-		for _, function := range l.result.Functions {
+		marked := len(lowering.result.WidenedReads)
+		walk(lowering.result.Main, inspect)
+		for _, function := range lowering.result.Functions {
 			walk(function.Body, inspect)
 		}
 		// A read finishAccessors made a dispatcher's call isn't a Property in the program any more, and its
@@ -265,8 +269,8 @@ func (l *lowering) checkViewWidenedReads() error {
 		// lowering made it (#3jj9dzg). Its own receiver is all that's walked: a read inside that receiver is in
 		// the program as itself, or a dispatched read of its own. A getter answers its name, so where it's demanded
 		// it stops NotYet by the getter rule above and is never marked.
-		for _, read := range l.dispatchedReads {
-			if l.firstLinkSkipsAt(read.ViewWhere) {
+		for _, read := range lowering.dispatchedReads {
+			if lowering.firstLinkSkipsAt(read.ViewWhere) {
 				continue
 			}
 			inspect(read)
@@ -274,16 +278,16 @@ func (l *lowering) checkViewWidenedReads() error {
 		if refused != nil {
 			return refused
 		}
-		if len(l.result.WidenedReads) == marked {
+		if len(lowering.result.WidenedReads) == marked {
 			break
 		}
 	}
-	if len(l.result.WidenedReads) != 0 {
+	if len(lowering.result.WidenedReads) != 0 {
 		// checkLazyViewReads judged every checked read when findCycles ran it, before these were marked, so the marked
 		// reads are judged now by the same rules: what emission can't express, or an unsupported contract family,
 		// stops here with its own message, never at an emitter's compiler-bug panic.
-		if judgeCheckedViewReadsError := l.judgeCheckedViewReads(
-			func(read ir.Property) bool { return l.result.WidenedReads[ir.WidenedReadKey(read)] },
+		if judgeCheckedViewReadsError := lowering.judgeCheckedViewReads(
+			func(read ir.Property) bool { return lowering.result.WidenedReads[ir.WidenedReadKey(read)] },
 		); judgeCheckedViewReadsError != nil {
 			if stops(judgeCheckedViewReadsError) {
 				return judgeCheckedViewReadsError
@@ -294,8 +298,8 @@ func (l *lowering) checkViewWidenedReads() error {
 	}
 	// A whole-value reader reads every field of the value and of what it holds, through no view and
 	// no type the source vouched for, so nothing a view claimed may be anywhere in it.
-	for _, whole := range l.wholeObjectCopies {
-		if l.firstLinkSkips(whole.node) {
+	for _, whole := range lowering.wholeObjectCopies {
+		if lowering.firstLinkSkips(whole.node) {
 			continue
 		}
 		if whole.reader == "" {
@@ -309,7 +313,7 @@ func (l *lowering) checkViewWidenedReads() error {
 		if !demanded && len(unentered) != 0 {
 			if graph == nil {
 				var reachUnknown bool
-				graph, viewed, reachUnknown = l.viewedAllocations(l.result, false)
+				graph, viewed, reachUnknown = lowering.viewedAllocations(lowering.result, false)
 				unknown = unknown || reachUnknown
 			}
 			demanded = unknown || deepReach(graph, whole.source, func(site int) bool { return viewed[site] })
@@ -319,10 +323,10 @@ func (l *lowering) checkViewWidenedReads() error {
 		}
 		var stop error
 		if whole.reader == "bind lookup" {
-			stop = l.notYet(whole.node, "bind through a receiver that may hold a checked view")
+			stop = lowering.notYet(whole.node, "bind through a receiver that may hold a checked view")
 		} else {
-			stop = l.notYet(whole.node, "a read of every field of a value of type "+
-				l.checker.TypeToString(whole.copied)+
+			stop = lowering.notYet(whole.node, "a read of every field of a value of type "+
+				lowering.checker.TypeToString(whole.copied)+
 				" by "+
 				whole.reader+
 				", which may hold a checked view's value")
@@ -335,9 +339,9 @@ func (l *lowering) checkViewWidenedReads() error {
 }
 
 // widenedThrough names the type a widened read is made through, for its message.
-func (l *lowering) widenedThrough(read ir.Property) string {
-	if receiver := l.viewTypes[read.ViewReceiverTypeID]; receiver != nil {
-		return "type " + l.checker.TypeToString(receiver)
+func (lowering *lowering) widenedThrough(read ir.Property) string {
+	if receiver := lowering.viewTypes[read.ViewReceiverTypeID]; receiver != nil {
+		return "type " + lowering.checker.TypeToString(receiver)
 	}
 	return "an unnamed type"
 }
@@ -395,15 +399,15 @@ func deepReach(graph *allocationFlowGraph, value ir.Expression, hit func(int) bo
 // narrowedEntries adds to locals each local a read of was narrowed to a type holding target, the
 // value a predicate's true result admits at its caller. It says false when a field read was
 // narrowed to one too, a value with no local to name.
-func (l *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bool {
-	for _, narrowed := range l.narrowedFields {
-		if l.typeHolds(narrowed, target) {
+func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bool {
+	for _, narrowed := range lowering.narrowedFields {
+		if lowering.typeHolds(narrowed, target) {
 			return false
 		}
 	}
-	for local, types := range l.narrowedReads {
+	for local, types := range lowering.narrowedReads {
 		for _, narrowed := range types {
-			locals[local] = locals[local] || l.typeHolds(narrowed, target)
+			locals[local] = locals[local] || lowering.typeHolds(narrowed, target)
 		}
 	}
 	return true
@@ -411,12 +415,12 @@ func (l *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bo
 
 // typeHolds says whether a type is target, or a union or intersection holding it. A member is
 // taken as it is: GetNonNullableType of a type parameter is an intersection holding it again.
-func (l *lowering) typeHolds(held, target *checker.Type) bool {
-	held = l.checker.GetNonNullableType(l.concrete(held))
-	return held.Id() == target.Id() || l.membersHold(held, target, map[*checker.Type]bool{})
+func (lowering *lowering) typeHolds(held, target *checker.Type) bool {
+	held = lowering.checker.GetNonNullableType(lowering.concrete(held))
+	return held.Id() == target.Id() || lowering.membersHold(held, target, map[*checker.Type]bool{})
 }
 
-func (l *lowering) membersHold(held, target *checker.Type, seen map[*checker.Type]bool) bool {
+func (lowering *lowering) membersHold(held, target *checker.Type, seen map[*checker.Type]bool) bool {
 	if held.Id() == target.Id() {
 		return true
 	}
@@ -425,7 +429,7 @@ func (l *lowering) membersHold(held, target *checker.Type, seen map[*checker.Typ
 	}
 	seen[held] = true
 	for _, member := range held.Types() {
-		if l.membersHold(member, target, seen) {
+		if lowering.membersHold(member, target, seen) {
 			return true
 		}
 	}
@@ -434,28 +438,28 @@ func (l *lowering) membersHold(held, target *checker.Type, seen map[*checker.Typ
 
 // narrowedRead keeps the type the checker narrowed a read of a local to, when it isn't the
 // local's own (narrowedEntries).
-func (l *lowering) narrowedRead(node *ast.Node, local int) {
-	symbol := l.symbol(node)
+func (lowering *lowering) narrowedRead(node *ast.Node, local int) {
+	symbol := lowering.symbol(node)
 	if symbol == nil {
 		return
 	}
-	narrowed := l.checker.GetTypeAtLocation(node)
-	if narrowed.Id() == l.checker.GetTypeOfSymbol(symbol).Id() {
+	narrowed := lowering.checker.GetTypeAtLocation(node)
+	if narrowed.Id() == lowering.checker.GetTypeOfSymbol(symbol).Id() {
 		return
 	}
-	if l.narrowedReads == nil {
-		l.narrowedReads = map[int]map[int]*checker.Type{}
+	if lowering.narrowedReads == nil {
+		lowering.narrowedReads = map[int]map[int]*checker.Type{}
 	}
-	if l.narrowedReads[local] == nil {
-		l.narrowedReads[local] = map[int]*checker.Type{}
+	if lowering.narrowedReads[local] == nil {
+		lowering.narrowedReads[local] = map[int]*checker.Type{}
 	}
-	l.narrowedReads[local][int(narrowed.Id())] = narrowed
+	lowering.narrowedReads[local][int(narrowed.Id())] = narrowed
 }
 
 // viewLie is what a view checks that its source doesn't guarantee: its target's own fields, and
 // the fields of the contracts inside them, taken from contractNames once for each component the
 // fields' contracts fall in.
-func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) viewLie {
+func (lowering *lowering) viewLie(view viewSource, contractNames *viewContractNames) viewLie {
 	lie := viewLie{
 		liedTop:    map[string]bool{},
 		liedInside: map[string]bool{},
@@ -464,29 +468,33 @@ func (l *lowering) viewLie(view viewSource, contractNames *viewContractNames) vi
 	}
 	var source *checker.Type
 	if view.source != nil {
-		source = l.checker.GetNonNullableType(l.concrete(view.source))
+		source = lowering.checker.GetNonNullableType(lowering.concrete(view.source))
 	}
 	contracts := map[string]ir.ViewContractID{}
-	if id := l.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
-		for _, field := range l.result.ViewContracts[id-1].Fields {
+	if id := lowering.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
+		for _, field := range lowering.result.ViewContracts[id-1].Fields {
 			contracts[field.Name] = field.Contract
 		}
 	}
 	// The components whose names are lied inside, and those honest, each taken once however many
 	// fields fall in it.
 	liedInside, honest := map[int]bool{}, map[int]bool{}
-	for _, property := range l.checker.GetPropertiesOfType(view.target) {
+	for _, property := range lowering.checker.GetPropertiesOfType(view.target) {
 		var held *ast.Symbol
-		if source != nil && !l.result.CheckedField(l.viewFieldReceiverTypeID(nil, source), property.Name) {
-			held = l.checker.GetPropertyOfType(source, property.Name)
+		if source != nil &&
+			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeID(nil, source), property.Name) {
+			held = lowering.checker.GetPropertyOfType(source, property.Name)
 		}
 		if held == nil {
 			lie.liedTop[property.Name] = true
 		} else {
-			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
+			lie.held[property.Name] = lowering.checker.GetTypeOfSymbol(held)
 		}
 		if held == nil ||
-			!l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
+			!lowering.checker.IsTypeAssignableTo(
+				lowering.checker.GetTypeOfSymbol(held),
+				lowering.checker.GetTypeOfSymbol(property),
+			) {
 			contractNames.take(contracts[property.Name], liedInside)
 		} else {
 			contractNames.take(contracts[property.Name], honest)

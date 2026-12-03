@@ -82,21 +82,21 @@ func TestPhantomObjectPresenceLanguage(test *testing.T) {
 					}
 					checked, release := program.Checker(context.Background(), program.Files()[0])
 					defer release()
-					l := lowering{program: program, checker: checked}
+					lowering := lowering{program: program, checker: checked}
 					var in *ast.Node
 					var visit ast.Visitor
-					visit = func(n *ast.Node) bool {
-						if n.Kind == ast.KindBinaryExpression &&
-							n.AsBinaryExpression().OperatorToken.Kind == ast.KindInKeyword {
-							in = n
+					visit = func(node *ast.Node) bool {
+						if node.Kind == ast.KindBinaryExpression &&
+							node.AsBinaryExpression().OperatorToken.Kind == ast.KindInKeyword {
+							in = node
 						}
-						return n.ForEachChild(visit)
+						return node.ForEachChild(visit)
 					}
 					program.Files()[0].AsNode().ForEachChild(visit)
 					if in == nil {
 						test.Fatal("missing in test")
 					}
-					err = l.phantomPresenceRefusal(in)
+					err = lowering.phantomPresenceRefusal(in)
 				}
 				phantomObjectPresenceWant(test, err, want)
 			})
@@ -326,17 +326,17 @@ func phantomObjectPresenceRule(test *testing.T, source, extension string) error 
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	l := lowering{program: program, checker: checked}
+	lowering := lowering{program: program, checker: checked}
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
+	visit = func(node *ast.Node) bool {
 		if err != nil {
 			return true
 		}
-		err = l.phantomPresenceRefusal(n)
+		err = lowering.phantomPresenceRefusal(node)
 		if err != nil {
 			return true
 		}
-		return n.ForEachChild(visit)
+		return node.ForEachChild(visit)
 	}
 	program.Files()[0].AsNode().ForEachChild(visit)
 	return err

@@ -30,36 +30,42 @@ import (
 // call claims exactly target;
 // and whose every claimed parameter is handed an argument that proves its claim at this call
 // (predicateArgumentProof, a nested producer call included). Anything else fails closed.
-func (l *lowering) predicateProducerProven(call *ast.Node, target *checker.Type) bool {
+func (lowering *lowering) predicateProducerProven(call *ast.Node, target *checker.Type) bool {
 	expression := call.AsCallExpression()
 	callee := ast.SkipParentheses(expression.Expression)
 	if callee.Kind != ast.KindIdentifier || expression.QuestionDotToken != nil {
 		return false
 	}
-	symbol := l.symbol(callee)
-	if symbol == nil || len(symbol.Declarations) != 1 || l.assignedSymbol(symbol) {
+	symbol := lowering.symbol(callee)
+	if symbol == nil || len(symbol.Declarations) != 1 || lowering.assignedSymbol(symbol) {
 		return false
 	}
 	producer := symbol.Declarations[0]
-	returned := l.predicateProducerReturns(producer)
+	returned := lowering.predicateProducerReturns(producer)
 	if returned == nil {
 		return false
 	}
 	for _, function := range returned {
-		if !l.checkedPredicateClosure(function) {
+		if !lowering.checkedPredicateClosure(function) {
 			return false
 		}
 	}
-	resolved := l.checker.GetResolvedSignature(call)
+	resolved := lowering.checker.GetResolvedSignature(call)
 	if resolved == nil {
 		return false
 	}
-	results := l.checker.GetSignaturesOfType(l.checker.GetReturnTypeOfSignature(resolved), checker.SignatureKindCall)
+	results := lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetReturnTypeOfSignature(resolved),
+		checker.SignatureKindCall,
+	)
 	if len(results) != 1 {
 		return false
 	}
-	claim := predicateOfSignature(l.checker, results[0])
-	if claim == nil || claim.Kind() != checker.TypePredicateKindIdentifier || claim.Type() == nil || !checker.Checker_isTypeIdenticalTo(l.checker, claim.Type(), target) {
+	claim := predicateOfSignature(lowering.checker, results[0])
+	if claim == nil ||
+		claim.Kind() != checker.TypePredicateKindIdentifier ||
+		claim.Type() == nil ||
+		!checker.Checker_isTypeIdenticalTo(lowering.checker, claim.Type(), target) {
 		return false
 	}
 	arguments := expression.Arguments.Nodes
@@ -76,7 +82,11 @@ func (l *lowering) predicateProducerProven(call *ast.Node, target *checker.Type)
 		if index >= len(arguments) || index >= len(resolved.Parameters()) {
 			return false
 		}
-		if refused := l.predicateArgumentProof(resolved.Parameters()[index], contract, arguments[index]); refused != nil {
+		if refused := lowering.predicateArgumentProof(
+			resolved.Parameters()[index],
+			contract,
+			arguments[index],
+		); refused != nil {
 			return false
 		}
 	}
@@ -88,24 +98,30 @@ func (l *lowering) predicateProducerProven(call *ast.Node, target *checker.Type)
 // names a parameter and a type, no parameter that's a rest, has a default or is ever assigned, at least one
 // return, and every return of its own, a nested function's aside, an arrow or a function expression, in
 // parentheses or not. Anything else is nil.
-func (l *lowering) predicateProducerReturns(producer *ast.Node) []*ast.Node {
+func (lowering *lowering) predicateProducerReturns(producer *ast.Node) []*ast.Node {
 	if producer.Kind != ast.KindFunctionDeclaration || producer.Body() == nil || producer.Type() == nil {
 		return nil
 	}
 	file := ast.GetSourceFileOfNode(producer)
-	if load.IsLibrary(file) || load.IsPrelude(file) || !l.checkedAssertionSource(producer) {
+	if load.IsLibrary(file) || load.IsPrelude(file) || !lowering.checkedAssertionSource(producer) {
 		return nil
 	}
 	written := ast.SkipTypeParentheses(producer.Type())
 	if written.Kind != ast.KindFunctionType || written.Type() == nil || written.Type().Kind != ast.KindTypePredicate {
 		return nil
 	}
-	if claim := written.Type().AsTypePredicateNode(); claim.AssertsModifier != nil || claim.Type == nil || claim.ParameterName == nil || claim.ParameterName.Kind != ast.KindIdentifier {
+	if claim := written.Type().AsTypePredicateNode(); claim.AssertsModifier != nil ||
+		claim.Type == nil ||
+		claim.ParameterName == nil ||
+		claim.ParameterName.Kind != ast.KindIdentifier {
 		return nil
 	}
 	for _, parameter := range producer.Parameters() {
 		declaration := parameter.AsParameterDeclaration()
-		if declaration.DotDotDotToken != nil || declaration.Initializer != nil || parameter.Name().Kind != ast.KindIdentifier || l.assignedSymbol(l.symbol(parameter.Name())) {
+		if declaration.DotDotDotToken != nil ||
+			declaration.Initializer != nil ||
+			parameter.Name().Kind != ast.KindIdentifier ||
+			lowering.assignedSymbol(lowering.symbol(parameter.Name())) {
 			return nil
 		}
 	}
@@ -141,15 +157,15 @@ func producerReturnedFunctions(producer *ast.Node) []*ast.Node {
 	returned := []*ast.Node{}
 	whole := true
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
+	visit = func(node *ast.Node) bool {
 		if !whole {
 			return true
 		}
-		if ast.IsFunctionLike(n) {
+		if ast.IsFunctionLike(node) {
 			return false
 		}
-		if n.Kind == ast.KindReturnStatement {
-			value := written(n.AsReturnStatement().Expression)
+		if node.Kind == ast.KindReturnStatement {
+			value := written(node.AsReturnStatement().Expression)
 			if value == nil {
 				whole = false
 				return true
@@ -157,7 +173,7 @@ func producerReturnedFunctions(producer *ast.Node) []*ast.Node {
 			returned = append(returned, value)
 			return false
 		}
-		return n.ForEachChild(visit)
+		return node.ForEachChild(visit)
 	}
 	body.ForEachChild(visit)
 	if !whole || len(returned) == 0 {
@@ -182,7 +198,7 @@ func producerReturnedFunctions(producer *ast.Node) []*ast.Node {
 // R2 is inside R1 | R2, so no program can tell the two apart while that condition holds: a mutant dropping
 // the arrow's check alone survives (m6 on #fx9waqy). Keep it: it's what stops a lie if the inner checks are
 // ever erased or proven away.
-func (l *lowering) checkedPredicateClaimNode(function *ast.Node) *ast.Node {
+func (lowering *lowering) checkedPredicateClaimNode(function *ast.Node) *ast.Node {
 	if annotation := function.Type(); annotation != nil {
 		if annotation.Kind != ast.KindTypePredicate {
 			return nil
@@ -201,7 +217,7 @@ func (l *lowering) checkedPredicateClaimNode(function *ast.Node) *ast.Node {
 		return nil
 	}
 	written := ast.SkipTypeParentheses(producer.Type())
-	if written.Kind != ast.KindFunctionType || !l.checkedFunctionTypeClaim(written.Type()) {
+	if written.Kind != ast.KindFunctionType || !lowering.checkedFunctionTypeClaim(written.Type()) {
 		return nil
 	}
 	for _, returned := range producerReturnedFunctions(producer) {

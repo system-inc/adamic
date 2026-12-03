@@ -184,8 +184,8 @@ generator();
 asynchronous();
 plain();`)
 	statements := entry.Statements.Nodes
-	for i, name := range []string{"generator", "asynchronous", "plain"} {
-		callee := statements[4+i].AsExpressionStatement().Expression.AsCallExpression().Expression
+	for index, name := range []string{"generator", "asynchronous", "plain"} {
+		callee := statements[4+index].AsExpressionStatement().Expression.AsCallExpression().Expression
 		var want *ast.Node
 		if name == "plain" {
 			want = statements[3]
@@ -228,6 +228,6 @@ func methodProofForTest(test *testing.T, source string) (*destructuredMethodProo
 	entry := program.Files()[0]
 	checker, release := program.Checker(context.Background(), entry)
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checker}
-	return &destructuredMethodProof{l, program.Files(), make(map[*ast.Node]bool)}, entry
+	lowering := &lowering{program: program, checker: checker}
+	return &destructuredMethodProof{lowering, program.Files(), make(map[*ast.Node]bool)}, entry
 }

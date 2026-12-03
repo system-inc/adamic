@@ -8,18 +8,18 @@ import (
 	"github.com/system-inc/adamic/internal/apple/naming"
 )
 
-func (g *generator) build() (Output, error) {
-	if inventoryError := g.inventory(); inventoryError != nil {
+func (generator *generator) build() (Output, error) {
+	if inventoryError := generator.inventory(); inventoryError != nil {
 		return Output{}, inventoryError
 	}
-	for _, name := range sortedKeys(g.types) {
-		def := g.types[name]
-		m := g.getModule(def.output.Module)
+	for _, name := range sortedKeys(generator.types) {
+		def := generator.types[name]
+		module := generator.getModule(def.output.Module)
 		switch def.declaration.Kind {
 		case naming.Enum, naming.OptionSet:
 			if len(def.members) > 0 {
-				g.declarations = append(g.declarations, def.declaration)
-				m.declarations = append(m.declarations, fmt.Sprintf(
+				generator.declarations = append(generator.declarations, def.declaration)
+				module.declarations = append(module.declarations, fmt.Sprintf(
 					"\t/** %s */\n\texport type %s = %s;\n",
 					name,
 					def.output.Name,
@@ -28,64 +28,68 @@ func (g *generator) build() (Output, error) {
 			}
 		case naming.Struct:
 			if name == "CGRect" {
-				g.declarations = append(g.declarations, def.declaration)
-				m.declarations = append(m.declarations, "\t/** CGRect */\n\texport interface "+
+				generator.declarations = append(generator.declarations, def.declaration)
+				module.declarations = append(module.declarations, "\t/** CGRect */\n\texport interface "+
 					def.output.Name+
 					" {\n\t\treadonly x: number;\n\t\treadonly y: number;\n\t\treadonly width: number;\n\t\treadonly height: number;\n\t}\n")
 			} else {
-				m.comments = append(m.comments, "// Skipped "+name+": only CGRect structs cross the bridge.")
+				module.comments = append(module.comments, "// Skipped "+name+": only CGRect structs cross the bridge.")
 			}
 		case naming.Class, naming.Protocol:
-			if emitDefinitionError := g.emitDefinition(def); emitDefinitionError != nil {
+			if emitDefinitionError := generator.emitDefinition(def); emitDefinitionError != nil {
 				return Output{}, emitDefinitionError
 			}
 		}
 	}
-	for _, n := range g.nodes {
-		switch n.Kind {
+	for _, node := range generator.nodes {
+		switch node.Kind {
 		case "ObjCCategoryDecl":
 			// Category methods are emitted while visiting their owning class.
-			if g.types[n.Interface.Name] == nil {
-				g.skipped(n, "category owner is not bound")
+			if generator.types[node.Interface.Name] == nil {
+				generator.skipped(node, "category owner is not bound")
 			}
 		case "FunctionDecl":
-			if emitFunctionError := g.emitFunction(n); emitFunctionError != nil {
+			if emitFunctionError := generator.emitFunction(node); emitFunctionError != nil {
 				return Output{}, emitFunctionError
 			}
 		case "VarDecl":
-			g.skipped(n, "global constants have no native load tag yet")
+			generator.skipped(node, "global constants have no native load tag yet")
 		case "TypedefDecl":
-			q := cleanType(n.Type.Qual)
-			if g.types[n.Name] == nil && q != "double" && q != "long" && q != "unsigned long" && q != "signed char" {
-				g.skipped(n, "typedef alias has no independent bridge representation")
+			q := cleanType(node.Type.Qual)
+			if generator.types[node.Name] == nil &&
+				q != "double" &&
+				q != "long" &&
+				q != "unsigned long" &&
+				q != "signed char" {
+				generator.skipped(node, "typedef alias has no independent bridge representation")
 			}
 		}
 	}
-	if g.importError != nil {
-		return Output{}, g.importError
+	if generator.importError != nil {
+		return Output{}, generator.importError
 	}
-	if _, buildError := naming.Build(g.declarations); buildError != nil {
+	if _, buildError := naming.Build(generator.declarations); buildError != nil {
 		return Output{}, fmt.Errorf("binding surface: %w", buildError)
 	}
 	output := Output{}
-	for _, path := range sortedKeys(g.modules) {
-		m := g.modules[path]
+	for _, path := range sortedKeys(generator.modules) {
+		module := generator.modules[path]
 		var content strings.Builder
 		content.WriteString("// Generated from Objective-C declaration facts. Do not edit.\n")
-		sort.Strings(m.comments)
-		for _, comment := range m.comments {
+		sort.Strings(module.comments)
+		for _, comment := range module.comments {
 			content.WriteString(comment + "\n")
 		}
 		content.WriteString("\ndeclare module '" + path + "' {\n")
-		for _, name := range sortedKeys(m.imports) {
-			content.WriteString("\timport type { " + name + " } from '" + m.imports[name] + "';\n")
+		for _, name := range sortedKeys(module.imports) {
+			content.WriteString("\timport type { " + name + " } from '" + module.imports[name] + "';\n")
 		}
-		if len(m.imports) > 0 {
+		if len(module.imports) > 0 {
 			content.WriteByte('\n')
 		}
-		sort.Strings(m.declarations)
-		for i, declaration := range m.declarations {
-			if i > 0 {
+		sort.Strings(module.declarations)
+		for index, declaration := range module.declarations {
+			if index > 0 {
 				content.WriteByte('\n')
 			}
 			content.WriteString(declaration)
@@ -96,34 +100,34 @@ func (g *generator) build() (Output, error) {
 			File{Path: strings.TrimPrefix(path, "apple/") + ".d.ts", Content: []byte(content.String())},
 		)
 	}
-	check, emitCheckError := g.emitCheck()
+	check, emitCheckError := generator.emitCheck()
 	if emitCheckError != nil {
 		return Output{}, emitCheckError
 	}
 	output.Check = []byte(check)
-	output.Leaves = g.leaves()
-	output.Holds = g.holdsTable
+	output.Leaves = generator.leaves()
+	output.Holds = generator.holdsTable
 	return output, nil
 }
 
 // emitDefinition writes a class or protocol once, its superclass first.
-func (g *generator) emitDefinition(def *definition) error {
+func (generator *generator) emitDefinition(def *definition) error {
 	if def.emitted {
 		return nil
 	}
 	def.emitted = true
-	if parent := g.types[def.node.Super.Name]; parent != nil && def.declaration.Kind == naming.Class {
-		if emitDefinitionError := g.emitDefinition(parent); emitDefinitionError != nil {
+	if parent := generator.types[def.node.Super.Name]; parent != nil && def.declaration.Kind == naming.Class {
+		if emitDefinitionError := generator.emitDefinition(parent); emitDefinitionError != nil {
 			return emitDefinitionError
 		}
 	}
-	g.declarations = append(g.declarations, def.declaration)
-	body, emitClassError := g.emitClass(def)
+	generator.declarations = append(generator.declarations, def.declaration)
+	body, emitClassError := generator.emitClass(def)
 	if emitClassError != nil {
 		return emitClassError
 	}
-	m := g.getModule(def.output.Module)
-	m.declarations = append(m.declarations, body)
+	module := generator.getModule(def.output.Module)
+	module.declarations = append(module.declarations, body)
 	return nil
 }
 
@@ -159,7 +163,7 @@ func doc(original string, tags []string, indent string) string {
 	}
 	return text + indent + " */\n"
 }
-func (g *generator) propertyNames(def *definition, seen map[string]bool) []string {
+func (generator *generator) propertyNames(def *definition, seen map[string]bool) []string {
 	if seen[def.node.Name] {
 		return nil
 	}
@@ -168,34 +172,34 @@ func (g *generator) propertyNames(def *definition, seen map[string]bool) []strin
 	for _, child := range children(def.node, "ObjCPropertyDecl") {
 		names = append(names, child.Name)
 	}
-	if parent := g.types[def.node.Super.Name]; parent != nil {
-		names = append(names, g.propertyNames(parent, seen)...)
+	if parent := generator.types[def.node.Super.Name]; parent != nil {
+		names = append(names, generator.propertyNames(parent, seen)...)
 	}
 	return names
 }
-func (g *generator) emitClass(def *definition) (string, error) {
+func (generator *generator) emitClass(def *definition) (string, error) {
 	n := def.node
-	m := g.getModule(def.output.Module)
+	module := generator.getModule(def.output.Module)
 	protocol := def.declaration.Kind == naming.Protocol
 	nodes := append([]*node{}, n.Children...)
-	for _, category := range g.nodes {
+	for _, category := range generator.nodes {
 		if !protocol && category.Kind == "ObjCCategoryDecl" && category.Interface.Name == n.Name {
 			// A category on the root class is an informal protocol (NSURLClient's
 			// url(_:resourceDataDidBecomeAvailable:)): methods a delegate may implement, declared
 			// on NSObject for the compiler, not methods NSObject has.
 			if n.Name == "NSObject" {
-				m.comments = append(
-					m.comments,
+				module.comments = append(
+					module.comments,
 					"// Skipped category "+category.Name+": an informal protocol on NSObject, not its own methods.",
 				)
 				continue
 			}
-			_, _, gone, attributesError := g.attributes(category)
+			_, _, gone, attributesError := generator.attributes(category)
 			if attributesError != nil {
 				return "", attributesError
 			}
 			if gone != "" {
-				m.comments = append(m.comments, "// Skipped category "+category.Name+": "+gone+".")
+				module.comments = append(module.comments, "// Skipped category "+category.Name+": "+gone+".")
 				continue
 			}
 			for _, member := range category.Children {
@@ -218,11 +222,11 @@ func (g *generator) emitClass(def *definition) (string, error) {
 		// the class, readonly in NSSliderVerticalGetter): the class's declaration stands unless the
 		// category's widens it to readwrite.
 		redeclared := false
-		for i, existing := range properties {
+		for index, existing := range properties {
 			if existing.Name == child.Name && existing.ClassProperty == child.ClassProperty {
 				redeclared = true
 				if existing.Readonly && !child.Readonly {
-					properties[i] = child
+					properties[index] = child
 				}
 			}
 		}
@@ -231,8 +235,8 @@ func (g *generator) emitClass(def *definition) (string, error) {
 		}
 	}
 	accessors := map[string]bool{}
-	for _, p := range properties {
-		getter, setter := propertySelectors(p)
+	for _, property := range properties {
+		getter, setter := propertySelectors(property)
 		accessors[getter] = true
 		if setter != "" {
 			accessors[setter] = true
@@ -258,11 +262,11 @@ func (g *generator) emitClass(def *definition) (string, error) {
 				len(parameters) == 1 &&
 				cleanType(parameters[0].Type.Qual) == cleanType(getter.Result.Qual) {
 				if protocol {
-					getterOptional, protocolOptionalError := g.protocolOptional(n, getter)
+					getterOptional, protocolOptionalError := generator.protocolOptional(n, getter)
 					if protocolOptionalError != nil {
 						return "", protocolOptionalError
 					}
-					setterOptional, protocolOptionalError := g.protocolOptional(n, setter)
+					setterOptional, protocolOptionalError := generator.protocolOptional(n, setter)
 					if protocolOptionalError != nil {
 						return "", protocolOptionalError
 					}
@@ -299,7 +303,7 @@ func (g *generator) emitClass(def *definition) (string, error) {
 			!child.Implicit &&
 			!accessors[child.Name] &&
 			!child.SetterOnly {
-			_, out, _, _, reason, callableError := g.callable(
+			_, out, _, _, reason, callableError := generator.callable(
 				child,
 				naming.InstanceMethod,
 				n.Name,
@@ -315,36 +319,36 @@ func (g *generator) emitClass(def *definition) (string, error) {
 	// A property whose getter's result can't cross but whose setter can (NSView's frame, a
 	// rectangle) is offered as its setter, setFrame(frame), Objective-C's own spelling.
 	if !protocol {
-		for _, p := range properties {
-			_, setter := propertySelectors(p)
-			if _, nativeError := g.native(p.Type, n.Name, true); nativeError == nil || setter == "" {
+		for _, property := range properties {
+			_, setter := propertySelectors(property)
+			if _, nativeError := generator.native(property.Type, n.Name, true); nativeError == nil || setter == "" {
 				continue
 			}
-			if _, nativeError := g.native(p.Type, n.Name, false); nativeError != nil {
+			if _, nativeError := generator.native(property.Type, n.Name, false); nativeError != nil {
 				continue
 			}
 			attributes := []*node{}
-			for _, child := range p.Children {
+			for _, child := range property.Children {
 				if strings.HasSuffix(child.Kind, "Attr") {
 					attributes = append(attributes, child)
 				}
 			}
 			parameter := &node{
 				Kind:      "ParmVarDecl",
-				Name:      p.Name,
-				Type:      p.Type,
-				Begin:     p.Begin,
-				End:       p.End,
-				Location:  p.Location,
+				Name:      property.Name,
+				Type:      property.Type,
+				Begin:     property.Begin,
+				End:       property.End,
+				Location:  property.Location,
 				Framework: n.Framework,
 			}
 			nodes = append(nodes, &node{
 				Kind:       "ObjCMethodDecl",
 				Name:       setter,
-				Instance:   !p.ClassProperty,
-				Begin:      p.Begin,
-				End:        p.End,
-				Location:   p.Location,
+				Instance:   !property.ClassProperty,
+				Begin:      property.Begin,
+				End:        property.End,
+				Location:   property.Location,
 				Framework:  n.Framework,
 				Result:     writtenType{Qual: "void"},
 				Children:   append(attributes, parameter),
@@ -358,7 +362,7 @@ func (g *generator) emitClass(def *definition) (string, error) {
 	// its own give way to or reconcile with.
 	inherited := map[bool]map[string][]member{false: {}, true: {}}
 	def.surface = map[bool]map[string][]member{false: {}, true: {}}
-	if parent := g.types[n.Super.Name]; parent != nil && !protocol && parent.emitted {
+	if parent := generator.types[n.Super.Name]; parent != nil && !protocol && parent.emitted {
 		for _, static := range []bool{false, true} {
 			for name, entries := range parent.surface[static] {
 				inherited[static][name] = entries
@@ -366,14 +370,19 @@ func (g *generator) emitClass(def *definition) (string, error) {
 			}
 		}
 	}
-	for _, p := range properties {
-		text, entry, name, emitPropertyError := g.emitProperty(def, p, protocol, inherited[p.ClassProperty])
+	for _, property := range properties {
+		text, entry, name, emitPropertyError := generator.emitProperty(
+			def,
+			property,
+			protocol,
+			inherited[property.ClassProperty],
+		)
 		if emitPropertyError != nil {
 			return "", emitPropertyError
 		}
 		if text != "" {
 			members = append(members, text)
-			def.surface[p.ClassProperty][name] = []member{entry}
+			def.surface[property.ClassProperty][name] = []member{entry}
 		}
 	}
 	// Swift's conflict rule: methods whose shortened names collide keep their words, each of them
@@ -384,7 +393,7 @@ func (g *generator) emitClass(def *definition) (string, error) {
 		if child.Kind != "ObjCMethodDecl" || child.Implicit || accessors[child.Name] && !child.SetterOnly {
 			continue
 		}
-		key, ok := g.methodKey(def, child, taken(def, !child.Instance, child.Name))
+		key, ok := generator.methodKey(def, child, taken(def, !child.Instance, child.Name))
 		if ok {
 			shortened[key] = append(shortened[key], child)
 		}
@@ -395,21 +404,21 @@ func (g *generator) emitClass(def *definition) (string, error) {
 		}
 		for _, child := range shortened[key] {
 			child.KeepNeedlessWords = true
-			if kept, _ := g.methodKey(def, child, taken(def, !child.Instance, child.Name)); kept == key {
+			if kept, _ := generator.methodKey(def, child, taken(def, !child.Instance, child.Name)); kept == key {
 				child.KeepNeedlessWords = false
 			}
 		}
 	}
 	var implemented map[*node]string
 	if protocol {
-		implemented = g.protocolNames(def, nodes, accessors)
+		implemented = generator.protocolNames(def, nodes, accessors)
 	}
 	for _, child := range nodes {
 		if child.Kind != "ObjCMethodDecl" || child.Implicit || accessors[child.Name] && !child.SetterOnly {
 			continue
 		}
 		if protocol {
-			text, emitProtocolMethodError := g.emitProtocolMethod(def, child, implemented[child])
+			text, emitProtocolMethodError := generator.emitProtocolMethod(def, child, implemented[child])
 			if emitProtocolMethodError != nil {
 				return "", emitProtocolMethodError
 			}
@@ -418,7 +427,7 @@ func (g *generator) emitClass(def *definition) (string, error) {
 			}
 			continue
 		}
-		text, entry, name, isConstructor, emitMethodError := g.emitMethod(
+		text, entry, name, isConstructor, emitMethodError := generator.emitMethod(
 			def,
 			child,
 			initializers,
@@ -450,7 +459,7 @@ func (g *generator) emitClass(def *definition) (string, error) {
 				if !overridden {
 					members = append(members, existing.text)
 					for _, reference := range existing.references {
-						g.addImport(m, def.output.Module, reference)
+						generator.addImport(module, def.output.Module, reference)
 					}
 					entries = append(entries, existing)
 				}
@@ -466,14 +475,14 @@ func (g *generator) emitClass(def *definition) (string, error) {
 	} else {
 		text.WriteString(doc(n.Name, []string{"class " + n.Name}, "\t"))
 		text.WriteString("\texport class " + def.output.Name)
-		if parent := g.types[n.Super.Name]; parent != nil {
-			g.addImport(m, def.output.Module, parent)
+		if parent := generator.types[n.Super.Name]; parent != nil {
+			generator.addImport(module, def.output.Module, parent)
 			text.WriteString(" extends " + parent.output.Name)
 		}
 		text.WriteString(" {\n")
 		if !constructor {
 			visibility := "private"
-			for _, candidate := range g.types {
+			for _, candidate := range generator.types {
 				if candidate.node.Super.Name == n.Name {
 					visibility = "protected"
 				}
@@ -519,66 +528,66 @@ func sortMembers(members []string) {
 }
 
 // methodKey is a method's slot and shape as it would be emitted, static and instance apart.
-func (g *generator) methodKey(owner *definition, n *node, values []string) (string, bool) {
+func (generator *generator) methodKey(owner *definition, node *node, values []string) (string, bool) {
 	kind := naming.InstanceMethod
-	if !n.Instance {
+	if !node.Instance {
 		kind = naming.ClassMethod
 	}
-	_, out, _, _, reason, callableError := g.callable(
-		n,
+	_, out, _, _, reason, callableError := generator.callable(
+		node,
 		kind,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		g.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner, map[string]bool{}),
 		values,
 	)
 	if callableError != nil || reason != "" {
 		return "", false
 	}
-	return fmt.Sprintf("%t %s%s", n.Instance, out.Name, naming.Shape(out.Arguments)), true
+	return fmt.Sprintf("%t %s%s", node.Instance, out.Name, naming.Shape(out.Arguments)), true
 }
 
-func containsNode(nodes []*node, n *node) bool {
+func containsNode(nodes []*node, node *node) bool {
 	for _, other := range nodes {
-		if n == other {
+		if node == other {
 			return true
 		}
 	}
 	return false
 }
-func propertySelectors(n *node) (string, string) {
-	getter := n.Getter.Name
+func propertySelectors(node *node) (string, string) {
+	getter := node.Getter.Name
 	if getter == "" {
-		getter = n.Name
+		getter = node.Name
 	}
-	setter := n.Setter.Name
-	if setter == "" && !n.Readonly {
-		setter = "set" + strings.ToUpper(n.Name[:1]) + n.Name[1:] + ":"
+	setter := node.Setter.Name
+	if setter == "" && !node.Readonly {
+		setter = "set" + strings.ToUpper(node.Name[:1]) + node.Name[1:] + ":"
 	}
 	return getter, setter
 }
-func (g *generator) emitProperty(
+func (generator *generator) emitProperty(
 	owner *definition,
-	n *node,
+	node *node,
 	protocol bool,
 	inherited map[string][]member,
 ) (string, member, string, error) {
-	d, gone, descriptionError := g.description(n, naming.Property, owner.node.Name)
-	d.ParentSwiftName = owner.declaration.SwiftName
-	d.ClassProperty = n.ClassProperty
+	declaration, gone, descriptionError := generator.description(node, naming.Property, owner.node.Name)
+	declaration.ParentSwiftName = owner.declaration.SwiftName
+	declaration.ClassProperty = node.ClassProperty
 	if descriptionError != nil {
 		return "", member{}, "", descriptionError
 	}
-	m := g.getModule(owner.output.Module)
+	module := generator.getModule(owner.output.Module)
 	skip := func(reason string) {
-		m.comments = append(m.comments, "// Skipped "+owner.node.Name+"."+n.Name+": "+reason+".")
+		module.comments = append(module.comments, "// Skipped "+owner.node.Name+"."+node.Name+": "+reason+".")
 	}
 	if gone != "" {
 		skip(gone)
 		return "", member{}, "", nil
 	}
 	if protocol {
-		optional, protocolOptionalError := g.protocolOptional(owner.node, n)
+		optional, protocolOptionalError := generator.protocolOptional(owner.node, node)
 		if protocolOptionalError != nil {
 			return "", member{}, "", protocolOptionalError
 		}
@@ -587,21 +596,21 @@ func (g *generator) emitProperty(
 			return "", member{}, "", nil
 		}
 	}
-	native, nativeError := g.native(n.Type, owner.node.Name, true)
+	native, nativeError := generator.native(node.Type, owner.node.Name, true)
 	if nativeError != nil {
 		skip(nativeError.Error())
 		return "", member{}, "", nil
 	}
-	getter, setter := propertySelectors(n)
-	d.Getter = getter
-	d.Setter = setter
-	d.Result = naming.Type{
-		Spelling:    namingSpelling(n.Type, native),
+	getter, setter := propertySelectors(node)
+	declaration.Getter = getter
+	declaration.Setter = setter
+	declaration.Result = naming.Type{
+		Spelling:    namingSpelling(node.Type, native),
 		Object:      native.c == "id",
-		Framework:   referenceFramework(native, n.Framework),
+		Framework:   referenceFramework(native, node.Framework),
 		Nullability: naming.Nonnull,
 	}
-	out, nameError := naming.Name(d)
+	out, nameError := naming.Name(declaration)
 	if nameError != nil {
 		// One member the naming layer can't name yet is left out with its reason; a collision
 		// between names that were given stays fatal in naming.Build.
@@ -621,13 +630,13 @@ func (g *generator) emitProperty(
 			return "", member{}, "", nil
 		}
 	}
-	g.declarations = append(g.declarations, d)
+	generator.declarations = append(generator.declarations, declaration)
 	for _, reference := range native.references() {
-		g.addImport(m, owner.output.Module, reference)
+		generator.addImport(module, owner.output.Module, reference)
 	}
 	tags := []string{"get " + getter + " -> " + native.tag}
 	prefix := ""
-	if n.ClassProperty {
+	if node.ClassProperty {
 		prefix = "static "
 		if protocol {
 			skip("class protocol properties have no receiver class")
@@ -640,14 +649,17 @@ func (g *generator) emitProperty(
 	} else {
 		tags = append(tags, "set "+setter+" "+native.tag)
 	}
-	original := methodOriginal(owner.node.Name, getter, !n.ClassProperty)
-	g.checks = append(g.checks, checkCall{owner: owner, selector: getter, instance: !n.ClassProperty, result: native})
+	original := methodOriginal(owner.node.Name, getter, !node.ClassProperty)
+	generator.checks = append(
+		generator.checks,
+		checkCall{owner: owner, selector: getter, instance: !node.ClassProperty, result: native},
+	)
 	if setter != "" {
-		original += ", " + methodOriginal(owner.node.Name, setter, !n.ClassProperty)
-		g.checks = append(g.checks, checkCall{
+		original += ", " + methodOriginal(owner.node.Name, setter, !node.ClassProperty)
+		generator.checks = append(generator.checks, checkCall{
 			owner:      owner,
 			selector:   setter,
-			instance:   !n.ClassProperty,
+			instance:   !node.ClassProperty,
 			parameters: []nativeType{native},
 			result:     nativeType{tag: "void", c: "void", header: "void"},
 		})
@@ -671,73 +683,75 @@ func methodOriginal(parent, selector string, instance bool) string {
 
 // parentSwiftName is the owner's explicit imported name, which tells a protocol's members from
 // those of a class sharing its Objective-C name.
-func (g *generator) callable(
-	n *node,
+func (generator *generator) callable(
+	node *node,
 	kind naming.Kind,
 	parent, parentSwiftName string,
 	properties, values []string,
 ) (naming.Declaration, naming.Output, []nativeType, nativeType, string, error) {
-	d, gone, descriptionError := g.description(n, kind, parent)
-	d.ParentSwiftName = parentSwiftName
+	declaration, gone, descriptionError := generator.description(node, kind, parent)
+	declaration.ParentSwiftName = parentSwiftName
 	if descriptionError != nil {
-		return d, naming.Output{}, nil, nativeType{}, "", descriptionError
+		return declaration, naming.Output{}, nil, nativeType{}, "", descriptionError
 	}
 	if gone != "" {
-		return d, naming.Output{}, nil, nativeType{}, gone, nil
+		return declaration, naming.Output{}, nil, nativeType{}, gone, nil
 	}
 	if kind != naming.CFunction &&
-		(n.Name == "retain" || n.Name == "release" || n.Name == "autorelease" || n.Name == "dealloc") {
-		return d, naming.Output{}, nil, nativeType{}, "manual reference-count messages bypass Adamic ownership", nil
+		(node.Name == "retain" || node.Name == "release" || node.Name == "autorelease" || node.Name == "dealloc") {
+		return declaration, naming.Output{}, nil, nativeType{}, "manual reference-count messages bypass Adamic ownership", nil
 	}
-	if kind == naming.ClassMethod && (n.Name == "initialize" || n.Name == "load") {
-		return d, naming.Output{}, nil, nativeType{}, "the runtime sends this message itself, once", nil
+	if kind == naming.ClassMethod && (node.Name == "initialize" || node.Name == "load") {
+		return declaration, naming.Output{}, nil, nativeType{}, "the runtime sends this message itself, once", nil
 	}
-	if n.Variadic {
-		return d, naming.Output{}, nil, nativeType{}, "variadic declarations are not carried by the bridge", nil
+	if node.Variadic {
+		return declaration, naming.Output{}, nil, nativeType{}, "variadic declarations are not carried by the bridge", nil
 	}
 	var natives []nativeType
-	parameters := children(n, "ParmVarDecl")
-	for i := 0; i < len(parameters); i++ {
-		p := parameters[i]
+	parameters := children(node, "ParmVarDecl")
+	for index := 0; index < len(parameters); index++ {
+		parameter := parameters[index]
 		// A target and its action (buttonWithTitle:target:action:) are one closure, which the
 		// bridge hands Apple as both: an object that calls it, and the selector it answers.
-		if cleanType(p.Type.Qual) == "id" && i+1 < len(parameters) && cleanType(parameters[i+1].Type.Qual) == "SEL" {
+		if cleanType(parameter.Type.Qual) == "id" &&
+			index+1 < len(parameters) &&
+			cleanType(parameters[index+1].Type.Qual) == "SEL" {
 			natives = append(
 				natives,
 				nativeType{hidden: true, c: "id", header: "id"},
 				nativeType{tag: "action", adamic: "() => void", c: "id", header: "SEL"},
 			)
-			d.Parameters = append(d.Parameters,
+			declaration.Parameters = append(declaration.Parameters,
 				naming.Parameter{
-					Name: p.Name,
-					Type: naming.Type{Spelling: "id", Nullability: naming.Nonnull, Framework: n.Framework},
+					Name: parameter.Name,
+					Type: naming.Type{Spelling: "id", Nullability: naming.Nonnull, Framework: node.Framework},
 				},
 				naming.Parameter{
-					Name: parameters[i+1].Name,
-					Type: naming.Type{Spelling: "SEL", Nullability: naming.Nonnull, Framework: n.Framework},
+					Name: parameters[index+1].Name,
+					Type: naming.Type{Spelling: "SEL", Nullability: naming.Nonnull, Framework: node.Framework},
 				})
-			i++
+			index++
 			continue
 		}
-		if has(p, "NSConsumedAttr") || has(p, "CFConsumedAttr") {
-			return d, naming.Output{}, nil, nativeType{}, "consumed parameters cannot use the bridge's borrowed arguments", nil
+		if has(parameter, "NSConsumedAttr") || has(parameter, "CFConsumedAttr") {
+			return declaration, naming.Output{}, nil, nativeType{}, "consumed parameters cannot use the bridge's borrowed arguments", nil
 		}
-		source, sourceError := g.sourceRange(p)
+		source, sourceError := generator.sourceRange(parameter)
 		if sourceError != nil {
-			return d, naming.Output{}, nil, nativeType{}, "", sourceError
+			return declaration, naming.Output{}, nil, nativeType{}, "", sourceError
 		}
 		if strings.Contains(source, "[") {
-			return d, naming.Output{}, nil, nativeType{}, "C arrays are not carried by the bridge", nil
+			return declaration, naming.Output{}, nil, nativeType{}, "C arrays are not carried by the bridge", nil
 		}
-		native, nativeError := g.native(p.Type, parent, false)
+		native, nativeError := generator.native(parameter.Type, parent, false)
 		if nativeError != nil {
-			return d, naming.Output{}, nil, nativeType{}, nativeError.Error(), nil
+			return declaration, naming.Output{}, nil, nativeType{}, nativeError.Error(), nil
 		}
 		parameterType := naming.Type{
-			Spelling:    namingSpelling(p.Type, native),
+			Spelling:    namingSpelling(parameter.Type, native),
 			Object:      native.c == "id",
 			Nullability: naming.Nonnull,
-			Framework:   referenceFramework(native, n.Framework),
+			Framework:   referenceFramework(native, node.Framework),
 		}
 		if strings.HasPrefix(native.tag, "block(") {
 			native = blockNames(native, source)
@@ -748,37 +762,40 @@ func (g *generator) callable(
 					Spelling:    member.header,
 					Object:      member.c == "id",
 					Nullability: naming.Nonnull,
-					Framework:   referenceFramework(member, n.Framework),
+					Framework:   referenceFramework(member, node.Framework),
 				})
 			}
 			parameterType = naming.Type{
 				Spelling:    "",
 				Function:    function,
 				Nullability: naming.Nonnull,
-				Framework:   n.Framework,
+				Framework:   node.Framework,
 			}
 		}
 		natives = append(natives, native)
-		d.Parameters = append(d.Parameters, naming.Parameter{Name: p.Name, Type: parameterType})
+		declaration.Parameters = append(
+			declaration.Parameters,
+			naming.Parameter{Name: parameter.Name, Type: parameterType},
+		)
 	}
-	result, nativeError := g.native(n.Result, parent, true)
+	result, nativeError := generator.native(node.Result, parent, true)
 	if nativeError != nil {
-		return d, naming.Output{}, nil, nativeType{}, nativeError.Error(), nil
+		return declaration, naming.Output{}, nil, nativeType{}, nativeError.Error(), nil
 	}
-	d.Result = naming.Type{
-		Spelling:    namingSpelling(n.Result, result),
+	declaration.Result = naming.Type{
+		Spelling:    namingSpelling(node.Result, result),
 		Object:      result.c == "id",
-		Framework:   referenceFramework(result, n.Framework),
+		Framework:   referenceFramework(result, node.Framework),
 		Nullability: naming.Nonnull,
 	}
-	d.PropertyNames = properties
-	d.TakenNames = values
-	d.KeepNeedlessWords = n.KeepNeedlessWords
-	out, nameError := naming.Name(d)
+	declaration.PropertyNames = properties
+	declaration.TakenNames = values
+	declaration.KeepNeedlessWords = node.KeepNeedlessWords
+	out, nameError := naming.Name(declaration)
 	if nameError != nil {
-		return d, out, nil, result, "no Adamic name yet: " + nameError.Error(), nil
+		return declaration, out, nil, result, "no Adamic name yet: " + nameError.Error(), nil
 	}
-	return d, out, natives, result, "", nil
+	return declaration, out, natives, result, "", nil
 }
 func signature(out naming.Output, natives []nativeType) (string, string) {
 	parameters := []string{}
@@ -827,88 +844,91 @@ func signature(out naming.Output, natives []nativeType) (string, string) {
 	}
 	return strings.Join(parameters, ", "), suffix
 }
-func (g *generator) emitMethod(
+func (generator *generator) emitMethod(
 	owner *definition,
-	n *node,
+	node *node,
 	initializers map[string]bool,
 	values []string,
 	inherited map[string][]member,
 ) (string, member, string, bool, error) {
 	kind := naming.InstanceMethod
-	if !n.Instance {
+	if !node.Instance {
 		kind = naming.ClassMethod
 	}
-	d, out, natives, result, reason, callableError := g.callable(
-		n,
+	declaration, out, natives, result, reason, callableError := generator.callable(
+		node,
 		kind,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		g.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner, map[string]bool{}),
 		values,
 	)
 	if callableError != nil {
 		return "", member{}, "", false, callableError
 	}
-	m := g.getModule(owner.output.Module)
+	module := generator.getModule(owner.output.Module)
 	if reason != "" {
-		m.comments = append(
-			m.comments,
-			"// Skipped "+methodOriginal(owner.node.Name, n.Name, n.Instance)+": "+reason+".",
+		module.comments = append(
+			module.comments,
+			"// Skipped "+methodOriginal(owner.node.Name, node.Name, node.Instance)+": "+reason+".",
 		)
 		return "", member{}, "", false, nil
 	}
 	constructor := out.Arguments.Constructor
-	if constructor && !n.Instance && initializers[naming.Shape(out.Arguments)] {
-		m.comments = append(m.comments, "// Skipped "+
-			methodOriginal(owner.node.Name, n.Name, false)+
+	if constructor && !node.Instance && initializers[naming.Shape(out.Arguments)] {
+		module.comments = append(module.comments, "// Skipped "+
+			methodOriginal(owner.node.Name, node.Name, false)+
 			": an initializer of the same shape is the constructor.")
 		return "", member{}, "", false, nil
 	}
-	if has(n, "NSConsumesSelfAttr") && !constructor {
-		m.comments = append(m.comments, "// Skipped "+n.Name+": a consumed receiver cannot be passed borrowed.")
+	if has(node, "NSConsumesSelfAttr") && !constructor {
+		module.comments = append(
+			module.comments,
+			"// Skipped "+node.Name+": a consumed receiver cannot be passed borrowed.",
+		)
 		return "", member{}, "", false, nil
 	}
 	for _, existing := range inherited[out.Name] {
 		// +[NSCalendarDate distantFuture] beside NSDate's class property: the ancestor's stands.
 		if existing.property && !constructor {
-			m.comments = append(m.comments, "// Skipped "+
-				methodOriginal(owner.node.Name, n.Name, n.Instance)+
+			module.comments = append(module.comments, "// Skipped "+
+				methodOriginal(owner.node.Name, node.Name, node.Instance)+
 				": an ancestor declares "+
 				out.Name+
 				" as a property, which stands.")
 			return "", member{}, "", false, nil
 		}
 	}
-	g.declarations = append(g.declarations, d)
+	generator.declarations = append(generator.declarations, declaration)
 	for _, native := range append(append([]nativeType{}, natives...), result) {
 		for _, reference := range native.references() {
-			g.addImport(m, owner.output.Module, reference)
+			generator.addImport(module, owner.output.Module, reference)
 		}
 	}
 	parameters, sources := signature(out, natives)
 	tagKind := "method"
 	prefix := ""
-	if !n.Instance {
+	if !node.Instance {
 		tagKind = "static"
 		prefix = "static "
 	}
 	returns := " -> " + result.tag
-	if constructor && n.Instance {
+	if constructor && node.Instance {
 		tagKind = "init"
 		returns = ""
 	}
 	if !constructor &&
 		result.c == "id" &&
-		(has(n, "NSReturnsRetainedAttr") || retainedFamily(n.Name) && !has(n, "NSReturnsNotRetainedAttr")) {
+		(has(node, "NSReturnsRetainedAttr") || retainedFamily(node.Name) && !has(node, "NSReturnsNotRetainedAttr")) {
 		returns = " -> new " + result.tag
 	}
-	tag := tagKind + " " + n.Name + sources + returns
-	g.checks = append(
-		g.checks,
-		checkCall{owner: owner, selector: n.Name, instance: n.Instance, parameters: natives, result: result},
+	tag := tagKind + " " + node.Name + sources + returns
+	generator.checks = append(
+		generator.checks,
+		checkCall{owner: owner, selector: node.Name, instance: node.Instance, parameters: natives, result: result},
 	)
-	g.bound[methodOriginal(owner.node.Name, n.Name, n.Instance)] = true
-	text := doc(methodOriginal(owner.node.Name, n.Name, n.Instance), []string{tag}, "\t\t")
+	generator.bound[methodOriginal(owner.node.Name, node.Name, node.Instance)] = true
+	text := doc(methodOriginal(owner.node.Name, node.Name, node.Instance), []string{tag}, "\t\t")
 	if constructor {
 		text += "\t\tconstructor(" + parameters + ");\n"
 	} else {
@@ -918,7 +938,7 @@ func (g *generator) emitMethod(
 	for _, native := range append(append([]nativeType{}, natives...), result) {
 		references = append(references, native.references()...)
 	}
-	return text, member{selector: n.Name, text: text, references: references}, out.Name, constructor, nil
+	return text, member{selector: node.Name, text: text, references: references}, out.Name, constructor, nil
 }
 func retainedFamily(selector string) bool {
 	for _, family := range []string{"alloc", "new", "copy", "mutableCopy"} {
@@ -929,43 +949,56 @@ func retainedFamily(selector string) bool {
 	}
 	return false
 }
-func (g *generator) emitFunction(n *node) error {
-	q := n.Type.Qual
+func (generator *generator) emitFunction(node *node) error {
+	q := node.Type.Qual
 	left := strings.IndexByte(q, '(')
 	if left < 0 {
-		g.skipped(n, "cannot recover C function result")
+		generator.skipped(node, "cannot recover C function result")
 		return nil
 	}
-	n.Result = writtenType{Qual: strings.TrimSpace(q[:left])}
-	d, out, natives, result, reason, callableError := g.callable(n, naming.CFunction, "", "", nil, nil)
+	node.Result = writtenType{Qual: strings.TrimSpace(q[:left])}
+	declaration, out, natives, result, reason, callableError := generator.callable(
+		node,
+		naming.CFunction,
+		"",
+		"",
+		nil,
+		nil,
+	)
 	if callableError != nil {
 		return callableError
 	}
 	if reason != "" {
-		g.skipped(n, reason)
+		generator.skipped(node, reason)
 		return nil
 	}
-	g.declarations = append(g.declarations, d)
-	m := g.getModule(out.Module)
+	generator.declarations = append(generator.declarations, declaration)
+	module := generator.getModule(out.Module)
 	for _, native := range append(append([]nativeType{}, natives...), result) {
 		for _, reference := range native.references() {
-			g.addImport(m, out.Module, reference)
+			generator.addImport(module, out.Module, reference)
 		}
 	}
 	parameters, sources := signature(out, natives)
 	returns := " -> " + result.tag
-	if result.c == "id" && has(n, "NSReturnsRetainedAttr") {
+	if result.c == "id" && has(node, "NSReturnsRetainedAttr") {
 		returns = " -> new " + result.tag
 	}
-	m.declarations = append(m.declarations, doc(n.Name, []string{"function " + n.Name + sources + returns}, "\t")+
-		"\texport function "+
-		out.Name+
-		"("+
-		parameters+
-		"): "+
-		result.adamic+
-		";\n")
-	g.checks = append(g.checks, checkCall{selector: n.Name, parameters: natives, result: result, function: true})
+	module.declarations = append(
+		module.declarations,
+		doc(node.Name, []string{"function " + node.Name + sources + returns}, "\t")+
+			"\texport function "+
+			out.Name+
+			"("+
+			parameters+
+			"): "+
+			result.adamic+
+			";\n",
+	)
+	generator.checks = append(
+		generator.checks,
+		checkCall{selector: node.Name, parameters: natives, result: result, function: true},
+	)
 	return nil
 }
 

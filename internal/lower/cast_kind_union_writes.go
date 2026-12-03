@@ -73,31 +73,31 @@ import (
 // (#bbssdcy, item 13) that the index only refuses early, and a value really built at such a base is an
 // allocation the reach walk stops at its write. The index is built on demand from every source file
 // the program holds, including files imported only for types and declaration files.
-func (l *lowering) kindTagCarriersOf(field string, literal *checker.Type) ([]*checker.Type, error) {
-	key, keyed := kindTagKey(l.checker, field, literal)
+func (lowering *lowering) kindTagCarriersOf(field string, literal *checker.Type) ([]*checker.Type, error) {
+	key, keyed := kindTagKey(lowering.checker, field, literal)
 	if !keyed {
 		return nil, nil
 	}
-	if !l.kindTagFields[field] {
+	if !lowering.kindTagFields[field] {
 		// Every file the program holds, never moduleOrder's runnable modules alone: a type a module declares and
 		// the program only imports as a type is a layout a value can be built at, and moduleOrder leaves its
 		// module out (Lower's must on head 2, the two-file Odd pin).
-		modules := l.program.SourceFiles()
-		if l.kindTagCarriers == nil {
-			l.kindTagCarriers = map[string][]*checker.Type{}
+		modules := lowering.program.SourceFiles()
+		if lowering.kindTagCarriers == nil {
+			lowering.kindTagCarriers = map[string][]*checker.Type{}
 		}
-		if l.kindTagFields == nil {
-			l.kindTagFields = map[string]bool{}
+		if lowering.kindTagFields == nil {
+			lowering.kindTagFields = map[string]bool{}
 		}
-		l.kindTagFields[field] = true
+		lowering.kindTagFields[field] = true
 		seen := map[*ast.Symbol]bool{}
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			switch node.Kind {
 			case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindTypeAliasDeclaration:
-				if symbol := l.checker.GetSymbolOfDeclaration(node); symbol != nil && !seen[symbol] {
+				if symbol := lowering.checker.GetSymbolOfDeclaration(node); symbol != nil && !seen[symbol] {
 					seen[symbol] = true
-					l.indexKindTagCarrier(field, l.checker.GetDeclaredTypeOfSymbol(symbol))
+					lowering.indexKindTagCarrier(field, lowering.checker.GetDeclaredTypeOfSymbol(symbol))
 				}
 			}
 			node.ForEachChild(visit)
@@ -107,20 +107,20 @@ func (l *lowering) kindTagCarriersOf(field string, literal *checker.Type) ([]*ch
 			module.AsNode().ForEachChild(visit)
 		}
 	}
-	return l.kindTagCarriers[key], nil
+	return lowering.kindTagCarriers[key], nil
 }
 
 // indexKindTagCarrier files declared only when its field has a single runtime literal key.
-func (l *lowering) indexKindTagCarrier(field string, declared *checker.Type) {
+func (lowering *lowering) indexKindTagCarrier(field string, declared *checker.Type) {
 	if declared == nil || declared.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
 		return
 	}
-	property := l.checker.GetPropertyOfType(declared, field)
+	property := lowering.checker.GetPropertyOfType(declared, field)
 	if property == nil {
 		return
 	}
-	held := l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(property))
-	if l.tagHoldsAnyNumber(held) {
+	held := lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(property))
+	if lowering.tagHoldsAnyNumber(held) {
 		return
 	}
 	var carrierKey string
@@ -128,7 +128,7 @@ func (l *lowering) indexKindTagCarrier(field string, declared *checker.Type) {
 		if member.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) == 0 {
 			continue
 		}
-		key, keyed := kindTagKey(l.checker, field, member)
+		key, keyed := kindTagKey(lowering.checker, field, member)
 		if !keyed {
 			continue
 		}
@@ -138,9 +138,9 @@ func (l *lowering) indexKindTagCarrier(field string, declared *checker.Type) {
 		carrierKey = key
 	}
 	if carrierKey != "" {
-		carriers := l.kindTagCarriers[carrierKey]
+		carriers := lowering.kindTagCarriers[carrierKey]
 		if len(carriers) == 0 || carriers[len(carriers)-1] != declared {
-			l.kindTagCarriers[carrierKey] = append(carriers, declared)
+			lowering.kindTagCarriers[carrierKey] = append(carriers, declared)
 		}
 	}
 }
@@ -173,19 +173,19 @@ func kindTagKey(typeChecker *checker.Checker, field string, literal *checker.Typ
 // condition: nil admits it to main's checked-write road. Every carrier of the literals that can reach the write is
 // asked (kindUnionWriteLiterals), the cast's own members among them, since a member written inline in the cast is no
 // declared type the index holds.
-func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name string) error {
+func (lowering *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name string) error {
 	type carrier struct {
 		of, literal *checker.Type
 	}
 	var carriers []carrier
 	held := map[*checker.Type]bool{}
-	for _, literal := range l.kindUnionWriteLiterals(part, proof) {
-		found, kindTagCarriersOfError := l.kindTagCarriersOf(proof.field, literal)
+	for _, literal := range lowering.kindUnionWriteLiterals(part, proof) {
+		found, kindTagCarriersOfError := lowering.kindTagCarriersOf(proof.field, literal)
 		if kindTagCarriersOfError != nil {
 			return kindTagCarriersOfError
 		}
 		for _, member := range proof.members {
-			if l.fieldLiteral(member, proof.field) == literal {
+			if lowering.fieldLiteral(member, proof.field) == literal {
 				found = append(found, member)
 			}
 		}
@@ -198,17 +198,17 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 	}
 	write := "a write of " + name + " through a kind-checked cast's union"
 	for _, carrier := range carriers {
-		property := l.checker.GetPropertyOfType(carrier.of, name)
+		property := lowering.checker.GetPropertyOfType(carrier.of, name)
 		// A carrier declaring name optional holds a slot for it where the object was built with one, which reach
 		// judges once the program is lowered (checkSlotWrites).
 		if property == nil || property.Flags&ast.SymbolFlagsProperty == 0 {
-			return l.notYet(part, write+
+			return lowering.notYet(part, write+
 				", where "+
-				l.checker.TypeToString(carrier.of)+
+				lowering.checker.TypeToString(carrier.of)+
 				" carries "+
 				proof.field+
 				" "+
-				l.checker.TypeToString(carrier.literal)+
+				lowering.checker.TypeToString(carrier.literal)+
 				" but its layout holds no "+
 				name)
 		}
@@ -218,25 +218,25 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 		// intersection carrier declares name readonly when any member's own property of that name does (#sm4tzrn), the
 		// carrier a kind union's intersection member brings here, or an intersection alias the index files. Failing
 		// closed costs a write the merge would allow, never a promise broken.
-		readonly := l.checker.IsReadonlySymbol(property)
+		readonly := lowering.checker.IsReadonlySymbol(property)
 		if carrier.of.Flags()&checker.TypeFlagsIntersection != 0 {
 			for _, constituent := range carrier.of.Types() {
-				if own := l.checker.GetPropertyOfType(
+				if own := lowering.checker.GetPropertyOfType(
 					constituent,
 					name,
-				); own != nil && l.checker.IsReadonlySymbol(own) {
+				); own != nil && lowering.checker.IsReadonlySymbol(own) {
 					readonly = true
 				}
 			}
 		}
 		if readonly {
-			return l.notYet(part, write+
+			return lowering.notYet(part, write+
 				", where "+
-				l.checker.TypeToString(carrier.of)+
+				lowering.checker.TypeToString(carrier.of)+
 				" carries "+
 				proof.field+
 				" "+
-				l.checker.TypeToString(carrier.literal)+
+				lowering.checker.TypeToString(carrier.literal)+
 				" but declares "+
 				name+
 				" readonly")
@@ -250,42 +250,42 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 				if (one.literal == other.literal || !tagLiteralsDistinct(one.literal, other.literal)) != sharing {
 					continue
 				}
-				oneType := l.checker.GetTypeOfSymbol(l.checker.GetPropertyOfType(one.of, name))
-				otherType := l.checker.GetTypeOfSymbol(l.checker.GetPropertyOfType(other.of, name))
+				oneType := lowering.checker.GetTypeOfSymbol(lowering.checker.GetPropertyOfType(one.of, name))
+				otherType := lowering.checker.GetTypeOfSymbol(lowering.checker.GetPropertyOfType(other.of, name))
 				if oneType == otherType ||
-					(l.castAssignable(oneType, otherType) && l.castAssignable(otherType, oneType)) {
+					(lowering.castAssignable(oneType, otherType) && lowering.castAssignable(otherType, oneType)) {
 					continue
 				}
 				declares := "declare " +
 					name +
 					" as " +
-					l.checker.TypeToString(oneType) +
+					lowering.checker.TypeToString(oneType) +
 					" and " +
-					l.checker.TypeToString(otherType)
+					lowering.checker.TypeToString(otherType)
 				if sharing {
-					return l.notYet(part, write+
+					return lowering.notYet(part, write+
 						", where "+
-						l.checker.TypeToString(one.of)+
+						lowering.checker.TypeToString(one.of)+
 						" and "+
-						l.checker.TypeToString(other.of)+
+						lowering.checker.TypeToString(other.of)+
 						" share "+
 						proof.field+
 						" "+
-						l.checker.TypeToString(one.literal)+
+						lowering.checker.TypeToString(one.literal)+
 						" but "+
 						declares)
 				}
-				return l.notYet(part, write+
+				return lowering.notYet(part, write+
 					", where "+
-					l.checker.TypeToString(one.of)+
+					lowering.checker.TypeToString(one.of)+
 					" carries "+
 					proof.field+
 					" "+
-					l.checker.TypeToString(one.literal)+
+					lowering.checker.TypeToString(one.literal)+
 					" and "+
-					l.checker.TypeToString(other.of)+
+					lowering.checker.TypeToString(other.of)+
 					" "+
-					l.checker.TypeToString(other.literal)+
+					lowering.checker.TypeToString(other.literal)+
 					", but they "+
 					declares)
 			}
@@ -303,19 +303,19 @@ func (l *lowering) kindUnionWriteHeld(part *ast.Node, proof *kindUnion, name str
 // run time against exactly them, and the only code between that test and the store is the assignment's right side,
 // which kindUnionWriteEffect holds to running nothing that could rewrite the tag. A readonly tag is no such guarantee,
 // since TypeScript's own code holds nodes as Mutable<T>, so it isn't asked.
-func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*checker.Type {
+func (lowering *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*checker.Type {
 	receiver := ast.SkipParentheses(part.AsPropertyAccessExpression().Expression)
-	held := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(receiver)))
+	held := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(receiver)))
 	own := map[*checker.Type]bool{}
 	for _, member := range castMembers(held) {
-		literal := l.fieldLiteral(member, proof.field)
+		literal := lowering.fieldLiteral(member, proof.field)
 		if literal == nil || !slices.Contains(proof.literals, literal) {
 			return proof.literals
 		}
 		own[literal] = true
 	}
-	if !l.kindUnionReceiverHolds(receiver, held, proof.field) {
-		cast := l.kindUnionExpressionCast(receiver)
+	if !lowering.kindUnionReceiverHolds(receiver, held, proof.field) {
+		cast := lowering.kindUnionExpressionCast(receiver)
 		if cast == nil || cast.field != proof.field {
 			return proof.literals
 		}
@@ -334,7 +334,7 @@ func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*c
 		assignment := target.Parent.AsBinaryExpression()
 		if assignment.Left != target ||
 			!ast.IsAssignmentOperator(assignment.OperatorToken.Kind) ||
-			l.kindUnionWriteEffect(assignment.Right) {
+			lowering.kindUnionWriteEffect(assignment.Right) {
 			return proof.literals
 		}
 		own = map[*checker.Type]bool{}
@@ -357,7 +357,7 @@ func (l *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnion) []*c
 // even inside a comma expression with no call in it. A plain property read is no effect only because no
 // program value can be a Proxy, whose get trap would run user code: `new Proxy` is a NotYet on main
 // (Language, #db79g62). Lifting that stop reopens this walk.
-func (l *lowering) kindUnionWriteEffect(node *ast.Node) bool {
+func (lowering *lowering) kindUnionWriteEffect(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindCallExpression, ast.KindNewExpression, ast.KindTaggedTemplateExpression:
 		return true
@@ -385,7 +385,7 @@ func (l *lowering) kindUnionWriteEffect(node *ast.Node) bool {
 		case ast.KindPlusPlusToken, ast.KindMinusMinusToken:
 			return true
 		case ast.KindPlusToken, ast.KindMinusToken, ast.KindTildeToken:
-			if !l.primitiveTyped(unary.Operand) {
+			if !lowering.primitiveTyped(unary.Operand) {
 				return true
 			}
 		}
@@ -402,58 +402,62 @@ func (l *lowering) kindUnionWriteEffect(node *ast.Node) bool {
 			// Symbol.hasInstance can run user code.
 			return true
 		case ast.KindInKeyword:
-			if !l.primitiveTyped(binary.Left) {
+			if !lowering.primitiveTyped(binary.Left) {
 				return true
 			}
 		default:
-			if !l.primitiveTyped(binary.Left) || !l.primitiveTyped(binary.Right) {
+			if !lowering.primitiveTyped(binary.Left) || !lowering.primitiveTyped(binary.Right) {
 				return true
 			}
 		}
 	case ast.KindTemplateSpan:
-		if !l.primitiveTyped(node.AsTemplateSpan().Expression) {
+		if !lowering.primitiveTyped(node.AsTemplateSpan().Expression) {
 			return true
 		}
 	case ast.KindComputedPropertyName:
-		if !l.primitiveTyped(node.Expression()) {
+		if !lowering.primitiveTyped(node.Expression()) {
 			return true
 		}
 	case ast.KindElementAccessExpression:
-		if !l.primitiveTyped(node.AsElementAccessExpression().ArgumentExpression) || l.kindUnionGetterRead(node) {
+		if !lowering.primitiveTyped(node.AsElementAccessExpression().ArgumentExpression) ||
+			lowering.kindUnionGetterRead(node) {
 			return true
 		}
 	case ast.KindPropertyAccessExpression:
-		if l.kindUnionGetterRead(node) {
+		if lowering.kindUnionGetterRead(node) {
 			return true
 		}
 	}
-	return node.ForEachChild(l.kindUnionWriteEffect)
+	return node.ForEachChild(lowering.kindUnionWriteEffect)
 }
 
 // kindUnionGetterRead asks the declaration and the program's getter sites. A structural view can
 // describe a getter as a plain property, so its symbol alone cannot rule a getter out. A computed
 // key can read any getter unless the checker holds it to one string literal.
-func (l *lowering) kindUnionGetterRead(node *ast.Node) bool {
+func (lowering *lowering) kindUnionGetterRead(node *ast.Node) bool {
 	var name string
 	var named bool
 	if node.Kind == ast.KindPropertyAccessExpression {
 		name, named = node.Name().Text(), true
 	} else {
-		key := l.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
+		key := lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression)
 		if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
 			name, named = key.AsLiteralType().Value().(string)
 		}
 	}
-	receiver := l.checker.GetTypeAtLocation(node.Expression())
+	receiver := lowering.checker.GetTypeAtLocation(node.Expression())
 	for _, member := range castMembers(receiver) {
 		if member.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) != 0 {
 			return true
 		}
-		if property := l.checker.GetPropertyOfType(member, name); named && property != nil && accessorSymbol(property) {
+		if property := lowering.checker.GetPropertyOfType(
+			member,
+			name,
+		); named && property != nil && accessorSymbol(property) {
 			return true
 		}
 	}
-	for _, getter := range l.viewSites.getters {
+	for _, getter := range lowering.viewSites.getters {
 		key, known := memberKeyText(getter)
 		if !named || !known || name == key {
 			return true
@@ -466,15 +470,15 @@ func (l *lowering) kindUnionGetterRead(node *ast.Node) bool {
 // there: it's a name a const or a never-assigned parameter binds (kindUnionFixedBinding), and held came from a tag
 // test or a kind-checked cast's own result (kindUnionReceiverTested). A property path, an element, a let and
 // anything else are never asked further.
-func (l *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *checker.Type, field string) bool {
+func (lowering *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *checker.Type, field string) bool {
 	if receiver.Kind != ast.KindIdentifier {
 		return false
 	}
-	symbol := l.symbol(receiver)
-	if symbol == nil || symbol.ValueDeclaration == nil || !l.kindUnionFixedBinding(symbol) {
+	symbol := lowering.symbol(receiver)
+	if symbol == nil || symbol.ValueDeclaration == nil || !lowering.kindUnionFixedBinding(symbol) {
 		return false
 	}
-	return l.kindUnionReceiverTested(receiver, symbol, held, field)
+	return lowering.kindUnionReceiverTested(receiver, symbol, held, field)
 }
 
 // kindUnionFixedBinding is whether symbol is a binding no write can repoint: a name a const declares (never a let, a
@@ -482,7 +486,7 @@ func (l *lowering) kindUnionReceiverHolds(receiver *ast.Node, held *checker.Type
 // function, so that function is walked, never the program: assignedSymbol (predicates.go) walks the files Load was
 // given, which can leave out the module declaring the function. A function naming arguments counts as assigning,
 // since in a sloppy script `arguments[0] = v` repoints the first parameter.
-func (l *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
+func (lowering *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 	declaration := symbol.ValueDeclaration
 	switch declaration.Kind {
 	case ast.KindVariableDeclaration:
@@ -501,7 +505,7 @@ func (l *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 		// closed: a narrower reading could only admit more.
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindIdentifier &&
-				(node.Text() == "arguments" || ast.IsAssignmentTarget(node) && l.valueSymbol(node) == symbol) {
+				(node.Text() == "arguments" || ast.IsAssignmentTarget(node) && lowering.valueSymbol(node) == symbol) {
 				assigned = true
 			}
 			// `var p = v` redeclaring the parameter p assigns it too, and its name is no assignment target, so it
@@ -510,7 +514,7 @@ func (l *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 			if node.Kind == ast.KindVariableDeclaration &&
 				ast.IsIdentifier(node.Name()) &&
 				node.Initializer() != nil &&
-				l.valueSymbol(node.Name()) == symbol {
+				lowering.valueSymbol(node.Name()) == symbol {
 				assigned = true
 			}
 			node.ForEachChild(visit)
@@ -527,15 +531,19 @@ func (l *lowering) kindUnionFixedBinding(symbol *ast.Symbol) bool {
 // tag of which the cast checked at run time, so a write that sees that union whole walks nothing; any other binding
 // seen whole was never tested, a parameter declared at the union among them. Otherwise the checker's flow is walked
 // back from the write (kindUnionReceiverWalk).
-func (l *lowering) kindUnionReceiverTested(
+func (lowering *lowering) kindUnionReceiverTested(
 	receiver *ast.Node,
 	symbol *ast.Symbol,
 	held *checker.Type,
 	field string,
 ) bool {
-	declared := l.checker.GetTypeOfSymbol(symbol)
-	cast := l.kindUnionCastBinding(symbol.ValueDeclaration)
-	if checker.Checker_isTypeIdenticalTo(l.checker, held, l.checker.GetNonNullableType(l.concrete(declared))) {
+	declared := lowering.checker.GetTypeOfSymbol(symbol)
+	cast := lowering.kindUnionCastBinding(symbol.ValueDeclaration)
+	if checker.Checker_isTypeIdenticalTo(
+		lowering.checker,
+		held,
+		lowering.checker.GetNonNullableType(lowering.concrete(declared)),
+	) {
 		return cast
 	}
 	data := receiver.FlowNodeData()
@@ -543,7 +551,7 @@ func (l *lowering) kindUnionReceiverTested(
 		return false
 	}
 	walk := &kindUnionReceiverWalk{
-		l:           l,
+		l:           lowering,
 		reference:   receiver,
 		declaration: symbol.ValueDeclaration,
 		declared:    declared,
@@ -557,31 +565,31 @@ func (l *lowering) kindUnionReceiverTested(
 // kindUnionCastBinding is whether declaration is an unannotated const's whose initializer is a kind-checked cast
 // (kindUnionCast, the judgment castProof makes of it), `const expr = node as A | B`: the binding holds the cast's own
 // result, at the cast's target union.
-func (l *lowering) kindUnionCastBinding(declaration *ast.Node) bool {
+func (lowering *lowering) kindUnionCastBinding(declaration *ast.Node) bool {
 	if declaration.Kind != ast.KindVariableDeclaration ||
 		declaration.Type() != nil ||
 		declaration.Initializer() == nil {
 		return false
 	}
-	return l.kindUnionExpressionCast(ast.SkipParentheses(declaration.Initializer())) != nil
+	return lowering.kindUnionExpressionCast(ast.SkipParentheses(declaration.Initializer())) != nil
 }
 
 // kindUnionExpressionCast keeps B's judgment for a non-union source.
 // A union source supplies literals only when the cast itself takes the kind-union road.
-func (l *lowering) kindUnionExpressionCast(cast *ast.Node) *kindUnion {
+func (lowering *lowering) kindUnionExpressionCast(cast *ast.Node) *kindUnion {
 	if cast.Kind != ast.KindAsExpression {
 		return nil
 	}
-	source := l.concrete(l.checker.GetTypeAtLocation(cast.AsAsExpression().Expression))
+	source := lowering.concrete(lowering.checker.GetTypeAtLocation(cast.AsAsExpression().Expression))
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
-		target := l.concrete(l.checker.GetTypeAtLocation(cast))
-		proof, kindUnionCastError := l.kindUnionCast(cast, source, target)
+		target := lowering.concrete(lowering.checker.GetTypeAtLocation(cast))
+		proof, kindUnionCastError := lowering.kindUnionCast(cast, source, target)
 		if kindUnionCastError != nil {
 			return nil
 		}
 		return proof
 	}
-	proof, castProofError := l.castProof(cast)
+	proof, castProofError := lowering.castProof(cast)
 	if castProofError != nil {
 		return nil
 	}
@@ -612,30 +620,30 @@ type kindUnionReceiverStep struct {
 	narrowed bool
 }
 
-func (w *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
+func (walk *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
 	for flow != nil {
 		at := kindUnionReceiverStep{flow: flow, narrowed: narrowed}
-		if w.seen[at] {
+		if walk.seen[at] {
 			return true
 		}
-		w.seen[at] = true
+		walk.seen[at] = true
 		switch {
 		case flow.Flags&ast.FlowFlagsUnreachable != 0:
 			return true
 		case flow.Flags&ast.FlowFlagsStart != 0:
-			if container := flow.Node; container != nil && !kindUnionDeclaredIn(w.declaration, container) {
+			if container := flow.Node; container != nil && !kindUnionDeclaredIn(walk.declaration, container) {
 				if outer := container.FlowNodeData(); outer != nil && outer.FlowNode != nil {
 					flow = outer.FlowNode
 					continue
 				}
 			}
-			return narrowed || w.cast
+			return narrowed || walk.cast
 		case flow.Flags&ast.FlowFlagsAssignment != 0:
-			if flow.Node == w.declaration {
-				return narrowed || w.cast
+			if flow.Node == walk.declaration {
+				return narrowed || walk.cast
 			}
 			// A const or a never-assigned parameter has no other assignment; meeting one is a binding misread.
-			if predicateMatchingReference(w.l.checker, w.reference, flow.Node) {
+			if predicateMatchingReference(walk.l.checker, walk.reference, flow.Node) {
 				return false
 			}
 			flow = flow.Antecedent
@@ -652,14 +660,18 @@ func (w *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
 			if condition.Kind == ast.KindCallExpression {
 				return false
 			}
-			narrows, trusted := w.step(flow, w.tagTest(condition), true)
+			narrows, trusted := walk.step(flow, walk.tagTest(condition), true)
 			if !trusted {
 				return false
 			}
 			narrowed = narrowed || narrows
 			flow = flow.Antecedent
 		case flow.Flags&ast.FlowFlagsSwitchClause != 0:
-			narrows, trusted := w.step(flow, w.switchTest(flow.Node.AsFlowSwitchClauseData().SwitchStatement), false)
+			narrows, trusted := walk.step(
+				flow,
+				walk.switchTest(flow.Node.AsFlowSwitchClauseData().SwitchStatement),
+				false,
+			)
 			if !trusted {
 				return false
 			}
@@ -667,7 +679,7 @@ func (w *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
 			flow = flow.Antecedent
 		case flow.Flags&(ast.FlowFlagsCall|ast.FlowFlagsArrayMutation) != 0:
 			// A call that narrows the receiver is an assertion's, never trusted; one that doesn't is passed.
-			if _, trusted := w.step(flow, false, false); !trusted {
+			if _, trusted := walk.step(flow, false, false); !trusted {
 				return false
 			}
 			flow = flow.Antecedent
@@ -676,7 +688,7 @@ func (w *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
 			flow = flow.Antecedent
 		case flow.Flags&ast.FlowFlagsLabel != 0:
 			for list := flow.Antecedents; list != nil; list = list.Next {
-				if !w.visit(list.Flow, narrowed) {
+				if !walk.visit(list.Flow, narrowed) {
 					return false
 				}
 			}
@@ -692,23 +704,27 @@ func (w *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
 // the node may stand on the path. A node leaving the receiver's type as it found it stands. One narrowing it stands
 // where tag says it's a tag test whose incoming union can't lie (enumTagHazardOf, as the enum tag walk asks it), or
 // where nullish allows a step dropping only undefined and null.
-func (w *kindUnionReceiverWalk) step(flow *ast.FlowNode, tag, nullish bool) (narrows, trusted bool) {
-	before := predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow.Antecedent)
-	after := predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow)
+func (walk *kindUnionReceiverWalk) step(flow *ast.FlowNode, tag, nullish bool) (narrows, trusted bool) {
+	before := predicateFlowType(walk.l.checker, walk.reference, walk.declared, walk.declared, nil, flow.Antecedent)
+	after := predicateFlowType(walk.l.checker, walk.reference, walk.declared, walk.declared, nil, flow)
 	switch {
-	case checker.Checker_isTypeIdenticalTo(w.l.checker, after, before):
+	case checker.Checker_isTypeIdenticalTo(walk.l.checker, after, before):
 		return false, true
 	case tag:
-		return true, w.l.enumTagHazardOf(before, w.field) == enumTagNoHazard
+		return true, walk.l.enumTagHazardOf(before, walk.field) == enumTagNoHazard
 	case nullish:
-		return false, checker.Checker_isTypeIdenticalTo(w.l.checker, after, w.l.checker.GetNonNullableType(before))
+		return false, checker.Checker_isTypeIdenticalTo(
+			walk.l.checker,
+			after,
+			walk.l.checker.GetNonNullableType(before),
+		)
 	}
 	return false, false
 }
 
 // tagTest is whether condition compares the receiver's field with a literal, `x.kind !== "c"` or `===`, either way
 // round. A comparison with anything but a literal could be with a value whose own narrowing is stale.
-func (w *kindUnionReceiverWalk) tagTest(condition *ast.Node) bool {
+func (walk *kindUnionReceiverWalk) tagTest(condition *ast.Node) bool {
 	if condition.Kind != ast.KindBinaryExpression {
 		return false
 	}
@@ -717,19 +733,19 @@ func (w *kindUnionReceiverWalk) tagTest(condition *ast.Node) bool {
 		operator != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
-	return w.fieldRead(binary.Left) && w.l.kindUnionLiteral(binary.Right) ||
-		w.fieldRead(binary.Right) && w.l.kindUnionLiteral(binary.Left)
+	return walk.fieldRead(binary.Left) && walk.l.kindUnionLiteral(binary.Right) ||
+		walk.fieldRead(binary.Right) && walk.l.kindUnionLiteral(binary.Left)
 }
 
 // switchTest is whether statement switches on the receiver's field with a literal in every case, so each clause
 // narrows by a tag test.
-func (w *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
+func (walk *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 	switched := statement.AsSwitchStatement()
-	if !w.fieldRead(switched.Expression) {
+	if !walk.fieldRead(switched.Expression) {
 		return false
 	}
 	for _, clause := range switched.CaseBlock.AsCaseBlock().Clauses.Nodes {
-		if clause.Kind != ast.KindDefaultClause && !w.l.kindUnionLiteral(clause.AsCaseOrDefaultClause().Expression) {
+		if clause.Kind != ast.KindDefaultClause && !walk.l.kindUnionLiteral(clause.AsCaseOrDefaultClause().Expression) {
 			return false
 		}
 	}
@@ -738,14 +754,14 @@ func (w *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 
 // fieldRead is whether node reads the walk's field directly off the receiver, as the enum tag walk reads a field: no
 // optional chain, and no accessor on any member.
-func (w *kindUnionReceiverWalk) fieldRead(node *ast.Node) bool {
-	return (&enumTagWalk{l: w.l, reference: w.reference}).fieldRead(node) == w.field
+func (walk *kindUnionReceiverWalk) fieldRead(node *ast.Node) bool {
+	return (&enumTagWalk{l: walk.l, reference: walk.reference}).fieldRead(node) == walk.field
 }
 
 // kindUnionLiteral is whether node, parentheses aside, is a literal a tag test compares with: a string, a number, a
 // template without substitutions or a boolean written as one, or an enum member (enumMember), whose value nothing
 // moves.
-func (l *lowering) kindUnionLiteral(node *ast.Node) bool {
+func (lowering *lowering) kindUnionLiteral(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	switch node.Kind {
 	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
@@ -754,7 +770,7 @@ func (l *lowering) kindUnionLiteral(node *ast.Node) bool {
 		unary := node.AsPrefixUnaryExpression()
 		return unary.Operator == ast.KindMinusToken && ast.SkipParentheses(unary.Operand).Kind == ast.KindNumericLiteral
 	}
-	return l.enumMember(node) != nil
+	return lowering.enumMember(node) != nil
 }
 
 // kindUnionDeclaredIn is whether declaration sits inside container, a function whose start the walk met: there the
@@ -806,30 +822,30 @@ type builtType struct {
 // it reaches fails closed. The map is keyed by that own type's id on the premise that fresh literal types are
 // never shared: if one ever were, the two literals would zero the entry and every write they reach would fail
 // closed, a cost and never a hole (Lower's read of head 2).
-func (l *lowering) noteBuiltType(id int, own, contextual *checker.Type) {
+func (lowering *lowering) noteBuiltType(id int, own, contextual *checker.Type) {
 	built := builtType{layout: own}
 	if contextual != nil {
-		if contextual = l.concrete(
+		if contextual = lowering.concrete(
 			contextual,
 		); contextual.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 			built = builtType{layout: contextual, own: own}
 		}
 	}
-	if l.builtTypes == nil {
-		l.builtTypes = map[int]builtType{}
+	if lowering.builtTypes == nil {
+		lowering.builtTypes = map[int]builtType{}
 	}
-	if previous, seen := l.builtTypes[id]; seen && previous != built {
+	if previous, seen := lowering.builtTypes[id]; seen && previous != built {
 		built = builtType{}
 	}
-	l.builtTypes[id] = built
+	lowering.builtTypes[id] = built
 }
 
 // kindUnionWritten is the type the cast proof's members declare name written at, the first's, since one cast's
 // members declare it alike (kindUnionWriteHeld), or nil where none declares it.
-func (l *lowering) kindUnionWritten(proof *kindUnion, name string) *checker.Type {
+func (lowering *lowering) kindUnionWritten(proof *kindUnion, name string) *checker.Type {
 	for _, member := range proof.members {
-		if property := l.checker.GetPropertyOfType(member, name); property != nil {
-			return l.checker.GetTypeOfSymbol(property)
+		if property := lowering.checker.GetPropertyOfType(member, name); property != nil {
+			return lowering.checker.GetTypeOfSymbol(property)
 		}
 	}
 	return nil

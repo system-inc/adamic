@@ -15,18 +15,18 @@ type checkCall struct {
 	result             nativeType
 }
 
-func (g *generator) emitCheck() (string, error) {
+func (generator *generator) emitCheck() (string, error) {
 	var text strings.Builder
 	text.WriteString("// Generated header witness. Compile with clang -fsyntax-only -Werror.\n")
-	if g.configuration.Umbrella != "" {
-		if strings.ContainsAny(g.configuration.Umbrella, "\n\r\"") {
+	if generator.configuration.Umbrella != "" {
+		if strings.ContainsAny(generator.configuration.Umbrella, "\n\r\"") {
 			return "", fmt.Errorf("invalid umbrella include")
 		}
-		text.WriteString("#include " + strconv.Quote(g.configuration.Umbrella) + "\n")
+		text.WriteString("#include " + strconv.Quote(generator.configuration.Umbrella) + "\n")
 	} else {
 		names := []string{}
-		for _, f := range g.configuration.Frameworks {
-			names = append(names, f.Name)
+		for _, framework := range generator.configuration.Frameworks {
+			names = append(names, framework.Name)
 		}
 		sort.Strings(names)
 		for _, name := range names {
@@ -39,15 +39,15 @@ func (g *generator) emitCheck() (string, error) {
 	text.WriteString(
 		"_Static_assert(sizeof(long) == 8 && sizeof(void *) == 8, \"the bridge requires a 64-bit Apple ABI\");\n",
 	)
-	for _, name := range sortedKeys(g.types) {
-		d := g.types[name]
-		if !d.options && d.declaration.Kind != "enum" {
+	for _, name := range sortedKeys(generator.types) {
+		definition := generator.types[name]
+		if !definition.options && definition.declaration.Kind != "enum" {
 			continue
 		}
-		constants := children(d.node, "EnumConstantDecl")
+		constants := children(definition.node, "EnumConstantDecl")
 		available := []*node{}
 		for _, constant := range constants {
-			_, _, gone, attributesError := g.attributes(constant)
+			_, _, gone, attributesError := generator.attributes(constant)
 			if attributesError != nil {
 				return "", attributesError
 			}
@@ -57,24 +57,26 @@ func (g *generator) emitCheck() (string, error) {
 		}
 		// Option values are written unsigned, so bit 63 needs its suffix to stay a literal C reads.
 		suffix := ""
-		if d.options {
+		if definition.options {
 			suffix = "UL"
 		}
-		for i, constant := range available {
-			if i < len(d.values) {
+		for index, constant := range available {
+			if index < len(definition.values) {
 				fmt.Fprintf(
 					&text,
 					"_Static_assert(%s == %s%s, \"%s enum value\");\n",
 					constant.Name,
-					d.values[i],
+					definition.values[index],
 					suffix,
 					constant.Name,
 				)
 			}
 		}
 	}
-	sort.Slice(g.checks, func(i, j int) bool { return checkKey(g.checks[i]) < checkKey(g.checks[j]) })
-	for i, call := range g.checks {
+	sort.Slice(generator.checks, func(left, right int) bool {
+		return checkKey(generator.checks[left]) < checkKey(generator.checks[right])
+	})
+	for checkIndex, call := range generator.checks {
 		parameters := []string{}
 		receiver := ""
 		if !call.function {
@@ -109,7 +111,7 @@ func (g *generator) emitCheck() (string, error) {
 		if len(parameters) == 0 {
 			parameters = append(parameters, "void")
 		}
-		fmt.Fprintf(&text, "\nvoid adamic_binding_check_%d(%s) {\n", i, strings.Join(parameters, ", "))
+		fmt.Fprintf(&text, "\nvoid adamic_binding_check_%d(%s) {\n", checkIndex, strings.Join(parameters, ", "))
 		arguments := []string{}
 		for index, native := range call.parameters {
 			argument := fmt.Sprintf("argument%d", index)
@@ -192,8 +194,8 @@ func (g *generator) emitCheck() (string, error) {
 					return "", fmt.Errorf("selector %s has wrong parameter count", call.selector)
 				}
 				parts := []string{}
-				for j, argument := range arguments {
-					parts = append(parts, pieces[j]+":"+argument)
+				for argumentIndex, argument := range arguments {
+					parts = append(parts, pieces[argumentIndex]+":"+argument)
 				}
 				message = strings.Join(parts, " ")
 			}
@@ -214,7 +216,7 @@ func (g *generator) emitCheck() (string, error) {
 		}
 		text.WriteString("}\n")
 	}
-	g.emitImplementChecks(&text)
+	generator.emitImplementChecks(&text)
 	return text.String(), nil
 }
 func checkKey(call checkCall) string {

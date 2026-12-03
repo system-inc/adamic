@@ -31,8 +31,8 @@ import (
 // could be holds the field at one representation, the stale value's field is read through the arm it isn't. So
 // every one is the floor's (narrowedArmView): refused in .a and, in .ts, read through a checked view of the
 // declared type, so a stale arm stops loudly at the read and an honest one runs.
-func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
-	if !l.isExpression(node) || (ast.IsAssignmentTarget(node) && pureWrite(node)) {
+func (lowering *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
+	if !lowering.isExpression(node) || (ast.IsAssignmentTarget(node) && pureWrite(node)) {
 		return nil
 	}
 	// The read's name, and its property where it has one. An element's key is read as tsc narrows it: a literal,
@@ -41,15 +41,15 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	var property *ast.Symbol
 	if node.Kind == ast.KindPropertyAccessExpression {
 		name = node.Name().Text()
-		property = l.checker.GetSymbolAtLocation(node.Name())
+		property = lowering.checker.GetSymbolAtLocation(node.Name())
 	} else {
 		key := ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression)
 		switch key.Kind {
 		case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindNumericLiteral:
 			name = key.Text()
-			property = l.checker.GetSymbolAtLocation(key)
+			property = lowering.checker.GetSymbolAtLocation(key)
 		default:
-			keyType := l.checker.GetTypeAtLocation(key)
+			keyType := lowering.checker.GetTypeAtLocation(key)
 			switch {
 			case keyType.Flags()&checker.TypeFlagsNumberLiteral != 0:
 				// Its value, never its spelling: an enum member's literal type prints as Slot.First (Language's e05).
@@ -67,29 +67,31 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 			default:
 				return nil // A key of no literal type narrows nothing.
 			}
-			property = l.checker.GetPropertyOfType(
-				l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression)),
+			property = lowering.checker.GetPropertyOfType(
+				lowering.checker.GetNonNullableType(
+					lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression),
+				),
 				name,
 			)
 		}
 	}
-	narrowed := l.checker.GetTypeAtLocation(node)
+	narrowed := lowering.checker.GetTypeAtLocation(node)
 	var declared *checker.Type
 	if property != nil {
-		declared = l.checker.GetTypeOfSymbol(property)
+		declared = lowering.checker.GetTypeOfSymbol(property)
 	} else if _, numberError := strconv.ParseFloat(
 		name,
 		64,
 	); node.Kind == ast.KindElementAccessExpression && numberError == nil {
 		// An array's element by a literal index, arr[0], has no property of its own: its declared type is the
 		// array's element type, and a write by any index or an array method may rewrite it (Language's r08).
-		receiver := l.checker.GetNonNullableType(
-			l.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression),
+		receiver := lowering.checker.GetNonNullableType(
+			lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().Expression),
 		)
-		if !l.isArrayType(receiver) {
+		if !lowering.isArrayType(receiver) {
 			return nil
 		}
-		declared = l.elementTypeOfArray(receiver)
+		declared = lowering.elementTypeOfArray(receiver)
 	}
 	if declared == nil {
 		return nil // No declared property or element, so no declared type the checker narrowed from.
@@ -97,19 +99,21 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	if narrowed.Id() == declared.Id() || narrowed.Flags()&checker.TypeFlagsNever != 0 {
 		return nil
 	}
-	if _, nullish := l.nullishUnit(narrowed); nullish {
+	if _, nullish := lowering.nullishUnit(narrowed); nullish {
 		return nil // narrowedNullishPropertyReadGap's.
 	}
-	present := l.checker.GetNonNullableType(declared)
-	if present.Id() == narrowed.Id() || l.checker.GetNonNullableType(narrowed).Id() == present.Id() {
+	present := lowering.checker.GetNonNullableType(declared)
+	if present.Id() == narrowed.Id() || lowering.checker.GetNonNullableType(narrowed).Id() == present.Id() {
 		// A presence strip, checked or observed at run time, as the binding rule says, or the declared type with
 		// only undefined added, an element read under noUncheckedIndexedAccess, which narrows nothing (Language's e01).
 		return nil
 	}
-	if storage, known := l.representation(declared); known && storage == ir.Union {
+	if storage, known := lowering.representation(declared); known && storage == ir.Union {
 		return nil // The held union's member is checked at run time before it's narrowed.
 	}
-	if narrowedStorage, narrowedKnown := l.representation(narrowed); narrowedKnown && narrowedStorage != ir.Object {
+	if narrowedStorage, narrowedKnown := lowering.representation(
+		narrowed,
+	); narrowedKnown && narrowedStorage != ir.Object {
 		return nil // Only an object arm reads through an object's layout: a scalar, a string, an array, a closure or a record arm doesn't. An arm whose storage isn't known is judged.
 	}
 	if property != nil && property.Flags&ast.SymbolFlagsEnumMember != 0 {
@@ -118,18 +122,18 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 	what := "a read of property " +
 		name +
 		" narrowed to " +
-		l.checker.TypeToString(narrowed) +
+		lowering.checker.TypeToString(narrowed) +
 		" where a call may have rewritten it"
 	// A getter of the name answers each read itself, so it stops the read whatever the flow says, not yet in .a and
 	// .ts alike. A program that could install one some other way (writes.accessors: a descriptor, a prototype) stops
 	// it only where program code can run between the narrowing and the read, since nothing else can install it there.
-	writes := l.propertyWritesOf()
-	if l.accessorName(name) {
-		return l.notYet(node, what)
+	writes := lowering.propertyWritesOf()
+	if lowering.accessorName(name) {
+		return lowering.notYet(node, what)
 	}
 	_, notNumeric := strconv.ParseFloat(name, 64)
 	numeric := notNumeric == nil
-	observation := l.armObservationOf(node)
+	observation := lowering.armObservationOf(node)
 	if observation == nil {
 		// No one place the narrowing was seen (a join of two checks, as a ternary chain's), so what may run is
 		// judged from the start of the read's own code, where every narrowing of it begins. A read with no such
@@ -137,18 +141,18 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 		boundary := callBoundary(node)
 		if boundary == nil || boundary.Pos() < 0 {
 			if numeric || writes.everyName || len(writes.named[name]) > 0 {
-				return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
+				return lowering.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 			}
 			return nil
 		}
 		observation = &nullishObservation{from: boundary.Pos()}
 	}
-	exempt := l.appendsBetween(observation, node, numeric)
-	if writes.accessors && l.codeBetween(observation.from, node, exempt) {
-		return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
+	exempt := lowering.appendsBetween(observation, node, numeric)
+	if writes.accessors && lowering.codeBetween(observation.from, node, exempt) {
+		return lowering.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 	}
-	if l.propertyWriteMayRunBetween(node, name, numeric, observation.from, observation.target, exempt) {
-		return l.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
+	if lowering.propertyWriteMayRunBetween(node, name, numeric, observation.from, observation.target, exempt) {
+		return lowering.narrowedArmView(node, declared, narrowed, what, narrowedArmPropertyFix, false)
 	}
 	return nil
 }
@@ -161,26 +165,26 @@ func (l *lowering) narrowedArmPropertyReadGap(node *ast.Node) error {
 // through the member's type, so a stale arm stops loudly there, exit 70, and an honest one reads its field. nil when
 // the views register; where one can't be built, its own NotYet, which fails closed. A view's own refusal, where
 // gapped says so, is given as the floor's NotYet in its place (narrowedArmViewGap).
-func (l *lowering) narrowedArmView(
+func (lowering *lowering) narrowedArmView(
 	node *ast.Node,
 	declared, narrowed *checker.Type,
 	what, fix string,
 	gapped bool,
 ) error {
-	file := l.program.FileName(ast.GetSourceFileOfNode(node))
+	file := lowering.program.FileName(ast.GetSourceFileOfNode(node))
 	if strings.HasSuffix(file, ".a") {
 		return &Refused{
-			Where: l.stopWhere(stopSite{node: node, function: -1, statement: -1}),
+			Where: lowering.stopWhere(stopSite{node: node, function: -1, statement: -1}),
 			What:  what + ": the narrowing is kept across the call, which nothing proves leaves it holding",
 			Fix:   fix,
 		}
 	}
 	if narrowedArmViewSites != nil {
-		narrowedArmViewSites.record(filepath.Dir(file), l.program.Where(node))
+		narrowedArmViewSites.record(filepath.Dir(file), lowering.program.Where(node))
 	}
-	narrowedCheckedViewsError := l.narrowedCheckedViews(node, declared, narrowed)
+	narrowedCheckedViewsError := lowering.narrowedCheckedViews(node, declared, narrowed)
 	if gapped {
-		return l.narrowedArmViewGap(node, what, narrowedCheckedViewsError)
+		return lowering.narrowedArmViewGap(node, what, narrowedCheckedViewsError)
 	}
 	return narrowedCheckedViewsError
 }
@@ -200,10 +204,10 @@ func (l *lowering) narrowedArmView(
 // callableProducerViewRefusal's. Those stand on the binding road as they do on the property road, the view engine's
 // own classes (Adamic's ruling on #qjcwp8v, 04:55Z Nov 29). A class arm, whose view always refuses that way, is left
 // to 3350's NotYet before the view is asked (narrowedArmReadGap).
-func (l *lowering) narrowedArmViewGap(node *ast.Node, what string, narrowedCheckedViewsError error) error {
+func (lowering *lowering) narrowedArmViewGap(node *ast.Node, what string, narrowedCheckedViewsError error) error {
 	var refused *Refused
 	if errors.As(narrowedCheckedViewsError, &refused) {
-		return l.notYet(node, what)
+		return lowering.notYet(node, what)
 	}
 	return narrowedCheckedViewsError
 }
@@ -224,15 +228,15 @@ var narrowedArmViewSites *enumTagSwingRecord
 // in reaches the same place are walked through. A loop, a label of any other kind, a write of what holds the
 // read or the start of a function ends the walk with none. A condition's target is nil, since it writes
 // nothing to exempt.
-func (l *lowering) armObservationOf(read *ast.Node) *nullishObservation {
+func (lowering *lowering) armObservationOf(read *ast.Node) *nullishObservation {
 	data := read.FlowNodeData()
 	if data == nil || data.FlowNode == nil {
 		return nil
 	}
-	return l.armObservationAlong(read, data.FlowNode, 0, map[*ast.FlowNode]*nullishObservation{})
+	return lowering.armObservationAlong(read, data.FlowNode, 0, map[*ast.FlowNode]*nullishObservation{})
 }
 
-func (l *lowering) armObservationAlong(
+func (lowering *lowering) armObservationAlong(
 	read *ast.Node,
 	flow *ast.FlowNode,
 	joins int,
@@ -241,7 +245,7 @@ func (l *lowering) armObservationAlong(
 	for flow != nil {
 		switch {
 		case flow.Flags&ast.FlowFlagsAssignment != 0:
-			if predicateMatchingReference(l.checker, read, flow.Node) {
+			if predicateMatchingReference(lowering.checker, read, flow.Node) {
 				parent := flow.Node.Parent
 				if parent != nil &&
 					parent.Kind == ast.KindBinaryExpression &&
@@ -251,11 +255,12 @@ func (l *lowering) armObservationAlong(
 				}
 				return nil
 			}
-			if enumTagContainsReference(l.checker, read, flow.Node) || l.mentionsReference(read, flow.Node) {
+			if enumTagContainsReference(lowering.checker, read, flow.Node) ||
+				lowering.mentionsReference(read, flow.Node) {
 				return nil
 			}
 		case flow.Flags&ast.FlowFlagsCondition != 0:
-			if l.mentionsReference(read, flow.Node) {
+			if lowering.mentionsReference(read, flow.Node) {
 				return &nullishObservation{from: flow.Node.End()}
 			}
 		case flow.Flags&(ast.FlowFlagsCall|ast.FlowFlagsArrayMutation) != 0:
@@ -272,7 +277,7 @@ func (l *lowering) armObservationAlong(
 				if list.Flow.Flags&ast.FlowFlagsUnreachable != 0 {
 					continue
 				}
-				found := l.armObservationAlong(read, list.Flow, joins+1, seen)
+				found := lowering.armObservationAlong(read, list.Flow, joins+1, seen)
 				if found == nil || common != nil && found.from != common.from {
 					return nil
 				}

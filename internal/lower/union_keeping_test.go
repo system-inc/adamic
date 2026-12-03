@@ -211,8 +211,8 @@ declare const to: To;`,
 			if from == nil || to == nil {
 				test.Fatal("missing Grow union types")
 			}
-			l := &lowering{program: program, checker: checked}
-			if l.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}) {
+			lowering := &lowering{program: program, checker: checked}
+			if lowering.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}) {
 				test.Fatal("From with Grow<number> -> To with Twin<number>: want not same at the nesting bound")
 			}
 		})
@@ -293,9 +293,9 @@ declare const to: To;`)},
 				if from == nil || to == nil {
 					test.Fatal("missing member view types")
 				}
-				l := &lowering{program: program, checker: checked}
+				lowering := &lowering{program: program, checker: checked}
 				wantSame := row.name == "top"
-				if got := l.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}); got != wantSame {
+				if got := lowering.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}); got != wantSame {
 					test.Fatalf("%s -> %s: keeping walk answered same=%v, want %v", row.from, row.to, got, wantSame)
 				}
 			})
@@ -481,11 +481,11 @@ declare const to: To;`,
 			if from == nil || to == nil {
 				test.Fatal("missing callable Grow union types")
 			}
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			// Either keeping verdict is allowed; this descent must finish under the shared nesting bound.
 			test.Logf(
 				"G<number> union -> Twin<number> union: same=%v",
-				l.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}),
+				lowering.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}),
 			)
 		})
 	}
@@ -589,9 +589,9 @@ declare const to: Twin;`,
 				if from == nil || to == nil {
 					test.Fatalf("missing the %s lap's union types", name)
 				}
-				l := &lowering{program: program, checker: checked}
+				lowering := &lowering{program: program, checker: checked}
 				done := make(chan bool, 1)
-				go func() { done <- l.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}) }()
+				go func() { done <- lowering.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{}) }()
 				select {
 				case same := <-done:
 					// The twins keep every slot alike, so the coinductive answer is same.
@@ -752,12 +752,12 @@ interface B { readonly kind: 'b'; readonly count: number }
 				if from == nil || to == nil {
 					test.Fatal("missing keeping proof types")
 				}
-				l := &lowering{program: program, checker: checked}
+				lowering := &lowering{program: program, checker: checked}
 				same := false
 				if row.storage {
-					same = l.sameKeepingStorage(from, to, map[[2]*checker.Type]bool{}, &keepingNesting{}, true)
+					same = lowering.sameKeepingStorage(from, to, map[[2]*checker.Type]bool{}, &keepingNesting{}, true)
 				} else {
-					same = l.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{})
+					same = lowering.sameKeepingWalk(from, to, map[[2]*checker.Type]bool{})
 				}
 				if same {
 					test.Fatalf("%s -> %s: got same without a storage proof", row.from, row.to)

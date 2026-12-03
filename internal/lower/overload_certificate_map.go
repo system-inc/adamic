@@ -42,7 +42,7 @@ type overloadMapShape struct {
 // element's checked read, its key, and the set the key's undefined test guards. Other statements between
 // may run, as under certificate A, since nothing they do can reach the local (overloadLocalConfined). No
 // parameter has a default but the mapper, whose default overloadMapCertificate discharges.
-func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShape, bool) {
+func (lowering *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShape, bool) {
 	shape := overloadMapShape{array: -1, key: -1, mapper: -1}
 	if !overloadCertificateFunction(implementation) {
 		return shape, false
@@ -57,13 +57,15 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 
 	// The fresh Map: a const, so nothing rebinds it, and the library's Map constructed with no entries, so
 	// it starts holding nothing. A program's own Map, shadowing the global, isn't the library's.
-	name, last := l.overloadFreshLocal(statements, func(initializer *ast.Node) bool {
-		return initializer.Kind == ast.KindNewExpression && l.isLibraryGlobal(initializer.AsNewExpression().Expression, "Map") && len(nodesOf(initializer.AsNewExpression().Arguments)) == 0
+	name, last := lowering.overloadFreshLocal(statements, func(initializer *ast.Node) bool {
+		return initializer.Kind == ast.KindNewExpression &&
+			lowering.isLibraryGlobal(initializer.AsNewExpression().Expression, "Map") &&
+			len(nodesOf(initializer.AsNewExpression().Arguments)) == 0
 	})
 	if name == nil {
 		return shape, false
 	}
-	shape.local = l.symbol(name)
+	shape.local = lowering.symbol(name)
 
 	// The one loop, for (let i = 0; i < array.length; i++), over a parameter as the caller passed it. Its
 	// bound and step are its grammar, not evidence: whatever index it reads at, the element is one of the
@@ -73,34 +75,47 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 		return shape, false
 	}
 	iteration := loop.AsForStatement()
-	if iteration.Initializer == nil || iteration.Initializer.Kind != ast.KindVariableDeclarationList || iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsLet {
+	if iteration.Initializer == nil ||
+		iteration.Initializer.Kind != ast.KindVariableDeclarationList ||
+		iteration.Initializer.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsLet {
 		return shape, false
 	}
 	counters := iteration.Initializer.AsVariableDeclarationList().Declarations.Nodes
-	if len(counters) != 1 || !ast.IsIdentifier(counters[0].Name()) || counters[0].Initializer() == nil || counters[0].Initializer().Kind != ast.KindNumericLiteral || counters[0].Initializer().Text() != "0" {
+	if len(counters) != 1 ||
+		!ast.IsIdentifier(counters[0].Name()) ||
+		counters[0].Initializer() == nil ||
+		counters[0].Initializer().Kind != ast.KindNumericLiteral ||
+		counters[0].Initializer().Text() != "0" {
 		return shape, false
 	}
-	index := l.symbol(counters[0].Name())
+	index := lowering.symbol(counters[0].Name())
 	counter := func(node *ast.Node) bool {
 		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && l.symbol(node) == index
+		return ast.IsIdentifier(node) && lowering.symbol(node) == index
 	}
 	condition := iteration.Condition
-	if condition == nil || condition.Kind != ast.KindBinaryExpression || condition.AsBinaryExpression().OperatorToken.Kind != ast.KindLessThanToken || !counter(condition.AsBinaryExpression().Left) {
+	if condition == nil ||
+		condition.Kind != ast.KindBinaryExpression ||
+		condition.AsBinaryExpression().OperatorToken.Kind != ast.KindLessThanToken ||
+		!counter(condition.AsBinaryExpression().Left) {
 		return shape, false
 	}
 	bound := ast.SkipParentheses(condition.AsBinaryExpression().Right)
-	if bound.Kind != ast.KindPropertyAccessExpression || bound.AsPropertyAccessExpression().QuestionDotToken != nil || bound.Name().Text() != "length" {
+	if bound.Kind != ast.KindPropertyAccessExpression ||
+		bound.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		bound.Name().Text() != "length" {
 		return shape, false
 	}
-	shape.array = l.overloadParameterIndex(parameters, bound.Expression())
+	shape.array = lowering.overloadParameterIndex(parameters, bound.Expression())
 	stepped := false
 	switch step := iteration.Incrementor; {
 	case step == nil:
 	case step.Kind == ast.KindPostfixUnaryExpression:
-		stepped = step.AsPostfixUnaryExpression().Operator == ast.KindPlusPlusToken && counter(step.AsPostfixUnaryExpression().Operand)
+		stepped = step.AsPostfixUnaryExpression().Operator == ast.KindPlusPlusToken &&
+			counter(step.AsPostfixUnaryExpression().Operand)
 	case step.Kind == ast.KindPrefixUnaryExpression:
-		stepped = step.AsPrefixUnaryExpression().Operator == ast.KindPlusPlusToken && counter(step.AsPrefixUnaryExpression().Operand)
+		stepped = step.AsPrefixUnaryExpression().Operator == ast.KindPlusPlusToken &&
+			counter(step.AsPrefixUnaryExpression().Operand)
 	}
 	if shape.array < 0 || !stepped || iteration.Statement.Kind != ast.KindBlock {
 		return shape, false
@@ -117,13 +132,16 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 		return shape, false
 	}
 	access := ast.SkipParentheses(read.Initializer().AsNonNullExpression().Expression)
-	if access.Kind != ast.KindElementAccessExpression || access.AsElementAccessExpression().QuestionDotToken != nil || l.overloadParameterIndex(parameters, access.Expression()) != shape.array || !counter(access.AsElementAccessExpression().ArgumentExpression) {
+	if access.Kind != ast.KindElementAccessExpression ||
+		access.AsElementAccessExpression().QuestionDotToken != nil ||
+		lowering.overloadParameterIndex(parameters, access.Expression()) != shape.array ||
+		!counter(access.AsElementAccessExpression().ArgumentExpression) {
 		return shape, false
 	}
-	element := l.symbol(read.Name())
+	element := lowering.symbol(read.Name())
 	isElement := func(node *ast.Node) bool {
 		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && l.symbol(node) == element
+		return ast.IsIdentifier(node) && lowering.symbol(node) == element
 	}
 
 	// const key = makeKey(value): the key parameter's answer for the element, a const nothing rebinds.
@@ -131,14 +149,14 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 	if made == nil || made.Initializer() == nil {
 		return shape, false
 	}
-	shape.key = l.overloadParameterCall(parameters, made.Initializer(), isElement)
+	shape.key = lowering.overloadParameterCall(parameters, made.Initializer(), isElement)
 	if shape.key < 0 || shape.key == shape.array {
 		return shape, false
 	}
-	key := l.symbol(made.Name())
+	key := lowering.symbol(made.Name())
 	isKey := func(node *ast.Node) bool {
 		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && l.symbol(node) == key
+		return ast.IsIdentifier(node) && lowering.symbol(node) == key
 	}
 
 	// if (key !== undefined) result.set(key, makeValue(value)): the global undefined, by its symbol, so the
@@ -149,22 +167,24 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 		return shape, false
 	}
 	test := ast.SkipParentheses(body[2].AsIfStatement().Expression)
-	if test.Kind != ast.KindBinaryExpression || test.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken || !isKey(test.AsBinaryExpression().Left) {
+	if test.Kind != ast.KindBinaryExpression ||
+		test.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken ||
+		!isKey(test.AsBinaryExpression().Left) {
 		return shape, false
 	}
 	absent := ast.SkipParentheses(test.AsBinaryExpression().Right)
-	if !ast.IsIdentifier(absent) || l.symbol(absent) != l.checker.GetUndefinedSymbol() {
+	if !ast.IsIdentifier(absent) || lowering.symbol(absent) != lowering.checker.GetUndefinedSymbol() {
 		return shape, false
 	}
 	set := body[2].AsIfStatement().ThenStatement
 	if set.Kind == ast.KindBlock && len(set.AsBlock().Statements.Nodes) == 1 {
 		set = set.AsBlock().Statements.Nodes[0]
 	}
-	receiver, arguments := l.overloadMutatorCall(set, shape.local, "Map", "set", 2)
+	receiver, arguments := lowering.overloadMutatorCall(set, shape.local, "Map", "set", 2)
 	if receiver == nil || !isKey(arguments[0]) {
 		return shape, false
 	}
-	shape.mapper = l.overloadParameterCall(parameters, arguments[1], isElement)
+	shape.mapper = lowering.overloadParameterCall(parameters, arguments[1], isElement)
 	if shape.mapper < 0 || shape.mapper == shape.array || shape.mapper == shape.key {
 		return shape, false
 	}
@@ -175,7 +195,13 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 	}
 
 	// Every reference to the local is the set's receiver or the return, and no parameter is written.
-	return shape, l.overloadLocalConfined(implementation, name, last, shape.local, map[*ast.Node]bool{receiver: true})
+	return shape, lowering.overloadLocalConfined(
+		implementation,
+		name,
+		last,
+		shape.local,
+		map[*ast.Node]bool{receiver: true},
+	)
 }
 
 // overloadMapCertificate is whether certificate B serves overload's result: implementation's body has its
@@ -186,8 +212,8 @@ func (l *lowering) overloadMapShapeOf(implementation *ast.Node) (overloadMapShap
 // censusOverload asks it under its validated witness for the implementation's binders, and that the
 // overload's parameters serve the implementation's under it, the key and mapper taking the element among
 // them, is the parameter census's, which runs first (Language's q02 on #5fws6q8).
-func (l *lowering) overloadMapCertificate(implementation, overload *ast.Node) bool {
-	shape, shaped := l.overloadMapShapeOf(implementation)
+func (lowering *lowering) overloadMapCertificate(implementation, overload *ast.Node) bool {
+	shape, shaped := lowering.overloadMapShapeOf(implementation)
 	if !shaped {
 		return false
 	}
@@ -203,21 +229,23 @@ func (l *lowering) overloadMapCertificate(implementation, overload *ast.Node) bo
 			return false // A rest parameter takes any count of arguments, so a position says nothing, and a pattern has no symbol to type.
 		}
 	}
-	promised := l.concrete(l.checker.GetReturnTypeOfSignature(l.checker.GetSignatureFromDeclaration(overload)))
-	held := l.typeArguments(promised)
-	if !l.isLibraryType(promised, "Map") || len(held) != 2 {
+	promised := lowering.concrete(
+		lowering.checker.GetReturnTypeOfSignature(lowering.checker.GetSignatureFromDeclaration(overload)),
+	)
+	held := lowering.typeArguments(promised)
+	if !lowering.isLibraryType(promised, "Map") || len(held) != 2 {
 		return false
 	}
 	declaredType := func(position int) *checker.Type {
-		return l.concrete(l.censusCallableParameterType(l.symbol(declared[position].Name())))
+		return lowering.concrete(lowering.censusCallableParameterType(lowering.symbol(declared[position].Name())))
 	}
 	array := declaredType(shape.array)
-	if !l.isArrayType(array) {
+	if !lowering.isArrayType(array) {
 		return false
 	}
 	// The key is the caller's makeKey's answer with undefined taken out by the guard, and nothing else.
-	keys, keyed := l.overloadCallableResult(declaredType(shape.key))
-	if !keyed || !l.censusRelated(l.checker.GetUnionType(l.definedMembers(keys)), held[0]) {
+	keys, keyed := lowering.overloadCallableResult(declaredType(shape.key))
+	if !keyed || !lowering.censusRelated(lowering.checker.GetUnionType(lowering.definedMembers(keys)), held[0]) {
 		return false
 	}
 	defaults := shape.mapper >= len(declared)
@@ -226,18 +254,20 @@ func (l *lowering) overloadMapCertificate(implementation, overload *ast.Node) bo
 		// The caller can pass undefined where the overload's type admits it, and undefined runs the default
 		// as an omitted mapper does, so a present position alone never rules the default out
 		// (map-default-undefined). The mapped overloads require a function: their default can't run.
-		defaults = ast.HasQuestionToken(declared[shape.mapper]) || l.censusHasUndefined(mapper)
-		values, mapped := l.overloadCallableResult(l.checker.GetUnionType(l.definedMembers(mapper)))
-		if !mapped || !l.censusRelated(values, held[1]) {
+		defaults = ast.HasQuestionToken(declared[shape.mapper]) || lowering.censusHasUndefined(mapper)
+		values, mapped := lowering.overloadCallableResult(
+			lowering.checker.GetUnionType(lowering.definedMembers(mapper)),
+		)
+		if !mapped || !lowering.censusRelated(values, held[1]) {
 			return false
 		}
 	}
 	if defaults {
 		initializer := implementation.Parameters()[shape.mapper].AsParameterDeclaration().Initializer
-		if initializer == nil || !l.overloadIdentityDefault(initializer) {
+		if initializer == nil || !lowering.overloadIdentityDefault(initializer) {
 			return false // The default runs, and only the identity's answer is the element.
 		}
-		if !l.censusRelated(l.elementTypeOfArray(array), held[1]) {
+		if !lowering.censusRelated(lowering.elementTypeOfArray(array), held[1]) {
 			return false
 		}
 	}
@@ -251,24 +281,29 @@ func (l *lowering) overloadMapCertificate(implementation, overload *ast.Node) bo
 // (2630) and lowering refuses it where it's written (assignments.go), so at every call the default is
 // that body. Any other default is refused, however it reads: a variable holding a function can be rebound
 // after the set is judged, and the name identity alone proves nothing.
-func (l *lowering) overloadIdentityDefault(initializer *ast.Node) bool {
+func (lowering *lowering) overloadIdentityDefault(initializer *ast.Node) bool {
 	initializer = ast.SkipParentheses(initializer)
 	if !ast.IsIdentifier(initializer) {
 		return false
 	}
-	symbol := l.symbol(initializer)
+	symbol := lowering.symbol(initializer)
 	if symbol == nil || len(symbol.Declarations) != 1 || !overloadCertificateFunction(symbol.Declarations[0]) {
 		return false
 	}
 	identity := symbol.Declarations[0]
 	parameters := identity.Parameters()
-	if len(parameters) != 1 || !ast.IsIdentifier(parameters[0].Name()) || parameters[0].AsParameterDeclaration().Initializer != nil || parameters[0].AsParameterDeclaration().DotDotDotToken != nil {
+	if len(parameters) != 1 ||
+		!ast.IsIdentifier(parameters[0].Name()) ||
+		parameters[0].AsParameterDeclaration().Initializer != nil ||
+		parameters[0].AsParameterDeclaration().DotDotDotToken != nil {
 		return false
 	}
 	statements := identity.Body().AsBlock().Statements.Nodes
-	if len(statements) != 1 || statements[0].Kind != ast.KindReturnStatement || statements[0].AsReturnStatement().Expression == nil {
+	if len(statements) != 1 ||
+		statements[0].Kind != ast.KindReturnStatement ||
+		statements[0].AsReturnStatement().Expression == nil {
 		return false
 	}
 	returned := ast.SkipParentheses(statements[0].AsReturnStatement().Expression)
-	return ast.IsIdentifier(returned) && l.symbol(returned) == l.symbol(parameters[0].Name())
+	return ast.IsIdentifier(returned) && lowering.symbol(returned) == lowering.symbol(parameters[0].Name())
 }

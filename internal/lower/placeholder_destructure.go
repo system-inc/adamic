@@ -19,27 +19,27 @@ import (
 // destructuring's own read of the field; one that isn't a placeholder's comes back as it is. A declaration's
 // name that is a placeholder slot of its own (placeholderSlotBinding) takes the field's placeholder storage
 // unchecked, as const parent = node.parent does, and its first use is what's checked (#s59xxn3).
-func (l *lowering) placeholderDestructuredRead(
+func (lowering *lowering) placeholderDestructuredRead(
 	binding *ast.Node,
 	field *ast.Symbol,
 	fieldType *checker.Type,
 	read ir.Property,
 	defaulted bool,
 ) (ir.Expression, error) {
-	origin := l.placeholderSymbolOrigin(field)
+	origin := lowering.placeholderSymbolOrigin(field)
 	direct := origin != ""
 	if !direct {
-		origin = l.result.PlaceholderViews[l.placeholderKey(field)]
+		origin = lowering.result.PlaceholderViews[lowering.placeholderKey(field)]
 	}
 	if origin == "" {
 		return read, nil
 	}
 	if defaulted {
-		return nil, l.notYet(binding, "a destructuring default for field "+
+		return nil, lowering.notYet(binding, "a destructuring default for field "+
 			field.Name+
 			", which may still hold its placeholder (undefined!): Node takes the default there, where a placeholder use stops")
 	}
-	stored, typeOfSymbolError := l.typeOfSymbol(binding, field)
+	stored, typeOfSymbolError := lowering.typeOfSymbol(binding, field)
 	if typeOfSymbolError != nil {
 		return nil, typeOfSymbolError
 	}
@@ -48,7 +48,7 @@ func (l *lowering) placeholderDestructuredRead(
 	if !direct {
 		// The field is seen through a view whose source slot may hold the placeholder, as object.go's
 		// view arm reads it: its present representation is checked by kind at the read.
-		present, _ := l.representation(l.checker.GetNonNullableType(fieldType))
+		present, _ := lowering.representation(lowering.checker.GetNonNullableType(fieldType))
 		unset.UnsetType = present
 		if present != ir.Number &&
 			present != ir.Boolean &&
@@ -56,7 +56,7 @@ func (l *lowering) placeholderDestructuredRead(
 			present != ir.Object &&
 			present != ir.Array &&
 			present != ir.Map {
-			return nil, l.notYet(
+			return nil, lowering.notYet(
 				binding,
 				"a placeholder field view without a physical-kind check for this representation",
 			)
@@ -64,18 +64,18 @@ func (l *lowering) placeholderDestructuredRead(
 		unset.View = read.View
 		unset.ViewType = read.ViewType
 		unset.ViewAllowed = read.ViewAllowed
-		l.result.PlaceholderChecks = append(l.result.PlaceholderChecks, ir.PlaceholderCheck{
+		lowering.result.PlaceholderChecks = append(lowering.result.PlaceholderChecks, ir.PlaceholderCheck{
 			Origin: origin,
 			Use:    "field representation",
 			Path:   path,
-			Where:  l.program.Where(binding),
+			Where:  lowering.program.Where(binding),
 			Status: "checked",
 		})
 	}
-	if l.placeholderSlotBinding(binding, field) {
+	if lowering.placeholderSlotBinding(binding, field) {
 		return unset, nil
 	}
-	of, known := l.representation(l.checker.GetNonNullableType(fieldType))
+	of, known := lowering.representation(lowering.checker.GetNonNullableType(fieldType))
 	if !known {
 		of = ir.Union
 	}
@@ -84,7 +84,7 @@ func (l *lowering) placeholderDestructuredRead(
 		Origin: origin,
 		Use:    "destructured binding",
 		Path:   path,
-		Where:  l.program.Where(binding),
+		Where:  lowering.program.Where(binding),
 		Of:     of,
 	}, nil
 }
@@ -93,7 +93,7 @@ func (l *lowering) placeholderDestructuredRead(
 // is a placeholder slot of its own (walkPlaceholderSlots, #s59xxn3) over a field that may hold one: then its read
 // flows unset, as const parent = node.parent's does, and is checked at its first use. A parameter's pattern, a
 // typed one and an assignment's are never one, and keep the check where they're bound.
-func (l *lowering) placeholderSlotBinding(binding *ast.Node, field *ast.Symbol) bool {
+func (lowering *lowering) placeholderSlotBinding(binding *ast.Node, field *ast.Symbol) bool {
 	if binding.Kind != ast.KindBindingElement ||
 		binding.Parent == nil ||
 		binding.Parent.Kind != ast.KindObjectBindingPattern {
@@ -106,8 +106,9 @@ func (l *lowering) placeholderSlotBinding(binding *ast.Node, field *ast.Symbol) 
 		declaration.Initializer() == nil {
 		return false
 	}
-	if l.placeholderOrigin(binding.Name()) == "" {
+	if lowering.placeholderOrigin(binding.Name()) == "" {
 		return false
 	}
-	return l.placeholderSymbolOrigin(field) != "" || l.result.PlaceholderViews[l.placeholderKey(field)] != ""
+	return lowering.placeholderSymbolOrigin(field) != "" ||
+		lowering.result.PlaceholderViews[lowering.placeholderKey(field)] != ""
 }

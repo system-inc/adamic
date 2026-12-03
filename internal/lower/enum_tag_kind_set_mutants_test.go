@@ -120,19 +120,19 @@ var kindSetMutations = []kindSetMutation{
 	},
 }
 
-func kindSetMutantBinary(test *testing.T, m kindSetMutation) string {
+func kindSetMutantBinary(test *testing.T, mutation kindSetMutation) string {
 	test.Helper()
 	file := "internal/lower/enum_tag_kind_set.go"
-	if m.name == "FirstKindFit" || m.name == "UnionClaimFit" {
+	if mutation.name == "FirstKindFit" || mutation.name == "UnionClaimFit" {
 		file = "internal/lower/enum_tag_flow.go"
 	}
 	return buildcache.GoTestMutated(
 		test,
 		"",
-		"kind-set-"+m.name+".test",
+		"kind-set-"+mutation.name+".test",
 		"./internal/lower",
 		nil,
-		[]buildcache.Mutation{{File: file, Before: m.before, After: m.after}},
+		[]buildcache.Mutation{{File: file, Before: mutation.before, After: mutation.after}},
 	)
 }
 func TestProduct_KindSetDisjunctionMutant(test *testing.T) {
@@ -197,34 +197,44 @@ func TestProduct_KindSetUnionClaimFitMutant(test *testing.T) {
 }
 func TestKindSetBodyMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range kindSetMutations {
-		test.Run(m.name, func(test *testing.T) {
+	for _, kindSetMutation := range kindSetMutations {
+		test.Run(kindSetMutation.name, func(test *testing.T) {
 			test.Parallel()
-			binary := kindSetMutantBinary(test, m)
+			binary := kindSetMutantBinary(test, kindSetMutation)
 			command := exec.CommandContext(
 				test.Context(),
 				binary,
 				"-test.run",
-				"^"+strings.ReplaceAll(m.pin, "/", "$/^")+"$",
+				"^"+strings.ReplaceAll(kindSetMutation.pin, "/", "$/^")+"$",
 				"-test.count=1",
 				"-test.v",
 			)
 			stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 			var exit *exec.ExitError
-			if !errors.As(captureError, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(stdout), m.witness) {
-				test.Fatalf("%s mutant missed %s: %v\n%s\n%s", m.name, m.pin, captureError, stdout, stderr)
+			if !errors.As(captureError, &exit) ||
+				exit.ExitCode() != 1 ||
+				!strings.Contains(string(stdout), kindSetMutation.witness) {
+				test.Fatalf(
+					"%s mutant missed %s: %v\n%s\n%s",
+					kindSetMutation.name,
+					kindSetMutation.pin,
+					captureError,
+					stdout,
+					stderr,
+				)
 			}
-			if m.name == "DuplicateCase" && !strings.Contains(string(stdout), "kind-set body fallback k04") {
+			if kindSetMutation.name == "DuplicateCase" &&
+				!strings.Contains(string(stdout), "kind-set body fallback k04") {
 				test.Fatalf("duplicate-case mutant missed the equal-value k04 row:\n%s", stdout)
 			}
-			if m.name == "UnionClaimFit" {
+			if kindSetMutation.name == "UnionClaimFit" {
 				for _, row := range []string{"odd_declared", "odd_built", "odd_anonymous"} {
 					if !strings.Contains(string(stdout), "kind-set union claim "+row+":") {
 						test.Fatalf("union-claim mutant missed %s:\n%s", row, stdout)
 					}
 				}
 			}
-			test.Logf("%s mutant caught by %s:\n%s", m.name, m.pin, stdout)
+			test.Logf("%s mutant caught by %s:\n%s", kindSetMutation.name, kindSetMutation.pin, stdout)
 		})
 	}
 }

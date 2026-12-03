@@ -15,25 +15,26 @@ import (
 // never trusted: over an open enum it can't tell `!==` exclusion, which leaves any other number in, from
 // a comparison, which names the member. So the proof is read off the program's own syntax: the
 // comparisons that guard the read (comparedMembers), each member they name fitting the slot.
-func (l *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbol, slot *checker.Type) bool {
+func (lowering *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbol, slot *checker.Type) bool {
 	node = ast.SkipParentheses(node)
 	if !ast.IsIdentifier(node) {
 		return false
 	}
 	// A shorthand's name is the property to the checker; the proof belongs to the local it reads.
-	symbol := l.valueSymbol(node)
+	symbol := lowering.valueSymbol(node)
 	if symbol == nil || symbol.ValueDeclaration == nil {
 		return false
 	}
-	if symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration || symbol.ValueDeclaration.Parent.Flags&ast.NodeFlagsConst == 0 {
+	if symbol.ValueDeclaration.Kind != ast.KindVariableDeclaration ||
+		symbol.ValueDeclaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 		return false
 	}
-	members := l.comparedMembers(node, symbol, identity)
+	members := lowering.comparedMembers(node, symbol, identity)
 	if members == nil {
 		return false
 	}
 	for _, member := range members {
-		if !l.checker.IsTypeAssignableTo(member, slot) {
+		if !lowering.checker.IsTypeAssignableTo(member, slot) {
 			return false
 		}
 	}
@@ -48,7 +49,7 @@ func (l *lowering) enumComparedMember(node *ast.Node, identity *ast.Symbol, slot
 // function made in a branch runs when it's called, not where it's written, and this proof reads only the
 // straight path from the test to the write. A class body is such a boundary too, since its field
 // initializers run in its constructor. Proofs from several levels are never combined.
-func (l *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol) []*checker.Type {
+func (lowering *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol) []*checker.Type {
 	for child, parent := node, node.Parent; parent != nil; child, parent = parent, parent.Parent {
 		if ast.IsFunctionLikeOrClassStaticBlockDeclaration(parent) || ast.IsClassLike(parent) {
 			return nil
@@ -60,7 +61,7 @@ func (l *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol)
 				return nil
 			}
 			if child == statement.ThenStatement {
-				if members := l.provedMembers(statement.Expression, symbol, identity); members != nil {
+				if members := lowering.provedMembers(statement.Expression, symbol, identity); members != nil {
 					return members
 				}
 			}
@@ -70,7 +71,7 @@ func (l *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol)
 				return nil
 			}
 			if child == conditional.WhenTrue {
-				if members := l.provedMembers(conditional.Condition, symbol, identity); members != nil {
+				if members := lowering.provedMembers(conditional.Condition, symbol, identity); members != nil {
 					return members
 				}
 			}
@@ -83,15 +84,15 @@ func (l *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol)
 				if child == binary.Left {
 					return nil
 				}
-				if members := l.provedMembers(binary.Left, symbol, identity); members != nil {
+				if members := lowering.provedMembers(binary.Left, symbol, identity); members != nil {
 					return members
 				}
 			}
 		case ast.KindCaseClause, ast.KindDefaultClause:
 			switchStatement := parent.Parent.Parent
 			read := ast.SkipParentheses(switchStatement.AsSwitchStatement().Expression)
-			if ast.IsIdentifier(read) && l.valueSymbol(read) == symbol {
-				return l.caseMembers(child, parent, identity)
+			if ast.IsIdentifier(read) && lowering.valueSymbol(read) == symbol {
+				return lowering.caseMembers(child, parent, identity)
 			}
 		}
 	}
@@ -104,7 +105,7 @@ func (l *lowering) comparedMembers(node *ast.Node, symbol, identity *ast.Symbol)
 // number, and a clause before with statements may fall through with another value still in hand, so
 // either one ends the proof with nil, as does a read in the case's own expression or a case that isn't
 // one of identity's members.
-func (l *lowering) caseMembers(child, clause *ast.Node, identity *ast.Symbol) []*checker.Type {
+func (lowering *lowering) caseMembers(child, clause *ast.Node, identity *ast.Symbol) []*checker.Type {
 	if child == clause.AsCaseOrDefaultClause().Expression {
 		return nil
 	}
@@ -118,7 +119,7 @@ func (l *lowering) caseMembers(child, clause *ast.Node, identity *ast.Symbol) []
 		if index < position && len(clauses[index].AsCaseOrDefaultClause().Statements.Nodes) != 0 {
 			return nil
 		}
-		member := l.identityMember(clauses[index].AsCaseOrDefaultClause().Expression, identity)
+		member := lowering.identityMember(clauses[index].AsCaseOrDefaultClause().Expression, identity)
 		if member == nil {
 			return nil
 		}
@@ -132,7 +133,7 @@ func (l *lowering) caseMembers(child, clause *ast.Node, identity *ast.Symbol) []
 // both, and nothing when either side proves nothing. `a && b` proves what either side proves, both
 // intersected where both do. Anything else proves nothing: `!==` and `!=` leave every other number in, and
 // a call, a predicate and `!` are held for a later ruling.
-func (l *lowering) provedMembers(condition *ast.Node, symbol, identity *ast.Symbol) []*checker.Type {
+func (lowering *lowering) provedMembers(condition *ast.Node, symbol, identity *ast.Symbol) []*checker.Type {
 	condition = ast.SkipParentheses(condition)
 	if condition.Kind != ast.KindBinaryExpression {
 		return nil
@@ -140,21 +141,21 @@ func (l *lowering) provedMembers(condition *ast.Node, symbol, identity *ast.Symb
 	binary := condition.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindEqualsEqualsEqualsToken, ast.KindEqualsEqualsToken:
-		if member := l.comparedMember(binary.Left, binary.Right, symbol, identity); member != nil {
+		if member := lowering.comparedMember(binary.Left, binary.Right, symbol, identity); member != nil {
 			return []*checker.Type{member}
 		}
-		if member := l.comparedMember(binary.Right, binary.Left, symbol, identity); member != nil {
+		if member := lowering.comparedMember(binary.Right, binary.Left, symbol, identity); member != nil {
 			return []*checker.Type{member}
 		}
 	case ast.KindBarBarToken:
-		left := l.provedMembers(binary.Left, symbol, identity)
-		right := l.provedMembers(binary.Right, symbol, identity)
+		left := lowering.provedMembers(binary.Left, symbol, identity)
+		right := lowering.provedMembers(binary.Right, symbol, identity)
 		if left != nil && right != nil {
 			return slices.Concat(left, right)
 		}
 	case ast.KindAmpersandAmpersandToken:
-		left := l.provedMembers(binary.Left, symbol, identity)
-		right := l.provedMembers(binary.Right, symbol, identity)
+		left := lowering.provedMembers(binary.Left, symbol, identity)
+		right := lowering.provedMembers(binary.Right, symbol, identity)
 		if left == nil {
 			return right
 		}
@@ -179,23 +180,23 @@ func (l *lowering) provedMembers(condition *ast.Node, symbol, identity *ast.Symb
 
 // comparedMember is the member a comparison's member side names, when its other side reads symbol and the
 // member is one of identity's.
-func (l *lowering) comparedMember(read, member *ast.Node, symbol, identity *ast.Symbol) *checker.Type {
+func (lowering *lowering) comparedMember(read, member *ast.Node, symbol, identity *ast.Symbol) *checker.Type {
 	read = ast.SkipParentheses(read)
-	if !ast.IsIdentifier(read) || l.valueSymbol(read) != symbol {
+	if !ast.IsIdentifier(read) || lowering.valueSymbol(read) != symbol {
 		return nil
 	}
-	return l.identityMember(member, identity)
+	return lowering.identityMember(member, identity)
 }
 
 // identityMember is the type of the member node reads, when it's one of identity's, as enumMemberOrigin
 // asks it.
-func (l *lowering) identityMember(node *ast.Node, identity *ast.Symbol) *checker.Type {
+func (lowering *lowering) identityMember(node *ast.Node, identity *ast.Symbol) *checker.Type {
 	if node == nil {
 		return nil
 	}
-	declaration := l.enumMember(node)
-	if declaration == nil || l.symbol(declaration.Parent.Name()) != identity {
+	declaration := lowering.enumMember(node)
+	if declaration == nil || lowering.symbol(declaration.Parent.Name()) != identity {
 		return nil
 	}
-	return l.checker.GetTypeAtLocation(ast.SkipParentheses(node))
+	return lowering.checker.GetTypeAtLocation(ast.SkipParentheses(node))
 }

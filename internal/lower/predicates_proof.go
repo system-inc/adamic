@@ -41,10 +41,10 @@ type predicatePath struct {
 	locals map[*ast.Symbol]predicateTruth
 }
 
-func predicateFailure(l *lowering, node *ast.Node, path string) *Refused {
+func predicateFailure(lowering *lowering, node *ast.Node, path string) *Refused {
 	where := ""
 	if node != nil {
-		where = l.program.Where(node)
+		where = lowering.program.Where(node)
 	}
 	return &Refused{
 		Where: where,
@@ -71,38 +71,38 @@ func predicateTagHazardReason(field string, hazard enumTagHazard) string {
 // provePredicate starts with no helper facts. Only independently verified bodies
 // become summaries. Iteration terminates when no new body can be discharged;
 // cycles and opaque calls never acquire a summary from their annotations.
-func (l *lowering) provePredicate(node *ast.Node) (predicateProof, error) {
+func (lowering *lowering) provePredicate(node *ast.Node) (predicateProof, error) {
 	proof := predicateProof{}
 	if node == nil ||
 		node.Kind != ast.KindTypePredicate ||
 		node.Parent == nil ||
 		!ast.IsFunctionLike(node.Parent) ||
 		node.Parent.Body() == nil {
-		return proof, predicateFailure(l, node, "no implementation body proves a return path")
+		return proof, predicateFailure(lowering, node, "no implementation body proves a return path")
 	}
 	if node.AsTypePredicateNode().Type == nil {
 		if node.AsTypePredicateNode().AssertsModifier != nil {
-			return l.proveConditionAssertion(node)
+			return lowering.proveConditionAssertion(node)
 		}
-		return proof, predicateFailure(l, node, "an assertion without a target type is not proved")
+		return proof, predicateFailure(lowering, node, "an assertion without a target type is not proved")
 	}
-	target := l.checker.GetTypeAtLocation(node.AsTypePredicateNode().Type)
+	target := lowering.checker.GetTypeAtLocation(node.AsTypePredicateNode().Type)
 	field := ""
 	if target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion) != 0 &&
-		(&predicateVerifier{l: l}).kindTarget(target) {
+		(&predicateVerifier{l: lowering}).kindTarget(target) {
 		field = "kind"
 		proof.TaggedView = true
 	} else if !predicatePrimitiveTarget(target) {
-		return proof, predicateFailure(l, node, "the target has an unsupported runtime contract")
+		return proof, predicateFailure(lowering, node, "the target has an unsupported runtime contract")
 	}
-	point := l.predicateFixedPoint(field)
+	point := lowering.predicateFixedPoint(field)
 	if _, ok := point.summaries[node.Parent]; ok {
 		return proof, nil
 	}
 	if failure, ok := point.failures[node.Parent]; ok {
 		return predicateProof{}, predicateFailureCopy(failure)
 	}
-	return predicateProof{}, predicateFailure(l, node, "unconverged helper proof")
+	return predicateProof{}, predicateFailure(lowering, node, "unconverged helper proof")
 }
 
 // predicateProofs is one lowering's proof of every type predicate in the program: the declarations with a predicate
@@ -135,17 +135,17 @@ type predicateFixedPoint struct {
 }
 
 // predicateFixedPoint returns mode field's fixed point, running it the first time it's asked.
-func (l *lowering) predicateFixedPoint(field string) *predicateFixedPoint {
-	l.proofs()
-	if point, ok := l.predicateProofs.modes[field]; ok {
+func (lowering *lowering) predicateFixedPoint(field string) *predicateFixedPoint {
+	lowering.proofs()
+	if point, ok := lowering.predicateProofs.modes[field]; ok {
 		return point
 	}
-	return l.runPredicateFixedPoint(field)
+	return lowering.runPredicateFixedPoint(field)
 }
 
 // proofs is the lowering's predicateProofs, its declarations found the first time it's asked.
-func (l *lowering) proofs() *predicateProofs {
-	if l.predicateProofs == nil {
+func (lowering *lowering) proofs() *predicateProofs {
+	if lowering.predicateProofs == nil {
 		proofs := &predicateProofs{
 			modes:           map[string]*predicateFixedPoint{},
 			brandedViews:    map[brandedViewKey]error{},
@@ -153,43 +153,46 @@ func (l *lowering) proofs() *predicateProofs {
 			brandedClasses:  map[*checker.Type][]*checker.Type{},
 		}
 		var visit ast.Visitor
-		visit = func(n *ast.Node) bool {
-			if ast.IsFunctionLike(n) && n.Type() != nil && n.Type().Kind == ast.KindTypePredicate && n.Body() != nil {
-				proofs.declarations = append(proofs.declarations, n)
+		visit = func(node *ast.Node) bool {
+			if ast.IsFunctionLike(node) &&
+				node.Type() != nil &&
+				node.Type().Kind == ast.KindTypePredicate &&
+				node.Body() != nil {
+				proofs.declarations = append(proofs.declarations, node)
 			}
-			n.ForEachChild(visit)
+			node.ForEachChild(visit)
 			return false
 		}
-		for _, file := range l.program.Files() {
+		for _, file := range lowering.program.Files() {
 			file.AsNode().ForEachChild(visit)
 		}
-		l.predicateProofs = proofs
+		lowering.predicateProofs = proofs
 	}
-	return l.predicateProofs
+	return lowering.predicateProofs
 }
 
 // runPredicateFixedPoint runs mode field's verifier to its fixed point and keeps it.
-func (l *lowering) runPredicateFixedPoint(field string) *predicateFixedPoint {
-	v := &predicateVerifier{l: l, field: field, summaries: map[*ast.Node][]predicateTruth{}}
+func (lowering *lowering) runPredicateFixedPoint(field string) *predicateFixedPoint {
+	verifier := &predicateVerifier{l: lowering, field: field, summaries: map[*ast.Node][]predicateTruth{}}
 	if field == "" {
-		v.cells = []string{"string", "number", "boolean", "undefined", "object", "function", "symbol", "bigint"}
+		verifier.cells = []string{"string", "number", "boolean", "undefined", "object", "function", "symbol", "bigint"}
 	} else {
 		// A tag's cells are every kind the program's predicates name, the same set whichever predicate asks.
-		v.cells = []string{"<other kind>"}
-		for _, declaration := range l.predicateProofs.declarations {
-			v.collectKinds(declaration)
+		verifier.cells = []string{"<other kind>"}
+		for _, declaration := range lowering.predicateProofs.declarations {
+			verifier.collectKinds(declaration)
 		}
 	}
-	point := &predicateFixedPoint{summaries: v.summaries, failures: map[*ast.Node]error{}}
+	point := &predicateFixedPoint{summaries: verifier.summaries, failures: map[*ast.Node]error{}}
 	for {
 		changed := false
-		for _, declaration := range l.predicateProofs.declarations {
-			if _, ok := v.summaries[declaration]; ok {
+		for _, declaration := range lowering.predicateProofs.declarations {
+			if _, ok := verifier.summaries[declaration]; ok {
 				continue
 			}
-			summary, verifyError := v.verify(declaration)
+			summary, verifyError := verifier.verify(declaration)
 			if verifyError == nil {
-				v.summaries[declaration] = summary
+				verifier.summaries[declaration] = summary
 				delete(point.failures, declaration)
 				changed = true
 			} else {
@@ -200,7 +203,7 @@ func (l *lowering) runPredicateFixedPoint(field string) *predicateFixedPoint {
 			break
 		}
 	}
-	l.predicateProofs.modes[field] = point
+	lowering.predicateProofs.modes[field] = point
 	return point
 }
 
@@ -218,90 +221,92 @@ func predicateFailureCopy(sourceError error) error {
 	return sourceError
 }
 
-func predicatePrimitiveTarget(t *checker.Type) bool {
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, m := range t.Types() {
-			if !predicatePrimitiveTarget(m) {
+func predicatePrimitiveTarget(subjectType *checker.Type) bool {
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, memberType := range subjectType.Types() {
+			if !predicatePrimitiveTarget(memberType) {
 				return false
 			}
 		}
 		return true
 	}
 	// Literal refinements need value partitions, not just typeof partitions.
-	return t.Flags()&(checker.TypeFlagsString|checker.TypeFlagsNumber|checker.TypeFlagsBoolean|checker.TypeFlagsUndefined) != 0 &&
-		t.Flags()&(checker.TypeFlagsLiteral|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) == 0
+	return subjectType.Flags()&(checker.TypeFlagsString|checker.TypeFlagsNumber|checker.TypeFlagsBoolean|checker.TypeFlagsUndefined) != 0 &&
+		subjectType.Flags()&(checker.TypeFlagsLiteral|checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsTypeParameter) == 0
 }
 
-func (v *predicateVerifier) kindTarget(t *checker.Type) bool {
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, m := range t.Types() {
-			if !v.kindTarget(m) {
+func (verifier *predicateVerifier) kindTarget(subjectType *checker.Type) bool {
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, memberType := range subjectType.Types() {
+			if !verifier.kindTarget(memberType) {
 				return false
 			}
 		}
 		return true
 	}
-	return t.Flags()&checker.TypeFlagsObject != 0 && !isClassInstance(t) && v.l.fieldLiteral(t, "kind") != nil
+	return subjectType.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(subjectType) &&
+		verifier.l.fieldLiteral(subjectType, "kind") != nil
 }
 
-func predicateLiteral(t *checker.Type) (string, bool) {
-	if t.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) == 0 {
+func predicateLiteral(subjectType *checker.Type) (string, bool) {
+	if subjectType.Flags()&(checker.TypeFlagsStringLiteral|checker.TypeFlagsNumberLiteral|checker.TypeFlagsBooleanLiteral) == 0 {
 		return "", false
 	}
-	return fmt.Sprintf("%T:%v", t.AsLiteralType().Value(), t.AsLiteralType().Value()), true
+	return fmt.Sprintf("%T:%v", subjectType.AsLiteralType().Value(), subjectType.AsLiteralType().Value()), true
 }
 
-func (v *predicateVerifier) addKind(t *checker.Type) {
-	key, ok := predicateLiteral(t)
+func (verifier *predicateVerifier) addKind(subjectType *checker.Type) {
+	key, ok := predicateLiteral(subjectType)
 	if !ok {
 		return
 	}
-	for _, cell := range v.cells {
+	for _, cell := range verifier.cells {
 		if cell == key {
 			return
 		}
 	}
-	v.cells = append(v.cells, key)
+	verifier.cells = append(verifier.cells, key)
 }
 
-func (v *predicateVerifier) collectKinds(declaration *ast.Node) {
+func (verifier *predicateVerifier) collectKinds(declaration *ast.Node) {
 	var addTarget func(*checker.Type)
-	addTarget = func(t *checker.Type) {
-		if t.Flags()&checker.TypeFlagsUnion != 0 {
-			for _, m := range t.Types() {
-				addTarget(m)
+	addTarget = func(subjectType *checker.Type) {
+		if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+			for _, memberType := range subjectType.Types() {
+				addTarget(memberType)
 			}
 			return
 		}
-		if literal := v.l.fieldLiteral(t, "kind"); literal != nil {
-			v.addKind(literal)
+		if literal := verifier.l.fieldLiteral(subjectType, "kind"); literal != nil {
+			verifier.addKind(literal)
 		}
 	}
 	predicate := declaration.Type().AsTypePredicateNode()
 	if predicate.Type != nil {
-		addTarget(v.l.checker.GetTypeAtLocation(predicate.Type))
+		addTarget(verifier.l.checker.GetTypeAtLocation(predicate.Type))
 	}
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if n.Kind == ast.KindBinaryExpression {
-			b := n.AsBinaryExpression()
-			if b.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
-				b.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
-				v.addKind(v.l.checker.GetTypeAtLocation(b.Left))
-				v.addKind(v.l.checker.GetTypeAtLocation(b.Right))
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindBinaryExpression {
+			expression := node.AsBinaryExpression()
+			if expression.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
+				expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
+				verifier.addKind(verifier.l.checker.GetTypeAtLocation(expression.Left))
+				verifier.addKind(verifier.l.checker.GetTypeAtLocation(expression.Right))
 			}
 		}
-		n.ForEachChild(visit)
+		node.ForEachChild(visit)
 		return false
 	}
 	declaration.Body().ForEachChild(visit)
 }
 
-func (v *predicateVerifier) wanted(t *checker.Type, cell string) (bool, bool) {
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
+func (verifier *predicateVerifier) wanted(subjectType *checker.Type, cell string) (bool, bool) {
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
 		answer := false
-		for _, m := range t.Types() {
-			yes, ok := v.wanted(m, cell)
+		for _, memberType := range subjectType.Types() {
+			yes, ok := verifier.wanted(memberType, cell)
 			if !ok {
 				return false, false
 			}
@@ -309,14 +314,14 @@ func (v *predicateVerifier) wanted(t *checker.Type, cell string) (bool, bool) {
 		}
 		return answer, true
 	}
-	if v.field != "" {
-		if !v.kindTarget(t) {
+	if verifier.field != "" {
+		if !verifier.kindTarget(subjectType) {
 			return false, false
 		}
-		key, ok := predicateLiteral(v.l.fieldLiteral(t, v.field))
+		key, ok := predicateLiteral(verifier.l.fieldLiteral(subjectType, verifier.field))
 		return key == cell, ok
 	}
-	if !predicatePrimitiveTarget(t) {
+	if !predicatePrimitiveTarget(subjectType) {
 		return false, false
 	}
 	kinds := map[string]checker.TypeFlags{
@@ -325,29 +330,29 @@ func (v *predicateVerifier) wanted(t *checker.Type, cell string) (bool, bool) {
 		"boolean":   checker.TypeFlagsBoolean,
 		"undefined": checker.TypeFlagsUndefined,
 	}
-	return t.Flags()&kinds[cell] != 0, true
+	return subjectType.Flags()&kinds[cell] != 0, true
 }
 
-func (v *predicateVerifier) parameter(declaration *ast.Node) *ast.Symbol {
+func (verifier *predicateVerifier) parameter(declaration *ast.Node) *ast.Symbol {
 	predicate := declaration.Type().AsTypePredicateNode()
-	for _, p := range declaration.Parameters() {
-		if ast.IsIdentifier(p.Name()) && p.Name().Text() == predicate.ParameterName.Text() {
-			return v.l.checker.GetSymbolAtLocation(p.Name())
+	for _, parameter := range declaration.Parameters() {
+		if ast.IsIdentifier(parameter.Name()) && parameter.Name().Text() == predicate.ParameterName.Text() {
+			return verifier.l.checker.GetSymbolAtLocation(parameter.Name())
 		}
 	}
 	return nil
 }
 
-func (v *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, error) {
-	parameter := v.parameter(declaration)
+func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, error) {
+	parameter := verifier.parameter(declaration)
 	if parameter == nil || len(declaration.TypeParameters()) != 0 {
-		return nil, predicateFailure(v.l, declaration, "a generic or non-parameter target has no body proof")
+		return nil, predicateFailure(verifier.l, declaration, "a generic or non-parameter target has no body proof")
 	}
 	for _, parameter := range declaration.Parameters() {
 		declared := parameter.AsParameterDeclaration()
 		if declared.Initializer != nil || declared.DotDotDotToken != nil || !ast.IsIdentifier(parameter.Name()) {
 			return nil, predicateFailure(
-				v.l,
+				verifier.l,
 				parameter,
 				"parameter initialization may mutate the tested input before this return path",
 			)
@@ -355,39 +360,39 @@ func (v *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, err
 	}
 	predicate := declaration.Type().AsTypePredicateNode()
 	if predicate.Type == nil {
-		return nil, predicateFailure(v.l, declaration, "an assertion without a target type is not proved")
+		return nil, predicateFailure(verifier.l, declaration, "an assertion without a target type is not proved")
 	}
-	target := v.l.checker.GetTypeAtLocation(predicate.Type)
-	v.target, v.closedDomain = target, strings.HasSuffix(
-		v.l.program.FileName(ast.GetSourceFileOfNode(declaration)),
+	target := verifier.l.checker.GetTypeAtLocation(predicate.Type)
+	verifier.target, verifier.closedDomain = target, strings.HasSuffix(
+		verifier.l.program.FileName(ast.GetSourceFileOfNode(declaration)),
 		".a",
 	)
-	summary := make([]predicateTruth, len(v.cells))
-	for i, cell := range v.cells {
-		wanted, ok := v.wanted(target, cell)
+	summary := make([]predicateTruth, len(verifier.cells))
+	for index, cell := range verifier.cells {
+		wanted, ok := verifier.wanted(target, cell)
 		if !ok {
-			return nil, predicateFailure(v.l, declaration, "the target has an unsupported runtime contract")
+			return nil, predicateFailure(verifier.l, declaration, "the target has an unsupported runtime contract")
 		}
-		path := predicatePath{cell: i, locals: map[*ast.Symbol]predicateTruth{}}
-		check := func(n *ast.Node, result predicateTruth) error {
+		path := predicatePath{cell: index, locals: map[*ast.Symbol]predicateTruth{}}
+		check := func(node *ast.Node, result predicateTruth) error {
 			if predicate.AssertsModifier != nil {
 				if !wanted {
-					return predicateFailure(v.l, n, "normal return does not establish the asserted target")
+					return predicateFailure(verifier.l, node, "normal return does not establish the asserted target")
 				}
 			} else {
 				if result&predicateTrue != 0 && !wanted {
-					return predicateFailure(v.l, n, "true return does not establish the target")
+					return predicateFailure(verifier.l, node, "true return does not establish the target")
 				}
 				if result&predicateFalse != 0 && wanted {
-					return predicateFailure(v.l, n, "false return does not exclude the target")
+					return predicateFailure(verifier.l, node, "false return does not exclude the target")
 				}
 			}
-			summary[i] |= result
+			summary[index] |= result
 			return nil
 		}
 		body := declaration.Body()
 		if body.Kind != ast.KindBlock {
-			result, expressionError := v.expression(body, parameter, path)
+			result, expressionError := verifier.expression(body, parameter, path)
 			if expressionError != nil {
 				return nil, expressionError
 			}
@@ -396,13 +401,18 @@ func (v *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, err
 			}
 			continue
 		}
-		paths, statementsError := v.statements(body.AsBlock().Statements.Nodes, parameter, []predicatePath{path}, check)
+		paths, statementsError := verifier.statements(
+			body.AsBlock().Statements.Nodes,
+			parameter,
+			[]predicatePath{path},
+			check,
+		)
 		if statementsError != nil {
 			return nil, statementsError
 		}
 		if len(paths) > 0 {
 			if predicate.AssertsModifier == nil {
-				return nil, predicateFailure(v.l, body, "normal return has no boolean result")
+				return nil, predicateFailure(verifier.l, body, "normal return has no boolean result")
 			}
 			if checkError := check(body, predicateTrue); checkError != nil {
 				return nil, checkError
@@ -412,14 +422,14 @@ func (v *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, err
 	return summary, nil
 }
 
-func predicateNot(t predicateTruth) predicateTruth {
-	return (t&predicateTrue)<<1 | (t&predicateFalse)>>1
+func predicateNot(truth predicateTruth) predicateTruth {
+	return (truth&predicateTrue)<<1 | (truth&predicateFalse)>>1
 }
-func predicateCombine(a, b predicateTruth, and bool) predicateTruth {
+func predicateCombine(left, right predicateTruth, and bool) predicateTruth {
 	var result predicateTruth
 	for _, x := range []predicateTruth{predicateTrue, predicateFalse} {
 		for _, y := range []predicateTruth{predicateTrue, predicateFalse} {
-			if a&x == 0 || b&y == 0 {
+			if left&x == 0 || right&y == 0 {
 				continue
 			}
 			yes := x == predicateTrue || y == predicateTrue
@@ -436,93 +446,106 @@ func predicateCombine(a, b predicateTruth, and bool) predicateTruth {
 	return result
 }
 
-func (v *predicateVerifier) expression(n *ast.Node, parameter *ast.Symbol, path predicatePath) (predicateTruth, error) {
-	n = ast.SkipParentheses(n)
-	switch n.Kind {
+func (verifier *predicateVerifier) expression(
+	node *ast.Node,
+	parameter *ast.Symbol,
+	path predicatePath,
+) (predicateTruth, error) {
+	node = ast.SkipParentheses(node)
+	switch node.Kind {
 	case ast.KindTrueKeyword:
 		return predicateTrue, nil
 	case ast.KindFalseKeyword:
 		return predicateFalse, nil
 	case ast.KindIdentifier:
-		if v.truthiness && v.sameParameter(n, parameter) {
-			if v.cells[path.cell] == "truthy" {
+		if verifier.truthiness && verifier.sameParameter(node, parameter) {
+			if verifier.cells[path.cell] == "truthy" {
 				return predicateTrue, nil
 			}
 			return predicateFalse, nil
 		}
-		if value, ok := path.locals[v.l.checker.GetSymbolAtLocation(n)]; ok {
+		if value, ok := path.locals[verifier.l.checker.GetSymbolAtLocation(node)]; ok {
 			return value, nil
 		}
 		return predicateEither, nil
 	case ast.KindPrefixUnaryExpression:
-		u := n.AsPrefixUnaryExpression()
-		if u.Operator == ast.KindExclamationToken {
-			t, expressionError := v.expression(u.Operand, parameter, path)
-			return predicateNot(t), expressionError
+		expression := node.AsPrefixUnaryExpression()
+		if expression.Operator == ast.KindExclamationToken {
+			truth, expressionError := verifier.expression(expression.Operand, parameter, path)
+			return predicateNot(truth), expressionError
 		}
 	case ast.KindBinaryExpression:
-		b := n.AsBinaryExpression()
-		if ast.IsAssignmentOperator(b.OperatorToken.Kind) {
-			return 0, predicateFailure(v.l, n, "mutation invalidates the facts before this return path")
+		expression := node.AsBinaryExpression()
+		if ast.IsAssignmentOperator(expression.OperatorToken.Kind) {
+			return 0, predicateFailure(verifier.l, node, "mutation invalidates the facts before this return path")
 		}
-		if b.OperatorToken.Kind == ast.KindAmpersandAmpersandToken || b.OperatorToken.Kind == ast.KindBarBarToken {
-			a, expressionError := v.expression(b.Left, parameter, path)
+		if expression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
+			expression.OperatorToken.Kind == ast.KindBarBarToken {
+			truth, expressionError := verifier.expression(expression.Left, parameter, path)
 			if expressionError != nil {
 				return 0, expressionError
 			}
-			z, expressionError := v.expression(b.Right, parameter, path)
+			z, expressionError := verifier.expression(expression.Right, parameter, path)
 			if expressionError != nil {
 				return 0, expressionError
 			}
-			return predicateCombine(a, z, b.OperatorToken.Kind == ast.KindAmpersandAmpersandToken), nil
+			return predicateCombine(truth, z, expression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken), nil
 		}
-		if b.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
-			b.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
-			for _, pair := range [][2]*ast.Node{{b.Left, b.Right}, {b.Right, b.Left}} {
+		if expression.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken ||
+			expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
+			for _, pair := range [][2]*ast.Node{
+				{expression.Left, expression.Right},
+				{expression.Right, expression.Left},
+			} {
 				test := ast.SkipParentheses(pair[0])
 				constant := pair[1]
 				matched := false
 				yes := false
-				if v.field == "" &&
+				if verifier.field == "" &&
 					test.Kind == ast.KindTypeOfExpression &&
-					v.sameParameter(test.AsTypeOfExpression().Expression, parameter) &&
+					verifier.sameParameter(test.AsTypeOfExpression().Expression, parameter) &&
 					constant.Kind == ast.KindStringLiteral {
 					matched = true
-					yes = v.cells[path.cell] == constant.Text()
+					yes = verifier.cells[path.cell] == constant.Text()
 				}
-				if v.field != "" &&
+				if verifier.field != "" &&
 					test.Kind == ast.KindPropertyAccessExpression &&
-					test.Name().Text() == v.field &&
-					v.sameParameter(test.AsPropertyAccessExpression().Expression, parameter) {
+					test.Name().Text() == verifier.field &&
+					verifier.sameParameter(test.AsPropertyAccessExpression().Expression, parameter) {
 					// A cell holds every member with that tag value, so a tag that can lie in the
 					// parameter's union doesn't partition it by member.
 					// In .a a member closed by construction carries only its kind domain K(S), so it's no open
 					// hazard there, and predicateTagDomainRefusal asks the closed question of every member whose
 					// tag is the open enum (rulings.md:142 as amended, #tvw1zkp). .ts keeps the hazard as it was.
-					declared := v.l.checker.GetTypeOfSymbol(parameter)
-					hazard := v.l.enumTagHazardOf(declared, v.field)
-					if v.closedDomain {
-						hazard = v.l.enumTagWalkHazardOf(declared, v.field)
+					declared := verifier.l.checker.GetTypeOfSymbol(parameter)
+					hazard := verifier.l.enumTagHazardOf(declared, verifier.field)
+					if verifier.closedDomain {
+						hazard = verifier.l.enumTagWalkHazardOf(declared, verifier.field)
 					}
 					if hazard != enumTagNoHazard {
-						reason := predicateTagHazardReason(v.field, hazard)
-						refused := predicateFailure(v.l, n, reason)
+						reason := predicateTagHazardReason(verifier.field, hazard)
+						refused := predicateFailure(verifier.l, node, reason)
 						refused.lyingTag = reason
 						return 0, refused
 					}
-					if v.closedDomain {
-						if refused := v.l.predicateTagDomainRefusal(n, declared, v.target, v.field); refused != nil {
+					if verifier.closedDomain {
+						if refused := verifier.l.predicateTagDomainRefusal(
+							node,
+							declared,
+							verifier.target,
+							verifier.field,
+						); refused != nil {
 							return 0, refused
 						}
 					}
-					key, ok := predicateLiteral(v.l.checker.GetTypeAtLocation(constant))
-					if ok && v.constant(constant) {
+					key, ok := predicateLiteral(verifier.l.checker.GetTypeAtLocation(constant))
+					if ok && verifier.constant(constant) {
 						matched = true
-						yes = v.cells[path.cell] == key
+						yes = verifier.cells[path.cell] == key
 					}
 				}
 				if matched {
-					if b.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
+					if expression.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
 						yes = !yes
 					}
 					if yes {
@@ -533,29 +556,33 @@ func (v *predicateVerifier) expression(n *ast.Node, parameter *ast.Symbol, path 
 			}
 		}
 		// Pure comparisons outside the known partition provide no narrowing fact.
-		if b.OperatorToken.Kind == ast.KindGreaterThanToken || b.OperatorToken.Kind == ast.KindLessThanToken {
-			if v.pure(b.Left) && v.pure(b.Right) {
+		if expression.OperatorToken.Kind == ast.KindGreaterThanToken ||
+			expression.OperatorToken.Kind == ast.KindLessThanToken {
+			if verifier.pure(expression.Left) && verifier.pure(expression.Right) {
 				return predicateEither, nil
 			}
 		}
 	case ast.KindCallExpression:
-		call := n.AsCallExpression()
+		call := node.AsCallExpression()
 		if len(call.Arguments.Nodes) != 1 ||
-			!v.sameParameter(call.Arguments.Nodes[0], parameter) ||
+			!verifier.sameParameter(call.Arguments.Nodes[0], parameter) ||
 			!ast.IsIdentifier(call.Expression) {
 			break
 		}
-		symbol := v.l.symbol(call.Expression)
+		symbol := verifier.l.symbol(call.Expression)
 		if symbol != nil {
-			for _, d := range symbol.Declarations {
-				if values, ok := v.summaries[d]; ok {
+			for _, declaration := range symbol.Declarations {
+				if values, ok := verifier.summaries[declaration]; ok {
 					// This summary partitions the helper's predicate parameter,
 					// not an arbitrary argument with the same caller symbol.
-					claim := predicateOfSignature(v.l.checker, v.l.checker.GetSignatureFromDeclaration(d))
+					claim := predicateOfSignature(
+						verifier.l.checker,
+						verifier.l.checker.GetSignatureFromDeclaration(declaration),
+					)
 					if claim == nil || claim.ParameterIndex() != 0 {
 						return 0, predicateFailure(
-							v.l,
-							n,
+							verifier.l,
+							node,
 							"helper argument 0 does not occupy its predicate parameter; pass the tested value at the helper's predicate parameter index",
 						)
 					}
@@ -563,9 +590,9 @@ func (v *predicateVerifier) expression(n *ast.Node, parameter *ast.Symbol, path 
 				}
 			}
 		}
-		return 0, predicateFailure(v.l, n, "unconverged or opaque helper on this return path")
+		return 0, predicateFailure(verifier.l, node, "unconverged or opaque helper on this return path")
 	}
-	return 0, predicateFailure(v.l, n, "opaque test or possible mutation on this return path")
+	return 0, predicateFailure(verifier.l, node, "opaque test or possible mutation on this return path")
 }
 
 // predicateTagDomainRefusal is rulings.md:142 as amended (Adamic, #s8gy89r, Nov 21; #tvw1zkp): in .a a
@@ -578,7 +605,11 @@ func (v *predicateVerifier) expression(n *ast.Node, parameter *ast.Symbol, path 
 // type the target names. A member whose field is a literal is the closed union's case, unchanged.
 // Otherwise it's refused at the predicate, naming the member and the two fixes. In .ts the same body stays
 // :144's checked predicate.
-func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *checker.Type, field string) *Refused {
+func (lowering *lowering) predicateTagDomainRefusal(
+	node *ast.Node,
+	declared, target *checker.Type,
+	field string,
+) *Refused {
 	members := []*checker.Type{declared}
 	if declared.Flags()&checker.TypeFlagsUnion != 0 {
 		members = declared.Types()
@@ -588,9 +619,9 @@ func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *c
 		targets = target.Types()
 	}
 	refuse := func(member, tag *checker.Type, why string) *Refused {
-		name := l.checker.TypeToString(member)
+		name := lowering.checker.TypeToString(member)
 		holds := "is an open numeric enum"
-		if !l.openNumericEnumType(tag) {
+		if !lowering.openNumericEnumType(tag) {
 			holds = "can hold any number"
 		}
 		reason := "the comparison of " +
@@ -605,7 +636,7 @@ func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *c
 			why +
 			" (rulings.md:142)"
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "a type predicate whose return is not proven (" + reason + ")",
 			Fix: "take a closed union of the members as the parameter in place of " +
 				name +
@@ -620,15 +651,15 @@ func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *c
 		// A tag that can hold any number is asked, not only the whole open enum: two one-member enums hold
 		// any number too (tagHoldsAnyNumber, #x2cjvy9's J-pmbsp94), and having no kind domain, are never
 		// closed (Lower's question on #tvw1zkp).
-		property := l.checker.GetPropertyOfType(member, field)
+		property := lowering.checker.GetPropertyOfType(member, field)
 		if property == nil {
 			continue
 		}
-		tag := l.checker.GetTypeOfSymbol(property)
-		if !l.tagHoldsAnyNumber(tag) {
+		tag := lowering.checker.GetTypeOfSymbol(property)
+		if !lowering.tagHoldsAnyNumber(tag) {
 			continue
 		}
-		kinds, closed, why := l.closedKinds(member, field)
+		kinds, closed, why := lowering.closedKinds(member, field)
 		if !closed {
 			return refuse(member, tag, why)
 		}
@@ -642,19 +673,19 @@ func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *c
 			}
 			named := false
 			for _, each := range targets {
-				if literal := l.fieldLiteral(
+				if literal := lowering.fieldLiteral(
 					each,
 					field,
-				); literal != nil && checker.Checker_isTypeIdenticalTo(l.checker, literal, kind) {
+				); literal != nil && checker.Checker_isTypeIdenticalTo(lowering.checker, literal, kind) {
 					named = true
 					break
 				}
 			}
-			if named && !l.closedKindSourcesFit(member, field, kind, target) {
+			if named && !lowering.closedKindSourcesFit(member, field, kind, target) {
 				return refuse(member, tag, "a value of it can carry "+
-					l.checker.TypeToString(kind)+
+					lowering.checker.TypeToString(kind)+
 					" without "+
-					l.checker.TypeToString(target)+
+					lowering.checker.TypeToString(target)+
 					"'s layout")
 			}
 		}
@@ -662,26 +693,27 @@ func (l *lowering) predicateTagDomainRefusal(node *ast.Node, declared, target *c
 	return nil
 }
 
-func (v *predicateVerifier) sameParameter(n *ast.Node, parameter *ast.Symbol) bool {
-	n = ast.SkipParentheses(n)
-	return ast.IsIdentifier(n) && v.l.checker.GetSymbolAtLocation(n) == parameter
+func (verifier *predicateVerifier) sameParameter(node *ast.Node, parameter *ast.Symbol) bool {
+	node = ast.SkipParentheses(node)
+	return ast.IsIdentifier(node) && verifier.l.checker.GetSymbolAtLocation(node) == parameter
 }
 
-func (v *predicateVerifier) constant(n *ast.Node) bool {
-	n = ast.SkipParentheses(n)
-	switch n.Kind {
+func (verifier *predicateVerifier) constant(node *ast.Node) bool {
+	node = ast.SkipParentheses(node)
+	switch node.Kind {
 	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
 		return true
 	case ast.KindPropertyAccessExpression:
-		symbol := v.l.checker.GetSymbolAtLocation(n)
-		return symbol != nil && (symbol.Flags&ast.SymbolFlagsEnumMember != 0 || v.l.checker.IsReadonlySymbol(symbol))
+		symbol := verifier.l.checker.GetSymbolAtLocation(node)
+		return symbol != nil &&
+			(symbol.Flags&ast.SymbolFlagsEnumMember != 0 || verifier.l.checker.IsReadonlySymbol(symbol))
 	}
 	return false
 }
 
-func (v *predicateVerifier) pure(n *ast.Node) bool {
-	n = ast.SkipParentheses(n)
-	return n.Kind == ast.KindIdentifier || n.Kind == ast.KindNumericLiteral || n.Kind == ast.KindStringLiteral
+func (verifier *predicateVerifier) pure(node *ast.Node) bool {
+	node = ast.SkipParentheses(node)
+	return node.Kind == ast.KindIdentifier || node.Kind == ast.KindNumericLiteral || node.Kind == ast.KindStringLiteral
 }
 
 func copyPredicatePath(path predicatePath) predicatePath {
@@ -692,7 +724,7 @@ func copyPredicatePath(path predicatePath) predicatePath {
 	return copy
 }
 
-func (v *predicateVerifier) statements(
+func (verifier *predicateVerifier) statements(
 	nodes []*ast.Node,
 	parameter *ast.Symbol,
 	paths []predicatePath,
@@ -703,7 +735,7 @@ func (v *predicateVerifier) statements(
 		for _, path := range paths {
 			switch n.Kind {
 			case ast.KindBlock:
-				result, statementsError := v.statements(
+				result, statementsError := verifier.statements(
 					n.AsBlock().Statements.Nodes,
 					parameter,
 					[]predicatePath{path},
@@ -716,7 +748,7 @@ func (v *predicateVerifier) statements(
 			case ast.KindReturnStatement:
 				result := predicateTrue
 				if expression := n.AsReturnStatement().Expression; expression != nil {
-					value, expressionError := v.expression(expression, parameter, path)
+					value, expressionError := verifier.expression(expression, parameter, path)
 					if expressionError != nil {
 						return nil, expressionError
 					}
@@ -727,7 +759,7 @@ func (v *predicateVerifier) statements(
 				}
 			case ast.KindIfStatement:
 				branch := n.AsIfStatement()
-				condition, expressionError := v.expression(branch.Expression, parameter, path)
+				condition, expressionError := verifier.expression(branch.Expression, parameter, path)
 				if expressionError != nil {
 					return nil, expressionError
 				}
@@ -739,14 +771,14 @@ func (v *predicateVerifier) statements(
 						continue
 					}
 					p := copyPredicatePath(path)
-					if side.body != nil && v.neverStatement(side.body, map[*ast.Node]bool{}) {
+					if side.body != nil && verifier.neverStatement(side.body, map[*ast.Node]bool{}) {
 						continue
 					}
 					if side.body == nil {
 						next = append(next, p)
 						continue
 					}
-					result, statementsError := v.statements(
+					result, statementsError := verifier.statements(
 						[]*ast.Node{side.body},
 						parameter,
 						[]predicatePath{p},
@@ -761,43 +793,47 @@ func (v *predicateVerifier) statements(
 				for _, d := range n.AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 					variable := d.AsVariableDeclaration()
 					if !ast.IsIdentifier(d.Name()) || variable.Initializer == nil {
-						return nil, predicateFailure(v.l, n, "an unproven alias on this return path")
+						return nil, predicateFailure(verifier.l, n, "an unproven alias on this return path")
 					}
-					value, expressionError := v.expression(variable.Initializer, parameter, path)
+					value, expressionError := verifier.expression(variable.Initializer, parameter, path)
 					if expressionError != nil {
 						return nil, expressionError
 					}
-					path.locals[v.l.checker.GetSymbolAtLocation(d.Name())] = value
+					path.locals[verifier.l.checker.GetSymbolAtLocation(d.Name())] = value
 				}
 				next = append(next, path)
 			case ast.KindExpressionStatement:
 				expression := n.AsExpressionStatement().Expression
-				if v.neverCall(expression, map[*ast.Node]bool{}) {
+				if verifier.neverCall(expression, map[*ast.Node]bool{}) {
 					continue
 				}
-				if v.l.isPanicCall(expression) {
+				if verifier.l.isPanicCall(expression) {
 					call := expression.AsCallExpression()
 					for _, argument := range call.Arguments.Nodes {
-						if !v.pure(argument) {
-							return nil, predicateFailure(v.l, argument, "opaque panic argument may mutate this path")
+						if !verifier.pure(argument) {
+							return nil, predicateFailure(
+								verifier.l,
+								argument,
+								"opaque panic argument may mutate this path",
+							)
 						}
 					}
 					continue
 				}
-				if v.truthiness && expression.Kind == ast.KindCallExpression {
+				if verifier.truthiness && expression.Kind == ast.KindCallExpression {
 					return nil, predicateFailure(
-						v.l,
+						verifier.l,
 						n,
 						"a failure helper can return normally on this normal return path",
 					)
 				}
-				_, expressionError := v.expression(expression, parameter, path)
+				_, expressionError := verifier.expression(expression, parameter, path)
 				if expressionError != nil {
 					return nil, expressionError
 				}
 				next = append(next, path)
 			default:
-				return nil, predicateFailure(v.l, n, "unsupported control flow or mutation on this return path")
+				return nil, predicateFailure(verifier.l, n, "unsupported control flow or mutation on this return path")
 			}
 		}
 		paths = next
@@ -808,31 +844,31 @@ func (v *predicateVerifier) statements(
 // An assertion on a condition has a truthiness postcondition, not a structural
 // target. Partition all possible inputs into truthy and falsy values, rather
 // than treating unknown as a boolean or trusting the asserts annotation.
-func (l *lowering) proveConditionAssertion(node *ast.Node) (predicateProof, error) {
+func (lowering *lowering) proveConditionAssertion(node *ast.Node) (predicateProof, error) {
 	declaration := node.Parent
-	verifier := &predicateVerifier{l: l, truthiness: true, cells: []string{"truthy", "falsy"}}
+	verifier := &predicateVerifier{l: lowering, truthiness: true, cells: []string{"truthy", "falsy"}}
 	parameter := verifier.parameter(declaration)
 	if parameter == nil || len(declaration.TypeParameters()) != 0 {
-		return predicateProof{}, predicateFailure(l, node, "a non-parameter assertion has no truthiness proof")
+		return predicateProof{}, predicateFailure(lowering, node, "a non-parameter assertion has no truthiness proof")
 	}
 	for _, argument := range declaration.Parameters() {
 		declared := argument.AsParameterDeclaration()
 		if declared.Initializer != nil || declared.DotDotDotToken != nil || !ast.IsIdentifier(argument.Name()) {
 			return predicateProof{}, predicateFailure(
-				l,
+				lowering,
 				argument,
 				"parameter initialization may change the asserted input",
 			)
 		}
 	}
 	if declaration.Body().Kind != ast.KindBlock {
-		return predicateProof{}, predicateFailure(l, node, "an assertion needs a proved normal return path")
+		return predicateProof{}, predicateFailure(lowering, node, "an assertion needs a proved normal return path")
 	}
 	for cell := range verifier.cells {
 		check := func(returned *ast.Node, _ predicateTruth) error {
 			if verifier.cells[cell] != "truthy" {
 				return predicateFailure(
-					l,
+					lowering,
 					returned,
 					"normal return does not establish the asserted condition's truthiness",
 				)
@@ -863,19 +899,19 @@ func (l *lowering) proveConditionAssertion(node *ast.Node) (predicateProof, erro
 // with a body. A method, an object-literal member, a class member, a function value or a parameter can
 // each be replaced through an alias, so the body read isn't the one that runs, and an overload set has
 // no one body. Recursive or bodyless failure helpers have no termination summary.
-func (v *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.Node]bool) bool {
+func (verifier *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.Node]bool) bool {
 	node = ast.SkipParentheses(node)
 	if node.Kind != ast.KindCallExpression {
 		return false
 	}
-	if v.l.isPanicCall(node) {
+	if verifier.l.isPanicCall(node) {
 		return true
 	}
 	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
 	if !ast.IsIdentifier(callee) && callee.Kind != ast.KindPropertyAccessExpression {
 		return false
 	}
-	symbol := v.l.symbol(callee)
+	symbol := verifier.l.symbol(callee)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -886,36 +922,36 @@ func (v *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.Node]boo
 	// The same test a checked predicate's direct call passes: the callee is the declaration itself, by
 	// its bare name or as a member of an object that is only a namespace or module, never a value that
 	// holds it.
-	if !v.l.directPredicateCallee(callee, declaration) {
+	if !verifier.l.directPredicateCallee(callee, declaration) {
 		return false
 	}
-	signature := v.l.checker.GetSignatureFromDeclaration(declaration)
-	if signature == nil || v.l.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
+	signature := verifier.l.checker.GetSignatureFromDeclaration(declaration)
+	if signature == nil || verifier.l.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
 		return false
 	}
 	visiting[declaration] = true
-	proved := v.neverStatement(declaration.Body(), visiting)
+	proved := verifier.neverStatement(declaration.Body(), visiting)
 	delete(visiting, declaration)
 	return proved
 }
 
-func (v *predicateVerifier) neverStatement(node *ast.Node, visiting map[*ast.Node]bool) bool {
+func (verifier *predicateVerifier) neverStatement(node *ast.Node, visiting map[*ast.Node]bool) bool {
 	switch node.Kind {
 	case ast.KindThrowStatement:
 		return true
 	case ast.KindExpressionStatement:
-		return v.neverCall(node.AsExpressionStatement().Expression, visiting)
+		return verifier.neverCall(node.AsExpressionStatement().Expression, visiting)
 	case ast.KindReturnStatement:
 		expression := node.AsReturnStatement().Expression
-		return expression != nil && v.neverCall(expression, visiting)
+		return expression != nil && verifier.neverCall(expression, visiting)
 	case ast.KindIfStatement:
 		branch := node.AsIfStatement()
 		return branch.ElseStatement != nil &&
-			v.neverStatement(branch.ThenStatement, visiting) &&
-			v.neverStatement(branch.ElseStatement, visiting)
+			verifier.neverStatement(branch.ThenStatement, visiting) &&
+			verifier.neverStatement(branch.ElseStatement, visiting)
 	case ast.KindBlock:
 		for _, statement := range node.AsBlock().Statements.Nodes {
-			if v.neverStatement(statement, visiting) {
+			if verifier.neverStatement(statement, visiting) {
 				return true
 			}
 			if predicateNormalExit(statement) {
@@ -949,21 +985,21 @@ func predicateNormalExit(node *ast.Node) bool {
 
 // Overloads share the implementation's control flow, under their admitted input.
 // An annotation is never installed on the implementation as a checker fact.
-func (l *lowering) predicateOverloadProven(implementation, overload *ast.Node) bool {
-	outer := l.typeMapper
-	defer func() { l.typeMapper = outer }()
+func (lowering *lowering) predicateOverloadProven(implementation, overload *ast.Node) bool {
+	outer := lowering.typeMapper
+	defer func() { lowering.typeMapper = outer }()
 	sources, targets := []*checker.Type{}, []*checker.Type{}
 	for index, parameter := range implementation.TypeParameters() {
 		if index >= len(overload.TypeParameters()) {
 			return false
 		}
-		sources = append(sources, l.checker.GetTypeAtLocation(parameter.Name()))
-		targets = append(targets, l.checker.GetTypeAtLocation(overload.TypeParameters()[index].Name()))
+		sources = append(sources, lowering.checker.GetTypeAtLocation(parameter.Name()))
+		targets = append(targets, lowering.checker.GetTypeAtLocation(overload.TypeParameters()[index].Name()))
 	}
 	if len(sources) > 0 {
-		l.typeMapper = newTypeMapper(sources, targets)
+		lowering.typeMapper = newTypeMapper(sources, targets)
 	}
-	claim := predicateOfSignature(l.checker, l.checker.GetSignatureFromDeclaration(overload))
+	claim := predicateOfSignature(lowering.checker, lowering.checker.GetSignatureFromDeclaration(overload))
 	if claim == nil || int(claim.ParameterIndex()) >= len(implementation.Parameters()) {
 		return false
 	}
@@ -977,14 +1013,16 @@ func (l *lowering) predicateOverloadProven(implementation, overload *ast.Node) b
 		parameter.AsParameterDeclaration().DotDotDotToken != nil {
 		return false
 	}
-	admitted, _, rest, censusOverloadParameterError := l.censusOverloadParameter(overload.Parameters(), index)
+	admitted, _, rest, censusOverloadParameterError := lowering.censusOverloadParameter(overload.Parameters(), index)
 	if censusOverloadParameterError != nil || rest || admitted == nil {
 		return false
 	}
 	changed := false
 	var writes ast.Visitor
 	writes = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && l.valueSymbol(node) == l.symbol(parameter.Name()) && ast.IsAssignmentTarget(node) {
+		if ast.IsIdentifier(node) &&
+			lowering.valueSymbol(node) == lowering.symbol(parameter.Name()) &&
+			ast.IsAssignmentTarget(node) {
 			changed = true
 		}
 		node.ForEachChild(writes)
@@ -999,15 +1037,15 @@ func (l *lowering) predicateOverloadProven(implementation, overload *ast.Node) b
 		if admitted.Flags()&checker.TypeFlagsBooleanLike == 0 {
 			return false
 		}
-		target = predicateTrueType(l.checker)
+		target = predicateTrueType(lowering.checker)
 	}
 	proof := predicateFlowProof{
-		l:         l,
+		l:         lowering,
 		function:  implementation,
 		parameter: parameter,
-		declared:  l.checker.GetTypeAtLocation(parameter.Name()),
+		declared:  lowering.checker.GetTypeAtLocation(parameter.Name()),
 		admitted:  admitted,
-		target:    l.concrete(target),
+		target:    lowering.concrete(target),
 		assertion: claim.Kind() == checker.TypePredicateKindAssertsIdentifier,
 	}
 	return proof.proveBody(overload.Type()) == nil
@@ -1016,7 +1054,7 @@ func (l *lowering) predicateOverloadProven(implementation, overload *ast.Node) b
 // Reification is limited to independently checkable contracts. Tagged interfaces
 // continue through the shared view checker; untagged/callable contracts are not
 // silently equated with a primitive typeof test.
-func (l *lowering) predicateMembership(
+func (lowering *lowering) predicateMembership(
 	node *ast.Node,
 	value ir.Expression,
 	source, target *checker.Type,
@@ -1024,20 +1062,22 @@ func (l *lowering) predicateMembership(
 	depth int,
 	allowUntagged bool,
 ) ([]ir.Statement, ir.Expression, error) {
-	target = l.concrete(target)
-	source = l.concrete(source)
+	target = lowering.concrete(target)
+	source = lowering.concrete(source)
 	if depth > 8 {
-		return nil, nil, l.notYet(node, "a recursive predicate overload target")
+		return nil, nil, lowering.notYet(node, "a recursive predicate overload target")
 	}
-	equal := func(a, b ir.Expression) ir.Expression { return ir.Binary{Operator: ir.Equal, Left: a, Right: b} }
+	equal := func(left, right ir.Expression) ir.Expression {
+		return ir.Binary{Operator: ir.Equal, Left: left, Right: right}
+	}
 	isType := func(name string) ir.Expression {
-		return equal(ir.TypeOf{Value: value}, ir.StringConstant{Index: l.constant(name)})
+		return equal(ir.TypeOf{Value: value}, ir.StringConstant{Index: lowering.constant(name)})
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		var setup []ir.Statement
 		var result ir.Expression = ir.BooleanConstant{Value: false}
 		for _, member := range target.Types() {
-			statements, test, predicateMembershipError := l.predicateMembership(
+			statements, test, predicateMembershipError := lowering.predicateMembership(
 				node,
 				value,
 				source,
@@ -1068,13 +1108,13 @@ func (l *lowering) predicateMembership(
 			return nil, ir.IsNull{Value: value}, nil
 		case !value.Type().IsReference():
 			return nil, ir.BooleanConstant{Value: false}, nil
-		case l.includesNull(source) && !l.includesUndefined(source):
+		case lowering.includesNull(source) && !lowering.includesUndefined(source):
 			return nil, ir.IsNull{Value: value}, nil
-		case !l.mayHoldNull(source):
+		case !lowering.mayHoldNull(source):
 			return nil, ir.IsNull{Value: value, AlwaysFalse: true}, nil
 		}
-		return nil, nil, l.notYet(node, "a predicate overload null member over "+
-			l.checker.TypeToString(source)+
+		return nil, nil, lowering.notYet(node, "a predicate overload null member over "+
+			lowering.checker.TypeToString(source)+
 			", whose null and undefined are held alike")
 	}
 	name := ""
@@ -1092,7 +1132,7 @@ func (l *lowering) predicateMembership(
 	}
 	if name != "" {
 		test := isType(name)
-		if literal, _, ok := l.literalConstant(target); ok {
+		if literal, _, ok := lowering.literalConstant(target); ok {
 			narrowed := value
 			if value.Type() == ir.Union {
 				narrowed = ir.Narrow{Value: value, To: of}
@@ -1100,58 +1140,65 @@ func (l *lowering) predicateMembership(
 				narrowed = ir.Unwrap{Value: value}
 			}
 			if narrowed.Type() != of {
-				return nil, nil, l.notYet(node, "a predicate overload literal representation")
+				return nil, nil, lowering.notYet(node, "a predicate overload literal representation")
 			}
 			test = ir.Binary{Operator: ir.And, Left: test, Right: equal(narrowed, literal)}
 		}
 		return nil, test, nil
 	}
-	if parts, isTuple := l.nodeArrayTuple(target); isTuple {
-		return l.nodeArrayTupleMembership(node, value, source, parts, local, depth)
+	if parts, isTuple := lowering.nodeArrayTuple(target); isTuple {
+		return lowering.nodeArrayTupleMembership(node, value, source, parts, local, depth)
 	}
-	if l.isArrayType(target) && (source.Flags()&checker.TypeFlagsUndefined != 0 ||
+	if lowering.isArrayType(target) && (source.Flags()&checker.TypeFlagsUndefined != 0 ||
 		value.Type() == ir.Number ||
 		value.Type() == ir.String ||
 		value.Type() == ir.Boolean) {
 		return nil, ir.BooleanConstant{Value: false}, nil
 	}
-	if l.isArrayType(target) && value.Type() == ir.Array {
+	if lowering.isArrayType(target) && value.Type() == ir.Array {
 		arraySource := source
 		if source.Flags()&checker.TypeFlagsUnion != 0 {
 			arraySource = nil
 			for _, member := range source.Types() {
-				if l.isArrayType(member) {
+				if lowering.isArrayType(member) {
 					if arraySource != nil {
-						return nil, nil, l.notYet(node, "a predicate overload over multiple array representations")
+						return nil, nil, lowering.notYet(
+							node,
+							"a predicate overload over multiple array representations",
+						)
 					}
 					arraySource = member
 				}
 			}
 		}
-		if arraySource == nil || !l.isArrayType(arraySource) {
-			return nil, nil, l.notYet(node, "a predicate overload without a known array representation")
+		if arraySource == nil || !lowering.isArrayType(arraySource) {
+			return nil, nil, lowering.notYet(node, "a predicate overload without a known array representation")
 		}
-		element := l.elementTypeOfArray(arraySource)
+		element := lowering.elementTypeOfArray(arraySource)
 		// An identical element contract is already admitted on the source array.
 		// The overload strengthens only presence, not its element view.
-		if checker.Checker_isTypeIdenticalTo(l.checker, l.concrete(element), l.concrete(l.elementTypeOfArray(target))) {
+		if checker.Checker_isTypeIdenticalTo(
+			lowering.checker,
+			lowering.concrete(element),
+			lowering.concrete(lowering.elementTypeOfArray(target)),
+		) {
 			return nil, censusCondition(value), nil
 		}
-		held, known := l.kept(element)
+		held, known := lowering.kept(element)
 		if !known || slotless(held) {
-			return nil, nil, l.notYet(
+			return nil, nil, lowering.notYet(
 				node,
-				"a checked predicate overload array element "+l.checker.TypeToString(element),
+				"a checked predicate overload array element "+lowering.checker.TypeToString(element),
 			)
 		}
 		matches := local("array_matches", ir.Boolean)
 		counter := local("array_index", ir.Number)
 		read := ir.Read{Local: counter, Of: ir.Number}
-		statements, test, predicateMembershipError := l.predicateMembership(
+		statements, test, predicateMembershipError := lowering.predicateMembership(
 			node,
 			ir.ArrayIndex{Array: value, Index: read, Element: held},
 			element,
-			l.elementTypeOfArray(target),
+			lowering.elementTypeOfArray(target),
 			local,
 			depth+1,
 			false,
@@ -1176,7 +1223,7 @@ func (l *lowering) predicateMembership(
 			if value.Type() != ir.Object && value.Type() != ir.Union {
 				return nil, ir.BooleanConstant{Value: false}, nil
 			}
-			instance, instantiateError := l.instantiate(declaration, target, node)
+			instance, instantiateError := lowering.instantiate(declaration, target, node)
 			if instantiateError != nil {
 				return nil, nil, instantiateError
 			}
@@ -1197,15 +1244,15 @@ func (l *lowering) predicateMembership(
 	// own literal and layout included (#c7w6j0y's compound-node cause, J-cjhxcz6). A part that's a class
 	// instance keeps it out, since a class's object is told apart by its identity, not its tag. An
 	// intersection takes the branded-supertype road only as a branded base with refined parts (ruling 9).
-	intersection := l.plainObjectIntersection(target) && !slices.ContainsFunc(target.Types(), isClassInstance)
+	intersection := lowering.plainObjectIntersection(target) && !slices.ContainsFunc(target.Types(), isClassInstance)
 	if (target.Flags()&checker.TypeFlagsObject != 0 || intersection) &&
 		!isClassInstance(target) &&
 		value.Type() == ir.Object {
 		var tags []*checker.Type
-		if tag := l.fieldLiteral(target, "kind"); tag != nil {
+		if tag := lowering.fieldLiteral(target, "kind"); tag != nil {
 			tags = []*checker.Type{tag}
 		} else {
-			tags = l.predicateKindSet(target)
+			tags = lowering.predicateKindSet(target)
 		}
 		if len(tags) != 0 {
 			// The tag chooses the member, and the view checks its layout at every read. A checked
@@ -1213,14 +1260,14 @@ func (l *lowering) predicateMembership(
 			// true branch (#k1t2wp9). predicateRefusal registers the same view for a body proven by
 			// tag alone, so either covers the other on these programs and no test guards one alone:
 			// keep both.
-			if _, viewError := l.view(node, nil, source, target); viewError != nil {
+			if _, viewError := lowering.view(node, nil, source, target); viewError != nil {
 				return nil, nil, viewError
 			}
 			// The value enters the view wherever a caller's read is narrowed to it (view_widened.go).
-			l.viewSources[len(l.viewSources)-1].narrows = true
+			lowering.viewSources[len(lowering.viewSources)-1].narrows = true
 			var matches ir.Expression
 			for _, tag := range tags {
-				literal, of, known := l.literalConstant(tag)
+				literal, of, known := lowering.literalConstant(tag)
 				if !known {
 					matches = nil
 					break
@@ -1230,7 +1277,7 @@ func (l *lowering) predicateMembership(
 					Name:     "kind",
 					Of:       of,
 					View:     "predicate argument.kind",
-					ViewType: l.checker.TypeToString(tag),
+					ViewType: lowering.checker.TypeToString(tag),
 				}, literal)
 				if matches == nil {
 					matches = test
@@ -1241,15 +1288,15 @@ func (l *lowering) predicateMembership(
 			if matches != nil {
 				return nil, ir.Binary{Operator: ir.And, Left: censusCondition(value), Right: matches}, nil
 			}
-		} else if base, fields := l.brandedRefinement(target); base != nil {
+		} else if base, fields := lowering.brandedRefinement(target); base != nil {
 			// A branded base with refined parts, tsc's NamedDeclaration & { name: DeclarationName }: ruling 9
 			// of Nov 24, #c7w6j0y's rule 2 with a branded base, under Language's two conditions
 			// (brandedRefinementMembership).
-			return l.brandedRefinementMembership(node, value, source, target, base, fields, local, depth)
-		} else if !intersection && l.brandedSupertype(target) {
+			return lowering.brandedRefinementMembership(node, value, source, target, base, fields, local, depth)
+		} else if !intersection && lowering.brandedSupertype(target) {
 			// No kind set can say which kinds a branded supertype holds (#c7w6j0y, ruled Oct 31), so the call
 			// checks only that the value is an object, and the views check every field where it's read.
-			if brandedSupertypeViewsError := l.brandedSupertypeViews(
+			if brandedSupertypeViewsError := lowering.brandedSupertypeViews(
 				node,
 				source,
 				target,
@@ -1259,17 +1306,17 @@ func (l *lowering) predicateMembership(
 			return nil, censusCondition(value), nil
 		}
 	}
-	cause := l.checkedPredicateTargetCause(target)
+	cause := lowering.checkedPredicateTargetCause(target)
 	if allowUntagged && (cause == "" || cause == checkedPredicateDepthCause) {
-		reduced := enumTagReducedType(l.checker, target)
+		reduced := enumTagReducedType(lowering.checker, target)
 		object := reduced.Flags()&checker.TypeFlagsObject != 0 ||
 			(reduced.Flags()&checker.TypeFlagsIntersection != 0 && intersection)
 		if object &&
 			!isClassInstance(reduced) &&
-			!l.isArrayType(reduced) &&
+			!lowering.isArrayType(reduced) &&
 			!checker.IsTupleType(reduced) &&
-			l.checker.GetPropertyOfType(reduced, "kind") == nil {
-			return l.untaggedPredicateMembership(
+			lowering.checker.GetPropertyOfType(reduced, "kind") == nil {
+			return lowering.untaggedPredicateMembership(
 				node,
 				value,
 				source,
@@ -1280,35 +1327,35 @@ func (l *lowering) predicateMembership(
 		}
 	}
 	if cause != "" {
-		return nil, nil, l.notYet(node, cause+" ("+l.checker.TypeToString(target)+")")
+		return nil, nil, lowering.notYet(node, cause+" ("+lowering.checker.TypeToString(target)+")")
 	}
-	return nil, nil, l.notYet(node, "checked predicate overload target "+l.checker.TypeToString(target))
+	return nil, nil, lowering.notYet(node, "checked predicate overload target "+lowering.checker.TypeToString(target))
 }
 
 const checkedPredicateDepthCause = "a checked predicate target whose check would read past the depth bound"
 
 // predicateKindSet is the closed kind union that both membership and the false-side domain use.
-func (l *lowering) predicateKindSet(target *checker.Type) []*checker.Type {
+func (lowering *lowering) predicateKindSet(target *checker.Type) []*checker.Type {
 	if target.Flags()&checker.TypeFlagsObject == 0 || isClassInstance(target) {
 		return nil
 	}
-	kind := l.checker.GetPropertyOfType(target, "kind")
+	kind := lowering.checker.GetPropertyOfType(target, "kind")
 	if kind == nil || accessorSymbol(kind) {
 		return nil
 	}
-	kindType := l.checker.GetTypeOfSymbol(kind)
+	kindType := lowering.checker.GetTypeOfSymbol(kind)
 	// The checker represents a whole numeric enum as a union too, but its domain is open.
-	if kindType.Flags()&checker.TypeFlagsUnion == 0 || l.tagHoldsAnyNumber(kindType) {
+	if kindType.Flags()&checker.TypeFlagsUnion == 0 || lowering.tagHoldsAnyNumber(kindType) {
 		return nil
 	}
 	members := kindType.Types()
-	for i, member := range members {
+	for index, member := range members {
 		flags := member.Flags()
 		const stringEnum = checker.TypeFlagsStringLiteral | checker.TypeFlagsEnumLiteral
 		if flags&checker.TypeFlagsNumberLiteral == 0 && flags&stringEnum != stringEnum {
 			return nil
 		}
-		for _, previous := range members[:i] {
+		for _, previous := range members[:index] {
 			if !tagLiteralsDistinct(previous, member) {
 				return nil
 			}
@@ -1324,10 +1371,10 @@ func (l *lowering) predicateKindSet(target *checker.Type) []*checker.Type {
 // value. Or a required field holds an untagged record, alone, in a union or as an array's elements, so
 // the check would read structure after structure past the depth bound, as the build infos do. A target
 // with a kind property, tagged or a branded supertype, is the tag rules', never this.
-func (l *lowering) checkedPredicateTargetCause(target *checker.Type) string {
+func (lowering *lowering) checkedPredicateTargetCause(target *checker.Type) string {
 	if target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
 		isClassInstance(target) ||
-		l.checker.GetPropertyOfType(target, "kind") != nil {
+		lowering.checker.GetPropertyOfType(target, "kind") != nil {
 		return ""
 	}
 	base := []*checker.Type{target}
@@ -1344,70 +1391,70 @@ func (l *lowering) checkedPredicateTargetCause(target *checker.Type) string {
 	}
 	required := false
 	for _, part := range base {
-		for _, property := range l.checker.GetPropertiesOfType(part) {
+		for _, property := range lowering.checker.GetPropertiesOfType(part) {
 			required = required || property.Flags&ast.SymbolFlagsOptional == 0
 		}
 	}
 	if !required {
 		return "a checked predicate target whose base has no required field to check"
 	}
-	for _, property := range l.checker.GetPropertiesOfType(target) {
+	for _, property := range lowering.checker.GetPropertiesOfType(target) {
 		if property.Flags&ast.SymbolFlagsOptional == 0 &&
-			l.untaggedRecord(l.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
+			lowering.untaggedRecord(lowering.checker.GetTypeOfSymbol(property), map[*checker.Type]bool{}) {
 			return checkedPredicateDepthCause
 		}
 	}
 	return ""
 }
 
-// untaggedRecord is whether t holds an object with no kind property, alone, as a union member or as an
+// untaggedRecord is whether `subjectType` holds an object with no kind property, alone, as a union member or as an
 // array's elements: a structure a check could only read field by field. A library type (Map, Date,
 // Promise) isn't one, since its check isn't a matter of depth. visited ends a recursive alias, such as
 // `type Json = string | number | Json[]`, on its second visit.
-func (l *lowering) untaggedRecord(t *checker.Type, visited map[*checker.Type]bool) bool {
-	if visited[t] {
+func (lowering *lowering) untaggedRecord(subjectType *checker.Type, visited map[*checker.Type]bool) bool {
+	if visited[subjectType] {
 		return false
 	}
-	visited[t] = true
-	if t.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range t.Types() {
-			if l.untaggedRecord(member, visited) {
+	visited[subjectType] = true
+	if subjectType.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.untaggedRecord(member, visited) {
 				return true
 			}
 		}
 		return false
 	}
-	if l.isArrayType(t) || checker.IsTupleType(t) {
-		for _, element := range l.checker.GetTypeArguments(t) {
-			if l.untaggedRecord(element, visited) {
+	if lowering.isArrayType(subjectType) || checker.IsTupleType(subjectType) {
+		for _, element := range lowering.checker.GetTypeArguments(subjectType) {
+			if lowering.untaggedRecord(element, visited) {
 				return true
 			}
 		}
 		return false
 	}
-	if symbol := t.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
+	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
 		if file := ast.GetSourceFileOfNode(symbol.Declarations[0]); load.IsLibrary(file) || load.IsPrelude(file) {
 			return false
 		}
 	}
-	return t.Flags()&checker.TypeFlagsObject != 0 &&
-		!isClassInstance(t) &&
-		l.checker.GetPropertyOfType(t, "kind") == nil &&
-		len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) == 0
+	return subjectType.Flags()&checker.TypeFlagsObject != 0 &&
+		!isClassInstance(subjectType) &&
+		lowering.checker.GetPropertyOfType(subjectType, "kind") == nil &&
+		len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) == 0
 }
 
 // A direction is observable whenever the checker still narrows a value read in
 // its flow region. This includes aliases of the boolean result and continuation
 // flows after return/throw; lexical then/else scanning would miss those reads.
-func (l *lowering) predicateUseDirections(call *ast.CallExpression) predicateTruth {
-	return l.predicateUseDirectionsWithReads(call, nil)
+func (lowering *lowering) predicateUseDirections(call *ast.CallExpression) predicateTruth {
+	return lowering.predicateUseDirectionsWithReads(call, nil)
 }
 
-func (l *lowering) predicateUseDirectionsWithReads(
+func (lowering *lowering) predicateUseDirectionsWithReads(
 	call *ast.CallExpression,
 	observeFalse func(*ast.Node),
 ) predicateTruth {
-	claim := predicateOfSignature(l.checker, l.checker.GetResolvedSignature(call.AsNode()))
+	claim := predicateOfSignature(lowering.checker, lowering.checker.GetResolvedSignature(call.AsNode()))
 	if claim == nil || int(claim.ParameterIndex()) < 0 || int(claim.ParameterIndex()) >= len(call.Arguments.Nodes) {
 		return predicateEither
 	}
@@ -1429,12 +1476,12 @@ func (l *lowering) predicateUseDirectionsWithReads(
 	}
 	var directions predicateTruth
 	for _, argument := range references {
-		directions |= l.predicateReferenceDirections(call, argument, observeFalse)
+		directions |= lowering.predicateReferenceDirections(call, argument, observeFalse)
 	}
 	return directions
 }
 
-func (l *lowering) predicateReferenceDirections(
+func (lowering *lowering) predicateReferenceDirections(
 	call *ast.CallExpression,
 	argument *ast.Node,
 	observeFalse func(*ast.Node),
@@ -1446,9 +1493,9 @@ func (l *lowering) predicateReferenceDirections(
 		// Temporary values cannot be narrowed by a later reference read.
 		return 0
 	}
-	declared := l.checker.GetTypeAtLocation(argument)
+	declared := lowering.checker.GetTypeAtLocation(argument)
 	if argument.Kind == ast.KindIdentifier {
-		declared = l.checker.GetTypeOfSymbol(l.symbol(argument))
+		declared = lowering.checker.GetTypeOfSymbol(lowering.symbol(argument))
 	}
 	var directions predicateTruth
 	var visit ast.Visitor
@@ -1457,11 +1504,11 @@ func (l *lowering) predicateReferenceDirections(
 			node.ForEachChild(visit)
 			return false
 		}
-		if l.predicateNameReads(node, argument) && !predicateWriteOnly(node) && !ast.IsPartOfTypeNode(node) {
-			actual := l.checker.GetTypeAtLocation(node)
-			if !checker.Checker_isTypeIdenticalTo(l.checker, actual, declared) {
+		if lowering.predicateNameReads(node, argument) && !predicateWriteOnly(node) && !ast.IsPartOfTypeNode(node) {
+			actual := lowering.checker.GetTypeAtLocation(node)
+			if !checker.Checker_isTypeIdenticalTo(lowering.checker, actual, declared) {
 				if flow := node.FlowNodeData(); flow != nil {
-					candidates := l.predicateFlowDirections(
+					candidates := lowering.predicateFlowDirections(
 						flow.FlowNode,
 						call.AsNode(),
 						argument,
@@ -1471,9 +1518,9 @@ func (l *lowering) predicateReferenceDirections(
 						if candidates&direction == 0 {
 							continue
 						}
-						without := l.predicateFlowWithout(flow.FlowNode, call.AsNode(), node, direction)
-						unclaimed := predicateFlowType(l.checker, node, declared, declared, nil, without)
-						if !checker.Checker_isTypeIdenticalTo(l.checker, actual, unclaimed) {
+						without := lowering.predicateFlowWithout(flow.FlowNode, call.AsNode(), node, direction)
+						unclaimed := predicateFlowType(lowering.checker, node, declared, declared, nil, without)
+						if !checker.Checker_isTypeIdenticalTo(lowering.checker, actual, unclaimed) {
 							directions |= direction
 							if direction == predicateFalse && observeFalse != nil {
 								observeFalse(node)
@@ -1486,7 +1533,7 @@ func (l *lowering) predicateReferenceDirections(
 		node.ForEachChild(visit)
 		return false
 	}
-	for _, file := range l.program.Files() {
+	for _, file := range lowering.program.Files() {
 		file.AsNode().ForEachChild(visit)
 	}
 	return directions
@@ -1506,19 +1553,19 @@ func predicateCannotMatch(node, argument *ast.Node) bool {
 // name and a read of v at once (Compiler's must on #39wtqdj). Its value symbol is the binding it reads, as
 // checkedPredicateInferredReference resolves it, and the binder gives it its own flow node, as it gives
 // every identifier (measured on #39wtqdj -5).
-func (l *lowering) predicateNameReads(node, argument *ast.Node) bool {
+func (lowering *lowering) predicateNameReads(node, argument *ast.Node) bool {
 	if !ast.IsDeclarationName(node) {
-		return predicateReadPosition(node) && l.predicateSameReference(node, argument)
+		return predicateReadPosition(node) && lowering.predicateSameReference(node, argument)
 	}
 	parent := node.Parent
 	if parent == nil || parent.Kind != ast.KindShorthandPropertyAssignment || argument.Kind != ast.KindIdentifier {
 		return false
 	}
-	value := l.checker.GetShorthandAssignmentValueSymbol(parent)
+	value := lowering.checker.GetShorthandAssignmentValueSymbol(parent)
 	if value != nil && value.Flags&ast.SymbolFlagsAlias != 0 {
-		value = l.checker.GetAliasedSymbol(value)
+		value = lowering.checker.GetAliasedSymbol(value)
 	}
-	return value != nil && value == l.symbol(argument)
+	return value != nil && value == lowering.symbol(argument)
 }
 
 // predicateReadPosition is whether node can read a value where it stands: an identifier, this, or an access
@@ -1540,12 +1587,12 @@ func predicateReadPosition(node *ast.Node) bool {
 	return ast.IsExpressionNode(node) && !ast.IsRightSideOfPropertyAccess(node)
 }
 
-func (l *lowering) predicateSameReference(a, b *ast.Node) bool {
-	return a != nil && b != nil && predicateMatchingReference(l.checker, b, a)
+func (lowering *lowering) predicateSameReference(left, right *ast.Node) bool {
+	return left != nil && right != nil && predicateMatchingReference(lowering.checker, right, left)
 }
 
 // Follow the checker's existing graph rather than inventing branch regions.
-func (l *lowering) predicateFlowDirections(
+func (lowering *lowering) predicateFlowDirections(
 	flow *ast.FlowNode,
 	call, reference *ast.Node,
 	seen map[*ast.FlowNode]bool,
@@ -1557,34 +1604,34 @@ func (l *lowering) predicateFlowDirections(
 	// A replacement kills earlier predicate facts for this reference. Compound
 	// assignments also read the old narrowed value and must keep those checks.
 	if flow.Flags&ast.FlowFlagsAssignment != 0 &&
-		l.predicateSameReference(flow.Node, reference) &&
+		lowering.predicateSameReference(flow.Node, reference) &&
 		predicateWriteOnly(flow.Node) {
 		return 0
 	}
 	var result predicateTruth
 	if flow.Flags&ast.FlowFlagsCondition != 0 {
 		truth := flow.Flags&ast.FlowFlagsTrueCondition != 0
-		result |= l.predicateConditionDirection(flow.Node, call, truth, 0)
+		result |= lowering.predicateConditionDirection(flow.Node, call, truth, 0)
 	}
 	if flow.Flags&ast.FlowFlagsSwitchClause != 0 {
-		result |= l.predicateSwitchDirection(flow.Node.AsFlowSwitchClauseData(), call)
+		result |= lowering.predicateSwitchDirection(flow.Node.AsFlowSwitchClauseData(), call)
 	}
 	if flow.Flags&ast.FlowFlagsCall != 0 && flow.Node == call {
 		result |= predicateTrue
 	}
-	result |= l.predicateFlowDirections(flow.Antecedent, call, reference, seen)
+	result |= lowering.predicateFlowDirections(flow.Antecedent, call, reference, seen)
 	for list := flow.Antecedents; list != nil; list = list.Next {
-		result |= l.predicateFlowDirections(list.Flow, call, reference, seen)
+		result |= lowering.predicateFlowDirections(list.Flow, call, reference, seen)
 	}
 	if flow.Flags&ast.FlowFlagsStart != 0 && flow.Node != nil {
 		if outer := flow.Node.FlowNodeData(); outer != nil {
-			result |= l.predicateFlowDirections(outer.FlowNode, call, reference, seen)
+			result |= lowering.predicateFlowDirections(outer.FlowNode, call, reference, seen)
 		}
 	}
 	return result
 }
 
-func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool, depth int) predicateTruth {
+func (lowering *lowering) predicateConditionDirection(node, call *ast.Node, truth bool, depth int) predicateTruth {
 	if node == nil || depth > 16 {
 		return 0
 	}
@@ -1597,7 +1644,7 @@ func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool,
 	}
 	if node.Kind == ast.KindPrefixUnaryExpression &&
 		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
-		return l.predicateConditionDirection(node.AsPrefixUnaryExpression().Operand, call, !truth, depth+1)
+		return lowering.predicateConditionDirection(node.AsPrefixUnaryExpression().Operand, call, !truth, depth+1)
 	}
 	if node.Kind == ast.KindBinaryExpression {
 		binary := node.AsBinaryExpression()
@@ -1605,26 +1652,31 @@ func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool,
 		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
 			precise := truth == (binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken)
 			if precise {
-				return l.predicateConditionDirection(
+				return lowering.predicateConditionDirection(
 					binary.Left,
 					call,
 					truth,
 					depth+1,
-				) | l.predicateConditionDirection(binary.Right, call, truth, depth+1)
+				) | lowering.predicateConditionDirection(binary.Right, call, truth, depth+1)
 			}
-			return l.predicateConditionDirection(binary.Left, call, true, depth+1) | l.predicateConditionDirection(
+			return lowering.predicateConditionDirection(
+				binary.Left,
+				call,
+				true,
+				depth+1,
+			) | lowering.predicateConditionDirection(
 				binary.Left,
 				call,
 				false,
 				depth+1,
-			) | l.predicateConditionDirection(
+			) | lowering.predicateConditionDirection(
 				binary.Right,
 				call,
 				true,
 				depth+1,
-			) | l.predicateConditionDirection(binary.Right, call, false, depth+1)
+			) | lowering.predicateConditionDirection(binary.Right, call, false, depth+1)
 		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
-			return l.predicateConditionDirection(binary.Right, call, truth, depth+1)
+			return lowering.predicateConditionDirection(binary.Right, call, truth, depth+1)
 		case ast.KindEqualsEqualsToken, ast.KindExclamationEqualsToken, ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			// As the checker's narrowTypeByBooleanComparison: compared with a boolean literal, either
 			// way round, the other operand narrows as itself or its negation.
@@ -1635,7 +1687,7 @@ func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool,
 			if ast.IsBooleanLiteral(literal) && !ast.IsAccessExpression(ast.SkipParentheses(operand)) {
 				equal := binary.OperatorToken.Kind == ast.KindEqualsEqualsToken ||
 					binary.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken
-				return l.predicateConditionDirection(
+				return lowering.predicateConditionDirection(
 					operand,
 					call,
 					(truth == (literal.Kind == ast.KindTrueKeyword)) == equal,
@@ -1645,13 +1697,13 @@ func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool,
 		}
 	}
 	if node.Kind == ast.KindNonNullExpression || node.Kind == ast.KindSatisfiesExpression {
-		return l.predicateConditionDirection(node.Expression(), call, truth, depth+1)
+		return lowering.predicateConditionDirection(node.Expression(), call, truth, depth+1)
 	}
 	if node.Kind == ast.KindIdentifier {
-		if symbol := l.symbol(node); symbol != nil {
+		if symbol := lowering.symbol(node); symbol != nil {
 			for _, declaration := range symbol.Declarations {
 				if declaration.Kind == ast.KindVariableDeclaration && declaration.Parent.Flags&ast.NodeFlagsConst != 0 {
-					return l.predicateConditionDirection(
+					return lowering.predicateConditionDirection(
 						declaration.AsVariableDeclaration().Initializer,
 						call,
 						truth,
@@ -1667,7 +1719,7 @@ func (l *lowering) predicateConditionDirection(node, call *ast.Node, truth bool,
 // As the checker's narrowTypeBySwitchOnTrue: under switch (true), the case clauses before this
 // clause set, and after it when the set holds the default, narrow by their false branch; the set's
 // own case clauses by their true branch.
-func (l *lowering) predicateSwitchDirection(data *ast.FlowSwitchClauseData, call *ast.Node) predicateTruth {
+func (lowering *lowering) predicateSwitchDirection(data *ast.FlowSwitchClauseData, call *ast.Node) predicateTruth {
 	statement := data.SwitchStatement.AsSwitchStatement()
 	if ast.SkipParentheses(statement.Expression).Kind != ast.KindTrueKeyword {
 		return 0
@@ -1687,9 +1739,9 @@ func (l *lowering) predicateSwitchDirection(data *ast.FlowSwitchClauseData, call
 		}
 		switch {
 		case index < start || (holdsDefault && index >= end):
-			result |= l.predicateConditionDirection(clause.Expression(), call, false, 0)
+			result |= lowering.predicateConditionDirection(clause.Expression(), call, false, 0)
 		case index < end && !holdsDefault:
-			result |= l.predicateConditionDirection(clause.Expression(), call, true, 0)
+			result |= lowering.predicateConditionDirection(clause.Expression(), call, true, 0)
 		}
 	}
 	return result
@@ -1712,7 +1764,7 @@ func predicateWriteOnly(node *ast.Node) bool {
 // an ancestor condition would attribute a later, independent guard's narrowing
 // to every earlier call, even after their branches have rejoined.
 // Fresh flow nodes keep the pinned checker's cache and original graph untouched.
-func (l *lowering) predicateFlowWithout(
+func (lowering *lowering) predicateFlowWithout(
 	root *ast.FlowNode,
 	call, reference *ast.Node,
 	direction predicateTruth,
@@ -1741,12 +1793,12 @@ func (l *lowering) predicateFlowWithout(
 		remove := original.Flags&ast.FlowFlagsCall != 0 && original.Node == call && direction == predicateTrue
 		if original.Flags&ast.FlowFlagsCondition != 0 {
 			truth := original.Flags&ast.FlowFlagsTrueCondition != 0
-			remove = l.predicateConditionDirection(original.Node, call, truth, 0)&direction != 0
+			remove = lowering.predicateConditionDirection(original.Node, call, truth, 0)&direction != 0
 		}
 		// Dropping a whole clause set also drops its other clauses' narrowing, which can only widen
 		// the unclaimed type and so report the direction, never hide it.
 		if original.Flags&ast.FlowFlagsSwitchClause != 0 {
-			remove = l.predicateSwitchDirection(original.Node.AsFlowSwitchClauseData(), call)&direction != 0
+			remove = lowering.predicateSwitchDirection(original.Node.AsFlowSwitchClauseData(), call)&direction != 0
 		}
 		if remove {
 			copy.Flags, copy.Node = ast.FlowFlagsBranchLabel, nil
@@ -1775,9 +1827,9 @@ func (l *lowering) predicateFlowWithout(
 	return clone(root)
 }
 
-func (l *lowering) predicateOverloadOrdinal(implementation, overload *ast.Node) int {
+func (lowering *lowering) predicateOverloadOrdinal(implementation, overload *ast.Node) int {
 	ordinal := 0
-	for _, declaration := range l.symbol(implementation.Name()).Declarations {
+	for _, declaration := range lowering.symbol(implementation.Name()).Declarations {
 		if declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil {
 			ordinal++
 			if declaration == overload {
@@ -1790,9 +1842,11 @@ func (l *lowering) predicateOverloadOrdinal(implementation, overload *ast.Node) 
 
 // Inferred callback predicates are claims too. Independently prove the resolved
 // target from their own body; checker inference alone is not admission evidence.
-func (l *lowering) proveInferredPredicate(function *ast.Node, target *checker.Type) bool {
-	claim := predicateOfSignature(l.checker, l.checker.GetSignatureFromDeclaration(function))
-	if claim == nil || claim.Type() == nil || !checker.Checker_isTypeIdenticalTo(l.checker, claim.Type(), target) {
+func (lowering *lowering) proveInferredPredicate(function *ast.Node, target *checker.Type) bool {
+	claim := predicateOfSignature(lowering.checker, lowering.checker.GetSignatureFromDeclaration(function))
+	if claim == nil ||
+		claim.Type() == nil ||
+		!checker.Checker_isTypeIdenticalTo(lowering.checker, claim.Type(), target) {
 		return false
 	}
 	index := int(claim.ParameterIndex())
@@ -1809,7 +1863,7 @@ func (l *lowering) proveInferredPredicate(function *ast.Node, target *checker.Ty
 	var writes ast.Visitor
 	writes = func(node *ast.Node) bool {
 		if node.Kind == ast.KindIdentifier &&
-			l.valueSymbol(node) == l.symbol(parameter.Name()) &&
+			lowering.valueSymbol(node) == lowering.symbol(parameter.Name()) &&
 			ast.IsAssignmentTarget(node) {
 			changed = true
 		}
@@ -1821,10 +1875,10 @@ func (l *lowering) proveInferredPredicate(function *ast.Node, target *checker.Ty
 		return false
 	}
 	proof := predicateFlowProof{
-		l:         l,
+		l:         lowering,
 		function:  function,
 		parameter: parameter,
-		declared:  l.checker.GetTypeAtLocation(parameter.Name()),
+		declared:  lowering.checker.GetTypeAtLocation(parameter.Name()),
 		target:    target,
 	}
 	return proof.proveBody(function) == nil

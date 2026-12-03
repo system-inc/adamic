@@ -37,51 +37,54 @@ type readonlyDecision struct {
 	value *checker.Type
 }
 
-// readonlyIndexType is whether t is an object whose only index signature is a readonly string one, with no
+// readonlyIndexType is whether `subjectType` is an object whose only index signature is a readonly string one, with no
 // call or construct signature, and isn't an array, a tuple or a class instance.
-func (l *lowering) readonlyIndexType(t *checker.Type) bool {
-	if t == nil ||
-		t.Flags()&checker.TypeFlagsObject == 0 ||
-		l.isArrayType(t) ||
-		checker.IsTupleType(t) ||
-		isClassInstance(t) {
+func (lowering *lowering) readonlyIndexType(subjectType *checker.Type) bool {
+	if subjectType == nil ||
+		subjectType.Flags()&checker.TypeFlagsObject == 0 ||
+		lowering.isArrayType(subjectType) ||
+		checker.IsTupleType(subjectType) ||
+		isClassInstance(subjectType) {
 		return false
 	}
-	infos := l.checker.GetIndexInfosOfType(t)
+	infos := lowering.checker.GetIndexInfosOfType(subjectType)
 	return len(infos) == 1 &&
 		infos[0].KeyType().Flags() == checker.TypeFlagsString &&
 		infos[0].IsReadonly() &&
-		len(l.checker.GetSignaturesOfType(t, checker.SignatureKindCall)) == 0 &&
-		len(l.checker.GetSignaturesOfType(t, checker.SignatureKindConstruct)) == 0
+		len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindConstruct)) == 0
 }
 
-// readonlyRecordType is whether t, a readonly string-index type, is held as a record: the program's first
+// readonlyRecordType is whether `subjectType`, a readonly string-index type, is held as a record: the program's first
 // view site into it put a record there.
-func (l *lowering) readonlyRecordType(t *checker.Type) bool {
-	if t == nil || !l.readonlyIndexType(t) {
+func (lowering *lowering) readonlyRecordType(subjectType *checker.Type) bool {
+	if subjectType == nil || !lowering.readonlyIndexType(subjectType) {
 		return false
 	}
-	decisions := l.readonlyDecisions()
+	decisions := lowering.readonlyDecisions()
 	if decisions == nil {
 		return false
 	}
-	decision, decided := decisions[t]
+	decision, decided := decisions[subjectType]
 	return decided && decision.kind == readonlyRecord
 }
 
 // readonlyDecisions walks the program's view sites once, in module order, and decides each readonly
 // string-index type a value is put into. It's nil while the walk runs, so a type asked about during it keeps
 // what it was before, and a source's own representation never waits on the type it goes into.
-func (l *lowering) readonlyDecisions() map[*checker.Type]readonlyDecision {
-	if l.readonlyKinds != nil || l.readonlyDeciding || l.program == nil || len(l.program.Files()) == 0 {
-		return l.readonlyKinds
+func (lowering *lowering) readonlyDecisions() map[*checker.Type]readonlyDecision {
+	if lowering.readonlyKinds != nil ||
+		lowering.readonlyDeciding ||
+		lowering.program == nil ||
+		len(lowering.program.Files()) == 0 {
+		return lowering.readonlyKinds
 	}
-	l.readonlyDeciding = true
-	defer func() { l.readonlyDeciding = false }()
+	lowering.readonlyDeciding = true
+	defer func() { lowering.readonlyDeciding = false }()
 	decisions := map[*checker.Type]readonlyDecision{}
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
-		l.readonlyKinds = decisions
+		lowering.readonlyKinds = decisions
 		return decisions
 	}
 	var visit ast.Visitor
@@ -89,14 +92,16 @@ func (l *lowering) readonlyDecisions() map[*checker.Type]readonlyDecision {
 		if ast.IsPartOfTypeNode(node) {
 			return false
 		}
-		if source, target := l.recordViewSite(node); source != nil && target != nil {
-			for _, member := range l.definedMembers(l.concrete(l.checker.GetNonNullableType(target))) {
-				member = l.concrete(member)
-				if _, decided := decisions[member]; decided || !l.readonlyIndexType(member) {
+		if source, target := lowering.recordViewSite(node); source != nil && target != nil {
+			for _, member := range lowering.definedMembers(
+				lowering.concrete(lowering.checker.GetNonNullableType(target)),
+			) {
+				member = lowering.concrete(member)
+				if _, decided := decisions[member]; decided || !lowering.readonlyIndexType(member) {
 					continue
 				}
-				value := l.checker.GetTypeAtLocation(source)
-				if kind := l.readonlySourceKind(value); kind != readonlyUndecided {
+				value := lowering.checker.GetTypeAtLocation(source)
+				if kind := lowering.readonlySourceKind(value); kind != readonlyUndecided {
 					decisions[member] = readonlyDecision{kind: kind, site: source, value: value}
 				}
 			}
@@ -106,28 +111,30 @@ func (l *lowering) readonlyDecisions() map[*checker.Type]readonlyDecision {
 	for _, module := range modules {
 		module.AsNode().ForEachChild(visit)
 	}
-	l.readonlyKinds = decisions
+	lowering.readonlyKinds = decisions
 	return decisions
 }
 
-// readonlySourceKind is what a value of type t puts into a readonly string-index type: a record, a fixed
+// readonlySourceKind is what a value of type `subjectType` puts into a readonly string-index type: a record, a fixed
 // object, or undecided for anything else (a readonly string-index type of its own, a union of both kinds, a
 // value no storage is known for).
-func (l *lowering) readonlySourceKind(t *checker.Type) readonlyKind {
+func (lowering *lowering) readonlySourceKind(subjectType *checker.Type) readonlyKind {
 	kind := readonlyUndecided
-	for _, member := range l.definedMembers(l.concrete(l.checker.GetNonNullableType(t))) {
-		member = l.concrete(member)
+	for _, member := range lowering.definedMembers(
+		lowering.concrete(lowering.checker.GetNonNullableType(subjectType)),
+	) {
+		member = lowering.concrete(member)
 		if member.Flags()&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
 			continue
 		}
 		var this readonlyKind
 		switch {
-		case l.readonlyIndexType(member):
+		case lowering.readonlyIndexType(member):
 			return readonlyUndecided
-		case l.recordElement(member) != nil:
+		case lowering.recordElement(member) != nil:
 			this = readonlyRecord
 		default:
-			if of, known := l.representation(member); known && of == ir.Object {
+			if of, known := lowering.representation(member); known && of == ir.Object {
 				this = readonlyFixed
 			} else {
 				return readonlyUndecided
@@ -144,13 +151,13 @@ func (l *lowering) readonlySourceKind(t *checker.Type) readonlyKind {
 // readonlyRecordReason names, for the storage view's stop of source, why a readonly string-index type in target
 // holds what it holds: the site that decided it, and what that site put there. It's "" when no member of target
 // is a decided readonly string-index type, or when source is the site that decided it.
-func (l *lowering) readonlyRecordReason(target *checker.Type, source *ast.Node) string {
-	decisions := l.readonlyDecisions()
+func (lowering *lowering) readonlyRecordReason(target *checker.Type, source *ast.Node) string {
+	decisions := lowering.readonlyDecisions()
 	if target == nil || decisions == nil {
 		return ""
 	}
-	for _, member := range l.definedMembers(l.concrete(l.checker.GetNonNullableType(target))) {
-		decision, decided := decisions[l.concrete(member)]
+	for _, member := range lowering.definedMembers(lowering.concrete(lowering.checker.GetNonNullableType(target))) {
+		decision, decided := decisions[lowering.concrete(member)]
 		if !decided || decision.site == source {
 			continue
 		}
@@ -159,13 +166,13 @@ func (l *lowering) readonlyRecordReason(target *checker.Type, source *ast.Node) 
 			held = "a record"
 		}
 		return "; " +
-			l.checker.TypeToString(member) +
+			lowering.checker.TypeToString(member) +
 			" is held as " +
 			held +
 			", since " +
-			l.program.Where(decision.site) +
+			lowering.program.Where(decision.site) +
 			" puts a " +
-			l.checker.TypeToString(decision.value) +
+			lowering.checker.TypeToString(decision.value) +
 			" there first"
 	}
 	return ""

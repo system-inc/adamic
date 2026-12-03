@@ -51,46 +51,46 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 		return Output{}, fmt.Errorf("no frameworks")
 	}
 	configuration.Frameworks = append([]Framework{}, configuration.Frameworks...)
-	for i, f := range configuration.Frameworks {
-		if !safeName(f.Name) || f.Headers == "" {
-			return Output{}, fmt.Errorf("invalid framework %q", f.Name)
+	for index, framework := range configuration.Frameworks {
+		if !safeName(framework.Name) || framework.Headers == "" {
+			return Output{}, fmt.Errorf("invalid framework %q", framework.Name)
 		}
-		absolute, absolutePathError := filepath.Abs(f.Headers)
+		absolute, absolutePathError := filepath.Abs(framework.Headers)
 		if absolutePathError != nil {
 			return Output{}, absolutePathError
 		}
-		configuration.Frameworks[i].Headers = filepath.Clean(absolute)
+		configuration.Frameworks[index].Headers = filepath.Clean(absolute)
 	}
-	g := &generator{
+	generator := &generator{
 		configuration: configuration,
 		types:         map[string]*definition{},
 		sources:       map[string][]byte{},
 		modules:       map[string]*module{},
 		bound:         map[string]bool{},
 	}
-	readAstError := readAST(input, func(n *node) error {
-		if !n.Location.Valid {
+	readAstError := readAST(input, func(node *node) error {
+		if !node.Location.Valid {
 			return nil
 		}
-		file, absolutePathError := filepath.Abs(n.Location.File)
+		file, absolutePathError := filepath.Abs(node.Location.File)
 		if absolutePathError != nil {
 			return absolutePathError
 		}
-		for _, f := range configuration.Frameworks {
-			relative, relativePathError := filepath.Rel(f.Headers, file)
+		for _, framework := range configuration.Frameworks {
+			relative, relativePathError := filepath.Rel(framework.Headers, file)
 			home := ""
 			for moved, framework := range movedHeaders {
 				if strings.HasSuffix(filepath.ToSlash(file), "/"+moved) {
 					home = framework
 				}
 			}
-			if home == f.Name || home == "" &&
+			if home == framework.Name || home == "" &&
 				relativePathError == nil &&
 				relative != ".." &&
 				!strings.HasPrefix(relative, ".."+string(filepath.Separator)) &&
 				strings.HasSuffix(strings.ToLower(file), ".h") {
-				n.Framework = f.Name
-				g.nodes = append(g.nodes, n)
+				node.Framework = framework.Name
+				generator.nodes = append(generator.nodes, node)
 				break
 			}
 		}
@@ -99,7 +99,7 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 	if readAstError != nil {
 		return Output{}, fmt.Errorf("clang JSON: %w", readAstError)
 	}
-	return g.build()
+	return generator.build()
 }
 
 // movedHeaders are headers Apple moved below the framework their declarations belong to: CGRect,
@@ -113,12 +113,15 @@ var movedHeaders = map[string]string{
 	"usr/include/objc/NSObject.h":                  "Foundation",
 }
 
-func safeName(s string) bool {
-	if s == "" {
+func safeName(text string) bool {
+	if text == "" {
 		return false
 	}
-	for _, c := range s {
-		if !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_') {
+	for _, character := range text {
+		if !(character >= 'A' && character <= 'Z' ||
+			character >= 'a' && character <= 'z' ||
+			character >= '0' && character <= '9' ||
+			character == '_') {
 			return false
 		}
 	}
@@ -127,8 +130,13 @@ func safeName(s string) bool {
 
 // RunClang invokes clang with a pipe, so the SDK AST is never written or read as
 // one byte slice. Failed clang invocations never produce a successful binding.
-func RunClang(ctx context.Context, clang string, arguments []string, configuration Configuration) (Output, error) {
-	command := exec.CommandContext(ctx, clang, arguments...)
+func RunClang(
+	callerContext context.Context,
+	clang string,
+	arguments []string,
+	configuration Configuration,
+) (Output, error) {
+	command := exec.CommandContext(callerContext, clang, arguments...)
 	stream, stdoutPipeError := command.StdoutPipe()
 	if stdoutPipeError != nil {
 		return Output{}, stdoutPipeError
@@ -163,15 +171,15 @@ const HoldsFile = "holds.txt"
 
 // Write writes paths in canonical order. Generation, validation and clang's
 // successful exit have completed before this function can be called.
-func (o Output) Write(directory string) error {
-	files := append([]File{}, o.Files...)
+func (output Output) Write(directory string) error {
+	files := append([]File{}, output.Files...)
 	files = append(
 		files,
-		File{Path: "bindings-check.m", Content: o.Check},
-		File{Path: LeavesFile, Content: o.Leaves},
-		File{Path: HoldsFile, Content: o.Holds},
+		File{Path: "bindings-check.m", Content: output.Check},
+		File{Path: LeavesFile, Content: output.Leaves},
+		File{Path: HoldsFile, Content: output.Holds},
 	)
-	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	sort.Slice(files, func(left, right int) bool { return files[left].Path < files[right].Path })
 	for _, file := range files {
 		clean := filepath.Clean(filepath.FromSlash(file.Path))
 		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {

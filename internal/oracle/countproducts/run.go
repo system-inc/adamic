@@ -44,12 +44,12 @@ func pinnedStack(name string, arguments ...string) (string, []string) {
 // childguard.Capture under the same deadline (captured), so the output is read to its end rather than cut off a fixed
 // time after the exit, and cancels the deadline once it's done.
 func bounded(name string, arguments ...string) (context.Context, context.CancelFunc, *exec.Cmd) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	path, pathError := toolchain.Path(name)
 	if pathError != nil {
 		path = name
 	}
-	command := exec.CommandContext(ctx, path, arguments...)
+	command := exec.CommandContext(timeoutContext, path, arguments...)
 	if pathError != nil {
 		command.Err = pathError
 	}
@@ -57,13 +57,13 @@ func bounded(name string, arguments ...string) (context.Context, context.CancelF
 	command.Cancel = func() error {
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
-	return ctx, cancel, command
+	return timeoutContext, cancel, command
 }
 
 // captured runs command, named name, to its end under ctx and returns what it observed. An exit status is the run's;
 // any other failure is captured's.
-func captured(ctx context.Context, name string, command *exec.Cmd) (run, error) {
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+func captured(callerContext context.Context, name string, command *exec.Cmd) (run, error) {
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
 	var exitError *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exitError) {
 		return run{}, fmt.Errorf("running %s: %w", name, captureError)
@@ -148,9 +148,9 @@ func executeInput(how inputRun, environment []string, name string, arguments ...
 // oracle's parallel runs give, its leak check off: a counted run is measured, never checked for leaks. Nothing of the
 // process's own environment reaches it.
 func executeParallel(threads string, environment []string, name string, arguments ...string) (run, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, name, arguments...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Env = append([]string{}, environment...)
 	if threads != "" {
 		command.Env = append(command.Env, "ADAMIC_THREADS="+threads)
@@ -163,7 +163,7 @@ func executeParallel(threads string, environment []string, name string, argument
 	if runtime.GOOS == "linux" {
 		command.Env = append(command.Env, "ASAN_OPTIONS=detect_leaks=0")
 	}
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	var failure *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &failure) {
 		return run{}, fmt.Errorf("%s: %w", name, captureError)

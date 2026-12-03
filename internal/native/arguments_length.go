@@ -10,27 +10,43 @@ import (
 
 // closureArguments pads fixed slots and collects rest tails at the caller.
 // The actual count travels separately through the selected typed convention.
-func (e *emitter) closureArguments(call ir.CallClosure) (string, string) {
+func (nativeEmitter *emitter) closureArguments(call ir.CallClosure) (string, string) {
 	if len(call.Spread) != 0 {
-		packed, lengths := e.packCallArguments(call.Arguments, call.Spread)
+		packed, lengths := nativeEmitter.packCallArguments(call.Arguments, call.Spread)
 		segments := []packSegment{}
 		for index, length := range lengths {
 			segments = append(segments, packSegment{of: callPack(call, index), length: length})
 		}
-		layout := e.program.ClosureArgumentLayout(call)
+		layout := nativeEmitter.program.ClosureArgumentLayout(call)
 		slots := []string{}
 		for index, of := range layout.Fixed {
 			value := packedParameter(of, packed+"->elements", packed+"->length", index)
 			slots = append(slots, fmt.Sprintf("{.%s = %s}", member(of), slotted(of, value)))
 		}
-		return e.closureSlotsFrom(call, slots, nil, segments, packed+"->elements", packed+"->length"), packed + "->length"
+		return nativeEmitter.closureSlotsFrom(
+			call,
+			slots,
+			nil,
+			segments,
+			packed+"->elements",
+			packed+"->length",
+		), packed + "->length"
 	}
 	slots, of := []string{}, []ir.Type{}
 	for _, argument := range call.Arguments {
-		slots = append(slots, fmt.Sprintf("{.%s = %s}", member(argument.Type()), slotted(argument.Type(), e.value(argument))))
+		slots = append(
+			slots,
+			fmt.Sprintf("{.%s = %s}", member(argument.Type()), slotted(argument.Type(), nativeEmitter.value(argument))),
+		)
 		of = append(of, argument.Type())
 	}
-	return e.closureSlots(call, slots, of, "", fmt.Sprint(len(call.Arguments))), fmt.Sprint(len(call.Arguments))
+	return nativeEmitter.closureSlots(
+		call,
+		slots,
+		of,
+		"",
+		fmt.Sprint(len(call.Arguments)),
+	), fmt.Sprint(len(call.Arguments))
 }
 
 // callPack is what the call's argument at index packs, from its Packs, which lowering sets on every call
@@ -39,14 +55,25 @@ func (e *emitter) closureArguments(call ir.CallClosure) (string, string) {
 // it's anything but an empty array literal.
 func callPack(call ir.CallClosure, index int) ir.Type {
 	if len(call.Packs) != len(call.Arguments) {
-		panic(fmt.Sprintf("native: compiler bug: a call with a spread packs %d arguments, and its Packs says %d", len(call.Arguments), len(call.Packs)))
+		panic(fmt.Sprintf(
+			"native: compiler bug: a call with a spread packs %d arguments, and its Packs says %d",
+			len(call.Arguments),
+			len(call.Packs),
+		))
 	}
 	of := call.Packs[index]
 	spread := len(call.Spread) > index && call.Spread[index]
 	if !spread && of != call.Arguments[index].Type() {
-		panic(fmt.Sprintf("native: compiler bug: a call with a spread packs argument %d as %d, and its Packs says %d", index, call.Arguments[index].Type(), of))
+		panic(fmt.Sprintf(
+			"native: compiler bug: a call with a spread packs argument %d as %d, and its Packs says %d",
+			index,
+			call.Arguments[index].Type(),
+			of,
+		))
 	}
-	if literal, isLiteral := call.Arguments[index].(ir.ArrayLiteral); spread && of == 0 && (!isLiteral || len(literal.Elements) != 0) {
+	if literal, isLiteral := call.Arguments[index].(ir.ArrayLiteral); spread &&
+		of == 0 &&
+		(!isLiteral || len(literal.Elements) != 0) {
 		panic(fmt.Sprintf("native: compiler bug: a call with a spread has no Packs entry for its spread %d", index))
 	}
 	return of
@@ -56,14 +83,25 @@ func callPack(call ir.CallClosure, index int) ir.Type {
 // source, or from slots when source is "". of is each of slots' type when the caller made them, which
 // collecting a rest from them reads (copyRest); nil when source is a pack made at run time, or when
 // what slots hold isn't known here.
-func (e *emitter) closureSlots(call ir.CallClosure, slots []string, of []ir.Type, source, count string) string {
-	return e.closureSlotsFrom(call, slots, of, nil, source, count)
+func (nativeEmitter *emitter) closureSlots(
+	call ir.CallClosure,
+	slots []string,
+	of []ir.Type,
+	source, count string,
+) string {
+	return nativeEmitter.closureSlotsFrom(call, slots, of, nil, source, count)
 }
 
 // closureSlotsFrom is closureSlots of a pack whose segments are known (copySegments): a call with a
 // spread's, made at run time, of nil.
-func (e *emitter) closureSlotsFrom(call ir.CallClosure, slots []string, of []ir.Type, segments []packSegment, source, count string) string {
-	layout := e.program.ClosureArgumentLayout(call)
+func (nativeEmitter *emitter) closureSlotsFrom(
+	call ir.CallClosure,
+	slots []string,
+	of []ir.Type,
+	segments []packSegment,
+	source, count string,
+) string {
+	layout := nativeEmitter.program.ClosureArgumentLayout(call)
 	if source == "" && len(slots) > 0 {
 		source = "(adamic_value[]){" + strings.Join(slots, ", ") + "}"
 	}
@@ -82,14 +120,17 @@ func (e *emitter) closureSlotsFrom(call ir.CallClosure, slots []string, of []ir.
 	}
 	// Extra actual arguments are evaluated, but only parameter slots are kept.
 	// The original source remains available while collecting each rest tail.
-	base := e.program.FixedArgumentSlots
+	base := nativeEmitter.program.FixedArgumentSlots
 	entries := []string{}
 	for index, slot := range slots[:min(base, len(slots))] {
 		entries = append(entries, fmt.Sprintf("[%d] = %s", index, slot))
 	}
 	for _, rest := range layout.Rest {
-		array := e.restArray(source, count, rest.Start, rest, of, segments)
-		entries = append(entries, fmt.Sprintf("[%d] = {.reference = %s}", e.program.RestArgumentSlots[rest], array))
+		array := nativeEmitter.restArray(source, count, rest.Start, rest, of, segments)
+		entries = append(
+			entries,
+			fmt.Sprintf("[%d] = {.reference = %s}", nativeEmitter.program.RestArgumentSlots[rest], array),
+		)
 	}
 
 	return "(adamic_value[]){" + strings.Join(entries, ", ") + "}"
@@ -98,24 +139,30 @@ func (e *emitter) closureSlotsFrom(call ir.CallClosure, slots []string, of []ir.
 // callbackCall is a call a loop the emitter writes makes through a callback, slots its arguments
 // and of their types: an element's, the index's number, the array's. A pack it makes is the loop
 // body's own, so it's made inside an iteration (emit_ownership.go).
-func (e *emitter) callbackCall(callback string, expression ir.Expression, kind int, of []ir.Type, slots ...string) string {
+func (nativeEmitter *emitter) callbackCall(
+	callback string,
+	expression ir.Expression,
+	kind int,
+	of []ir.Type,
+	slots ...string,
+) string {
 	if len(of) != len(slots) {
 		panic(fmt.Sprintf("native: compiler bug: a callback call's %d slots come with %d types", len(slots), len(of)))
 	}
 	call := ir.CallClosure{Closure: expression, FunctionType: kind}
-	packed := e.closureSlots(call, slots, of, "", fmt.Sprint(len(slots)))
-	return e.packedClosureCall(call, callback, packed, fmt.Sprint(len(slots)))
+	packed := nativeEmitter.closureSlots(call, slots, of, "", fmt.Sprint(len(slots)))
+	return nativeEmitter.packedClosureCall(call, callback, packed, fmt.Sprint(len(slots)))
 }
 
 // The runtime's ordinary sort comparator still has main's ABI. A reader, rest
 // tail or omitted optional slot gets an adapter only at that particular sort.
-func (e *emitter) closureComparator(sort ir.ArraySort) string {
+func (nativeEmitter *emitter) closureComparator(sort ir.ArraySort) string {
 	call := ir.CallClosure{Closure: sort.Callback, FunctionType: sort.CallbackType}
-	layout := e.program.ClosureArgumentLayout(call)
+	layout := nativeEmitter.program.ClosureArgumentLayout(call)
 	if !layout.Count && len(layout.Rest) == 0 && len(layout.Fixed) <= 2 {
 		return "adamic_compare_closure"
 	}
-	adapter := emitter{program: e.program, reuse: e.reuse, indent: 1, scopes: [][]string{{}}}
+	adapter := emitter{program: nativeEmitter.program, reuse: nativeEmitter.reuse, indent: 1, scopes: [][]string{{}}}
 	packed := adapter.closureSlots(call, []string{"left", "right"}, []ir.Type{sort.Element, sort.Element}, "", "2")
 	adapter.line("adamic_closure *compare = context;")
 	adapter.line("double result = %s.number;", adapter.packedClosureCall(call, "compare", packed, "2"))
@@ -124,11 +171,14 @@ func (e *emitter) closureComparator(sort ir.ArraySort) string {
 	adapter.end()
 	adapter.releaseScopes(0)
 	adapter.line("return result < 0 ? -1 : result > 0 ? 1 : 0;")
-	name, exists := e.sharedDeclaration("adamic_compare", adapter.out.String())
+	name, exists := nativeEmitter.sharedDeclaration("adamic_compare", adapter.out.String())
 	if exists {
 		return name
 	}
-	e.declarations = append(e.declarations, "static int "+name+"(adamic_value left, adamic_value right, void *context) {\n"+adapter.out.String()+"}")
+	nativeEmitter.declarations = append(
+		nativeEmitter.declarations,
+		"static int "+name+"(adamic_value left, adamic_value right, void *context) {\n"+adapter.out.String()+"}",
+	)
 	return name
 }
 
@@ -137,21 +187,29 @@ func (e *emitter) closureComparator(sort ir.ArraySort) string {
 // The heterogeneous packed array itself borrows those snapshots and scalar temporaries.
 // It returns the pack and how many slots each argument took: 1 for a fixed one, and
 // its snapshot's length for a spread.
-func (e *emitter) packCallArguments(arguments []ir.Expression, spread []bool) (string, []string) {
-	packed := e.own(ir.Array, "adamic_array_make(0, 0)")
+func (nativeEmitter *emitter) packCallArguments(arguments []ir.Expression, spread []bool) (string, []string) {
+	packed := nativeEmitter.own(ir.Array, "adamic_array_make(0, 0)")
 	lengths := []string{}
 	for index, argument := range arguments {
 		if len(spread) > index && spread[index] {
-			source := e.value(argument)
-			snapshot := e.own(ir.Array, fmt.Sprintf("adamic_array_slice(%s, 0, 0, false, %s->element)", source, source))
-			position := e.temporary()
-			e.line("for (size_t %s = 0; %s < %s->length; %s++) {", position, position, snapshot, position)
-			e.line("\tadamic_array_push(%s, %s->elements[%s]);", packed, snapshot, position)
-			e.line("}")
+			source := nativeEmitter.value(argument)
+			snapshot := nativeEmitter.own(
+				ir.Array,
+				fmt.Sprintf("adamic_array_slice(%s, 0, 0, false, %s->element)", source, source),
+			)
+			position := nativeEmitter.temporary()
+			nativeEmitter.line("for (size_t %s = 0; %s < %s->length; %s++) {", position, position, snapshot, position)
+			nativeEmitter.line("\tadamic_array_push(%s, %s->elements[%s]);", packed, snapshot, position)
+			nativeEmitter.line("}")
 			lengths = append(lengths, snapshot+"->length")
 		} else {
-			value := e.value(argument)
-			e.line("adamic_array_push(%s, (adamic_value){.%s = %s});", packed, member(argument.Type()), slotted(argument.Type(), value))
+			value := nativeEmitter.value(argument)
+			nativeEmitter.line(
+				"adamic_array_push(%s, (adamic_value){.%s = %s});",
+				packed,
+				member(argument.Type()),
+				slotted(argument.Type(), value),
+			)
 			lengths = append(lengths, "1")
 		}
 	}
@@ -171,9 +229,18 @@ func packedParameter(of ir.Type, packed, count string, index int) string {
 // literal of the rest's type would be, so in a graph program a pack on a cycle lives in the
 // region (#2zhhwaz). of is each packed slot's type, or nil (closureSlots), and segments each
 // argument's run of slots in a pack made at run time where they're known, or nil.
-func (e *emitter) restArray(packed, count string, start int, rest ir.RestArguments, of []ir.Type, segments []packSegment) string {
-	result := e.graphArray(fmt.Sprintf("adamic_array_make(0, %s)", arrayElement(rest.Element)), e.program.RestGraphTypes[rest])
-	e.copyRest(result, packed, count, start, rest.Element, of, segments)
+func (nativeEmitter *emitter) restArray(
+	packed, count string,
+	start int,
+	rest ir.RestArguments,
+	of []ir.Type,
+	segments []packSegment,
+) string {
+	result := nativeEmitter.graphArray(
+		fmt.Sprintf("adamic_array_make(0, %s)", arrayElement(rest.Element)),
+		nativeEmitter.program.RestGraphTypes[rest],
+	)
+	nativeEmitter.copyRest(result, packed, count, start, rest.Element, of, segments)
 	return result
 }
 
@@ -185,25 +252,45 @@ func (e *emitter) restArray(packed, count string, start int, rest ir.RestArgumen
 // pack whose slots aren't all that, as a callback's (an element, the index's number, the array), is
 // pushed slot by slot, each made what the rest holds (restSlot): only a reference is retained,
 // since a number's bits retained as a pointer write a count into memory that has none (#9grybqc).
-func (e *emitter) copyRest(result, packed, count string, start int, element ir.Type, of []ir.Type, segments []packSegment) {
-	if slices.ContainsFunc(segments, func(segment packSegment) bool { return segment.of != 0 && !restHoldsAlike(element, segment.of) }) {
-		e.copySegments(result, packed, start, element, segments)
+func (nativeEmitter *emitter) copyRest(
+	result, packed, count string,
+	start int,
+	element ir.Type,
+	of []ir.Type,
+	segments []packSegment,
+) {
+	if slices.ContainsFunc(
+		segments,
+		func(segment packSegment) bool { return segment.of != 0 && !restHoldsAlike(element, segment.of) },
+	) {
+		nativeEmitter.copySegments(result, packed, start, element, segments)
 		return
 	}
-	if slices.ContainsFunc(of[min(start, len(of)):], func(slot ir.Type) bool { return !restHoldsAlike(element, slot) }) {
+	if slices.ContainsFunc(
+		of[min(start, len(of)):],
+		func(slot ir.Type) bool { return !restHoldsAlike(element, slot) },
+	) {
 		for index := start; index < len(of); index++ {
-			e.line("adamic_array_push(%s, %s);", result, e.restSlot(result, fmt.Sprintf("%s[%d]", packed, index), of[index], element))
+			nativeEmitter.line(
+				"adamic_array_push(%s, %s);",
+				result,
+				nativeEmitter.restSlot(result, fmt.Sprintf("%s[%d]", packed, index), of[index], element),
+			)
 		}
 		return
 	}
-	index := e.temporary()
-	e.line("for (size_t %s = %d; %s < %s; %s++) {", index, start, index, count, index)
+	index := nativeEmitter.temporary()
+	nativeEmitter.line("for (size_t %s = %d; %s < %s; %s++) {", index, start, index, count, index)
 	if element.IsReference() {
-		e.line("\tadamic_array_push(%s, (adamic_value){.reference = %s});", result, e.heldReferenceIn(result, fmt.Sprintf("%s[%s].reference", packed, index)))
+		nativeEmitter.line(
+			"\tadamic_array_push(%s, (adamic_value){.reference = %s});",
+			result,
+			nativeEmitter.heldReferenceIn(result, fmt.Sprintf("%s[%s].reference", packed, index)),
+		)
 	} else {
-		e.line("\tadamic_array_push(%s, %s[%s]);", result, packed, index)
+		nativeEmitter.line("\tadamic_array_push(%s, %s[%s]);", result, packed, index)
 	}
-	e.line("}")
+	nativeEmitter.line("}")
 }
 
 // packSegment is one argument's run of slots in a pack made at run time: what each slot holds, from
@@ -219,22 +306,26 @@ type packSegment struct {
 // union, which only a target the call never runs reads, and copied as they are into lead's rest of
 // numbers, from the one pack. at is the slot's position in the pack, past every slot the arguments
 // before it took, so a fixed argument after a spread is read where that spread's snapshot ended.
-func (e *emitter) copySegments(result, packed string, start int, element ir.Type, segments []packSegment) {
-	at := e.temporary()
-	e.line("size_t %s = 0;", at)
+func (nativeEmitter *emitter) copySegments(result, packed string, start int, element ir.Type, segments []packSegment) {
+	at := nativeEmitter.temporary()
+	nativeEmitter.line("size_t %s = 0;", at)
 	for _, segment := range segments {
 		if segment.of == 0 {
 			continue
 		}
-		end := e.temporary()
-		e.line("for (size_t %s = %s + %s; %s < %s; %s++) {", end, at, segment.length, at, end, at)
-		push := fmt.Sprintf("adamic_array_push(%s, %s);", result, e.restSlot(result, fmt.Sprintf("%s[%s]", packed, at), segment.of, element))
+		end := nativeEmitter.temporary()
+		nativeEmitter.line("for (size_t %s = %s + %s; %s < %s; %s++) {", end, at, segment.length, at, end, at)
+		push := fmt.Sprintf(
+			"adamic_array_push(%s, %s);",
+			result,
+			nativeEmitter.restSlot(result, fmt.Sprintf("%s[%s]", packed, at), segment.of, element),
+		)
 		if start == 0 {
-			e.line("\t%s", push)
+			nativeEmitter.line("\t%s", push)
 		} else {
-			e.line("\tif (%s >= %d) %s", at, start, push)
+			nativeEmitter.line("\tif (%s >= %d) %s", at, start, push)
 		}
-		e.line("}")
+		nativeEmitter.line("}")
 	}
 }
 
@@ -252,18 +343,18 @@ func restHoldsAlike(element, slot ir.Type) bool {
 // of every function its type admits (ir.ClosureArgumentLayout), and lowering refuses to let a rest
 // function be seen through a type that hides its rest (restHiddenByView), so the function that runs
 // is never one whose rest this is. It's undefined there, a word no count is taken through.
-func (e *emitter) restSlot(result, slot string, of, element ir.Type) string {
+func (nativeEmitter *emitter) restSlot(result, slot string, of, element ir.Type) string {
 	value := unslotted(of, slot+"."+member(of))
 	switch {
 	case of.IsReference() && element.IsReference():
-		return fmt.Sprintf("(adamic_value){.reference = %s}", e.heldReferenceIn(result, value))
+		return fmt.Sprintf("(adamic_value){.reference = %s}", nativeEmitter.heldReferenceIn(result, value))
 	case of == element:
 		return slot
 	case element == ir.Union && (of == ir.Number || of == ir.Boolean || of.IsMaybe()):
 		boxed, fresh := converted(of, ir.Union, value)
 		if !fresh {
 			// A boolean's box is a constant one, retained as any reference the rest holds.
-			boxed = e.heldReferenceIn(result, boxed)
+			boxed = nativeEmitter.heldReferenceIn(result, boxed)
 		}
 		return fmt.Sprintf("(adamic_value){.reference = %s}", boxed)
 	case element.IsMaybe() && of == element.Present():
@@ -281,22 +372,29 @@ func (e *emitter) restSlot(result, slot string, of, element ir.Type) string {
 	return fmt.Sprintf("(adamic_value){.%s = %s}", member(element), slotted(element, missingArgument(element)))
 }
 
-func (e *emitter) spreadArguments(call ir.Call) []string {
-	function := e.program.Functions[call.Function]
-	packed, _ := e.packCallArguments(call.Arguments, call.Spread)
+func (nativeEmitter *emitter) spreadArguments(call ir.Call) []string {
+	function := nativeEmitter.program.Functions[call.Function]
+	packed, _ := nativeEmitter.packCallArguments(call.Arguments, call.Spread)
 	values := []string{}
 	for index, parameter := range function.Parameters {
 		if function.RestElement != 0 && index == len(function.Parameters)-1 {
-			value := e.restArray(packed+"->elements", packed+"->length", index, ir.FunctionRestArguments(function), nil, nil)
-			if e.reuse.callConsumes(e.program, call, index) {
+			value := nativeEmitter.restArray(
+				packed+"->elements",
+				packed+"->length",
+				index,
+				ir.FunctionRestArguments(function),
+				nil,
+				nil,
+			)
+			if nativeEmitter.reuse.callConsumes(nativeEmitter.program, call, index) {
 				value = "adamic_retain(" + value + ")"
 			}
 			values = append(values, value)
 			continue
 		}
-		of := e.program.Locals[parameter].Type
+		of := nativeEmitter.program.Locals[parameter].Type
 		value := packedParameter(of, packed+"->elements", packed+"->length", index)
-		if e.reuse.callConsumes(e.program, call, index) && of.IsReference() {
+		if nativeEmitter.reuse.callConsumes(nativeEmitter.program, call, index) && of.IsReference() {
 			value = "adamic_retain(" + value + ")"
 		}
 		values = append(values, value)
@@ -307,7 +405,7 @@ func (e *emitter) spreadArguments(call ir.Call) []string {
 			count = "(" + count + " - 1)"
 		}
 		if call.ArgumentCount != nil {
-			count = e.value(call.ArgumentCount)
+			count = nativeEmitter.value(call.ArgumentCount)
 		}
 		values = append(values, count)
 	}
@@ -323,8 +421,8 @@ func missingArgument(of ir.Type) string {
 	return zero(of)
 }
 
-func (e *emitter) packedClosureCall(call ir.CallClosure, closure, packed, count string) string {
-	if e.program.PackedCountNeededFromCall(call) {
+func (nativeEmitter *emitter) packedClosureCall(call ir.CallClosure, closure, packed, count string) string {
+	if nativeEmitter.program.PackedCountNeededFromCall(call) {
 		return fmt.Sprintf("adamic_closure_call(%s, %s, %s)", closure, packed, count)
 	}
 	return fmt.Sprintf("%s->code(%s, %s)", closure, closure, packed)
@@ -332,14 +430,14 @@ func (e *emitter) packedClosureCall(call ir.CallClosure, closure, packed, count 
 
 // A receiver is prefixed to every stored slot, including reserved rest tails.
 // This length is distinct from the actual count observed by arguments.length.
-func (e *emitter) packedArgumentSize(call ir.CallClosure) int {
-	layout := e.program.ClosureArgumentLayout(call)
+func (nativeEmitter *emitter) packedArgumentSize(call ir.CallClosure) int {
+	layout := nativeEmitter.program.ClosureArgumentLayout(call)
 	n := len(layout.Fixed)
 	if len(call.Spread) == 0 && len(layout.Rest) == 0 {
 		n = max(n, len(call.Arguments))
 	}
 	for _, rest := range layout.Rest {
-		n = max(n, e.program.RestArgumentSlots[rest]+1)
+		n = max(n, nativeEmitter.program.RestArgumentSlots[rest]+1)
 	}
 	return n
 }

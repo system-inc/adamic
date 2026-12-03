@@ -8,12 +8,12 @@ import (
 
 // packedCountNeededByPairs is the derivation as it was before #67w3g0x: each function asks every member of
 // every set holding it, pair by pair. It is the reference the per-set tables (packedPeers) are held to.
-func (p *Program) packedCountNeededByPairs(function int) bool {
-	f := p.Functions[function]
+func (program *Program) packedCountNeededByPairs(function int) bool {
+	f := program.Functions[function]
 	if f.ReadsArguments || f.RestElement != 0 && (f.Closure || f.Receiver) {
 		return true
 	}
-	for _, targets := range p.FunctionTypeTargets {
+	for _, targets := range program.FunctionTypeTargets {
 		holds := false
 		for _, target := range targets {
 			holds = holds || target == function
@@ -26,7 +26,7 @@ func (p *Program) packedCountNeededByPairs(function int) bool {
 			parameters = parameters[1:]
 		}
 		for _, target := range targets {
-			other := p.Functions[target]
+			other := program.Functions[target]
 			if !other.Closure && !other.Receiver {
 				continue
 			}
@@ -45,7 +45,7 @@ func (p *Program) packedCountNeededByPairs(function int) bool {
 					other.RestElement != 0 && index == len(compared)-1 {
 					continue
 				}
-				of, against := p.Locals[parameter].Type, p.Locals[compared[index]].Type
+				of, against := program.Locals[parameter].Type, program.Locals[compared[index]].Type
 				if (of.IsMaybe() || of.IsReference()) && absentRepresentation(of) != absentRepresentation(against) {
 					return true
 				}

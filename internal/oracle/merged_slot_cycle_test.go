@@ -22,7 +22,7 @@ import (
 func TestMergedSlotCycleStops(test *testing.T) {
 	test.Parallel()
 	const stop = "accessing other from the interface merge of class M, whose slot could hold a reference to another object, and a merged slot can't hold one yet, since a cycle through it would never be freed; declare other on class M itself"
-	for _, c := range []struct{ name, source string }{
+	for _, testCase := range []struct{ name, source string }{
 		// c01: the cycle through the merged slot.
 		{
 			"cycle",
@@ -39,10 +39,10 @@ func TestMergedSlotCycleStops(test *testing.T) {
 			"class M { a = 1 }\ninterface M { other?: M }\nconst m = new M();\nconsole.log(String(m.other === undefined));\n",
 		},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			_, loweredError := lowered(test, path)

@@ -29,8 +29,8 @@ func TestBoundLengthLocalKeepsRefusals(test *testing.T) {
 				test.Fatal(absolutePathError)
 			}
 			_, loweredError := lowered(test, path)
-			var n *lower.NotYet
-			if !errors.As(loweredError, &n) || n.What != row.what {
+			var yet *lower.NotYet
+			if !errors.As(loweredError, &yet) || yet.What != row.what {
 				test.Fatalf("want %q, got %v", row.what, loweredError)
 			}
 		})

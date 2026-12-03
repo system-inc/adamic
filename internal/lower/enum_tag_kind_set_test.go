@@ -53,22 +53,22 @@ var kindSetBodies = []struct{ name, body, refused string }{
 // verifier intact. Each admitted shape reads both branches and all three kinds.
 func TestKindSetPredicateShapesAgreeWithNode(test *testing.T) {
 	test.Parallel()
-	for _, p := range kindSetBodies {
+	for _, kindSetBody := range kindSetBodies {
 		for _, extension := range []string{".ts", ".a"} {
-			if extension == ".a" && p.refused != "" {
+			if extension == ".a" && kindSetBody.refused != "" {
 				continue
 			}
-			test.Run(p.name+extension, func(test *testing.T) {
+			test.Run(kindSetBody.name+extension, func(test *testing.T) {
 				test.Parallel()
 				source := kindSetTypes +
 					"function isAB(n:N):n is A|B { " +
-					p.body +
+					kindSetBody.body +
 					" }\n" +
 					kindSetShow +
 					kindSetValues
 				program := lowersAndAgreesWithNodeAs(test, source, extension)
 				if code, out, errs := brandedNative(test, program); code != 0 || out != "alpha\n7\nfalse\n" {
-					test.Fatalf("kind-set %s: exit=%d stdout=%q stderr=%q", p.name, code, out, errs)
+					test.Fatalf("kind-set %s: exit=%d stdout=%q stderr=%q", kindSetBody.name, code, out, errs)
 				}
 			})
 		}
@@ -76,16 +76,21 @@ func TestKindSetPredicateShapesAgreeWithNode(test *testing.T) {
 }
 func TestKindSetDotAKeepsPredicateVerifierRefusals(test *testing.T) {
 	test.Parallel()
-	for _, p := range kindSetBodies {
-		if p.refused == "" {
+	for _, kindSetBody := range kindSetBodies {
+		if kindSetBody.refused == "" {
 			continue
 		}
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(kindSetBody.name, func(test *testing.T) {
 			test.Parallel()
-			source := kindSetTypes + "function isAB(n:N):n is A|B { " + p.body + " }\n" + kindSetShow + kindSetValues
+			source := kindSetTypes +
+				"function isAB(n:N):n is A|B { " +
+				kindSetBody.body +
+				" }\n" +
+				kindSetShow +
+				kindSetValues
 			_, lowerSourceAsError := lowerSourceAs(test, source, ".a")
 			var refused *Refused
-			want := "a type predicate whose return is not proven (" + p.refused + ")"
+			want := "a type predicate whose return is not proven (" + kindSetBody.refused + ")"
 			if !errors.As(lowerSourceAsError, &refused) || refused.What != want {
 				test.Fatalf(".a verifier: want %q, got %v", want, lowerSourceAsError)
 			}
@@ -97,17 +102,20 @@ func TestKindSetDotAKeepsPredicateVerifierRefusals(test *testing.T) {
 // lowering stop. Every member of the complete body must be read into its set.
 func TestKindSetBodyGrammar(test *testing.T) {
 	test.Parallel()
-	for _, p := range kindSetBodies {
-		test.Run(p.name, func(test *testing.T) {
+	for _, kindSetBody := range kindSetBodies {
+		test.Run(kindSetBody.name, func(test *testing.T) {
 			test.Parallel()
-			l, statements := enumGuardProof(test, kindSetTypes+"function isAB(n:N):n is A|B { "+p.body+" }\n")
-			for _, n := range statements {
-				if n.Kind == ast.KindFunctionDeclaration && n.Name().Text() == "isAB" {
-					field, members, ok := l.kindPredicateBody(n.Body(), n.Parameters()[0].Name())
+			lowering, statements := enumGuardProof(
+				test,
+				kindSetTypes+"function isAB(n:N):n is A|B { "+kindSetBody.body+" }\n",
+			)
+			for _, statement := range statements {
+				if statement.Kind == ast.KindFunctionDeclaration && statement.Name().Text() == "isAB" {
+					field, members, ok := lowering.kindPredicateBody(statement.Body(), statement.Parameters()[0].Name())
 					if !ok || field != "kind" || len(members) != 2 {
 						test.Fatalf(
 							"kind-set grammar %s: field=%q members=%d recognized=%v",
-							p.name,
+							kindSetBody.name,
 							field,
 							len(members),
 							ok,
@@ -122,15 +130,15 @@ func TestKindSetBodyGrammar(test *testing.T) {
 }
 func TestKindSetNullableGuardsKeepMembershipBoundary(test *testing.T) {
 	test.Parallel()
-	for _, p := range kindSetBodies {
-		if p.name != "double_guard" && p.name != "if_guard_alias" {
+	for _, kindSetBody := range kindSetBodies {
+		if kindSetBody.name != "double_guard" && kindSetBody.name != "if_guard_alias" {
 			continue
 		}
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(kindSetBody.name, func(test *testing.T) {
 			test.Parallel()
 			source := kindSetTypes +
 				"function isAB(n:N|undefined):n is A|B { " +
-				p.body +
+				kindSetBody.body +
 				" }\n" +
 				"function show(n:N|undefined):string { if(isAB(n)) { if(n.kind===K.A) return n.a; return String(n.b); } if(!n) return 'missing'; return String(n.c); }\n" +
 				kindSetValues +
@@ -179,7 +187,7 @@ func TestKindSetConstArrowKeepsBothBoundaries(test *testing.T) {
 
 func TestKindSetPredicateFallbacksKeepFamilyOne(test *testing.T) {
 	test.Parallel()
-	for _, p := range []struct{ name, body, extra string }{
+	for _, testCase := range []struct{ name, body, extra string }{
 		{"extra_disjunct", "return n.kind===K.A || n.kind===K.B || n.kind>0;", ""},
 		{"call", "return n.kind===K.A || more(n);", "function more(n:N):boolean { return n.kind===K.B; }\n"},
 		{"written_alias", "let k=n.kind; return k===K.A || k===K.B;", ""},
@@ -202,37 +210,37 @@ func TestKindSetPredicateFallbacksKeepFamilyOne(test *testing.T) {
 		{"primitive_guard", "return !!n && (n.length===K.A || n.length===K.B);", ""},
 		{"not_equal", "return n.kind!==K.C;", ""},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			types := kindSetTypes
-			if p.name == "k04" {
+			if testCase.name == "k04" {
 				types = strings.Replace(types, "C=3", "C=3, D=1", 1)
 			}
-			if p.name == "two_fields" {
+			if testCase.name == "two_fields" {
 				types = strings.ReplaceAll(types, "readonly kind:", "readonly other:K; readonly kind:")
 			}
-			if p.name == "two_enums" {
+			if testCase.name == "two_enums" {
 				types = strings.Replace(types, "readonly kind: K.B", "readonly kind: L.B", 1)
 			}
-			source := p.extra + types + "function isAB(n:N):n is A|B { " + p.body + " }\n" + kindSetShow
-			if p.name == "primitive_guard" {
-				source = "enum K { A=1, B=2 } function isAB(n:string):n is string { " + p.body + " }"
+			source := testCase.extra + types + "function isAB(n:N):n is A|B { " + testCase.body + " }\n" + kindSetShow
+			if testCase.name == "primitive_guard" {
+				source = "enum K { A=1, B=2 } function isAB(n:string):n is string { " + testCase.body + " }"
 			}
-			l, statements := enumGuardProof(test, source)
+			lowering, statements := enumGuardProof(test, source)
 			for _, declaration := range statements {
 				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Name().Text() == "isAB" {
-					if _, _, recognized := l.kindPredicateBody(
+					if _, _, recognized := lowering.kindPredicateBody(
 						declaration.Body(),
 						declaration.Parameters()[0].Name(),
 					); recognized {
-						test.Fatalf("kind-set body fallback %s was partially recognized", p.name)
+						test.Fatalf("kind-set body fallback %s was partially recognized", testCase.name)
 					}
 				}
 			}
-			if p.name == "primitive_guard" || p.name == "k04" {
+			if testCase.name == "primitive_guard" || testCase.name == "k04" {
 				return
 			} // These pins isolate the recognizer from unrelated later fences.
-			switch p.name {
+			switch testCase.name {
 			// extra_disjunct: .a stops earlier at a type predicate whose return is not proven (its return is not a
 			// trusted check); its .ts side is enumTagSwingRows'
 			// "TestKindSetPredicateFallbacksKeepFamilyOne/extra_disjunct". call: .a stops earlier at a type predicate
@@ -264,7 +272,7 @@ func TestKindSetPredicateFallbacksKeepFamilyOne(test *testing.T) {
 				source,
 				".a",
 			); lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), kindPredicateRefusal) {
-				test.Fatalf("kind-set fallback %s: want family 1, got %v", p.name, lowerSourceAsError)
+				test.Fatalf("kind-set fallback %s: want family 1, got %v", testCase.name, lowerSourceAsError)
 			}
 		})
 	}
@@ -279,26 +287,26 @@ func TestKindSetFalseSideKeepsPartialTag(test *testing.T) {
 		"function isAB(n:N):n is A|B { return n.kind===K.A || n.kind===K.B; }\n" +
 		"function show(n:N):string { if(isAB(n)) return 'selected'; return String(n.c); }\n" +
 		"const c:C={kind:K.C,c:false}; console.log(show(c));\n"
-	l, statements := enumGuardProof(test, source)
+	lowering, statements := enumGuardProof(test, source)
 	var read *ast.Node
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
-		if n.Kind == ast.KindPropertyAccessExpression && n.Name().Text() == "c" {
-			read = n.Expression()
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindPropertyAccessExpression && node.Name().Text() == "c" {
+			read = node.Expression()
 			return true
 		}
-		return n.ForEachChild(visit)
+		return node.ForEachChild(visit)
 	}
-	for _, n := range statements {
-		if visit(n) {
+	for _, statement := range statements {
+		if visit(statement) {
 			break
 		}
 	}
 	if read == nil {
 		test.Fatal("missing false-side read")
 	}
-	declared := l.checker.GetTypeOfSymbol(l.checker.GetSymbolAtLocation(read))
-	if !l.enumTagRefinementProven(read, declared) {
+	declared := lowering.checker.GetTypeOfSymbol(lowering.checker.GetSymbolAtLocation(read))
+	if !lowering.enumTagRefinementProven(read, declared) {
 		test.Fatal("kind-set partial tag was dropped from the false side")
 	}
 	if _, lowerSourceAsError := lowerSourceAs(
@@ -346,7 +354,7 @@ func TestKindSetClosedSourcesFitEveryKind(test *testing.T) {
 	test.Parallel()
 	const predicate = "function isSelected(n:Node):n is Ident|NumLit { return n.kind===K.Ident || n.kind===K.Num; }\n" +
 		"function show(n:Body|Ex):string { if(isSelected(n)) { if(n.kind===K.Ident) return n.name; return n.text; } return 'other'; }\n"
-	for _, p := range []struct {
+	for _, testCase := range []struct {
 		name, source string
 		fit          bool
 	}{
@@ -361,13 +369,13 @@ func TestKindSetClosedSourcesFitEveryKind(test *testing.T) {
 			false,
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			source := closedKindTypes +
-				p.source +
+				testCase.source +
 				predicate +
 				"console.log(show(body)); console.log(show(ident)); console.log(show(numbered));\n"
-			if !p.fit {
+			if !testCase.fit {
 				// .a stops earlier at the predicate under rulings.md:142, so the fit is judged in .ts: a source that
 				// doesn't fit leaves the refinement to the swing's checked view (enumTagSwingSites), and its
 				// agreement is enumTagSwingRows' "TestKindSetClosedSourcesFitEveryKind/one_does_not_fit".
@@ -408,7 +416,7 @@ func TestKindSetEqualValueTagsStopAtCheckedRead(test *testing.T) {
 interface A { readonly kind: K.A; readonly a: number }
 interface D { readonly kind: K.D; readonly d: string }
 `
-	for _, p := range []struct{ name, source string }{
+	for _, testCase := range []struct{ name, source string }{
 		{
 			"singleton",
 			"function isD(n:A|D):n is D { return n.kind===K.D; }\nfunction show(n:A|D):void { console.log(String(isD(n))); if(isD(n)) console.log(n.d); }\n",
@@ -418,9 +426,9 @@ interface D { readonly kind: K.D; readonly d: string }
 			"interface B { readonly kind:K.B; readonly d:string }\nfunction isD(n:A|D|B):n is D|B { return n.kind===K.D || n.kind===K.B; }\nfunction show(n:A|D|B):void { console.log(String(isD(n))); if(isD(n)) console.log(n.d); }\n",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			source := common + p.source + "const a:A={kind:K.A,a:7}; show(a);\n"
+			source := common + testCase.source + "const a:A={kind:K.A,a:7}; show(a);\n"
 			observed := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 			if observed.code != 0 || string(observed.stdout) != "true\nundefined\n" {
 				test.Fatalf("equal-value Node: %+v", observed)
@@ -460,7 +468,7 @@ const body:Body={kind:K.Body,pos:0,b0:'z'};
 const a:A={kind:K.A,pos:1,_exBrand:undefined,a:'x'};
 console.log(show(body)); console.log(show(a));
 `
-	for _, p := range []struct{ name, source string }{
+	for _, testCase := range []struct{ name, source string }{
 		{"control", ""},
 		{"odd_declared", "interface Odd extends Ex { readonly kind:K.A; readonly b:string }\n"},
 		{
@@ -472,10 +480,10 @@ console.log(show(body)); console.log(show(a));
 			"const raw={kind:K.A as const,pos:3,_exBrand:undefined,b:'w'}; const anon:Ex=raw; console.log(show(anon));\n",
 		},
 	} {
-		test.Run(p.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			source := base + p.source
-			if p.name == "control" {
+			source := base + testCase.source
+			if testCase.name == "control" {
 				program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 				if code, out, errs := brandedNative(test, program); code != 0 || out != "other\nx\n" {
 					test.Fatalf("union-claim control: exit=%d stdout=%q stderr=%q", code, out, errs)
@@ -488,7 +496,7 @@ console.log(show(body)); console.log(show(a));
 			if _, sites, lowerSourceSwungError := lowerSourceSwung(test, source); len(sites) == 0 {
 				test.Fatalf(
 					"kind-set union claim %s: a source fitting neither claimed member narrowed with no swing (%v)",
-					p.name,
+					testCase.name,
 					lowerSourceSwungError,
 				)
 			}

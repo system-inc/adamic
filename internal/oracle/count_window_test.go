@@ -116,11 +116,11 @@ var countWindowLine = regexp.MustCompile(`(?m)^count window: allocations (\d+) f
 
 func TestCountWindow(test *testing.T) {
 	test.Parallel()
-	for _, c := range countWindowCases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, countWindowCase := range countWindowCases {
+		test.Run(countWindowCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(c.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(countWindowCase.source), 0600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
@@ -188,7 +188,11 @@ func TestCountWindow(test *testing.T) {
 			for index, column := range []struct {
 				name string
 				want int
-			}{{"allocations", c.allocations}, {"frees", c.frees}, {"buffers", c.buffers}} {
+			}{
+				{"allocations", countWindowCase.allocations},
+				{"frees", countWindowCase.frees},
+				{"buffers", countWindowCase.buffers},
+			} {
 				measured, parseError := strconv.Atoi(string(windows[0][index+1]))
 				if parseError != nil {
 					test.Fatalf("%s %q: %v", column.name, windows[0][index+1], parseError)

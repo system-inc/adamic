@@ -11,26 +11,26 @@ import (
 
 func TestInspectorDoomedAbsentGateSkipsMemberLookups(test *testing.T) {
 	test.Parallel()
-	l, file := inspectorDoomedAnalysis(
+	lowering, file := inspectorDoomedAnalysis(
 		test,
 		`const object={value:1}; function lookup(name:string):number{return 1;} lookup("inspector"); object.value;`,
 	)
 	member := inspectorDoomedNode(test, file, "value", false)
-	if l.inspectorProgramHasRequire() || !l.inspectorRequireKnown {
+	if lowering.inspectorProgramHasRequire() || !lowering.inspectorRequireKnown {
 		test.Fatal("an unrelated call with an inspector literal must not open the gate")
 	}
 	// The false fact is memoized. Neither entry may use the program or checker
 	// again: a member lookup past the gate would dereference the nil checker.
-	l.program, l.checker = nil, nil
-	if root, require := l.inspectorRecordBuiltUse(member); root != nil || require != nil {
+	lowering.program, lowering.checker = nil, nil
+	if root, require := lowering.inspectorRecordBuiltUse(member); root != nil || require != nil {
 		test.Fatal("the absent gate reached the recorder")
 	}
-	if value, handled, inspectorDoomedValueError := l.inspectorDoomedValue(
+	if value, handled, inspectorDoomedValueError := lowering.inspectorDoomedValue(
 		member,
 	); value != nil || handled || inspectorDoomedValueError != nil {
 		test.Fatalf("the absent gate reached the trap builder: %v %v %v", value, handled, inspectorDoomedValueError)
 	}
-	if len(l.inspectorSkippedContracts) != 0 {
+	if len(lowering.inspectorSkippedContracts) != 0 {
 		test.Fatal("the absent gate recorded a member")
 	}
 }

@@ -40,27 +40,27 @@ func TestDocumentationFixtures(test *testing.T) {
 		test.Fatalf("only %d documentation fixtures", len(rows))
 	}
 	frameworks := map[string]int{}
-	for _, f := range rows {
-		frameworks[f.Declaration.Framework]++
-		test.Run(Identity(f.Declaration), func(test *testing.T) {
+	for _, row := range rows {
+		frameworks[row.Declaration.Framework]++
+		test.Run(Identity(row.Declaration), func(test *testing.T) {
 			test.Parallel()
-			if !strings.HasPrefix(f.Source, "https://developer.apple.com/documentation/") {
+			if !strings.HasPrefix(row.Source, "https://developer.apple.com/documentation/") {
 				test.Fatal("missing Apple documentation provenance")
 			}
-			got, nameError := Name(f.Declaration)
+			got, nameError := Name(row.Declaration)
 			if nameError != nil {
 				test.Fatal(nameError)
 			}
-			if got.SwiftName != f.Swift {
-				test.Errorf("Swift got %q want %q (oracle %s)", got.SwiftName, f.Swift, f.Source)
+			if got.SwiftName != row.Swift {
+				test.Errorf("Swift got %q want %q (oracle %s)", got.SwiftName, row.Swift, row.Source)
 			}
-			if got.Name != f.Adamic {
-				test.Errorf("Adamic got %q want %q", got.Name, f.Adamic)
+			if got.Name != row.Adamic {
+				test.Errorf("Adamic got %q want %q", got.Name, row.Adamic)
 			}
-			if got.Module != f.Module {
-				test.Errorf("module got %q want %q", got.Module, f.Module)
+			if got.Module != row.Module {
+				test.Errorf("module got %q want %q", got.Module, row.Module)
 			}
-			if got.Original != f.Declaration.Name {
+			if got.Original != row.Declaration.Name {
 				test.Error("original spelling was lost")
 			}
 		})
@@ -74,8 +74,8 @@ func TestDocumentationFixtures(test *testing.T) {
 func TestFixtureBijection(test *testing.T) {
 	test.Parallel()
 	var declarations []Declaration
-	for _, f := range fixtures(test) {
-		declarations = append(declarations, f.Declaration)
+	for _, fixture := range fixtures(test) {
+		declarations = append(declarations, fixture.Declaration)
 	}
 	surface, buildError := Build(declarations)
 	if buildError != nil {
@@ -84,10 +84,10 @@ func TestFixtureBijection(test *testing.T) {
 	if len(surface.Forward) != len(declarations) || len(surface.Reverse) != len(declarations) {
 		test.Fatal("surface is not bijective")
 	}
-	for _, d := range declarations {
-		id := Identity(d)
+	for _, declaration := range declarations {
+		id := Identity(declaration)
 		out := surface.Forward[id]
-		if surface.Reverse[ExportKey(d, out)] != id {
+		if surface.Reverse[ExportKey(declaration, out)] != id {
 			test.Fatalf("cannot reverse %s", id)
 		}
 	}
@@ -204,40 +204,40 @@ func TestCollisionsAreRejected(test *testing.T) {
 }
 func TestArgumentLayout(test *testing.T) {
 	test.Parallel()
-	for _, f := range fixtures(test) {
-		d := f.Declaration
-		if d.Name != "setFrame:display:animate:" &&
-			d.Name != "dataTaskWithURL:completionHandler:" &&
-			d.Name != "dismissViewControllerAnimated:completion:" {
+	for _, fixture := range fixtures(test) {
+		declaration := fixture.Declaration
+		if declaration.Name != "setFrame:display:animate:" &&
+			declaration.Name != "dataTaskWithURL:completionHandler:" &&
+			declaration.Name != "dismissViewControllerAnimated:completion:" {
 			continue
 		}
-		out, nameError := Name(d)
+		out, nameError := Name(declaration)
 		if nameError != nil {
 			test.Fatal(nameError)
 		}
 		var positional []int
 		var options []string
-		for _, a := range out.Arguments.Positional {
-			positional = append(positional, a.Index)
+		for _, argument := range out.Arguments.Positional {
+			positional = append(positional, argument.Index)
 		}
-		for _, a := range out.Arguments.Options {
-			options = append(options, a.Name)
+		for _, option := range out.Arguments.Options {
+			options = append(options, option.Name)
 		}
 		wantPos := []int(nil)
 		wantOptions := []string{"with", "completionHandler"}
-		if d.Name == "setFrame:display:animate:" {
+		if declaration.Name == "setFrame:display:animate:" {
 			wantPos = []int{0}
 			wantOptions = []string{"display", "animate"}
 		}
-		if d.Name == "dismissViewControllerAnimated:completion:" {
+		if declaration.Name == "dismissViewControllerAnimated:completion:" {
 			wantOptions = []string{"animated", "completion"}
 		}
 		if !reflect.DeepEqual(positional, wantPos) || !reflect.DeepEqual(options, wantOptions) {
-			test.Fatalf("%s layout %v %v", d.Name, positional, options)
+			test.Fatalf("%s layout %v %v", declaration.Name, positional, options)
 		}
 		all := append(append([]Argument{}, out.Arguments.Positional...), out.Arguments.Options...)
-		for i, a := range all {
-			if a.Index != i {
+		for index, argument := range all {
+			if argument.Index != index {
 				test.Fatal("marshalling reordered arguments")
 			}
 		}
@@ -508,22 +508,22 @@ func TestPortSafeguards(test *testing.T) {
 	); got != "CGLineCap_" {
 		test.Fatal("underscore prefix", got)
 	}
-	d := Declaration{Kind: Category, Name: "Drawing", Parent: "NSView", Framework: "AppKit"}
-	out, nameError := Name(d)
+	declaration := Declaration{Kind: Category, Name: "Drawing", Parent: "NSView", Framework: "AppKit"}
+	out, nameError := Name(declaration)
 	if nameError != nil || out.Name != "Drawing" || out.Module != "apple/appkit/view" {
 		test.Fatal(out, nameError)
 	}
-	d = Declaration{
+	declaration = Declaration{
 		Kind:             InstanceMethod,
 		Name:             "title",
 		Parent:           "NSWindow",
 		Framework:        "AppKit",
 		AccessorProperty: "title",
 	}
-	if _, buildError := Build([]Declaration{d}); buildError == nil {
+	if _, buildError := Build([]Declaration{declaration}); buildError == nil {
 		test.Fatal("raw accessor emitted as independent member")
 	}
-	d = Declaration{
+	declaration = Declaration{
 		Kind:      ClassMethod,
 		Name:      "colorWithRed:green:blue:alpha:",
 		Parent:    "UIColor",
@@ -540,12 +540,12 @@ func TestPortSafeguards(test *testing.T) {
 			{Type: Type{Spelling: "CGFloat"}},
 		},
 	}
-	out, nameError = Name(d)
+	out, nameError = Name(declaration)
 	if nameError != nil || out.SwiftName != "UIColor.init(red:green:blue:alpha:)" || !out.Arguments.Constructor {
 		test.Fatal(out, nameError)
 	}
-	d = Declaration{Kind: Class, Name: "NSGeometry", Framework: "AppKit", SwiftName: "NSWindow.Geometry"}
-	out, nameError = Name(d)
+	declaration = Declaration{Kind: Class, Name: "NSGeometry", Framework: "AppKit", SwiftName: "NSWindow.Geometry"}
+	out, nameError = Name(declaration)
 	if nameError != nil || out.Module != "apple/appkit/window" || out.Name != "Geometry" {
 		test.Fatal(out, nameError)
 	}
@@ -566,21 +566,21 @@ func TestGlobalNameBijection(test *testing.T) {
 	}
 	var declarations []Declaration
 	for original, want := range pairs {
-		d := Declaration{Kind: Class, Name: original, Framework: "Foundation"}
-		o, nameError := Name(d)
-		if nameError != nil || o.Name != want || !strings.HasSuffix(o.Module, "/"+kebab(want)) {
-			test.Fatalf("%s: %#v %v", original, o, nameError)
+		declaration := Declaration{Kind: Class, Name: original, Framework: "Foundation"}
+		output, nameError := Name(declaration)
+		if nameError != nil || output.Name != want || !strings.HasSuffix(output.Module, "/"+kebab(want)) {
+			test.Fatalf("%s: %#v %v", original, output, nameError)
 		}
-		declarations = append(declarations, d)
+		declarations = append(declarations, declaration)
 	}
 	surface, buildError := Build(declarations)
 	if buildError != nil || len(surface.Reverse) != len(pairs) {
 		test.Fatal("global surface is not bijective", buildError)
 	}
-	for _, d := range declarations {
-		o := surface.Forward[Identity(d)]
-		if surface.Reverse[ExportKey(d, o)] != Identity(d) {
-			test.Fatal("global reverse lookup lost", d)
+	for _, declaration := range declarations {
+		output := surface.Forward[Identity(declaration)]
+		if surface.Reverse[ExportKey(declaration, output)] != Identity(declaration) {
+			test.Fatal("global reverse lookup lost", declaration)
 		}
 	}
 	if _, buildError := Build([]Declaration{

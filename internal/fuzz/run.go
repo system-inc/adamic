@@ -153,7 +153,7 @@ func confirm(run func() Outcome) Outcome {
 func runnerDied(run Run) bool { return run.ExitCode < 0 || run.TimedOut }
 
 // Try runs a program's source three ways in a directory of its own, the way the oracle does.
-func (c *Checkout) Try(source string, directory string) Outcome {
+func (checkout *Checkout) Try(source string, directory string) Outcome {
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 		return Outcome{Verdict: Finding, Key: "fuzzer", Detail: createDirectoryError.Error()}
 	}
@@ -161,15 +161,15 @@ func (c *Checkout) Try(source string, directory string) Outcome {
 	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		return Outcome{Verdict: Finding, Key: "fuzzer", Detail: writeError.Error()}
 	}
-	return c.TryFile(path, directory)
+	return checkout.TryFile(path, directory)
 }
 
 // TryFile runs a program file three ways, building in directory.
-func (c *Checkout) TryFile(path string, directory string) Outcome {
-	return confirm(func() Outcome { return c.tryFile(path, directory) })
+func (checkout *Checkout) TryFile(path string, directory string) Outcome {
+	return confirm(func() Outcome { return checkout.tryFile(path, directory) })
 }
 
-func (c *Checkout) tryFile(path string, directory string) Outcome {
+func (checkout *Checkout) tryFile(path string, directory string) Outcome {
 	// The refusal a program expects, and whether it reaches a task boundary, are in its comments.
 	contents, readError := os.ReadFile(path)
 	if readError != nil {
@@ -177,7 +177,7 @@ func (c *Checkout) tryFile(path string, directory string) Outcome {
 	}
 	source := string(contents)
 	// The C first: the checker's and stage 0's refusals come from here.
-	lowered := execute(directory, nil, 30*time.Second, c.adamic, "c", path)
+	lowered := execute(directory, nil, 30*time.Second, checkout.adamic, "c", path)
 	expected := parallelRefusal(source)
 	moveWhat, moveFix := moveRefusal(source)
 	if (moveWhat == "") != (moveFix == "") || (moveWhat != "" &&
@@ -211,7 +211,7 @@ func (c *Checkout) tryFile(path string, directory string) Outcome {
 	if writeError := os.WriteFile(filepath.Join(directory, "main.c"), lowered.Stdout, 0o644); writeError != nil {
 		return Outcome{Verdict: Finding, Key: "fuzzer", Detail: writeError.Error()}
 	}
-	javascript := execute(directory, nil, 30*time.Second, c.adamic, "js", path)
+	javascript := execute(directory, nil, 30*time.Second, checkout.adamic, "js", path)
 	if javascript.ExitCode != 0 || javascript.TimedOut {
 		return Outcome{
 			Verdict: Finding,
@@ -229,7 +229,7 @@ func (c *Checkout) tryFile(path string, directory string) Outcome {
 	}
 	binary := filepath.Join(directory, "program")
 	options := native_runtime.Options{Sanitize: true}
-	library, runtimeForError := c.runtimeFor(directory, options, c.runtime)
+	library, runtimeForError := checkout.runtimeFor(directory, options, checkout.runtime)
 	if runtimeForError != nil {
 		return Outcome{Verdict: Finding, Key: "fuzzer", Detail: runtimeForError.Error()}
 	}
@@ -258,7 +258,7 @@ func (c *Checkout) tryFile(path string, directory string) Outcome {
 		return Outcome{Verdict: Finding, Key: key, Detail: detail, retry: true}
 	}
 
-	oracle := filepath.Join(c.Root, "oracle", "node.mjs")
+	oracle := filepath.Join(checkout.Root, "oracle", "node.mjs")
 	outcome := Outcome{
 		Node:   execute(directory, nil, 20*time.Second, "node", "--disable-warning=ExperimentalWarning", oracle, path),
 		Native: executeIsolated(directory, nativeEnvironment(""), 20*time.Second, binary),
@@ -272,14 +272,14 @@ func (c *Checkout) tryFile(path string, directory string) Outcome {
 			filepath.Join(directory, "program.mjs"),
 		),
 	}
-	judged := c.judge(outcome, binary, directory)
+	judged := checkout.judge(outcome, binary, directory)
 	if judged.Verdict != Agreed && judged.Verdict != Checked {
 		return judged
 	}
 	if !strings.Contains(source, "parallelMap(") {
 		return judged
 	}
-	return c.parallelRuns(judged, binary, directory)
+	return checkout.parallelRuns(judged, binary, directory)
 }
 
 // sanitizerReport finds the kind of report a sanitizer wrote, if any: ASan's error name, or UBSan's
@@ -310,7 +310,7 @@ var javascriptError = regexp.MustCompile(
 	`^adamic: panic: (RangeError|TypeError|ReferenceError|SyntaxError|Error|InternalError)\b`,
 )
 
-func (c *Checkout) judge(outcome Outcome, binary string, directory string) Outcome {
+func (checkout *Checkout) judge(outcome Outcome, binary string, directory string) Outcome {
 	outcome.retry = runnerDied(outcome.Node) || runnerDied(outcome.Native) || runnerDied(outcome.Backend)
 	switch {
 	case outcome.Node.TimedOut:
@@ -458,7 +458,7 @@ func judgeParallelRefusal(expected string, refusal Outcome, lowered Run) Outcome
 
 // parallelRuns holds an accepted parallel program to one thread, the default pool, and ThreadSanitizer
 // when that runtime built. Any of those disagreeing with Node, or with each other, is a finding.
-func (c *Checkout) parallelRuns(outcome Outcome, binary string, directory string) Outcome {
+func (checkout *Checkout) parallelRuns(outcome Outcome, binary string, directory string) Outcome {
 	one := executeIsolated(directory, nativeEnvironment("1"), 20*time.Second, binary)
 	if kind := sanitizerKind(one.Stderr); kind != "" {
 		return Outcome{Verdict: Finding, Key: "sanitizer: " + kind, Detail: firstLines(string(one.Stderr), 20)}
@@ -474,7 +474,7 @@ func (c *Checkout) parallelRuns(outcome Outcome, binary string, directory string
 		return threadFinding("threads differ: "+diff, outcome.Native, one)
 	}
 	if outcome.Verdict == Agreed && outcome.Node.ExitCode == 0 {
-		report, leaksError := c.leaks(binary, directory, "1")
+		report, leaksError := checkout.leaks(binary, directory, "1")
 		if leaksError != nil {
 			report = leaksError.Error()
 		}
@@ -483,15 +483,19 @@ func (c *Checkout) parallelRuns(outcome Outcome, binary string, directory string
 		}
 
 	}
-	if c.tsanRuntime == "" {
+	if checkout.tsanRuntime == "" {
 		return outcome
 	}
 	tsanBinary := filepath.Join(directory, "program-tsan")
-	tsanRuntime, runtimeForError := c.runtimeFor(directory, native_runtime.Options{ThreadSanitize: true}, c.tsanRuntime)
+	tsanRuntime, runtimeForError := checkout.runtimeFor(
+		directory,
+		native_runtime.Options{ThreadSanitize: true},
+		checkout.tsanRuntime,
+	)
 	if runtimeForError != nil {
 		return Outcome{Verdict: Finding, Key: "fuzzer", Detail: runtimeForError.Error()}
 	}
-	if linkError := c.link(
+	if linkError := checkout.link(
 		tsanBinary,
 		directory,
 		native_runtime.Options{ThreadSanitize: true},
@@ -528,7 +532,11 @@ func (c *Checkout) parallelRuns(outcome Outcome, binary string, directory string
 // runtimeFor is the runtime a program's C links against: the one built with the features its main.c
 // defines (closure convention, canonical closures and the rest change struct layouts the runtime
 // allocates), or prebuilt when the program defines none.
-func (c *Checkout) runtimeFor(directory string, options native_runtime.Options, prebuilt string) (string, error) {
+func (checkout *Checkout) runtimeFor(
+	directory string,
+	options native_runtime.Options,
+	prebuilt string,
+) (string, error) {
 	source, readError := os.ReadFile(filepath.Join(directory, "main.c"))
 	if readError != nil {
 		return "", readError
@@ -537,13 +545,13 @@ func (c *Checkout) runtimeFor(directory string, options native_runtime.Options, 
 		return prebuilt, nil
 	}
 	return native_runtime.RuntimeLibraryForSource(
-		filepath.Join(c.Root, "internal", "native_runtime", "c"),
+		filepath.Join(checkout.Root, "internal", "native_runtime", "c"),
 		string(source),
 		options,
 	)
 }
 
-func (c *Checkout) link(binary string, directory string, options native_runtime.Options, runtime string) error {
+func (checkout *Checkout) link(binary string, directory string, options native_runtime.Options, runtime string) error {
 	source, readError := os.ReadFile(filepath.Join(directory, "main.c"))
 	if readError != nil {
 		return readError
@@ -595,14 +603,14 @@ func nativeEnvironment(threads string) []string {
 }
 
 // Preserve the fuzzer's isolated environment, deadline and one-worker witness in every leak run.
-func (c *Checkout) leaks(binary, directory, threads string) (string, error) {
-	report, _, leaksRunError := c.leaksRun(binary, directory, threads)
+func (checkout *Checkout) leaks(binary, directory, threads string) (string, error) {
+	report, _, leaksRunError := checkout.leaksRun(binary, directory, threads)
 	return report, leaksRunError
 }
 
 // leaksRun is leaks that also says whether a run of the check was killed by a signal, so a
 // leak runner that died under load is tried again alone rather than reported as a leak.
-func (c *Checkout) leaksRun(binary, directory, threads string) (string, bool, error) {
+func (checkout *Checkout) leaksRun(binary, directory, threads string) (string, bool, error) {
 	code, readError := os.ReadFile(filepath.Join(directory, "main.c"))
 	if readError != nil {
 		return "", false, readError
@@ -694,7 +702,7 @@ func executeIsolated(
 	if absolutePathError != nil {
 		return Run{ExitCode: -1, Stderr: []byte(absolutePathError.Error())}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	// Set both limits so children that ignore SIGXCPU (including Go programs)
 	// are still stopped by the kernel. Some kernels send SIGKILL at the hard
@@ -710,7 +718,7 @@ func executeIsolated(
 	// rusage is tick-sampled and can read a hair under the hard limit the kernel enforced
 	// (TestExecuteCPULimit/infinite on 6f16a169's whole gate, "TimedOut:false").
 	script := fmt.Sprintf(`ulimit -S -t %d && ulimit -H -t %d || exit; exec "$0" "$@"`, seconds, seconds+1)
-	command := exec.CommandContext(ctx, "/bin/sh", append([]string{"-c", script, path}, arguments...)...)
+	command := exec.CommandContext(timeoutContext, "/bin/sh", append([]string{"-c", script, path}, arguments...)...)
 	command.Dir = directory
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
@@ -718,8 +726,8 @@ func executeIsolated(
 	}
 	// With Env set, exec no longer sets PWD from Dir: the child sees its directory spelled as given, as before.
 	command.Env = append(environment, "PWD="+working)
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
-	run := Run{Stdout: stdout, Stderr: stderr, TimedOut: ctx.Err() != nil}
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	run := Run{Stdout: stdout, Stderr: stderr, TimedOut: timeoutContext.Err() != nil}
 	var exitError *exec.ExitError
 	switch {
 	case captureError == nil || errors.As(captureError, &exitError):

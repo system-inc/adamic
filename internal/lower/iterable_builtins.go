@@ -28,11 +28,11 @@ import (
 // iterableBuiltin reports whether a value held as a map (a Map or a Set) or an array is an argument
 // passed straight into a program function's Iterable<T> parameter (iterableArgument), where it goes in
 // through IterableOf (iterableOfBuiltin).
-func (l *lowering) iterableBuiltin(node *ast.Node, value ir.Expression) bool {
+func (lowering *lowering) iterableBuiltin(node *ast.Node, value ir.Expression) bool {
 	if value == nil || (value.Type() != ir.Map && value.Type() != ir.Array) {
 		return false
 	}
-	return l.iterableArgument(node)
+	return lowering.iterableArgument(node)
 }
 
 // iterableBuiltinFits judges what a Map, a Set or an array handed into an Iterable<T> parameter steps
@@ -40,30 +40,30 @@ func (l *lowering) iterableBuiltin(node *ast.Node, value ir.Expression) bool {
 // array's element, a Set's, or a Map's [key, value] pair as entries() gives it. The top isn't judged
 // there, since the view's proof is what admits a container into the slot, but a container inside a
 // step still meets its slot's rule. A slot or a value whose steps it can't name stops.
-func (l *lowering) iterableBuiltinFits(node *ast.Node, contextual *checker.Type) string {
-	slot := l.checker.GetNonNullableType(l.concrete(contextual))
-	slotArguments := l.typeArguments(slot)
-	if !l.isLibraryType(slot, "Iterable", "IterableIterator") || len(slotArguments) == 0 {
+func (lowering *lowering) iterableBuiltinFits(node *ast.Node, contextual *checker.Type) string {
+	slot := lowering.checker.GetNonNullableType(lowering.concrete(contextual))
+	slotArguments := lowering.typeArguments(slot)
+	if !lowering.isLibraryType(slot, "Iterable", "IterableIterator") || len(slotArguments) == 0 {
 		return "a Map, a Set or an array handed where no Iterable<T> names what it steps (#8vcnjma)"
 	}
-	value := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(node)))
+	value := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(node)))
 	var steps *checker.Type
 	switch {
-	case l.isArrayType(value):
-		if elements := l.typeArguments(value); len(elements) == 1 {
+	case lowering.isArrayType(value):
+		if elements := lowering.typeArguments(value); len(elements) == 1 {
 			steps = elements[0]
 		}
-	case l.isSet(node):
-		if elements := l.typeArguments(l.intrinsicReceiverType(node)); len(elements) == 1 {
+	case lowering.isSet(node):
+		if elements := lowering.typeArguments(lowering.intrinsicReceiverType(node)); len(elements) == 1 {
 			steps = elements[0]
 		}
-	case l.isLibraryType(l.intrinsicReceiverType(node), "Map", "ReadonlyMap"):
-		steps = l.mapPairType(value)
+	case lowering.isLibraryType(lowering.intrinsicReceiverType(node), "Map", "ReadonlyMap"):
+		steps = lowering.mapPairType(value)
 	}
 	if steps == nil {
 		return "a Map, a Set or an array whose steps' type isn't known, handed into an Iterable<T> parameter (#8vcnjma)"
 	}
-	return l.containerWhereOtherGoes(steps, slotArguments[0], false)
+	return lowering.containerWhereOtherGoes(steps, slotArguments[0], false)
 }
 
 // iterableOfBuiltin hands a Map, a Set or an array into an Iterable<T> parameter (iterableBuiltin):
@@ -71,39 +71,39 @@ func (l *lowering) iterableBuiltinFits(node *ast.Node, contextual *checker.Type)
 // this call, for checkIterableViews to prove and to name. An array's use is recorded as a for-of's is,
 // so a viewed array whose elements are read unchecked stops as it would there (checkViewArrays). view
 // says the parameter is a collection view's (collectionViewArgument) rather than an Iterable<T>'s.
-func (l *lowering) iterableOfBuiltin(node *ast.Node, value ir.Expression, view bool) (ir.Expression, error) {
+func (lowering *lowering) iterableOfBuiltin(node *ast.Node, value ir.Expression, view bool) (ir.Expression, error) {
 	argument := generatorArgument{node: node, generator: -1, builtin: value.Type(), view: view}
-	_, argument.nullable = l.iterableParameter(node)
+	_, argument.nullable = lowering.iterableParameter(node)
 	switch {
 	case value.Type() == ir.Array:
-		element, elementTypeError := l.elementType(node)
+		element, elementTypeError := lowering.elementType(node)
 		if elementTypeError != nil {
 			return nil, elementTypeError
 		}
 		argument.held = iterableElement{element: element}
-		l.recordViewArrayUse(node, value, "for-of")
-	case l.isSet(node):
-		element, setElementError := l.setElement(node)
+		lowering.recordViewArrayUse(node, value, "for-of")
+	case lowering.isSet(node):
+		element, setElementError := lowering.setElement(node)
 		if setElementError != nil {
 			return nil, setElementError
 		}
 		argument.set = true
 		argument.held = iterableElement{element: element}
-	case l.isLibraryType(l.intrinsicReceiverType(node), "Map", "ReadonlyMap"):
-		key, kept, mapTypesError := l.mapTypes(node)
+	case lowering.isLibraryType(lowering.intrinsicReceiverType(node), "Map", "ReadonlyMap"):
+		key, kept, mapTypesError := lowering.mapTypes(node)
 		if mapTypesError != nil {
 			return nil, mapTypesError
 		}
 		argument.held = iterableElement{element: ir.Object, pair: true, key: key, value: kept}
-		argument.pairGraphTypes = l.pairGraphTypes(node, node)
+		argument.pairGraphTypes = lowering.pairGraphTypes(node, node)
 	default:
-		return nil, l.notYet(
+		return nil, lowering.notYet(
 			node,
 			"a Map or a Set whose type doesn't say which, handed into an Iterable<T> parameter (#8vcnjma)",
 		)
 	}
-	l.generatorArguments = append(l.generatorArguments, argument)
-	return ir.IterableOf{Value: value, Of: value.Type(), Site: len(l.generatorArguments)}, nil
+	lowering.generatorArguments = append(lowering.generatorArguments, argument)
+	return ir.IterableOf{Value: value, Of: value.Type(), Site: len(lowering.generatorArguments)}, nil
 }
 
 // builtinName names what a built-in argument is, for a stop.
@@ -119,22 +119,24 @@ func builtinName(argument generatorArgument) string {
 
 // iterableArgumentNotYet is generatorParameter's stop for an argument: a generator's in
 // generatorNotYet's words, or a built-in's, naming what it is (#8vcnjma).
-func (l *lowering) iterableArgumentNotYet(argument generatorArgument, what string) error {
+func (lowering *lowering) iterableArgumentNotYet(argument generatorArgument, what string) error {
 	if argument.builtin == 0 {
-		return l.generatorNotYet(argument.node, what)
+		return lowering.generatorNotYet(argument.node, what)
 	}
-	return l.notYet(argument.node, builtinName(argument)+" "+what+" (#8vcnjma)")
+	return lowering.notYet(argument.node, builtinName(argument)+" "+what+" (#8vcnjma)")
 }
 
 // builtinOrigin is how a Map, a Set or an array handed in through IterableOf holds what a for-of over
 // it steps, as its call's site recorded it (iterableOfBuiltin).
-func (l *lowering) builtinOrigin(of ir.IterableOf) iterableOrigin {
-	if of.Site < 1 || of.Site > len(l.generatorArguments) || l.generatorArguments[of.Site-1].builtin != of.Of {
+func (lowering *lowering) builtinOrigin(of ir.IterableOf) iterableOrigin {
+	if of.Site < 1 ||
+		of.Site > len(lowering.generatorArguments) ||
+		lowering.generatorArguments[of.Site-1].builtin != of.Of {
 		return iterableOrigin{name: "a Map, a Set or an array seen as an object other than at its own call"}
 	}
-	argument := l.generatorArguments[of.Site-1]
+	argument := lowering.generatorArguments[of.Site-1]
 	return iterableOrigin{
-		name:    builtinName(argument) + " handed in at " + l.program.Where(argument.node),
+		name:    builtinName(argument) + " handed in at " + lowering.program.Where(argument.node),
 		builtin: argument.builtin,
 		set:     argument.set,
 		site:    of.Site,
@@ -154,7 +156,7 @@ type builtinDispatch struct {
 // builtinDispatchOf is the dispatch a view's built-in origins need, or the stop for origins the runtime
 // can't tell apart: a Set and a Map, which share one heap kind natively, or two Maps whose pairs are
 // planned by different tuple types.
-func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigin) (builtinDispatch, error) {
+func (lowering *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigin) (builtinDispatch, error) {
 	var dispatch builtinDispatch
 	maps := false
 	for _, origin := range builtins {
@@ -162,7 +164,7 @@ func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigi
 			dispatch.arrays = true
 			continue
 		}
-		argument := l.generatorArguments[origin.site-1]
+		argument := lowering.generatorArguments[origin.site-1]
 		switch {
 		case argument.set:
 			dispatch.set = true
@@ -170,7 +172,7 @@ func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigi
 			maps = true
 			dispatch.pairGraphTypes = argument.pairGraphTypes
 		case !slices.Equal(dispatch.pairGraphTypes, argument.pairGraphTypes):
-			return builtinDispatch{}, l.notYet(
+			return builtinDispatch{}, lowering.notYet(
 				view.where,
 				"a view that Maps whose pairs are planned by different tuple types feed (#8vcnjma)",
 			)
@@ -178,7 +180,7 @@ func (l *lowering) builtinDispatchOf(view iterableView, builtins []iterableOrigi
 		dispatch.collections = true
 	}
 	if dispatch.set && maps {
-		return builtinDispatch{}, l.notYet(
+		return builtinDispatch{}, lowering.notYet(
 			view.where,
 			"a view that both a Set and a Map feed, which the runtime holds alike, so its dispatch can't tell which it steps (#8vcnjma)",
 		)

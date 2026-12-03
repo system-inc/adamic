@@ -194,9 +194,9 @@ func TestHostConfigurationScriptReaders(test *testing.T) {
 	test.Parallel()
 	for _, command := range [][]string{{"python3", "-B", "test_readers.py", "-v"}, {"node", "readers_test.cjs"}} {
 		test.Run(command[0], func(test *testing.T) {
-			ctx, cancel := context.WithTimeout(test.Context(), 20*time.Second)
+			timeoutContext, cancel := context.WithTimeout(test.Context(), 20*time.Second)
 			defer cancel()
-			cmd := exec.CommandContext(ctx, command[0], command[1:]...)
+			cmd := exec.CommandContext(timeoutContext, command[0], command[1:]...)
 			if command[0] == "node" {
 				// setup.sh pins tsc and its adjacent API; no npm install lives in a runner's tree.
 				tsc, lookPathError := exec.LookPath("tsc")
@@ -269,8 +269,8 @@ func TestHostConfigurationProbeIsCached(test *testing.T) {
 		calls := filepath.Join(dir, "calls")
 		text := fmt.Sprintf("#!/bin/sh\necho probe >> '%s'\necho '%s'\n", calls, line)
 		writeExecutable(test, binary, text)
-		for i := 0; i < 2; i++ {
-			_, _, resolveError := Resolve(i+1, cfg, func(string) string { return binary })
+		for index := 0; index < 2; index++ {
+			_, _, resolveError := Resolve(index+1, cfg, func(string) string { return binary })
 			if (resolveError == nil) != (line == "v24.19.0 false") {
 				test.Fatal(resolveError)
 			}

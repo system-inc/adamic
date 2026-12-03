@@ -13,7 +13,7 @@ import (
 // A tag chooses the interface; its fields remain checked at every read. In .a the tag must tell the
 // target from the source: a test every source value passes proves nothing, so .a takes the first test
 // a source value can fail and refuses the cast when there is none. .ts keeps the first tag, checked.
-func (l *lowering) interfaceCast(
+func (lowering *lowering) interfaceCast(
 	node *ast.Node,
 	value ir.Expression,
 	source, target *checker.Type,
@@ -25,51 +25,51 @@ func (l *lowering) interfaceCast(
 		return nil, nil
 	}
 	var vacuous *Refused
-	for _, property := range l.checker.GetPropertiesOfType(source) {
+	for _, property := range lowering.checker.GetPropertiesOfType(source) {
 		field := property.Name
-		literal := l.fieldLiteral(target, field)
+		literal := lowering.fieldLiteral(target, field)
 		if literal == nil ||
-			!l.checker.IsTypeAssignableTo(target, source) ||
-			l.widened(target, source, map[[2]*checker.Type]bool{}) != nil {
+			!lowering.checker.IsTypeAssignableTo(target, source) ||
+			lowering.widened(target, source, map[[2]*checker.Type]bool{}) != nil {
 			continue
 		}
-		allowed, fieldType, constant := l.literalConstant(literal)
+		allowed, fieldType, constant := lowering.literalConstant(literal)
 		if !constant {
 			continue
 		}
-		if !l.checkedAssertionSource(node) &&
-			l.withinLiterals(l.checker.GetTypeOfSymbol(property), []*checker.Type{literal}) {
+		if !lowering.checkedAssertionSource(node) &&
+			lowering.withinLiterals(lowering.checker.GetTypeOfSymbol(property), []*checker.Type{literal}) {
 			if vacuous == nil {
 				vacuous = &Refused{
-					Where: l.program.Where(node),
+					Where: lowering.program.Where(node),
 					What: "a downcast to " +
-						l.checker.TypeToString(target) +
+						lowering.checker.TypeToString(target) +
 						" whose tag test is vacuous: every " +
-						l.checker.TypeToString(source) +
+						lowering.checker.TypeToString(source) +
 						" has " +
 						field +
 						" " +
-						l.checker.TypeToString(literal),
+						lowering.checker.TypeToString(literal),
 					Fix: "give " +
-						l.checker.TypeToString(target) +
+						lowering.checker.TypeToString(target) +
 						" a tag of its own in a discriminated union, or build the value as a " +
-						l.checker.TypeToString(target) +
+						lowering.checker.TypeToString(target) +
 						" so the compiler can prove it",
 				}
 			}
 			continue
 		}
-		if _, viewError := l.view(node, value, source, target); viewError != nil {
+		if _, viewError := lowering.view(node, value, source, target); viewError != nil {
 			return nil, viewError
 		}
-		l.viewSources[len(l.viewSources)-1].cast = true
+		lowering.viewSources[len(lowering.viewSources)-1].cast = true
 		return ir.CheckedCast{
 			Value:         value,
 			Field:         field,
 			FieldType:     fieldType,
 			Allowed:       []ir.Expression{allowed},
 			CheckedFields: true,
-			Message:       l.castFailure(source, target),
+			Message:       lowering.castFailure(source, target),
 		}, nil
 	}
 	if vacuous != nil {
@@ -83,25 +83,25 @@ func (l *lowering) interfaceCast(
 // union whose members all are, a literal equal to one (two enums' members sharing a value are equal
 // here), an intersection with a member that is, or a type parameter whose constraint is. Any other
 // type (string, undefined, an object, unknown, a template) admits a value the test can fail.
-func (l *lowering) withinLiterals(declared *checker.Type, allowed []*checker.Type) bool {
+func (lowering *lowering) withinLiterals(declared *checker.Type, allowed []*checker.Type) bool {
 	switch {
 	case declared.Flags()&checker.TypeFlagsUnion != 0:
 		for _, member := range declared.Types() {
-			if !l.withinLiterals(member, allowed) {
+			if !lowering.withinLiterals(member, allowed) {
 				return false
 			}
 		}
 		return true
 	case declared.Flags()&checker.TypeFlagsIntersection != 0:
 		for _, member := range declared.Types() {
-			if l.withinLiterals(member, allowed) {
+			if lowering.withinLiterals(member, allowed) {
 				return true
 			}
 		}
 		return false
 	case declared.Flags()&checker.TypeFlagsTypeParameter != 0:
-		constraint := l.checker.GetBaseConstraintOfType(declared)
-		return constraint != nil && constraint != declared && l.withinLiterals(constraint, allowed)
+		constraint := lowering.checker.GetBaseConstraintOfType(declared)
+		return constraint != nil && constraint != declared && lowering.withinLiterals(constraint, allowed)
 	}
 	mask := checker.TypeFlagsStringLiteral | checker.TypeFlagsNumberLiteral | checker.TypeFlagsBooleanLiteral
 	if declared.Flags()&mask == 0 {
@@ -129,41 +129,48 @@ func (l *lowering) withinLiterals(declared *checker.Type, allowed []*checker.Typ
 // builders judging one target drift, so Lower ruled the hand-off on #bvrdq84: legacyView says it with a
 // typed answer, never with its words, and has registered nothing when it does, so the strict engine builds
 // the view alone. That last is held here, after this view's own source is appended above.
-func (l *lowering) view(node *ast.Node, value ir.Expression, source, target *checker.Type) (ir.Expression, error) {
-	l.viewSources = append(l.viewSources, viewSource{source: source, target: target, entry: value, node: node})
+func (lowering *lowering) view(
+	node *ast.Node,
+	value ir.Expression,
+	source, target *checker.Type,
+) (ir.Expression, error) {
+	lowering.viewSources = append(
+		lowering.viewSources,
+		viewSource{source: source, target: target, entry: value, node: node},
+	)
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
-		sources, contracts := len(l.viewSources), len(l.result.ViewContracts)
-		viewed, handOff, legacyViewError := l.legacyView(node, value, source, target)
+		sources, contracts := len(lowering.viewSources), len(lowering.result.ViewContracts)
+		viewed, handOff, legacyViewError := lowering.legacyView(node, value, source, target)
 		if !handOff {
 			return viewed, legacyViewError
 		}
-		if len(l.viewSources) != sources || len(l.result.ViewContracts) != contracts {
-			return nil, fmt.Errorf("%s at %s", unionViewHandOffRegistered, l.program.Where(node))
+		if len(lowering.viewSources) != sources || len(lowering.result.ViewContracts) != contracts {
+			return nil, fmt.Errorf("%s at %s", unionViewHandOffRegistered, lowering.program.Where(node))
 		}
 	}
-	fields, viewSchemaError := l.viewSchema(node, source, target)
+	fields, viewSchemaError := lowering.viewSchema(node, source, target)
 	if viewSchemaError != nil {
 		return nil, viewSchemaError
 	}
-	if refuseViewElementReadsError := l.refuseViewElementReads(fields); refuseViewElementReadsError != nil {
+	if refuseViewElementReadsError := lowering.refuseViewElementReads(fields); refuseViewElementReadsError != nil {
 		return nil, refuseViewElementReadsError
 	}
-	if l.result.CheckedFields == nil {
-		l.result.CheckedFields = map[string]bool{}
+	if lowering.result.CheckedFields == nil {
+		lowering.result.CheckedFields = map[string]bool{}
 	}
 
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return nil, moduleOrderError
 	}
-	getters, viewWalkError := l.viewWalk(node, modules, fields)
+	getters, viewWalkError := lowering.viewWalk(node, modules, fields)
 	if viewWalkError != nil {
 		return nil, viewWalkError
 	}
 	if len(getters) != 0 {
-		l.contractGetters = append(l.contractGetters, contractGetters{origin: value, getters: getters})
+		lowering.contractGetters = append(lowering.contractGetters, contractGetters{origin: value, getters: getters})
 	}
-	l.result.ViewOrigins = append(l.result.ViewOrigins, value)
+	lowering.result.ViewOrigins = append(lowering.result.ViewOrigins, value)
 	return value, nil
 }
 
@@ -171,7 +178,7 @@ func (l *lowering) view(node *ast.Node, value ir.Expression, source, target *che
 // property access asked again. It still judges a view made under a type mapper, which can give an
 // access a receiver id no other view asked (viewWalk), and the comparison mode holds the indexed walk
 // to it (viewWalkCompared).
-func (l *lowering) viewWalkWhole(modules []*ast.SourceFile, fields map[string]bool) ([]*ast.Node, error) {
+func (lowering *lowering) viewWalkWhole(modules []*ast.SourceFile, fields map[string]bool) ([]*ast.Node, error) {
 	var refused error
 	var getters []*ast.Node
 	var visit ast.Visitor
@@ -180,10 +187,10 @@ func (l *lowering) viewWalkWhole(modules []*ast.SourceFile, fields map[string]bo
 			return true
 		}
 		if part.Kind == ast.KindPropertyAccessExpression {
-			_, refused = l.judgeViewAccess(part, false)
+			_, refused = lowering.judgeViewAccess(part, false)
 		}
 		if part.Kind == ast.KindElementAccessExpression && ast.IsAssignmentTarget(part) {
-			refused = l.judgeViewKeyedWrite(part)
+			refused = lowering.judgeViewKeyedWrite(part)
 		}
 		// A getter named as a contract field is judged by what can reach this view, once lowering
 		// is done (refuseReachedContractGetters), never by its name alone (#c7w6j0y).
@@ -217,41 +224,48 @@ var judgeViewAccessCalls atomic.Pointer[atomic.Int64]
 // of an access it found unchecked loses no write, and a known one asked again records nothing twice
 // (recordSourceSlotWrite finds its target). The indexed walk keeps a checked access's answer and reads it
 // back instead of asking again where nothing it reads can move (keepsViewJudgments, #715zjph).
-func (l *lowering) judgeViewAccess(part *ast.Node, known bool) (bool, error) {
+func (lowering *lowering) judgeViewAccess(part *ast.Node, known bool) (bool, error) {
 	if counter := judgeViewAccessCalls.Load(); counter != nil {
 		counter.Add(1)
 	}
 	access := part.AsPropertyAccessExpression()
-	if !known && !l.checkedViewReceiverField(part, l.checker.GetTypeAtLocation(access.Expression), part.Name().Text()) {
+	if !known && !lowering.checkedViewReceiverField(
+		part,
+		lowering.checker.GetTypeAtLocation(access.Expression),
+		part.Name().Text(),
+	) {
 		return false, nil
 	}
 	var refused error
 	// An accessor slot still needs a conversion the checked read boundary can't emit. An
 	// optional slot or receiver is emission's to judge, at the read (unemittableCheckedViewRead).
-	if base, _ := l.representation(l.checker.GetTypeAtLocation(access.Expression)); base == ir.Object {
-		field := l.checker.GetSymbolAtLocation(part.Name())
+	if base, _ := lowering.representation(lowering.checker.GetTypeAtLocation(access.Expression)); base == ir.Object {
+		field := lowering.checker.GetSymbolAtLocation(part.Name())
 		if field != nil &&
-			len(l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(field), checker.SignatureKindCall)) == 0 &&
+			len(lowering.checker.GetSignaturesOfType(
+				lowering.checker.GetTypeOfSymbol(field),
+				checker.SignatureKindCall,
+			)) == 0 &&
 			accessorSymbol(field) {
-			refused = l.notYet(part, checkedFieldAliasAccessor)
+			refused = lowering.notYet(part, checkedFieldAliasAccessor)
 		}
 	}
 	if ast.IsAssignmentTarget(part) {
-		if symbol := l.checker.GetSymbolAtLocation(part.Name()); symbol != nil {
-			of, _ := l.representation(l.checker.GetTypeOfSymbol(symbol))
+		if symbol := lowering.checker.GetSymbolAtLocation(part.Name()); symbol != nil {
+			of, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(symbol))
 			if of == ir.Object {
 				// Another alias may read the slot at a type the value doesn't fit. A plain write is
 				// admitted with its type recorded, and certifySourceSlots checks every read whose type
 				// doesn't hold what the slot can; any other write keeps this stop (#2msw6t8). The walk
 				// judges every write in the program from types, so the stop is held for the statement
 				// nearest the write and given only where that statement is lowered (#5qx6qv4).
-				stop := l.notYet(part, "writing a checked object field without its source-slot type certificate")
-				if recordSourceSlotWriteError := l.recordSourceSlotWrite(
+				stop := lowering.notYet(part, "writing a checked object field without its source-slot type certificate")
+				if recordSourceSlotWriteError := lowering.recordSourceSlotWrite(
 					part,
 					symbol,
 					stop,
 				); recordSourceSlotWriteError != nil {
-					if held := l.holdSourceSlotStop(
+					if held := lowering.holdSourceSlotStop(
 						part,
 						sourceSlotWriteStatement(part),
 						recordSourceSlotWriteError,
@@ -259,7 +273,7 @@ func (l *lowering) judgeViewAccess(part *ast.Node, known bool) (bool, error) {
 						refused = held
 					}
 				}
-			} else if sourceSlotScalarWriteError := l.sourceSlotScalarWrite(
+			} else if sourceSlotScalarWriteError := lowering.sourceSlotScalarWrite(
 				part,
 				symbol,
 			); sourceSlotScalarWriteError != nil {
@@ -275,31 +289,34 @@ func (l *lowering) judgeViewAccess(part *ast.Node, known bool) (bool, error) {
 // is. Only setIndex's fixed objects are asked, so an array's or a tuple's element write registers no
 // receiver here. Both of view's walks call it, and the indexed walk asks every keyed write each time,
 // since its answer reads several names and keyed writes are few.
-func (l *lowering) judgeViewKeyedWrite(part *ast.Node) error {
+func (lowering *lowering) judgeViewKeyedWrite(part *ast.Node) error {
 	access := part.AsElementAccessExpression()
-	receiver := l.checker.GetTypeAtLocation(access.Expression)
-	if base, _ := l.representation(receiver); base != ir.Object || checker.IsTupleType(receiver) {
+	receiver := lowering.checker.GetTypeAtLocation(access.Expression)
+	if base, _ := lowering.representation(receiver); base != ir.Object || checker.IsTupleType(receiver) {
 		return nil
 	}
-	keyType := l.checker.GetTypeAtLocation(access.ArgumentExpression)
+	keyType := lowering.checker.GetTypeAtLocation(access.ArgumentExpression)
 	members := []*checker.Type{keyType}
 	if keyType.Flags()&checker.TypeFlagsUnion != 0 {
 		members = keyType.Types()
 	}
 	for _, member := range members {
 		name, named := literalKeyName(member)
-		if !named || !l.checkedViewReceiverField(part, receiver, name) {
+		if !named || !lowering.checkedViewReceiverField(part, receiver, name) {
 			continue
 		}
-		if field := l.checker.GetPropertyOfType(l.checker.GetNonNullableType(receiver), name); field != nil {
-			if of, _ := l.representation(l.checker.GetTypeOfSymbol(field)); of == ir.Object {
+		if field := lowering.checker.GetPropertyOfType(
+			lowering.checker.GetNonNullableType(receiver),
+			name,
+		); field != nil {
+			if of, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field)); of == ir.Object {
 				// Held for the write's nearest statement, as judgeViewAccess's is (#5qx6qv4).
-				return l.holdSourceSlotStop(
+				return lowering.holdSourceSlotStop(
 					part,
 					sourceSlotWriteStatement(part),
-					l.notYet(part, "writing a checked object field without its source-slot type certificate"),
+					lowering.notYet(part, "writing a checked object field without its source-slot type certificate"),
 				)
-			} else if sourceSlotScalarWriteError := l.sourceSlotScalarWrite(
+			} else if sourceSlotScalarWriteError := lowering.sourceSlotScalarWrite(
 				part,
 				field,
 			); sourceSlotScalarWriteError != nil {
@@ -343,11 +360,11 @@ func interfaceScalar(proven *checker.Type) bool {
 }
 
 // A finite literal contract is checked as well as its primitive representation.
-func (l *lowering) viewLiterals(declared *checker.Type) []ir.Expression {
+func (lowering *lowering) viewLiterals(declared *checker.Type) []ir.Expression {
 	if declared.Flags()&checker.TypeFlagsUnion != 0 {
 		var allowed []ir.Expression
 		for _, member := range declared.Types() {
-			values := l.viewLiterals(member)
+			values := lowering.viewLiterals(member)
 			if len(values) == 0 {
 				return nil
 			}
@@ -355,30 +372,30 @@ func (l *lowering) viewLiterals(declared *checker.Type) []ir.Expression {
 		}
 		return allowed
 	}
-	value, _, known := l.literalConstant(declared)
+	value, _, known := lowering.literalConstant(declared)
 	if known {
 		return []ir.Expression{value}
 	}
 	return nil
 }
 
-func (l *lowering) callableViewContract(proven *checker.Type) bool {
+func (lowering *lowering) callableViewContract(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range proven.Types() {
-			if l.callableViewContract(member) {
+			if lowering.callableViewContract(member) {
 				return true
 			}
 		}
 	}
-	return len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
+	return len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) != 0
 }
 
 // viewSchema registers target's contract's checks, nested contracts included. Source is the type the
 // viewed value had before the view, or nil where there's none to name, and decides with the types the
 // walk reaches whether a record can be read through it (viewRecordFree).
-func (l *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map[string]bool, error) {
-	id, viewContractError := l.viewContract(node, target)
+func (lowering *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map[string]bool, error) {
+	id, viewContractError := lowering.viewContract(node, target)
 	if viewContractError != nil {
 		return nil, viewContractError
 	}
@@ -387,14 +404,14 @@ func (l *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map
 	// its fields. Keep those names registered so demanded reads reach the lazy
 	// refusal instead of silently reading unchecked storage. Its keys keep the
 	// record guard's stop: what an unsupported contract stands for isn't known.
-	if contract := l.result.ViewContracts[id-1]; contract.Unsupported != "" {
-		if l.result.CheckedFields == nil {
-			l.result.CheckedFields = map[string]bool{}
+	if contract := lowering.result.ViewContracts[id-1]; contract.Unsupported != "" {
+		if lowering.result.CheckedFields == nil {
+			lowering.result.CheckedFields = map[string]bool{}
 		}
-		for _, property := range l.checker.GetPropertiesOfType(target) {
+		for _, property := range lowering.checker.GetPropertiesOfType(target) {
 			fields[property.Name] = true
 			// Preserve the boundary under receiver-specific registration too.
-			l.markCheckedField(ir.CheckedFieldKey(int(target.Id()), property.Name), property.Name, false)
+			lowering.markCheckedField(ir.CheckedFieldKey(int(target.Id()), property.Name), property.Name, false)
 		}
 	}
 	// The walk names its keys first, so whether a record can be read through the view is judged on
@@ -408,10 +425,10 @@ func (l *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map
 			return
 		}
 		seen[id] = true
-		contract := l.result.ViewContracts[id-1]
+		contract := lowering.result.ViewContracts[id-1]
 		for _, field := range contract.Fields {
 			fields[field.Name] = true
-			for typeID, contractID := range l.result.ViewContractTypes {
+			for typeID, contractID := range lowering.result.ViewContractTypes {
 				if contractID == id {
 					registrations = append(
 						registrations,
@@ -429,20 +446,20 @@ func (l *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map
 	visit(id)
 	walked := []*checker.Type{target}
 	free := true
-	for typeID, contractID := range l.result.ViewContractTypes {
+	for typeID, contractID := range lowering.result.ViewContractTypes {
 		if !seen[contractID] {
 			continue
 		}
-		known := l.viewContractTargets[typeID]
+		known := lowering.viewContractTargets[typeID]
 		if known == nil {
 			free = false
 			break
 		}
 		walked = append(walked, known)
 	}
-	free = free && l.viewRecordFree(source, walked)
+	free = free && lowering.viewRecordFree(source, walked)
 	for _, each := range registrations {
-		l.markCheckedField(each.key, each.name, free)
+		lowering.markCheckedField(each.key, each.name, free)
 	}
 	return fields, nil
 }
@@ -453,12 +470,12 @@ func (l *lowering) viewSchema(node *ast.Node, source, target *checker.Type) (map
 // relation from record storage to a fixed type stops at storage ("fixed objects and records have
 // different storage"), so a value read through such a view is held in fixed slots at every depth. A
 // view with no source to name isn't free, so its keys keep checkRecordGuardedReads' stop.
-func (l *lowering) viewRecordFree(source *checker.Type, walked []*checker.Type) bool {
-	if !l.recordFreeType(source) {
+func (lowering *lowering) viewRecordFree(source *checker.Type, walked []*checker.Type) bool {
+	if !lowering.recordFreeType(source) {
 		return false
 	}
 	for _, each := range walked {
-		if !l.recordFreeType(each) {
+		if !lowering.recordFreeType(each) {
 			return false
 		}
 	}
@@ -467,19 +484,19 @@ func (l *lowering) viewRecordFree(source *checker.Type, walked []*checker.Type) 
 
 // recordFreeType is whether a value of declared can't be a record: it's none of any, unknown or a type
 // parameter, nor has a union or intersection member that is, and recordMayReach rejects it.
-func (l *lowering) recordFreeType(declared *checker.Type) bool {
+func (lowering *lowering) recordFreeType(declared *checker.Type) bool {
 	if declared == nil ||
 		declared.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown|checker.TypeFlagsInstantiable) != 0 {
 		return false
 	}
 	if declared.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range declared.Types() {
-			if !l.recordFreeType(member) {
+			if !lowering.recordFreeType(member) {
 				return false
 			}
 		}
 	}
-	return !l.recordMayReach(declared)
+	return !lowering.recordMayReach(declared)
 }
 
 // unionViewHandOffRegistered is the compiler bug of a legacyView that registered a view source or a contract
@@ -490,53 +507,53 @@ const unionViewHandOffRegistered = "compiler bug: a union target's checked view 
 // (view, #bvrdq84): true only where its first field loop meets a field it can't hold, given with that loop's
 // NotYet, so view builds the view with the strict engine instead. It registers nothing before that answer.
 // Every other stop is its own, with the hand-off false.
-func (l *lowering) legacyView(
+func (lowering *lowering) legacyView(
 	node *ast.Node,
 	value ir.Expression,
 	source, target *checker.Type,
 ) (ir.Expression, bool, error) {
-	if l.callableViewContract(target) {
+	if lowering.callableViewContract(target) {
 		return nil, false, &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "a checked view with a callable contract",
 			Fix:   "prove the callable body rather than asserting its signature",
 		}
 	}
 	// Diagnose unreifiable contracts before temporary backend limitations.
-	for _, property := range l.checker.GetPropertiesOfType(target) {
-		declared := l.checker.GetTypeOfSymbol(property)
-		if l.callableViewContract(declared) {
+	for _, property := range lowering.checker.GetPropertiesOfType(target) {
+		declared := lowering.checker.GetTypeOfSymbol(property)
+		if lowering.callableViewContract(declared) {
 			return nil, false, &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What:  "a checked view with callable field " + property.Name,
 				Fix:   "prove the callable body rather than asserting its signature",
 			}
 		}
 	}
 	fields := map[string]bool{}
-	for _, property := range l.checker.GetPropertiesOfType(target) {
-		declared := l.checker.GetTypeOfSymbol(property)
-		if l.callableViewContract(declared) {
+	for _, property := range lowering.checker.GetPropertiesOfType(target) {
+		declared := lowering.checker.GetTypeOfSymbol(property)
+		if lowering.callableViewContract(declared) {
 			return nil, false, &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What:  "a checked view with callable field " + property.Name,
 				Fix:   "prove the callable body rather than asserting its signature",
 			}
 		}
-		of, known := l.representation(declared)
+		of, known := lowering.representation(declared)
 		if property.Flags&ast.SymbolFlagsOptional != 0 ||
 			!interfaceScalar(declared) ||
 			!known ||
 			of < ir.Number ||
 			of > ir.String {
-			return nil, true, l.notYet(
+			return nil, true, lowering.notYet(
 				node,
-				"checked view field "+property.Name+" of type "+l.checker.TypeToString(declared),
+				"checked view field "+property.Name+" of type "+lowering.checker.TypeToString(declared),
 			)
 		}
 		fields[property.Name] = true
 	}
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return nil, false, moduleOrderError
 	}
@@ -558,34 +575,46 @@ func (l *lowering) legacyView(
 					name = binding.AsBindingElement().PropertyName
 				}
 				if name != nil && fields[name.Text()] {
-					declared := l.checker.GetTypeAtLocation(binding.Name())
-					of, known := l.representation(declared)
+					declared := lowering.checker.GetTypeAtLocation(binding.Name())
+					of, known := lowering.representation(declared)
 					if !known || of < ir.Number || of > ir.String || !interfaceScalar(declared) {
-						found = l.notYet(binding, "a checked destructured alias requiring a representation conversion")
+						found = lowering.notYet(
+							binding,
+							"a checked destructured alias requiring a representation conversion",
+						)
 					}
 				}
 			}
 		}
-		if part.Kind == ast.KindPropertyAccessExpression && l.checkedViewReceiverField(
+		if part.Kind == ast.KindPropertyAccessExpression && lowering.checkedViewReceiverField(
 			part,
-			l.checker.GetTypeAtLocation(part.AsPropertyAccessExpression().Expression),
+			lowering.checker.GetTypeAtLocation(part.AsPropertyAccessExpression().Expression),
 			part.Name().Text(),
 		) {
 			access := part.AsPropertyAccessExpression()
-			if base, _ := l.representation(l.checker.GetTypeAtLocation(access.Expression)); base == ir.Object {
-				field := l.checker.GetSymbolAtLocation(part.Name())
+			if base, _ := lowering.representation(
+				lowering.checker.GetTypeAtLocation(access.Expression),
+			); base == ir.Object {
+				field := lowering.checker.GetSymbolAtLocation(part.Name())
 				if field != nil && len(
-					l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(field), checker.SignatureKindCall),
+					lowering.checker.GetSignaturesOfType(
+						lowering.checker.GetTypeOfSymbol(field),
+						checker.SignatureKindCall,
+					),
 				) == 0 {
-					of, known := l.representation(l.checker.GetTypeOfSymbol(field))
-					if gap := checkedFieldAliasGap(access, field, interfaceScalar(l.checker.GetTypeOfSymbol(field)) &&
-						known &&
-						of >= ir.Number &&
-						of <= ir.String); gap != "" {
+					of, known := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
+					if gap := checkedFieldAliasGap(
+						access,
+						field,
+						interfaceScalar(lowering.checker.GetTypeOfSymbol(field)) &&
+							known &&
+							of >= ir.Number &&
+							of <= ir.String,
+					); gap != "" {
 						if gap == checkedFieldAliasNotScalar {
-							gap += " (" + l.checker.TypeToString(l.checker.GetTypeOfSymbol(field)) + ")"
+							gap += " (" + lowering.checker.TypeToString(lowering.checker.GetTypeOfSymbol(field)) + ")"
 						}
-						found = l.notYet(part, gap)
+						found = lowering.notYet(part, gap)
 					}
 				}
 			}
@@ -601,19 +630,19 @@ func (l *lowering) legacyView(
 	if found != nil {
 		return nil, false, found
 	}
-	if refuseViewElementReadsError := l.refuseViewElementReads(fields); refuseViewElementReadsError != nil {
+	if refuseViewElementReadsError := lowering.refuseViewElementReads(fields); refuseViewElementReadsError != nil {
 		return nil, false, refuseViewElementReadsError
 	}
 	if len(getters) != 0 {
-		l.contractGetters = append(l.contractGetters, contractGetters{origin: value, getters: getters})
+		lowering.contractGetters = append(lowering.contractGetters, contractGetters{origin: value, getters: getters})
 	}
-	if l.result.CheckedFields == nil {
-		l.result.CheckedFields = map[string]bool{}
+	if lowering.result.CheckedFields == nil {
+		lowering.result.CheckedFields = map[string]bool{}
 	}
 	// Its fields are scalars, so the target is the one type its contract walks through.
-	free := l.viewRecordFree(source, []*checker.Type{target})
+	free := lowering.viewRecordFree(source, []*checker.Type{target})
 	for field := range fields {
-		l.markCheckedField(ir.CheckedFieldKey(int(target.Id()), field), field, free)
+		lowering.markCheckedField(ir.CheckedFieldKey(int(target.Id()), field), field, free)
 	}
 	return value, false, nil
 }
@@ -621,8 +650,8 @@ func (l *lowering) legacyView(
 // Nullable receivers read the present object's contract. A generic receiver
 // uses its instantiated type, or its constraint when the binder remains rigid.
 // Neither operation relates unrelated objects merely because their names match.
-func (l *lowering) viewReceiverTypeID(receiver *checker.Type) int {
-	return l.viewTypeID(l.viewReceiver(receiver))
+func (lowering *lowering) viewReceiverTypeID(receiver *checker.Type) int {
+	return lowering.viewTypeID(lowering.viewReceiver(receiver))
 }
 
 // viewFieldReceiverTypeID is the one place the id a field read is checked under is
@@ -634,15 +663,15 @@ func (l *lowering) viewReceiverTypeID(receiver *checker.Type) int {
 // of a compound or logical assignment included. A nil node is a read with no
 // access of its own: a destructured binding, a view's source, a copied value.
 // TestViewReceiverCallersAreClassified holds every caller to a role.
-func (l *lowering) viewFieldReceiverTypeID(node *ast.Node, receiver *checker.Type) int {
+func (lowering *lowering) viewFieldReceiverTypeID(node *ast.Node, receiver *checker.Type) int {
 	var id int
 	if node != nil && ast.IsAssignmentTarget(node) {
-		id = l.viewReceiverTypeID(receiver)
+		id = lowering.viewReceiverTypeID(receiver)
 	} else {
-		id = l.viewReadReceiverTypeID(receiver)
+		id = lowering.viewReadReceiverTypeID(receiver)
 	}
 	// Whether a record's or a merged class's field name checks it (#9jnjwrw).
-	l.plainReceiver(id)
+	lowering.plainReceiver(id)
 	return id
 }
 
@@ -653,27 +682,27 @@ func (l *lowering) viewFieldReceiverTypeID(node *ast.Node, receiver *checker.Typ
 // slot S's view keys, which a value admitted as S needn't have, and stopped where
 // Node wrote (Language's y4, Optimizer's ruling, Nov 2). Only
 // viewFieldReceiverTypeID calls it.
-func (l *lowering) viewReadReceiverTypeID(receiver *checker.Type) int {
-	return l.viewTypeID(l.brandedIntersectionReceiver(l.viewReceiver(receiver)))
+func (lowering *lowering) viewReadReceiverTypeID(receiver *checker.Type) int {
+	return lowering.viewTypeID(lowering.brandedIntersectionReceiver(lowering.viewReceiver(receiver)))
 }
 
 // viewReceiver is the type a receiver's view is keyed by, before its id.
-func (l *lowering) viewReceiver(receiver *checker.Type) *checker.Type {
-	receiver = l.concrete(receiver)
+func (lowering *lowering) viewReceiver(receiver *checker.Type) *checker.Type {
+	receiver = lowering.concrete(receiver)
 	if receiver.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := l.checker.GetBaseConstraintOfType(receiver); constraint != nil {
-			receiver = l.concrete(constraint)
+		if constraint := lowering.checker.GetBaseConstraintOfType(receiver); constraint != nil {
+			receiver = lowering.concrete(constraint)
 		}
 	}
-	return l.checker.GetNonNullableType(receiver)
+	return lowering.checker.GetNonNullableType(receiver)
 }
 
 // viewTypeID is the id a read's view names a type by, kept with its type in viewTypes.
-func (l *lowering) viewTypeID(named *checker.Type) int {
-	if l.viewTypes == nil {
-		l.viewTypes = map[int]*checker.Type{}
+func (lowering *lowering) viewTypeID(named *checker.Type) int {
+	if lowering.viewTypes == nil {
+		lowering.viewTypes = map[int]*checker.Type{}
 	}
-	l.viewTypes[int(named.Id())] = named
+	lowering.viewTypes[int(named.Id())] = named
 	return int(named.Id())
 }
 
@@ -681,18 +710,18 @@ func (l *lowering) viewTypeID(named *checker.Type) int {
 // boundary for its common field without marking unrelated receiver types. Node
 // is the access asked about, or nil for a read with none, and decides the id as
 // its read is checked under (viewFieldReceiverTypeID).
-func (l *lowering) checkedViewReceiverField(node *ast.Node, receiver *checker.Type, name string) bool {
-	id := l.viewFieldReceiverTypeID(node, receiver)
-	if l.result.CheckedField(id, name) {
+func (lowering *lowering) checkedViewReceiverField(node *ast.Node, receiver *checker.Type, name string) bool {
+	id := lowering.viewFieldReceiverTypeID(node, receiver)
+	if lowering.result.CheckedField(id, name) {
 		return true
 	}
-	receiver = l.checker.GetNonNullableType(l.concrete(receiver))
+	receiver = lowering.checker.GetNonNullableType(lowering.concrete(receiver))
 	if receiver.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range receiver.Types() {
-			if l.checkedViewReceiverField(node, member, name) {
+			if lowering.checkedViewReceiverField(node, member, name) {
 				// No view registered this union's key, so no source is known: it keeps the record
 				// guard's stop.
-				l.markCheckedField(ir.CheckedFieldKey(id, name), name, false)
+				lowering.markCheckedField(ir.CheckedFieldKey(id, name), name, false)
 				return true
 			}
 		}

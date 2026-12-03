@@ -101,20 +101,20 @@ func TestOverloadClassInitializerAuditCatchesMissingCall(test *testing.T) {
 	defer release()
 	var class, root *ast.Node
 	var find ast.Visitor
-	find = func(n *ast.Node) bool {
-		if n.Kind == ast.KindClassDeclaration {
-			class = n
-			root = n.Members()[0].AsPropertyDeclaration().Initializer
+	find = func(node *ast.Node) bool {
+		if node.Kind == ast.KindClassDeclaration {
+			class = node
+			root = node.Members()[0].AsPropertyDeclaration().Initializer
 			return true
 		}
-		return n.ForEachChild(find)
+		return node.ForEachChild(find)
 	}
 	program.Files()[0].AsNode().ForEachChild(find)
 	if root == nil {
 		test.Fatal("missing initializer")
 	}
 	overload := checked.GetResolvedSignature(root).Declaration()
-	l := lowering{
+	lowering := lowering{
 		program:           program,
 		checker:           checked,
 		narrowOverloads:   map[*ast.Node]bool{overload: true},
@@ -129,5 +129,5 @@ func TestOverloadClassInitializerAuditCatchesMissingCall(test *testing.T) {
 			test.Fatalf("want %q, got %v", want, got)
 		}
 	}()
-	l.checkOverloadResults(nil)
+	lowering.checkOverloadResults(nil)
 }

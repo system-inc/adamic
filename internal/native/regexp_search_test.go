@@ -86,8 +86,11 @@ func runRegExpSearchNodeUnit(test *testing.T, wasmOnly bool) {
 		{"^a", "", "b"},
 	}
 	var cases []regexCase
-	for _, p := range probes {
-		cases = append(cases, regexCase{Pattern: p.pattern, Flags: p.flags, Input: utf16.Encode([]rune(p.input))})
+	for _, probe := range probes {
+		cases = append(
+			cases,
+			regexCase{Pattern: probe.pattern, Flags: probe.flags, Input: utf16.Encode([]rune(probe.input))},
+		)
 	}
 	for _, pattern := range []string{"^.", "^🌍", "^"} {
 		cases = append(cases, regexCase{Pattern: pattern, Flags: "gu", Input: utf16.Encode([]rune("🌍")), LastIndex: 1})
@@ -106,10 +109,10 @@ func runRegexNodeCasesForTarget(test *testing.T, cases []regexCase, wasmOnly boo
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	command := exec.CommandContext(
-		ctx,
+		timeoutContext,
 		"node",
 		"-e",
 		`const cases=JSON.parse(require('fs').readFileSync(0,'utf8'));if(!process.version.startsWith('v24.'))throw Error('Node 24 required');for(const c of cases){const r=new RegExp(c.pattern,c.flags+'d');r.lastIndex=c.lastIndex;const m=r.exec(String.fromCharCode(...c.input));c.expected={captures:m?Array.from(m.indices,x=>x??null):null,lastIndex:r.lastIndex,groups:m?.indices.groups?Object.fromEntries(Object.entries(m.indices.groups).map(([k,v])=>[k,v??null])):null};}process.stdout.write(JSON.stringify(cases));`,
@@ -140,9 +143,12 @@ func TestRegExpLintPatternsNode(test *testing.T) {
 		test.Fatal(decodeError)
 	}
 	var cases []regexCase
-	for _, p := range probes {
-		for _, input := range p.Inputs {
-			cases = append(cases, regexCase{Pattern: p.Pattern, Flags: p.Flags, Input: utf16.Encode([]rune(input))})
+	for _, probe := range probes {
+		for _, input := range probe.Inputs {
+			cases = append(
+				cases,
+				regexCase{Pattern: probe.Pattern, Flags: probe.Flags, Input: utf16.Encode([]rune(input))},
+			)
 		}
 	}
 	test.Logf("%d benchmark patterns, %d individual inputs", len(probes), len(cases))

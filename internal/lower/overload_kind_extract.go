@@ -21,8 +21,8 @@ import (
 // interface's field can be served by one, accessorName), an intersection member, a kind that is a union of
 // literals or a whole enum, and two members whose kinds share a value, one enum's aliases or two enums'
 // members, each leave it refused.
-func (l *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
-	if l.accessorName("kind") {
+func (lowering *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
+	if lowering.accessorName("kind") {
 		return false
 	}
 	members := []*checker.Type{produced}
@@ -30,13 +30,13 @@ func (l *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
 		members = produced.Types()
 	}
 	// Every arm picks kind alone, and the arms' subjects are produced's members, each once.
-	subjects, keys, read := l.overloadKindExtractArms(promised)
+	subjects, keys, read := lowering.overloadKindExtractArms(promised)
 	if !read || keys.Flags()&checker.TypeFlagsStringLiteral == 0 || keys.AsLiteralType().Value() != "kind" {
 		return false
 	}
 	covered := map[*checker.Type]bool{}
 	for _, subject := range subjects {
-		if checker.Checker_isTypeIdenticalTo(l.checker, subject, produced) {
+		if checker.Checker_isTypeIdenticalTo(lowering.checker, subject, produced) {
 			for _, member := range members {
 				covered[member] = true
 			}
@@ -44,7 +44,7 @@ func (l *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
 		}
 		found := false
 		for _, member := range members {
-			if !covered[member] && checker.Checker_isTypeIdenticalTo(l.checker, subject, member) {
+			if !covered[member] && checker.Checker_isTypeIdenticalTo(lowering.checker, subject, member) {
 				covered[member], found = true, true
 				break
 			}
@@ -61,12 +61,15 @@ func (l *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
 		if member.Flags()&checker.TypeFlagsObject == 0 {
 			return false
 		}
-		property := l.checker.GetPropertyOfType(member, "kind")
-		if property == nil || property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|ast.SymbolFlagsOptional) != 0 {
+		property := lowering.checker.GetPropertyOfType(member, "kind")
+		if property == nil ||
+			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod|ast.SymbolFlagsOptional) != 0 {
 			return false
 		}
-		kind := l.checker.GetTypeOfSymbol(property)
-		if kind.Flags()&checker.TypeFlagsEnumLiteral == 0 || kind.Flags()&(checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral) == 0 || l.openNumericEnumType(kind) {
+		kind := lowering.checker.GetTypeOfSymbol(property)
+		if kind.Flags()&checker.TypeFlagsEnumLiteral == 0 ||
+			kind.Flags()&(checker.TypeFlagsNumberLiteral|checker.TypeFlagsStringLiteral) == 0 ||
+			lowering.openNumericEnumType(kind) {
 			return false
 		}
 		value := kind.AsLiteralType().Value()
@@ -85,7 +88,7 @@ func (l *lowering) overloadKindExtract(promised, produced *checker.Type) bool {
 // It returns the arms' subjects, U's members as the checker distributed them, and K, which its callers judge:
 // overloadKindExtract serves only K exactly "kind", and overloadKindExtractIntersection names the gap for a
 // K that holds "kind" among other keys too.
-func (l *lowering) overloadKindExtractArms(promised *checker.Type) ([]*checker.Type, *checker.Type, bool) {
+func (lowering *lowering) overloadKindExtractArms(promised *checker.Type) ([]*checker.Type, *checker.Type, bool) {
 	arms := []*checker.Type{promised}
 	if promised.Alias() == nil && promised.Flags()&checker.TypeFlagsUnion != 0 {
 		arms = promised.Types()
@@ -94,11 +97,17 @@ func (l *lowering) overloadKindExtractArms(promised *checker.Type) ([]*checker.T
 	subjects := []*checker.Type{}
 	for _, arm := range arms {
 		extract := arm.Alias()
-		if extract == nil || extract.Symbol().Name != "Extract" || !l.librarySymbol(extract.Symbol()) || len(extract.TypeArguments()) != 2 {
+		if extract == nil ||
+			extract.Symbol().Name != "Extract" ||
+			!lowering.librarySymbol(extract.Symbol()) ||
+			len(extract.TypeArguments()) != 2 {
 			return nil, nil, false
 		}
 		pick := extract.TypeArguments()[1].Alias()
-		if pick == nil || pick.Symbol().Name != "Pick" || !l.librarySymbol(pick.Symbol()) || len(pick.TypeArguments()) != 2 {
+		if pick == nil ||
+			pick.Symbol().Name != "Pick" ||
+			!lowering.librarySymbol(pick.Symbol()) ||
+			len(pick.TypeArguments()) != 2 {
 			return nil, nil, false
 		}
 		if pick.TypeArguments()[0].Flags()&checker.TypeFlagsTypeParameter == 0 {
@@ -124,8 +133,8 @@ func (l *lowering) overloadKindExtractArms(promised *checker.Type) ([]*checker.T
 // overloadKindExtractIntersection is whether promised reads as a distributed Extract by kind
 // (overloadKindExtractArms, with K "kind" alone or a union holding it) one of whose subjects is an
 // intersection or isn't produced or one of its members, so the implementation's result can't serve it.
-func (l *lowering) overloadKindExtractIntersection(promised, produced *checker.Type) bool {
-	subjects, keys, read := l.overloadKindExtractArms(promised)
+func (lowering *lowering) overloadKindExtractIntersection(promised, produced *checker.Type) bool {
+	subjects, keys, read := lowering.overloadKindExtractArms(promised)
 	if !read {
 		return false
 	}
@@ -152,7 +161,7 @@ func (l *lowering) overloadKindExtractIntersection(promised, produced *checker.T
 		}
 		served := false
 		for _, member := range members {
-			if checker.Checker_isTypeIdenticalTo(l.checker, subject, member) {
+			if checker.Checker_isTypeIdenticalTo(lowering.checker, subject, member) {
 				served = true
 			}
 		}

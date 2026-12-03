@@ -56,33 +56,33 @@ const (
 // noteGenericSpread records a spread's literal, with how a stop names its copy, when the checker types its
 // source, before the instantiation's types replace its type parameters, with a type parameter or a type
 // that names one, or when the source's type may hide a program class's instance (mayHideClassInstance).
-func (l *lowering) noteGenericSpread(source *ast.Node, site int) {
-	written := l.checker.GetTypeAtLocation(source)
+func (lowering *lowering) noteGenericSpread(source *ast.Node, site int) {
+	written := lowering.checker.GetTypeAtLocation(source)
 	copy := ""
 	switch {
-	case l.mentionsTypeParameter(written, map[*checker.Type]bool{}):
+	case lowering.mentionsTypeParameter(written, map[*checker.Type]bool{}):
 		copy = genericSpreadCopy
-	case l.mayHideClassInstance(l.concrete(written)):
+	case lowering.mayHideClassInstance(lowering.concrete(written)):
 		copy = hiddenClassSpreadCopy
 	default:
 		return
 	}
-	if l.genericSpreadSites == nil {
-		l.genericSpreadSites = map[int]string{}
+	if lowering.genericSpreadSites == nil {
+		lowering.genericSpreadSites = map[int]string{}
 	}
-	l.genericSpreadSites[site] = copy
+	lowering.genericSpreadSites[site] = copy
 }
 
 // mayHideClassInstance is whether a value of type of may be a program class's instance that of doesn't
 // name as one: of, or a member of its union, is an object or intersection type that isn't a class
 // instance, and some program class with a method, getter or setter on its prototype is assignable to it.
-func (l *lowering) mayHideClassInstance(of *checker.Type) bool {
+func (lowering *lowering) mayHideClassInstance(of *checker.Type) bool {
 	if of == nil {
 		return false
 	}
 	if of.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range of.Types() {
-			if l.mayHideClassInstance(member) {
+			if lowering.mayHideClassInstance(member) {
 				return true
 			}
 		}
@@ -91,10 +91,10 @@ func (l *lowering) mayHideClassInstance(of *checker.Type) bool {
 	if of.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 || isClassInstance(of) {
 		return false
 	}
-	for _, class := range l.declaredClasses() {
+	for _, class := range lowering.declaredClasses() {
 		members := map[string]prototypeMember{}
-		l.prototypeMembers(class, members)
-		if len(members) != 0 && l.checker.IsTypeAssignableTo(class, of) {
+		lowering.prototypeMembers(class, members)
+		if len(members) != 0 && lowering.checker.IsTypeAssignableTo(class, of) {
 			return true
 		}
 	}
@@ -104,33 +104,33 @@ func (l *lowering) mayHideClassInstance(of *checker.Type) bool {
 // hiddenClassMembers adds to members the prototype members a copy of a value of type of may lack: a
 // class instance's own, as prototypeMembers reads them, and for any other object type every program
 // class assignable to it, each union member's included.
-func (l *lowering) hiddenClassMembers(of *checker.Type, members map[string]prototypeMember) {
+func (lowering *lowering) hiddenClassMembers(of *checker.Type, members map[string]prototypeMember) {
 	if of.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range of.Types() {
-			l.hiddenClassMembers(member, members)
+			lowering.hiddenClassMembers(member, members)
 		}
 		return
 	}
 	if isClassInstance(of) {
-		l.prototypeMembers(of, members)
+		lowering.prototypeMembers(of, members)
 		return
 	}
-	for _, class := range l.declaredClasses() {
-		if l.checker.IsTypeAssignableTo(class, of) {
-			l.prototypeMembers(class, members)
+	for _, class := range lowering.declaredClasses() {
+		if lowering.checker.IsTypeAssignableTo(class, of) {
+			lowering.prototypeMembers(class, members)
 		}
 	}
 }
 
 // notePrototypeMemberUse records a class method's call or presence test for checkGenericSpreadCopyReads.
-func (l *lowering) notePrototypeMemberUse(access *ast.Node, receiver ir.Expression) {
+func (lowering *lowering) notePrototypeMemberUse(access *ast.Node, receiver ir.Expression) {
 	written := ast.SkipParentheses(access.AsPropertyAccessExpression().Expression)
 	if written.Kind == ast.KindThisKeyword || written.Kind == ast.KindSuperKeyword {
 		return
 	}
-	l.prototypeMemberUses = append(
-		l.prototypeMemberUses,
-		prototypeMemberUse{node: access, name: l.fieldName(access.Name()), receiver: receiver},
+	lowering.prototypeMemberUses = append(
+		lowering.prototypeMemberUses,
+		prototypeMemberUse{node: access, name: lowering.fieldName(access.Name()), receiver: receiver},
 	)
 }
 
@@ -138,41 +138,41 @@ func (l *lowering) notePrototypeMemberUse(access *ast.Node, receiver ir.Expressi
 // it has it: the source's class's methods, getters and setters, as the instantiation types the source.
 // A source the instantiation left generic, a polymorphic this among them, may be any program class
 // assignable to its constraint, so each such class's count, failing closed.
-func (l *lowering) genericSpreadMembers(literal ir.ObjectLiteral) map[string]prototypeMember {
+func (lowering *lowering) genericSpreadMembers(literal ir.ObjectLiteral) map[string]prototypeMember {
 	if literal.Spread == nil ||
-		l.genericSpreadSites[literal.SpreadSite] == "" ||
-		literal.SpreadSite > len(l.spreadSources) {
+		lowering.genericSpreadSites[literal.SpreadSite] == "" ||
+		literal.SpreadSite > len(lowering.spreadSources) {
 		return nil
 	}
 	members := map[string]prototypeMember{}
-	source := l.spreadSources[literal.SpreadSite-1]
-	if source == nil || l.mentionsTypeParameter(source, map[*checker.Type]bool{}) {
+	source := lowering.spreadSources[literal.SpreadSite-1]
+	if source == nil || lowering.mentionsTypeParameter(source, map[*checker.Type]bool{}) {
 		var constraint *checker.Type
 		if source != nil {
-			constraint = l.checker.GetBaseConstraintOfType(source)
+			constraint = lowering.checker.GetBaseConstraintOfType(source)
 		}
-		for _, class := range l.declaredClasses() {
-			if constraint == nil || l.checker.IsTypeAssignableTo(class, constraint) {
-				l.prototypeMembers(class, members)
+		for _, class := range lowering.declaredClasses() {
+			if constraint == nil || lowering.checker.IsTypeAssignableTo(class, constraint) {
+				lowering.prototypeMembers(class, members)
 			}
 		}
 		return members
 	}
-	l.hiddenClassMembers(source, members)
+	lowering.hiddenClassMembers(source, members)
 	return members
 }
 
 // prototypeMembers adds to members each method, getter and setter a program class declares, not
 // static, that type holds, each union member's included.
-func (l *lowering) prototypeMembers(of *checker.Type, members map[string]prototypeMember) {
+func (lowering *lowering) prototypeMembers(of *checker.Type, members map[string]prototypeMember) {
 	if of.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range of.Types() {
-			l.prototypeMembers(member, members)
+			lowering.prototypeMembers(member, members)
 		}
 		return
 	}
-	for _, property := range l.checker.GetPropertiesOfType(of) {
-		for _, root := range l.checker.GetRootSymbols(property) {
+	for _, property := range lowering.checker.GetPropertiesOfType(of) {
+		for _, root := range lowering.checker.GetRootSymbols(property) {
 			for _, declaration := range root.Declarations {
 				kind := ""
 				switch declaration.Kind {
@@ -211,23 +211,23 @@ func (l *lowering) prototypeMembers(of *checker.Type, members map[string]prototy
 // checkGenericSpreadCopyReads stops a read or call of a prototype member whose receiver may be a
 // generic spread's copy without it, as the comment above says. It runs before finishAccessors, so a
 // getter's or setter's read is still the ir.Property lowering made.
-func (l *lowering) checkGenericSpreadCopyReads() error {
-	if len(l.genericSpreadSites) == 0 {
+func (lowering *lowering) checkGenericSpreadCopyReads() error {
+	if len(lowering.genericSpreadSites) == 0 {
 		return nil
 	}
 	// A copy of the program numbers its allocation sites, as newAccessorReach's does, so the program
 	// itself is left as lowering made it.
-	numbered := *l.result
-	numbered.Functions = append([]ir.Function(nil), l.result.Functions...)
+	numbered := *lowering.result
+	numbered.Functions = append([]ir.Function(nil), lowering.result.Functions...)
 	assignAllocationSites(&numbered)
-	graph := l.flowGraph(&numbered)
+	graph := lowering.flowGraph(&numbered)
 	records := graph.projectionIndex().records
 	// plainSource is whether a spread that isn't generic copies only plain object literals its program
 	// built, by the graph: each allocation reaching its source a literal of no class that spreads nothing
 	// itself, so no class instance's prototype was hidden by the source's type (#r8mazrh). A reach the
 	// graph can't close is no proof. A generic spread is judged by its instantiation alone, as at e1b14c0e.
 	plainSource := func(literal ir.ObjectLiteral) bool {
-		if l.genericSpreadSites[literal.SpreadSite] == genericSpreadCopy {
+		if lowering.genericSpreadSites[literal.SpreadSite] == genericSpreadCopy {
 			return false
 		}
 		reach := graph.ReachingAllocations(literal.Spread)
@@ -247,18 +247,18 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 	collect := func(node any) bool {
 		if literal, ok := node.(ir.ObjectLiteral); ok &&
 			literal.Spread != nil &&
-			l.genericSpreadSites[literal.SpreadSite] != "" {
+			lowering.genericSpreadSites[literal.SpreadSite] != "" {
 			if _, known := copied[literal.SpreadSite]; !known {
 				if plainSource(literal) {
 					copied[literal.SpreadSite] = nil
 					return true
 				}
-				copied[literal.SpreadSite] = l.genericSpreadMembers(literal)
+				copied[literal.SpreadSite] = lowering.genericSpreadMembers(literal)
 				for name, member := range copied[literal.SpreadSite] {
 					// A generic spread's entry wins a name both kinds hold, since a hidden class's leaves
 					// a getter's read to spreadCopyRead (leftToSpreadCopyRead) and a generic spread's doesn't.
 					if known, seen := anywhere[name]; !seen || known.copy == hiddenClassSpreadCopy {
-						member.copy = l.genericSpreadSites[literal.SpreadSite]
+						member.copy = lowering.genericSpreadSites[literal.SpreadSite]
 						anywhere[name] = member
 					}
 				}
@@ -307,8 +307,8 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 				continue
 			}
 			if member, left := copied[literal.SpreadSite][name]; left &&
-				l.genericSpreadSites[literal.SpreadSite] != "" &&
-				!leftToSpreadCopyRead(member, l.genericSpreadSites[literal.SpreadSite], use) {
+				lowering.genericSpreadSites[literal.SpreadSite] != "" &&
+				!leftToSpreadCopyRead(member, lowering.genericSpreadSites[literal.SpreadSite], use) {
 				spread := literal.SpreadReadiness
 				if spread == "" {
 					spread = "an object spread"
@@ -319,7 +319,7 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 					" from " +
 					spread +
 					", which may be " +
-					l.genericSpreadSites[literal.SpreadSite] +
+					lowering.genericSpreadSites[literal.SpreadSite] +
 					" of a " +
 					member.class +
 					" instance, whose " +
@@ -362,13 +362,13 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 			return true
 		}
 		if where == "" {
-			where = l.result.Source
+			where = lowering.result.Source
 		}
 		failure = judge(where, use, name, receiver)
 		return failure == nil
 	}
-	walk(l.result.Main, inspect)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, inspect)
+	for _, function := range lowering.result.Functions {
 		self = -1
 		if function.Receiver && len(function.Parameters) > 0 {
 			self = function.Parameters[0]
@@ -381,11 +381,11 @@ func (l *lowering) checkGenericSpreadCopyReads() error {
 	if failure != nil {
 		return failure
 	}
-	for _, use := range l.prototypeMemberUses {
-		if l.firstLinkSkips(use.node) {
+	for _, use := range lowering.prototypeMemberUses {
+		if lowering.firstLinkSkips(use.node) {
 			continue
 		}
-		if judgeError := judge(l.program.Where(use.node), "a read", use.name, use.receiver); judgeError != nil {
+		if judgeError := judge(lowering.program.Where(use.node), "a read", use.name, use.receiver); judgeError != nil {
 			return judgeError
 		}
 	}

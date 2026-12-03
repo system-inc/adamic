@@ -63,8 +63,8 @@ func TestSpreadAccessorNames(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			withAccessChecker(test, spreadAccessorPrelude+probe.source, func(l *lowering, _ []*ast.Node) {
-				if got := slices.Sorted(maps.Keys(l.spreadAccessorNames())); !slices.Equal(got, probe.want) {
+			withAccessChecker(test, spreadAccessorPrelude+probe.source, func(lowering *lowering, _ []*ast.Node) {
+				if got := slices.Sorted(maps.Keys(lowering.spreadAccessorNames())); !slices.Equal(got, probe.want) {
 					test.Fatalf("spreadAccessorNames = %v, want %v", got, probe.want)
 				}
 			})

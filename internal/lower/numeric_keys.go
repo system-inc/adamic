@@ -37,20 +37,20 @@ import (
 
 // numericFieldName is the field a numeric computed key names in literal, its canonical number string, where
 // ruling (A) admits it (the comment above), and false where the key keeps its stop.
-func (l *lowering) numericFieldName(literal, property *ast.Node) (string, bool) {
+func (lowering *lowering) numericFieldName(literal, property *ast.Node) (string, bool) {
 	if property.Kind != ast.KindPropertyAssignment {
 		return "", false
 	}
-	name, named := l.numericKey(property.Name())
+	name, named := lowering.numericKey(property.Name())
 	if !named {
 		return "", false
 	}
-	keys, spelled := l.literalFieldKeys(literal)
+	keys, spelled := lowering.literalFieldKeys(literal)
 	if !spelled || !distinctFieldKeys(keys) {
 		return "", false
 	}
 	declaration := numericKeyBinding(literal)
-	if declaration == nil || !l.numericKeyTableClosed(declaration) {
+	if declaration == nil || !lowering.numericKeyTableClosed(declaration) {
 		return "", false
 	}
 	return name, true
@@ -64,25 +64,25 @@ func (l *lowering) numericFieldName(literal, property *ast.Node) (string, bool) 
 // Node throws TypeError (#kgngvxj). It's nil for a numeric literal and for a const enum's member, which Node's emit
 // inlines as a constant too; a key the checker reads as an enum member through any other declaration is read, so an
 // unknown one fails closed into the ordinary road.
-func (l *lowering) numericKeyRead(property *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) numericKeyRead(property *ast.Node) (ir.Expression, error) {
 	expression := ast.SkipParentheses(property.Name().AsComputedPropertyName().Expression)
 	if expression.Kind == ast.KindNumericLiteral {
 		return nil, nil
 	}
-	if member := l.enumMember(expression); member != nil &&
+	if member := lowering.enumMember(expression); member != nil &&
 		member.Parent != nil &&
 		member.Parent.Kind == ast.KindEnumDeclaration &&
 		ast.HasSyntacticModifier(member.Parent, ast.ModifierFlagsConst) {
 		return nil, nil
 	}
-	return l.expression(expression)
+	return lowering.expression(expression)
 }
 
 // numericKey is the name a computed key written as a numeric literal or a numeric enum member gives its
 // field, read from the checker's literal type, or false for any other key, and for a fraction, a negative
 // number or one past the last array index, 2^32 - 2: Node orders an integer key past it among the string keys, by
 // insertion, so only array indices are taken (Language, #d1chbm7).
-func (l *lowering) numericKey(name *ast.Node) (string, bool) {
+func (lowering *lowering) numericKey(name *ast.Node) (string, bool) {
 	if name == nil || name.Kind != ast.KindComputedPropertyName {
 		return "", false
 	}
@@ -95,13 +95,13 @@ func (l *lowering) numericKey(name *ast.Node) (string, bool) {
 		if expression.Kind == ast.KindPropertyAccessExpression {
 			named = expression.Name()
 		}
-		if member := l.symbol(named); member == nil || member.Flags&ast.SymbolFlagsEnumMember == 0 {
+		if member := lowering.symbol(named); member == nil || member.Flags&ast.SymbolFlagsEnumMember == 0 {
 			return "", false
 		}
 	default:
 		return "", false
 	}
-	key := l.checker.GetTypeAtLocation(expression)
+	key := lowering.checker.GetTypeAtLocation(expression)
 	if key.Flags()&checker.TypeFlagsNumberLiteral == 0 {
 		return "", false
 	}
@@ -117,14 +117,14 @@ func (l *lowering) numericKey(name *ast.Node) (string, bool) {
 // literalFieldKeys is the key each of literal's properties spells, as Node names its field, or false where
 // one can't be spelled here: a spread, whose fields are its source's, and a computed key that's neither a
 // constant string, Symbol.iterator nor a key numericKey names.
-func (l *lowering) literalFieldKeys(literal *ast.Node) ([]string, bool) {
+func (lowering *lowering) literalFieldKeys(literal *ast.Node) ([]string, bool) {
 	keys := []string{}
 	for _, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
-		if key, named := l.numericKey(property.Name()); named {
+		if key, named := lowering.numericKey(property.Name()); named {
 			keys = append(keys, key)
 			continue
 		}
-		if key, named := l.methodName(property); named {
+		if key, named := lowering.methodName(property); named {
 			keys = append(keys, key)
 			continue
 		}
@@ -182,27 +182,27 @@ func numericKeyBinding(literal *ast.Node) *ast.Node {
 // program, is a keyed lookup by a number (numericKeyedLookup). It's held per binding symbol
 // (numericKeyTables), so a literal with many numeric keys walks the program once: the answer reads only the
 // program and the checker, neither of which lowering rewrites.
-func (l *lowering) numericKeyTableClosed(declaration *ast.Node) bool {
-	symbol := l.valueSymbol(declaration.Name())
+func (lowering *lowering) numericKeyTableClosed(declaration *ast.Node) bool {
+	symbol := lowering.valueSymbol(declaration.Name())
 	if symbol == nil {
 		return false
 	}
-	if closed, held := l.numericKeyTables[symbol]; held {
+	if closed, held := lowering.numericKeyTables[symbol]; held {
 		return closed
 	}
-	if l.numericKeyTables == nil {
-		l.numericKeyTables = map[*ast.Symbol]bool{}
+	if lowering.numericKeyTables == nil {
+		lowering.numericKeyTables = map[*ast.Symbol]bool{}
 	}
-	l.numericKeyTableWalks++
-	closed := l.numericKeyReferencesKeyed(declaration, symbol)
-	l.numericKeyTables[symbol] = closed
+	lowering.numericKeyTableWalks++
+	closed := lowering.numericKeyReferencesKeyed(declaration, symbol)
+	lowering.numericKeyTables[symbol] = closed
 	return closed
 }
 
 // numericKeyReferencesKeyed is numericKeyTableClosed's walk: false at the first reference to symbol that
 // isn't a keyed lookup by a number.
-func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.Symbol) bool {
-	modules, moduleOrderError := l.moduleOrder(l.program.Files()[0])
+func (lowering *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.Symbol) bool {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		// A program whose modules can't be ordered is one the walk can't read whole, so nothing is proven.
 		return false
@@ -218,8 +218,8 @@ func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.
 			node != declaration.Name() &&
 			!ast.IsPartOfTypeNode(node) &&
 			!inTypeQuery(node) &&
-			l.numericKeyReference(node, symbol) &&
-			!l.numericKeyedLookup(node) {
+			lowering.numericKeyReference(node, symbol) &&
+			!lowering.numericKeyedLookup(node) {
 			keyed = false
 			return true
 		}
@@ -234,20 +234,20 @@ func (l *lowering) numericKeyReferencesKeyed(declaration *ast.Node, symbol *ast.
 
 // numericKeyReference reports whether node, an identifier, names symbol: read as a value, through a
 // shorthand property, or as an export specifier's local.
-func (l *lowering) numericKeyReference(node *ast.Node, symbol *ast.Symbol) bool {
+func (lowering *lowering) numericKeyReference(node *ast.Node, symbol *ast.Symbol) bool {
 	if parent := node.Parent; parent != nil &&
 		parent.Kind == ast.KindExportSpecifier &&
-		l.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
+		lowering.checker.GetExportSpecifierLocalTargetSymbol(parent) == symbol {
 		return true
 	}
-	return l.valueSymbol(node) == symbol
+	return lowering.valueSymbol(node) == symbol
 }
 
 // numericKeyedLookup reports whether reference, with the parentheses, as, <T> and ! around it, is the
 // object of an element access whose key's type is number-like in every member, and that access only reads:
 // it's no assignment's, update's or destructuring's target, no delete's operand, and no call's, new's or
 // tagged template's callee.
-func (l *lowering) numericKeyedLookup(reference *ast.Node) bool {
+func (lowering *lowering) numericKeyedLookup(reference *ast.Node) bool {
 	object := numericKeyOuter(reference)
 	access := object.Parent
 	if access == nil ||
@@ -256,7 +256,7 @@ func (l *lowering) numericKeyedLookup(reference *ast.Node) bool {
 		return false
 	}
 	for _, member := range flattenedMembers(
-		l.checker.GetTypeAtLocation(access.AsElementAccessExpression().ArgumentExpression),
+		lowering.checker.GetTypeAtLocation(access.AsElementAccessExpression().ArgumentExpression),
 	) {
 		if member.Flags()&checker.TypeFlagsNumberLike == 0 {
 			return false
@@ -300,8 +300,8 @@ func numericKeyOuter(node *ast.Node) *ast.Node {
 // spelled twice. Only numeric members of ordinary enums with constant
 // initializers qualify. The premise would hold for any constant key, but
 // widening ruling (A) needs its own change and census.
-func (l *lowering) orderedEnumFieldName(literal, property *ast.Node) (string, bool) {
-	name, named := l.numericKey(property.Name())
+func (lowering *lowering) orderedEnumFieldName(literal, property *ast.Node) (string, bool) {
+	name, named := lowering.numericKey(property.Name())
 	if !named {
 		return "", false
 	}
@@ -315,21 +315,21 @@ func (l *lowering) orderedEnumFieldName(literal, property *ast.Node) (string, bo
 		if key.Kind != ast.KindComputedPropertyName {
 			continue
 		}
-		if _, named := l.numericKey(key); !named {
+		if _, named := lowering.numericKey(key); !named {
 			return "", false
 		}
 		expression := ast.SkipParentheses(key.AsComputedPropertyName().Expression)
-		member := l.enumMember(expression)
+		member := lowering.enumMember(expression)
 		if member == nil || member.Parent.Kind != ast.KindEnumDeclaration || ast.IsEnumConst(member.Parent) ||
-			member.Initializer() == nil || l.checker.GetConstantValue(member) == nil {
+			member.Initializer() == nil || lowering.checker.GetConstantValue(member) == nil {
 			return "", false
 		}
 		if expression.Kind == ast.KindPropertyAccessExpression &&
-			(l.questionDot(expression) || l.inOptionalChain(expression)) {
+			(lowering.questionDot(expression) || lowering.inOptionalChain(expression)) {
 			return "", false
 		}
 	}
-	keys, spelled := l.literalFieldKeys(literal)
+	keys, spelled := lowering.literalFieldKeys(literal)
 	if !spelled || !keysInEnumerationOrder(keys) {
 		return "", false
 	}

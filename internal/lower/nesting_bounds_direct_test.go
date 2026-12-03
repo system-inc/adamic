@@ -28,8 +28,8 @@ func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.Sou
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked, entry: file}
-	modules, moduleOrderError := l.moduleOrder(file)
+	lowering := &lowering{program: program, checker: checked, entry: file}
+	modules, moduleOrderError := lowering.moduleOrder(file)
 	if moduleOrderError != nil {
 		test.Fatal(moduleOrderError)
 	}
@@ -42,7 +42,7 @@ func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.Sou
 			parameters[parameter.Name().Text()] = checked.GetTypeAtLocation(parameter.Name())
 		}
 	}
-	return l, modules, parameters
+	return lowering, modules, parameters
 }
 
 // The expansive-generic pre-pass (#ykd89v9) refuses a generic that instantiates itself deeper before any
@@ -57,15 +57,18 @@ func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.Sou
 // stops at that view in its own words.
 func TestCollectViewedElementsBoundsAGrowingGenericDirectly(test *testing.T) {
 	test.Parallel()
-	l, modules, _ := nestingBoundsProgram(test, `interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
+	lowering, modules, _ := nestingBoundsProgram(
+		test,
+		`interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
 interface N { readonly kind: number; readonly grow?: Grow<number> }
 interface Id extends N { readonly kind: 1; readonly text: string }
 function isId(n: N): n is Id { return n.kind === 1; }
 const id: Id = { kind: 1, text: "a" };
 const n: N = id;
 if (isId(n)) { console.log(n.text); }
-`)
-	collectViewedElementsError := l.collectViewedElements(modules)
+`,
+	)
+	collectViewedElementsError := lowering.collectViewedElements(modules)
 	var notYet *NotYet
 	if !errors.As(collectViewedElementsError, &notYet) ||
 		!strings.Contains(notYet.What, "instantiates itself deeper at each step") {
@@ -77,13 +80,13 @@ if (isId(n)) { console.log(n.text); }
 // stops, having noted a handful of types rather than one for every level.
 func TestCycleFinderUseBoundsAGrowingGenericDirectly(test *testing.T) {
 	test.Parallel()
-	l, _, parameters := nestingBoundsProgram(
+	lowering, _, parameters := nestingBoundsProgram(
 		test,
 		`interface Own<T> { readonly next: Own<Own<T>> | undefined; readonly v: T; }
 function hold(own: Own<number>): void {}
 `,
 	)
-	finder := &cycleFinder{l: l, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{l: lowering, where: map[*checker.Type]*ast.Node{}}
 	finder.use(parameters["own"], nil)
 	if finder.deepest == nil {
 		test.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")

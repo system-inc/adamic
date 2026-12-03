@@ -76,7 +76,7 @@ func TestRecordStorageNestingBoundsTheWalk(test *testing.T) {
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			test.Cleanup(release)
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			parameters := map[string]*checker.Type{}
 			for _, statement := range file.Statements.Nodes {
 				if statement.Kind != ast.KindFunctionDeclaration {
@@ -87,7 +87,7 @@ func TestRecordStorageNestingBoundsTheWalk(test *testing.T) {
 				}
 			}
 			walk := newRecordStorageWalk()
-			if l.sameRecordStorage(parameters["own"], parameters["deep"], walk) || !walk.bounded {
+			if lowering.sameRecordStorage(parameters["own"], parameters["deep"], walk) || !walk.bounded {
 				test.Errorf("same storage with bounded %v, want false at the bound", walk.bounded)
 			}
 			if len(walk.visited) > 64 {
@@ -138,7 +138,7 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	l := &lowering{program: program, checker: checked}
+	lowering := &lowering{program: program, checker: checked}
 	parameters := map[string]*checker.Type{}
 	for _, parameter := range file.Statements.Nodes[0].AsFunctionDeclaration().Parameters.Nodes {
 		parameters[parameter.Name().Text()] = checked.GetTypeAtLocation(parameter.Name())
@@ -152,7 +152,7 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
 		{"dictionary", "fixed", false},
 	} {
 		walk := newRecordStorageWalk()
-		if got := l.sameRecordStorage(
+		if got := lowering.sameRecordStorage(
 			parameters[pair.from],
 			parameters[pair.to],
 			walk,

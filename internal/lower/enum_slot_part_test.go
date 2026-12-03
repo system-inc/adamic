@@ -156,7 +156,7 @@ console.log(String(whole) + String(wholeMaybe) + String(member) + String(subset)
 	file := program.Files()[0]
 	typeChecker, release := program.Checker(context.Background(), file)
 	defer release()
-	l := &lowering{checker: typeChecker, program: program}
+	lowering := &lowering{checker: typeChecker, program: program}
 	declared := map[string]*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -184,7 +184,7 @@ console.log(String(whole) + String(wholeMaybe) + String(member) + String(subset)
 			test.Fatalf("no declaration %s", probe.name)
 		}
 		proven := typeChecker.GetTypeAtLocation(name)
-		if got := l.openEnumSlot(proven); got != probe.slot {
+		if got := lowering.openEnumSlot(proven); got != probe.slot {
 			test.Errorf(
 				"%s (%s): openEnumSlot %t, want %t",
 				probe.name,
@@ -193,7 +193,7 @@ console.log(String(whole) + String(wholeMaybe) + String(member) + String(subset)
 				probe.slot,
 			)
 		}
-		if got := l.openNumericEnumType(proven); got != probe.open {
+		if got := lowering.openNumericEnumType(proven); got != probe.open {
 			test.Errorf(
 				"%s (%s): openNumericEnumType %t, want %t",
 				probe.name,
@@ -203,7 +203,7 @@ console.log(String(whole) + String(wholeMaybe) + String(member) + String(subset)
 			)
 		}
 	}
-	if whole := typeChecker.GetTypeAtLocation(declared["whole"]); !l.numericEnum(l.enumIdentity(whole)) {
+	if whole := typeChecker.GetTypeAtLocation(declared["whole"]); !lowering.numericEnum(lowering.enumIdentity(whole)) {
 		test.Errorf(
 			"whole (%s) doesn't read as a numeric enum's slot, so freshOrWidened never asks openEnumSlot of it",
 			typeChecker.TypeToString(whole),

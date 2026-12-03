@@ -61,8 +61,8 @@ import (
 func regularTypeOfObjectLiteral(receiver *checker.Checker, proven *checker.Type) *checker.Type
 
 // constraintRelationRefusal judges each type argument node binds to a constrained type parameter.
-func (l *lowering) constraintRelationRefusal(node *ast.Node) error {
-	return l.typeArgumentBindings(node, l.constraintRelation)
+func (lowering *lowering) constraintRelationRefusal(node *ast.Node) error {
+	return lowering.typeArgumentBindings(node, lowering.constraintRelation)
 }
 
 func init() {
@@ -70,15 +70,15 @@ func init() {
 }
 
 // constraintRelation judges one binding, as constraintRelationRefusal says.
-func (l *lowering) constraintRelation(binding typeArgumentBinding) error {
-	if l.libraryTypeParameter(binding.parameter) {
+func (lowering *lowering) constraintRelation(binding typeArgumentBinding) error {
+	if lowering.libraryTypeParameter(binding.parameter) {
 		return nil
 	}
 	if binding.argument == nil {
-		return l.notYet(binding.site, "a generic instantiation whose type argument for "+
-			l.checker.TypeToString(binding.parameter)+
+		return lowering.notYet(binding.site, "a generic instantiation whose type argument for "+
+			lowering.checker.TypeToString(binding.parameter)+
 			", constrained to "+
-			l.checker.TypeToString(binding.constraint)+
+			lowering.checker.TypeToString(binding.constraint)+
 			", can't be read")
 	}
 	if binding.argument == binding.constraint {
@@ -86,7 +86,7 @@ func (l *lowering) constraintRelation(binding typeArgumentBinding) error {
 	}
 	// The relation rules first, so a binding they refuse keeps their words, then storage.
 	if binding.written != nil {
-		if judgeBindingError := l.judgeBinding(
+		if judgeBindingError := lowering.judgeBinding(
 			binding.written,
 			nil,
 			binding.argument,
@@ -94,16 +94,16 @@ func (l *lowering) constraintRelation(binding typeArgumentBinding) error {
 		); judgeBindingError != nil {
 			return judgeBindingError
 		}
-		return l.boundRecordStorage(binding)
+		return lowering.boundRecordStorage(binding)
 	}
-	judged, err := l.boundArgumentsRefusal(binding)
+	judged, err := lowering.boundArgumentsRefusal(binding)
 	if err == nil && !judged {
-		err = l.judgeBinding(binding.site, nil, binding.argument, binding.constraint)
+		err = lowering.judgeBinding(binding.site, nil, binding.argument, binding.constraint)
 	}
 	if err != nil {
 		return err
 	}
-	return l.boundRecordStorage(binding)
+	return lowering.boundRecordStorage(binding)
 }
 
 // boundRecordStorage stops a binding whose type argument is stored otherwise than its constraint: a fixed
@@ -113,14 +113,17 @@ func (l *lowering) constraintRelation(binding typeArgumentBinding) error {
 // It's recordStorageView's own rule, "fixed objects and records have different storage", judged where the type
 // argument is bound, whichever road bound it: written, inferred or defaulted. A fresh literal argument is
 // judged too, failing closed, since nothing here proves it's made as a record.
-func (l *lowering) boundRecordStorage(binding typeArgumentBinding) error {
+func (lowering *lowering) boundRecordStorage(binding typeArgumentBinding) error {
 	// As recordStorageView judges a .ts view: a record there may drop a named contract its reads hold,
 	// since each such read is checked (droppedContractRead), so Options bound to T extends Dict is one
 	// storage in .ts as `const wide: Dict = options` is (record_declared_keys_stops' n05 to g05).
-	l.droppedContractsRead = strings.HasSuffix(l.program.FileName(ast.GetSourceFileOfNode(binding.site)), ".ts")
-	defer func() { l.droppedContractsRead = false }()
+	lowering.droppedContractsRead = strings.HasSuffix(
+		lowering.program.FileName(ast.GetSourceFileOfNode(binding.site)),
+		".ts",
+	)
+	defer func() { lowering.droppedContractsRead = false }()
 	walk := newRecordStorageWalk()
-	if l.sameRecordStorage(binding.argument, binding.constraint, walk) {
+	if lowering.sameRecordStorage(binding.argument, binding.constraint, walk) {
 		return nil
 	}
 	where := binding.site
@@ -128,14 +131,14 @@ func (l *lowering) boundRecordStorage(binding typeArgumentBinding) error {
 		where = binding.written
 	}
 	if walk.bounded {
-		return l.recordStorageBounded(where, binding.argument, binding.constraint)
+		return lowering.recordStorageBounded(where, binding.argument, binding.constraint)
 	}
-	return l.notYet(where, "a "+
-		l.checker.TypeToString(binding.argument)+
+	return lowering.notYet(where, "a "+
+		lowering.checker.TypeToString(binding.argument)+
 		" bound to "+
-		l.checker.TypeToString(binding.parameter)+
+		lowering.checker.TypeToString(binding.parameter)+
 		", whose constraint "+
-		l.checker.TypeToString(binding.constraint)+
+		lowering.checker.TypeToString(binding.constraint)+
 		" is stored otherwise (fixed objects and records have different storage; copy explicitly)")
 }
 
@@ -144,7 +147,9 @@ func (l *lowering) boundRecordStorage(binding typeArgumentBinding) error {
 // against the constraint. judged is whether those arguments are all the binding is inferred from, so it
 // needn't be judged as itself: an argument where the type parameter is nested leaves the binding to be
 // judged against the constraint as itself, once (constraintRelation).
-func (l *lowering) boundArgumentsRefusal(binding typeArgumentBinding) (judged bool, boundArgumentsRefusalError error) {
+func (lowering *lowering) boundArgumentsRefusal(
+	binding typeArgumentBinding,
+) (judged bool, boundArgumentsRefusalError error) {
 	if binding.generic == nil ||
 		binding.site.Kind != ast.KindCallExpression && binding.site.Kind != ast.KindNewExpression {
 		return false, nil
@@ -152,7 +157,7 @@ func (l *lowering) boundArgumentsRefusal(binding typeArgumentBinding) (judged bo
 	typeParameters := binding.generic.TypeParameters()
 	bound := make([]*checker.Type, len(typeParameters))
 	for index, typeParameter := range typeParameters {
-		bound[index] = instantiateType(l.checker, typeParameter, binding.mapper)
+		bound[index] = instantiateType(lowering.checker, typeParameter, binding.mapper)
 		if typeParameter == binding.parameter {
 			bound[index] = binding.constraint
 		}
@@ -169,38 +174,38 @@ func (l *lowering) boundArgumentsRefusal(binding typeArgumentBinding) (judged bo
 		if at >= len(parameters) {
 			continue
 		}
-		declared := l.checker.GetTypeOfSymbol(parameters[at])
+		declared := lowering.checker.GetTypeOfSymbol(parameters[at])
 		given, slot := instantiateType(
-			l.checker,
+			lowering.checker,
 			declared,
 			binding.mapper,
-		), instantiateType(l.checker, declared, asConstraint)
+		), instantiateType(lowering.checker, declared, asConstraint)
 		if given == slot {
 			continue
 		}
 		if argument.Kind == ast.KindSpreadElement {
-			return true, l.notYet(argument, "a spread argument "+
-				l.checker.TypeToString(binding.parameter)+
+			return true, lowering.notYet(argument, "a spread argument "+
+				lowering.checker.TypeToString(binding.parameter)+
 				"'s type argument can be inferred from, judged against its constraint "+
-				l.checker.TypeToString(binding.constraint))
+				lowering.checker.TypeToString(binding.constraint))
 		}
 		// place is the argument's own parameter type as declared: a rest parameter's element.
 		place := declared
 		if rest {
-			if !l.isArrayType(slot) {
-				return true, l.notYet(argument, "an argument to a rest parameter that isn't an array, which "+
-					l.checker.TypeToString(binding.parameter)+
+			if !lowering.isArrayType(slot) {
+				return true, lowering.notYet(argument, "an argument to a rest parameter that isn't an array, which "+
+					lowering.checker.TypeToString(binding.parameter)+
 					"'s type argument can be inferred from, judged against its constraint "+
-					l.checker.TypeToString(binding.constraint))
+					lowering.checker.TypeToString(binding.constraint))
 			}
-			slot, place = l.elementTypeOfArray(slot), l.elementTypeOfArray(declared)
+			slot, place = lowering.elementTypeOfArray(slot), lowering.elementTypeOfArray(declared)
 		}
 		// Only a slot tsc's relation takes the argument into is one the relation rules can judge it in,
 		// as they judge only what tsc accepted. One it doesn't is a place the type parameter is taken in,
 		// not given out, a parameter of a callback (value: TIn) => value is TOut, and the binding is judged
 		// by its other arguments, or as its type argument when it has none.
-		if !l.checker.IsTypeAssignableTo(
-			regularTypeOfObjectLiteral(l.checker, l.checker.GetTypeAtLocation(argument)),
+		if !lowering.checker.IsTypeAssignableTo(
+			regularTypeOfObjectLiteral(lowering.checker, lowering.checker.GetTypeAtLocation(argument)),
 			slot,
 		) {
 			continue
@@ -210,10 +215,10 @@ func (l *lowering) boundArgumentsRefusal(binding typeArgumentBinding) (judged bo
 			continue
 		}
 		judged = true
-		if judgeBindingError := l.judgeBinding(
+		if judgeBindingError := lowering.judgeBinding(
 			argument,
 			argument,
-			l.checker.GetTypeAtLocation(argument),
+			lowering.checker.GetTypeAtLocation(argument),
 			slot,
 		); judgeBindingError != nil {
 			return true, judgeBindingError
@@ -253,7 +258,7 @@ func boundItself(declared, parameter *checker.Type) bool {
 // parts are judged against the slot's parts where they're written, as the registry judges a literal's
 // parts at their own sites; a conditional is either branch; a fresh copy's own slots stay covariant
 // (freshOrWidened); and a function's expression body is what it returns (optionalValue).
-func (l *lowering) judgeBinding(where, value *ast.Node, source, target *checker.Type) error {
+func (lowering *lowering) judgeBinding(where, value *ast.Node, source, target *checker.Type) error {
 	if target.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 		return nil // Nothing is read through an any or an unknown that a value can hide or be written.
 	}
@@ -261,16 +266,16 @@ func (l *lowering) judgeBinding(where, value *ast.Node, source, target *checker.
 		value = ast.SkipParentheses(value)
 		switch value.Kind {
 		case ast.KindObjectLiteralExpression:
-			return l.judgeBoundObject(value, target)
+			return lowering.judgeBoundObject(value, target)
 		case ast.KindArrayLiteralExpression:
-			return l.judgeBoundArray(value, target)
+			return lowering.judgeBoundArray(value, target)
 		case ast.KindConditionalExpression:
 			conditional := value.AsConditionalExpression()
 			for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
-				if judgeBindingError := l.judgeBinding(
+				if judgeBindingError := lowering.judgeBinding(
 					branch,
 					branch,
-					l.checker.GetTypeAtLocation(branch),
+					lowering.checker.GetTypeAtLocation(branch),
 					target,
 				); judgeBindingError != nil {
 					return judgeBindingError
@@ -281,24 +286,24 @@ func (l *lowering) judgeBinding(where, value *ast.Node, source, target *checker.
 	}
 	var found *widening
 	if value != nil {
-		found = l.freshOrWidened(value, source, target)
+		found = lowering.freshOrWidened(value, source, target)
 	} else {
-		found = l.widened(source, target, map[[2]*checker.Type]bool{})
+		found = lowering.widened(source, target, map[[2]*checker.Type]bool{})
 	}
 	if found != nil {
-		return l.wideningRefusal(where, source, target, found)
+		return lowering.wideningRefusal(where, source, target, found)
 	}
 	var hidden *optionalWidening
 	if value != nil {
-		hidden = l.optionalValue(value, target)
+		hidden = lowering.optionalValue(value, target)
 	} else {
-		hidden = l.optionalWidened(source, target, nil, map[[2]*checker.Type]bool{})
+		hidden = lowering.optionalWidened(source, target, nil, map[[2]*checker.Type]bool{})
 	}
 	if hidden != nil {
-		return l.optionalWideningRefusal(where, hidden)
+		return lowering.optionalWideningRefusal(where, hidden)
 	}
-	if mismatch := l.nominalMismatch(source, target, map[[2]*checker.Type]bool{}); mismatch != nil {
-		return l.nominalViewRefusal(where, mismatch)
+	if mismatch := lowering.nominalMismatch(source, target, map[[2]*checker.Type]bool{}); mismatch != nil {
+		return lowering.nominalViewRefusal(where, mismatch)
 	}
 	return nil
 }
@@ -308,14 +313,14 @@ func (l *lowering) judgeBinding(where, value *ast.Node, source, target *checker.
 // value against target past the names written after it, and a method's type against its property's.
 // A property target doesn't declare is never seen through it. A computed name fails closed, and so does a
 // literal no member of target takes, which is judged whole as its type.
-func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) error {
-	own := l.checker.GetTypeAtLocation(literal)
-	if found := l.freshOrWidened(literal, own, target); found != nil {
-		return l.wideningRefusal(literal, own, target, found)
+func (lowering *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) error {
+	own := lowering.checker.GetTypeAtLocation(literal)
+	if found := lowering.freshOrWidened(literal, own, target); found != nil {
+		return lowering.wideningRefusal(literal, own, target, found)
 	}
 	taken := false
-	for _, member := range l.definedMembers(l.checker.GetNonNullableType(target)) {
-		if !l.checker.IsTypeAssignableTo(regularTypeOfObjectLiteral(l.checker, own), member) {
+	for _, member := range lowering.definedMembers(lowering.checker.GetNonNullableType(target)) {
+		if !lowering.checker.IsTypeAssignableTo(regularTypeOfObjectLiteral(lowering.checker, own), member) {
 			continue
 		}
 		taken = true
@@ -324,10 +329,10 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 			if property.Kind == ast.KindSpreadAssignment {
 				spread := property.AsSpreadAssignment().Expression
 				if ast.SkipParentheses(spread).Kind == ast.KindObjectLiteralExpression {
-					if judgeBindingError := l.judgeBinding(
+					if judgeBindingError := lowering.judgeBinding(
 						spread,
 						spread,
-						l.checker.GetTypeAtLocation(spread),
+						lowering.checker.GetTypeAtLocation(spread),
 						member,
 					); judgeBindingError != nil {
 						return judgeBindingError
@@ -340,8 +345,8 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 						skip[after.Name().Text()] = true
 					}
 				}
-				from := l.checker.GetTypeAtLocation(spread)
-				if found := l.widenedProperties(
+				from := lowering.checker.GetTypeAtLocation(spread)
+				if found := lowering.widenedProperties(
 					from,
 					member,
 					skip,
@@ -349,22 +354,22 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 					true,
 					map[[2]*checker.Type]bool{},
 				); found != nil {
-					return l.wideningRefusal(property, from, member, found)
+					return lowering.wideningRefusal(property, from, member, found)
 				}
-				if hidden := l.optionalWidened(from, member, skip, map[[2]*checker.Type]bool{}); hidden != nil {
-					return l.optionalWideningRefusal(property, hidden)
+				if hidden := lowering.optionalWidened(from, member, skip, map[[2]*checker.Type]bool{}); hidden != nil {
+					return lowering.optionalWideningRefusal(property, hidden)
 				}
 				continue
 			}
 			name := property.Name()
 			if name == nil || name.Kind == ast.KindComputedPropertyName {
-				return l.notYet(
+				return lowering.notYet(
 					property,
 					"a computed name in an object literal a type argument is inferred from, judged against its constraint "+
-						l.checker.TypeToString(target),
+						lowering.checker.TypeToString(target),
 				)
 			}
-			slot, declared := l.carriedProperty(member, name)
+			slot, declared := lowering.carriedProperty(member, name)
 			if !declared || slot == nil {
 				continue
 			}
@@ -372,20 +377,20 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 			switch property.Kind {
 			case ast.KindPropertyAssignment:
 				initializer := property.AsPropertyAssignment().Initializer
-				judgeBindingError = l.judgeBinding(
+				judgeBindingError = lowering.judgeBinding(
 					initializer,
 					initializer,
-					l.checker.GetTypeAtLocation(initializer),
+					lowering.checker.GetTypeAtLocation(initializer),
 					slot,
 				)
 			case ast.KindShorthandPropertyAssignment:
-				judgeBindingError = l.judgeBinding(name, name, l.checker.GetTypeAtLocation(name), slot)
+				judgeBindingError = lowering.judgeBinding(name, name, lowering.checker.GetTypeAtLocation(name), slot)
 			default:
 				// A method or an accessor: its own type, declared where it's written, seen as the slot's.
-				judgeBindingError = l.judgeBinding(
+				judgeBindingError = lowering.judgeBinding(
 					property,
 					nil,
-					l.checker.GetTypeOfSymbol(l.checker.GetSymbolOfDeclaration(property)),
+					lowering.checker.GetTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(property)),
 					slot,
 				)
 			}
@@ -395,7 +400,7 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 		}
 	}
 	if !taken {
-		return l.judgeBinding(literal, nil, own, target)
+		return lowering.judgeBinding(literal, nil, own, target)
 	}
 	return nil
 }
@@ -407,10 +412,10 @@ func (l *lowering) judgeBoundObject(literal *ast.Node, target *checker.Type) err
 // hide a field or widen a slot through an element, so the literal is judged whole as its type, as
 // judgeBoundObject judges a literal no member takes. Into anything else, or a tuple past a spread, it
 // fails closed.
-func (l *lowering) judgeBoundArray(literal *ast.Node, target *checker.Type) error {
-	array := l.checker.GetNonNullableType(target)
-	if l.declaresNothing(array) {
-		return l.judgeBinding(literal, nil, l.checker.GetTypeAtLocation(literal), target)
+func (lowering *lowering) judgeBoundArray(literal *ast.Node, target *checker.Type) error {
+	array := lowering.checker.GetNonNullableType(target)
+	if lowering.declaresNothing(array) {
+		return lowering.judgeBinding(literal, nil, lowering.checker.GetTypeAtLocation(literal), target)
 	}
 	elements := literal.AsArrayLiteralExpression().Elements.Nodes
 	for index, element := range elements {
@@ -421,38 +426,38 @@ func (l *lowering) judgeBoundArray(literal *ast.Node, target *checker.Type) erro
 		switch {
 		case element.Kind == ast.KindSpreadElement:
 			spread := element.AsSpreadElement().Expression
-			if judgeBindingError := l.judgeBinding(
+			if judgeBindingError := lowering.judgeBinding(
 				element,
 				nil,
-				l.checker.GetTypeAtLocation(spread),
+				lowering.checker.GetTypeAtLocation(spread),
 				array,
 			); judgeBindingError != nil {
 				return judgeBindingError
 			}
 			continue
 		case checker.IsTupleType(array):
-			arguments := l.checker.GetTypeArguments(array)
+			arguments := lowering.checker.GetTypeArguments(array)
 			if index < len(arguments) && !slices.ContainsFunc(
 				elements[:index],
 				func(before *ast.Node) bool { return before.Kind == ast.KindSpreadElement },
 			) {
 				slot = arguments[index]
 			}
-		case l.isArrayType(array):
-			slot = l.elementTypeOfArray(array)
+		case lowering.isArrayType(array):
+			slot = lowering.elementTypeOfArray(array)
 		}
 		if slot == nil {
-			return l.notYet(
+			return lowering.notYet(
 				element,
 				"an element of an array literal a type argument is inferred from, whose type in its constraint "+
-					l.checker.TypeToString(target)+
+					lowering.checker.TypeToString(target)+
 					" can't be read",
 			)
 		}
-		if judgeBindingError := l.judgeBinding(
+		if judgeBindingError := lowering.judgeBinding(
 			element,
 			element,
-			l.checker.GetTypeAtLocation(element),
+			lowering.checker.GetTypeAtLocation(element),
 			slot,
 		); judgeBindingError != nil {
 			return judgeBindingError
@@ -464,20 +469,20 @@ func (l *lowering) judgeBoundArray(literal *ast.Node, target *checker.Type) erro
 // declaresNothing is whether a type declares nothing a value can be read or written through: unknown,
 // object, or an object type with no properties, no index signatures and no call or construct signatures,
 // {} among them. An array or a tuple declares its length and its elements, so it's never one.
-func (l *lowering) declaresNothing(proven *checker.Type) bool {
+func (lowering *lowering) declaresNothing(proven *checker.Type) bool {
 	if proven.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0 {
 		return true
 	}
 	return proven.Flags()&checker.TypeFlagsObject != 0 &&
-		len(l.checker.GetPropertiesOfType(proven)) == 0 &&
-		len(l.checker.GetIndexInfosOfType(proven)) == 0 &&
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
-		len(l.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
+		len(lowering.checker.GetPropertiesOfType(proven)) == 0 &&
+		len(lowering.checker.GetIndexInfosOfType(proven)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0 &&
+		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) == 0
 }
 
 // libraryTypeParameter is whether a type parameter is declared in the bundled library or the prelude,
 // whose bindings the relation rule leaves alone (the library exemption, above).
-func (l *lowering) libraryTypeParameter(parameter *checker.Type) bool {
+func (lowering *lowering) libraryTypeParameter(parameter *checker.Type) bool {
 	symbol := parameter.Symbol()
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false

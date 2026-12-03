@@ -51,8 +51,8 @@ func repositoryRoot(test testing.TB) string {
 // boundedPython runs python3 from root through the toolchain, ended when ctx is. It names python3 as a literal so the
 // compiler census reads what it launches: the lane is a declared launcher, and a computed program would refuse it
 // (cloud/fast-gate/run.py's launcherRefusal, #9vrgnd1).
-func boundedPython(ctx context.Context, root string, arguments ...string) *exec.Cmd {
-	return toolchain.CommandContextIn(ctx, root, "python3", arguments...)
+func boundedPython(callerContext context.Context, root string, arguments ...string) *exec.Cmd {
+	return toolchain.CommandContextIn(callerContext, root, "python3", arguments...)
 }
 
 // manifestUnit is the unit named name in the manifest at path.
@@ -105,7 +105,7 @@ func runManifestShard(test *testing.T, name string) {
 	if limit <= 0 {
 		test.Fatalf("%s: the test's deadline leaves no time for the shard", name)
 	}
-	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	timeoutContext, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	// Every shard runs under python3, the one program the lane runs its shards with, so a manifest naming another is
 	// refused here, never run unread. -E and -S keep python off the box's PYTHON* settings and site directories, as the
@@ -117,7 +117,7 @@ func runManifestShard(test *testing.T, name string) {
 			selected.Command[0],
 		)
 	}
-	command := boundedPython(ctx, root, append([]string{"-E", "-S", "-B"}, selected.Command[1:]...)...)
+	command := boundedPython(timeoutContext, root, append([]string{"-E", "-S", "-B"}, selected.Command[1:]...)...)
 	command.Env = append(command.Env, "STAGE3_ADAPTED_TREE="+tree, "STAGE3_RESULTS="+results,
 		"STAGE3_SHARD_SECONDS="+strconv.FormatFloat(limit.Seconds(), 'f', 1, 64))
 	output, combinedOutputError := command.CombinedOutput()

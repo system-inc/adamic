@@ -57,7 +57,9 @@ const containerFitPairCap = 4096
 // since it can't follow the pair to its end, though no map need be in the way. It was containerFitStop's
 // words, so the meter filed these under a family they aren't in: on tsc's Nov 17 meter all 35 sites were
 // this gate, none a value going where a map is held (Correctness's scout on #rt5evf5, 007759fd).
-var containerFitDepthStop = "a generic comparison deeper than " + strconv.Itoa(containerFitDepth) + " positions that can reach a Map"
+var containerFitDepthStop = "a generic comparison deeper than " +
+	strconv.Itoa(containerFitDepth) +
+	" positions that can reach a Map"
 
 // containerFitCapStop is the stop for a walk that reached containerFitPairCap.
 var containerFitCapStop = "a fit walk past " + strconv.Itoa(containerFitPairCap) + " distinct pairs"
@@ -78,15 +80,24 @@ const containerMentionDepth = 16
 // all: that's what keeps a Promise's then, which makes a new instantiation at every step, out of the walk.
 // libraryArgument says the value is a library call's own argument (libraryCallArgument), which only the
 // converse's top position reads (shapeFitProtocols).
-func (l *lowering) containerWhereOtherGoes(value *checker.Type, target *checker.Type, libraryArgument bool) string {
-	if !l.mentionsHeld(value, containerHeld, 0, map[*checker.Type]bool{}) && !l.mentionsHeld(target, containerHeld, 0, map[*checker.Type]bool{}) {
+func (lowering *lowering) containerWhereOtherGoes(
+	value *checker.Type,
+	target *checker.Type,
+	libraryArgument bool,
+) string {
+	if !lowering.mentionsHeld(value, containerHeld, 0, map[*checker.Type]bool{}) &&
+		!lowering.mentionsHeld(target, containerHeld, 0, map[*checker.Type]bool{}) {
 		return ""
 	}
-	if l.containerFits == nil {
-		l.containerFits = map[containerFitPair]string{}
+	if lowering.containerFits == nil {
+		lowering.containerFits = map[containerFitPair]string{}
 	}
-	walk := &containerFitWalk{busy: map[containerFitPair]int{}, done: map[containerFitPair]containerFitAnswer{}, frame: containerFitAnswer{leans: containerFitNoLean}}
-	return l.containerPairGoes(value, target, libraryArgument, 0, walk)
+	walk := &containerFitWalk{
+		busy:  map[containerFitPair]int{},
+		done:  map[containerFitPair]containerFitAnswer{},
+		frame: containerFitAnswer{leans: containerFitNoLean},
+	}
+	return lowering.containerPairGoes(value, target, libraryArgument, 0, walk)
 }
 
 // containerFitPair is a value's type and the type it goes where, the walk's unit and the memo's key.
@@ -135,9 +146,14 @@ var containerHeld = []ir.Type{ir.Map, ir.Array, ir.WeakCollection}
 
 // mentionsHeld reports whether a value of type proven can hold a value held as one of held anywhere
 // inside (eachReached), and past containerMentionDepth it answers yes.
-func (l *lowering) mentionsHeld(proven *checker.Type, held []ir.Type, depth int, seen map[*checker.Type]bool) bool {
-	return l.eachReached(proven, depth, seen, func(reached *checker.Type) bool {
-		of, known := l.representation(reached)
+func (lowering *lowering) mentionsHeld(
+	proven *checker.Type,
+	held []ir.Type,
+	depth int,
+	seen map[*checker.Type]bool,
+) bool {
+	return lowering.eachReached(proven, depth, seen, func(reached *checker.Type) bool {
+		of, known := lowering.representation(reached)
 		return known && slices.Contains(held, of)
 	})
 }
@@ -148,9 +164,15 @@ func (l *lowering) mentionsHeld(proven *checker.Type, held []ir.Type, depth int,
 // same types at every step. A library interface or class holds only what its type arguments say (a
 // Promise<number> holds no map), but an anonymous type the library declares, such as Map.forEach's
 // callback instantiated for a Map<string, Map<string, number>>, holds what its signatures and fields
-// do, since it has no type arguments to say it. A type parameter holds what its constraint does. Each type is read once. It answers true
-// when visit does, and past containerMentionDepth too, so a caller reading true as a mention fails closed.
-func (l *lowering) eachReached(proven *checker.Type, depth int, seen map[*checker.Type]bool, visit func(*checker.Type) bool) bool {
+// do, since it has no type arguments to say it. A type parameter holds what its constraint does. Each type is read
+// once. It answers true when visit does, and past containerMentionDepth too, so a caller reading true as a mention
+// fails closed.
+func (lowering *lowering) eachReached(
+	proven *checker.Type,
+	depth int,
+	seen map[*checker.Type]bool,
+	visit func(*checker.Type) bool,
+) bool {
 	if proven == nil || seen[proven] {
 		return false
 	}
@@ -164,47 +186,47 @@ func (l *lowering) eachReached(proven *checker.Type, depth int, seen map[*checke
 	flags := proven.Flags()
 	if flags&checker.TypeFlagsUnionOrIntersection != 0 {
 		for _, member := range proven.Types() {
-			if l.eachReached(member, depth+1, seen, visit) {
+			if lowering.eachReached(member, depth+1, seen, visit) {
 				return true
 			}
 		}
 		return false
 	}
 	if flags&checker.TypeFlagsTypeParameter != 0 {
-		return l.eachReached(l.checker.GetBaseConstraintOfType(proven), depth+1, seen, visit)
+		return lowering.eachReached(lowering.checker.GetBaseConstraintOfType(proven), depth+1, seen, visit)
 	}
 	if flags&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	for _, argument := range l.typeArguments(proven) {
-		if l.eachReached(argument, depth+1, seen, visit) {
+	for _, argument := range lowering.typeArguments(proven) {
+		if lowering.eachReached(argument, depth+1, seen, visit) {
 			return true
 		}
 	}
-	if l.librarySymbol(proven.Symbol()) && proven.ObjectFlags()&checker.ObjectFlagsAnonymous == 0 {
+	if lowering.librarySymbol(proven.Symbol()) && proven.ObjectFlags()&checker.ObjectFlagsAnonymous == 0 {
 		return false
 	}
-	for _, field := range l.checker.GetPropertiesOfType(proven) {
-		if l.eachReached(l.checker.GetTypeOfSymbol(field), depth+1, seen, visit) {
+	for _, field := range lowering.checker.GetPropertiesOfType(proven) {
+		if lowering.eachReached(lowering.checker.GetTypeOfSymbol(field), depth+1, seen, visit) {
 			return true
 		}
 	}
-	for _, info := range l.checker.GetIndexInfosOfType(proven) {
-		if l.eachReached(info.ValueType(), depth+1, seen, visit) {
+	for _, info := range lowering.checker.GetIndexInfosOfType(proven) {
+		if lowering.eachReached(info.ValueType(), depth+1, seen, visit) {
 			return true
 		}
 	}
 	for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-		for _, signature := range l.checker.GetSignaturesOfType(proven, kind) {
+		for _, signature := range lowering.checker.GetSignaturesOfType(proven, kind) {
 			if declaration := signature.Declaration(); declaration != nil && ast.IsFunctionLike(declaration) {
-				signature = l.checker.GetSignatureFromDeclaration(declaration)
+				signature = lowering.checker.GetSignatureFromDeclaration(declaration)
 			}
 			for _, parameter := range signature.Parameters() {
-				if l.eachReached(l.checker.GetTypeOfSymbol(parameter), depth+1, seen, visit) {
+				if lowering.eachReached(lowering.checker.GetTypeOfSymbol(parameter), depth+1, seen, visit) {
 					return true
 				}
 			}
-			if l.eachReached(l.checker.GetReturnTypeOfSignature(signature), depth+1, seen, visit) {
+			if lowering.eachReached(lowering.checker.GetReturnTypeOfSignature(signature), depth+1, seen, visit) {
 				return true
 			}
 		}
@@ -235,7 +257,13 @@ func (l *lowering) eachReached(proven *checker.Type, depth int, seen map[*checke
 // the inner one's stop, so forgetting by the lowest lean alone would keep a stale yes). A stop
 // is kept at once: assuming fits only hides stops, so a stop found under that assumption is a stop
 // without it. A pair met again after it was judged answers what it was judged, never "" for a stop.
-func (l *lowering) containerPairGoes(value *checker.Type, target *checker.Type, libraryArgument bool, depth int, walk *containerFitWalk) string {
+func (lowering *lowering) containerPairGoes(
+	value *checker.Type,
+	target *checker.Type,
+	libraryArgument bool,
+	depth int,
+	walk *containerFitWalk,
+) string {
 	if value == nil || target == nil || value == target {
 		return ""
 	}
@@ -248,14 +276,14 @@ func (l *lowering) containerPairGoes(value *checker.Type, target *checker.Type, 
 		walk.absorb(answer)
 		return answer.stop
 	}
-	if stop, kept := l.containerFits[pair]; kept && !libraryArgument {
+	if stop, kept := lowering.containerFits[pair]; kept && !libraryArgument {
 		return stop
 	}
 	index, heldFrom := len(walk.busy), len(walk.held)
 	walk.busy[pair] = index
 	outer := walk.frame
 	walk.frame = containerFitAnswer{leans: containerFitNoLean}
-	stop := l.containerPairJudged(value, target, libraryArgument, depth, walk)
+	stop := lowering.containerPairJudged(value, target, libraryArgument, depth, walk)
 	answer := walk.frame
 	answer.stop = stop
 	delete(walk.busy, pair)
@@ -267,14 +295,14 @@ func (l *lowering) containerPairGoes(value *checker.Type, target *checker.Type, 
 	if stop != "" || answer.leans >= index {
 		answer.leans = containerFitNoLean
 	}
-	walk.settle(l, index, heldFrom, answer)
+	walk.settle(lowering, index, heldFrom, answer)
 	walk.done[pair] = answer
 	switch {
 	case answer.tainted:
 	case answer.leans < index:
 		walk.held = append(walk.held, pair)
 	default:
-		l.containerFits[pair] = stop
+		lowering.containerFits[pair] = stop
 	}
 	walk.frame = outer
 	walk.absorb(answer)
@@ -285,7 +313,7 @@ func (l *lowering) containerPairGoes(value *checker.Type, target *checker.Type, 
 // (walk.held[heldFrom:]), all of which were judged inside it. If it stops, each is forgotten, since any
 // of them may have assumed it fits; if its answer is tainted, so is each. Otherwise each that leaned on
 // it now leans on what it leaned on, and is kept once that's nothing.
-func (walk *containerFitWalk) settle(l *lowering, index int, heldFrom int, answer containerFitAnswer) {
+func (walk *containerFitWalk) settle(lowering *lowering, index int, heldFrom int, answer containerFitAnswer) {
 	held := walk.held[:heldFrom]
 	for _, pair := range walk.held[heldFrom:] {
 		fit := walk.done[pair]
@@ -305,7 +333,7 @@ func (walk *containerFitWalk) settle(l *lowering, index int, heldFrom int, answe
 			continue
 		}
 		if fit.leans == containerFitNoLean {
-			l.containerFits[pair] = fit.stop
+			lowering.containerFits[pair] = fit.stop
 			continue
 		}
 		held = append(held, pair)
@@ -317,10 +345,10 @@ func (walk *containerFitWalk) settle(l *lowering, index int, heldFrom int, answe
 // arguments, a type parameter or anything else instantiable, an instantiated anonymous or mapped type, or
 // a union or intersection with such a member. Past containerFitDepth only a pair with a side like this
 // meets the depth gate, so a Promise's then, which makes a new instantiation at every step, still ends.
-func (l *lowering) containerFitGeneric(proven *checker.Type) bool {
+func (lowering *lowering) containerFitGeneric(proven *checker.Type) bool {
 	flags := proven.Flags()
 	if flags&checker.TypeFlagsUnionOrIntersection != 0 {
-		return slices.ContainsFunc(proven.Types(), l.containerFitGeneric)
+		return slices.ContainsFunc(proven.Types(), lowering.containerFitGeneric)
 	}
 	if flags&checker.TypeFlagsInstantiable != 0 {
 		return true
@@ -328,20 +356,27 @@ func (l *lowering) containerFitGeneric(proven *checker.Type) bool {
 	if flags&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	return len(l.typeArguments(proven)) > 0 || proven.ObjectFlags()&(checker.ObjectFlagsInstantiated|checker.ObjectFlagsMapped) != 0
+	return len(lowering.typeArguments(proven)) > 0 ||
+		proven.ObjectFlags()&(checker.ObjectFlagsInstantiated|checker.ObjectFlagsMapped) != 0
 }
 
 // containerFitInstanceBound reports whether a type is, or has as a union or intersection member, a type
 // parameter or anything else instantiable, whose representation depends on the instance being lowered.
-func (l *lowering) containerFitInstanceBound(proven *checker.Type) bool {
+func (lowering *lowering) containerFitInstanceBound(proven *checker.Type) bool {
 	if proven.Flags()&checker.TypeFlagsUnionOrIntersection != 0 {
-		return slices.ContainsFunc(proven.Types(), l.containerFitInstanceBound)
+		return slices.ContainsFunc(proven.Types(), lowering.containerFitInstanceBound)
 	}
 	return proven.Flags()&checker.TypeFlagsInstantiable != 0
 }
 
 // containerPairJudged is containerPairGoes' judgment of a pair it hasn't met.
-func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type, libraryArgument bool, depth int, walk *containerFitWalk) string {
+func (lowering *lowering) containerPairJudged(
+	value *checker.Type,
+	target *checker.Type,
+	libraryArgument bool,
+	depth int,
+	walk *containerFitWalk,
+) string {
 	if counter := containerFitPairsJudged.Load(); counter != nil {
 		counter.Add(1)
 	}
@@ -352,7 +387,7 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 	defer leaveValue()
 	targetOpen, leaveTarget := walk.targets.enter(target)
 	defer leaveTarget()
-	if l.containerFitInstanceBound(value) || l.containerFitInstanceBound(target) {
+	if lowering.containerFitInstanceBound(value) || lowering.containerFitInstanceBound(target) {
 		// A type parameter is what the instance being lowered made it (representation reads
 		// l.substitution), so an answer that judged one holds only in this instance.
 		walk.frame.tainted = true
@@ -360,7 +395,7 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 	if value.Flags()&checker.TypeFlagsUnion != 0 {
 		// Any member that may be there.
 		for _, member := range value.Types() {
-			if stop := l.containerPairGoes(member, target, libraryArgument, depth+1, walk); stop != "" {
+			if stop := lowering.containerPairGoes(member, target, libraryArgument, depth+1, walk); stop != "" {
 				return stop
 			}
 		}
@@ -371,10 +406,10 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 		// assignable to (undefined, for an object) never holds it.
 		stop := ""
 		for _, member := range target.Types() {
-			if !l.checker.IsTypeAssignableTo(value, member) {
+			if !lowering.checker.IsTypeAssignableTo(value, member) {
 				continue
 			}
-			if stop = l.containerPairGoes(value, member, libraryArgument, depth+1, walk); stop == "" {
+			if stop = lowering.containerPairGoes(value, member, libraryArgument, depth+1, walk); stop == "" {
 				return ""
 			}
 		}
@@ -383,18 +418,18 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 	if value.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsNever) != 0 {
 		return ""
 	}
-	if picked := l.pickedArray(target); picked != nil {
+	if picked := lowering.pickedArray(target); picked != nil {
 		// A Pick of an array's methods is held as the array (pickedArray), but tsc lets any value with those
 		// methods go there: an object literal with a push, or a class instance with one, both held as
 		// ir.Object, which natively clang refused where an array goes (J-jjmfxnc). Only an array goes, and its
 		// elements go where the Pick's array's do (#kr1v0tn A, Lower's first condition).
-		if held, known := l.representation(value); !known || held != ir.Array {
+		if held, known := lowering.representation(value); !known || held != ir.Array {
 			return pickedArrayFitStop
 		}
 		target = picked
 	}
-	if slot, known := l.representation(target); known && slot == ir.Map {
-		held, known := l.representation(value)
+	if slot, known := lowering.representation(target); known && slot == ir.Map {
+		held, known := lowering.representation(value)
 		if known && held != ir.Map {
 			return containerFitStop
 		}
@@ -407,22 +442,27 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 			}
 			return ""
 		}
-		if !l.isLibraryType(value, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+		if !lowering.isLibraryType(value, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 			return ""
 		}
 		// A map's keys and values go where the slot's go.
-		return l.pairwiseContainerPairGoes(l.typeArguments(value), l.typeArguments(target), depth, walk)
+		return lowering.pairwiseContainerPairGoes(
+			lowering.typeArguments(value),
+			lowering.typeArguments(target),
+			depth,
+			walk,
+		)
 	}
-	if slot, known := l.representation(target); known && slot == ir.WeakCollection {
+	if slot, known := lowering.representation(target); known && slot == ir.WeakCollection {
 		// A WeakMap's or WeakSet's slot takes only a real one: anything else tsc lets through (an object
 		// implementing the interface, which needs [Symbol.toStringTag], a computed field that stops already)
 		// would reach the runtime's weak table as an object. Its keys and values are invariance's.
-		if held, known := l.representation(value); !known || held != ir.WeakCollection {
+		if held, known := lowering.representation(value); !known || held != ir.WeakCollection {
 			return containerFitWeakStop
 		}
 		return ""
 	}
-	if stop, judged := l.shapeFit(value, target, libraryArgument); judged {
+	if stop, judged := lowering.shapeFit(value, target, libraryArgument); judged {
 		// The converse: a map or an array where a structural object type is held, a leaf that costs
 		// nothing at any depth, like the map slot above.
 		return stop
@@ -434,19 +474,25 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 	// yield arm: IteratorReturnResult and every other protocol pair keep their ordinary
 	// walk; raising the depth for all protocol types would be a broader claim.
 	if containerYieldResultPair(value, target) {
-		return l.pairwiseContainerPairGoes(l.typeArguments(value), l.typeArguments(target), depth, walk)
+		return lowering.pairwiseContainerPairGoes(
+			lowering.typeArguments(value),
+			lowering.typeArguments(target),
+			depth,
+			walk,
+		)
 	}
 	if depth > containerFitDepth {
-		if l.containerFitGeneric(value) || l.containerFitGeneric(target) {
-			if !l.mentionsHeld(value, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) && !l.mentionsHeld(target, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) {
+		if lowering.containerFitGeneric(value) || lowering.containerFitGeneric(target) {
+			if !lowering.mentionsHeld(value, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) &&
+				!lowering.mentionsHeld(target, []ir.Type{ir.Map}, 0, map[*checker.Type]bool{}) {
 				// A generic pair this deep that can't reach a map stops only if an array either side can
 				// hold could go where a shape the other side can hold is (shape_fit.go). Its answer holds
 				// only this deep.
 				walk.frame.tainted = true
-				if stop := l.shapeFitReached(value, target); stop != "" {
+				if stop := lowering.shapeFitReached(value, target); stop != "" {
 					return stop
 				}
-				return l.shapeFitReached(target, value)
+				return lowering.shapeFitReached(target, value)
 			}
 			if !valueOpen || !targetOpen {
 				// A side is a generic growing deeper on this path, which could go on forever, so the walk
@@ -465,20 +511,22 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 			return containerFitCapStop
 		}
 	}
-	if (l.isArrayType(value) || checker.IsTupleType(value)) && (l.isArrayType(target) || checker.IsTupleType(target)) {
-		values, targets := l.typeArguments(value), l.typeArguments(target)
-		if l.isArrayType(target) && len(targets) == 1 {
+	if (lowering.isArrayType(value) || checker.IsTupleType(value)) &&
+		(lowering.isArrayType(target) || checker.IsTupleType(target)) {
+		values, targets := lowering.typeArguments(value), lowering.typeArguments(target)
+		if lowering.isArrayType(target) && len(targets) == 1 {
 			// Every element of a tuple goes where the array's element goes.
 			for _, element := range values {
-				if stop := l.containerPairGoes(element, targets[0], false, depth+1, walk); stop != "" {
+				if stop := lowering.containerPairGoes(element, targets[0], false, depth+1, walk); stop != "" {
 					return stop
 				}
 			}
 			return ""
 		}
-		return l.pairwiseContainerPairGoes(values, targets, depth, walk)
+		return lowering.pairwiseContainerPairGoes(values, targets, depth, walk)
 	}
-	if value.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 || target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+	if value.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 ||
+		target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
 		// An intersection carries no TypeFlagsObject, but its fields and signatures read as an object's
 		// do, so it's walked the same way: { m: ReadonlyMap } & { tag: 1 } fed { m: shaped, tag: 1 }, or
 		// { m: Fake } & { tag: 1 } seen as { readonly m: ReadonlyMap }, both lowered and crashed natively
@@ -486,56 +534,89 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 		// hold a map or an array, so this costs nothing elsewhere.
 		return ""
 	}
-	if value.ObjectFlags()&checker.ObjectFlagsReference != 0 && target.ObjectFlags()&checker.ObjectFlagsReference != 0 && value.Target() != nil && value.Target() == target.Target() {
+	if value.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		target.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		value.Target() != nil &&
+		value.Target() == target.Target() {
 		// Two instantiations of one generic (Promise<Map> as Promise<ReadonlyMap>, Box<A> as Box<B>) hold
 		// what their type arguments say, and an argument may flow either way (a parameter of T), so each
 		// pair is judged both ways rather than walking members whose generic methods never end.
-		values, targets := l.typeArguments(value), l.typeArguments(target)
-		if stop := l.pairwiseContainerPairGoes(values, targets, depth, walk); stop != "" {
+		values, targets := lowering.typeArguments(value), lowering.typeArguments(target)
+		if stop := lowering.pairwiseContainerPairGoes(values, targets, depth, walk); stop != "" {
 			return stop
 		}
-		return l.pairwiseContainerPairGoes(targets, values, depth, walk)
+		return lowering.pairwiseContainerPairGoes(targets, values, depth, walk)
 	}
-	valueSignatures := l.checker.GetSignaturesOfType(value, checker.SignatureKindCall)
-	targetSignatures := l.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
+	valueSignatures := lowering.checker.GetSignaturesOfType(value, checker.SignatureKindCall)
+	targetSignatures := lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
 	if len(valueSignatures) == 1 && len(targetSignatures) == 1 {
 		// A function: what it returns goes where the target's result goes, and what the target is
 		// called with goes to its parameters.
-		if stop := l.containerPairGoes(l.checker.GetReturnTypeOfSignature(valueSignatures[0]), l.checker.GetReturnTypeOfSignature(targetSignatures[0]), false, depth+1, walk); stop != "" {
+		if stop := lowering.containerPairGoes(
+			lowering.checker.GetReturnTypeOfSignature(valueSignatures[0]),
+			lowering.checker.GetReturnTypeOfSignature(targetSignatures[0]),
+			false,
+			depth+1,
+			walk,
+		); stop != "" {
 			return stop
 		}
 		valueParameters, targetParameters := valueSignatures[0].Parameters(), targetSignatures[0].Parameters()
-		if l.censusNeverRestSignature(targetSignatures[0]) {
+		if lowering.censusNeverRestSignature(targetSignatures[0]) {
 			targetParameters = nil
 		}
 		for index := range valueParameters {
 			if index < len(targetParameters) {
-				if stop := l.containerPairGoes(l.checker.GetTypeOfSymbol(targetParameters[index]), l.checker.GetTypeOfSymbol(valueParameters[index]), false, depth+1, walk); stop != "" {
+				if stop := lowering.containerPairGoes(
+					lowering.checker.GetTypeOfSymbol(targetParameters[index]),
+					lowering.checker.GetTypeOfSymbol(valueParameters[index]),
+					false,
+					depth+1,
+					walk,
+				); stop != "" {
 					return stop
 				}
 			}
 		}
 		return ""
 	}
-	for _, field := range l.checker.GetPropertiesOfType(target) {
-		if inside := l.checker.GetPropertyOfType(value, field.Name); inside != nil {
-			if stop := l.containerPairGoes(l.checker.GetTypeOfSymbol(inside), l.checker.GetTypeOfSymbol(field), false, depth+1, walk); stop != "" {
+	for _, field := range lowering.checker.GetPropertiesOfType(target) {
+		if inside := lowering.checker.GetPropertyOfType(value, field.Name); inside != nil {
+			if stop := lowering.containerPairGoes(
+				lowering.checker.GetTypeOfSymbol(inside),
+				lowering.checker.GetTypeOfSymbol(field),
+				false,
+				depth+1,
+				walk,
+			); stop != "" {
 				return stop
 			}
 		}
 	}
-	for _, info := range l.checker.GetIndexInfosOfType(target) {
+	for _, info := range lowering.checker.GetIndexInfosOfType(target) {
 		// A dictionary's values: the value's own dictionary values, and each field it has.
-		for _, own := range l.checker.GetIndexInfosOfType(value) {
+		for _, own := range lowering.checker.GetIndexInfosOfType(value) {
 			if own.KeyType() == info.KeyType() {
-				if stop := l.containerPairGoes(own.ValueType(), info.ValueType(), false, depth+1, walk); stop != "" {
+				if stop := lowering.containerPairGoes(
+					own.ValueType(),
+					info.ValueType(),
+					false,
+					depth+1,
+					walk,
+				); stop != "" {
 					return stop
 				}
 			}
 		}
-		for _, field := range l.checker.GetPropertiesOfType(value) {
+		for _, field := range lowering.checker.GetPropertiesOfType(value) {
 			if field.Flags&ast.SymbolFlagsMethod == 0 {
-				if stop := l.containerPairGoes(l.checker.GetTypeOfSymbol(field), info.ValueType(), false, depth+1, walk); stop != "" {
+				if stop := lowering.containerPairGoes(
+					lowering.checker.GetTypeOfSymbol(field),
+					info.ValueType(),
+					false,
+					depth+1,
+					walk,
+				); stop != "" {
 					return stop
 				}
 			}
@@ -544,10 +625,15 @@ func (l *lowering) containerPairJudged(value *checker.Type, target *checker.Type
 	return ""
 }
 
-func (l *lowering) pairwiseContainerPairGoes(values []*checker.Type, targets []*checker.Type, depth int, walk *containerFitWalk) string {
+func (lowering *lowering) pairwiseContainerPairGoes(
+	values []*checker.Type,
+	targets []*checker.Type,
+	depth int,
+	walk *containerFitWalk,
+) string {
 	for index := range values {
 		if index < len(targets) {
-			if stop := l.containerPairGoes(values[index], targets[index], false, depth+1, walk); stop != "" {
+			if stop := lowering.containerPairGoes(values[index], targets[index], false, depth+1, walk); stop != "" {
 				return stop
 			}
 		}
@@ -558,9 +644,18 @@ func (l *lowering) pairwiseContainerPairGoes(values []*checker.Type, targets []*
 // containerYieldResultPair identifies references to the same bundled lib declaration,
 // never a program's own interface with the same name.
 func containerYieldResultPair(value, target *checker.Type) bool {
-	if value.Flags()&checker.TypeFlagsObject == 0 || target.Flags()&checker.TypeFlagsObject == 0 || value.ObjectFlags()&checker.ObjectFlagsReference == 0 || target.ObjectFlags()&checker.ObjectFlagsReference == 0 || value.Target() == nil || target.Target() == nil {
+	if value.Flags()&checker.TypeFlagsObject == 0 ||
+		target.Flags()&checker.TypeFlagsObject == 0 ||
+		value.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
+		target.ObjectFlags()&checker.ObjectFlagsReference == 0 ||
+		value.Target() == nil ||
+		target.Target() == nil {
 		return false
 	}
 	symbol := value.Target().Symbol()
-	return symbol != nil && symbol == target.Target().Symbol() && symbol.Name == "IteratorYieldResult" && len(symbol.Declarations) != 0 && load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
+	return symbol != nil &&
+		symbol == target.Target().Symbol() &&
+		symbol.Name == "IteratorYieldResult" &&
+		len(symbol.Declarations) != 0 &&
+		load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
 }

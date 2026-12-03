@@ -23,11 +23,11 @@ func RegisterNodeLibraryMembers(names ...string) {
 	}
 }
 
-func (l *lowering) nodeLibraryMember(node *ast.Node) string {
-	return nodeLibraryName(l.nodeLibrarySymbol(node))
+func (lowering *lowering) nodeLibraryMember(node *ast.Node) string {
+	return nodeLibraryName(lowering.nodeLibrarySymbol(node))
 }
 
-func (l *lowering) nodeLibrarySymbol(node *ast.Node) *ast.Symbol {
+func (lowering *lowering) nodeLibrarySymbol(node *ast.Node) *ast.Symbol {
 	node = ast.SkipParentheses(node)
 	if node.Kind == ast.KindCallExpression {
 		node = ast.SkipParentheses(node.AsCallExpression().Expression)
@@ -35,7 +35,7 @@ func (l *lowering) nodeLibrarySymbol(node *ast.Node) *ast.Symbol {
 	if node.Kind == ast.KindNewExpression {
 		node = ast.SkipParentheses(node.AsNewExpression().Expression)
 	}
-	return l.symbol(node)
+	return lowering.symbol(node)
 }
 
 // nodeLibraryName is the name a Node library declaration is registered by: its module, the classes
@@ -88,15 +88,15 @@ func nodeLibraryName(symbol *ast.Symbol) string {
 // declares it (#zjndrx5): its compare is on Intl.Collator.prototype on Node and off the shape natively, so
 // its registration names no member, and a view of a collator that names any of them, at any depth this
 // walk reaches, is NotYet by name. Its own reads (head 1's rules) never go through a view.
-func (l *lowering) nodeHostObject(proven *checker.Type) (registered func(member *ast.Symbol) bool, host bool) {
+func (lowering *lowering) nodeHostObject(proven *checker.Type) (registered func(member *ast.Symbol) bool, host bool) {
 	if proven == nil || proven.Symbol() == nil {
 		return nil, false
 	}
 	// Adamic #bxaz0p1: only a registration names a trusted Workers binding.
-	if load.WorkerKV(l.checker, proven) {
+	if load.WorkerKV(lowering.checker, proven) {
 		return func(*ast.Symbol) bool { return false }, true
 	}
-	if l.isIntlCollatorType(proven) {
+	if lowering.isIntlCollatorType(proven) {
 		return func(*ast.Symbol) bool { return false }, true
 	}
 	owner := nodeLibraryName(proven.Symbol())
@@ -104,8 +104,8 @@ func (l *lowering) nodeHostObject(proven *checker.Type) (registered func(member 
 		// A Provided host binding's declared type is the program's own interface, and every read after
 		// the declaration is typed by it, so a view of it is a view of the model export its reads route
 		// through, judged by that type's registration (host_bindings.go).
-		if model := l.hostBindingViews()[proven.Symbol()]; model != nil && model != proven {
-			return l.nodeHostObject(model)
+		if model := lowering.hostBindingViews()[proven.Symbol()]; model != nil && model != proven {
+			return lowering.nodeHostObject(model)
 		}
 		return nil, false
 	}
@@ -125,7 +125,7 @@ func (l *lowering) nodeHostObject(proven *checker.Type) (registered func(member 
 // nodeHostOwnedMember names a member read off a host object by the host type it's read off, as
 // nodeHostObject's registration does, node:fs.FSWatcher.on for an FSWatcher's inherited on: for a
 // call through the member, the member's property access, or its name. It's "" for anything else.
-func (l *lowering) nodeHostOwnedMember(node *ast.Node) string {
+func (lowering *lowering) nodeHostOwnedMember(node *ast.Node) string {
 	node = ast.SkipParentheses(node)
 	if node.Kind == ast.KindCallExpression {
 		node = ast.SkipParentheses(node.AsCallExpression().Expression)
@@ -136,8 +136,10 @@ func (l *lowering) nodeHostOwnedMember(node *ast.Node) string {
 	if node.Kind != ast.KindPropertyAccessExpression {
 		return ""
 	}
-	owner := l.checker.GetNonNullableType(l.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression))
-	if _, host := l.nodeHostObject(owner); !host {
+	owner := lowering.checker.GetNonNullableType(
+		lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression),
+	)
+	if _, host := lowering.nodeHostObject(owner); !host {
 		return ""
 	}
 	return nodeLibraryName(owner.Symbol()) + "." + node.Name().Text()
@@ -173,7 +175,7 @@ var nodeHostSlotMethods = map[string]bool{
 // declarations spell it: a method signature or declaration, or a property whose type has a call
 // signature, since a callable the runtime dispatches reads absent through a view either way
 // (Compiler's condition on #sn788gx).
-func (l *lowering) nodeHostMethodOffShape(own *checker.Type, member *ast.Symbol) bool {
+func (lowering *lowering) nodeHostMethodOffShape(own *checker.Type, member *ast.Symbol) bool {
 	if member == nil || own.Symbol() == nil {
 		return false
 	}
@@ -183,8 +185,8 @@ func (l *lowering) nodeHostMethodOffShape(own *checker.Type, member *ast.Symbol)
 			method = true
 		}
 	}
-	if !method && len(l.checker.GetSignaturesOfType(
-		l.checker.GetNonNullableType(l.checker.GetTypeOfSymbol(member)),
+	if !method && len(lowering.checker.GetSignaturesOfType(
+		lowering.checker.GetNonNullableType(lowering.checker.GetTypeOfSymbol(member)),
 		checker.SignatureKindCall,
 	)) == 0 {
 		return false
@@ -210,7 +212,7 @@ type nodeHostViewPair struct {
 // and anything callable through its call and construct results. So a container holding one, or a
 // function giving one, is the host object seen through the container's view. A type parameter in
 // the view is seen as its constraint, which is all its body can name.
-func (l *lowering) nodeHostViewReach(
+func (lowering *lowering) nodeHostViewReach(
 	own, view *checker.Type,
 	depth int,
 	seen map[nodeHostViewPair]bool,
@@ -221,13 +223,13 @@ func (l *lowering) nodeHostViewReach(
 		return ""
 	}
 	if parameter && own.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 {
-		if constraint := l.checker.GetBaseConstraintOfType(own); constraint != nil && constraint != own {
-			return l.nodeHostViewReach(constraint, view, depth, seen, parameter)
+		if constraint := lowering.checker.GetBaseConstraintOfType(own); constraint != nil && constraint != own {
+			return lowering.nodeHostViewReach(constraint, view, depth, seen, parameter)
 		}
 	}
 	if own.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range own.Types() {
-			if reached := l.nodeHostViewReach(member, view, depth, seen, parameter); reached != "" {
+			if reached := lowering.nodeHostViewReach(member, view, depth, seen, parameter); reached != "" {
 				return reached
 			}
 		}
@@ -236,30 +238,30 @@ func (l *lowering) nodeHostViewReach(
 	if own.Flags()&checker.TypeFlagsObject == 0 {
 		return ""
 	}
-	if parameter && view.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 && l.nodeHoldsHost(own) {
-		return nodeHostViewOpaque + l.checker.TypeToString(own)
+	if parameter && view.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 && lowering.nodeHoldsHost(own) {
+		return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 	}
 	if view.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		constraint := l.checker.GetBaseConstraintOfType(view)
+		constraint := lowering.checker.GetBaseConstraintOfType(view)
 		if constraint == nil ||
 			constraint == view ||
 			constraint.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
-			if parameter && l.nodeHoldsHost(own) {
-				return nodeHostViewOpaque + l.checker.TypeToString(own)
+			if parameter && lowering.nodeHoldsHost(own) {
+				return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 			}
 			return ""
 		}
-		view = l.checker.GetNonNullableType(constraint)
+		view = lowering.checker.GetNonNullableType(constraint)
 	}
-	if parameter && view.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 && l.nodeHoldsHost(own) {
-		return nodeHostViewOpaque + l.checker.TypeToString(own)
+	if parameter && view.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 && lowering.nodeHoldsHost(own) {
+		return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 	}
-	view = l.checker.GetNonNullableType(view)
-	registered, host := l.nodeHostObject(own)
+	view = lowering.checker.GetNonNullableType(view)
+	registered, host := lowering.nodeHostObject(own)
 	// A primitive view can't hold an object at all, a host object or one holding it.
 	if own == view ||
 		seen[nodeHostViewPair{own, view, parameter}] ||
-		!host && !l.nodeHoldsHost(own) && !l.nodeHoldsHost(view) ||
+		!host && !lowering.nodeHoldsHost(own) && !lowering.nodeHoldsHost(view) ||
 		view.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 {
 		return ""
 	}
@@ -270,10 +272,10 @@ func (l *lowering) nodeHostViewReach(
 	if view.Flags()&checker.TypeFlagsUnion != 0 {
 		seen[nodeHostViewPair{own, view, parameter}] = true
 		for _, member := range view.Types() {
-			if member.Flags()&checker.TypeFlagsObject == 0 || !l.checker.IsTypeAssignableTo(own, member) {
+			if member.Flags()&checker.TypeFlagsObject == 0 || !lowering.checker.IsTypeAssignableTo(own, member) {
 				continue
 			}
-			if reached := l.nodeHostViewReach(own, member, depth, seen, parameter); reached != "" {
+			if reached := lowering.nodeHostViewReach(own, member, depth, seen, parameter); reached != "" {
 				return reached
 			}
 		}
@@ -282,15 +284,15 @@ func (l *lowering) nodeHostViewReach(
 	if depth > nodeHostViewDepth {
 		// Past the bound it fails closed: on a host object, and on a container nodeHoldsHost hasn't
 		// proved holds none (one that it has never gets this far).
-		return nodeHostViewTooDeep + l.checker.TypeToString(own)
+		return nodeHostViewTooDeep + lowering.checker.TypeToString(own)
 	}
 	seen[nodeHostViewPair{own, view, parameter}] = true
 	// A function or a class seen as a callable view gives what its calls give: each call or construct
 	// signature's result is paired with the view's, as a callable property's are below.
 	for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-		if reached := l.nodeHostSignaturesReach(
-			l.checker.GetSignaturesOfType(own, kind),
-			l.checker.GetSignaturesOfType(view, kind),
+		if reached := lowering.nodeHostSignaturesReach(
+			lowering.checker.GetSignaturesOfType(own, kind),
+			lowering.checker.GetSignaturesOfType(view, kind),
 			depth,
 			seen,
 			parameter,
@@ -300,23 +302,29 @@ func (l *lowering) nodeHostViewReach(
 	}
 	// A library container that's an instantiated generic (an array, a tuple, a Map, a Promise) holds
 	// what its type arguments are, so they're paired with the view's, and its methods aren't walked.
-	if !host && l.nodeLibraryContainer(own) && view.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-		held, seenAs := l.checker.GetTypeArguments(own), l.checker.GetTypeArguments(view)
+	if !host && lowering.nodeLibraryContainer(own) && view.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+		held, seenAs := lowering.checker.GetTypeArguments(own), lowering.checker.GetTypeArguments(view)
 		if len(held) == len(seenAs) {
 			for index := range held {
-				if reached := l.nodeHostViewReach(held[index], seenAs[index], depth+1, seen, parameter); reached != "" {
+				if reached := lowering.nodeHostViewReach(
+					held[index],
+					seenAs[index],
+					depth+1,
+					seen,
+					parameter,
+				); reached != "" {
 					return reached
 				}
 			}
 			return ""
 		}
 	}
-	for _, property := range l.checker.GetPropertiesOfType(view) {
+	for _, property := range lowering.checker.GetPropertiesOfType(view) {
 		// Only declaration admission supplies absent; recursive and later views register every member.
 		if len(absent) != 0 && absent[0][property.Name] {
 			continue
 		}
-		member := l.checker.GetPropertyOfType(own, property.Name)
+		member := lowering.checker.GetPropertyOfType(own, property.Name)
 		if host && (member == nil || !registered(member)) {
 			if name := workersMemberName(member); name != "" {
 				return name
@@ -324,7 +332,7 @@ func (l *lowering) nodeHostViewReach(
 			if name := nodeLibraryName(member); name != "" {
 				return name
 			}
-			return l.checker.TypeToString(own) + "." + property.Name
+			return lowering.checker.TypeToString(own) + "." + property.Name
 		}
 		// A registered host method, or any registered callable, is lowered where it's called on its own
 		// type, and the runtime shape holds it as a slot only where nodeHostSlotMethods says so. Named through a view
@@ -336,19 +344,19 @@ func (l *lowering) nodeHostViewReach(
 		// own path (host_bindings.go), never off the view's slots, so process.nextTick through core.ts's
 		// `declare const process` is the host's nextTick. An alias of the binding, a parameter of its type
 		// or any other value seen as it is judged here.
-		if host && programDeclared(property) && len(absent) == 0 && l.nodeHostMethodOffShape(own, member) {
+		if host && programDeclared(property) && len(absent) == 0 && lowering.nodeHostMethodOffShape(own, member) {
 			return nodeHostViewMethod + nodeLibraryName(member)
 		}
 		if member == nil {
 			continue
 		}
-		held, seenAs := l.checker.GetTypeOfSymbol(member), l.checker.GetTypeOfSymbol(property)
-		if reached := l.nodeHostViewReach(held, seenAs, depth+1, seen, parameter); reached != "" {
+		held, seenAs := lowering.checker.GetTypeOfSymbol(member), lowering.checker.GetTypeOfSymbol(property)
+		if reached := lowering.nodeHostViewReach(held, seenAs, depth+1, seen, parameter); reached != "" {
 			return reached
 		}
-		if reached := l.nodeHostSignaturesReach(
-			l.checker.GetSignaturesOfType(held, checker.SignatureKindCall),
-			l.checker.GetSignaturesOfType(seenAs, checker.SignatureKindCall),
+		if reached := lowering.nodeHostSignaturesReach(
+			lowering.checker.GetSignaturesOfType(held, checker.SignatureKindCall),
+			lowering.checker.GetSignaturesOfType(seenAs, checker.SignatureKindCall),
 			depth,
 			seen,
 			parameter,
@@ -356,10 +364,10 @@ func (l *lowering) nodeHostViewReach(
 			return reached
 		}
 	}
-	for _, index := range l.checker.GetIndexInfosOfType(view) {
-		for _, held := range l.checker.GetIndexInfosOfType(own) {
+	for _, index := range lowering.checker.GetIndexInfosOfType(view) {
+		for _, held := range lowering.checker.GetIndexInfosOfType(own) {
 			if held.KeyType() == index.KeyType() {
-				if reached := l.nodeHostViewReach(
+				if reached := lowering.nodeHostViewReach(
 					held.ValueType(),
 					index.ValueType(),
 					depth+1,
@@ -380,11 +388,11 @@ func (l *lowering) nodeHostViewReach(
 // lowering, so the walk passes over the many program types that hold none: a search from one type
 // that meets no host object proves every type it met holds none, and one that meets a host object
 // proves the types on the way to it hold one.
-func (l *lowering) nodeHoldsHost(root *checker.Type) bool {
-	if l.nodeHostHolders == nil {
-		l.nodeHostHolders = map[*checker.Type]bool{}
+func (lowering *lowering) nodeHoldsHost(root *checker.Type) bool {
+	if lowering.nodeHostHolders == nil {
+		lowering.nodeHostHolders = map[*checker.Type]bool{}
 	}
-	if holds, known := l.nodeHostHolders[root]; known {
+	if holds, known := lowering.nodeHostHolders[root]; known {
 		return holds
 	}
 	visited := map[*checker.Type]bool{}
@@ -393,47 +401,47 @@ func (l *lowering) nodeHoldsHost(root *checker.Type) bool {
 		if proven == nil {
 			return false
 		}
-		if known, cached := l.nodeHostHolders[proven]; cached {
+		if known, cached := lowering.nodeHostHolders[proven]; cached {
 			return known
 		}
 		if visited[proven] {
 			return false
 		}
 		visited[proven] = true
-		if _, host := l.nodeHostObject(proven); host {
-			l.nodeHostHolders[proven] = true
+		if _, host := lowering.nodeHostObject(proven); host {
+			lowering.nodeHostHolders[proven] = true
 			return true
 		}
 		var next []*checker.Type
 		switch {
 		case proven.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0:
-			if constraint := l.checker.GetBaseConstraintOfType(proven); constraint != proven {
+			if constraint := lowering.checker.GetBaseConstraintOfType(proven); constraint != proven {
 				next = append(next, constraint)
 			}
 		case proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
 			next = proven.Types()
 		case proven.Flags()&checker.TypeFlagsObject == 0:
-		case l.nodeLibraryContainer(proven):
-			next = l.checker.GetTypeArguments(proven)
+		case lowering.nodeLibraryContainer(proven):
+			next = lowering.checker.GetTypeArguments(proven)
 		default:
-			for _, property := range l.checker.GetPropertiesOfType(proven) {
-				next = append(next, l.checker.GetTypeOfSymbol(property))
+			for _, property := range lowering.checker.GetPropertiesOfType(proven) {
+				next = append(next, lowering.checker.GetTypeOfSymbol(property))
 			}
-			for _, index := range l.checker.GetIndexInfosOfType(proven) {
+			for _, index := range lowering.checker.GetIndexInfosOfType(proven) {
 				next = append(next, index.ValueType())
 			}
 			for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
-				for _, signature := range l.checker.GetSignaturesOfType(proven, kind) {
-					next = append(next, l.checker.GetReturnTypeOfSignature(signature))
+				for _, signature := range lowering.checker.GetSignaturesOfType(proven, kind) {
+					next = append(next, lowering.checker.GetReturnTypeOfSignature(signature))
 					for _, parameter := range signature.Parameters() {
-						next = append(next, l.checker.GetTypeOfSymbol(parameter))
+						next = append(next, lowering.checker.GetTypeOfSymbol(parameter))
 					}
 				}
 			}
 		}
 		for _, inner := range next {
 			if holds(inner) {
-				l.nodeHostHolders[proven] = true
+				lowering.nodeHostHolders[proven] = true
 				return true
 			}
 		}
@@ -443,7 +451,7 @@ func (l *lowering) nodeHoldsHost(root *checker.Type) bool {
 		return true
 	}
 	for proven := range visited {
-		l.nodeHostHolders[proven] = false
+		lowering.nodeHostHolders[proven] = false
 	}
 	return false
 }
@@ -452,7 +460,7 @@ func (l *lowering) nodeHoldsHost(root *checker.Type) bool {
 // callback hands its declared parameter types to the program's listener, and another function
 // layer swaps that direction again. All overload pairs and every supplied position (including
 // rest elements and optional parameters) are judged, not just a signature selected by its result.
-func (l *lowering) nodeHostSignaturesReach(
+func (lowering *lowering) nodeHostSignaturesReach(
 	own, view []*checker.Signature,
 	depth int,
 	seen map[nodeHostViewPair]bool,
@@ -461,24 +469,26 @@ func (l *lowering) nodeHostSignaturesReach(
 	for _, called := range view {
 		for _, call := range own {
 			called, call := checker.Checker_getCanonicalSignature(
-				l.checker,
+				lowering.checker,
 				called,
-			), checker.Checker_getCanonicalSignature(l.checker, call)
-			result, held := l.checker.GetReturnTypeOfSignature(called), l.checker.GetReturnTypeOfSignature(call)
-			if l.checker.IsTypeAssignableTo(held, result) {
-				if reached := l.nodeHostViewReach(held, result, depth+1, seen, parameter); reached != "" {
+			), checker.Checker_getCanonicalSignature(lowering.checker, call)
+			result, held := lowering.checker.GetReturnTypeOfSignature(
+				called,
+			), lowering.checker.GetReturnTypeOfSignature(call)
+			if lowering.checker.IsTypeAssignableTo(held, result) {
+				if reached := lowering.nodeHostViewReach(held, result, depth+1, seen, parameter); reached != "" {
 					return reached
 				}
 			}
-			for position := range l.nodeHostParameterPositions(call, called) {
-				handed, declared := l.checker.GetTypeAtPosition(
+			for position := range lowering.nodeHostParameterPositions(call, called) {
+				handed, declared := lowering.checker.GetTypeAtPosition(
 					called,
 					position,
-				), l.checker.GetTypeAtPosition(call, position)
-				if declared.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 && l.nodeHoldsHost(handed) {
-					return nodeHostViewOpaque + l.checker.TypeToString(handed)
+				), lowering.checker.GetTypeAtPosition(call, position)
+				if declared.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 && lowering.nodeHoldsHost(handed) {
+					return nodeHostViewOpaque + lowering.checker.TypeToString(handed)
 				}
-				if reached := l.nodeHostViewReach(handed, declared, depth+1, seen, true); reached != "" {
+				if reached := lowering.nodeHostViewReach(handed, declared, depth+1, seen, true); reached != "" {
 					return reached
 				}
 			}
@@ -489,23 +499,23 @@ func (l *lowering) nodeHostSignaturesReach(
 
 // nodeHostParameterPositions expands fixed tuple rest parameters too. A declared rest slot can
 // stand for several positions; inspecting just len(Parameters) would miss a later host object.
-func (l *lowering) nodeHostParameterPositions(from, to *checker.Signature) int {
-	positions := l.nodeHostParameterCount(from)
-	if l.checker.HasEffectiveRestParameter(from) {
-		positions = max(positions, l.nodeHostParameterCount(to))
+func (lowering *lowering) nodeHostParameterPositions(from, to *checker.Signature) int {
+	positions := lowering.nodeHostParameterCount(from)
+	if lowering.checker.HasEffectiveRestParameter(from) {
+		positions = max(positions, lowering.nodeHostParameterCount(to))
 	}
-	if !l.checker.HasEffectiveRestParameter(to) {
-		positions = min(positions, l.nodeHostParameterCount(to))
+	if !lowering.checker.HasEffectiveRestParameter(to) {
+		positions = min(positions, lowering.nodeHostParameterCount(to))
 	}
 	return positions
 }
 
-func (l *lowering) nodeHostParameterCount(signature *checker.Signature) int {
+func (lowering *lowering) nodeHostParameterCount(signature *checker.Signature) int {
 	n := len(signature.Parameters())
 	if signature.HasRestParameter() && n != 0 {
-		rest := l.checker.GetTypeOfSymbol(signature.Parameters()[n-1])
+		rest := lowering.checker.GetTypeOfSymbol(signature.Parameters()[n-1])
 		if checker.IsTupleType(rest) {
-			return n - 1 + len(l.checker.GetTypeArguments(rest))
+			return n - 1 + len(lowering.checker.GetTypeArguments(rest))
 		}
 	}
 	return n
@@ -515,7 +525,7 @@ func (l *lowering) nodeHostParameterCount(signature *checker.Signature) int {
 // declares (an array, a Map, a Set, a Promise), which holds only what its type arguments are. A
 // program's class or interface is a reference too, to itself with this, and holds what its members
 // hold, so it's walked through them instead.
-func (l *lowering) nodeLibraryContainer(proven *checker.Type) bool {
+func (lowering *lowering) nodeLibraryContainer(proven *checker.Type) bool {
 	if checker.IsTupleType(proven) {
 		return true
 	}
@@ -533,51 +543,51 @@ type nodeHostViewKey struct{ own, view *checker.Type }
 
 // nodeHostViewAt is nodeHostViewReach from a relation, remembered for the lowering: the same value
 // type is seen through the same view at many sites.
-func (l *lowering) nodeHostViewAt(own, view *checker.Type) string {
+func (lowering *lowering) nodeHostViewAt(own, view *checker.Type) string {
 	key := nodeHostViewKey{own, view}
-	if reached, known := l.nodeHostViews[key]; known {
+	if reached, known := lowering.nodeHostViews[key]; known {
 		return reached
 	}
-	reached := l.nodeHostViewReach(own, view, 0, map[nodeHostViewPair]bool{}, false)
-	if l.nodeHostViews == nil {
-		l.nodeHostViews = map[nodeHostViewKey]string{}
+	reached := lowering.nodeHostViewReach(own, view, 0, map[nodeHostViewPair]bool{}, false)
+	if lowering.nodeHostViews == nil {
+		lowering.nodeHostViews = map[nodeHostViewKey]string{}
 	}
-	l.nodeHostViews[key] = reached
+	lowering.nodeHostViews[key] = reached
 	return reached
 }
 
 // nodeHostViewRefusal is the NotYet for a value whose view reaches an unregistered member: the host
 // object itself, or a value holding one (an object, an array, a tuple or a Map of them).
-func (l *lowering) nodeHostViewRefusal(node *ast.Node, own, view *checker.Type, reached string) error {
-	subject := "a host object of type " + l.checker.TypeToString(own)
-	if _, host := l.nodeHostObject(l.checker.GetNonNullableType(own)); !host {
-		subject = "a value of type " + l.checker.TypeToString(own) + " holding a host object"
+func (lowering *lowering) nodeHostViewRefusal(node *ast.Node, own, view *checker.Type, reached string) error {
+	subject := "a host object of type " + lowering.checker.TypeToString(own)
+	if _, host := lowering.nodeHostObject(lowering.checker.GetNonNullableType(own)); !host {
+		subject = "a value of type " + lowering.checker.TypeToString(own) + " holding a host object"
 	}
 	if strings.HasPrefix(reached, nodeHostViewOpaque) {
-		return l.notYet(node, subject+
+		return lowering.notYet(node, subject+
 			" seen as "+
-			l.checker.TypeToString(view)+
+			lowering.checker.TypeToString(view)+
 			", which hides a host object behind any, unknown or an unbound type parameter")
 	}
 	if method, found := strings.CutPrefix(reached, nodeHostViewMethod); found {
-		return l.notYet(node, subject+
+		return lowering.notYet(node, subject+
 			" seen as "+
-			l.checker.TypeToString(view)+
+			lowering.checker.TypeToString(view)+
 			", which names "+
 			method+
 			", a host method its runtime shape doesn't hold (call it on the host's own type, or wrap it in a closure)")
 	}
 	if strings.HasPrefix(reached, nodeHostViewTooDeep) {
-		return l.notYet(node, subject+
+		return lowering.notYet(node, subject+
 			" seen as "+
-			l.checker.TypeToString(view)+
+			lowering.checker.TypeToString(view)+
 			", which goes "+
 			reached+
 			", where it may hold a host object")
 	}
-	return l.notYet(node, subject+
+	return lowering.notYet(node, subject+
 		" seen as "+
-		l.checker.TypeToString(view)+
+		lowering.checker.TypeToString(view)+
 		", which reaches "+
 		reached+
 		", a member no host registration names")
@@ -585,7 +595,7 @@ func (l *lowering) nodeHostViewRefusal(node *ast.Node, own, view *checker.Type, 
 
 // nodeHostCallbackArgument judges a registered call's callback before lowering the argument.
 // GetTypeAtPosition expands rest slots; each library overload the call may use is checked.
-func (l *lowering) nodeHostCallbackArgument(node *ast.Node) error {
+func (lowering *lowering) nodeHostCallbackArgument(node *ast.Node) error {
 	outer := node
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
@@ -593,35 +603,35 @@ func (l *lowering) nodeHostCallbackArgument(node *ast.Node) error {
 	parent := outer.Parent
 	if parent == nil ||
 		parent.Kind != ast.KindCallExpression && parent.Kind != ast.KindNewExpression ||
-		!nodeLibraryMemberImplemented(l.nodeLibrarySymbol(parent)) {
+		!nodeLibraryMemberImplemented(lowering.nodeLibrarySymbol(parent)) {
 		return nil
 	}
 	for position, argument := range parent.Arguments() {
 		if argument != outer {
 			continue
 		}
-		own := l.checker.GetTypeAtLocation(node)
-		if len(l.checker.GetSignaturesOfType(own, checker.SignatureKindCall)) == 0 &&
-			len(l.checker.GetSignaturesOfType(own, checker.SignatureKindConstruct)) == 0 {
+		own := lowering.checker.GetTypeAtLocation(node)
+		if len(lowering.checker.GetSignaturesOfType(own, checker.SignatureKindCall)) == 0 &&
+			len(lowering.checker.GetSignaturesOfType(own, checker.SignatureKindConstruct)) == 0 {
 			return nil
 		}
 		kind := checker.SignatureKindCall
 		if parent.Kind == ast.KindNewExpression {
 			kind = checker.SignatureKindConstruct
 		}
-		for _, signature := range l.checker.GetSignaturesOfType(
-			l.checker.GetTypeAtLocation(parent.Expression()),
+		for _, signature := range lowering.checker.GetSignaturesOfType(
+			lowering.checker.GetTypeAtLocation(parent.Expression()),
 			kind,
 		) {
 			if position >= len(signature.Parameters()) && !signature.HasRestParameter() {
 				continue
 			}
-			if !l.nodeHostCallbackOverload(parent, signature) {
+			if !lowering.nodeHostCallbackOverload(parent, signature) {
 				continue
 			}
-			view := l.checker.GetTypeAtPosition(signature, position)
-			if reached := l.nodeHostViewAt(own, view); reached != "" {
-				return l.nodeHostViewRefusal(node, own, view, reached)
+			view := lowering.checker.GetTypeAtPosition(signature, position)
+			if reached := lowering.nodeHostViewAt(own, view); reached != "" {
+				return lowering.nodeHostViewRefusal(node, own, view, reached)
 			}
 		}
 	}
@@ -631,10 +641,11 @@ func (l *lowering) nodeHostCallbackArgument(node *ast.Node) error {
 // nodeHostCallbackOverload excludes signatures whose arguments cannot fit. Every overload
 // of each applicable callback is still judged by the walk. Generic signatures
 // stay in: an unbound slot cannot prove that the host hands out no object.
-func (l *lowering) nodeHostCallbackOverload(call *ast.Node, signature *checker.Signature) bool {
+func (lowering *lowering) nodeHostCallbackOverload(call *ast.Node, signature *checker.Signature) bool {
 	arguments := call.Arguments()
 	if len(arguments) < signature.MinArgumentCount() ||
-		len(arguments) > l.nodeHostParameterCount(signature) && !l.checker.HasEffectiveRestParameter(signature) {
+		len(arguments) > lowering.nodeHostParameterCount(signature) &&
+			!lowering.checker.HasEffectiveRestParameter(signature) {
 		return false
 	}
 	if len(signature.TypeParameters()) != 0 {
@@ -644,9 +655,9 @@ func (l *lowering) nodeHostCallbackOverload(call *ast.Node, signature *checker.S
 		if argument.Kind == ast.KindSpreadElement {
 			continue
 		}
-		if !l.checker.IsTypeAssignableTo(
-			l.checker.GetTypeAtLocation(argument),
-			l.checker.GetTypeAtPosition(signature, index),
+		if !lowering.checker.IsTypeAssignableTo(
+			lowering.checker.GetTypeAtLocation(argument),
+			lowering.checker.GetTypeAtPosition(signature, index),
 		) {
 			return false
 		}
@@ -658,19 +669,19 @@ func (l *lowering) nodeHostCallbackOverload(call *ast.Node, signature *checker.S
 // instantiates it: a generic body names the members of its constraint, not of what the call
 // infers, so the argument is judged against that too. Nil for what isn't a call's argument. A value
 // given a slot by a caller (slotSet) is judged against that slot, not the call's parameter (#b6m00y7).
-func (l *lowering) nodeHostDeclaredArgument(node *ast.Node) *checker.Type {
+func (lowering *lowering) nodeHostDeclaredArgument(node *ast.Node) *checker.Type {
 	outer := node
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
 	}
-	if l.slotSet(outer) {
-		return l.slotType(outer)
+	if lowering.slotSet(outer) {
+		return lowering.slotType(outer)
 	}
 	call := outer.Parent
 	if call == nil || call.Kind != ast.KindCallExpression && call.Kind != ast.KindNewExpression {
 		return nil
 	}
-	resolved := l.checker.GetResolvedSignature(call)
+	resolved := lowering.checker.GetResolvedSignature(call)
 	if resolved == nil || resolved.Declaration() == nil {
 		return nil
 	}
@@ -682,13 +693,13 @@ func (l *lowering) nodeHostDeclaredArgument(node *ast.Node) *checker.Type {
 			parameters[index].AsParameterDeclaration().DotDotDotToken != nil {
 			continue
 		}
-		return l.checker.GetTypeAtLocation(parameters[index].Name())
+		return lowering.checker.GetTypeAtLocation(parameters[index].Name())
 	}
 	return nil
 }
 
-func (l *lowering) nodeLibraryRefusal(node *ast.Node) error {
-	if nodeFsDirectorySignatureError := l.nodeFSDirectorySignature(node); nodeFsDirectorySignatureError != nil {
+func (lowering *lowering) nodeLibraryRefusal(node *ast.Node) error {
+	if nodeFsDirectorySignatureError := lowering.nodeFSDirectorySignature(node); nodeFsDirectorySignatureError != nil {
 		return nodeFsDirectorySignatureError
 	}
 	// A type query's name (typeof fs.realpathSync written as a type) is an expression to the checker,
@@ -696,49 +707,49 @@ func (l *lowering) nodeLibraryRefusal(node *ast.Node) error {
 	if !ast.IsExpressionNode(node) || ast.IsPartOfTypeNode(node) || inTypeQuery(node) {
 		return nil
 	}
-	if nodeHostCallbackArgumentError := l.nodeHostCallbackArgument(node); nodeHostCallbackArgumentError != nil {
+	if nodeHostCallbackArgumentError := lowering.nodeHostCallbackArgument(node); nodeHostCallbackArgumentError != nil {
 		return nodeHostCallbackArgumentError
 	}
-	if found, nodeStdoutUseRefusalError := l.nodeStdoutUseRefusal(node); found {
+	if found, nodeStdoutUseRefusalError := lowering.nodeStdoutUseRefusal(node); found {
 		return nodeStdoutUseRefusalError
 	}
-	if found, nodeEnvironmentUseRefusalError := l.nodeEnvironmentUseRefusal(node); found {
+	if found, nodeEnvironmentUseRefusalError := lowering.nodeEnvironmentUseRefusal(node); found {
 		return nodeEnvironmentUseRefusalError
 	}
-	if found, nodeRealpathUseRefusalError := l.nodeRealpathUseRefusal(node); found {
+	if found, nodeRealpathUseRefusalError := lowering.nodeRealpathUseRefusal(node); found {
 		return nodeRealpathUseRefusalError
 	}
-	if found, nodeTimerUseRefusalError := l.nodeTimerUseRefusal(node); found {
+	if found, nodeTimerUseRefusalError := lowering.nodeTimerUseRefusal(node); found {
 		return nodeTimerUseRefusalError
 	}
-	if found, nodePlatformUseRefusalError := l.nodePlatformUseRefusal(node); found {
+	if found, nodePlatformUseRefusalError := lowering.nodePlatformUseRefusal(node); found {
 		return nodePlatformUseRefusalError
 	}
-	if found, nodeStackTraceLimitUseRefusalError := l.nodeStackTraceLimitUseRefusal(node); found {
+	if found, nodeStackTraceLimitUseRefusalError := lowering.nodeStackTraceLimitUseRefusal(node); found {
 		return nodeStackTraceLimitUseRefusalError
 	}
-	if found, nodeGlobalsUseRefusalError := l.nodeGlobalsUseRefusal(node); found {
+	if found, nodeGlobalsUseRefusalError := lowering.nodeGlobalsUseRefusal(node); found {
 		return nodeGlobalsUseRefusalError
 	}
-	if nodeProcessSignatureError := l.nodeProcessSignature(node); nodeProcessSignatureError != nil {
+	if nodeProcessSignatureError := lowering.nodeProcessSignature(node); nodeProcessSignatureError != nil {
 		return nodeProcessSignatureError
 	}
-	if found, nodeCommonJsUseRefusalError := l.nodeCommonJSUseRefusal(node); found {
+	if found, nodeCommonJsUseRefusalError := lowering.nodeCommonJSUseRefusal(node); found {
 		return nodeCommonJsUseRefusalError
 	}
-	if found, nodeWatchUseRefusalError := l.nodeWatchUseRefusal(node); found {
+	if found, nodeWatchUseRefusalError := lowering.nodeWatchUseRefusal(node); found {
 		return nodeWatchUseRefusalError
 	}
-	if found, nodeStatsFieldUseRefusalError := l.nodeStatsFieldUseRefusal(node); found {
+	if found, nodeStatsFieldUseRefusalError := lowering.nodeStatsFieldUseRefusal(node); found {
 		return nodeStatsFieldUseRefusalError
 	}
-	name := l.nodeLibraryMember(node)
-	if root, _ := l.inspectorDoomedUse(node); root != nil {
+	name := lowering.nodeLibraryMember(node)
+	if root, _ := lowering.inspectorDoomedUse(node); root != nil {
 		// The scan also visits deferred bodies. Actual lowering records this use.
 		return nil
 	}
-	if name != "" && !nodeLibraryMemberImplemented(l.nodeLibrarySymbol(node)) {
-		return l.notYet(node, name)
+	if name != "" && !nodeLibraryMemberImplemented(lowering.nodeLibrarySymbol(node)) {
+		return lowering.notYet(node, name)
 	}
 	return nil
 }

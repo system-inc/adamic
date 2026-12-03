@@ -66,29 +66,31 @@ var verbs = wordSet(
 		"work worry wrap wreck wrestle wriggle write yawn yell zip zoom",
 )
 
-func wordSet(s string) map[string]bool {
+func wordSet(text string) map[string]bool {
 	result := map[string]bool{}
-	for _, w := range strings.Fields(s) {
-		result[w] = true
+	for _, field := range strings.Fields(text) {
+		result[field] = true
 	}
 	return result
 }
-func speech(s string) string {
-	s = strings.ToLower(s)
-	if prepositions[s] {
+func speech(text string) string {
+	text = strings.ToLower(text)
+	if prepositions[text] {
 		return "preposition"
 	}
-	if verbs[s] {
+	if verbs[text] {
 		return "verb"
 	}
-	if strings.HasSuffix(s, "ing") && len(s) > 4 {
-		root := strings.TrimSuffix(s, "ing")
-		if speech(root) == "verb" || (!strings.HasSuffix(root, "e") && speech(root+"e") == "verb") || (len(root) > 1 && root[len(root)-1] == root[len(root)-2] && speech(root[:len(root)-1]) == "verb") {
+	if strings.HasSuffix(text, "ing") && len(text) > 4 {
+		root := strings.TrimSuffix(text, "ing")
+		if speech(root) == "verb" ||
+			(!strings.HasSuffix(root, "e") && speech(root+"e") == "verb") ||
+			(len(root) > 1 && root[len(root)-1] == root[len(root)-2] && speech(root[:len(root)-1]) == "verb") {
 			return "gerund"
 		}
 	}
 	for _, prefix := range []string{"auto", "re", "de"} {
-		if len(s) > len(prefix) && strings.HasPrefix(s, prefix) && speech(s[len(prefix):]) == "verb" {
+		if len(text) > len(prefix) && strings.HasPrefix(text, prefix) && speech(text[len(prefix):]) == "verb" {
 			return "verb"
 		}
 	}

@@ -581,9 +581,9 @@ func CompileRuntime(
 	for _, feature := range runtimeFeatures {
 		if slicesContain(flags, "-D"+feature+"=1") {
 			files = append([]RuntimeFile(nil), files...)
-			for i := range files {
-				if files[i].Name == "adamic.h" {
-					files[i].Contents = append([]byte("#define "+feature+" 1\n"), files[i].Contents...)
+			for index := range files {
+				if files[index].Name == "adamic.h" {
+					files[index].Contents = append([]byte("#define "+feature+" 1\n"), files[index].Contents...)
 				}
 			}
 		}

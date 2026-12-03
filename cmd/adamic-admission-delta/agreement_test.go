@@ -87,8 +87,8 @@ func agreementFixtureWith(
 	for path, text := range others {
 		files[path] = text
 	}
-	for _, p := range programs {
-		files[p.path] = p.source
+	for _, program := range programs {
+		files[program.path] = program.source
 	}
 	for path, text := range files {
 		if createDirectoryError := os.MkdirAll(
@@ -112,12 +112,12 @@ func agreementFixtureWith(
 		test.Fatal(gitError)
 	}
 	listed := corpus{Name: "fixtures", Programs: []program{}}
-	for _, p := range programs {
-		blob, gitError := git(dir, "rev-parse", "HEAD:"+p.path)
+	for _, source := range programs {
+		blob, gitError := git(dir, "rev-parse", "HEAD:"+source.path)
 		if gitError != nil {
 			test.Fatal(gitError)
 		}
-		listed.Programs = append(listed.Programs, program{Path: p.path, Blob: blob})
+		listed.Programs = append(listed.Programs, program{Path: source.path, Blob: blob})
 	}
 	data, encodeError := json.Marshal(manifest{SHA: sha, Corpora: []corpus{listed}})
 	if encodeError != nil {
@@ -140,7 +140,7 @@ func agreementCommand(test *testing.T, dir, sha, head string, extra ...string) (
 	if writeError := os.WriteFile(openTasks, []byte(openTestTask+"\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	o := invokeCommand(test, dir, append([]string{
+	observation := invokeCommand(test, dir, append([]string{
 		"--agreement",
 		"--head",
 		sha,
@@ -152,11 +152,11 @@ func agreementCommand(test *testing.T, dir, sha, head string, extra ...string) (
 		openTasks,
 		"--json",
 	}, extra...)...)
-	var r agreementReport
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+	var report agreementReport
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	return o, r
+	return observation, report
 }
 
 // stderrLine is the line of stderr that starts with prefix, or "".
@@ -181,44 +181,44 @@ func TestAgreementCountsEachJudgment(test *testing.T) {
 		{"corpus/disagree.a", disagreeingSource},
 		{"corpus/refused.a", refusedSource},
 	})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 ||
-		r.Verdict != "fail" ||
-		r.Compared != 3 ||
-		r.Agreeing != 1 ||
-		r.Ruled != 1 ||
-		r.Disagreeing != 1 ||
-		r.MemoryUnsafe != 0 ||
-		r.Refused != 1 {
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.Compared != 3 ||
+		report.Agreeing != 1 ||
+		report.Ruled != 1 ||
+		report.Disagreeing != 1 ||
+		report.MemoryUnsafe != 0 ||
+		report.Refused != 1 {
 		test.Fatalf(
 			"exit %d, %+v, want exit 1 with one each of agreeing, ruled, disagreeing and refused: %s",
-			o.Exit,
-			r,
-			o.Stderr,
+			observation.Exit,
+			report,
+			observation.Stderr,
 		)
 	}
 	if !strings.HasSuffix(
-		o.Stderr,
+		observation.Stderr,
 		"\nagreement: compared 3, agreeing 1, ruled 1, checked stops 0, pending 0, disagreeing 1, memory-unsafe 0, refused 1\n",
 	) {
-		test.Fatalf("the summary isn't the last line of stderr: %s", o.Stderr)
+		test.Fatalf("the summary isn't the last line of stderr: %s", observation.Stderr)
 	}
-	if len(r.Disagreements) != 1 ||
-		r.Disagreements[0].Path != "corpus/disagree.a" ||
-		r.Disagreements[0].MemoryUnsafe ||
-		r.Disagreements[0].Native.Stdout != "41\n" ||
-		r.Disagreements[0].Node.Stdout != "42\n" {
-		test.Fatalf("disagreements: %+v", r.Disagreements)
+	if len(report.Disagreements) != 1 ||
+		report.Disagreements[0].Path != "corpus/disagree.a" ||
+		report.Disagreements[0].MemoryUnsafe ||
+		report.Disagreements[0].Native.Stdout != "41\n" ||
+		report.Disagreements[0].Node.Stdout != "42\n" {
+		test.Fatalf("disagreements: %+v", report.Disagreements)
 	}
-	line := stderrLine(o.Stderr, "disagreeing corpus/disagree.a:")
+	line := stderrLine(observation.Stderr, "disagreeing corpus/disagree.a:")
 	if !strings.HasPrefix(
 		line,
 		`disagreeing corpus/disagree.a: exit node 0, javascript 0, native 0; stdout node "42", javascript "42", native "41"`,
 	) || strings.HasSuffix(line, "memory-unsafe") {
-		test.Fatalf("the disagreement's line: %q in %s", line, o.Stderr)
+		test.Fatalf("the disagreement's line: %q in %s", line, observation.Stderr)
 	}
 	judgments := map[string]string{}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		judgments[judged.Path] = judged.Judgment
 	}
 	if want := map[string]string{
@@ -230,7 +230,7 @@ func TestAgreementCountsEachJudgment(test *testing.T) {
 		test.Fatalf("judgments %v, want %v", judgments, want)
 	}
 	// Every program judged by what it did carries its outcome hash; the refused one, never run, has none.
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		if hashed := len(judged.OutcomeHash) == 64; hashed != (judged.Judgment != "refused") {
 			test.Errorf("%s, %s, has outcome hash %q", judged.Path, judged.Judgment, judged.OutcomeHash)
 		}
@@ -240,12 +240,17 @@ func TestAgreementCountsEachJudgment(test *testing.T) {
 		{"corpus/ruled.a", ruledSource},
 		{"corpus/refused.a", refusedSource},
 	})
-	o, r = agreementCommand(test, dir, sha, head)
-	if o.Exit != 0 || r.Verdict != "pass" || r.Disagreeing != 0 || !strings.HasSuffix(
-		o.Stderr,
+	observation, report = agreementCommand(test, dir, sha, head)
+	if observation.Exit != 0 || report.Verdict != "pass" || report.Disagreeing != 0 || !strings.HasSuffix(
+		observation.Stderr,
 		"\nagreement: compared 2, agreeing 1, ruled 1, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 1\n",
 	) {
-		test.Fatalf("a corpus with no disagreement: exit %d, %+v, want exit 0: %s", o.Exit, r, o.Stderr)
+		test.Fatalf(
+			"a corpus with no disagreement: exit %d, %+v, want exit 0: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 }
 
@@ -261,14 +266,19 @@ func TestAgreementMemoryUnsafe(test *testing.T) {
 		},
 		{"corpus/signal.a", "print: 42\nnative: echo 42\nnative: kill -KILL $$\n"},
 	})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Disagreeing != 2 || r.MemoryUnsafe != 2 || !strings.HasSuffix(
-		o.Stderr,
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 || report.Disagreeing != 2 || report.MemoryUnsafe != 2 || !strings.HasSuffix(
+		observation.Stderr,
 		"\nagreement: compared 2, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 2, memory-unsafe 2, refused 0\n",
 	) {
-		test.Fatalf("exit %d, %+v, want two memory-unsafe disagreements: %s", o.Exit, r, o.Stderr)
+		test.Fatalf(
+			"exit %d, %+v, want two memory-unsafe disagreements: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
-	for _, disagreement := range r.Disagreements {
+	for _, disagreement := range report.Disagreements {
 		if !disagreement.MemoryUnsafe {
 			test.Errorf("%s isn't flagged memory-unsafe: %+v", disagreement.Path, disagreement.Native)
 		}
@@ -276,13 +286,13 @@ func TestAgreementMemoryUnsafe(test *testing.T) {
 			test.Errorf("the signal's native run: %+v, want a crash", disagreement.Native)
 		}
 		if line := stderrLine(
-			o.Stderr,
+			observation.Stderr,
 			"disagreeing "+disagreement.Path+":",
 		); !strings.HasSuffix(line, "; memory-unsafe") {
 			test.Errorf("%s's line doesn't say memory-unsafe: %q", disagreement.Path, line)
 		}
 	}
-	if line := stderrLine(o.Stderr, "disagreeing corpus/sanitizer.a:"); !strings.Contains(
+	if line := stderrLine(observation.Stderr, "disagreeing corpus/sanitizer.a:"); !strings.Contains(
 		line,
 		`exit node 0, javascript 0, native 1; stderr node "", javascript "", native "==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1"`,
 	) {
@@ -319,25 +329,25 @@ func TestAgreementShardsPartitionTheCorpus(test *testing.T) {
 	}
 	var covered []string
 	for _, shard := range []string{"1/3", "2/3", "3/3"} {
-		o, r := agreementCommand(test, dir, sha, head, "--shard", shard)
+		observation, report := agreementCommand(test, dir, sha, head, "--shard", shard)
 		var kept []string
-		for _, judged := range r.Programs {
+		for _, judged := range report.Programs {
 			kept = append(kept, judged.Path)
 		}
-		if o.Exit != 0 ||
-			r.Verdict != "partial" ||
-			r.CompleteCorpus ||
-			r.Shard != shard ||
+		if observation.Exit != 0 ||
+			report.Verdict != "partial" ||
+			report.CompleteCorpus ||
+			report.Shard != shard ||
 			!reflect.DeepEqual(kept, want[shard]) ||
-			r.Agreeing != len(want[shard]) {
+			report.Agreeing != len(want[shard]) {
 			test.Fatalf(
 				"shard %s: exit %d, verdict %s, kept %v, want %v: %s",
 				shard,
-				o.Exit,
-				r.Verdict,
+				observation.Exit,
+				report.Verdict,
 				kept,
 				want[shard],
-				o.Stderr,
+				observation.Stderr,
 			)
 		}
 		covered = append(covered, kept...)
@@ -353,7 +363,7 @@ func TestAgreementShardsPartitionTheCorpus(test *testing.T) {
 func TestAgreementFlagErrors(test *testing.T) {
 	test.Parallel()
 	dir := test.TempDir()
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name string
 		args []string
 		want string
@@ -395,9 +405,15 @@ func TestAgreementFlagErrors(test *testing.T) {
 			"--open-tasks is read only by --agreement",
 		},
 	} {
-		o := invokeCommand(test, dir, c.args...)
-		if o.Exit != 1 || !strings.Contains(o.Stderr, c.want) {
-			test.Errorf("%s: exit %d, stderr %q, want exit 1 saying %q", c.name, o.Exit, o.Stderr, c.want)
+		observation := invokeCommand(test, dir, testCase.args...)
+		if observation.Exit != 1 || !strings.Contains(observation.Stderr, testCase.want) {
+			test.Errorf(
+				"%s: exit %d, stderr %q, want exit 1 saying %q",
+				testCase.name,
+				observation.Exit,
+				observation.Stderr,
+				testCase.want,
+			)
 		}
 	}
 }
@@ -413,12 +429,17 @@ func TestAgreementNativeRunsWithoutLeakDetection(test *testing.T) {
 		"corpus/leaks.a",
 		"print: 42\nnative: echo 42\nnative: case \"$ASAN_OPTIONS\" in *detect_leaks=0*|*detect_leaks=1*) ;; *) echo '==1==ERROR: LeakSanitizer: detected memory leaks' >&2; exit 23;; esac\n",
 	}})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || !strings.HasSuffix(
-		o.Stderr,
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 0 || report.Agreeing != 1 || report.Disagreeing != 0 || !strings.HasSuffix(
+		observation.Stderr,
 		"\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
 	) {
-		test.Fatalf("exit %d, %+v, want the program agreeing with leak detection off: %s", o.Exit, r, o.Stderr)
+		test.Fatalf(
+			"exit %d, %+v, want the program agreeing with leak detection off: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 }
 
@@ -429,12 +450,12 @@ const leakingNative = "native: case \"$ASAN_OPTIONS\" in *detect_leaks=1*) echo 
 
 // leakPassJudgment is the one program's judgment in a run of the agreement mode on it, failing the test unless the run
 // judged exactly one.
-func leakPassJudgment(test *testing.T, r agreementReport, o observation) string {
+func leakPassJudgment(test *testing.T, report agreementReport, observation observation) string {
 	test.Helper()
-	if len(r.Programs) != 1 {
-		test.Fatalf("programs %+v, want one: %s", r.Programs, o.Stderr)
+	if len(report.Programs) != 1 {
+		test.Fatalf("programs %+v, want one: %s", report.Programs, observation.Stderr)
 	}
-	return r.Programs[0].Judgment
+	return report.Programs[0].Judgment
 }
 
 // A program that agrees with Node and exits 0 finished, so the leak pass runs its native binary again with
@@ -447,30 +468,39 @@ func TestAgreementLeakPassFindsALeak(test *testing.T) {
 		test,
 		[]agreementSource{{"corpus/leaks.a", "print: 42\nnative: echo 42\n" + leakingNative}},
 	)
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Agreeing != 0 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want leaks.a a memory-unsafe disagreement: %s", o.Exit, r, o.Stderr)
-	}
-	if judgment := leakPassJudgment(test, r, o); judgment != "disagreeing" {
-		test.Fatalf("leaks.a judged %s, want disagreeing", judgment)
-	}
-	if len(r.Disagreements) != 1 ||
-		!r.Disagreements[0].MemoryUnsafe ||
-		r.Disagreements[0].Native.Exit != 23 ||
-		!strings.Contains(r.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Agreeing != 0 ||
+		report.Disagreeing != 1 ||
+		report.MemoryUnsafe != 1 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
+		) {
 		test.Fatalf(
-			"disagreements %+v, want leaks.a memory-unsafe with the leak run's report as its native run",
-			r.Disagreements,
+			"exit %d, %+v, want leaks.a a memory-unsafe disagreement: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
 		)
 	}
-	if line := stderrLine(o.Stderr, "disagreeing corpus/leaks.a:"); !strings.HasSuffix(
+	if judgment := leakPassJudgment(test, report, observation); judgment != "disagreeing" {
+		test.Fatalf("leaks.a judged %s, want disagreeing", judgment)
+	}
+	if len(report.Disagreements) != 1 ||
+		!report.Disagreements[0].MemoryUnsafe ||
+		report.Disagreements[0].Native.Exit != 23 ||
+		!strings.Contains(report.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
+		test.Fatalf(
+			"disagreements %+v, want leaks.a memory-unsafe with the leak run's report as its native run",
+			report.Disagreements,
+		)
+	}
+	if line := stderrLine(observation.Stderr, "disagreeing corpus/leaks.a:"); !strings.HasSuffix(
 		line,
 		"; memory-unsafe, in the leak run with detect_leaks=1",
 	) || !strings.Contains(line, "LeakSanitizer") {
-		test.Fatalf("leaks.a's line: %q in %s", line, o.Stderr)
+		test.Fatalf("leaks.a's line: %q in %s", line, observation.Stderr)
 	}
 }
 
@@ -482,20 +512,29 @@ func TestAgreementLeakPassAsksAProgramThatSetsItsOwnExit(test *testing.T) {
 	dir, sha, head := agreementFixture(test, []agreementSource{
 		{"corpus/exit3.a", "print: 42\nexit-code: 3\nnative: echo 42\n" + leakingNative + "native: exit 3\n"},
 	})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Agreeing != 0 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want exit3.a a memory-unsafe disagreement: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Agreeing != 0 ||
+		report.Disagreeing != 1 ||
+		report.MemoryUnsafe != 1 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
+		) {
+		test.Fatalf(
+			"exit %d, %+v, want exit3.a a memory-unsafe disagreement: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
-	if len(r.Disagreements) != 1 ||
-		r.Disagreements[0].Node.Exit != 3 ||
-		!r.Disagreements[0].MemoryUnsafe ||
-		!strings.Contains(r.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
+	if len(report.Disagreements) != 1 ||
+		report.Disagreements[0].Node.Exit != 3 ||
+		!report.Disagreements[0].MemoryUnsafe ||
+		!strings.Contains(report.Disagreements[0].Native.Stderr, "ERROR: LeakSanitizer") {
 		test.Fatalf(
 			"disagreements %+v, want exit3.a, exit 3 on Node, memory-unsafe with the leak run's report",
-			r.Disagreements,
+			report.Disagreements,
 		)
 	}
 }
@@ -513,14 +552,23 @@ func TestAgreementLeakPassSkipsAStop(test *testing.T) {
 		"native: echo '" +
 		message +
 		"' >&2\nnative: exit 70\n"}})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || r.MemoryUnsafe != 0 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want stop.a agreeing, never asked about leaks: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 0 ||
+		report.Agreeing != 1 ||
+		report.Disagreeing != 0 ||
+		report.MemoryUnsafe != 0 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
+		) {
+		test.Fatalf(
+			"exit %d, %+v, want stop.a agreeing, never asked about leaks: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
-	if judgment := leakPassJudgment(test, r, o); judgment != "agreeing" {
+	if judgment := leakPassJudgment(test, report, observation); judgment != "agreeing" {
 		test.Fatalf("stop.a judged %s, want agreeing", judgment)
 	}
 }
@@ -534,14 +582,19 @@ func TestAgreementLeakPassPassesAProgramThatLetsGo(test *testing.T) {
 		"corpus/clean.a",
 		"print: 42\nnative: echo 42\nnative: case \"$ASAN_OPTIONS\" in *detect_leaks=1*) echo 'asked about leaks, none held' >&2;; esac\n",
 	}})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 0 || r.Agreeing != 1 || r.Disagreeing != 0 || r.MemoryUnsafe != 0 || r.Void || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want clean.a agreeing: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 0 ||
+		report.Agreeing != 1 ||
+		report.Disagreeing != 0 ||
+		report.MemoryUnsafe != 0 ||
+		report.Void ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 1, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
+		) {
+		test.Fatalf("exit %d, %+v, want clean.a agreeing: %s", observation.Exit, report, observation.Stderr)
 	}
-	if judgment := leakPassJudgment(test, r, o); judgment != "agreeing" {
+	if judgment := leakPassJudgment(test, report, observation); judgment != "agreeing" {
 		test.Fatalf("clean.a judged %s, want agreeing", judgment)
 	}
 }
@@ -566,22 +619,22 @@ func TestAgreementWorkersKeepManifestOrder(test *testing.T) {
 		programs      []string
 	}
 	read := func(workers string) outcome {
-		o, r := agreementCommand(test, dir, sha, head, "--workers", workers)
-		if o.Exit != 1 {
-			test.Fatalf("--workers %s: exit %d, want 1: %s", workers, o.Exit, o.Stderr)
+		observation, report := agreementCommand(test, dir, sha, head, "--workers", workers)
+		if observation.Exit != 1 {
+			test.Fatalf("--workers %s: exit %d, want 1: %s", workers, observation.Exit, observation.Stderr)
 		}
 		var seen outcome
-		stderr := strings.Split(strings.TrimSuffix(o.Stderr, "\n"), "\n")
+		stderr := strings.Split(strings.TrimSuffix(observation.Stderr, "\n"), "\n")
 		seen.summary = stderr[len(stderr)-1]
 		for _, line := range stderr {
 			if strings.HasPrefix(line, "disagreeing ") {
 				seen.lines = append(seen.lines, line)
 			}
 		}
-		for _, disagreement := range r.Disagreements {
+		for _, disagreement := range report.Disagreements {
 			seen.disagreements = append(seen.disagreements, disagreement.Path)
 		}
-		for _, judged := range r.Programs {
+		for _, judged := range report.Programs {
 			seen.programs = append(seen.programs, judged.Path)
 		}
 		return seen
@@ -739,11 +792,14 @@ func TestAgreementHeldStopNamesItsRoot(test *testing.T) {
 			[]agreementSource{{"corpus/rooted.a", heldStopSource(message)}},
 			map[string]string{"cloud/admission-corpus/held-stops.json": list},
 		)
-		o, r := agreementCommand(test, dir, sha, head)
-		if o.Exit != 0 || r.CheckedStops != 1 || len(r.Programs) != 1 || r.Programs[0].Judgment != "checked-stop" {
-			test.Fatalf("exit %d, %+v, want rooted.a a checked stop: %s", o.Exit, r, o.Stderr)
+		observation, report := agreementCommand(test, dir, sha, head)
+		if observation.Exit != 0 ||
+			report.CheckedStops != 1 ||
+			len(report.Programs) != 1 ||
+			report.Programs[0].Judgment != "checked-stop" {
+			test.Fatalf("exit %d, %+v, want rooted.a a checked stop: %s", observation.Exit, report, observation.Stderr)
 		}
-		return r.Programs[0]
+		return report.Programs[0]
 	}
 	if first, second := read(), read(); first.OutcomeHash != second.OutcomeHash || len(first.OutcomeHash) != 64 {
 		test.Fatalf(
@@ -785,15 +841,24 @@ func TestAgreementHeldStops(test *testing.T) {
 		{"corpus/changed.a", heldStopSource("adamic: panic: held for the tesd")},
 		{"corpus/unlisted.a", heldStopSource(message)},
 	}, map[string]string{"cloud/admission-corpus/held-stops.json": list})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.CheckedStops != 1 || r.Disagreeing != 2 || r.Compared != 3 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 3, agreeing 0, ruled 0, checked stops 1, pending 0, disagreeing 2, memory-unsafe 0, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want one checked stop and two disagreements: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.CheckedStops != 1 ||
+		report.Disagreeing != 2 ||
+		report.Compared != 3 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 3, agreeing 0, ruled 0, checked stops 1, pending 0, disagreeing 2, memory-unsafe 0, refused 0\n",
+		) {
+		test.Fatalf(
+			"exit %d, %+v, want one checked stop and two disagreements: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 	judgments := map[string]string{}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		judgments[judged.Path] = judged.Judgment
 	}
 	if want := map[string]string{
@@ -808,12 +873,17 @@ func TestAgreementHeldStops(test *testing.T) {
 		[]agreementSource{{"corpus/held.a", heldStopSource(message)}},
 		map[string]string{"cloud/admission-corpus/held-stops.json": list},
 	)
-	o, r = agreementCommand(test, dir, sha, head)
-	if o.Exit != 0 || r.Verdict != "pass" || r.CheckedStops != 1 || !strings.HasSuffix(
-		o.Stderr,
+	observation, report = agreementCommand(test, dir, sha, head)
+	if observation.Exit != 0 || report.Verdict != "pass" || report.CheckedStops != 1 || !strings.HasSuffix(
+		observation.Stderr,
 		"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 1, pending 0, disagreeing 0, memory-unsafe 0, refused 0\n",
 	) {
-		test.Fatalf("a corpus whose only stop is held: exit %d, %+v, want exit 0: %s", o.Exit, r, o.Stderr)
+		test.Fatalf(
+			"a corpus whose only stop is held: exit %d, %+v, want exit 0: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 }
 
@@ -832,16 +902,26 @@ func TestAgreementPendingSidecars(test *testing.T) {
 		"corpus/branch.pending": "awaits some/branch: reason\n",
 		"corpus/agree.pending":  "awaits #abc1234: reason\n",
 	})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Pending != 1 || r.Disagreeing != 1 || r.Agreeing != 1 || r.Compared != 3 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 3, agreeing 1, ruled 0, checked stops 0, pending 1, disagreeing 1, memory-unsafe 0, refused 0\n",
-	) {
-		test.Fatalf("exit %d, %+v, want one each of pending, disagreeing and agreeing: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Pending != 1 ||
+		report.Disagreeing != 1 ||
+		report.Agreeing != 1 ||
+		report.Compared != 3 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 3, agreeing 1, ruled 0, checked stops 0, pending 1, disagreeing 1, memory-unsafe 0, refused 0\n",
+		) {
+		test.Fatalf(
+			"exit %d, %+v, want one each of pending, disagreeing and agreeing: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 	type judgment struct{ judgment, task string }
 	judgments := map[string]judgment{}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		judgments[judged.Path] = judgment{judged.Judgment, judged.Task}
 	}
 	if want := map[string]judgment{
@@ -851,11 +931,14 @@ func TestAgreementPendingSidecars(test *testing.T) {
 	}; !reflect.DeepEqual(judgments, want) {
 		test.Fatalf("judgments %v, want %v", judgments, want)
 	}
-	if len(r.Disagreements) != 1 || r.Disagreements[0].Path != "corpus/branch.a" {
-		test.Fatalf("disagreements: %+v, want branch.a alone", r.Disagreements)
+	if len(report.Disagreements) != 1 || report.Disagreements[0].Path != "corpus/branch.a" {
+		test.Fatalf("disagreements: %+v, want branch.a alone", report.Disagreements)
 	}
-	if line := stderrLine(o.Stderr, "pending corpus/task.a:"); line != "pending corpus/task.a: awaits #abc1234" {
-		test.Fatalf("the pending line: %q in %s", line, o.Stderr)
+	if line := stderrLine(
+		observation.Stderr,
+		"pending corpus/task.a:",
+	); line != "pending corpus/task.a: awaits #abc1234" {
+		test.Fatalf("the pending line: %q in %s", line, observation.Stderr)
 	}
 }
 
@@ -870,16 +953,20 @@ func TestAgreementPendingNeverExcusesAMemoryError(test *testing.T) {
 			"print: 42\nnative: echo 42\nnative: echo '==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1' >&2\nnative: exit 1\n",
 		},
 	}, map[string]string{"corpus/unsafe.pending": "awaits #abc1234: reason\n"})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Pending != 0 || r.Disagreeing != 1 || r.MemoryUnsafe != 1 || !strings.HasSuffix(
-		o.Stderr,
-		"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
-	) {
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Pending != 0 ||
+		report.Disagreeing != 1 ||
+		report.MemoryUnsafe != 1 ||
+		!strings.HasSuffix(
+			observation.Stderr,
+			"\nagreement: compared 1, agreeing 0, ruled 0, checked stops 0, pending 0, disagreeing 1, memory-unsafe 1, refused 0\n",
+		) {
 		test.Fatalf(
 			"exit %d, %+v, want one memory-unsafe disagreement, its sidecar not excusing it: %s",
-			o.Exit,
-			r,
-			o.Stderr,
+			observation.Exit,
+			report,
+			observation.Stderr,
 		)
 	}
 }
@@ -897,31 +984,31 @@ func TestAgreementClosedTaskSidecarExcusesNothing(test *testing.T) {
 		"corpus/open.pending":   "awaits #" + openTestTask + ": reason\n",
 		"corpus/closed.pending": "awaits #zzz9999: reason\n",
 	})
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 || r.Pending != 1 || r.Disagreeing != 1 || !strings.HasSuffix(
-		o.Stderr,
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 || report.Pending != 1 || report.Disagreeing != 1 || !strings.HasSuffix(
+		observation.Stderr,
 		"\nagreement: compared 2, agreeing 0, ruled 0, checked stops 0, pending 1, disagreeing 1, memory-unsafe 0, refused 0\n",
 	) {
 		test.Fatalf(
 			"exit %d, %+v, want the open task's program pending and the closed task's disagreeing: %s",
-			o.Exit,
-			r,
-			o.Stderr,
+			observation.Exit,
+			report,
+			observation.Stderr,
 		)
 	}
-	if !reflect.DeepEqual(r.ClosedSidecars, []string{"corpus/closed.a"}) {
-		test.Fatalf("closed_sidecars %v, want closed.a alone", r.ClosedSidecars)
+	if !reflect.DeepEqual(report.ClosedSidecars, []string{"corpus/closed.a"}) {
+		test.Fatalf("closed_sidecars %v, want closed.a alone", report.ClosedSidecars)
 	}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		if judged.Path == "corpus/closed.a" && (judged.Judgment != "disagreeing" || judged.Task != "") {
 			test.Fatalf("closed.a judged %+v, want disagreeing with no task", judged)
 		}
 	}
 	if line := stderrLine(
-		o.Stderr,
+		observation.Stderr,
 		"closed sidecar corpus/closed.a:",
 	); line != "closed sidecar corpus/closed.a: names #zzz9999, which isn't open, so it excuses nothing" {
-		test.Fatalf("the closed sidecar line: %q in %s", line, o.Stderr)
+		test.Fatalf("the closed sidecar line: %q in %s", line, observation.Stderr)
 	}
 }
 
@@ -968,9 +1055,9 @@ func TestAgreementOutcomeHash(test *testing.T) {
 		test.Fatalf("hash %q isn't one hex SHA-256 the same runs make alike", same)
 	}
 	seen := map[string]string{same: "the runs as they were"}
-	changed := func(o observation) observation {
-		o.Stderr = "warning\n"
-		return o
+	changed := func(observation observation) observation {
+		observation.Stderr = "warning\n"
+		return observation
 	}
 	for name, hash := range map[string]string{
 		"node's stderr":                     outcomeHash("", changed(node), javascript, native),
@@ -990,11 +1077,16 @@ func TestAgreementOutcomeHash(test *testing.T) {
 			test,
 			[]agreementSource{{"corpus/warns.a", "print: 42\nnative: echo 42\nnative: echo " + warning + " >&2\n"}},
 		)
-		o, r := agreementCommand(test, dir, sha, head)
-		if o.Exit != 0 || len(r.Programs) != 1 || r.Programs[0].Judgment != "agreeing" {
-			test.Fatalf("exit %d, %+v, want warns.a agreeing: %s", o.Exit, r.Programs, o.Stderr)
+		observation, report := agreementCommand(test, dir, sha, head)
+		if observation.Exit != 0 || len(report.Programs) != 1 || report.Programs[0].Judgment != "agreeing" {
+			test.Fatalf(
+				"exit %d, %+v, want warns.a agreeing: %s",
+				observation.Exit,
+				report.Programs,
+				observation.Stderr,
+			)
 		}
-		return r.Programs[0]
+		return report.Programs[0]
 	}
 	if warning, warnings := read(
 		"warning",
@@ -1016,19 +1108,19 @@ func TestAgreementGivesNodeTheJSONTypesTool(test *testing.T) {
 		{"corpus/json.a", "// decodeJson\n" + lines},
 		{"corpus/plain.a", lines},
 	})
-	o, r := agreementCommand(test, dir, sha, head, "--json-types", tool)
+	observation, report := agreementCommand(test, dir, sha, head, "--json-types", tool)
 	judgments := map[string]string{}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		judgments[judged.Path] = judged.Judgment
 	}
 	if want := map[string]string{
 		"corpus/json.a":  "agreeing",
 		"corpus/plain.a": "disagreeing",
 	}; !reflect.DeepEqual(judgments, want) {
-		test.Fatalf("judgments %v, want %v: %s", judgments, want, o.Stderr)
+		test.Fatalf("judgments %v, want %v: %s", judgments, want, observation.Stderr)
 	}
-	if len(r.Disagreements) != 1 || r.Disagreements[0].Node.Stdout != "unset\n" {
-		test.Fatalf("plain.a's Node run: %+v, want it to print unset", r.Disagreements)
+	if len(report.Disagreements) != 1 || report.Disagreements[0].Node.Stdout != "unset\n" {
+		test.Fatalf("plain.a's Node run: %+v, want it to print unset", report.Disagreements)
 	}
 }
 
@@ -1043,9 +1135,14 @@ func TestAgreementNativeBuildsUnderTheCompileLimit(test *testing.T) {
 	dir, sha, head := agreementFixture(test, []agreementSource{{"corpus/slow.a", "print: 42\nnative: echo 42\n"}})
 	slow := filepath.Join(test.TempDir(), "slow-adamic")
 	writeExecutable(test, slow, "#!/bin/sh\nif [ \"$1\" = build ]; then sleep 2; fi\nexec "+head+" \"$@\"\n")
-	o, r := agreementCommand(test, dir, sha, slow, "--timeout", "1s", "--compile-timeout", "20s")
-	if o.Exit != 0 || r.Agreeing != 1 || r.Void {
-		test.Fatalf("exit %d, %+v, want slow.a agreeing under the compile limit: %s", o.Exit, r, o.Stderr)
+	observation, report := agreementCommand(test, dir, sha, slow, "--timeout", "1s", "--compile-timeout", "20s")
+	if observation.Exit != 0 || report.Agreeing != 1 || report.Void {
+		test.Fatalf(
+			"exit %d, %+v, want slow.a agreeing under the compile limit: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 	cold := filepath.Join(test.TempDir(), "cold-adamic")
 	writeExecutable(
@@ -1055,12 +1152,17 @@ func TestAgreementNativeBuildsUnderTheCompileLimit(test *testing.T) {
 			head+
 			" \"$@\"\n",
 	)
-	o, r = agreementCommand(test, dir, sha, cold)
-	if o.Exit != 3 ||
-		!r.Void ||
-		!strings.Contains(r.VoidReason, "the native runtime didn't build") ||
-		r.Disagreeing != 0 {
-		test.Fatalf("exit %d, %+v, want the run void on its warm-up's failure: %s", o.Exit, r, o.Stderr)
+	observation, report = agreementCommand(test, dir, sha, cold)
+	if observation.Exit != 3 ||
+		!report.Void ||
+		!strings.Contains(report.VoidReason, "the native runtime didn't build") ||
+		report.Disagreeing != 0 {
+		test.Fatalf(
+			"exit %d, %+v, want the run void on its warm-up's failure: %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
 }
 

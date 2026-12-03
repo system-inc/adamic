@@ -167,7 +167,7 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 	entry := program.Files()[0]
 	checked, release := program.Checker(context.Background(), entry)
 	defer release()
-	l := &lowering{
+	lowering := &lowering{
 		program:       program,
 		checker:       checked,
 		result:        &ir.Program{},
@@ -176,29 +176,29 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 		entry:         entry,
 		elementKey:    &viewElementKey{},
 	}
-	l.moduleFormat = ModuleFormatEcmaScript
-	l.result.Source = filepath.Base(program.FileName(entry))
-	modules, moduleOrderError := l.moduleOrder(entry)
+	lowering.moduleFormat = ModuleFormatEcmaScript
+	lowering.result.Source = filepath.Base(program.FileName(entry))
+	modules, moduleOrderError := lowering.moduleOrder(entry)
 	if moduleOrderError != nil {
 		test.Fatalf("moduleOrder: %v", moduleOrderError)
 	}
-	if expansiveGenericsError := l.expansiveGenerics(modules); expansiveGenericsError != nil {
+	if expansiveGenericsError := lowering.expansiveGenerics(modules); expansiveGenericsError != nil {
 		test.Fatalf("expansiveGenerics: %v", expansiveGenericsError)
 	}
-	if collectViewedElementsError := l.collectViewedElements(modules); collectViewedElementsError != nil {
+	if collectViewedElementsError := lowering.collectViewedElements(modules); collectViewedElementsError != nil {
 		test.Fatalf("collectViewedElements: %v", collectViewedElementsError)
 	}
-	l.noteInheritance(modules)
-	if enumInitializationError := l.enumInitialization(modules); enumInitializationError != nil {
+	lowering.noteInheritance(modules)
+	if enumInitializationError := lowering.enumInitialization(modules); enumInitializationError != nil {
 		test.Fatalf("enumInitialization: %v", enumInitializationError)
 	}
-	l.noteAccessorNames(modules)
-	l.noteOmittedOptionals(modules)
-	if namespaceInitializationError := l.namespaceInitialization(modules); namespaceInitializationError != nil {
+	lowering.noteAccessorNames(modules)
+	lowering.noteOmittedOptionals(modules)
+	if namespaceInitializationError := lowering.namespaceInitialization(modules); namespaceInitializationError != nil {
 		test.Fatalf("namespaceInitialization: %v", namespaceInitializationError)
 	}
 	for _, module := range modules {
-		if refuseError := l.refuse(module); refuseError != nil {
+		if refuseError := lowering.refuse(module); refuseError != nil {
 			test.Fatalf("refuse: %v", refuseError)
 		}
 	}
@@ -206,7 +206,7 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 	for _, module := range modules {
 		declarations = append(declarations, module.Statements.Nodes...)
 	}
-	declared := l.declareModule(declarations)
+	declared := lowering.declareModule(declarations)
 	seen := 0
 	for _, statement := range declarations {
 		if statement.Kind != ast.KindFunctionDeclaration ||
@@ -219,7 +219,7 @@ func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal 
 		if seen != ordinal {
 			continue
 		}
-		verdict, judged := l.overloadVerdicts[statement]
+		verdict, judged := lowering.overloadVerdicts[statement]
 		if !judged {
 			test.Fatalf("overload %d of %s was never judged; declareModule: %v", ordinal, name, declared)
 		}
@@ -271,8 +271,8 @@ func TestCheckOverloadVerdictCallsFailsClosed(test *testing.T) {
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
 			defer release()
-			l := &lowering{program: program, checker: checked, result: &ir.Program{}}
-			checkOverloadVerdictCallsError := l.checkOverloadVerdictCalls([]*ast.SourceFile{file})
+			lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
+			checkOverloadVerdictCallsError := lowering.checkOverloadVerdictCalls([]*ast.SourceFile{file})
 			if probe.where == "" {
 				if checkOverloadVerdictCallsError != nil {
 					test.Fatalf("want the uninstantiated body skipped, got %v", checkOverloadVerdictCallsError)

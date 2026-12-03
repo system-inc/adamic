@@ -16,9 +16,9 @@ type graphUnplannedSite struct {
 // recorded, failing closed. Only a record's entries is recorded now: the plan adopts its [key, value]
 // pairs only through the entries array, so a pair read out and stored alone stays counted and leaks a
 // cycle through it (Memory's e3 on #y7wexf5, 7 of 16 freed). #dps0kp6 plans pairs by their tuple type.
-func (l *lowering) unplannedAllocation(node *ast.Node, element *checker.Type, what string) {
-	if element == nil || !l.cycleInert(element, map[*checker.Type]bool{}) {
-		l.graphUnplanned = append(l.graphUnplanned, graphUnplannedSite{node: node, what: what})
+func (lowering *lowering) unplannedAllocation(node *ast.Node, element *checker.Type, what string) {
+	if element == nil || !lowering.cycleInert(element, map[*checker.Type]bool{}) {
+		lowering.graphUnplanned = append(lowering.graphUnplanned, graphUnplannedSite{node: node, what: what})
 	}
 }
 
@@ -27,8 +27,8 @@ func (l *lowering) unplannedAllocation(node *ast.Node, element *checker.Type, wh
 // a union of them, whose elements are all cycle-inert. tsc's string[] values, as executeCommandLine.ts's
 // Object.entries reads them, hold only strings. A type met again while walking is taken as inert where
 // it was first met, since a type whose every member is inert can't hold anything else.
-func (l *lowering) cycleInert(proven *checker.Type, seen map[*checker.Type]bool) bool {
-	proven = l.concrete(proven)
+func (lowering *lowering) cycleInert(proven *checker.Type, seen map[*checker.Type]bool) bool {
+	proven = lowering.concrete(proven)
 	if seen[proven] {
 		return true
 	}
@@ -38,14 +38,14 @@ func (l *lowering) cycleInert(proven *checker.Type, seen map[*checker.Type]bool)
 		return true
 	case proven.Flags()&checker.TypeFlagsUnion != 0:
 		for _, member := range proven.Types() {
-			if !l.cycleInert(member, seen) {
+			if !lowering.cycleInert(member, seen) {
 				return false
 			}
 		}
 		return true
-	case l.isArrayType(proven) || checker.IsTupleType(proven):
-		for _, element := range l.checker.GetTypeArguments(proven) {
-			if !l.cycleInert(element, seen) {
+	case lowering.isArrayType(proven) || checker.IsTupleType(proven):
+		for _, element := range lowering.checker.GetTypeArguments(proven) {
+			if !lowering.cycleInert(element, seen) {
 				return false
 			}
 		}

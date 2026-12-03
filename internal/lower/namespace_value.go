@@ -19,15 +19,15 @@ import (
 
 // noteNamespaceValues finds every program namespace whose name is read as a value, before the refusal
 // pass and before any namespace block is lowered, since the block makes the object.
-func (l *lowering) noteNamespaceValues(modules []*ast.SourceFile) {
-	l.namespaceValues = map[*ast.Symbol]bool{}
+func (lowering *lowering) noteNamespaceValues(modules []*ast.SourceFile) {
+	lowering.namespaceValues = map[*ast.Symbol]bool{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && !l.namespaceQualifiedReceiver(node) && l.namespaceValueNode(node) {
-			if declaration := l.namespaceDeclaration(
+		if ast.IsIdentifier(node) && !lowering.namespaceQualifiedReceiver(node) && lowering.namespaceValueNode(node) {
+			if declaration := lowering.namespaceDeclaration(
 				node,
-			); declaration != nil && namespaceProgram(declaration) && !l.namespaceMergedFunction(node) {
-				l.namespaceValues[l.symbol(declaration.Name())] = true
+			); declaration != nil && namespaceProgram(declaration) && !lowering.namespaceMergedFunction(node) {
+				lowering.namespaceValues[lowering.symbol(declaration.Name())] = true
 			}
 		}
 		return node.ForEachChild(visit)
@@ -45,7 +45,7 @@ func namespaceProgram(declaration *ast.Node) bool {
 
 // namespaceQualifiedReceiver reports whether node is written as the receiver of a qualified read, N.f,
 // with nothing between them; (N).f reads the namespace as a value.
-func (l *lowering) namespaceQualifiedReceiver(node *ast.Node) bool {
+func (lowering *lowering) namespaceQualifiedReceiver(node *ast.Node) bool {
 	parent := node.Parent
 	return parent != nil &&
 		parent.Kind == ast.KindPropertyAccessExpression &&
@@ -53,32 +53,35 @@ func (l *lowering) namespaceQualifiedReceiver(node *ast.Node) bool {
 }
 
 // namespaceHasValue reports whether a namespace declaration's object is built.
-func (l *lowering) namespaceHasValue(declaration *ast.Node) bool {
-	return l.namespaceValues[l.symbol(declaration.Name())]
+func (lowering *lowering) namespaceHasValue(declaration *ast.Node) bool {
+	return lowering.namespaceValues[lowering.symbol(declaration.Name())]
 }
 
 // namespaceContainer is the global holding a namespace's object, declared undefined before anything runs.
-func (l *lowering) namespaceContainer(declaration *ast.Node) int {
-	symbol := l.symbol(declaration.Name())
-	if local, found := l.namespaceContainers[symbol]; found {
+func (lowering *lowering) namespaceContainer(declaration *ast.Node) int {
+	symbol := lowering.symbol(declaration.Name())
+	if local, found := lowering.namespaceContainers[symbol]; found {
 		return local
 	}
-	if l.namespaceContainers == nil {
-		l.namespaceContainers = map[*ast.Symbol]int{}
+	if lowering.namespaceContainers == nil {
+		lowering.namespaceContainers = map[*ast.Symbol]int{}
 	}
-	local := len(l.result.Locals)
-	l.namespaceContainers[symbol] = local
-	l.result.Locals = append(
-		l.result.Locals,
+	local := len(lowering.result.Locals)
+	lowering.namespaceContainers[symbol] = local
+	lowering.result.Locals = append(
+		lowering.result.Locals,
 		ir.Local{Name: declaration.Name().Text() + "_namespace", Type: ir.Object, Global: true, Function: -1},
 	)
-	l.forwarderValues = append(l.forwarderValues, ir.Declare{Local: local, Value: ir.Undefined{Of: ir.Object}})
+	lowering.forwarderValues = append(
+		lowering.forwarderValues,
+		ir.Declare{Local: local, Value: ir.Undefined{Of: ir.Object}},
+	)
 	return local
 }
 
 // namespaceContainerLiteral is a namespace's object: each exported function's canonical value, in
 // declaration order. namespaceValueAdmission has already stopped every other export that has a value.
-func (l *lowering) namespaceContainerLiteral(declaration *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) namespaceContainerLiteral(declaration *ast.Node) (ir.Expression, error) {
 	fields := []ir.Field{}
 	for _, statement := range namespaceStatements(declaration) {
 		if statement.Kind != ast.KindFunctionDeclaration ||
@@ -86,20 +89,20 @@ func (l *lowering) namespaceContainerLiteral(declaration *ast.Node) (ir.Expressi
 			!ast.HasSyntacticModifier(statement, ast.ModifierFlagsExport) {
 			continue
 		}
-		function, found := l.functions[l.symbol(statement.Name())]
+		function, found := lowering.functions[lowering.symbol(statement.Name())]
 		if !found {
-			return nil, l.notYet(
+			return nil, lowering.notYet(
 				statement,
 				"an exported function in a namespace used as a value, without a lowered function",
 			)
 		}
-		if signatureTrapError := l.signatureTrap(
+		if signatureTrapError := lowering.signatureTrap(
 			statement.Name(),
-			l.symbol(statement.Name()),
+			lowering.symbol(statement.Name()),
 		); signatureTrapError != nil {
 			return nil, signatureTrapError
 		}
-		value, functionValueError := l.functionValue(statement.Name(), function)
+		value, functionValueError := lowering.functionValue(statement.Name(), function)
 		if functionValueError != nil {
 			return nil, functionValueError
 		}
@@ -110,39 +113,39 @@ func (l *lowering) namespaceContainerLiteral(declaration *ast.Node) (ir.Expressi
 
 // namespaceContainerStatements make a namespace's object at the start of its block, when its name is
 // read as a value anywhere.
-func (l *lowering) namespaceContainerStatements(declaration *ast.Node) ([]ir.Statement, error) {
-	if !l.namespaceHasValue(declaration) {
+func (lowering *lowering) namespaceContainerStatements(declaration *ast.Node) ([]ir.Statement, error) {
+	if !lowering.namespaceHasValue(declaration) {
 		return nil, nil
 	}
-	literal, namespaceContainerLiteralError := l.namespaceContainerLiteral(declaration)
+	literal, namespaceContainerLiteralError := lowering.namespaceContainerLiteral(declaration)
 	if namespaceContainerLiteralError != nil {
 		return nil, namespaceContainerLiteralError
 	}
-	return []ir.Statement{ir.Assign{Local: l.namespaceContainer(declaration), Value: literal}}, nil
+	return []ir.Statement{ir.Assign{Local: lowering.namespaceContainer(declaration), Value: literal}}, nil
 }
 
 // namespaceValueRead is the namespace's name read as a value: its object, behind the namespace's
 // readiness, which turns true only once the block has run. namespaceInitialization stops a read it can
 // prove comes first; a read reached through an edge it can't follow is checked here as it runs.
-func (l *lowering) namespaceValueRead(declaration *ast.Node) ir.Expression {
-	value := ir.Expression(ir.Read{Local: l.namespaceContainer(declaration), Of: ir.Object})
-	check := l.namespaceReadyCheck(
+func (lowering *lowering) namespaceValueRead(declaration *ast.Node) ir.Expression {
+	value := ir.Expression(ir.Read{Local: lowering.namespaceContainer(declaration), Of: ir.Object})
+	check := lowering.namespaceReadyCheck(
 		declaration,
 		"namespace "+declaration.Name().Text()+" read as a value before its block ran",
 	)
-	b := l.libraryArrayBuilder([]ir.Expression{check, value})
-	return b.finish("namespace_value", b.read(b.parameters[1]))
+	builder := lowering.libraryArrayBuilder([]ir.Expression{check, value})
+	return builder.finish("namespace_value", builder.read(builder.parameters[1]))
 }
 
 // namespaceValueAdmission judges a program namespace's name read as a value, node, other than as a
 // qualified read's receiver. A host namespace, and any lowering that didn't note the program's namespace
 // values first, keeps main's stop.
-func (l *lowering) namespaceValueAdmission(node, declaration *ast.Node) error {
+func (lowering *lowering) namespaceValueAdmission(node, declaration *ast.Node) error {
 	if !ast.IsIdentifier(node) ||
 		!namespaceProgram(declaration) ||
-		l.namespaceValues == nil ||
-		!l.namespaceHasValue(declaration) {
-		return l.notYet(
+		lowering.namespaceValues == nil ||
+		!lowering.namespaceHasValue(declaration) {
+		return lowering.notYet(
 			node,
 			"a namespace object used as a value; no runtime container is emitted, so identity, receiver behavior, live export aliases and staged properties are not represented; use qualified members or named module imports",
 		)
@@ -151,10 +154,10 @@ func (l *lowering) namespaceValueAdmission(node, declaration *ast.Node) error {
 	if body := declaration.AsModuleDeclaration().Body; declaration.Parent.Kind != ast.KindSourceFile ||
 		body == nil ||
 		body.Kind != ast.KindModuleBlock {
-		return l.notYet(node, "a nested or dotted namespace used as a value")
+		return lowering.notYet(node, "a nested or dotted namespace used as a value")
 	}
 	for _, member := range namespaceStatements(declaration) {
-		if namespaceValueExportError := l.namespaceValueExport(member); namespaceValueExportError != nil {
+		if namespaceValueExportError := lowering.namespaceValueExport(member); namespaceValueExportError != nil {
 			return namespaceValueExportError
 		}
 	}
@@ -162,9 +165,9 @@ func (l *lowering) namespaceValueAdmission(node, declaration *ast.Node) error {
 }
 
 // namespaceBlocks counts the namespace blocks declaring a namespace's symbol.
-func (l *lowering) namespaceBlocks(declaration *ast.Node) int {
+func (lowering *lowering) namespaceBlocks(declaration *ast.Node) int {
 	blocks := 0
-	for _, other := range l.symbol(declaration.Name()).Declarations {
+	for _, other := range lowering.symbol(declaration.Name()).Declarations {
 		if other.Kind == ast.KindModuleDeclaration {
 			blocks++
 		}
@@ -174,7 +177,7 @@ func (l *lowering) namespaceBlocks(declaration *ast.Node) int {
 
 // namespaceValueExport stops an export the object doesn't hold: anything with a value but a non-generic
 // function with a body and one declaration. Private statements aren't on the object.
-func (l *lowering) namespaceValueExport(member *ast.Node) error {
+func (lowering *lowering) namespaceValueExport(member *ast.Node) error {
 	if !ast.HasSyntacticModifier(member, ast.ModifierFlagsExport) {
 		return nil
 	}
@@ -185,34 +188,34 @@ func (l *lowering) namespaceValueExport(member *ast.Node) error {
 		if ast.HasSyntacticModifier(member, ast.ModifierFlagsConst) {
 			return nil
 		}
-		return l.notYet(member, "an exported runtime enum in a namespace used as a value")
+		return lowering.notYet(member, "an exported runtime enum in a namespace used as a value")
 	case ast.KindVariableStatement:
-		return l.notYet(member, "an exported variable in a namespace used as a value")
+		return lowering.notYet(member, "an exported variable in a namespace used as a value")
 	case ast.KindClassDeclaration:
-		return l.notYet(member, "an exported class in a namespace used as a value")
+		return lowering.notYet(member, "an exported class in a namespace used as a value")
 	case ast.KindModuleDeclaration:
 		if namespaceRuntime(member) {
-			return l.notYet(member, "an exported runtime namespace in a namespace used as a value")
+			return lowering.notYet(member, "an exported runtime namespace in a namespace used as a value")
 		}
 		return nil
 	case ast.KindFunctionDeclaration:
-		if member.Body() == nil || len(l.symbol(member.Name()).Declarations) != 1 {
-			return l.notYet(member, "an exported overloaded or bodiless function in a namespace used as a value")
+		if member.Body() == nil || len(lowering.symbol(member.Name()).Declarations) != 1 {
+			return lowering.notYet(member, "an exported overloaded or bodiless function in a namespace used as a value")
 		}
 		if len(member.TypeParameters()) > 0 || generatorDeclaration(member) {
-			return l.notYet(member, "an exported generic or generator function in a namespace used as a value")
+			return lowering.notYet(member, "an exported generic or generator function in a namespace used as a value")
 		}
 		if member.Name().Text() == "__proto__" {
-			return l.notYet(member, "an exported function named __proto__ in a namespace used as a value")
+			return lowering.notYet(member, "an exported function named __proto__ in a namespace used as a value")
 		}
 		return nil
 	}
-	return l.notYet(member, "an export, "+describe(member)+", in a namespace used as a value")
+	return lowering.notYet(member, "an export, "+describe(member)+", in a namespace used as a value")
 }
 
 // namespaceOfType is the program namespace whose object a value of the type is, undefined aside, or nil.
-func (l *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
-	proven = l.checker.GetNonNullableType(proven)
+func (lowering *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
+	proven = lowering.checker.GetNonNullableType(proven)
 	if proven.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
@@ -220,7 +223,7 @@ func (l *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
 	if symbol == nil ||
 		symbol.Flags&ast.SymbolFlagsValueModule == 0 ||
 		symbol.Flags&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 ||
-		l.checker.GetTypeOfSymbol(symbol) != proven {
+		lowering.checker.GetTypeOfSymbol(symbol) != proven {
 		return nil
 	}
 	for _, declaration := range symbol.Declarations {
@@ -236,7 +239,7 @@ func (l *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
 // namespaceSlotKept reports whether a slot holds a namespace's object as its own type: typeof N, or
 // typeof N | undefined, whose undefined is an Object slot's missing reference. null is another tag, and
 // any other member is a view of the object.
-func (l *lowering) namespaceSlotKept(declaration *ast.Node, slot *checker.Type) bool {
+func (lowering *lowering) namespaceSlotKept(declaration *ast.Node, slot *checker.Type) bool {
 	if slot == nil {
 		return false
 	}
@@ -248,7 +251,7 @@ func (l *lowering) namespaceSlotKept(declaration *ast.Node, slot *checker.Type) 
 	for _, member := range members {
 		switch {
 		case member.Flags()&checker.TypeFlagsUndefined != 0:
-		case l.namespaceOfType(member) == declaration && member.Flags()&checker.TypeFlagsObject != 0:
+		case lowering.namespaceOfType(member) == declaration && member.Flags()&checker.TypeFlagsObject != 0:
 			kept = true
 		default:
 			return false
@@ -261,34 +264,36 @@ func (l *lowering) namespaceSlotKept(declaration *ast.Node, slot *checker.Type) 
 // compared, tested and held in a variable, parameter or return of its own type; anything else that could
 // see the object as another shape, reflect on it, or write to it stops here, failing closed, so the
 // object is only ever read for its fixed fields. A qualified read's receiver is main's namespace road.
-func (l *lowering) namespaceValueUse(node *ast.Node) error {
+func (lowering *lowering) namespaceValueUse(node *ast.Node) error {
 	// Only a namespace whose name is read as a value has an object; a value of another namespace's type
 	// is always undefined.
-	if len(l.namespaceValues) == 0 {
+	if len(lowering.namespaceValues) == 0 {
 		return nil
 	}
 	// { N } reads N through a name namespaceValueNode counts as a declaration's.
 	if node.Kind == ast.KindShorthandPropertyAssignment {
-		value := l.checker.GetShorthandAssignmentValueSymbol(node)
+		value := lowering.checker.GetShorthandAssignmentValueSymbol(node)
 		if value != nil && value.Flags&ast.SymbolFlagsAlias != 0 {
-			value = l.checker.GetAliasedSymbol(value)
+			value = lowering.checker.GetAliasedSymbol(value)
 		}
 		if value != nil && value.Flags&ast.SymbolFlagsValueModule != 0 {
 			for _, declaration := range value.Declarations {
 				if declaration.Kind == ast.KindModuleDeclaration && namespaceProgram(declaration) {
-					return l.notYet(node, "a namespace value seen as a field or an element")
+					return lowering.notYet(node, "a namespace value seen as a field or an element")
 				}
 			}
 		}
 		return nil
 	}
-	if node.Kind == ast.KindParenthesizedExpression || !l.namespaceValueNode(node) || ast.IsAssignmentTarget(node) {
+	if node.Kind == ast.KindParenthesizedExpression ||
+		!lowering.namespaceValueNode(node) ||
+		ast.IsAssignmentTarget(node) {
 		return nil
 	}
-	declaration := l.namespaceOfType(l.checker.GetTypeAtLocation(node))
+	declaration := lowering.namespaceOfType(lowering.checker.GetTypeAtLocation(node))
 	if declaration == nil ||
-		!l.namespaceHasValue(declaration) ||
-		l.namespaceDeclaration(node) != nil && l.namespaceQualifiedReceiver(node) {
+		!lowering.namespaceHasValue(declaration) ||
+		lowering.namespaceDeclaration(node) != nil && lowering.namespaceQualifiedReceiver(node) {
 		return nil
 	}
 	outer := node
@@ -300,28 +305,29 @@ func (l *lowering) namespaceValueUse(node *ast.Node) error {
 		return nil
 	}
 	seen := func(what string) error {
-		return l.notYet(node, "a namespace value seen as "+what)
+		return lowering.notYet(node, "a namespace value seen as "+what)
 	}
 	kept := func(slot *checker.Type) error {
-		if l.namespaceSlotKept(declaration, slot) {
+		if lowering.namespaceSlotKept(declaration, slot) {
 			return nil
 		}
 		if slot == nil {
 			return seen("a value with no declared type to keep it as its own")
 		}
-		return seen(l.checker.TypeToString(slot))
+		return seen(lowering.checker.TypeToString(slot))
 	}
 	// The whole of a logical or a conditional holding the value is judged as its own value where its
 	// type is the namespace's; where it isn't, only a test may read it.
 	whole := func(holder *ast.Node) error {
-		if l.namespaceOfType(l.checker.GetTypeAtLocation(holder)) == declaration || l.namespaceTestOnly(holder) {
+		if lowering.namespaceOfType(lowering.checker.GetTypeAtLocation(holder)) == declaration ||
+			lowering.namespaceTestOnly(holder) {
 			return nil
 		}
-		return seen(l.checker.TypeToString(l.checker.GetTypeAtLocation(holder)))
+		return seen(lowering.checker.TypeToString(lowering.checker.GetTypeAtLocation(holder)))
 	}
 	switch parent.Kind {
 	case ast.KindPropertyAccessExpression:
-		return l.namespaceValueMember(outer, parent)
+		return lowering.namespaceValueMember(outer, parent)
 	case ast.KindElementAccessExpression:
 		return seen("a receiver read by a computed name")
 	case ast.KindBinaryExpression:
@@ -346,7 +352,7 @@ func (l *lowering) namespaceValueUse(node *ast.Node) error {
 			if binary.Right != outer || !ast.IsIdentifier(target) {
 				return seen("a field or an element")
 			}
-			return kept(l.checker.GetTypeOfSymbol(l.symbol(target)))
+			return kept(lowering.checker.GetTypeOfSymbol(lowering.symbol(target)))
 		case ast.KindInKeyword:
 			return seen("the right side of in")
 		}
@@ -367,13 +373,13 @@ func (l *lowering) namespaceValueUse(node *ast.Node) error {
 		if !ast.IsIdentifier(parent.Name()) {
 			return seen("a destructuring pattern")
 		}
-		return kept(l.checker.GetTypeOfSymbol(l.symbol(parent.Name())))
+		return kept(lowering.checker.GetTypeOfSymbol(lowering.symbol(parent.Name())))
 	case ast.KindCallExpression, ast.KindNewExpression:
-		return l.namespaceValueArgument(node, outer, parent, declaration)
+		return lowering.namespaceValueArgument(node, outer, parent, declaration)
 	case ast.KindReturnStatement, ast.KindArrowFunction:
-		return kept(l.slotType(outer))
+		return kept(lowering.slotType(outer))
 	case ast.KindAsExpression, ast.KindTypeAssertionExpression:
-		return kept(l.checker.GetTypeAtLocation(parent))
+		return kept(lowering.checker.GetTypeAtLocation(parent))
 	case ast.KindSpreadElement, ast.KindSpreadAssignment:
 		return seen("a spread source")
 	case ast.KindTemplateSpan:
@@ -393,9 +399,9 @@ func (l *lowering) namespaceValueUse(node *ast.Node) error {
 // value, a method (an override or implementation may widen its parameter), a generic class's method or an
 // interface reached through I<typeof N>, and a constructor, whose argument may become a field (Lower's and
 // Compiler's musts, the rule for the third shape rather than a fourth case).
-func (l *lowering) namespaceValueArgument(node, outer, call, declaration *ast.Node) error {
+func (lowering *lowering) namespaceValueArgument(node, outer, call, declaration *ast.Node) error {
 	seen := func(what string) error {
-		return l.notYet(node, "a namespace value seen as "+what)
+		return lowering.notYet(node, "a namespace value seen as "+what)
 	}
 	if call.Expression() == outer {
 		return seen("a callee")
@@ -404,39 +410,39 @@ func (l *lowering) namespaceValueArgument(node, outer, call, declaration *ast.No
 		return seen("a constructor argument")
 	}
 	// A value a caller set a slot for (refuseInSlot) is written into a slot this can't follow, so it stops.
-	if l.slotSet(outer) {
+	if lowering.slotSet(outer) {
 		return seen("a value written into a slot a caller set")
 	}
 	callee := ast.SkipParentheses(call.Expression())
-	if callee.Kind == ast.KindPropertyAccessExpression && l.isLibraryGlobal(callee.Expression(), "Object") {
+	if callee.Kind == ast.KindPropertyAccessExpression && lowering.isLibraryGlobal(callee.Expression(), "Object") {
 		return seen("an argument to Object." + callee.Name().Text())
 	}
-	function := l.namespaceDirectCallee(callee)
+	function := lowering.namespaceDirectCallee(callee)
 	if function == nil {
 		return seen("an argument to a callee whose body can't be named")
 	}
-	declared := l.namespaceDeclaredParameter(call, outer, function)
+	declared := lowering.namespaceDeclaredParameter(call, outer, function)
 	if declared == nil {
 		return seen("an argument with no declared parameter of its own type")
 	}
-	if l.mentionsTypeParameter(declared, map[*checker.Type]bool{}) {
+	if lowering.mentionsTypeParameter(declared, map[*checker.Type]bool{}) {
 		return seen("an argument to a parameter declared with a type parameter")
 	}
-	if l.namespaceSlotKept(declaration, declared) {
+	if lowering.namespaceSlotKept(declaration, declared) {
 		return nil
 	}
-	return seen(l.checker.TypeToString(declared))
+	return seen(lowering.checker.TypeToString(declared))
 }
 
 // namespaceDirectCallee is the one program FunctionDeclaration a callee identifier names, through an import
 // alias, when it has exactly one declaration, a body and no type parameters, or nil.
-func (l *lowering) namespaceDirectCallee(callee *ast.Node) *ast.Node {
+func (lowering *lowering) namespaceDirectCallee(callee *ast.Node) *ast.Node {
 	if !ast.IsIdentifier(callee) {
 		return nil
 	}
-	symbol := l.symbol(callee)
+	symbol := lowering.symbol(callee)
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-		symbol = l.checker.GetAliasedSymbol(symbol)
+		symbol = lowering.checker.GetAliasedSymbol(symbol)
 	}
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return nil
@@ -454,7 +460,7 @@ func (l *lowering) namespaceDirectCallee(callee *ast.Node) *ast.Node {
 // namespaceDeclaredParameter is the type function declares its parameter for a call's argument with,
 // uninstantiated, or nil when there's no one plain parameter for it (a rest or destructured parameter, or
 // more arguments than parameters).
-func (l *lowering) namespaceDeclaredParameter(call, argument, function *ast.Node) *checker.Type {
+func (lowering *lowering) namespaceDeclaredParameter(call, argument, function *ast.Node) *checker.Type {
 	index := -1
 	for position, written := range call.Arguments() {
 		if written == argument {
@@ -474,26 +480,26 @@ func (l *lowering) namespaceDeclaredParameter(call, argument, function *ast.Node
 		!ast.IsIdentifier(parameters[index].Name()) {
 		return nil
 	}
-	symbol := l.symbol(parameters[index].Name())
+	symbol := lowering.symbol(parameters[index].Name())
 	if symbol == nil {
 		return nil
 	}
-	return l.checker.GetTypeOfSymbol(symbol)
+	return lowering.checker.GetTypeOfSymbol(symbol)
 }
 
 // namespaceValueMember judges a read through a namespace value, receiver.name. A write is refused: the
 // exported functions have fixed identity, and a qualified call, a direct call, wouldn't see it. An exported
 // const enum is read only as Enum.Member through a chain of names, which lowering inlines as tsc's emit
 // does; the object holds no enum.
-func (l *lowering) namespaceValueMember(receiver, access *ast.Node) error {
+func (lowering *lowering) namespaceValueMember(receiver, access *ast.Node) error {
 	if ast.IsAssignmentTarget(access) {
 		return &Refused{
-			Where: l.program.Where(access),
+			Where: lowering.program.Where(access),
 			What:  "a write to a namespace member through the namespace's value; its exported functions have fixed identity",
 			Fix:   "keep the function to replace in a variable of its own, and call through that",
 		}
 	}
-	member := l.symbol(access)
+	member := lowering.symbol(access)
 	if member == nil || member.Flags&ast.SymbolFlagsConstEnum == 0 {
 		return nil
 	}
@@ -504,9 +510,9 @@ func (l *lowering) namespaceValueMember(receiver, access *ast.Node) error {
 		read.Kind != ast.KindPropertyAccessExpression ||
 		read.AsPropertyAccessExpression().Expression != access ||
 		read.Flags&ast.NodeFlagsOptionalChain != 0 ||
-		l.enumMember(read) == nil ||
-		!l.namespaceValueNamed(receiver) {
-		return l.notYet(
+		lowering.enumMember(read) == nil ||
+		!lowering.namespaceValueNamed(receiver) {
+		return lowering.notYet(
 			access,
 			"a const enum read through a namespace value other than as receiver.Enum.Member through names alone",
 		)
@@ -516,7 +522,7 @@ func (l *lowering) namespaceValueMember(receiver, access *ast.Node) error {
 
 // namespaceValueNamed reports whether a receiver is names and plain property reads alone, which an
 // inlined const enum member may skip evaluating: no call, no optional link, no accessor.
-func (l *lowering) namespaceValueNamed(node *ast.Node) bool {
+func (lowering *lowering) namespaceValueNamed(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
 	switch node.Kind {
 	case ast.KindIdentifier:
@@ -525,17 +531,17 @@ func (l *lowering) namespaceValueNamed(node *ast.Node) bool {
 		if node.AsPropertyAccessExpression().QuestionDotToken != nil || node.Flags&ast.NodeFlagsOptionalChain != 0 {
 			return false
 		}
-		if member := l.checker.GetSymbolAtLocation(node.Name()); member == nil || accessorSymbol(member) {
+		if member := lowering.checker.GetSymbolAtLocation(node.Name()); member == nil || accessorSymbol(member) {
 			return false
 		}
-		return l.namespaceValueNamed(node.Expression())
+		return lowering.namespaceValueNamed(node.Expression())
 	}
 	return false
 }
 
 // namespaceTestOnly reports whether a value is only tested for truthiness: a condition, the operand of !,
 // or an operand of a logical that is itself only tested.
-func (l *lowering) namespaceTestOnly(node *ast.Node) bool {
+func (lowering *lowering) namespaceTestOnly(node *ast.Node) bool {
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -555,9 +561,9 @@ func (l *lowering) namespaceTestOnly(node *ast.Node) bool {
 	case ast.KindBinaryExpression:
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken:
-			return parent.AsBinaryExpression().Left == node || l.namespaceTestOnly(parent)
+			return parent.AsBinaryExpression().Left == node || lowering.namespaceTestOnly(parent)
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
-			return l.namespaceTestOnly(parent)
+			return lowering.namespaceTestOnly(parent)
 		}
 	}
 	return false

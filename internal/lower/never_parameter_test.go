@@ -43,14 +43,14 @@ func TestNeverFrameMarkerRoads(test *testing.T) {
 			entry := program.Files()[0]
 			checked, release := program.Checker(context.Background(), entry)
 			defer release()
-			l := &lowering{program: program, checker: checked}
+			lowering := &lowering{program: program, checker: checked}
 			name := "assertNever"
 			if pin.name == "callback" {
 				name = "never1"
 			}
 			for _, declaration := range entry.Statements.Nodes {
 				if declaration.Kind == ast.KindFunctionDeclaration && declaration.Name().Text() == name {
-					if got := l.directOnlyNeverFunction(declaration); got != pin.holds {
+					if got := lowering.directOnlyNeverFunction(declaration); got != pin.holds {
 						test.Fatalf("directOnlyNeverFunction = %t, want %t", got, pin.holds)
 					}
 					return

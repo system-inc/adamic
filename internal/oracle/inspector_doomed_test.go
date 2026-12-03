@@ -49,16 +49,16 @@ func TestInspectorDoomedSourceWitnessMatchesNode(test *testing.T) {
 }
 func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 	test.Parallel()
-	p, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
+	program, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
 	want := run{stdout: []byte("ERR_INSPECTOR_NOT_AVAILABLE\n")}
-	sanitized, _ := nativelyUncached(test, p)
+	sanitized, _ := nativelyUncached(test, program)
 	for name, got := range map[string]run{
 		"native":     sanitized,
-		"release":    releasedUncached(test, p),
-		"javascript": onSliceJavaScript(test, p),
+		"release":    releasedUncached(test, program),
+		"javascript": onSliceJavaScript(test, program),
 	} {
 		if why := disagreement(want, got); why != "" {
 			test.Fatalf(
@@ -74,23 +74,23 @@ func TestInspectorDoomedRequiresThrowBeforeTrap(test *testing.T) {
 }
 func TestInspectorDoomedBrokenAxiomStopsLoudly(test *testing.T) {
 	test.Parallel()
-	p, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
+	program, loweredError := lowered(test, filepath.Join(repository, inspectorDoomedFixture))
 	if loweredError != nil {
 		test.Fatal(loweredError)
 	}
-	if !slices.Contains(p.Strings, inspectorDoomedConstructorTrap) {
+	if !slices.Contains(program.Strings, inspectorDoomedConstructorTrap) {
 		test.Fatal("constructor trap text changed")
 	}
 	if os.Getenv("ADAMIC_INSPECTOR_AXIOM_BROKEN") != "1" {
 		return
 	}
 	want := run{stderr: []byte("adamic: panic: " + inspectorDoomedConstructorTrap + "\n"), exitCode: 70}
-	actual, _ := nativelyUncached(test, p)
+	actual, _ := nativelyUncached(test, program)
 	for name, got := range map[string]run{
 		"native":     actual,
-		"release":    releasedUncached(test, p),
-		"javascript": onSliceJavaScript(test, p),
-		"wasi":       onWASI(test, native.C(p)),
+		"release":    releasedUncached(test, program),
+		"javascript": onSliceJavaScript(test, program),
+		"wasi":       onWASI(test, native.C(program)),
 	} {
 		if why := disagreement(want, got); why != "" {
 			test.Fatalf("broken axiom %s: %s: %#v", name, why, got)
@@ -104,7 +104,7 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 	for _, name := range []string{"d1", "d1-control", "hoisted", "hoisted-uncaught"} {
 		test.Run(name, func(test *testing.T) {
 			path := filepath.Join(repository, "internal/lower/testdata/inspector_doomed", name+".ts")
-			p, loweredError := lowered(test, path)
+			program, loweredError := lowered(test, path)
 			if name == "d1-control" || (!dropped && name == "d1") {
 				truth := onSliceNode(test, path)
 				if why := disagreement(
@@ -141,14 +141,14 @@ func TestInspectorDoomedReadBehavior(test *testing.T) {
 					test.Fatalf("Node %s: %s: %#v", name, why, truth)
 				}
 			}
-			actual, _ := nativelyUncached(test, p)
+			actual, _ := nativelyUncached(test, program)
 			outcomes := map[string]run{
 				"native":     actual,
-				"release":    releasedUncached(test, p),
-				"javascript": onSliceJavaScript(test, p),
+				"release":    releasedUncached(test, program),
+				"javascript": onSliceJavaScript(test, program),
 			}
 			if os.Getenv("ADAMIC_TEST_WASI") == "1" && os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
-				outcomes["wasi"] = onWASI(test, native.C(p))
+				outcomes["wasi"] = onWASI(test, native.C(program))
 			}
 			for backend, got := range outcomes {
 				if why := disagreement(want, got); why != "" {
@@ -192,11 +192,11 @@ func TestProduct_InspectorDoomedReadDropOracleMutant(test *testing.T) {
 }
 func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment []string) (string, error) {
 	test.Helper()
-	ctx, cancel := context.WithTimeout(test.Context(), 120*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 120*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
+	cmd := exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
 	cmd.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := childguard.Capture(ctx, cmd)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, cmd)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}

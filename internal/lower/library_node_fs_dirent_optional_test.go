@@ -24,7 +24,7 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 	func() {
 		checked, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{
+		lowering := &lowering{
 			program: program,
 			checker: checked,
 			result: &ir.Program{
@@ -41,8 +41,10 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 				if callee.Kind == ast.KindPropertyAccessExpression &&
 					callee.AsPropertyAccessExpression().QuestionDotToken != nil {
 					calls++
-					l.locals = map[*ast.Symbol]int{l.symbol(callee.AsPropertyAccessExpression().Expression): 0}
-					value, handled, nodeFsDirectoryCallError := l.nodeFSDirectoryCall(node)
+					lowering.locals = map[*ast.Symbol]int{
+						lowering.symbol(callee.AsPropertyAccessExpression().Expression): 0,
+					}
+					value, handled, nodeFsDirectoryCallError := lowering.nodeFSDirectoryCall(node)
 					var refused *NotYet
 					if !handled ||
 						!errors.As(nodeFsDirectoryCallError, &refused) ||

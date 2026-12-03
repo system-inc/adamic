@@ -131,8 +131,8 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 			"type must be a program-declared interface",
 		},
 	}
-	for _, c := range cases {
-		test.Run(c.name, func(test *testing.T) {
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			for _, async := range []bool{false, true} {
 				keyword, result := "", "HttpResponse"
@@ -141,11 +141,11 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 				}
 				path := filepath.Join(test.TempDir(), "entry.a")
 				write(test, path, prefix+
-					c.decl+
+					testCase.decl+
 					"\nexport "+
 					keyword+
 					"function handle(request: HttpRequest, environment: "+
-					c.typ+
+					testCase.typ+
 					"): "+
 					result+
 					" { return {status:200,headers:[],body:request.path}; }")
@@ -156,11 +156,16 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 				types, release := program.Checker(context.Background(), program.Files()[0])
 				_, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
 				release()
-				if (checkedWorkerEnvironmentError == nil) != (c.reason == "") {
-					test.Fatalf("environment contract accepted=%t: %v", c.reason == "", checkedWorkerEnvironmentError)
+				if (checkedWorkerEnvironmentError == nil) != (testCase.reason == "") {
+					test.Fatalf(
+						"environment contract accepted=%t: %v",
+						testCase.reason == "",
+						checkedWorkerEnvironmentError,
+					)
 				}
-				if c.reason != "" {
-					want := fmt.Sprintf("worker: refused environment field %q: %s", c.field, c.reason) + fix
+				if testCase.reason != "" {
+					want := fmt.Sprintf("worker: refused environment field %q: %s", testCase.field, testCase.reason) +
+						fix
 					if checkedWorkerEnvironmentError.Error() != want {
 						test.Fatalf("environment diagnostic: got %v; want %s", checkedWorkerEnvironmentError, want)
 					}
@@ -206,13 +211,13 @@ func TestWorkerEnvironmentFieldOrder(test *testing.T) {
 		path,
 		"import type {HttpRequest,HttpResponse} from 'adamic/http'; interface Environment {readonly ZONE:string;readonly GREETING:string} export function handle(request:HttpRequest, environment:Environment):HttpResponse{return {status:200,headers:[],body:request.path}}",
 	)
-	p, loadError := load.Load([]string{path})
+	program, loadError := load.Load([]string{path})
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	types, release := p.Checker(context.Background(), p.Files()[0])
+	types, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	fields, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, p)
+	fields, _, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
 	if checkedWorkerEnvironmentError != nil {
 		test.Fatal(checkedWorkerEnvironmentError)
 	}
@@ -290,20 +295,20 @@ func TestOneParameterAsyncBridgeTextIsUnchanged(test *testing.T) {
 
 func TestInitializeWasmBridgeRequiresExactlyOneExport(test *testing.T) {
 	test.Parallel()
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, text string
 		count      int
 	}{
 		{"missing", "// missing the export", 0},
 		{"duplicate", "export default { }\nexport default { }", 2},
 	} {
-		test.Run(c.name, func(test *testing.T) {
+		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
-			text, initializeWasmBridgeError := initializeWasmBridge(c.text)
+			text, initializeWasmBridgeError := initializeWasmBridge(testCase.text)
 			want := fmt.Sprintf(
 				"worker: refused Wasm bridge: expected exactly one %q, found %d; fix: restore the generated bridge export",
 				"export default {",
-				c.count,
+				testCase.count,
 			)
 			if initializeWasmBridgeError == nil || initializeWasmBridgeError.Error() != want || text != "" {
 				test.Fatalf(

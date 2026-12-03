@@ -34,27 +34,27 @@ func neverParameter(parameter *ast.Node, proven *checker.Type) bool {
 // The index does not see entry exports (modules.go:257 to :263). Only the
 // Worker emits them (internal/worker/worker.go:330), and its bridge calls
 // only handle, which must have the Worker handler signature.
-func (l *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
+func (lowering *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
 	if declaration.Kind != ast.KindFunctionDeclaration ||
 		declaration.Name() == nil ||
 		len(declaration.TypeParameters()) != 0 {
 		return false
 	}
-	symbol := l.symbol(declaration.Name())
-	if symbol == nil || len(symbol.Declarations) != 1 || l.neverRestImplementation(symbol) != declaration {
+	symbol := lowering.symbol(declaration.Name())
+	if symbol == nil || len(symbol.Declarations) != 1 || lowering.neverRestImplementation(symbol) != declaration {
 		return false
 	}
 	if declaration.Parent.Kind == ast.KindModuleBlock &&
 		ast.HasSyntacticModifier(declaration, ast.ModifierFlagsExport) &&
-		l.namespaceHasValue(declaration.Parent.Parent) {
+		lowering.namespaceHasValue(declaration.Parent.Parent) {
 		return false
 	}
-	for _, reference := range l.neverRestState().references[symbol] {
+	for _, reference := range lowering.neverRestState().references[symbol] {
 		use := reference
 		if parent := reference.Parent; parent != nil &&
 			parent.Kind == ast.KindPropertyAccessExpression &&
 			parent.Name() == reference {
-			if !l.namespaceMember(parent) {
+			if !lowering.namespaceMember(parent) {
 				return false
 			}
 			use = parent
@@ -67,7 +67,7 @@ func (l *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
 			call.Kind != ast.KindCallExpression ||
 			call.AsCallExpression().Expression != use ||
 			call.Flags&ast.NodeFlagsOptionalChain != 0 {
-			if !l.neverFrameMarkerReference(use) {
+			if !lowering.neverFrameMarkerReference(use) {
 				return false
 			}
 		}
@@ -79,9 +79,9 @@ func (l *lowering) directOnlyNeverFunction(declaration *ast.Node) bool {
 // is the library endpoint, and a nil predecessor is the original reference.
 type neverFrameRoads map[*ast.Symbol][]*ast.Symbol
 
-func (l *lowering) neverFrameMarkerReference(reference *ast.Node) bool {
+func (lowering *lowering) neverFrameMarkerReference(reference *ast.Node) bool {
 	roads := make(neverFrameRoads)
-	return l.neverFrameMarker(reference, nil, roads) && roads.reachEnd()
+	return lowering.neverFrameMarker(reference, nil, roads) && roads.reachEnd()
 }
 
 // The ruling's "ends at" requires every visited parameter to reach the
@@ -114,7 +114,7 @@ func (roads neverFrameRoads) reachEnd() bool {
 // replacement (c02) and prepareStackTrace writes. Strict module frames reveal
 // no function through getFunction (c03). TestArgumentsLengthRefusalFixtures'
 // indexing row and f_arguments hold access to arguments beyond .length.
-func (l *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neverFrameRoads) bool {
+func (lowering *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neverFrameRoads) bool {
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -127,7 +127,7 @@ func (l *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neve
 		binary := parent.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
-			return l.neverFrameMarker(parent, from, roads)
+			return lowering.neverFrameMarker(parent, from, roads)
 		}
 	case ast.KindCallExpression:
 		call := parent.AsCallExpression()
@@ -143,29 +143,30 @@ func (l *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neve
 				return false
 			}
 		}
-		if l.neverRestCaptureStackTrace(parent) {
+		if lowering.neverRestCaptureStackTrace(parent) {
 			if position != 1 {
 				return false
 			}
 			roads[nil] = append(roads[nil], from)
 			return true
 		}
-		return l.neverFrameParameter(call, position, from, roads)
+		return lowering.neverFrameParameter(call, position, from, roads)
 	}
 	return false
 }
 
-func (l *lowering) neverFrameParameter(
+func (lowering *lowering) neverFrameParameter(
 	call *ast.CallExpression,
 	position int,
 	from *ast.Symbol,
 	roads neverFrameRoads,
 ) bool {
 	callee := ast.SkipParentheses(call.Expression)
-	if !ast.IsIdentifier(callee) && (callee.Kind != ast.KindPropertyAccessExpression || !l.namespaceMember(callee)) {
+	if !ast.IsIdentifier(callee) &&
+		(callee.Kind != ast.KindPropertyAccessExpression || !lowering.namespaceMember(callee)) {
 		return false
 	}
-	symbol := l.valueSymbol(callee)
+	symbol := lowering.valueSymbol(callee)
 	if symbol == nil {
 		return false
 	}
@@ -191,7 +192,7 @@ func (l *lowering) neverFrameParameter(
 	if !ast.IsIdentifier(parameter.Name()) || parameter.DotDotDotToken != nil || parameter.Initializer != nil {
 		return false
 	}
-	binding := l.valueSymbol(parameter.Name())
+	binding := lowering.valueSymbol(parameter.Name())
 	if binding == nil {
 		return false
 	}
@@ -199,10 +200,10 @@ func (l *lowering) neverFrameParameter(
 	// along the walk rejects the root, so no provisional result is cached.
 	predecessors, visited := roads[binding]
 	roads[binding] = append(predecessors, from)
-	return visited || l.neverFrameParameterUses(implementation, parameter.Name(), binding, roads)
+	return visited || lowering.neverFrameParameterUses(implementation, parameter.Name(), binding, roads)
 }
 
-func (l *lowering) neverFrameParameterUses(
+func (lowering *lowering) neverFrameParameterUses(
 	implementation, name *ast.Node,
 	binding *ast.Symbol,
 	roads neverFrameRoads,
@@ -213,11 +214,11 @@ func (l *lowering) neverFrameParameterUses(
 			return false
 		}
 		if ast.IsIdentifier(node) {
-			if l.builtinArguments(node) {
-				return l.argumentsRefusal(node) != nil
+			if lowering.builtinArguments(node) {
+				return lowering.argumentsRefusal(node) != nil
 			}
-			return node != name && l.valueSymbol(node) == binding &&
-				(captured || !l.neverFrameMarker(node, binding, roads))
+			return node != name && lowering.valueSymbol(node) == binding &&
+				(captured || !lowering.neverFrameMarker(node, binding, roads))
 		}
 		inner := captured || ast.IsFunctionLike(node) || ast.IsClassLike(node)
 		return node.ForEachChild(func(child *ast.Node) bool { return offRoad(child, inner) })
@@ -229,34 +230,36 @@ func (l *lowering) neverFrameParameterUses(
 // var redeclaration is refused at locals.go:14, as TestKindUnionWriteVarRedeclarationIsRefused
 // pins in cast_kind_union_writes_test.go:762. Arguments that could alias the slot
 // stop at arguments_length.go:69 (arguments other than a read of arguments.length).
-func (l *lowering) neverParameterWritten(declaration, parameter *ast.Node) bool {
-	binding := l.valueSymbol(parameter.Name())
+func (lowering *lowering) neverParameterWritten(declaration, parameter *ast.Node) bool {
+	binding := lowering.valueSymbol(parameter.Name())
 	var writes ast.Visitor
 	writes = func(node *ast.Node) bool {
-		return ast.IsIdentifier(node) && writtenTarget(node) && l.valueSymbol(node) == binding ||
+		return ast.IsIdentifier(node) && writtenTarget(node) && lowering.valueSymbol(node) == binding ||
 			node.ForEachChild(writes)
 	}
 	return declaration.ForEachChild(writes)
 }
 
-func (l *lowering) heldNeverParameter(local int) bool {
-	name := l.localNodes[local]
-	return name != nil && l.result.Locals[local].Type == ir.Union && neverParameter(name.Parent, l.localTypes[local])
+func (lowering *lowering) heldNeverParameter(local int) bool {
+	name := lowering.localNodes[local]
+	return name != nil &&
+		lowering.result.Locals[local].Type == ir.Union &&
+		neverParameter(name.Parent, lowering.localTypes[local])
 }
 
-func (l *lowering) checkNeverArguments(call *ast.CallExpression, function int) error {
+func (lowering *lowering) checkNeverArguments(call *ast.CallExpression, function int) error {
 	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
-	for position, local := range l.result.Functions[function].Parameters {
-		if !l.heldNeverParameter(local) {
+	for position, local := range lowering.result.Functions[function].Parameters {
+		if !lowering.heldNeverParameter(local) {
 			continue
 		}
 		for _, argument := range call.Arguments.Nodes {
 			if argument.Kind == ast.KindSpreadElement {
-				return l.notYet(argument, condition)
+				return lowering.notYet(argument, condition)
 			}
 		}
 		if position >= len(call.Arguments.Nodes) {
-			return l.notYet(call.AsNode(), condition)
+			return lowering.notYet(call.AsNode(), condition)
 		}
 		argument := call.Arguments.Nodes[position]
 		// A numeric enum's never read isn't an honest never: an open enum can hold a number that is no
@@ -264,12 +267,12 @@ func (l *lowering) checkNeverArguments(call *ast.CallExpression, function int) e
 		// switch over every member runs. What keeps the call off that lie is the trap at the read: value()
 		// lowers the argument through enumNeverCheck, which stops loudly before the call is made, as it does
 		// every enum never read (Compiler on #xfpsqtn). A read with a write between keeps the stop below.
-		if l.enumNeverTrapped(argument) {
+		if lowering.enumNeverTrapped(argument) {
 			continue
 		}
-		making, neverReadError := l.neverRead(argument)
+		making, neverReadError := lowering.neverRead(argument)
 		if neverReadError != nil || making == nil {
-			return l.notYet(argument, condition)
+			return lowering.notYet(argument, condition)
 		}
 	}
 	return nil

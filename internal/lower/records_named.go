@@ -12,8 +12,8 @@ import (
 // A nullable value is kept as representation boxes it: a Union slot keeps null
 // (adamic_null) apart from undefined (a null pointer), and the entry keeps presence
 // apart from both. Reads off it unbox through recordReadType's checked tag.
-func (l *lowering) recordStorageType(t *checker.Type) (ir.Type, bool) {
-	of, known := l.kept(t)
+func (lowering *lowering) recordStorageType(subjectType *checker.Type) (ir.Type, bool) {
+	of, known := lowering.kept(subjectType)
 	return of, known && of != 0 && of != ir.Weak && of != ir.MaybeBoolean
 }
 
@@ -27,19 +27,27 @@ func recordTagObservation(node *ast.Node) bool {
 	return comparedWithUndefined(node) || parent != nil && parent.Kind == ast.KindTypeOfExpression
 }
 
-func (l *lowering) recordReadType(node *ast.Node, read ir.Expression, here *checker.Type) (ir.Expression, error) {
+func (lowering *lowering) recordReadType(
+	node *ast.Node,
+	read ir.Expression,
+	here *checker.Type,
+) (ir.Expression, error) {
 	if recordTagObservation(node) {
 		return read, nil // These operations observe the runtime tag rather than unbox it.
 	}
-	return l.recordReadDeclared(node, read, here)
+	return lowering.recordReadDeclared(node, read, here)
 }
 
 // recordReadDeclared is recordReadType's check of a value read out of a slot boxed as a union, held
 // to here, the type the read is declared or narrowed to, whatever observes it. A weak field read of
 // a record (weakFieldRead) is held by it too: its result is the field's representation, which a
 // typeof or an === undefined then compares, so there's no tag left to observe.
-func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *checker.Type) (ir.Expression, error) {
-	to, known := l.representation(here)
+func (lowering *lowering) recordReadDeclared(
+	node *ast.Node,
+	read ir.Expression,
+	here *checker.Type,
+) (ir.Expression, error) {
+	to, known := lowering.representation(here)
 	if !known || read.Type() != ir.Union || to == ir.Union {
 		return read, nil
 	}
@@ -54,38 +62,45 @@ func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *
 	case ir.Closure:
 		name = "function"
 	case ir.Object, ir.Record:
-		return l.recordReadHeapMember(node, read, here, to)
+		return lowering.recordReadHeapMember(node, read, here, to)
 	case ir.Array:
-		return l.recordReadSlotView(node, read, here, to)
+		return lowering.recordReadSlotView(node, read, here, to)
 	default:
-		return nil, l.notYet(node, "a dictionary member narrowed to an object kind without a checked runtime tag")
+		return nil, lowering.notYet(
+			node,
+			"a dictionary member narrowed to an object kind without a checked runtime tag",
+		)
 	}
-	b := l.libraryArrayBuilder([]ir.Expression{read})
-	value := b.read(b.parameters[0])
+	builder := lowering.libraryArrayBuilder([]ir.Expression{read})
+	value := builder.read(builder.parameters[0])
 	matches := ir.Expression(
-		ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant(name)}},
+		ir.Binary{
+			Operator: ir.Equal,
+			Left:     ir.TypeOf{Value: value},
+			Right:    ir.StringConstant{Index: lowering.constant(name)},
+		},
 	)
-	if l.includesUndefined(here) {
+	if lowering.includesUndefined(here) {
 		matches = ir.Binary{Operator: ir.Or, Left: matches, Right: ir.IsUndefined{Value: value}}
 	}
 	// A write through the index signature, by a computed key or through a wider alias, can leave any
 	// member of the slot's union under a declared key. The stop names the read and what it found.
 	expression := recordReadExpression(node)
-	declared := l.checker.TypeToString(l.checker.GetNonNullableType(here))
+	declared := lowering.checker.TypeToString(lowering.checker.GetNonNullableType(here))
 	found := ir.Conditional{
 		Condition: ir.IsNull{Value: value},
-		WhenTrue:  ir.StringConstant{Index: l.constant("null")},
+		WhenTrue:  ir.StringConstant{Index: lowering.constant("null")},
 		WhenNot:   ir.TypeOf{Value: value},
 		Of:        ir.String,
 	}
 	message := ir.Concat{Parts: []ir.Expression{
-		ir.StringConstant{Index: l.constant(
+		ir.StringConstant{Index: lowering.constant(
 			"field read failed: " + expression + " is not a " + declared + "; expected " + declared + ", found ",
 		)},
 		found,
-		ir.StringConstant{Index: l.constant(", which a computed-key or index-signature write may have stored")},
+		ir.StringConstant{Index: lowering.constant(", which a computed-key or index-signature write may have stored")},
 	}}
-	b.body = append(b.body, ir.If{
+	builder.body = append(builder.body, ir.If{
 		Condition: ir.Unary{Operator: ir.Not, Operand: matches},
 		Then:      []ir.Statement{ir.Panic{Message: message}},
 	})
@@ -95,18 +110,20 @@ func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *
 	// viewLiterals gives none. Lower's ruling on #1w8gvx9. A whole numeric enum is no closed list:
 	// numeric enums are open (docs/rulings.md, resolved October 19), so any number is one of its values,
 	// and only a strict subset of its members (ModuleKind.ESNext | ModuleKind.CommonJS) is held.
-	if allowed := l.viewLiterals(l.checker.GetNonNullableType(here)); len(allowed) != 0 && !l.tagHoldsAnyNumber(here) {
-		present := b.local("present", to.Present())
+	if allowed := lowering.viewLiterals(
+		lowering.checker.GetNonNullableType(here),
+	); len(allowed) != 0 && !lowering.tagHoldsAnyNumber(here) {
+		present := builder.local("present", to.Present())
 		var member ir.Expression
 		for _, literal := range allowed {
-			equal := ir.Binary{Operator: ir.Equal, Left: b.read(present), Right: literal}
+			equal := ir.Binary{Operator: ir.Equal, Left: builder.read(present), Right: literal}
 			if member == nil {
 				member = equal
 			} else {
 				member = ir.Binary{Operator: ir.Or, Left: member, Right: equal}
 			}
 		}
-		shown := b.read(present)
+		shown := builder.read(present)
 		switch to.Present() {
 		case ir.Number:
 			shown = ir.NumberToString{Value: shown}
@@ -114,7 +131,7 @@ func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *
 			shown = ir.BooleanToString{Value: shown}
 		}
 		missed := ir.Concat{Parts: []ir.Expression{
-			ir.StringConstant{Index: l.constant("field read failed: " +
+			ir.StringConstant{Index: lowering.constant("field read failed: " +
 				expression +
 				" is not a " +
 				declared +
@@ -124,7 +141,9 @@ func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *
 				name +
 				" ")},
 			shown,
-			ir.StringConstant{Index: l.constant(", which a computed-key or index-signature write may have stored")},
+			ir.StringConstant{
+				Index: lowering.constant(", which a computed-key or index-signature write may have stored"),
+			},
 		}}
 		membership := []ir.Statement{
 			ir.Declare{Local: present, Value: ir.Narrow{Value: value, To: to.Present()}},
@@ -133,14 +152,14 @@ func (l *lowering) recordReadDeclared(node *ast.Node, read ir.Expression, here *
 				Then:      []ir.Statement{ir.Panic{Message: missed}},
 			},
 		}
-		if l.includesUndefined(here) {
+		if lowering.includesUndefined(here) {
 			membership = []ir.Statement{
 				ir.If{Condition: ir.Unary{Operator: ir.Not, Operand: ir.IsUndefined{Value: value}}, Then: membership},
 			}
 		}
-		b.body = append(b.body, membership...)
+		builder.body = append(builder.body, membership...)
 	}
-	return b.finish("record_declared_member", ir.Narrow{Value: value, To: to}), nil
+	return builder.finish("record_declared_member", ir.Narrow{Value: value, To: to}), nil
 }
 
 // recordReadExpression is the read's source text, as a stop names it.
@@ -158,17 +177,20 @@ func recordReadExpression(node *ast.Node) string {
 // CompilerOptions reads configFile?: TsConfigSourceFile and paths?: MapLike<string[]> this way, beside
 // arrays, scalars and null. Two members of one class, an array's four, a member whose runtime class
 // isn't known, or a declared type that admits null (which the checked arm stops on) keep the NotYet.
-func (l *lowering) recordReadHeapMember(
+func (lowering *lowering) recordReadHeapMember(
 	node *ast.Node,
 	read ir.Expression,
 	here *checker.Type,
 	to ir.Type,
 ) (ir.Expression, error) {
-	declared := l.concrete(l.checker.GetNonNullableType(here))
-	if l.includesNull(here) || !l.recordSlotMemberUnique(recordReceiver(node), declared, to) {
-		return nil, l.notYet(node, "a dictionary member narrowed to an object kind without a checked runtime tag")
+	declared := lowering.concrete(lowering.checker.GetNonNullableType(here))
+	if lowering.includesNull(here) || !lowering.recordSlotMemberUnique(recordReceiver(node), declared, to) {
+		return nil, lowering.notYet(
+			node,
+			"a dictionary member narrowed to an object kind without a checked runtime tag",
+		)
 	}
-	return l.recordCheckedHeapRead(node, read, here, declared, to), nil
+	return lowering.recordCheckedHeapRead(node, read, here, declared, to), nil
 }
 
 // recordCheckedHeapRead is the read of a reference member out of a slot boxed as a union, held to its
@@ -176,21 +198,21 @@ func (l *lowering) recordReadHeapMember(
 // on any other class, naming the read. Its caller has proven what the class can't: recordReadHeapMember
 // that no other member of the union has it, recordReadSlotView that each element is checked as it's
 // handed out.
-func (l *lowering) recordCheckedHeapRead(
+func (lowering *lowering) recordCheckedHeapRead(
 	node *ast.Node,
 	read ir.Expression,
 	here, declared *checker.Type,
 	to ir.Type,
 ) ir.Expression {
-	b := l.libraryArrayBuilder([]ir.Expression{read})
-	value := b.read(b.parameters[0])
-	if l.includesUndefined(here) {
-		b.body = append(b.body, ir.If{
+	builder := lowering.libraryArrayBuilder([]ir.Expression{read})
+	value := builder.read(builder.parameters[0])
+	if lowering.includesUndefined(here) {
+		builder.body = append(builder.body, ir.If{
 			Condition: ir.IsUndefined{Value: value},
 			Then:      []ir.Statement{ir.Return{Value: ir.Undefined{Of: to}}},
 		})
 	}
-	named := l.checker.TypeToString(declared)
+	named := lowering.checker.TypeToString(declared)
 	// A write through the index signature, by a computed key or through a wider alias, can leave any
 	// member of the slot's union under a declared key. The stop names the read and what it found.
 	message := "field read failed: " +
@@ -200,7 +222,7 @@ func (l *lowering) recordCheckedHeapRead(
 		"; expected " +
 		named +
 		", found another member of the index signature's union, which a computed-key or index-signature write may have stored"
-	return b.finish("record_declared_member", ir.Narrow{Value: value, To: to, Checked: true, Message: message})
+	return builder.finish("record_declared_member", ir.Narrow{Value: value, To: to, Checked: true, Message: message})
 }
 
 // recordSlotArrayStop is an array member's read out of a slot boxed as a union where no element-checked
@@ -223,24 +245,24 @@ const recordSlotArrayStop = "a dictionary member narrowed to an array without an
 // that admits null (which the checked narrow stops on), and a read the element key's pre-pass doesn't see
 // (recordSlotArrayRead: a weak field read's receiver is no record type) keep the stop. paths never
 // reaches here: MapLike<string[]> is a dictionary, read by recordReadHeapMember.
-func (l *lowering) recordReadSlotView(
+func (lowering *lowering) recordReadSlotView(
 	node *ast.Node,
 	read ir.Expression,
 	here *checker.Type,
 	to ir.Type,
 ) (ir.Expression, error) {
-	declared := l.recordSlotArrayRead(node)
-	if declared == nil || l.includesNull(here) {
-		return nil, l.notYet(node, recordSlotArrayStop)
+	declared := lowering.recordSlotArrayRead(node)
+	if declared == nil || lowering.includesNull(here) {
+		return nil, lowering.notYet(node, recordSlotArrayStop)
 	}
 	// The element as the pre-pass keyed it (collectViewedElements), so the contract below is no miss.
-	element := l.viewArrayElementType(declared)
+	element := lowering.viewArrayElementType(declared)
 	if element == nil {
-		return nil, l.notYet(node, recordSlotArrayStop)
+		return nil, lowering.notYet(node, recordSlotArrayStop)
 	}
-	if held := l.concrete(element); held.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
-		l.mentionsTypeParameter(held, map[*checker.Type]bool{}) {
-		return nil, l.notYet(node, recordSlotArrayStop)
+	if held := lowering.concrete(element); held.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 ||
+		lowering.mentionsTypeParameter(held, map[*checker.Type]bool{}) {
+		return nil, lowering.notYet(node, recordSlotArrayStop)
 	}
 	// The origin is viewed as ReadonlyArray<E> whatever the member's declared type, mutable in tsc's own.
 	// V3 checks an element only through a readonly view (elementContractCheckable), and demands no array
@@ -252,26 +274,26 @@ func (l *lowering) recordReadSlotView(
 	// object as its target, the descriptor and prototype writers are refused (objectCallArguments), and
 	// Reflect's writers aren't lowered. The contract is V3's own, built as a cast to readonly E[] builds
 	// it (unionAggregateContract), so it's never a second one.
-	id, viewContractError := l.viewContract(node, predicateReadonlyArray(l.checker, element, true))
+	id, viewContractError := lowering.viewContract(node, predicateReadonlyArray(lowering.checker, element, true))
 	if viewContractError != nil {
 		switch viewContractError.(type) {
 		case *NotYet, *Refused:
-			return nil, l.notYet(node, recordSlotArrayStop)
+			return nil, lowering.notYet(node, recordSlotArrayStop)
 		}
 		return nil, viewContractError
 	}
-	if !elementContractCheckable(l.result, id, map[ir.ViewContractID]bool{}) {
-		return nil, l.notYet(node, recordSlotArrayStop)
+	if !elementContractCheckable(lowering.result, id, map[ir.ViewContractID]bool{}) {
+		return nil, lowering.notYet(node, recordSlotArrayStop)
 	}
-	array := l.recordCheckedHeapRead(node, read, here, declared, to)
-	l.result.ViewOrigins = append(l.result.ViewOrigins, array)
+	array := lowering.recordCheckedHeapRead(node, read, here, declared, to)
+	lowering.result.ViewOrigins = append(lowering.result.ViewOrigins, array)
 	return array, nil
 }
 
 // recordSlotArrayRead is the array type node, a named read of a record whose values are boxed as a
 // union, is declared as, or nil. It's the one test of where recordReadSlotView makes an origin, asked by
 // the element key's pre-pass too (collectViewedElements), so every origin's element is one the key saw.
-func (l *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
+func (lowering *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
 	n := ast.SkipParentheses(node)
 	var receiver *ast.Node
 	name := ""
@@ -283,23 +305,23 @@ func (l *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
 	default:
 		return nil
 	}
-	if !l.recordReadTarget(n) {
+	if !lowering.recordReadTarget(n) {
 		return nil
 	}
 	// The slot recordAccess reads: the record's own, or a union of like records'.
-	receiverType := l.checker.GetTypeAtLocation(receiver)
-	element := l.recordElement(receiverType)
+	receiverType := lowering.checker.GetTypeAtLocation(receiver)
+	element := lowering.recordElement(receiverType)
 	if element == nil {
-		element = l.recordUnionElement(receiverType, name)
+		element = lowering.recordUnionElement(receiverType, name)
 	}
 	if element == nil {
 		return nil
 	}
-	if of, known := l.recordStorageType(element); !known || of != ir.Union {
+	if of, known := lowering.recordStorageType(element); !known || of != ir.Union {
 		return nil
 	}
-	declared := l.checker.GetNonNullableType(l.concrete(l.checker.GetTypeAtLocation(n)))
-	if !l.isArrayType(declared) {
+	declared := lowering.checker.GetNonNullableType(lowering.concrete(lowering.checker.GetTypeAtLocation(n)))
+	if !lowering.isArrayType(declared) {
 		return nil
 	}
 	return declared
@@ -310,25 +332,25 @@ func (l *lowering) recordSlotArrayRead(node *ast.Node) *checker.Type {
 // whose heap kind is its own: a Union (unknown, object, {}) could be anything, a Closure from the
 // library's Function could be a class constructor, an object kind with an index signature may be
 // enumeration storage, and the rest (a Promise, a typed array, a Weak) aren't vouched for here.
-func (l *lowering) recordSlotMemberUnique(receiver *ast.Node, declared *checker.Type, to ir.Type) bool {
-	infos := l.checker.GetIndexInfosOfType(l.concrete(l.checker.GetTypeAtLocation(receiver)))
+func (lowering *lowering) recordSlotMemberUnique(receiver *ast.Node, declared *checker.Type, to ir.Type) bool {
+	infos := lowering.checker.GetIndexInfosOfType(lowering.concrete(lowering.checker.GetTypeAtLocation(receiver)))
 	if len(infos) != 1 || infos[0].KeyType().Flags() != checker.TypeFlagsString {
 		return false
 	}
-	if to == ir.Object && len(l.checker.GetIndexInfosOfType(declared)) != 0 {
+	if to == ir.Object && len(lowering.checker.GetIndexInfosOfType(declared)) != 0 {
 		return false
 	}
 	var unique *checker.Type
-	for _, member := range l.definedMembers(l.concrete(infos[0].ValueType())) {
+	for _, member := range lowering.definedMembers(lowering.concrete(infos[0].ValueType())) {
 		if member.Flags()&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
 			continue
 		}
-		of, known := l.representation(member)
+		of, known := lowering.representation(member)
 		if !known || !recordSlotHeapClasses[of] {
 			return false
 		}
-		if of == ir.Object && len(l.checker.GetIndexInfosOfType(member)) != 0 ||
-			of == ir.Closure && len(l.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) == 0 {
+		if of == ir.Object && len(lowering.checker.GetIndexInfosOfType(member)) != 0 ||
+			of == ir.Closure && len(lowering.checker.GetSignaturesOfType(member, checker.SignatureKindCall)) == 0 {
 			return false
 		}
 		if of != to {
@@ -339,10 +361,10 @@ func (l *lowering) recordSlotMemberUnique(receiver *ast.Node, declared *checker.
 		}
 		unique = member
 	}
-	return unique != nil && (unique == declared || l.checker.IsTypeAssignableTo(unique, declared) &&
-		l.checker.IsTypeAssignableTo(declared, unique) &&
-		l.sameRecordStorage(unique, declared, newRecordStorageWalk()) &&
-		l.sameRecordStorage(declared, unique, newRecordStorageWalk()))
+	return unique != nil && (unique == declared || lowering.checker.IsTypeAssignableTo(unique, declared) &&
+		lowering.checker.IsTypeAssignableTo(declared, unique) &&
+		lowering.sameRecordStorage(unique, declared, newRecordStorageWalk()) &&
+		lowering.sameRecordStorage(declared, unique, newRecordStorageWalk()))
 }
 
 // recordSlotHeapClasses is each representation recordSlotMemberUnique tells apart at runtime: a scalar by
@@ -361,19 +383,19 @@ var recordSlotHeapClasses = map[ir.Type]bool{
 
 // An unrestricted key can hit a narrower named slot. Preserve that slot's
 // contract instead of trusting the checker's permissive index assignment.
-func (l *lowering) recordNamedWrite(access, value *ast.Node) error {
+func (lowering *lowering) recordNamedWrite(access, value *ast.Node) error {
 	access = ast.SkipParentheses(access)
 	if access.Kind != ast.KindElementAccessExpression {
 		return nil
 	}
-	a := access.AsElementAccessExpression()
-	key := ast.SkipParentheses(a.ArgumentExpression)
+	expression := access.AsElementAccessExpression()
+	key := ast.SkipParentheses(expression.ArgumentExpression)
 	if key.Kind == ast.KindStringLiteral ||
 		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
 		key.Kind == ast.KindNumericLiteral {
 		return nil // The checker already applies the named property's write type.
 	}
-	return l.namedWriteStop(access, l.checker.GetTypeAtLocation(a.Expression), value, nil)
+	return lowering.namedWriteStop(access, lowering.checker.GetTypeAtLocation(expression.Expression), value, nil)
 }
 
 // recordComputedEntry is recordNamedWrite for a record literal's entry under a computed name, which is
@@ -389,7 +411,7 @@ func (l *lowering) recordNamedWrite(access, value *ast.Node) error {
 // left to its read (readGuardedInUnionSlot). Every other one is judged, an unknown representation
 // included: a function's tag says only "function", so a () => void under names: () => unknown was
 // read as unknown.
-func (l *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Type) error {
+func (lowering *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Type) error {
 	key := ast.SkipParentheses(entry.Name().AsComputedPropertyName().Expression)
 	if key.Kind == ast.KindStringLiteral ||
 		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
@@ -400,19 +422,19 @@ func (l *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Type) err
 	if name, known := constantStringKey(key); known {
 		folded = map[string]bool{name: true}
 	}
-	receivers := []*checker.Type{l.checker.GetTypeAtLocation(literal)}
-	if contextual := l.slotType(literal); contextual != nil {
-		receivers = append(receivers, l.checker.GetNonNullableType(contextual))
+	receivers := []*checker.Type{lowering.checker.GetTypeAtLocation(literal)}
+	if contextual := lowering.slotType(literal); contextual != nil {
+		receivers = append(receivers, lowering.checker.GetNonNullableType(contextual))
 	}
 	for _, receiver := range receivers {
 		names := map[string]bool{}
-		for _, property := range l.checker.GetPropertiesOfType(receiver) {
+		for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
 			if folded != nil && !folded[property.Name] {
 				continue
 			}
 			if of == ir.Union {
-				if stored, known := l.representation(
-					l.checker.GetNonMissingTypeOfSymbol(property),
+				if stored, known := lowering.representation(
+					lowering.checker.GetNonMissingTypeOfSymbol(property),
 				); known && readGuardedInUnionSlot[stored.Present()] {
 					continue
 				}
@@ -423,12 +445,12 @@ func (l *lowering) recordComputedEntry(literal, entry *ast.Node, of ir.Type) err
 			continue
 		}
 		if entry.Kind != ast.KindPropertyAssignment {
-			return l.notYet(
+			return lowering.notYet(
 				entry.Name(),
 				"a computed method or accessor in a record literal whose name a named property may take",
 			)
 		}
-		if namedWriteStopError := l.namedWriteStop(
+		if namedWriteStopError := lowering.namedWriteStop(
 			entry.Name(),
 			receiver,
 			entry.AsPropertyAssignment().Initializer,
@@ -473,29 +495,29 @@ var readGuardedInUnionSlot = map[ir.Type]bool{
 // judges, since a direct write can't do it:
 // a readonly property written through the index, a value tsc's own relation doesn't take (the registry
 // presumes the site passed it), and a value the record's one storage can't hold as that property does.
-func (l *lowering) namedWriteStop(
+func (lowering *lowering) namedWriteStop(
 	where *ast.Node,
 	receiver *checker.Type,
 	value *ast.Node,
 	names map[string]bool,
 ) error {
-	from := l.checker.GetTypeAtLocation(value)
-	for _, property := range l.checker.GetPropertiesOfType(receiver) {
+	from := lowering.checker.GetTypeAtLocation(value)
+	for _, property := range lowering.checker.GetPropertiesOfType(receiver) {
 		if names != nil && !names[property.Name] {
 			continue
 		}
-		to := l.checker.GetNonMissingTypeOfSymbol(property)
-		if walk := newRecordStorageWalk(); l.checker.IsReadonlySymbol(property) ||
-			!l.checker.IsTypeAssignableTo(from, to) ||
-			!l.sameRecordStorage(from, to, walk) {
+		to := lowering.checker.GetNonMissingTypeOfSymbol(property)
+		if walk := newRecordStorageWalk(); lowering.checker.IsReadonlySymbol(property) ||
+			!lowering.checker.IsTypeAssignableTo(from, to) ||
+			!lowering.sameRecordStorage(from, to, walk) {
 			if walk.bounded {
-				return l.recordStorageBounded(where, from, to)
+				return lowering.recordStorageBounded(where, from, to)
 			}
-			return l.notYet(where, "an unrestricted dictionary write that can violate named property "+
+			return lowering.notYet(where, "an unrestricted dictionary write that can violate named property "+
 				property.Name+
 				"; use a literal key or a value accepted by every named property")
 		}
-		if refuseInSlotError := l.refuseInSlot(value, to); refuseInSlotError != nil {
+		if refuseInSlotError := lowering.refuseInSlot(value, to); refuseInSlotError != nil {
 			return refuseInSlotError
 		}
 		// Lowering judges the value against the index type it's stored as, so its own slot checks (a
@@ -503,8 +525,8 @@ func (l *lowering) namedWriteStop(
 		// declared property too (Lower's probe: a host object under names: View, its index Clock). A value
 		// whose representation isn't known is judged as a reference, so this never leans on its own
 		// lowering stopping it later (Lower's should on fffa97b5).
-		held, known := l.representation(from)
-		if valueSlotStopsError := l.valueSlotStops(
+		held, known := lowering.representation(from)
+		if valueSlotStopsError := lowering.valueSlotStops(
 			value,
 			to,
 			!known || held.IsReference(),
@@ -517,31 +539,34 @@ func (l *lowering) namedWriteStop(
 
 // Erasing or widening a named contract would allow another alias to write through
 // the index signature. Storage identity alone is not a proof of that relation.
-func (l *lowering) sameRecordNamedContracts(from, to, inside, viewed *checker.Type, walk *recordStorageWalk) bool {
+func (lowering *lowering) sameRecordNamedContracts(
+	from, to, inside, viewed *checker.Type,
+	walk *recordStorageWalk,
+) bool {
 	for index, pair := range [][3]*checker.Type{{from, to, viewed}, {to, from, inside}} {
-		if len(l.checker.GetIndexInfosOfType(pair[0])) == 0 {
+		if len(lowering.checker.GetIndexInfosOfType(pair[0])) == 0 {
 			continue // Finite partial records retain their existing element invariance rule.
 		}
-		for _, property := range l.checker.GetPropertiesOfType(pair[0]) {
-			other := l.checker.GetPropertyOfType(pair[1], property.Name)
-			t := l.checker.GetNonMissingTypeOfSymbol(property)
+		for _, property := range lowering.checker.GetPropertiesOfType(pair[0]) {
+			other := lowering.checker.GetPropertyOfType(pair[1], property.Name)
+			t := lowering.checker.GetNonMissingTypeOfSymbol(property)
 			if other == nil {
 				// A .ts view may drop the source's own contract (droppedContractRead), or add one the record's
 				// values don't promise (addedContractRead), each where every named read holds it.
-				if (l.checker.IsReadonlySymbol(property) || !l.checker.IsTypeAssignableTo(pair[2], t)) &&
-					!(index == 0 && l.droppedContractRead(t, inside, viewed)) &&
-					!(index == 1 && l.addedContractRead(property, t, inside, viewed)) {
+				if (lowering.checker.IsReadonlySymbol(property) || !lowering.checker.IsTypeAssignableTo(pair[2], t)) &&
+					!(index == 0 && lowering.droppedContractRead(t, inside, viewed)) &&
+					!(index == 1 && lowering.addedContractRead(property, t, inside, viewed)) {
 					return false
 				}
 				continue
 			}
-			u := l.checker.GetNonMissingTypeOfSymbol(other)
-			if l.checker.IsReadonlySymbol(property) != l.checker.IsReadonlySymbol(other) ||
-				!l.checker.IsTypeAssignableTo(t, u) ||
-				!l.checker.IsTypeAssignableTo(u, t) ||
-				!l.sameRecordStorage(t, u, walk) ||
-				l.widened(t, u, map[[2]*checker.Type]bool{}) != nil ||
-				l.widened(u, t, map[[2]*checker.Type]bool{}) != nil {
+			u := lowering.checker.GetNonMissingTypeOfSymbol(other)
+			if lowering.checker.IsReadonlySymbol(property) != lowering.checker.IsReadonlySymbol(other) ||
+				!lowering.checker.IsTypeAssignableTo(t, u) ||
+				!lowering.checker.IsTypeAssignableTo(u, t) ||
+				!lowering.sameRecordStorage(t, u, walk) ||
+				lowering.widened(t, u, map[[2]*checker.Type]bool{}) != nil ||
+				lowering.widened(u, t, map[[2]*checker.Type]bool{}) != nil {
 				return false
 			}
 		}
@@ -550,7 +575,7 @@ func (l *lowering) sameRecordNamedContracts(from, to, inside, viewed *checker.Ty
 }
 
 // droppedContractRead is whether a .ts view (droppedContractsRead, set by recordStorageView) may drop
-// a named property of type t, declared by the record seen, whose index signature holds held, through a
+// a named property of type `subjectType`, declared by the record seen, whose index signature holds held, through a
 // record whose index signature holds seen: tsc's CompilerOptions and WatchOptions seen as OptionsBase
 // (commandLineParser.ts's serializeOptionBaseObject and handleOptionConfigDirTemplateSubstitution), and
 // CompilerOptions seen as MapLike (builder.ts's getOwnKeys). No copy is made, so the object keeps its
@@ -583,19 +608,19 @@ func (l *lowering) sameRecordNamedContracts(from, to, inside, viewed *checker.Ty
 // A readonly property is dropped on the same conditions: the view may write under its name, and the
 // read holds what it finds there as it does any other write through an index signature. The other way,
 // a record seen as one declaring a property its own values don't promise, is addedContractRead's.
-func (l *lowering) droppedContractRead(t, held, seen *checker.Type) bool {
-	if !l.droppedContractsRead {
+func (lowering *lowering) droppedContractRead(subjectType, held, seen *checker.Type) bool {
+	if !lowering.droppedContractsRead {
 		return false
 	}
-	of, known := l.recordStorageType(held)
-	viewedOf, viewedKnown := l.recordStorageType(seen)
-	if !known || !viewedKnown || of != viewedOf || !l.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
+	of, known := lowering.recordStorageType(held)
+	viewedOf, viewedKnown := lowering.recordStorageType(seen)
+	if !known || !viewedKnown || of != viewedOf || !lowering.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
 		return false
 	}
-	if !l.checker.IsTypeAssignableTo(t, held) {
+	if !lowering.checker.IsTypeAssignableTo(subjectType, held) {
 		return false
 	}
-	stored, known := l.representation(t)
+	stored, known := lowering.representation(subjectType)
 	return of == ir.Union && known && droppedContractChecked[stored.Present()]
 }
 
@@ -620,14 +645,14 @@ var droppedContractChecked = map[ir.Type]bool{
 // parameterStorage is check run with droppedContractsRead cleared, then restored: a function's
 // parameter is handed the other side's value, so no named contract is dropped through it, in either
 // direction.
-func (l *lowering) parameterStorage(check func() bool) bool {
-	dropping := l.droppedContractsRead
-	l.droppedContractsRead = false
-	defer func() { l.droppedContractsRead = dropping }()
+func (lowering *lowering) parameterStorage(check func() bool) bool {
+	dropping := lowering.droppedContractsRead
+	lowering.droppedContractsRead = false
+	defer func() { lowering.droppedContractsRead = dropping }()
 	return check()
 }
 
-// addedContractRead is whether a .ts view may add a named property, a property of type t that the view
+// addedContractRead is whether a .ts view may add a named property, a property of type `subjectType` that the view
 // declares and the record seen doesn't, whose index signature holds held, through a view whose index
 // signature holds seen: the other way of droppedContractRead, tsc's Record<string, CompilerOptionsValue>
 // seen as CompilerOptions (commandLineParser.ts:2712), a MapLike seen as WatchOptions (3100), and a field
@@ -646,25 +671,25 @@ func (l *lowering) parameterStorage(check func() bool) bool {
 //
 // The optional-widening rule judges the same view after this one (an optional property absent from a
 // structural source can hide fields), and keeps its stop.
-func (l *lowering) addedContractRead(property *ast.Symbol, t, held, seen *checker.Type) bool {
-	if !l.droppedContractsRead {
+func (lowering *lowering) addedContractRead(property *ast.Symbol, subjectType, held, seen *checker.Type) bool {
+	if !lowering.droppedContractsRead {
 		return false
 	}
-	of, known := l.recordStorageType(held)
-	viewedOf, viewedKnown := l.recordStorageType(seen)
+	of, known := lowering.recordStorageType(held)
+	viewedOf, viewedKnown := lowering.recordStorageType(seen)
 	if !known ||
 		!viewedKnown ||
 		of != ir.Union ||
 		viewedOf != ir.Union ||
-		!l.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
+		!lowering.sameKeeping(held, seen, map[[2]*checker.Type]bool{}) {
 		return false
 	}
-	if !l.checker.IsTypeAssignableTo(t, seen) {
+	if !lowering.checker.IsTypeAssignableTo(subjectType, seen) {
 		return false
 	}
-	if !l.checker.IsReadonlySymbol(property) && !l.checker.IsTypeAssignableTo(t, held) {
+	if !lowering.checker.IsReadonlySymbol(property) && !lowering.checker.IsTypeAssignableTo(subjectType, held) {
 		return false
 	}
-	stored, known := l.representation(t)
+	stored, known := lowering.representation(subjectType)
 	return known && droppedContractChecked[stored.Present()]
 }

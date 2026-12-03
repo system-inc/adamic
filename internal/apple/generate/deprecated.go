@@ -10,8 +10,8 @@ import (
 // the attribute's source text, the macro as the header writes it.
 
 // platformNamed reports whether an availability clause's platform word is the one generated.
-func (g *generator) platformNamed(word string) bool {
-	platform := g.configuration.Platform
+func (generator *generator) platformNamed(word string) bool {
+	platform := generator.configuration.Platform
 	word = strings.ToLower(strings.TrimSpace(word))
 	return word == platform || platform == "macos" && word == "macosx" || platform == "visionos" && word == "xros"
 }
@@ -20,9 +20,9 @@ func (g *generator) platformNamed(word string) bool {
 // NS_DEPRECATED_MAC(10_0, 10_4), availability(macos, deprecated=10.4), or a framework's own macro
 // over one of those, expanded from its #define. API_TO_BE_DEPRECATED is a version not reached yet,
 // not a deprecation.
-func (g *generator) deprecatedIn(text, file string) bool {
+func (generator *generator) deprecatedIn(text, file string) bool {
 	if strings.HasPrefix(text, "availability(") || strings.HasPrefix(text, "__attribute__") {
-		return g.availabilityDeprecated(text)
+		return generator.availabilityDeprecated(text)
 	}
 	upper := strings.ToUpper(text)
 	if !strings.Contains(upper, "DEPRECATED") {
@@ -55,7 +55,7 @@ func (g *generator) deprecatedIn(text, file string) bool {
 				word = word[at+1:]
 			}
 			clause := versions(rest[open+1 : open+close])
-			if g.platformNamed(word) {
+			if generator.platformNamed(word) {
 				return len(clause) >= 2 && clause[1] != "API_TO_BE_DEPRECATED"
 			}
 			rest = rest[open+close+1:]
@@ -63,19 +63,22 @@ func (g *generator) deprecatedIn(text, file string) bool {
 	case strings.Contains(name, "BUT_DEPRECATED"):
 		// AVAILABLE_MAC_OS_X_VERSION_10_0_AND_LATER_BUT_DEPRECATED_IN_MAC_OS_X_VERSION_10_4,
 		// __OSX_AVAILABLE_BUT_DEPRECATED: the Mac's.
-		return g.platformNamed("macos")
+		return generator.platformNamed("macos")
 	case strings.HasSuffix(name, "_MAC"):
-		return g.platformNamed("macos")
+		return generator.platformNamed("macos")
 	case strings.HasSuffix(name, "_IOS"):
-		return g.platformNamed("ios")
-	case name == "NS_DEPRECATED" || name == "NS_CLASS_DEPRECATED" || name == "NS_ENUM_DEPRECATED" || name == "NS_DEPRECATED_WITH_REPLACEMENT":
+		return generator.platformNamed("ios")
+	case name == "NS_DEPRECATED" ||
+		name == "NS_CLASS_DEPRECATED" ||
+		name == "NS_ENUM_DEPRECATED" ||
+		name == "NS_DEPRECATED_WITH_REPLACEMENT":
 		// The Mac's introduced and deprecated versions, then iOS's; NA where it has none.
 		clause := versions(arguments)
 		if name == "NS_DEPRECATED_WITH_REPLACEMENT" && len(clause) > 0 {
 			clause = clause[1:]
 		}
 		at := 1
-		if g.platformNamed("ios") {
+		if generator.platformNamed("ios") {
 			at = 3
 		}
 		return len(clause) > at && clause[at] != "NA"
@@ -86,15 +89,15 @@ func (g *generator) deprecatedIn(text, file string) bool {
 	}
 	// A framework's own macro (CG_AVAILABLE_BUT_DEPRECATED): what it expands to. One that can't be
 	// read is taken as deprecated: left out, which is the cautious reading of "don't use".
-	if expanded, found := g.expandMacro(text, file); found && expanded != text {
-		return g.deprecatedIn(strings.TrimSpace(expanded), file)
+	if expanded, found := generator.expandMacro(text, file); found && expanded != text {
+		return generator.deprecatedIn(strings.TrimSpace(expanded), file)
 	}
 	return true
 }
 
 // availabilityDeprecated reads availability(platform, ..., deprecated=version) clauses. A version of
 // 100000 is API_TO_BE_DEPRECATED expanded.
-func (g *generator) availabilityDeprecated(text string) bool {
+func (generator *generator) availabilityDeprecated(text string) bool {
 	for rest := text; ; {
 		at := strings.Index(rest, "availability(")
 		if at < 0 {
@@ -106,7 +109,7 @@ func (g *generator) availabilityDeprecated(text string) bool {
 			return false
 		}
 		clauses := strings.Split(rest[:end], ",")
-		if g.platformNamed(clauses[0]) {
+		if generator.platformNamed(clauses[0]) {
 			for _, clause := range clauses[1:] {
 				clause = strings.Join(strings.Fields(clause), "")
 				if version, found := strings.CutPrefix(clause, "deprecated="); found && version != "100000" {
@@ -120,7 +123,7 @@ func (g *generator) availabilityDeprecated(text string) bool {
 
 // deprecatedByName reports whether a region's macro, which names its platforms instead of taking
 // them, deprecates its declarations here.
-func (g *generator) deprecatedByName(macro string) bool {
+func (generator *generator) deprecatedByName(macro string) bool {
 	at := strings.Index(macro, "DEPRECATED")
 	if at < 0 || strings.Contains(macro, "TO_BE_DEPRECATED") {
 		return false
@@ -133,7 +136,7 @@ func (g *generator) deprecatedByName(macro string) bool {
 			continue
 		}
 		named = true
-		if g.platformNamed(word) {
+		if generator.platformNamed(word) {
 			return true
 		}
 	}

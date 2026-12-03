@@ -15,13 +15,15 @@ import (
 )
 
 // Numeric enums are numbers with named constants. String enums retain declaration identity.
-func (l *lowering) enumAssignable(from, to *checker.Type) bool {
+func (lowering *lowering) enumAssignable(from, to *checker.Type) bool {
 	if target := enumObjectSymbol(
 		to,
 	); target != nil && from.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsNever) == 0 {
 		return enumObjectSymbol(from) == target
 	}
-	if to.Flags()&checker.TypeFlagsNumberLiteral != 0 && l.openNumericEnumType(from) && !l.openEnumSlot(to) {
+	if to.Flags()&checker.TypeFlagsNumberLiteral != 0 &&
+		lowering.openNumericEnumType(from) &&
+		!lowering.openEnumSlot(to) {
 		return false
 	}
 	if to.Flags()&checker.TypeFlagsEnumLike == 0 {
@@ -29,32 +31,32 @@ func (l *lowering) enumAssignable(from, to *checker.Type) bool {
 	}
 	if from.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range from.Types() {
-			if !l.enumAssignable(member, to) {
+			if !lowering.enumAssignable(member, to) {
 				return false
 			}
 		}
 		return true
 	}
-	if l.numericEnum(l.enumIdentity(to)) {
-		if !l.openEnumSlot(to) {
-			return !l.openNumericEnumType(from) &&
+	if lowering.numericEnum(lowering.enumIdentity(to)) {
+		if !lowering.openEnumSlot(to) {
+			return !lowering.openNumericEnumType(from) &&
 				from.Flags()&checker.TypeFlagsNumberLiteral != 0 &&
-				l.checker.IsTypeAssignableTo(from, to)
+				lowering.checker.IsTypeAssignableTo(from, to)
 		}
 		return from.Flags()&(checker.TypeFlagsNumberLike|checker.TypeFlagsNever) != 0
 	}
 	return from.Flags()&checker.TypeFlagsEnumLike != 0 &&
-		l.enumIdentity(from) == l.enumIdentity(to) &&
-		l.checker.IsTypeAssignableTo(from, to)
+		lowering.enumIdentity(from) == lowering.enumIdentity(to) &&
+		lowering.checker.IsTypeAssignableTo(from, to)
 }
 
 // The whole declaration is open; a member-specific literal is a smaller promise. openNumericEnumType is
 // whether a type, less null and undefined, is exactly one numeric enum's whole type: its own type, or a
 // union naming every member and nothing else. wholeNumericEnums decides it, as it decides
 // holdsOpenNumericEnum, so the open-enum tag walk and the arm filter read one definition (#4cfvp4q).
-func (l *lowering) openNumericEnumType(proven *checker.Type) bool {
-	members := flattenedMembers(l.checker.GetNonNullableType(proven))
-	whole, impure := l.wholeNumericEnums(members)
+func (lowering *lowering) openNumericEnumType(proven *checker.Type) bool {
+	members := flattenedMembers(lowering.checker.GetNonNullableType(proven))
+	whole, impure := lowering.wholeNumericEnums(members)
 	return !impure && len(whole) == 1 && whole[0].size == len(members)
 }
 
@@ -64,8 +66,8 @@ func (l *lowering) openNumericEnumType(proven *checker.Type) bool {
 // no for `One | Two`, two one-member enums, though a number sits there as well: `{ kind: n }` typed First,
 // whose kind is One.A, holds Two.B's value (Language's J-pmbsp94 on #x2cjvy9). A tag test proves a layout
 // only where the field can't hold the value tested, so every tag-trust site asks this.
-func (l *lowering) tagHoldsAnyNumber(proven *checker.Type) bool {
-	whole, _ := l.wholeNumericEnums(flattenedMembers(l.checker.GetNonNullableType(proven)))
+func (lowering *lowering) tagHoldsAnyNumber(proven *checker.Type) bool {
+	whole, _ := lowering.wholeNumericEnums(flattenedMembers(lowering.checker.GetNonNullableType(proven)))
 	return len(whole) != 0
 }
 
@@ -79,9 +81,9 @@ func (l *lowering) tagHoldsAnyNumber(proven *checker.Type) bool {
 // past isSecond's proof (Language's q02 and q05 on #x2cjvy9, Adamic's ruling). So that slot, a member, a strict
 // subset, and a whole enum beside another enum's lone member are literal slots, and an unproven number into one
 // is refused as any member literal's is (adamic/enum-literal).
-func (l *lowering) openEnumSlot(slot *checker.Type) bool {
-	part := enumPart(flattenedMembers(l.checker.GetNonNullableType(slot)))
-	whole, impure := l.wholeNumericEnums(part)
+func (lowering *lowering) openEnumSlot(slot *checker.Type) bool {
+	part := enumPart(flattenedMembers(lowering.checker.GetNonNullableType(slot)))
+	whole, impure := lowering.wholeNumericEnums(part)
 	return !impure && len(whole) == 1 && whole[0].size > 1 && whole[0].size == len(part)
 }
 
@@ -111,15 +113,15 @@ type wholeNumericEnum struct {
 // member count is the enum's whole type's, so members tsc dedupes by value count once. impure is whether
 // some member is an enum-literal number of an enum that isn't purely numeric, which each caller judges
 // for itself: the arm filter fails closed on it, and openNumericEnumType answers no.
-func (l *lowering) wholeNumericEnums(members []*checker.Type) (whole []wholeNumericEnum, impure bool) {
+func (lowering *lowering) wholeNumericEnums(members []*checker.Type) (whole []wholeNumericEnum, impure bool) {
 	present := map[*ast.Symbol]int{}
 	order := []*ast.Symbol{}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsEnumLiteral == 0 || member.Flags()&checker.TypeFlagsNumberLiteral == 0 {
 			continue
 		}
-		identity := l.enumIdentity(member)
-		if identity == nil || !l.numericEnum(identity) {
+		identity := lowering.enumIdentity(member)
+		if identity == nil || !lowering.numericEnum(identity) {
 			impure = true
 			continue
 		}
@@ -129,7 +131,7 @@ func (l *lowering) wholeNumericEnums(members []*checker.Type) (whole []wholeNume
 		present[identity]++
 	}
 	for _, identity := range order {
-		size := len(flattenedMembers(l.checker.GetTypeAtLocation(identity.ValueDeclaration.Name())))
+		size := len(flattenedMembers(lowering.checker.GetTypeAtLocation(identity.ValueDeclaration.Name())))
 		if present[identity] >= size {
 			whole = append(whole, wholeNumericEnum{symbol: identity, size: size})
 		}
@@ -150,26 +152,26 @@ func flattenedMembers(proven *checker.Type) []*checker.Type {
 // asking GetConstantValue of every member each time was 20.6% of tsc's entry census's CPU, SyntaxKind alone having
 // some 360 members (#e0k9s2t). The answer is a function of the symbol: its declaration's members and the checker's
 // constant values for them, neither of which lowering rewrites.
-func (l *lowering) numericEnum(symbol *ast.Symbol) bool {
+func (lowering *lowering) numericEnum(symbol *ast.Symbol) bool {
 	if symbol == nil || symbol.ValueDeclaration == nil || symbol.ValueDeclaration.Kind != ast.KindEnumDeclaration {
 		return false
 	}
-	if numeric, held := l.numericEnums[symbol]; held {
+	if numeric, held := lowering.numericEnums[symbol]; held {
 		return numeric
 	}
-	if l.numericEnums == nil {
-		l.numericEnums = map[*ast.Symbol]bool{}
+	if lowering.numericEnums == nil {
+		lowering.numericEnums = map[*ast.Symbol]bool{}
 	}
-	l.numericEnumWalks++
+	lowering.numericEnumWalks++
 	numeric := true
 	for _, member := range symbol.ValueDeclaration.AsEnumDeclaration().Members.Nodes {
-		constant := l.checker.GetConstantValue(member)
+		constant := lowering.checker.GetConstantValue(member)
 		if constant == nil || reflect.TypeOf(constant).Kind() != reflect.Float64 {
 			numeric = false
 			break
 		}
 	}
-	l.numericEnums[symbol] = numeric
+	lowering.numericEnums[symbol] = numeric
 	return numeric
 }
 
@@ -185,25 +187,25 @@ func enumObjectSymbol(proven *checker.Type) *ast.Symbol {
 	return nil
 }
 
-func (l *lowering) enumObjectView(node *ast.Node) error {
-	if !l.isExpression(node) || node.Kind == ast.KindParenthesizedExpression {
+func (lowering *lowering) enumObjectView(node *ast.Node) error {
+	if !lowering.isExpression(node) || node.Kind == ast.KindParenthesizedExpression {
 		return nil
 	}
-	target := l.slotType(node)
-	source := l.checker.GetTypeAtLocation(node)
+	target := lowering.slotType(node)
+	source := lowering.checker.GetTypeAtLocation(node)
 	if node.Kind == ast.KindAsExpression {
-		target = l.checker.GetTypeAtLocation(node)
-		source = l.checker.GetTypeAtLocation(node.AsAsExpression().Expression)
+		target = lowering.checker.GetTypeAtLocation(node)
+		source = lowering.checker.GetTypeAtLocation(node.AsAsExpression().Expression)
 	}
 	if target == nil {
 		return nil
 	}
-	target = l.checker.GetNonNullableType(target)
-	if enumObjectSymbol(target) != nil && !l.enumAssignable(source, target) {
+	target = lowering.checker.GetNonNullableType(target)
+	if enumObjectSymbol(target) != nil && !lowering.enumAssignable(source, target) {
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What: "a structural object used as " +
-				l.checker.TypeToString(target) +
+				lowering.checker.TypeToString(target) +
 				"; reverse properties and the complete enum shape are unproven",
 			Fix: "use the enum's runtime object or its typeof alias; give an ordinary object an explicit interface",
 		}
@@ -211,36 +213,36 @@ func (l *lowering) enumObjectView(node *ast.Node) error {
 	return nil
 }
 
-func (l *lowering) enumIdentity(proven *checker.Type) *ast.Symbol {
+func (lowering *lowering) enumIdentity(proven *checker.Type) *ast.Symbol {
 	symbol := proven.Symbol()
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnumMember != 0 && symbol.ValueDeclaration != nil {
-		return l.symbol(symbol.ValueDeclaration.Parent.Name())
+		return lowering.symbol(symbol.ValueDeclaration.Parent.Name())
 	}
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnum != 0 {
 		return symbol
 	}
 	if proven.Flags()&checker.TypeFlagsUnion != 0 && len(proven.Types()) > 0 {
-		return l.enumIdentity(proven.Types()[0])
+		return lowering.enumIdentity(proven.Types()[0])
 	}
 	return nil
 }
 
-func (l *lowering) enumMember(node *ast.Node) *ast.Node {
+func (lowering *lowering) enumMember(node *ast.Node) *ast.Node {
 	node = ast.SkipParentheses(node)
 	if node.Kind != ast.KindPropertyAccessExpression &&
 		node.Kind != ast.KindElementAccessExpression &&
 		node.Kind != ast.KindIdentifier {
 		return nil
 	}
-	symbol := l.symbol(node)
+	symbol := lowering.symbol(node)
 	if symbol != nil && symbol.Flags&ast.SymbolFlagsEnumMember != 0 {
 		return symbol.ValueDeclaration
 	}
 	return nil
 }
 
-func (l *lowering) enumObject(node *ast.Node) *ast.Node {
-	proven := l.checker.GetTypeAtLocation(node)
+func (lowering *lowering) enumObject(node *ast.Node) *ast.Node {
+	proven := lowering.checker.GetTypeAtLocation(node)
 	if proven.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
@@ -251,25 +253,25 @@ func (l *lowering) enumObject(node *ast.Node) *ast.Node {
 	return symbol.ValueDeclaration
 }
 
-func (l *lowering) enumConstant(member *ast.Node) (ir.Expression, error) {
-	constant := l.checker.GetConstantValue(member)
+func (lowering *lowering) enumConstant(member *ast.Node) (ir.Expression, error) {
+	constant := lowering.checker.GetConstantValue(member)
 	if constant != nil && reflect.TypeOf(constant).Kind() == reflect.Float64 {
 		value := reflect.ValueOf(constant).Float()
 		if math.IsNaN(value) || math.IsInf(value, 0) {
-			return nil, l.notYet(member, "a non-finite enum member")
+			return nil, lowering.notYet(member, "a non-finite enum member")
 		}
 		return ir.NumberConstant{Value: value}, nil
 	}
 	if value, ok := constant.(string); ok {
-		return ir.StringConstant{Index: l.constant(value)}, nil
+		return ir.StringConstant{Index: lowering.constant(value)}, nil
 	}
-	return nil, l.notYet(member, "a computed enum member; use a constant number or string initializer")
+	return nil, lowering.notYet(member, "a computed enum member; use a constant number or string initializer")
 }
 
 // Build the same forward and reverse assignments as JavaScript, with the last numeric alias
 // winning. A string member adds only its forward property. No runtime operation can mutate an
 // enum's member slots through a structural writable view (the invariance pass checks those).
-func (l *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
+func (lowering *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
 	fields := []ir.Field{}
 	positions := map[string]int{}
 	set := func(name string, value ir.Expression) {
@@ -283,12 +285,12 @@ func (l *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
 	for _, member := range node.AsEnumDeclaration().Members.Nodes {
 		if member.Name().Text() == "__proto__" || strings.ContainsRune(member.Name().Text(), 0) {
 			return nil, &Refused{
-				Where: l.program.Where(member),
+				Where: lowering.program.Where(member),
 				What:  "an enum member name that changes the prototype or contains NUL",
 				Fix:   "rename the member; enum properties must be ordinary fixed slots",
 			}
 		}
-		value, enumConstantError := l.enumConstant(member)
+		value, enumConstantError := lowering.enumConstant(member)
 		if enumConstantError != nil {
 			return nil, enumConstantError
 		}
@@ -296,7 +298,7 @@ func (l *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
 			member.Name().Text() == "Infinity" ||
 			member.Name().Text() == "-Infinity") {
 			return nil, &Refused{
-				Where: l.program.Where(member),
+				Where: lowering.program.Where(member),
 				What:  "a numeric enum member named like a non-finite number; numeric indexing could read a number where tsc promises a string",
 				Fix:   "rename the member so numeric reverse mapping stays string-valued",
 			}
@@ -304,13 +306,13 @@ func (l *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
 		set(member.Name().Text(), value)
 		if number, numeric := value.(ir.NumberConstant); numeric {
 			key := strconv.FormatFloat(number.Value, 'f', -1, 64)
-			if printed, ok := l.checker.GetConstantValue(member).(interface{ String() string }); ok {
+			if printed, ok := lowering.checker.GetConstantValue(member).(interface{ String() string }); ok {
 				key = printed.String()
 			}
 			if number.Value == 0 {
 				key = "0"
 			}
-			set(key, ir.StringConstant{Index: l.constant(member.Name().Text())})
+			set(key, ir.StringConstant{Index: lowering.constant(member.Name().Text())})
 		}
 	}
 	return fields, nil
@@ -318,23 +320,23 @@ func (l *lowering) enumFields(node *ast.Node) ([]ir.Field, error) {
 
 // In a declaration the enum name denotes its member type; in value position it denotes the
 // runtime object. Declare the latter explicitly instead of using the name node's number type.
-func (l *lowering) enumLocal(node *ast.Node) (int, error) {
-	local, declareLocalError := l.declareLocal(node.Name())
+func (lowering *lowering) enumLocal(node *ast.Node) (int, error) {
+	local, declareLocalError := lowering.declareLocal(node.Name())
 	if declareLocalError != nil {
 		return 0, declareLocalError
 	}
-	l.result.Locals[local].Type = ir.Object
-	l.noteLocal(local, l.checker.GetTypeOfSymbol(l.symbol(node.Name())), node.Name())
+	lowering.result.Locals[local].Type = ir.Object
+	lowering.noteLocal(local, lowering.checker.GetTypeOfSymbol(lowering.symbol(node.Name())), node.Name())
 	return local, nil
 }
 
 // enumObjectBuilt reports whether an enum declaration has a runtime object: every ordinary enum, and
 // a const enum the program reaches as a value (constEnumReached).
-func (l *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error) {
+func (lowering *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error) {
 	if !ast.HasSyntacticModifier(declaration, ast.ModifierFlagsConst) {
 		return true, nil
 	}
-	return l.constEnumReached(declaration)
+	return lowering.constEnumReached(declaration)
 }
 
 // constEnumReached reports whether the program reaches a const enum's object as a value. Node builds
@@ -342,7 +344,7 @@ func (l *lowering) enumObjectBuilt(declaration *ast.Node) (bool, error) {
 // ObjectLiteral an ordinary enum gets, with member reads still inlined. Nothing reached keeps
 // rulings.md:218, no object and no binding (Adamic's ruling on #52zja36, Nov 6, gated on reach alone,
 // since 0.1's options are fixed in load.go and have no preserveConstEnums).
-func (l *lowering) constEnumReached(declaration *ast.Node) (bool, error) {
+func (lowering *lowering) constEnumReached(declaration *ast.Node) (bool, error) {
 	// One declared inside a function or a block (#xpjcdpf) is no namespace's export, and tsc refuses
 	// every other value use of it, so nothing reaches it; an object there would be made each time its
 	// block runs, which no enum's is.
@@ -351,17 +353,17 @@ func (l *lowering) constEnumReached(declaration *ast.Node) (bool, error) {
 	}
 	// A lowering with no entry, as the latent census makes one per statement, has no program to walk
 	// for reach, so it fails closed to built.
-	if l.entry == nil {
+	if lowering.entry == nil {
 		return true, nil
 	}
-	if l.constEnumReach == nil {
-		reached, reachedConstEnumsError := l.reachedConstEnums()
+	if lowering.constEnumReach == nil {
+		reached, reachedConstEnumsError := lowering.reachedConstEnums()
 		if reachedConstEnumsError != nil {
 			return false, reachedConstEnumsError
 		}
-		l.constEnumReach = reached
+		lowering.constEnumReach = reached
 	}
-	return l.constEnumReach[l.symbol(declaration.Name())], nil
+	return lowering.constEnumReach[lowering.symbol(declaration.Name())], nil
 }
 
 // reachedConstEnums is every const enum the program reaches as a value, found in one walk of the
@@ -371,8 +373,8 @@ func (l *lowering) constEnumReached(declaration *ast.Node) (bool, error) {
 // ...).SyntaxKind. Reach fails closed: a read of a const enum other than a member read lowering
 // inlines reaches it, and any use of a namespace other than a qualified read reaches every const enum
 // it exports, unless it's the namespace cast, which reaches the one export it names.
-func (l *lowering) reachedConstEnums() (map[*ast.Symbol]bool, error) {
-	modules, moduleOrderError := l.moduleOrder(l.entry)
+func (lowering *lowering) reachedConstEnums() (map[*ast.Symbol]bool, error) {
+	modules, moduleOrderError := lowering.moduleOrder(lowering.entry)
 	if moduleOrderError != nil {
 		return nil, moduleOrderError
 	}
@@ -385,18 +387,19 @@ func (l *lowering) reachedConstEnums() (map[*ast.Symbol]bool, error) {
 	}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if (ast.IsIdentifier(node) || node.Kind == ast.KindPropertyAccessExpression) && l.namespaceValueNode(node) {
-			if symbol := l.symbol(node); constEnum(symbol) && !l.enumMemberReadOf(node) {
+		if (ast.IsIdentifier(node) || node.Kind == ast.KindPropertyAccessExpression) &&
+			lowering.namespaceValueNode(node) {
+			if symbol := lowering.symbol(node); constEnum(symbol) && !lowering.enumMemberReadOf(node) {
 				reached[symbol] = true
 			}
-			if l.moduleNamespace(node) && !l.qualifiedNamespaceRead(node) {
-				if access := l.namespaceCastAccess(node); access != nil {
-					if target := l.namespaceExport(node, access.Name().Text()); constEnum(target) {
+			if lowering.moduleNamespace(node) && !lowering.qualifiedNamespaceRead(node) {
+				if access := lowering.namespaceCastAccess(node); access != nil {
+					if target := lowering.namespaceExport(node, access.Name().Text()); constEnum(target) {
 						reached[target] = true
 					}
 				} else {
-					for _, exported := range l.namespaceExportSymbols(node) {
-						if target := l.resolvedExport(exported); constEnum(target) {
+					for _, exported := range lowering.namespaceExportSymbols(node) {
+						if target := lowering.resolvedExport(exported); constEnum(target) {
 							reached[target] = true
 						}
 					}
@@ -413,32 +416,32 @@ func (l *lowering) reachedConstEnums() (map[*ast.Symbol]bool, error) {
 
 // enumMemberReadOf reports whether node, a read of an enum, is the receiver of one of its member
 // reads, E.A or E["A"], which lowering inlines for a const enum.
-func (l *lowering) enumMemberReadOf(node *ast.Node) bool {
+func (lowering *lowering) enumMemberReadOf(node *ast.Node) bool {
 	parent := node.Parent
 	return parent != nil &&
 		(parent.Kind == ast.KindPropertyAccessExpression || parent.Kind == ast.KindElementAccessExpression) &&
 		parent.Expression() == node &&
-		l.enumMember(parent) != nil
+		lowering.enumMember(parent) != nil
 }
 
-func (l *lowering) enumDeclaration(node *ast.Node) ([]ir.Statement, error) {
-	built, enumObjectBuiltError := l.enumObjectBuilt(node)
+func (lowering *lowering) enumDeclaration(node *ast.Node) ([]ir.Statement, error) {
+	built, enumObjectBuiltError := lowering.enumObjectBuilt(node)
 	if enumObjectBuiltError != nil || !built {
 		return nil, enumObjectBuiltError
 	}
-	fields, enumFieldsError := l.enumFields(node)
+	fields, enumFieldsError := lowering.enumFields(node)
 	if enumFieldsError != nil {
 		return nil, enumFieldsError
 	}
-	local, enumLocalError := l.enumLocal(node)
+	local, enumLocalError := lowering.enumLocal(node)
 	if enumLocalError != nil {
 		return nil, enumLocalError
 	}
 	return []ir.Statement{ir.Declare{Local: local, Value: ir.ObjectLiteral{Fields: fields}}}, nil
 }
 
-func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
-	member := l.enumMember(node)
+func (lowering *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
+	member := lowering.enumMember(node)
 	if member != nil &&
 		node.Kind == ast.KindElementAccessExpression &&
 		!ast.HasSyntacticModifier(member.Parent, ast.ModifierFlagsConst) {
@@ -450,9 +453,9 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 	if member != nil {
 		declaration := member.Parent
 		if ast.HasSyntacticModifier(declaration, ast.ModifierFlagsConst) {
-			value, enumConstantError := l.enumConstant(member)
+			value, enumConstantError := lowering.enumConstant(member)
 			if enumConstantError == nil {
-				value = l.namespaceReadyValue(node, value)
+				value = lowering.namespaceReadyValue(node, value)
 			}
 			return value, true, enumConstantError
 		}
@@ -463,17 +466,17 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 		case ast.KindElementAccessExpression:
 			receiver = node.AsElementAccessExpression().Expression
 		default:
-			return nil, true, l.notYet(node, "an unqualified enum member outside its initializer")
+			return nil, true, lowering.notYet(node, "an unqualified enum member outside its initializer")
 		}
-		object, expressionError := l.expression(receiver)
+		object, expressionError := lowering.expression(receiver)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
-		of, typeOfError := l.typeOf(member.Name())
+		of, typeOfError := lowering.typeOf(member.Name())
 		// A guarded optional chain's steps read as plain ones (optional_chain.go).
-		optional := l.questionDot(node)
-		if !optional && l.inOptionalChain(node) {
-			return nil, true, l.notYet(node, "an optional enum chain longer than one step")
+		optional := lowering.questionDot(node)
+		if !optional && lowering.inOptionalChain(node) {
+			return nil, true, lowering.notYet(node, "an optional enum chain longer than one step")
 		}
 		return ir.Property{Object: object, Name: member.Name().Text(), Of: of, Optional: optional}, true, typeOfError
 	}
@@ -481,36 +484,36 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 		return nil, false, nil
 	}
 	access := node.AsElementAccessExpression()
-	declaration := l.enumObject(access.Expression)
+	declaration := lowering.enumObject(access.Expression)
 	if declaration == nil {
 		return nil, false, nil
 	}
-	fields, enumFieldsError := l.enumFields(declaration)
+	fields, enumFieldsError := lowering.enumFields(declaration)
 	if enumFieldsError != nil {
 		return nil, true, enumFieldsError
 	}
-	object, expressionError := l.expression(access.Expression)
+	object, expressionError := lowering.expression(access.Expression)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
-	key, expressionError := l.expression(access.ArgumentExpression)
+	key, expressionError := lowering.expression(access.ArgumentExpression)
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
 	if key.Type() != ir.Number && key.Type() != ir.String {
-		return nil, true, l.notYet(node, "an enum index other than number or string")
+		return nil, true, lowering.notYet(node, "an enum index other than number or string")
 	}
-	of, typeOfError := l.typeOf(node)
+	of, typeOfError := lowering.typeOf(node)
 	if typeOfError != nil {
 		return nil, true, typeOfError
 	}
 	// A helper evaluates receiver and key exactly once, including a key with side effects. It
 	// uses ordinary IR so flow, ownership, regions and reuse all see its reads and returns.
-	index := len(l.result.Functions)
-	objectLocal := len(l.result.Locals)
+	index := len(lowering.result.Functions)
+	objectLocal := len(lowering.result.Locals)
 	keyLocal := objectLocal + 1
-	l.result.Locals = append(
-		l.result.Locals,
+	lowering.result.Locals = append(
+		lowering.result.Locals,
 		ir.Local{Name: "enum_object", Type: ir.Object, Function: index},
 		ir.Local{Name: "enum_key", Type: key.Type(), Function: index},
 	)
@@ -529,7 +532,7 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 			Condition: ir.Binary{
 				Operator: ir.Equal,
 				Left:     tested,
-				Right:    ir.StringConstant{Index: l.constant(field.Name)},
+				Right:    ir.StringConstant{Index: lowering.constant(field.Name)},
 			},
 			Then: []ir.Statement{
 				ir.Return{Value: fit(ir.Property{Object: readObject, Name: field.Name, Of: field.Value.Type()}, of)},
@@ -537,14 +540,14 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 		})
 	}
 	if !of.IsReference() && !of.IsMaybe() {
-		keys := l.checker.GetTypeAtLocation(access.ArgumentExpression)
+		keys := lowering.checker.GetTypeAtLocation(access.ArgumentExpression)
 		members := []*checker.Type{keys}
 		if keys.Flags()&checker.TypeFlagsUnion != 0 {
 			members = keys.Types()
 		}
 		for _, member := range members {
 			if member.Flags()&checker.TypeFlagsStringLiteral == 0 {
-				return nil, true, l.notYet(node, "an enum lookup without a proven member name")
+				return nil, true, lowering.notYet(node, "an enum lookup without a proven member name")
 			}
 			name, ok := member.AsLiteralType().Value().(string)
 			found := false
@@ -554,17 +557,17 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 				}
 			}
 			if !found {
-				return nil, true, l.notYet(node, "an enum lookup without a proven member name")
+				return nil, true, lowering.notYet(node, "an enum lookup without a proven member name")
 			}
 		}
 		function.Body = append(
 			function.Body,
-			ir.Panic{Message: ir.StringConstant{Index: l.constant("enum member name outside its proven union")}},
+			ir.Panic{Message: ir.StringConstant{Index: lowering.constant("enum member name outside its proven union")}},
 		)
 	} else {
 		function.Body = append(function.Body, ir.Return{Value: ir.Undefined{Of: of}})
 	}
-	l.result.Functions = append(l.result.Functions, function)
+	lowering.result.Functions = append(lowering.result.Functions, function)
 	return ir.Call{Function: index, Arguments: []ir.Expression{object, key}, Returns: of}, true, nil
 }
 
@@ -572,18 +575,18 @@ func (l *lowering) enumExpression(node *ast.Node) (ir.Expression, bool, error) {
 // by a step the walk can't prove (enum_tag_flow.go): the union it was declared, the type it was refined to, and the
 // hazard that makes the tags lie. In .ts the swing reads it through each narrowed object member's checked view, and
 // .a refuses it (enumRefusal).
-func (l *lowering) enumTagUnproven(
+func (lowering *lowering) enumTagUnproven(
 	node *ast.Node,
 ) (declared, observed *checker.Type, hazard enumTagHazard, unproven bool) {
-	if !l.isExpression(node) || hasTypeAncestor(node) {
+	if !lowering.isExpression(node) || hasTypeAncestor(node) {
 		return nil, nil, enumTagNoHazard, false
 	}
-	symbol := l.flagValueSymbol(node)
+	symbol := lowering.flagValueSymbol(node)
 	if symbol == nil {
 		return nil, nil, enumTagNoHazard, false
 	}
-	declared = l.checker.GetTypeOfSymbol(symbol)
-	observed = l.checker.GetTypeAtLocation(node)
+	declared = lowering.checker.GetTypeOfSymbol(symbol)
+	observed = lowering.checker.GetTypeAtLocation(node)
 	// A refinement can land on an intersection member or a smaller union of members, so
 	// every member that isn't a primitive counts, and so does any refined shape that is.
 	objectMembers := 0
@@ -602,7 +605,7 @@ func (l *lowering) enumTagUnproven(
 	}
 	// A union whose tags can lie is admitted only where every step that refined this read
 	// is a comparison its incoming type proves (enum_tag_flow.go).
-	hazard = l.enumTagHazardOf(declared, "")
+	hazard = lowering.enumTagHazardOf(declared, "")
 	// A property's refused read is its name, which has no flow node: the walk follows the
 	// access the checker narrows (#qeanycw).
 	reference := node
@@ -611,39 +614,39 @@ func (l *lowering) enumTagUnproven(
 		parent.AsPropertyAccessExpression().Name() == node {
 		reference = parent
 	}
-	if hazard == enumTagNoHazard || l.enumTagRefinementProven(reference, declared) {
+	if hazard == enumTagNoHazard || lowering.enumTagRefinementProven(reference, declared) {
 		return nil, nil, enumTagNoHazard, false
 	}
 	return declared, observed, hazard, true
 }
 
-func (l *lowering) enumRefusal(node *ast.Node) error {
-	if declared, observed, hazard, unproven := l.enumTagUnproven(node); unproven {
+func (lowering *lowering) enumRefusal(node *ast.Node) error {
+	if declared, observed, hazard, unproven := lowering.enumTagUnproven(node); unproven {
 		// The swing (rulings.md:258 as amended for .ts, Adamic's ruling of Nov 25 on #x2cjvy9): in .ts,
 		// a refinement the walk can't prove is read through each narrowed object member's checked view,
 		// as an open-enum predicate's true branch is (#k1t2wp9), so a lying layout stops loudly at its
 		// read or write instead of being refused at compile time. .a refuses as before.
-		if file := l.program.FileName(ast.GetSourceFileOfNode(node)); !strings.HasSuffix(file, ".a") {
+		if file := lowering.program.FileName(ast.GetSourceFileOfNode(node)); !strings.HasSuffix(file, ".a") {
 			if enumTagSwingSites != nil {
-				enumTagSwingSites.record(filepath.Dir(file), l.program.Where(node))
+				enumTagSwingSites.record(filepath.Dir(file), lowering.program.Where(node))
 			}
-			return l.narrowedCheckedViews(node, declared, observed)
+			return lowering.narrowedCheckedViews(node, declared, observed)
 		}
 		if hazard == enumTagSharedValueHazard {
 			return &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What:  "an object refinement by tags from different numeric enums that share a value",
 				Fix:   "give the members tags from one enum, or tags with distinct values (adamic/enum-tag)",
 			}
 		}
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "an object refinement using an open numeric enum as a literal tag",
 			Fix:   "use a member-specific tag from a multi-member enum, a string enum, or a plain literal tag (adamic/enum-tag)",
 		}
 	}
 
-	if enumObjectViewError := l.enumObjectView(node); enumObjectViewError != nil {
+	if enumObjectViewError := lowering.enumObjectView(node); enumObjectViewError != nil {
 		return enumObjectViewError
 	}
 	if node.Kind == ast.KindCallExpression {
@@ -652,10 +655,10 @@ func (l *lowering) enumRefusal(node *ast.Node) error {
 		if callee.Kind == ast.KindPropertyAccessExpression && len(call.Arguments.Nodes) > 0 {
 			access := callee.AsPropertyAccessExpression()
 			if access.Name().Text() == "assign" &&
-				l.isLibraryGlobal(access.Expression, "Object") &&
-				l.enumObject(call.Arguments.Nodes[0]) != nil {
+				lowering.isLibraryGlobal(access.Expression, "Object") &&
+				lowering.enumObject(call.Arguments.Nodes[0]) != nil {
 				return &Refused{
-					Where: l.program.Where(node),
+					Where: lowering.program.Where(node),
 					What:  "a write into an enum runtime object; named constants and reverse lookup must stay consistent",
 					Fix:   "copy the enum into an ordinary object before writing it (adamic/enum-object)",
 				}
@@ -674,14 +677,14 @@ func (l *lowering) enumRefusal(node *ast.Node) error {
 		if node.Parent.Kind != ast.KindSourceFile &&
 			node.Parent.Kind != ast.KindModuleBlock &&
 			!ast.HasSyntacticModifier(node, ast.ModifierFlagsConst) {
-			return l.notYet(node, "an enum inside a function or block; declare it at module scope")
+			return lowering.notYet(node, "an enum inside a function or block; declare it at module scope")
 		}
-		symbol := l.symbol(node.Name())
+		symbol := lowering.symbol(node.Name())
 		if symbol != nil && len(symbol.Declarations) != 1 {
-			return l.notYet(node, "merged enum declarations; put the members in one declaration")
+			return lowering.notYet(node, "merged enum declarations; put the members in one declaration")
 		}
 		// Signed masks, including 1 << 31, are ordinary numeric enum constants.
-		_, enumFieldsError := l.enumFields(node)
+		_, enumFieldsError := lowering.enumFields(node)
 		return enumFieldsError
 	}
 	var updated *ast.Node
@@ -700,26 +703,26 @@ func (l *lowering) enumRefusal(node *ast.Node) error {
 		}
 	}
 	if updated != nil {
-		if slot := l.literalUpdateSlot(updated); slot != nil {
+		if slot := lowering.literalUpdateSlot(updated); slot != nil {
 			return &Refused{
-				Where: l.program.Where(node),
+				Where: lowering.program.Where(node),
 				What: "an unproven value assigned to a numeric literal or enum member slot " +
-					l.checker.TypeToString(slot),
+					lowering.checker.TypeToString(slot),
 				Fix: "assign this slot's literal constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)",
 			}
 		}
 	}
 	if updated != nil &&
-		l.checker.GetTypeAtLocation(updated).Flags()&checker.TypeFlagsEnumLike != 0 &&
-		!l.numericEnum(l.enumIdentity(l.checker.GetTypeAtLocation(updated))) {
-		if l.flagUpdate(node, updated) {
+		lowering.checker.GetTypeAtLocation(updated).Flags()&checker.TypeFlagsEnumLike != 0 &&
+		!lowering.numericEnum(lowering.enumIdentity(lowering.checker.GetTypeAtLocation(updated))) {
+		if lowering.flagUpdate(node, updated) {
 			return nil
 		}
-		if l.flagEnum(l.enumIdentity(l.checker.GetTypeAtLocation(updated))) {
-			return l.flagWriteRefusal(node, l.checker.GetTypeAtLocation(updated))
+		if lowering.flagEnum(lowering.enumIdentity(lowering.checker.GetTypeAtLocation(updated))) {
+			return lowering.flagWriteRefusal(node, lowering.checker.GetTypeAtLocation(updated))
 		}
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "arithmetic assigned back into an enum; the result need not be one of its members",
 			Fix:   "assign a declared member, or keep arithmetic results in a number (adamic/enum-members)",
 		}
@@ -749,7 +752,7 @@ func sharedByEveryMember(typeChecker *checker.Checker, union *checker.Type, name
 // The checker never compares members of two enums, so it can exclude a member tagged Other.X
 // when the value is Kind.A, though both are 0 at run time. Members whose same-named tags come
 // from different enums with one value can't be told apart by that tag.
-func (l *lowering) enumTagsShareValue(union *checker.Type, only string) bool {
+func (lowering *lowering) enumTagsShareValue(union *checker.Type, only string) bool {
 	// Each field and value keeps every enum it came from, so a member tagged Kind.A | Other.X still
 	// meets another member's Kind.A. Two distinct members per enum are enough to know one of them
 	// differs from any later member, which keeps tsc's 300-member node unions linear.
@@ -758,11 +761,11 @@ func (l *lowering) enumTagsShareValue(union *checker.Type, only string) bool {
 		if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 			continue
 		}
-		for _, field := range l.checker.GetPropertiesOfType(member) {
+		for _, field := range lowering.checker.GetPropertiesOfType(member) {
 			if only != "" && field.Name != only {
 				continue
 			}
-			tag := l.checker.GetTypeOfSymbol(field)
+			tag := lowering.checker.GetTypeOfSymbol(field)
 			parts := []*checker.Type{tag}
 			if tag.Flags()&checker.TypeFlagsUnion != 0 {
 				parts = tag.Types()
@@ -771,7 +774,7 @@ func (l *lowering) enumTagsShareValue(union *checker.Type, only string) bool {
 				if part.Flags()&checker.TypeFlagsNumberLiteral == 0 || part.Flags()&checker.TypeFlagsEnumLiteral == 0 {
 					continue
 				}
-				identity := l.enumIdentity(part)
+				identity := lowering.enumIdentity(part)
 				value := part.AsLiteralType().Value()
 				if tags[field.Name] == nil {
 					tags[field.Name] = map[any]map[*ast.Symbol][]int{}
@@ -813,7 +816,7 @@ func refinedToObject(refined *checker.Type) bool {
 // enums are open, so writes back into a whole one stay admitted; a slot that is one member, or a
 // numeric literal, is refused. A field is judged in every member of its receiver's type, since the
 // union's own property for kind: Kind.Text | kind: Kind.Count is the whole open enum.
-func (l *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
+func (lowering *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
 	updated = ast.SkipParentheses(updated)
 	slots := []*checker.Type{}
 	if updated.Kind == ast.KindPropertyAccessExpression || updated.Kind == ast.KindElementAccessExpression {
@@ -823,11 +826,11 @@ func (l *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
 		} else {
 			receiver = updated.AsElementAccessExpression().Expression
 		}
-		field := l.symbol(updated)
+		field := lowering.symbol(updated)
 		if field == nil {
 			return nil
 		}
-		owner := l.checker.GetTypeAtLocation(receiver)
+		owner := lowering.checker.GetTypeAtLocation(receiver)
 		members := []*checker.Type{owner}
 		if owner.Flags()&checker.TypeFlagsUnion != 0 {
 			members = owner.Types()
@@ -836,17 +839,17 @@ func (l *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
 			if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 				continue
 			}
-			if property := l.checker.GetPropertyOfType(member, field.Name); property != nil {
-				slots = append(slots, l.checker.GetTypeOfSymbol(property))
+			if property := lowering.checker.GetPropertyOfType(member, field.Name); property != nil {
+				slots = append(slots, lowering.checker.GetTypeOfSymbol(property))
 			}
 		}
-	} else if symbol := l.symbol(updated); symbol != nil {
-		slots = append(slots, l.checker.GetTypeOfSymbol(symbol))
+	} else if symbol := lowering.symbol(updated); symbol != nil {
+		slots = append(slots, lowering.checker.GetTypeOfSymbol(symbol))
 	}
 	for _, slot := range slots {
-		slot = l.checker.GetNonNullableType(slot)
-		if (slot.Flags()&checker.TypeFlagsNumberLiteral != 0 || l.numericEnum(l.enumIdentity(slot))) &&
-			!l.openEnumSlot(slot) {
+		slot = lowering.checker.GetNonNullableType(slot)
+		if (slot.Flags()&checker.TypeFlagsNumberLiteral != 0 || lowering.numericEnum(lowering.enumIdentity(slot))) &&
+			!lowering.openEnumSlot(slot) {
 			return slot
 		}
 	}
@@ -855,10 +858,10 @@ func (l *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
 
 // Compare runtime values, not spellings: numeric aliases denote the same union member. A default
 // handles all remaining values. A void switch still needs coverage, even when tsc accepts it.
-func (l *lowering) enumSwitch(node *ast.Node) error {
+func (lowering *lowering) enumSwitch(node *ast.Node) error {
 	statement := node.AsSwitchStatement()
-	proven := l.checker.GetTypeAtLocation(statement.Expression)
-	if proven.Flags()&checker.TypeFlagsEnumLike == 0 || l.numericEnum(l.enumIdentity(proven)) {
+	proven := lowering.checker.GetTypeAtLocation(statement.Expression)
+	if proven.Flags()&checker.TypeFlagsEnumLike == 0 || lowering.numericEnum(lowering.enumIdentity(proven)) {
 		return nil
 	}
 	covered := map[any]bool{}
@@ -867,15 +870,15 @@ func (l *lowering) enumSwitch(node *ast.Node) error {
 			return nil
 		}
 		test := clause.AsCaseOrDefaultClause().Expression
-		if member := l.enumMember(test); member != nil {
-			covered[l.checker.GetConstantValue(member)] = true
-		} else if value := l.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {
+		if member := lowering.enumMember(test); member != nil {
+			covered[lowering.checker.GetConstantValue(member)] = true
+		} else if value := lowering.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {
 			covered[value.AsLiteralType().Value()] = true
 		}
 	}
-	if l.flagEnum(l.enumIdentity(proven)) {
+	if lowering.flagEnum(lowering.enumIdentity(proven)) {
 		return &Refused{
-			Where: l.program.Where(node),
+			Where: lowering.program.Where(node),
 			What:  "a flag-enum switch without a default",
 			Fix:   "add a default for combinations and zero (adamic/enum-flags)",
 		}
@@ -886,12 +889,12 @@ func (l *lowering) enumSwitch(node *ast.Node) error {
 	}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsLiteral == 0 {
-			return l.notYet(node, "a switch on a computed enum member")
+			return lowering.notYet(node, "a switch on a computed enum member")
 		}
 		if !covered[member.AsLiteralType().Value()] {
 			return &Refused{
-				Where: l.program.Where(node),
-				What:  "a non-exhaustive enum switch; missing " + l.checker.TypeToString(member),
+				Where: lowering.program.Where(node),
+				What:  "a non-exhaustive enum switch; missing " + lowering.checker.TypeToString(member),
 				Fix:   "add the missing member's case or a default",
 			}
 		}
@@ -901,16 +904,16 @@ func (l *lowering) enumSwitch(node *ast.Node) error {
 
 // A numeric enum default is unreachable only with a member origin proof and full coverage.
 // This permits the never-default idiom without inventing a machine representation for never.
-func (l *lowering) enumDefaultUnreachable(node *ast.Node) bool {
+func (lowering *lowering) enumDefaultUnreachable(node *ast.Node) bool {
 	statement := node.AsSwitchStatement()
-	proven := l.checker.GetTypeAtLocation(statement.Expression)
-	return l.enumSwitchCovered(node) && (!l.numericEnum(l.enumIdentity(proven)) ||
-		l.enumMemberOrigin(statement.Expression, l.enumIdentity(proven), map[*ast.Node]bool{}))
+	proven := lowering.checker.GetTypeAtLocation(statement.Expression)
+	return lowering.enumSwitchCovered(node) && (!lowering.numericEnum(lowering.enumIdentity(proven)) ||
+		lowering.enumMemberOrigin(statement.Expression, lowering.enumIdentity(proven), map[*ast.Node]bool{}))
 }
 
-func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
+func (lowering *lowering) enumSwitchCovered(node *ast.Node) bool {
 	statement := node.AsSwitchStatement()
-	proven := l.checker.GetTypeAtLocation(statement.Expression)
+	proven := lowering.checker.GetTypeAtLocation(statement.Expression)
 	if proven.Flags()&checker.TypeFlagsEnumLike == 0 {
 		return false
 	}
@@ -920,9 +923,9 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 			continue
 		}
 		test := clause.AsCaseOrDefaultClause().Expression
-		if member := l.enumMember(test); member != nil {
-			covered[l.checker.GetConstantValue(member)] = true
-		} else if value := l.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {
+		if member := lowering.enumMember(test); member != nil {
+			covered[lowering.checker.GetConstantValue(member)] = true
+		} else if value := lowering.checker.GetTypeAtLocation(test); value.Flags()&checker.TypeFlagsLiteral != 0 {
 			covered[value.AsLiteralType().Value()] = true
 		}
 	}
@@ -946,32 +949,32 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 // says the member while its layout is another's stops there. A member the view can't hold (a getter, a callable
 // field, a whole-object copy) stays NotYet in the view's own words. The view is registered narrowing, as a
 // predicate's is.
-func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
+func (lowering *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
 	members := []*checker.Type{observed}
 	if observed.Flags()&checker.TypeFlagsUnion != 0 {
 		members = observed.Types()
 	}
-	if l.narrowedCheckedViewsDone == nil {
-		l.narrowedCheckedViewsDone = map[narrowedCheckedViewKey]bool{}
+	if lowering.narrowedCheckedViewsDone == nil {
+		lowering.narrowedCheckedViewsDone = map[narrowedCheckedViewKey]bool{}
 	}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 			continue
 		}
 		key := narrowedCheckedViewKey{declared, member}
-		if l.narrowedCheckedViewsDone[key] {
+		if lowering.narrowedCheckedViewsDone[key] {
 			continue
 		}
 		// view appends its own entry first and may append nested contracts' after it, so the entry to
 		// mark is the one at the length before the call, as relativeView marks it.
-		views := len(l.viewSources)
-		if _, viewError := l.view(node, nil, declared, member); viewError != nil {
+		views := len(lowering.viewSources)
+		if _, viewError := lowering.view(node, nil, declared, member); viewError != nil {
 			// Never kept: a first-link lowering goes on past a stop, and a second site over this pair must
 			// stop at its own node, in its own unit, not echo the first site's (Compiler's should).
 			return viewError
 		}
-		l.viewSources[views].narrows = true
-		l.narrowedCheckedViewsDone[key] = true
+		lowering.viewSources[views].narrows = true
+		lowering.narrowedCheckedViewsDone[key] = true
 	}
 	return nil
 }
@@ -987,14 +990,14 @@ type enumTagSwingRecord struct {
 	sites map[string][]string
 }
 
-func (r *enumTagSwingRecord) record(directory, where string) {
-	r.mutex.Lock()
-	defer r.mutex.Unlock()
-	if r.sites == nil {
-		r.sites = map[string][]string{}
+func (record *enumTagSwingRecord) record(directory, where string) {
+	record.mutex.Lock()
+	defer record.mutex.Unlock()
+	if record.sites == nil {
+		record.sites = map[string][]string{}
 	}
-	if !slices.Contains(r.sites[directory], where) {
-		r.sites[directory] = append(r.sites[directory], where)
+	if !slices.Contains(record.sites[directory], where) {
+		record.sites[directory] = append(record.sites[directory], where)
 	}
 }
 

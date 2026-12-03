@@ -15,7 +15,7 @@ func TestCrashFixedClassification(test *testing.T) {
 	compilerBug := observation{Exit: 4, Stderr: "adamic: compiler bug: index out of range\n"}
 	accepted := observation{Exit: 0}
 	refused := observation{Exit: 1, Stderr: "adamic: x: stage 0 can't lower view yet"}
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name       string
 		base, head observation
 		class      string
@@ -49,11 +49,12 @@ func TestCrashFixedClassification(test *testing.T) {
 		},
 		{"a panic fixed into a timeout", panicked, observation{Exit: -1, Error: "timeout"}, "compiler-timeout", false},
 	} {
-		if got := classify(c.base, c.head); got != c.class {
-			test.Errorf("%s: classify = %s, want %s", c.name, got, c.class)
+		if got := classify(testCase.base, testCase.head); got != testCase.class {
+			test.Errorf("%s: classify = %s, want %s", testCase.name, got, testCase.class)
 		}
-		if got := crashFixed(c.base, c.head) && strings.HasPrefix(classify(c.base, c.head), "newly-"); got != c.fixed {
-			test.Errorf("%s: crash fixed = %v, want %v", c.name, got, c.fixed)
+		if got := crashFixed(testCase.base, testCase.head) &&
+			strings.HasPrefix(classify(testCase.base, testCase.head), "newly-"); got != testCase.fixed {
+			test.Errorf("%s: crash fixed = %v, want %v", testCase.name, got, testCase.fixed)
 		}
 	}
 }
@@ -69,7 +70,7 @@ func TestCrashFixedIsHeldToNode(test *testing.T) {
 		base,
 		"#!/bin/sh\necho 'panic: Unhandled case in Node.Text: *ast.ComputedPropertyName' >&2\nexit 2\n",
 	)
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -88,25 +89,25 @@ func TestCrashFixedIsHeldToNode(test *testing.T) {
 		"--budget",
 		"1",
 	)
-	var r report
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	if o.Exit != 1 ||
-		r.Verdict != "fail" ||
-		r.Admitted != 1 ||
-		r.Programs[0].Class != "newly-accepted" ||
-		!r.Programs[0].CrashFixed {
-		test.Fatalf("a fixed crash wasn't held to Node: exit %d %+v %s", o.Exit, r, o.Stderr)
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.Admitted != 1 ||
+		report.Programs[0].Class != "newly-accepted" ||
+		!report.Programs[0].CrashFixed {
+		test.Fatalf("a fixed crash wasn't held to Node: exit %d %+v %s", observation.Exit, report, observation.Stderr)
 	}
-	if p := r.Programs[0]; p.Agree == nil || *p.Agree {
-		test.Fatalf("the fixed crash's mismatch wasn't judged: %+v", p)
+	if program := report.Programs[0]; program.Agree == nil || *program.Agree {
+		test.Fatalf("the fixed crash's mismatch wasn't judged: %+v", program)
 	}
-	if len(r.CrashFixedPaths) != 1 ||
-		r.CrashFixedPaths[0] != "corpus/input.a" ||
-		!strings.Contains(o.Stderr, "crashes fixed: 1\n") ||
-		!strings.Contains(o.Stderr, "crash fixed corpus/input.a (witnesses): newly-accepted at head\n") {
-		test.Fatalf("the fix isn't said on its own line: %v\n%s", r.CrashFixedPaths, o.Stderr)
+	if len(report.CrashFixedPaths) != 1 ||
+		report.CrashFixedPaths[0] != "corpus/input.a" ||
+		!strings.Contains(observation.Stderr, "crashes fixed: 1\n") ||
+		!strings.Contains(observation.Stderr, "crash fixed corpus/input.a (witnesses): newly-accepted at head\n") {
+		test.Fatalf("the fix isn't said on its own line: %v\n%s", report.CrashFixedPaths, observation.Stderr)
 	}
 }
 
@@ -120,7 +121,7 @@ func TestCrashFixedIntoARefusalPasses(test *testing.T) {
 		base,
 		"#!/bin/sh\necho 'panic: Unhandled case in Node.Text: *ast.ComputedPropertyName' >&2\nexit 2\n",
 	)
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -135,17 +136,17 @@ func TestCrashFixedIntoARefusalPasses(test *testing.T) {
 		filepath.Join(dir, "manifest.json"),
 		"--json",
 	)
-	var r report
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	if o.Exit != 0 ||
-		r.Verdict != "pass" ||
-		r.Admitted != 0 ||
-		r.Programs[0].Class != "newly-refused" ||
-		len(r.CrashFixedPaths) != 1 ||
-		!strings.Contains(o.Stderr, "crashes fixed: 1\n") {
-		test.Fatalf("a crash fixed into a refusal: exit %d %+v %s", o.Exit, r, o.Stderr)
+	if observation.Exit != 0 ||
+		report.Verdict != "pass" ||
+		report.Admitted != 0 ||
+		report.Programs[0].Class != "newly-refused" ||
+		len(report.CrashFixedPaths) != 1 ||
+		!strings.Contains(observation.Stderr, "crashes fixed: 1\n") {
+		test.Fatalf("a crash fixed into a refusal: exit %d %+v %s", observation.Exit, report, observation.Stderr)
 	}
 }
 
@@ -155,7 +156,7 @@ func TestCrashAtHeadStillFails(test *testing.T) {
 	dir, sha, base, _ := commandFixture(test)
 	head := filepath.Join(dir, "panicking")
 	writeExecutable(test, head, "#!/bin/sh\necho 'panic: broken' >&2\nexit 2\n")
-	o := invokeCommand(
+	observation := invokeCommand(
 		test,
 		dir,
 		"--base",
@@ -170,15 +171,15 @@ func TestCrashAtHeadStillFails(test *testing.T) {
 		filepath.Join(dir, "manifest.json"),
 		"--json",
 	)
-	var r report
-	if decodeError := json.Unmarshal([]byte(o.Stdout), &r); decodeError != nil {
-		test.Fatalf("%v: %s %s", decodeError, o.Stdout, o.Stderr)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	if o.Exit != 1 ||
-		r.Verdict != "fail" ||
-		r.Programs[0].Class != "compiler-crash" ||
-		len(r.CrashFixedPaths) != 0 ||
-		!strings.Contains(o.Stderr, "crashes fixed: 0\n") {
-		test.Fatalf("a crash at head: exit %d %+v %s", o.Exit, r, o.Stderr)
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.Programs[0].Class != "compiler-crash" ||
+		len(report.CrashFixedPaths) != 0 ||
+		!strings.Contains(observation.Stderr, "crashes fixed: 0\n") {
+		test.Fatalf("a crash at head: exit %d %+v %s", observation.Exit, report, observation.Stderr)
 	}
 }

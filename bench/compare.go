@@ -903,15 +903,15 @@ func signTestRank(pairs int) (int, error) {
 	cumulative := new(big.Int)
 	binomial := big.NewInt(1) // C(n, 0)
 	rank := 0
-	for k := 1; k <= pairs; k++ {
+	for index := 1; index <= pairs; index++ {
 		cumulative.Add(cumulative, binomial)
 		if new(big.Int).Mul(cumulative, big.NewInt(40)).Cmp(total) > 0 {
 			break
 		}
-		rank = k
+		rank = index
 		// C(n, k) from C(n, k-1).
-		binomial.Mul(binomial, big.NewInt(int64(pairs-k+1)))
-		binomial.Quo(binomial, big.NewInt(int64(k)))
+		binomial.Mul(binomial, big.NewInt(int64(pairs-index+1)))
+		binomial.Quo(binomial, big.NewInt(int64(index)))
 	}
 	if rank < 1 {
 		return 0, fmt.Errorf(

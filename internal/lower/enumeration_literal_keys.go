@@ -6,7 +6,7 @@ const enumerationSpreadLimit = 32
 
 // enumerationLiteralKeys returns the literals supplying the operand's own
 // keys. Nil means the closed set of keys could not be proved.
-func (l *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*ast.SourceFile) map[*ast.Node]int {
+func (lowering *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*ast.SourceFile) map[*ast.Node]int {
 	depths := make(map[*ast.Node]int)
 	sources := make(map[*ast.Symbol]*ast.Node)
 	var collect func(*ast.Node, int) bool
@@ -23,7 +23,9 @@ func (l *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*ast.Sour
 			switch property.Kind {
 			case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
 				name := property.Name()
-				if name == nil || (name.Kind != ast.KindIdentifier && name.Kind != ast.KindStringLiteral && name.Kind != ast.KindNumericLiteral) {
+				if name == nil || (name.Kind != ast.KindIdentifier &&
+					name.Kind != ast.KindStringLiteral &&
+					name.Kind != ast.KindNumericLiteral) {
 					return false
 				}
 				if name.Text() == "__proto__" {
@@ -34,7 +36,7 @@ func (l *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*ast.Sour
 				if source == nil || !ast.IsIdentifier(source) {
 					return false
 				}
-				symbol := l.valueSymbol(source)
+				symbol := lowering.valueSymbol(source)
 				if symbol == nil || len(symbol.Declarations) != 1 {
 					return false
 				}
@@ -64,7 +66,7 @@ func (l *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*ast.Sour
 	var escapes ast.Visitor
 	escapes = func(node *ast.Node) bool {
 		if ast.IsIdentifier(node) {
-			if declaration, ok := sources[l.valueSymbol(node)]; ok && node != declaration {
+			if declaration, ok := sources[lowering.valueSymbol(node)]; ok && node != declaration {
 				parent := node.Parent
 				for parent.Kind == ast.KindParenthesizedExpression ||
 					parent.Kind == ast.KindAsExpression && ast.IsConstTypeReference(parent.AsAsExpression().Type) {

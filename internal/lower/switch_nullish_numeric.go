@@ -8,11 +8,11 @@ import (
 
 // Verify the whole switch before using the numeric dispatch. A union's storage
 // alone does not distinguish a nullable number from a number mixed with strings.
-func (l *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, storage ir.Type) bool {
+func (lowering *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, storage ir.Type) bool {
 	if storage != ir.MaybeNumber && storage != ir.Union {
 		return false
 	}
-	proven := l.checker.GetTypeAtLocation(statement.Expression)
+	proven := lowering.checker.GetTypeAtLocation(statement.Expression)
 	// A number | undefined pair may be missing whatever the checker proved: a ?. read the checker calls a
 	// number is held as one, since its receiver may be absent (optional_scalar.go).
 	numeric, nullish := false, storage == ir.MaybeNumber
@@ -22,7 +22,7 @@ func (l *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, storage 
 		case flags&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
 			nullish = true
 		case flags&checker.TypeFlagsNumberLike != 0:
-			if flags&checker.TypeFlagsEnumLike != 0 && !l.numericEnum(l.enumIdentity(member)) {
+			if flags&checker.TypeFlagsEnumLike != 0 && !lowering.numericEnum(lowering.enumIdentity(member)) {
 				return false
 			}
 			numeric = true
@@ -38,7 +38,7 @@ func (l *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, storage 
 		if clause.Kind == ast.KindDefaultClause {
 			continue
 		}
-		if !l.nullishNumericCase(clause.AsCaseOrDefaultClause().Expression) {
+		if !lowering.nullishNumericCase(clause.AsCaseOrDefaultClause().Expression) {
 			return false
 		}
 		hasLabel = true
@@ -46,9 +46,10 @@ func (l *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, storage 
 	return hasLabel
 }
 
-func (l *lowering) nullishNumericCase(node *ast.Node) bool {
+func (lowering *lowering) nullishNumericCase(node *ast.Node) bool {
 	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindNumericLiteral || (ast.IsIdentifier(node) && l.valueSymbol(node) == l.checker.GetUndefinedSymbol()) {
+	if node.Kind == ast.KindNumericLiteral ||
+		(ast.IsIdentifier(node) && lowering.valueSymbol(node) == lowering.checker.GetUndefinedSymbol()) {
 		return true
 	}
 	if node.Kind == ast.KindPrefixUnaryExpression {
@@ -65,8 +66,8 @@ func (l *lowering) nullishNumericCase(node *ast.Node) bool {
 			return false
 		}
 	}
-	member := l.enumMember(node)
-	return member != nil && l.numericEnum(l.symbol(member.Parent.Name()))
+	member := lowering.enumMember(node)
+	return member != nil && lowering.numericEnum(lowering.symbol(member.Parent.Name()))
 }
 
 func nullishNumericLabel(label ir.Expression) bool {

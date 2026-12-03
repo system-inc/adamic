@@ -97,14 +97,14 @@ func (shape runtimeDepthShape) pattern(depth int) string {
 // The C that builds the shape's pattern at the depth in argv[1], so one
 // binary serves every depth and its source stays small.
 func runtimeDepthPattern(shape runtimeDepthShape) string {
-	var c strings.Builder
-	c.WriteString(
+	var builder strings.Builder
+	builder.WriteString(
 		`static void put(char *out,size_t *at,const char *part){size_t n=strlen(part);memcpy(out+*at,part,n);*at+=n;}
 static adamic_string *string_of(const char *bytes){size_t n=strlen(bytes);adamic_string *value=adamic_string_allocate(n);memcpy((char *)value->bytes,bytes,n);return value;}
 `,
 	)
 	fmt.Fprintf(
-		&c,
+		&builder,
 		"static const char *head=%s,*opening=%s,*middle=%s,*closing=%s,*tail=%s,*flag_text=%s,*input_text=%s;\n",
 		cString(shape.head),
 		cString(shape.open),
@@ -114,14 +114,14 @@ static adamic_string *string_of(const char *bytes){size_t n=strlen(bytes);adamic
 		cString(shape.flags),
 		cString(shape.input),
 	)
-	c.WriteString(`static char *build(size_t depth,size_t *length){
+	builder.WriteString(`static char *build(size_t depth,size_t *length){
  *length=strlen(head)+(depth-1)*strlen(opening)+strlen(middle)+depth*strlen(closing)+strlen(tail);
  char *out=malloc(*length+1);if(out==NULL)exit(3);size_t at=0;
  put(out,&at,head);for(size_t i=1;i<depth;i++)put(out,&at,opening);put(out,&at,middle);for(size_t i=0;i<depth;i++)put(out,&at,closing);put(out,&at,tail);
  return out;
 }
 `)
-	return c.String()
+	return builder.String()
 }
 
 const runtimeDepthIncludes = "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n#include \"adamic.h\"\n#include \"regexp_compile_v8.h\"\n#include <pthread.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
@@ -185,9 +185,9 @@ func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Op
 // The program's output at a depth, or its failure with the head of its
 // diagnostics, where a sanitizer names the frame that overflowed.
 func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, binaryPath, strconv.Itoa(depth))
+	command := exec.CommandContext(timeoutContext, binaryPath, strconv.Itoa(depth))
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
@@ -248,9 +248,9 @@ catch(e){console.log('THROW '+e.name+': '+e.message);}`,
 		depth-1,
 		depth,
 	)
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	output, combinedOutputError := exec.CommandContext(ctx, "node", "-e", script).CombinedOutput()
+	output, combinedOutputError := exec.CommandContext(timeoutContext, "node", "-e", script).CombinedOutput()
 	if combinedOutputError != nil {
 		test.Fatalf("Node: %v %s", combinedOutputError, output)
 	}
@@ -259,8 +259,8 @@ catch(e){console.log('THROW '+e.name+': '+e.message);}`,
 
 func jsArray(values ...string) string {
 	quoted := make([]string, len(values))
-	for i, value := range values {
-		quoted[i] = jsQuote(value)
+	for index, value := range values {
+		quoted[index] = jsQuote(value)
 	}
 	return "[" + strings.Join(quoted, ",") + "]"
 }

@@ -46,10 +46,10 @@ type relativeRefinedField struct {
 // one. So is a target a view can't check at its reads, one that reaches a callable contract anywhere in it
 // (family 9 A's Program): its view would refuse what is a NotYet today. The depth bound (untaggedRecord) is
 // unchanged and still judges every target this road doesn't take.
-func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]relativeRefinedField, bool) {
-	if !l.plainViewObject(target) ||
-		l.checker.GetPropertyOfType(target, "kind") != nil ||
-		l.reachesCallableContract(target, map[*checker.Type]bool{}) {
+func (lowering *lowering) relativePredicateFields(source, target *checker.Type) ([]relativeRefinedField, bool) {
+	if !lowering.plainViewObject(target) ||
+		lowering.checker.GetPropertyOfType(target, "kind") != nil ||
+		lowering.reachesCallableContract(target, map[*checker.Type]bool{}) {
 		return nil, false
 	}
 	var members []*checker.Type
@@ -65,12 +65,12 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 		// object: no class instance, callable, array or tuple.
 		if member.Flags()&checker.TypeFlagsObject == 0 ||
 			isClassInstance(member) ||
-			l.callableViewContract(member) ||
-			l.arrayLikeType(member) ||
+			lowering.callableViewContract(member) ||
+			lowering.arrayLikeType(member) ||
 			checker.IsTupleType(member) {
 			return nil, false
 		}
-		if of, known := l.representation(member); !known || of != ir.Object {
+		if of, known := lowering.representation(member); !known || of != ir.Object {
 			return nil, false
 		}
 		members = append(members, member)
@@ -79,19 +79,19 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 		return nil, false
 	}
 	var refined []relativeRefinedField
-	for _, property := range l.checker.GetPropertiesOfType(target) {
+	for _, property := range lowering.checker.GetPropertiesOfType(target) {
 		optional := property.Flags&ast.SymbolFlagsOptional != 0
-		declared := l.checker.GetTypeOfSymbol(property)
+		declared := lowering.checker.GetTypeOfSymbol(property)
 		held := true
 		for _, member := range members {
 			// GetPropertyOfType answers a declared property alone, never an index signature's.
-			field := l.checker.GetPropertyOfType(member, property.Name)
+			field := lowering.checker.GetPropertyOfType(member, property.Name)
 			if field == nil {
 				held = false
 				continue
 			}
-			of := l.checker.GetTypeOfSymbol(field)
-			if !optional && field.Flags&ast.SymbolFlagsOptional != 0 || !l.castAssignable(of, declared) {
+			of := lowering.checker.GetTypeOfSymbol(field)
+			if !optional && field.Flags&ast.SymbolFlagsOptional != 0 || !lowering.castAssignable(of, declared) {
 				held = false
 			}
 		}
@@ -101,26 +101,26 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 		if optional ||
 			accessorSymbol(property) ||
 			property.Flags&ast.SymbolFlagsMethod != 0 ||
-			l.accessorNames[property.Name] {
+			lowering.accessorNames[property.Name] {
 			return nil, false
 		}
 		field := relativeRefinedField{name: property.Name, declared: declared}
-		of, known := l.representation(declared)
+		of, known := lowering.representation(declared)
 		switch {
 		case !known || declared.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0:
 			return nil, false
 		case of == ir.Array &&
-			l.isArrayType(declared) &&
-			l.elementTypeOfArray(declared).Flags() == checker.TypeFlagsString:
+			lowering.isArrayType(declared) &&
+			lowering.elementTypeOfArray(declared).Flags() == checker.TypeFlagsString:
 			field.of = ir.Array
-		case l.relativeTrueOrUndefined(declared):
-			if l.relativePrototypeReadUnsupported(members, field.name) {
+		case lowering.relativeTrueOrUndefined(declared):
+			if lowering.relativePrototypeReadUnsupported(members, field.name) {
 				return nil, false
 			}
 			field.of = ir.MaybeBoolean
 		case of == ir.Number || of == ir.String || of == ir.Boolean:
 			field.of = of
-		case of == ir.Object && l.plainViewObject(declared) && !l.isLibrary(declared):
+		case of == ir.Object && lowering.plainViewObject(declared) && !lowering.isLibrary(declared):
 			field.of = of
 		default:
 			return nil, false
@@ -130,13 +130,13 @@ func (l *lowering) relativePredicateFields(source, target *checker.Type) ([]rela
 	return refined, true
 }
 
-func (l *lowering) relativeTrueOrUndefined(declared *checker.Type) bool {
+func (lowering *lowering) relativeTrueOrUndefined(declared *checker.Type) bool {
 	if declared.Flags()&checker.TypeFlagsUnion == 0 || len(declared.Types()) != 2 {
 		return false
 	}
 	for _, member := range declared.Types() {
 		if member.Flags()&checker.TypeFlagsUndefined == 0 &&
-			(member.Flags()&checker.TypeFlagsBooleanLiteral == 0 || l.checker.TypeToString(member) != "true") {
+			(member.Flags()&checker.TypeFlagsBooleanLiteral == 0 || lowering.checker.TypeToString(member) != "true") {
 			return false
 		}
 	}
@@ -145,22 +145,22 @@ func (l *lowering) relativeTrueOrUndefined(declared *checker.Type) bool {
 
 // The keyed read still stops at class methods and some prototype properties. Keep those targets
 // pending: absence from own storage cannot stand for Node's read.
-func (l *lowering) relativePrototypeReadUnsupported(sources []*checker.Type, name string) bool {
+func (lowering *lowering) relativePrototypeReadUnsupported(sources []*checker.Type, name string) bool {
 	// The checker supplies Object's declared names. The existing record gate also knows the legacy
 	// Object.prototype names the bundled library doesn't declare.
-	object := l.checker.GetGlobalSymbol("Object", ast.SymbolFlagsInterface, nil)
+	object := lowering.checker.GetGlobalSymbol("Object", ast.SymbolFlagsInterface, nil)
 	if object == nil || recordPrototypeName(name) {
 		return true
 	}
-	for _, member := range l.checker.GetPropertiesOfType(l.checker.GetDeclaredTypeOfSymbol(object)) {
+	for _, member := range lowering.checker.GetPropertiesOfType(lowering.checker.GetDeclaredTypeOfSymbol(object)) {
 		if member.Name == name {
 			return true
 		}
 	}
-	for _, class := range l.declaredClasses() {
-		instance := l.enumerationAnyInstance(class, false)
+	for _, class := range lowering.declaredClasses() {
+		instance := lowering.enumerationAnyInstance(class, false)
 		for _, source := range sources {
-			if l.checker.IsTypeAssignableTo(instance, source) {
+			if lowering.checker.IsTypeAssignableTo(instance, source) {
 				return true
 			}
 		}
@@ -176,28 +176,28 @@ func (l *lowering) relativePrototypeReadUnsupported(sources []*checker.Type, nam
 // narrowed to the target, a refined record's structure included, is checked at the read. site is where the
 // checked reads say they failed. ok is false where relativePredicateFields leaves the target on the pin's
 // road.
-func (l *lowering) relativePredicateMembership(
+func (lowering *lowering) relativePredicateMembership(
 	site, node *ast.Node,
 	value ir.Expression,
 	source, target *checker.Type,
 	local func(string, ir.Type) int,
 ) ([]ir.Statement, ir.Expression, bool, error) {
-	source, target = l.concrete(source), l.concrete(target)
+	source, target = lowering.concrete(source), lowering.concrete(target)
 	if value.Type() != ir.Object || target.Flags()&checker.TypeFlagsUnion != 0 {
 		return nil, nil, false, nil
 	}
-	refined, ok := l.relativePredicateFields(source, target)
+	refined, ok := lowering.relativePredicateFields(source, target)
 	if !ok {
 		return nil, nil, false, nil
 	}
-	if relativeViewError := l.relativeView(node, source, target); relativeViewError != nil {
+	if relativeViewError := lowering.relativeView(node, source, target); relativeViewError != nil {
 		return nil, nil, true, relativeViewError
 	}
 	// The checked reads name the value as the program wrote it, the call's argument, where the site is a
 	// call with one; a predicate's value or an overload's result has no argument text of its own.
 	subject := "predicate argument"
 	if site != nil && site.Kind == ast.KindCallExpression {
-		if claim := predicateOfSignature(l.checker, l.checker.GetResolvedSignature(site)); claim != nil {
+		if claim := predicateOfSignature(lowering.checker, lowering.checker.GetResolvedSignature(site)); claim != nil {
 			if index := int(
 				claim.ParameterIndex(),
 			); index >= 0 && index < len(site.AsCallExpression().Arguments.Nodes) {
@@ -212,9 +212,9 @@ func (l *lowering) relativePredicateMembership(
 			matches := local("refined_matches", ir.Boolean)
 			read := ir.DynamicKeyedProperty{
 				Object: fit(value, ir.Union),
-				Key:    ir.StringConstant{Index: l.constant(field.name)},
+				Key:    ir.StringConstant{Index: lowering.constant(field.name)},
 			}
-			whenPresent := l.relativeRefinedRead(read, field.of, matches, local)
+			whenPresent := lowering.relativeRefinedRead(read, field.of, matches, local)
 			setup = append(setup, ir.Declare{Local: matches, Value: ir.BooleanConstant{Value: false}}, ir.If{
 				Condition: membership,
 				Then:      whenPresent,
@@ -229,15 +229,15 @@ func (l *lowering) relativePredicateMembership(
 			Name:               field.name,
 			Of:                 field.of,
 			View:               subject + "." + field.name,
-			ViewType:           l.checker.TypeToString(field.declared),
-			ViewWhere:          l.program.Where(site),
-			ViewAllowed:        l.viewLiterals(field.declared),
-			ViewReceiverTypeID: l.viewFieldReceiverTypeID(nil, target),
-			ViewTypeID:         l.viewTypeID(field.declared),
+			ViewType:           lowering.checker.TypeToString(field.declared),
+			ViewWhere:          lowering.program.Where(site),
+			ViewAllowed:        lowering.viewLiterals(field.declared),
+			ViewReceiverTypeID: lowering.viewFieldReceiverTypeID(nil, target),
+			ViewTypeID:         lowering.viewTypeID(field.declared),
 		}
-		read.ViewContract = l.result.ViewContractTypes[read.ViewTypeID]
-		if !l.result.CheckedRead(read) {
-			return nil, nil, true, l.notYet(
+		read.ViewContract = lowering.result.ViewContractTypes[read.ViewTypeID]
+		if !lowering.result.CheckedRead(read) {
+			return nil, nil, true, lowering.notYet(
 				node,
 				"a checked predicate target's refined field "+field.name+" its view doesn't check",
 			)
@@ -245,14 +245,14 @@ func (l *lowering) relativePredicateMembership(
 		test := ir.Binary{
 			Operator: ir.Equal,
 			Left:     ir.TypeOf{Value: read},
-			Right:    ir.StringConstant{Index: l.constant(relativeTypeOf[field.of])},
+			Right:    ir.StringConstant{Index: lowering.constant(relativeTypeOf[field.of])},
 		}
 		membership = ir.Binary{Operator: ir.And, Left: membership, Right: test}
 	}
 	return setup, membership, true, nil
 }
 
-func (l *lowering) relativeRefinedRead(
+func (lowering *lowering) relativeRefinedRead(
 	read ir.DynamicKeyedProperty,
 	of ir.Type,
 	matches int,
@@ -277,7 +277,7 @@ func (l *lowering) relativeRefinedRead(
 		Right:    ir.NumberConstant{Value: ir.UnknownArray},
 	}
 	length := ir.Narrow{
-		Value: ir.DynamicKeyedProperty{Object: value, Key: ir.StringConstant{Index: l.constant("length")}},
+		Value: ir.DynamicKeyedProperty{Object: value, Key: ir.StringConstant{Index: lowering.constant("length")}},
 		To:    ir.Number,
 	}
 	counter := local("array_index", ir.Number)
@@ -288,7 +288,7 @@ func (l *lowering) relativeRefinedRead(
 	test := ir.Binary{
 		Operator: ir.Equal,
 		Left:     ir.TypeOf{Value: element},
-		Right:    ir.StringConstant{Index: l.constant("string")},
+		Right:    ir.StringConstant{Index: lowering.constant("string")},
 	}
 	scanned := local("array_matches", ir.Boolean)
 	setup = append(setup, predicateArrayScan(scanned, counter, array, length, nil, test)...)
@@ -299,14 +299,14 @@ func (l *lowering) relativeRefinedRead(
 // is keyed by target's type across the program), marked narrowing, so a read the checker narrows to target
 // reads through it, and untagged, since nothing at the call tells source's members apart by a tag:
 // viewPairGuard pairs every source arm with the target's.
-func (l *lowering) relativeView(node *ast.Node, source, target *checker.Type) error {
-	views := len(l.viewSources)
-	if _, viewError := l.view(node, nil, source, target); viewError != nil {
+func (lowering *lowering) relativeView(node *ast.Node, source, target *checker.Type) error {
+	views := len(lowering.viewSources)
+	if _, viewError := lowering.view(node, nil, source, target); viewError != nil {
 		return viewError
 	}
-	l.viewSources[views].narrows = true
-	for index := views; index < len(l.viewSources); index++ {
-		l.viewSources[index].untagged = true
+	lowering.viewSources[views].narrows = true
+	for index := views; index < len(lowering.viewSources); index++ {
+		lowering.viewSources[index].untagged = true
 	}
 	return nil
 }
@@ -320,17 +320,17 @@ func (l *lowering) relativeView(node *ast.Node, source, target *checker.Type) er
 // one object member, which the view's reads already stop on. ok is false, and the false side keeps
 // predicateMembership's road, for a claim this rule doesn't take, an argument that isn't a reference, a
 // remainder of two object members, or one this rule can't take. Language attacks the remainder judgment.
-func (l *lowering) relativePredicateRemainder(
+func (lowering *lowering) relativePredicateRemainder(
 	node *ast.Node,
 	call *ast.CallExpression,
 	index int,
 	source, claim *checker.Type,
 ) (bool, error) {
-	source, claim = l.concrete(source), l.concrete(claim)
+	source, claim = lowering.concrete(source), lowering.concrete(claim)
 	if claim.Flags()&checker.TypeFlagsUnion != 0 || index < 0 || index >= len(call.Arguments.Nodes) {
 		return false, nil
 	}
-	if _, ok := l.relativePredicateFields(source, claim); !ok {
+	if _, ok := lowering.relativePredicateFields(source, claim); !ok {
 		return false, nil
 	}
 	argument := ast.SkipParentheses(call.Arguments.Nodes[index])
@@ -340,13 +340,13 @@ func (l *lowering) relativePredicateRemainder(
 		argument.Kind != ast.KindThisKeyword {
 		return false, nil
 	}
-	incoming := l.checker.GetTypeAtLocation(argument)
+	incoming := lowering.checker.GetTypeAtLocation(argument)
 	flow := &ast.FlowNode{
 		Flags:      ast.FlowFlagsFalseCondition,
 		Node:       call.AsNode(),
 		Antecedent: &ast.FlowNode{Flags: ast.FlowFlagsStart},
 	}
-	remainder := l.concrete(predicateFlowType(l.checker, argument, incoming, incoming, nil, flow))
+	remainder := lowering.concrete(predicateFlowType(lowering.checker, argument, incoming, incoming, nil, flow))
 	if remainder.Flags()&checker.TypeFlagsNever != 0 {
 		return false, nil
 	}
@@ -366,10 +366,10 @@ func (l *lowering) relativePredicateRemainder(
 			return false, nil
 		}
 	}
-	if _, ok := l.relativePredicateFields(source, object); !ok {
+	if _, ok := lowering.relativePredicateFields(source, object); !ok {
 		return false, nil
 	}
-	return true, l.relativeView(node, source, object)
+	return true, lowering.relativeView(node, source, object)
 }
 
 // relativeTypeOf is what typeof answers for a refined field's checked read.
@@ -382,13 +382,13 @@ var relativeTypeOf = map[ir.Type]string{
 
 // predicateMembershipHeld is predicateMembership for a check whose failure stops: an untagged target
 // relativePredicateMembership takes, and every other target as predicateMembership lowers it.
-func (l *lowering) predicateMembershipHeld(
+func (lowering *lowering) predicateMembershipHeld(
 	site, node *ast.Node,
 	value ir.Expression,
 	source, target *checker.Type,
 	local func(string, ir.Type) int,
 ) ([]ir.Statement, ir.Expression, error) {
-	if setup, membership, ok, relativePredicateMembershipError := l.relativePredicateMembership(
+	if setup, membership, ok, relativePredicateMembershipError := lowering.relativePredicateMembership(
 		site,
 		node,
 		value,
@@ -398,51 +398,51 @@ func (l *lowering) predicateMembershipHeld(
 	); ok {
 		return setup, membership, relativePredicateMembershipError
 	}
-	return l.predicateMembership(node, value, source, target, local, 0, true)
+	return lowering.predicateMembership(node, value, source, target, local, 0, true)
 }
 
-// isLibrary is whether t is declared by TypeScript's or Node's own declarations, or the prelude.
-func (l *lowering) isLibrary(t *checker.Type) bool {
-	if symbol := t.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
+// isLibrary is whether `subjectType` is declared by TypeScript's or Node's own declarations, or the prelude.
+func (lowering *lowering) isLibrary(subjectType *checker.Type) bool {
+	if symbol := subjectType.Symbol(); symbol != nil && len(symbol.Declarations) > 0 {
 		file := ast.GetSourceFileOfNode(symbol.Declarations[0])
 		return load.IsLibrary(file) || load.IsPrelude(file)
 	}
 	return false
 }
 
-// reachesCallableContract is whether a checked view of t would meet a callable contract anywhere in it: t
-// itself, a union's or an intersection's member, an array's or a tuple's element, or a field or method of
+// reachesCallableContract is whether a checked view of `subjectType` would meet a callable contract anywhere in it:
+// `subjectType` itself, a union's or an intersection's member, an array's or a tuple's element, or a field or method of
 // a record the program declares, at any depth. A library type's own members are the library's.
-func (l *lowering) reachesCallableContract(t *checker.Type, visited map[*checker.Type]bool) bool {
-	if visited[t] {
+func (lowering *lowering) reachesCallableContract(subjectType *checker.Type, visited map[*checker.Type]bool) bool {
+	if visited[subjectType] {
 		return false
 	}
-	visited[t] = true
-	if l.callableViewContract(t) {
+	visited[subjectType] = true
+	if lowering.callableViewContract(subjectType) {
 		return true
 	}
-	if t.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range t.Types() {
-			if l.reachesCallableContract(member, visited) {
+	if subjectType.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range subjectType.Types() {
+			if lowering.reachesCallableContract(member, visited) {
 				return true
 			}
 		}
 		return false
 	}
-	if l.isArrayType(t) || checker.IsTupleType(t) {
-		for _, element := range l.checker.GetTypeArguments(t) {
-			if l.reachesCallableContract(element, visited) {
+	if lowering.isArrayType(subjectType) || checker.IsTupleType(subjectType) {
+		for _, element := range lowering.checker.GetTypeArguments(subjectType) {
+			if lowering.reachesCallableContract(element, visited) {
 				return true
 			}
 		}
 		return false
 	}
-	if t.Flags()&checker.TypeFlagsObject == 0 || l.isLibrary(t) {
+	if subjectType.Flags()&checker.TypeFlagsObject == 0 || lowering.isLibrary(subjectType) {
 		return false
 	}
-	for _, property := range l.checker.GetPropertiesOfType(t) {
+	for _, property := range lowering.checker.GetPropertiesOfType(subjectType) {
 		if property.Flags&ast.SymbolFlagsMethod != 0 ||
-			l.reachesCallableContract(l.checker.GetTypeOfSymbol(property), visited) {
+			lowering.reachesCallableContract(lowering.checker.GetTypeOfSymbol(property), visited) {
 			return true
 		}
 	}

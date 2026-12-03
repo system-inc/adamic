@@ -31,22 +31,30 @@ type viewLiteral struct {
 // JavaScript's ===, for every double: NaN fails >= as it fails every equality; -0 passes a run holding
 // 0, as 0 === -0; a value between the bounds that isn't an integer fails the trunc test; and an
 // infinity fails one of the finite bounds. trunc is math.h's, which adamic.h includes.
-func (e *emitter) viewLiteralTests(of ir.Type, value string, allowed []ir.Expression) []string {
+func (nativeEmitter *emitter) viewLiteralTests(of ir.Type, value string, allowed []ir.Expression) []string {
 	tests := []string{}
 	runs := viewLiteralRuns(of, allowed)
 	if runs == nil {
 		for _, constant := range allowed {
-			tests = append(tests, e.binary(ir.Equal, of, value, e.value(constant)))
+			tests = append(tests, nativeEmitter.binary(ir.Equal, of, value, nativeEmitter.value(constant)))
 		}
 		return tests
 	}
 	for _, run := range runs {
 		if len(run) >= 3 {
-			tests = append(tests, fmt.Sprintf("(%s >= %s && %s <= %s && %s == trunc(%s))", value, cNumber(run[0].value), value, cNumber(run[len(run)-1].value), value, value))
+			tests = append(tests, fmt.Sprintf(
+				"(%s >= %s && %s <= %s && %s == trunc(%s))",
+				value,
+				cNumber(run[0].value),
+				value,
+				cNumber(run[len(run)-1].value),
+				value,
+				value,
+			))
 			continue
 		}
 		for _, literal := range run {
-			tests = append(tests, e.binary(ir.Equal, of, value, e.value(literal.constant)))
+			tests = append(tests, nativeEmitter.binary(ir.Equal, of, value, nativeEmitter.value(literal.constant)))
 		}
 	}
 	return tests

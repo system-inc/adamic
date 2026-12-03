@@ -117,15 +117,18 @@ func TestProduct_WorkerEnvironmentWriteMutant(test *testing.T) {
 }
 func TestWorkerEnvironmentShapeMutantsAreCaught(test *testing.T) {
 	test.Parallel()
-	for _, m := range environmentShapeMutants {
-		test.Run(m.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, m) })
+	for _, environmentShapeMutant := range environmentShapeMutants {
+		test.Run(
+			environmentShapeMutant.name,
+			func(test *testing.T) { test.Parallel(); runWorkerMutant(test, environmentShapeMutant) },
+		)
 	}
 	test.Run("object_temp", func(test *testing.T) {
 		test.Parallel()
-		m := environmentShapeMutants[7]
-		m.check = "TestWorkerEnvironmentShapeStops/object_temp"
-		m.witness = "environment boundary object_temp"
-		runWorkerMutant(test, m)
+		environmentShapeMutant := environmentShapeMutants[7]
+		environmentShapeMutant.check = "TestWorkerEnvironmentShapeStops/object_temp"
+		environmentShapeMutant.witness = "environment boundary object_temp"
+		runWorkerMutant(test, environmentShapeMutant)
 	})
 
 	for _, name := range []string{
@@ -139,10 +142,10 @@ func TestWorkerEnvironmentShapeMutantsAreCaught(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			m := environmentShapeMutants[1]
-			m.check = "TestWorkerEnvironmentShapeStops/" + name
-			m.witness = "environment boundary " + name
-			runWorkerMutant(test, m)
+			environmentShapeMutant := environmentShapeMutants[1]
+			environmentShapeMutant.check = "TestWorkerEnvironmentShapeStops/" + name
+			environmentShapeMutant.witness = "environment boundary " + name
+			runWorkerMutant(test, environmentShapeMutant)
 		})
 	}
 
@@ -169,10 +172,10 @@ func TestWorkerEnvironmentShapeMutantsAreCaught(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			m := environmentShapeMutants[0]
-			m.check = "TestWorkerEnvironmentShapeStops/" + name
-			m.witness = "environment boundary " + name
-			runWorkerMutant(test, m)
+			environmentShapeMutant := environmentShapeMutants[0]
+			environmentShapeMutant.check = "TestWorkerEnvironmentShapeStops/" + name
+			environmentShapeMutant.witness = "environment boundary " + name
+			runWorkerMutant(test, environmentShapeMutant)
 		})
 	}
 }

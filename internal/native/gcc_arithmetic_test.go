@@ -22,8 +22,10 @@ func gccArithmeticProduct(test *testing.T) string {
 		test.Skip(why)
 	}
 	// --target= is clang's, and gcc refuses it: a gcc portability build is the host's, so it names no triple.
-	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{CPU: cpu}), func(s string) bool {
-		return s == "-Wcast-function-type-strict" || s == "-Wno-self-assign" || strings.HasPrefix(s, "--target=")
+	flags := slices.DeleteFunc(native_runtime.Flags(native_runtime.Options{CPU: cpu}), func(flag string) bool {
+		return flag == "-Wcast-function-type-strict" ||
+			flag == "-Wno-self-assign" ||
+			strings.HasPrefix(flag, "--target=")
 	})
 	files := []native_runtime.RuntimeFile{{Name: "main.c", Contents: []byte(fusedHarness)}}
 	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
@@ -56,9 +58,9 @@ func gccArithmeticProduct(test *testing.T) string {
 		for _, variant := range []string{"control", "mutant"} {
 			selected := slices.Clone(flags)
 			if variant == "mutant" {
-				for i, flag := range selected {
+				for index, flag := range selected {
 					if flag == "-ffp-contract=off" {
-						selected[i] = "-ffp-contract=fast"
+						selected[index] = "-ffp-contract=fast"
 					}
 				}
 			}

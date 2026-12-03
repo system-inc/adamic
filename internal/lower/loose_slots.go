@@ -125,46 +125,46 @@ type looseInit struct {
 
 // looseEntry gathers H at one node (the comment above names the sites). A Program region's discovery
 // lowering gathers nothing (looseSlotStop).
-func (f *cycleFinder) looseEntry(node *ast.Node) {
-	l := f.l
-	if l.programDiscovery {
+func (finder *cycleFinder) looseEntry(node *ast.Node) {
+	lowering := finder.l
+	if lowering.programDiscovery {
 		return
 	}
-	f.looseCaughtRoad(node)
+	finder.looseCaughtRoad(node)
 	switch node.Kind {
 	case ast.KindShorthandPropertyAssignment:
-		symbol := l.checker.GetShorthandAssignmentValueSymbol(node)
+		symbol := lowering.checker.GetShorthandAssignmentValueSymbol(node)
 		if symbol == nil || node.Name() == nil {
 			return
 		}
-		source := l.checker.GetTypeOfSymbol(symbol)
-		object := l.slotType(node.Parent)
+		source := lowering.checker.GetTypeOfSymbol(symbol)
+		object := lowering.slotType(node.Parent)
 		if object == nil {
-			object = l.checker.GetTypeAtLocation(node.Parent)
+			object = lowering.checker.GetTypeAtLocation(node.Parent)
 		}
-		target := l.checker.GetTypeOfPropertyOfType(object, node.Name().Text())
+		target := lowering.checker.GetTypeOfPropertyOfType(object, node.Name().Text())
 		if target == nil {
 			target = source
 		}
-		f.looseEnter(source, target)
+		finder.looseEnter(source, target)
 		return
 	case ast.KindSpreadElement:
-		source := l.checker.GetTypeAtLocation(node.AsSpreadElement().Expression)
+		source := lowering.checker.GetTypeAtLocation(node.AsSpreadElement().Expression)
 		parent := node.Parent
 		switch parent.Kind {
 		case ast.KindArrayLiteralExpression:
-			target := l.slotType(parent)
+			target := lowering.slotType(parent)
 			if target == nil {
-				target = l.checker.GetTypeAtLocation(parent)
+				target = lowering.checker.GetTypeAtLocation(parent)
 			}
-			f.looseEnter(source, target)
+			finder.looseEnter(source, target)
 		case ast.KindCallExpression, ast.KindNewExpression:
 			// Which parameters a spread fills isn't known here, so it enters if any of them is loose.
-			if signature := l.checker.GetResolvedSignature(parent); signature != nil {
+			if signature := lowering.checker.GetResolvedSignature(parent); signature != nil {
 				for _, parameter := range signature.Parameters() {
-					if f.holdsLoose(l.checker.GetTypeOfSymbol(parameter)) {
-						f.looseHold(source)
-						f.looseKeep(looseReceiver(node), source)
+					if finder.holdsLoose(lowering.checker.GetTypeOfSymbol(parameter)) {
+						finder.looseHold(source)
+						finder.looseKeep(looseReceiver(node), source)
 						break
 					}
 				}
@@ -172,39 +172,45 @@ func (f *cycleFinder) looseEntry(node *ast.Node) {
 		}
 		return
 	case ast.KindSpreadAssignment:
-		object := l.slotType(node.Parent)
+		object := lowering.slotType(node.Parent)
 		if object == nil {
-			object = l.checker.GetTypeAtLocation(node.Parent)
+			object = lowering.checker.GetTypeAtLocation(node.Parent)
 		}
-		if f.looseFields(object) {
-			f.looseHold(l.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression))
+		if finder.looseFields(object) {
+			finder.looseHold(lowering.checker.GetTypeAtLocation(node.AsSpreadAssignment().Expression))
 		}
 		return
 	case ast.KindThrowStatement:
 		if thrown := node.AsThrowStatement().Expression; thrown != nil {
-			f.looseCatch(l.checker.GetTypeAtLocation(thrown))
+			finder.looseCatch(lowering.checker.GetTypeAtLocation(thrown))
 		}
 		return
 	case ast.KindForOfStatement, ast.KindForInStatement:
 		loop := node.AsForInOrOfStatement()
 		if loop.Initializer != nil && loop.Initializer.Kind != ast.KindVariableDeclarationList {
-			f.looseEnter(l.checker.GetTypeAtLocation(loop.Expression), l.checker.GetTypeAtLocation(loop.Initializer))
+			finder.looseEnter(
+				lowering.checker.GetTypeAtLocation(loop.Expression),
+				lowering.checker.GetTypeAtLocation(loop.Initializer),
+			)
 		}
 		return
 	case ast.KindParameter:
 		// A parameter property's store is the parameter's value, written at the class's name
 		// (parameter_properties.go); its arguments entered H at their calls.
-		if parameterProperty(node) && node.Parent != nil && node.Parent.Parent != nil && node.Parent.Parent.Name() != nil {
-			if declared := l.checker.GetTypeAtLocation(node.Name()); f.holdsLoose(declared) {
-				f.looseKeep(node.Parent.Parent.Name(), declared)
+		if parameterProperty(node) &&
+			node.Parent != nil &&
+			node.Parent.Parent != nil &&
+			node.Parent.Parent.Name() != nil {
+			if declared := lowering.checker.GetTypeAtLocation(node.Name()); finder.holdsLoose(declared) {
+				finder.looseKeep(node.Parent.Parent.Name(), declared)
 			}
 		}
 		return
 	}
-	if node.Kind == ast.KindParenthesizedExpression || !l.isExpression(node) {
+	if node.Kind == ast.KindParenthesizedExpression || !lowering.isExpression(node) {
 		return
 	}
-	_, source, target := l.relationSite(node)
+	_, source, target := lowering.relationSite(node)
 	if source == nil {
 		return
 	}
@@ -214,11 +220,11 @@ func (f *cycleFinder) looseEntry(node *ast.Node) {
 		}
 		target = source
 	}
-	if !f.looseEnter(source, target) {
+	if !finder.looseEnter(source, target) {
 		return
 	}
-	f.looseKeep(looseReceiver(node), source)
-	f.looseKeep(f.looseVariable(node), source)
+	finder.looseKeep(looseReceiver(node), source)
+	finder.looseKeep(finder.looseVariable(node), source)
 }
 
 // looseCaughtNames are the members whose call throws or rejects with a value it's handed, now or later
@@ -239,30 +245,31 @@ var looseCaughtNames = map[string]bool{"reject": true, "throw": true, "abort": t
 // values. Each of those stops points back here. A head that lifts any
 // one reruns Language's u01 to u05 and v01 to v02, this narrowing's stop pins, by the counted build before
 // it submits.
-func (f *cycleFinder) looseCaughtRoad(node *ast.Node) {
-	l := f.l
+func (finder *cycleFinder) looseCaughtRoad(node *ast.Node) {
+	lowering := finder.l
 	switch node.Kind {
 	case ast.KindNewExpression:
-		if l.isLibraryType(l.checker.GetTypeAtLocation(node), "Promise") {
-			f.loose.caughtEvery = true
+		if lowering.isLibraryType(lowering.checker.GetTypeAtLocation(node), "Promise") {
+			finder.loose.caughtEvery = true
 		}
 	case ast.KindCallExpression:
 		// node:assert throws a handed Error message as it is: by its declaration where Node's types name it,
 		// and by the name assert where nothing resolves.
 		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-		if strings.HasPrefix(l.nodeLibraryMember(node), "node:assert") || (l.symbol(callee) == nil && looseAssertCallee(callee)) {
-			f.loose.caughtEvery = true
+		if strings.HasPrefix(lowering.nodeLibraryMember(node), "node:assert") ||
+			(lowering.symbol(callee) == nil && looseAssertCallee(callee)) {
+			finder.loose.caughtEvery = true
 		}
 		// A plain name in looseCaughtNames called directly, reject(x) through an executor's or a then's
 		// parameter, is read as the member form is.
 		if ast.IsIdentifier(callee) {
 			if forwards, named := looseCaughtNames[callee.Text()]; named {
 				if !forwards {
-					f.loose.caughtEvery = true
+					finder.loose.caughtEvery = true
 					return
 				}
 				for _, argument := range node.AsCallExpression().Arguments.Nodes {
-					f.looseCatch(l.checker.GetTypeAtLocation(argument))
+					finder.looseCatch(lowering.checker.GetTypeAtLocation(argument))
 				}
 			}
 		}
@@ -274,24 +281,28 @@ func (f *cycleFinder) looseCaughtRoad(node *ast.Node) {
 			return
 		}
 		site, parent := looseSite(node)
-		if parent != nil && parent.Kind == ast.KindPropertyAccessExpression && parent.AsPropertyAccessExpression().Name() == site {
+		if parent != nil &&
+			parent.Kind == ast.KindPropertyAccessExpression &&
+			parent.AsPropertyAccessExpression().Name() == site {
 			return
 		}
 		if parent != nil && parent.Kind == ast.KindCallExpression && parent.AsCallExpression().Expression == site {
 			return
 		}
-		f.loose.caughtEvery = true
+		finder.loose.caughtEvery = true
 	case ast.KindMethodDeclaration, ast.KindPropertyAssignment, ast.KindPropertyDeclaration, ast.KindShorthandPropertyAssignment:
 		// A then the program declares makes a thenable: awaiting it hands then a reject that can be called
 		// with anything, under any name, so it's a road the walk can't follow.
-		if name := node.Name(); name != nil && (ast.IsIdentifier(name) || ast.IsStringLiteralLike(name)) && name.Text() == "then" {
-			f.loose.caughtEvery = true
+		if name := node.Name(); name != nil &&
+			(ast.IsIdentifier(name) || ast.IsStringLiteralLike(name)) &&
+			name.Text() == "then" {
+			finder.loose.caughtEvery = true
 		}
 		// A shorthand field { reject } passes the name on as a value, which its declaration-name reading
 		// above can't see.
 		if node.Kind == ast.KindShorthandPropertyAssignment && node.Name() != nil {
 			if _, named := looseCaughtNames[node.Name().Text()]; named {
-				f.loose.caughtEvery = true
+				finder.loose.caughtEvery = true
 			}
 		}
 	case ast.KindPropertyAccessExpression:
@@ -305,12 +316,12 @@ func (f *cycleFinder) looseCaughtRoad(node *ast.Node) {
 			// An EventEmitter throws an 'error' event's argument when no listener is set, so an emit whose
 			// event can be 'error', or one taken as a value, is a road the walk can't follow.
 			if !called {
-				f.loose.caughtEvery = true
+				finder.loose.caughtEvery = true
 				return
 			}
 			arguments := parent.AsCallExpression().Arguments.Nodes
 			if len(arguments) == 0 || !ast.IsStringLiteralLike(arguments[0]) || arguments[0].Text() == "error" {
-				f.loose.caughtEvery = true
+				finder.loose.caughtEvery = true
 			}
 			return
 		}
@@ -320,22 +331,23 @@ func (f *cycleFinder) looseCaughtRoad(node *ast.Node) {
 		}
 		if forwards && called {
 			for _, argument := range parent.AsCallExpression().Arguments.Nodes {
-				f.looseCatch(l.checker.GetTypeAtLocation(argument))
+				finder.looseCatch(lowering.checker.GetTypeAtLocation(argument))
 			}
 			return
 		}
-		f.loose.caughtEvery = true
+		finder.loose.caughtEvery = true
 	case ast.KindElementAccessExpression:
-		if argument := node.AsElementAccessExpression().ArgumentExpression; argument != nil && ast.IsStringLiteralLike(argument) {
+		if argument := node.AsElementAccessExpression().ArgumentExpression; argument != nil &&
+			ast.IsStringLiteralLike(argument) {
 			if _, named := looseCaughtNames[argument.Text()]; named || argument.Text() == "emit" {
-				f.loose.caughtEvery = true
+				finder.loose.caughtEvery = true
 			}
 		}
 	case ast.KindBindingElement:
 		name := node.PropertyNameOrName()
 		if name != nil && (ast.IsIdentifier(name) || ast.IsStringLiteralLike(name)) {
 			if _, named := looseCaughtNames[name.Text()]; named || name.Text() == "emit" {
-				f.loose.caughtEvery = true
+				finder.loose.caughtEvery = true
 			}
 		}
 	}
@@ -356,76 +368,81 @@ func looseAssertCallee(callee *ast.Node) bool {
 
 // looseCatch adds a value that can reach a catch to what's caught, and to H, since a catch binding is a
 // loose slot; a value that is itself loose makes both every shape.
-func (f *cycleFinder) looseCatch(source *checker.Type) {
+func (finder *cycleFinder) looseCatch(source *checker.Type) {
 	if source == nil {
 		return
 	}
 	if looseSource(source) {
-		f.loose.caughtEvery = true
+		finder.loose.caughtEvery = true
 	}
-	f.loose.caught = append(f.loose.caught, source)
-	f.looseHold(source)
+	finder.loose.caught = append(finder.loose.caught, source)
+	finder.looseHold(source)
 }
 
 // looseCaught is what a catch binding can hold: every operand looseCatch read, and lib's Error for what the
 // runtime and the library throw (a TypeError, a RangeError, a coded host error), whose fields are strings
 // beside cause, a loose slot. With no Error to read, what's caught is every shape.
-func (f *cycleFinder) looseCaught() []*checker.Type {
-	if !f.loose.caughtLibrary {
-		f.loose.caughtLibrary = true
-		if symbol := f.l.checker.GetGlobalSymbol("Error", ast.SymbolFlagsInterface, nil); symbol != nil {
-			f.loose.caught = append(f.loose.caught, f.l.checker.GetDeclaredTypeOfSymbol(symbol))
+func (finder *cycleFinder) looseCaught() []*checker.Type {
+	if !finder.loose.caughtLibrary {
+		finder.loose.caughtLibrary = true
+		if symbol := finder.l.checker.GetGlobalSymbol("Error", ast.SymbolFlagsInterface, nil); symbol != nil {
+			finder.loose.caught = append(finder.loose.caught, finder.l.checker.GetDeclaredTypeOfSymbol(symbol))
 		} else {
-			f.loose.caughtEvery = true
+			finder.loose.caughtEvery = true
 		}
 	}
-	return f.loose.caught
+	return finder.loose.caught
 }
 
 // looseCaughtCell is whether a captured variable is a catch binding judged by what's caught (looseCaught)
 // rather than as every shape, which it is whenever every road into a catch is one the walk reads.
-func (f *cycleFinder) looseCaughtCell(local int) bool {
-	node := f.l.localNodes[local]
-	return node != nil && node.Parent != nil && node.Parent.Kind == ast.KindVariableDeclaration && node.Parent.Parent != nil && node.Parent.Parent.Kind == ast.KindCatchClause && !f.loose.caughtEvery
+func (finder *cycleFinder) looseCaughtCell(local int) bool {
+	node := finder.l.localNodes[local]
+	return node != nil &&
+		node.Parent != nil &&
+		node.Parent.Kind == ast.KindVariableDeclaration &&
+		node.Parent.Parent != nil &&
+		node.Parent.Parent.Kind == ast.KindCatchClause &&
+		!finder.loose.caughtEvery
 }
 
 // looseEnter adds source to H when target holds a loose slot, and says whether it did.
-func (f *cycleFinder) looseEnter(source, target *checker.Type) bool {
-	if source == nil || !f.holdsLoose(target) {
+func (finder *cycleFinder) looseEnter(source, target *checker.Type) bool {
+	if source == nil || !finder.holdsLoose(target) {
 		return false
 	}
-	f.looseHold(source)
+	finder.looseHold(source)
 	return true
 }
 
 // looseHold adds source to H: every shape when it's loose itself.
-func (f *cycleFinder) looseHold(source *checker.Type) {
+func (finder *cycleFinder) looseHold(source *checker.Type) {
 	if source == nil {
 		return
 	}
 	if looseSource(source) {
-		f.loose.every = true
+		finder.loose.every = true
 		return
 	}
-	if f.loose.entered[source] {
+	if finder.loose.entered[source] {
 		return
 	}
-	if f.loose.entered == nil {
-		f.loose.entered = map[*checker.Type]bool{}
+	if finder.loose.entered == nil {
+		finder.loose.entered = map[*checker.Type]bool{}
 	}
-	f.loose.entered[source] = true
-	f.loose.entries = append(f.loose.entries, source)
+	finder.loose.entered[source] = true
+	finder.loose.entries = append(finder.loose.entries, source)
 }
 
 // looseKeep keeps source as what's written at key, a write's site node or a variable's name.
-func (f *cycleFinder) looseKeep(key *ast.Node, source *checker.Type) {
+func (finder *cycleFinder) looseKeep(key *ast.Node, source *checker.Type) {
 	if key == nil || source == nil {
 		return
 	}
-	if f.loose.sources == nil {
-		f.loose.sources = map[*ast.Node][]*checker.Type{}
+	if finder.loose.sources == nil {
+		finder.loose.sources = map[*ast.Node][]*checker.Type{}
 	}
-	f.loose.sources[key] = append(f.loose.sources[key], source)
+	finder.loose.sources[key] = append(finder.loose.sources[key], source)
 }
 
 // looseSite is node climbed out of its parentheses, and the node it stands in.
@@ -448,7 +465,8 @@ func looseReceiver(node *ast.Node) *ast.Node {
 	switch parent.Kind {
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
-		if binary.Right != site || (binary.OperatorToken.Kind != ast.KindEqualsToken && !logicalAssignment(binary.OperatorToken.Kind)) {
+		if binary.Right != site ||
+			(binary.OperatorToken.Kind != ast.KindEqualsToken && !logicalAssignment(binary.OperatorToken.Kind)) {
 			return nil
 		}
 		return looseAccessed(binary.Left)
@@ -480,7 +498,7 @@ func looseAccessed(node *ast.Node) *ast.Node {
 
 // looseVariable is the declared name of the variable node is written into, a declaration's initializer,
 // a parameter's default or an assignment's right, as lowering keeps a local's node (noteLocal), or nil.
-func (f *cycleFinder) looseVariable(node *ast.Node) *ast.Node {
+func (finder *cycleFinder) looseVariable(node *ast.Node) *ast.Node {
 	site, parent := looseSite(node)
 	if parent == nil {
 		return nil
@@ -497,10 +515,12 @@ func (f *cycleFinder) looseVariable(node *ast.Node) *ast.Node {
 	case ast.KindBinaryExpression:
 		binary := parent.AsBinaryExpression()
 		left := ast.SkipParentheses(binary.Left)
-		if binary.Right != site || !ast.IsIdentifier(left) || (binary.OperatorToken.Kind != ast.KindEqualsToken && !logicalAssignment(binary.OperatorToken.Kind)) {
+		if binary.Right != site ||
+			!ast.IsIdentifier(left) ||
+			(binary.OperatorToken.Kind != ast.KindEqualsToken && !logicalAssignment(binary.OperatorToken.Kind)) {
 			return nil
 		}
-		if symbol := f.l.checker.GetSymbolAtLocation(left); symbol != nil && symbol.ValueDeclaration != nil {
+		if symbol := finder.l.checker.GetSymbolAtLocation(left); symbol != nil && symbol.ValueDeclaration != nil {
 			return symbol.ValueDeclaration.Name()
 		}
 	}
@@ -536,36 +556,47 @@ func looseSource(proven *checker.Type) bool {
 // and intersections, and through what a container holds (the comment at the top of this file). An
 // object's own fields are slots of their own, judged where they're written or initialized, so they
 // aren't looked through.
-func (f *cycleFinder) holdsLoose(proven *checker.Type) bool {
+func (finder *cycleFinder) holdsLoose(proven *checker.Type) bool {
 	if proven == nil {
 		return false
 	}
-	if value, ok := f.loose.targets[proven]; ok {
+	if value, ok := finder.loose.targets[proven]; ok {
 		return value
 	}
-	if f.loose.targets == nil {
-		f.loose.targets = map[*checker.Type]bool{}
+	if finder.loose.targets == nil {
+		finder.loose.targets = map[*checker.Type]bool{}
 	}
 	// A type met again while it's judged adds nothing on that road; another road decides.
-	f.loose.targets[proven] = false
-	value := f.deriveHoldsLoose(proven)
-	f.loose.targets[proven] = value
+	finder.loose.targets[proven] = false
+	value := finder.deriveHoldsLoose(proven)
+	finder.loose.targets[proven] = value
 	return value
 }
 
 // looseIterators are the library's iterator and generator types, whose first type argument, the yield
 // type, is the only one that holds a value: TReturn ends a step and TNext is what next is handed, and
 // neither is stored.
-var looseIterators = []string{"Generator", "AsyncGenerator", "Iterator", "AsyncIterator", "Iterable", "AsyncIterable", "IterableIterator", "AsyncIterableIterator", "IteratorObject", "AsyncIteratorObject"}
+var looseIterators = []string{
+	"Generator",
+	"AsyncGenerator",
+	"Iterator",
+	"AsyncIterator",
+	"Iterable",
+	"AsyncIterable",
+	"IterableIterator",
+	"AsyncIterableIterator",
+	"IteratorObject",
+	"AsyncIteratorObject",
+}
 
-func (f *cycleFinder) deriveHoldsLoose(proven *checker.Type) bool {
+func (finder *cycleFinder) deriveHoldsLoose(proven *checker.Type) bool {
 	flags := proven.Flags()
 	if looseNode(proven) {
 		return true
 	}
 	if flags&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
 		for _, member := range proven.Types() {
-			if f.holdsLoose(member) {
+			if finder.holdsLoose(member) {
 				return true
 			}
 		}
@@ -574,22 +605,22 @@ func (f *cycleFinder) deriveHoldsLoose(proven *checker.Type) bool {
 	if flags&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	if element := f.l.recordElement(proven); element != nil && f.holdsLoose(element) {
+	if element := finder.l.recordElement(proven); element != nil && finder.holdsLoose(element) {
 		return true
 	}
 	if proven.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-		arguments := f.l.checker.GetTypeArguments(proven)
-		if len(arguments) > 1 && f.l.isLibraryType(proven, looseIterators...) {
+		arguments := finder.l.checker.GetTypeArguments(proven)
+		if len(arguments) > 1 && finder.l.isLibraryType(proven, looseIterators...) {
 			arguments = arguments[:1]
 		}
 		for _, argument := range arguments {
-			if f.holdsLoose(argument) {
+			if finder.holdsLoose(argument) {
 				return true
 			}
 		}
 	}
-	for _, info := range f.l.checker.GetIndexInfosOfType(proven) {
-		if f.holdsLoose(info.ValueType()) {
+	for _, info := range finder.l.checker.GetIndexInfosOfType(proven) {
+		if finder.holdsLoose(info.ValueType()) {
 			return true
 		}
 	}
@@ -598,11 +629,11 @@ func (f *cycleFinder) deriveHoldsLoose(proven *checker.Type) bool {
 
 // looseFields is whether an object spread into a value seen as the type can land in a loose slot: the
 // type holds one, or a field of it does.
-func (f *cycleFinder) looseFields(proven *checker.Type) bool {
+func (finder *cycleFinder) looseFields(proven *checker.Type) bool {
 	if proven == nil {
 		return false
 	}
-	if f.holdsLoose(proven) {
+	if finder.holdsLoose(proven) {
 		return true
 	}
 	members := []*checker.Type{proven}
@@ -613,8 +644,8 @@ func (f *cycleFinder) looseFields(proven *checker.Type) bool {
 		if member.Flags()&checker.TypeFlagsObject == 0 {
 			continue
 		}
-		for _, property := range f.l.checker.GetPropertiesOfType(member) {
-			if f.holdsLoose(f.l.checker.GetTypeOfSymbol(property)) {
+		for _, property := range finder.l.checker.GetPropertiesOfType(member) {
+			if finder.holdsLoose(finder.l.checker.GetTypeOfSymbol(property)) {
 				return true
 			}
 		}
@@ -626,26 +657,29 @@ func (f *cycleFinder) looseFields(proven *checker.Type) bool {
 // there: anything but a variable a declaration statement declares (a parameter's argument may come from a
 // callback's caller, a loop or destructured binding's from what it reads), so it holds every shape. A
 // catch binding is judged by what's caught instead (looseCaughtCell), unless that's every shape.
-func (f *cycleFinder) looseCellEvery(local int) bool {
-	proven := f.l.localTypes[local]
-	if proven == nil || !f.holdsLoose(proven) || f.looseCaughtCell(local) {
+func (finder *cycleFinder) looseCellEvery(local int) bool {
+	proven := finder.l.localTypes[local]
+	if proven == nil || !finder.holdsLoose(proven) || finder.looseCaughtCell(local) {
 		return false
 	}
-	node := f.l.localNodes[local]
+	node := finder.l.localNodes[local]
 	if node == nil || node.Parent == nil || node.Parent.Kind != ast.KindVariableDeclaration {
 		return true
 	}
 	list := node.Parent.Parent
-	return list == nil || list.Kind != ast.KindVariableDeclarationList || list.Parent == nil || list.Parent.Kind != ast.KindVariableStatement
+	return list == nil ||
+		list.Kind != ast.KindVariableDeclarationList ||
+		list.Parent == nil ||
+		list.Parent.Kind != ast.KindVariableStatement
 }
 
 // looseLinks is what a loose type on a path links to: every type in H, or every shape when H is.
-func (f *cycleFinder) looseLinks() []cycleNode {
-	if f.loose.every {
-		return f.looseAll()
+func (finder *cycleFinder) looseLinks() []cycleNode {
+	if finder.loose.every {
+		return finder.looseAll()
 	}
 	links := []cycleNode{}
-	for _, entered := range f.loose.entries {
+	for _, entered := range finder.loose.entries {
 		links = append(links, cycleNode{proven: entered})
 	}
 	return links
@@ -653,9 +687,9 @@ func (f *cycleFinder) looseLinks() []cycleNode {
 
 // looseAll is every type a value can be: each type the program uses, each shape, each function value's
 // type (which links to the cells it captured) and each type in H.
-func (f *cycleFinder) looseAll() []cycleNode {
-	if f.loose.everything != nil && f.loose.everythingShapes == len(f.shapes) {
-		return f.loose.everything
+func (finder *cycleFinder) looseAll() []cycleNode {
+	if finder.loose.everything != nil && finder.loose.everythingShapes == len(finder.shapes) {
+		return finder.loose.everything
 	}
 	all := []cycleNode{}
 	included := map[*checker.Type]bool{}
@@ -665,43 +699,43 @@ func (f *cycleFinder) looseAll() []cycleNode {
 			all = append(all, cycleNode{proven: proven})
 		}
 	}
-	for _, proven := range f.seen {
+	for _, proven := range finder.seen {
 		add(proven)
 	}
-	for _, shape := range f.shapes {
+	for _, shape := range finder.shapes {
 		add(shape)
 	}
-	for _, closure := range f.l.closureRecords {
+	for _, closure := range finder.l.closureRecords {
 		add(closure.proven)
 	}
-	for _, entered := range f.loose.entries {
+	for _, entered := range finder.loose.entries {
 		add(entered)
 	}
-	f.loose.everything, f.loose.everythingShapes = all, len(f.shapes)
+	finder.loose.everything, finder.loose.everythingShapes = all, len(finder.shapes)
 	return all
 }
 
 // looseLinksOf is where reaching goes from a node with H linked in.
-func (f *cycleFinder) looseLinksOf(node cycleNode) []cycleNode {
-	if node.proven != nil && !f.weak(node.proven) && looseNode(node.proven) {
-		return f.looseLinks()
+func (finder *cycleFinder) looseLinksOf(node cycleNode) []cycleNode {
+	if node.proven != nil && !finder.weak(node.proven) && looseNode(node.proven) {
+		return finder.looseLinks()
 	}
-	if f.loose.edges == nil || f.loose.edgeShapes != len(f.shapes) {
-		f.loose.edges = map[cycleNode][]cycleNode{}
-		f.loose.edgeShapes = len(f.shapes)
+	if finder.loose.edges == nil || finder.loose.edgeShapes != len(finder.shapes) {
+		finder.loose.edges = map[cycleNode][]cycleNode{}
+		finder.loose.edgeShapes = len(finder.shapes)
 	}
-	links, ok := f.loose.edges[node]
+	links, ok := finder.loose.edges[node]
 	if !ok {
-		links = f.reachLinks(node)
-		f.loose.edges[node] = links
+		links = finder.reachLinks(node)
+		finder.loose.edges[node] = links
 	}
-	if node.cell != 0 && f.looseCellEvery(node.cell-1) {
-		return append(append([]cycleNode{}, links...), f.looseAll()...)
+	if node.cell != 0 && finder.looseCellEvery(node.cell-1) {
+		return append(append([]cycleNode{}, links...), finder.looseAll()...)
 	}
-	if node.cell != 0 && f.looseCaughtCell(node.cell-1) {
+	if node.cell != 0 && finder.looseCaughtCell(node.cell-1) {
 		// A catch binding's cell holds what's caught, lib's Error included, beside H.
 		caught := append([]cycleNode{}, links...)
-		for _, each := range f.looseCaught() {
+		for _, each := range finder.looseCaught() {
 			caught = append(caught, cycleNode{proven: each})
 		}
 		return caught
@@ -711,27 +745,32 @@ func (f *cycleFinder) looseLinksOf(node cycleNode) []cycleNode {
 
 // looseArrived is whether reaching has come to target, as reaches judges it: the cell itself, or a type
 // one value could be seen as both.
-func (f *cycleFinder) looseArrived(node, target cycleNode) bool {
+func (finder *cycleFinder) looseArrived(node, target cycleNode) bool {
 	if node.proven != nil {
-		node.proven = f.literalType(node.proven)
+		node.proven = finder.literalType(node.proven)
 	}
-	return (node.cell != 0 && node == target) || (node.proven != nil && !f.weak(node.proven) && !f.template(node.proven) && node.proven.Flags()&checker.TypeFlagsObject != 0 && target.proven != nil && f.related(node.proven, target.proven))
+	return (node.cell != 0 && node == target) || (node.proven != nil &&
+		!finder.weak(node.proven) &&
+		!finder.template(node.proven) &&
+		node.proven.Flags()&checker.TypeFlagsObject != 0 &&
+		target.proven != nil &&
+		finder.related(node.proven, target.proven))
 }
 
 // looseReaches reports whether a value of the type, every shape when it's loose itself, can reach target
 // with H linked in.
-func (f *cycleFinder) looseReaches(value *checker.Type, target cycleNode) bool {
+func (finder *cycleFinder) looseReaches(value *checker.Type, target cycleNode) bool {
 	start := []cycleNode{{proven: value}}
 	if looseSource(value) {
 		// Every shape includes the holder itself, so a value that can be anything reaches it at once.
 		if target.proven != nil {
 			return true
 		}
-		start = f.looseAll()
+		start = finder.looseAll()
 	}
 	// A start that is the target already, as a holder among every shape is, needs no search.
 	for _, node := range start {
-		if f.looseArrived(node, target) {
+		if finder.looseArrived(node, target) {
 			return true
 		}
 	}
@@ -741,16 +780,16 @@ func (f *cycleFinder) looseReaches(value *checker.Type, target cycleNode) bool {
 		node := queue[len(queue)-1]
 		queue = queue[:len(queue)-1]
 		if node.proven != nil {
-			node.proven = f.literalType(node.proven)
+			node.proven = finder.literalType(node.proven)
 		}
 		if visited[node] {
 			continue
 		}
 		visited[node] = true
-		if f.looseArrived(node, target) {
+		if finder.looseArrived(node, target) {
 			return true
 		}
-		queue = append(queue, f.looseLinksOf(node)...)
+		queue = append(queue, finder.looseLinksOf(node)...)
 	}
 	return false
 }
@@ -791,18 +830,24 @@ func looseScalar(value ir.Expression) bool {
 // instantiation being lowered, for the stop to judge once H is whole; the stop keeps only those that land
 // in a loose slot. A literal is made as the slot it's written into, unless that slot is loose itself,
 // where it keeps its own type.
-func (l *lowering) noteLooseInit(node *ast.Node) {
+func (lowering *lowering) noteLooseInit(node *ast.Node) {
 	holderOf := func() (*checker.Type, *checker.Type) {
-		own := l.concrete(l.checker.GetTypeAtLocation(node))
-		if slot := l.slotType(node); slot != nil {
-			if slot = l.concrete(l.checker.GetNonNullableType(slot)); !looseSource(slot) {
+		own := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+		if slot := lowering.slotType(node); slot != nil {
+			if slot = lowering.concrete(lowering.checker.GetNonNullableType(slot)); !looseSource(slot) {
 				return slot, own
 			}
 		}
 		return own, own
 	}
 	note := func(holder, slot *checker.Type, value, at *ast.Node, field string) {
-		l.looseInits = append(l.looseInits, looseInit{holder: holder, slot: slot, value: l.concrete(l.checker.GetTypeAtLocation(value)), node: at, field: field})
+		lowering.looseInits = append(lowering.looseInits, looseInit{
+			holder: holder,
+			slot:   slot,
+			value:  lowering.concrete(lowering.checker.GetTypeAtLocation(value)),
+			node:   at,
+			field:  field,
+		})
 	}
 	switch node.Kind {
 	case ast.KindObjectLiteralExpression:
@@ -829,12 +874,12 @@ func (l *lowering) noteLooseInit(node *ast.Node) {
 				continue
 			}
 			key := property.Name().Text()
-			slot := l.checker.GetTypeOfPropertyOfType(holder, key)
+			slot := lowering.checker.GetTypeOfPropertyOfType(holder, key)
 			if slot == nil {
-				slot = l.checker.GetTypeOfPropertyOfType(own, key)
+				slot = lowering.checker.GetTypeOfPropertyOfType(own, key)
 			}
 			if slot == nil {
-				for _, info := range l.checker.GetIndexInfosOfType(holder) {
+				for _, info := range lowering.checker.GetIndexInfosOfType(holder) {
 					slot = info.ValueType()
 				}
 			}
@@ -843,8 +888,10 @@ func (l *lowering) noteLooseInit(node *ast.Node) {
 	case ast.KindArrayLiteralExpression:
 		holder, _ := holderOf()
 		arguments := []*checker.Type{}
-		if holder.Flags()&checker.TypeFlagsObject != 0 && holder.ObjectFlags()&checker.ObjectFlagsReference != 0 && (l.isArrayType(holder) || checker.IsTupleType(holder)) {
-			arguments = l.checker.GetTypeArguments(holder)
+		if holder.Flags()&checker.TypeFlagsObject != 0 &&
+			holder.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+			(lowering.isArrayType(holder) || checker.IsTupleType(holder)) {
+			arguments = lowering.checker.GetTypeArguments(holder)
 		}
 		for index, element := range node.AsArrayLiteralExpression().Elements.Nodes {
 			var slot *checker.Type
@@ -857,12 +904,12 @@ func (l *lowering) noteLooseInit(node *ast.Node) {
 			note(holder, slot, element, element, "")
 		}
 	case ast.KindNewExpression:
-		holder := l.concrete(l.checker.GetTypeAtLocation(node))
+		holder := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
 		arguments := node.AsNewExpression().Arguments
-		if arguments == nil || len(arguments.Nodes) == 0 || !l.isLibraryType(holder, "Map", "Set") {
+		if arguments == nil || len(arguments.Nodes) == 0 || !lowering.isLibraryType(holder, "Map", "Set") {
 			return
 		}
-		for _, argument := range l.checker.GetTypeArguments(holder) {
+		for _, argument := range lowering.checker.GetTypeArguments(holder) {
 			note(holder, argument, arguments.Nodes[0], node, "")
 		}
 	}
@@ -870,8 +917,8 @@ func (l *lowering) noteLooseInit(node *ast.Node) {
 
 // looseInitWhat names an initialization for its stop: a field by its name, a spread, a computed field,
 // or a container's elements or entries.
-func looseInitWhat(l *lowering, made looseInit) string {
-	holder := l.checker.TypeToString(made.holder)
+func looseInitWhat(lowering *lowering, made looseInit) string {
+	holder := lowering.checker.TypeToString(made.holder)
 	switch made.field {
 	case "":
 		return "the elements or entries of " + holder
@@ -900,42 +947,46 @@ type looseWrite struct {
 // A Program region's discovery lowering neither gathers nor judges: the lowering after it judges every
 // write, and H's checker queries in discovery changed what that lowering made (PlainReceivers' validity,
 // J-x0szpve), since both share one checker.
-func (f *cycleFinder) looseSlotStop() error {
-	if f.l.programDiscovery {
+func (finder *cycleFinder) looseSlotStop() error {
+	if finder.l.programDiscovery {
 		return nil
 	}
 	inits := []looseInit{}
-	for _, made := range f.l.looseInits {
-		if made.slot != nil && !f.holdsLoose(made.slot) {
+	for _, made := range finder.l.looseInits {
+		if made.slot != nil && !finder.holdsLoose(made.slot) {
 			continue
 		}
-		if made.slot == nil && !f.looseFields(made.holder) && !f.holdsLoose(made.holder) {
+		if made.slot == nil && !finder.looseFields(made.holder) && !finder.holdsLoose(made.holder) {
 			continue
 		}
-		f.looseHold(made.value)
+		finder.looseHold(made.value)
 		inits = append(inits, made)
 	}
 	// H is whole now: each value entering a loose slot is judged against it.
-	return f.looseEntryStop(inits)
+	return finder.looseEntryStop(inits)
 }
 
 // looseEntryStop judges every value entering a loose slot against H: each write, each captured variable
 // and each literal's initialization, and the first that can reach back stops. A first-link lowering's run
 // gathers each stop and judges the next entry (cycleFinder.stop).
-func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
-	l := f.l
+func (finder *cycleFinder) looseEntryStop(inits []looseInit) error {
+	lowering := finder.l
 	// What's caught is read whole, lib's Error included, before anything is judged by it, in a program with
 	// a captured catch binding typed loose, the only one that asks.
-	for local, declared := range l.result.Locals {
-		if declared.Captured && !declared.Global && l.localTypes[local] != nil && f.holdsLoose(l.localTypes[local]) && f.looseCaughtCell(local) {
-			f.looseCaught()
+	for local, declared := range lowering.result.Locals {
+		if declared.Captured &&
+			!declared.Global &&
+			lowering.localTypes[local] != nil &&
+			finder.holdsLoose(lowering.localTypes[local]) &&
+			finder.looseCaughtCell(local) {
+			finder.looseCaught()
 			break
 		}
 	}
 	// The writes are walked from the IR as it stands, where a trapped unit's code is its stub, so no write a
 	// trapped unit made is met here, and none is passed over: one whose site lies in a trapped unit is live code,
 	// a helper kept for its live owners among them, and a pass-over would drop a live unit's judgment (#nxb3xh1).
-	writes := f.looseWrites()
+	writes := finder.looseWrites()
 	for _, write := range writes {
 		if write.value != nil && looseScalar(write.value) {
 			continue
@@ -951,56 +1002,83 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 			target = cycleNode{cell: write.cell}
 		}
 		for _, source := range sources {
-			if source == nil || viewPairScalar(source) || !f.looseReaches(source, target) {
+			if source == nil || viewPairScalar(source) || !finder.looseReaches(source, target) {
 				continue
 			}
-			if write.cell != 0 && l.closedFrameInput(write.cell-1) {
+			if write.cell != 0 && lowering.closedFrameInput(write.cell-1) {
 				// A closed frame input is proven not to close a cycle, as the seeds take it (graph_types.go).
 				continue
 			}
-			if stop := write.stop(write.what + ", written a value of type " + l.checker.TypeToString(source) + " that can reach back to " + looseBack(l, write) + " through what a value held as unknown or object can be: " + looseStopWords); f.stop(stop, true) {
+			if stop := write.stop(write.what +
+				", written a value of type " +
+				lowering.checker.TypeToString(source) +
+				" that can reach back to " +
+				looseBack(lowering, write) +
+				" through what a value held as unknown or object can be: " +
+				looseStopWords); finder.stop(stop, true) {
 				return stop
 			}
 			// A write stops once, at its first source that reaches back.
 			break
 		}
 	}
-	for local, declared := range l.result.Locals {
-		if !declared.Captured || declared.Global || l.localTypes[local] == nil || !f.holdsLoose(l.localTypes[local]) || !f.looseCaughtCell(local) || l.closedFrameInput(local) {
+	for local, declared := range lowering.result.Locals {
+		if !declared.Captured ||
+			declared.Global ||
+			lowering.localTypes[local] == nil ||
+			!finder.holdsLoose(lowering.localTypes[local]) ||
+			!finder.looseCaughtCell(local) ||
+			lowering.closedFrameInput(local) {
 			continue
 		}
-		for _, caught := range f.looseCaught() {
-			if !f.looseReaches(caught, cycleNode{cell: local + 1}) {
+		for _, caught := range finder.looseCaught() {
+			if !finder.looseReaches(caught, cycleNode{cell: local + 1}) {
 				continue
 			}
-			what := "'" + declared.Name + "', a catch binding a function value captures, of type " + l.checker.TypeToString(l.localTypes[local]) + ", which can hold a caught value of type " + l.checker.TypeToString(caught) + " that can reach its own cell back through what a value held as unknown or object can be: " + looseStopWords
-			var stop error = &NotYet{Where: l.result.Source, What: what}
-			if node := l.localNodes[local]; node != nil {
-				stop = l.notYet(node, what)
+			what := "'" +
+				declared.Name +
+				"', a catch binding a function value captures, of type " +
+				lowering.checker.TypeToString(lowering.localTypes[local]) +
+				", which can hold a caught value of type " +
+				lowering.checker.TypeToString(caught) +
+				" that can reach its own cell back through what a value held as unknown or object can be: " +
+				looseStopWords
+			var stop error = &NotYet{Where: lowering.result.Source, What: what}
+			if node := lowering.localNodes[local]; node != nil {
+				stop = lowering.notYet(node, what)
 			}
-			if f.stop(stop, true) {
+			if finder.stop(stop, true) {
 				return stop
 			}
 			// A catch binding stops once, at the first caught value that reaches it back.
 			break
 		}
 	}
-	for local, declared := range l.result.Locals {
-		if !declared.Captured || declared.Global || !f.looseCellEvery(local) || !f.looseReaches(l.localTypes[local], cycleNode{cell: local + 1}) || l.closedFrameInput(local) {
+	for local, declared := range lowering.result.Locals {
+		if !declared.Captured ||
+			declared.Global ||
+			!finder.looseCellEvery(local) ||
+			!finder.looseReaches(lowering.localTypes[local], cycleNode{cell: local + 1}) ||
+			lowering.closedFrameInput(local) {
 			continue
 		}
 		// The table holds a trapped unit's locals too, whose cells its stub never makes, so a first-link lowering
 		// passes over a variable declared inside one (isJsonEqual's b on tsc, an Echo, #nxb3xh1). A live unit's
 		// variable is judged whatever a trapped unit's code did with it.
-		if l.firstLinkSkips(l.localNodes[local]) {
+		if lowering.firstLinkSkips(lowering.localNodes[local]) {
 			continue
 		}
-		what := "'" + declared.Name + "', a variable a function value captures, of type " + l.checker.TypeToString(l.localTypes[local]) + ", bound to whatever its callers or what it reads hand it, which can reach its own cell back through what a value held as unknown or object can be: " + looseStopWords
-		var stop error = &NotYet{Where: l.result.Source, What: what}
-		if node := l.localNodes[local]; node != nil {
-			stop = l.notYet(node, what)
+		what := "'" +
+			declared.Name +
+			"', a variable a function value captures, of type " +
+			lowering.checker.TypeToString(lowering.localTypes[local]) +
+			", bound to whatever its callers or what it reads hand it, which can reach its own cell back through what a value held as unknown or object can be: " +
+			looseStopWords
+		var stop error = &NotYet{Where: lowering.result.Source, What: what}
+		if node := lowering.localNodes[local]; node != nil {
+			stop = lowering.notYet(node, what)
 		}
-		if f.stop(stop, true) {
+		if finder.stop(stop, true) {
 			return stop
 		}
 	}
@@ -1011,17 +1089,27 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 		// (executeCommandLine.ts:730:19), and this loop met the same spread, an Echo that abandoned the judgment
 		// (#nxb3xh1). Its value still entered H (looseSlotStop), left wide on purpose: more of H only refuses more,
 		// so it fails closed. A live unit's literal is judged whatever a trapped unit hands it.
-		if l.firstLinkSkips(made.node) {
+		if lowering.firstLinkSkips(made.node) {
 			continue
 		}
-		if made.value == nil || viewPairScalar(made.value) || !f.looseReaches(made.value, cycleNode{proven: made.holder}) {
+		if made.value == nil ||
+			viewPairScalar(made.value) ||
+			!finder.looseReaches(made.value, cycleNode{proven: made.holder}) {
 			continue
 		}
 		slot := "a slot typed unknown or object"
 		if made.slot != nil {
-			slot = l.checker.TypeToString(made.slot)
+			slot = lowering.checker.TypeToString(made.slot)
 		}
-		if stop := l.notYet(made.node, looseInitWhat(l, made)+", of type "+slot+", initialized with a value of type "+l.checker.TypeToString(made.value)+" that can reach back to the "+l.checker.TypeToString(made.holder)+" holding it through what a value held as unknown or object can be: "+looseStopWords); f.stop(stop, true) {
+		if stop := lowering.notYet(made.node, looseInitWhat(lowering, made)+
+			", of type "+
+			slot+
+			", initialized with a value of type "+
+			lowering.checker.TypeToString(made.value)+
+			" that can reach back to the "+
+			lowering.checker.TypeToString(made.holder)+
+			" holding it through what a value held as unknown or object can be: "+
+			looseStopWords); finder.stop(stop, true) {
 			return stop
 		}
 	}
@@ -1029,11 +1117,11 @@ func (f *cycleFinder) looseEntryStop(inits []looseInit) error {
 }
 
 // looseBack names what a write can reach back to: the holder, or the variable's own cell.
-func looseBack(l *lowering, write looseWrite) string {
+func looseBack(lowering *lowering, write looseWrite) string {
 	if write.cell != 0 {
 		return "its own cell"
 	}
-	return "the " + l.checker.TypeToString(write.holder) + " holding it"
+	return "the " + lowering.checker.TypeToString(write.holder) + " holding it"
 }
 
 // looseWrites is every value an IR node writes into a loose slot, by its Site, and every value a
@@ -1041,66 +1129,77 @@ func looseBack(l *lowering, write looseWrite) string {
 // field (SetProperty), an element (SetIndex, ArrayPush, ArrayFill, ArraySplice), a Map's key and value
 // (MapSet), a Set's element (SetAdd) and a record's value (RecordCall's set and defineHidden,
 // RecordCoalesce).
-func (f *cycleFinder) looseWrites() []looseWrite {
-	l := f.l
+func (finder *cycleFinder) looseWrites() []looseWrite {
+	lowering := finder.l
 	writes := []looseWrite{}
 	add := func(site int, value ir.Expression, slot func(*checker.Type) (*checker.Type, string)) {
-		if site <= 0 || site > len(l.writeSites) {
+		if site <= 0 || site > len(lowering.writeSites) {
 			return
 		}
-		written := l.writeSites[site-1]
+		written := lowering.writeSites[site-1]
 		holder := written.holder
 		if holder == nil {
 			// The three writes lowering made with no holder (libraryArraySyntheticWriteSite,
 			// libraryIteratorArray, libraryOptionalNumbers) write into what their call makes.
-			holder = l.concrete(l.checker.GetTypeAtLocation(written.node))
+			holder = lowering.concrete(lowering.checker.GetTypeAtLocation(written.node))
 		}
-		if holder == nil || f.template(holder) {
+		if holder == nil || finder.template(holder) {
 			return
 		}
 		proven, what := slot(holder)
-		if proven == nil || f.weak(proven) || !f.holdsLoose(proven) {
+		if proven == nil || finder.weak(proven) || !finder.holdsLoose(proven) {
 			return
 		}
 		node := written.node
-		writes = append(writes, looseWrite{holder: holder, slot: proven, value: value, sources: f.loose.sources[node], what: what, stop: func(what string) error {
-			return l.notYet(node, what)
-		}})
+		writes = append(writes, looseWrite{
+			holder:  holder,
+			slot:    proven,
+			value:   value,
+			sources: finder.loose.sources[node],
+			what:    what,
+			stop: func(what string) error {
+				return lowering.notYet(node, what)
+			},
+		})
 	}
 	field := func(name string) func(*checker.Type) (*checker.Type, string) {
 		return func(holder *checker.Type) (*checker.Type, string) {
-			for _, declared := range f.fields(holder) {
-				if l.cycleFieldMatches(holder, declared.Name, name) {
-					return l.checker.GetTypeOfSymbol(declared), l.checker.TypeToString(holder) + "." + l.cycleFieldName(declared) + ", a field of type " + l.checker.TypeToString(l.checker.GetTypeOfSymbol(declared))
+			for _, declared := range finder.fields(holder) {
+				if lowering.cycleFieldMatches(holder, declared.Name, name) {
+					return lowering.checker.GetTypeOfSymbol(declared), lowering.checker.TypeToString(holder) +
+						"." +
+						lowering.cycleFieldName(declared) +
+						", a field of type " +
+						lowering.checker.TypeToString(lowering.checker.GetTypeOfSymbol(declared))
 				}
 			}
-			if element := l.recordElement(holder); element != nil {
-				return element, "the values of " + l.checker.TypeToString(holder)
+			if element := lowering.recordElement(holder); element != nil {
+				return element, "the values of " + lowering.checker.TypeToString(holder)
 			}
 			return nil, ""
 		}
 	}
 	argument := func(index int, kind string) func(*checker.Type) (*checker.Type, string) {
 		return func(holder *checker.Type) (*checker.Type, string) {
-			if element := l.recordElement(holder); element != nil {
-				return element, "the values of " + l.checker.TypeToString(holder)
+			if element := lowering.recordElement(holder); element != nil {
+				return element, "the values of " + lowering.checker.TypeToString(holder)
 			}
-			arguments := f.graphArguments(holder)
+			arguments := finder.graphArguments(holder)
 			if index >= len(arguments) {
 				return nil, ""
 			}
 			if checker.IsTupleType(holder) && kind == "the elements" {
 				// A tuple's positions are judged as one: whichever holds a loose slot.
 				for _, each := range arguments[index:] {
-					if f.holdsLoose(each) {
-						return each, kind + " of " + l.checker.TypeToString(holder)
+					if finder.holdsLoose(each) {
+						return each, kind + " of " + lowering.checker.TypeToString(holder)
 					}
 				}
 			}
 			// Any other reference's argument is its own slot alone. A holderless write into what an iteration
 			// collects takes the iterable's type (iterationArrayWriteSite), whose first argument is the yield
 			// type, the element written; a Generator's TReturn and TNext are no slot.
-			return arguments[index], kind + " of " + l.checker.TypeToString(holder)
+			return arguments[index], kind + " of " + lowering.checker.TypeToString(holder)
 		}
 	}
 	visit := func(node any) bool {
@@ -1130,15 +1229,15 @@ func (f *cycleFinder) looseWrites() []looseWrite {
 			add(value.Site, value.Value, argument(0, "the values"))
 		case ir.Declare:
 			if value.Value != nil {
-				f.looseCellWrite(&writes, value.Local, value.Value)
+				finder.looseCellWrite(&writes, value.Local, value.Value)
 			}
 		case ir.Assign:
-			f.looseCellWrite(&writes, value.Local, value.Value)
+			finder.looseCellWrite(&writes, value.Local, value.Value)
 		}
 		return true
 	}
-	walk(l.result.Main, visit)
-	for _, function := range l.result.Functions {
+	walk(lowering.result.Main, visit)
+	for _, function := range lowering.result.Functions {
 		walk(function.Body, visit)
 	}
 	return writes
@@ -1146,21 +1245,36 @@ func (f *cycleFinder) looseWrites() []looseWrite {
 
 // looseCellWrite adds a value written into a captured variable typed loose that a declaration statement
 // declares; any other such variable is judged whole (looseCellEvery).
-func (f *cycleFinder) looseCellWrite(writes *[]looseWrite, local int, value ir.Expression) {
-	l := f.l
-	if local < 0 || local >= len(l.result.Locals) {
+func (finder *cycleFinder) looseCellWrite(writes *[]looseWrite, local int, value ir.Expression) {
+	lowering := finder.l
+	if local < 0 || local >= len(lowering.result.Locals) {
 		return
 	}
-	declared := l.result.Locals[local]
-	proven := l.localTypes[local]
-	if !declared.Captured || declared.Global || proven == nil || f.weak(proven) || !f.holdsLoose(proven) || f.looseCellEvery(local) {
+	declared := lowering.result.Locals[local]
+	proven := lowering.localTypes[local]
+	if !declared.Captured ||
+		declared.Global ||
+		proven == nil ||
+		finder.weak(proven) ||
+		!finder.holdsLoose(proven) ||
+		finder.looseCellEvery(local) {
 		return
 	}
-	node := l.localNodes[local]
-	*writes = append(*writes, looseWrite{slot: proven, value: value, sources: f.loose.sources[node], cell: local + 1, what: "'" + declared.Name + "', a variable a function value captures, of type " + l.checker.TypeToString(proven), stop: func(what string) error {
-		if node != nil {
-			return l.notYet(node, what)
-		}
-		return &NotYet{Where: l.result.Source, What: what}
-	}})
+	node := lowering.localNodes[local]
+	*writes = append(*writes, looseWrite{
+		slot:    proven,
+		value:   value,
+		sources: finder.loose.sources[node],
+		cell:    local + 1,
+		what: "'" +
+			declared.Name +
+			"', a variable a function value captures, of type " +
+			lowering.checker.TypeToString(proven),
+		stop: func(what string) error {
+			if node != nil {
+				return lowering.notYet(node, what)
+			}
+			return &NotYet{Where: lowering.result.Source, What: what}
+		},
+	})
 }

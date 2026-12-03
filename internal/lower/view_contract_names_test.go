@@ -48,7 +48,7 @@ func referenceViewContractNames(
 
 // referenceViewLie is viewLie as it was before the names were kept by component, walking each property's contract
 // afresh.
-func referenceViewLie(l *lowering, view viewSource, visits *int64) viewLie {
+func referenceViewLie(lowering *lowering, view viewSource, visits *int64) viewLie {
 	lie := viewLie{
 		liedTop:    map[string]bool{},
 		liedInside: map[string]bool{},
@@ -57,28 +57,32 @@ func referenceViewLie(l *lowering, view viewSource, visits *int64) viewLie {
 	}
 	var source *checker.Type
 	if view.source != nil {
-		source = l.checker.GetNonNullableType(l.concrete(view.source))
+		source = lowering.checker.GetNonNullableType(lowering.concrete(view.source))
 	}
 	contracts := map[string]ir.ViewContractID{}
-	if id := l.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
-		for _, field := range l.result.ViewContracts[id-1].Fields {
+	if id := lowering.result.ViewContractTypes[int(view.target.Id())]; id != 0 {
+		for _, field := range lowering.result.ViewContracts[id-1].Fields {
 			contracts[field.Name] = field.Contract
 		}
 	}
-	for _, property := range l.checker.GetPropertiesOfType(view.target) {
+	for _, property := range lowering.checker.GetPropertiesOfType(view.target) {
 		var held *ast.Symbol
-		if source != nil && !l.result.CheckedField(l.viewFieldReceiverTypeID(nil, source), property.Name) {
-			held = l.checker.GetPropertyOfType(source, property.Name)
+		if source != nil &&
+			!lowering.result.CheckedField(lowering.viewFieldReceiverTypeID(nil, source), property.Name) {
+			held = lowering.checker.GetPropertyOfType(source, property.Name)
 		}
 		if held == nil {
 			lie.liedTop[property.Name] = true
 		} else {
-			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
+			lie.held[property.Name] = lowering.checker.GetTypeOfSymbol(held)
 		}
 		if held == nil ||
-			!l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
+			!lowering.checker.IsTypeAssignableTo(
+				lowering.checker.GetTypeOfSymbol(held),
+				lowering.checker.GetTypeOfSymbol(property),
+			) {
 			referenceViewContractNames(
-				l.result.ViewContracts,
+				lowering.result.ViewContracts,
 				contracts[property.Name],
 				lie.liedInside,
 				map[ir.ViewContractID]bool{},
@@ -86,7 +90,7 @@ func referenceViewLie(l *lowering, view viewSource, visits *int64) viewLie {
 			)
 		} else {
 			referenceViewContractNames(
-				l.result.ViewContracts,
+				lowering.result.ViewContracts,
 				contracts[property.Name],
 				lie.honest,
 				map[ir.ViewContractID]bool{},
@@ -177,22 +181,25 @@ type viewContractNamesComparison struct {
 // every lowering in the package.
 func (comparison *viewContractNamesComparison) install(test *testing.T) {
 	test.Helper()
-	compare := func(l *lowering, contractNames *viewContractNames, view viewSource, lie viewLie) {
+	compare := func(lowering *lowering, contractNames *viewContractNames, view viewSource, lie viewLie) {
 		var visits int64
-		reference := referenceViewLie(l, view, &visits)
+		reference := referenceViewLie(lowering, view, &visits)
 		comparison.visits.Add(visits)
-		recorded, _ := comparison.records.LoadOrStore(l.program, &viewContractNamesRecord{})
+		recorded, _ := comparison.records.LoadOrStore(lowering.program, &viewContractNamesRecord{})
 		record := recorded.(*viewContractNamesRecord)
 		record.views++
-		record.contracts = l.result.ViewContracts
+		record.contracts = lowering.result.ViewContracts
 		if difference := viewLieDifference(lie, reference); difference != "" {
 			panic("view contract names (#3znvza1): the lie of the view of " +
-				l.checker.TypeToString(view.target) +
+				lowering.checker.TypeToString(view.target) +
 				" isn't the walk's; " +
 				difference)
 		}
 		if _, done := comparison.checked.LoadOrStore(contractNames, true); !done {
-			if difference := viewContractNamesDifference(l.result.ViewContracts, contractNames); difference != "" {
+			if difference := viewContractNamesDifference(
+				lowering.result.ViewContracts,
+				contractNames,
+			); difference != "" {
 				panic("view contract names (#3znvza1): " + difference)
 			}
 		}

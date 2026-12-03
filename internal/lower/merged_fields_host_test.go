@@ -78,7 +78,7 @@ console.log(createHash("sha256").update("a").digest("hex"));`
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	l := lowering{program: program, checker: checked, result: &ir.Program{}}
+	lowering := lowering{program: program, checker: checked, result: &ir.Program{}}
 	var read *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -95,11 +95,11 @@ console.log(createHash("sha256").update("a").digest("hex"));`
 	if field == nil || initializedClassMember(field) || !nodeLibraryMemberImplemented(field) {
 		test.Fatal("Hash.update must be implemented and still need the merged-member proof")
 	}
-	if nodeLibraryRefusalError := l.nodeLibraryRefusal(read); nodeLibraryRefusalError != nil {
+	if nodeLibraryRefusalError := lowering.nodeLibraryRefusal(read); nodeLibraryRefusalError != nil {
 		test.Fatalf("implemented host member: %v", nodeLibraryRefusalError)
 	}
 	var stop *Refused
-	mergedFieldReadError := l.mergedFieldRead(read)
+	mergedFieldReadError := lowering.mergedFieldRead(read)
 	want := "main.ts:5:13: Adamic 0.1 refuses a checked view with a callable contract; prove the callable body rather than asserting its signature"
 	if !errors.As(mergedFieldReadError, &stop) ||
 		filepath.Base(stop.Where) != "main.ts:5:13" ||

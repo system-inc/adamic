@@ -54,25 +54,34 @@ const (
 	ModuleFormatCommonJSBundle ModuleFormat = "CommonJSBundle"
 )
 
-func Lower(ctx context.Context, program *load.Program) (*ir.Program, error) {
-	return LowerWithOptions(ctx, program, environmentOptions())
+func Lower(callerContext context.Context, program *load.Program) (*ir.Program, error) {
+	return LowerWithOptions(callerContext, program, environmentOptions())
 }
 
 // environmentOptions are the Options a build reads from its environment, the same for a program and a Worker.
 func environmentOptions() Options {
-	return Options{ProgramRegion: os.Getenv("ADAMIC_PROGRAM_REGION") == "1", OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1"}
+	return Options{
+		ProgramRegion:  os.Getenv("ADAMIC_PROGRAM_REGION") == "1",
+		OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1",
+	}
 }
 
-func LowerWithOptions(ctx context.Context, program *load.Program, options Options) (*ir.Program, error) {
-	return lowerTarget(ctx, program, options, false, nil)
+func LowerWithOptions(callerContext context.Context, program *load.Program, options Options) (*ir.Program, error) {
+	return lowerTarget(callerContext, program, options, false, nil)
 }
 
 // LowerWorker uses the environment symbol already proved by CheckSignature. It
 // never discovers a handle or makes a second interpretation of that contract.
-func LowerWorker(ctx context.Context, program *load.Program, environment *ast.Symbol) (*ir.Program, error) {
-	return lowerTarget(ctx, program, environmentOptions(), true, environment)
+func LowerWorker(callerContext context.Context, program *load.Program, environment *ast.Symbol) (*ir.Program, error) {
+	return lowerTarget(callerContext, program, environmentOptions(), true, environment)
 }
-func lowerTarget(ctx context.Context, program *load.Program, options Options, worker bool, environment *ast.Symbol) (*ir.Program, error) {
+func lowerTarget(
+	callerContext context.Context,
+	program *load.Program,
+	options Options,
+	worker bool,
+	environment *ast.Symbol,
+) (*ir.Program, error) {
 	files := program.Files()
 	if len(files) != 1 {
 		return nil, fmt.Errorf("lower: stage 0 compiles a program from one entry file, got %d", len(files))
@@ -80,14 +89,18 @@ func lowerTarget(ctx context.Context, program *load.Program, options Options, wo
 	entry := files[0]
 	if !worker {
 		if site := program.WorkersImport(); site != nil {
-			return nil, &Refused{Where: program.Where(site), What: "an import of adamic/workers outside a Worker", Fix: "compile it with adamic worker"}
+			return nil, &Refused{
+				Where: program.Where(site),
+				What:  "an import of adamic/workers outside a Worker",
+				Fix:   "compile it with adamic worker",
+			}
 		}
 	}
 
 	// The lower phase's line on $ADAMIC_BUILD_LOG, once a program: a program region's discovery pass is in it.
 	defer buildlog.Phase("lower", time.Now())
 	// Stage 0 checks single-threaded, so one checker answers for every file.
-	typeChecker, release := program.Checker(ctx, entry)
+	typeChecker, release := program.Checker(callerContext, entry)
 	defer release()
 	if worker {
 		// One call, never an else-if: stage3/census/scan-all's overlay marks every `if err := ...` in this file
@@ -103,13 +116,34 @@ func lowerTarget(ctx context.Context, program *load.Program, options Options, wo
 
 	var plan *programMembership
 	if options.ProgramRegion {
-		discovery, err := lowerCheckedWithCycleTypes(program, typeChecker, entry, nil, true, false, options.ModuleFormat, options.FirstLinkTraps, nil)
+		discovery, err := lowerCheckedWithCycleTypes(
+			program,
+			typeChecker,
+			entry,
+			nil,
+			true,
+			false,
+			options.ModuleFormat,
+			options.FirstLinkTraps,
+			nil,
+		)
 		if err != nil {
 			return nil, err
 		}
 		plan = discovery.programPlan
 	}
-	built, err := lowerCheckedWithCycleTypes(program, typeChecker, entry, plan, false, options.Debug, options.ModuleFormat, options.FirstLinkTraps, nil, options.OwnershipQuery)
+	built, err := lowerCheckedWithCycleTypes(
+		program,
+		typeChecker,
+		entry,
+		plan,
+		false,
+		options.Debug,
+		options.ModuleFormat,
+		options.FirstLinkTraps,
+		nil,
+		options.OwnershipQuery,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -118,19 +152,71 @@ func lowerTarget(ctx context.Context, program *load.Program, options Options, wo
 }
 
 // lowerChecked lowers a program as an ES module, the format every caller but LowerWithOptions lowers in.
-func lowerChecked(program *load.Program, typeChecker *checker.Checker, entry *ast.SourceFile, plan *programMembership, discovery, debug bool, ownershipQuery ...bool) (*lowering, error) {
-	return lowerCheckedWithCycleTypes(program, typeChecker, entry, plan, discovery, debug, ModuleFormatEcmaScript, false, nil, ownershipQuery...)
+func lowerChecked(
+	program *load.Program,
+	typeChecker *checker.Checker,
+	entry *ast.SourceFile,
+	plan *programMembership,
+	discovery, debug bool,
+	ownershipQuery ...bool,
+) (*lowering, error) {
+	return lowerCheckedWithCycleTypes(
+		program,
+		typeChecker,
+		entry,
+		plan,
+		discovery,
+		debug,
+		ModuleFormatEcmaScript,
+		false,
+		nil,
+		ownershipQuery...,
+	)
 }
 
 // Tests retain transient checker types before lazy queries replace them. A checked view's
 // element reads are keyed by what the program views (viewElementKey). An array contract the key's
 // pre-pass didn't see would leave a read it should check raw, so the key fails closed: the program
 // is lowered again with every element read checked.
-func lowerCheckedWithCycleTypes(program *load.Program, typeChecker *checker.Checker, entry *ast.SourceFile, plan *programMembership, discovery, debug bool, moduleFormat ModuleFormat, firstLinkTraps bool, cycleTypes map[int]*checker.Type, ownershipQuery ...bool) (*lowering, error) {
+func lowerCheckedWithCycleTypes(
+	program *load.Program,
+	typeChecker *checker.Checker,
+	entry *ast.SourceFile,
+	plan *programMembership,
+	discovery, debug bool,
+	moduleFormat ModuleFormat,
+	firstLinkTraps bool,
+	cycleTypes map[int]*checker.Type,
+	ownershipQuery ...bool,
+) (*lowering, error) {
 	key := &viewElementKey{}
-	built, err := lowerWithElementKey(key, program, typeChecker, entry, plan, discovery, debug, moduleFormat, firstLinkTraps, cycleTypes, ownershipQuery...)
+	built, err := lowerWithElementKey(
+		key,
+		program,
+		typeChecker,
+		entry,
+		plan,
+		discovery,
+		debug,
+		moduleFormat,
+		firstLinkTraps,
+		cycleTypes,
+		ownershipQuery...,
+	)
 	if len(key.misses) != 0 {
-		built, err = lowerWithElementKey(&viewElementKey{every: true}, program, typeChecker, entry, plan, discovery, debug, moduleFormat, firstLinkTraps, cycleTypes, ownershipQuery...)
+		built, err = lowerWithElementKey(
+			&viewElementKey{every: true},
+			program,
+			typeChecker,
+			entry,
+			plan,
+			discovery,
+			debug,
+			moduleFormat,
+			firstLinkTraps,
+			cycleTypes,
+			ownershipQuery...,
+		)
 	}
 	if err != nil {
 		return built, err
@@ -153,8 +239,30 @@ func lowerCheckedWithCycleTypes(program *load.Program, typeChecker *checker.Chec
 	return built, nil
 }
 
-func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker *checker.Checker, entry *ast.SourceFile, plan *programMembership, discovery, debug bool, moduleFormat ModuleFormat, firstLinkTraps bool, cycleTypes map[int]*checker.Type, ownershipQuery ...bool) (built *lowering, err error) {
-	lowering := &lowering{cycleTypes: cycleTypes, program: program, checker: typeChecker, result: &ir.Program{}, this: -1, functionIndex: -1, entry: entry, programPlan: plan, programDiscovery: discovery, elementKey: key}
+func lowerWithElementKey(
+	key *viewElementKey,
+	program *load.Program,
+	typeChecker *checker.Checker,
+	entry *ast.SourceFile,
+	plan *programMembership,
+	discovery, debug bool,
+	moduleFormat ModuleFormat,
+	firstLinkTraps bool,
+	cycleTypes map[int]*checker.Type,
+	ownershipQuery ...bool,
+) (built *lowering, err error) {
+	lowering := &lowering{
+		cycleTypes:       cycleTypes,
+		program:          program,
+		checker:          typeChecker,
+		result:           &ir.Program{},
+		this:             -1,
+		functionIndex:    -1,
+		entry:            entry,
+		programPlan:      plan,
+		programDiscovery: discovery,
+		elementKey:       key,
+	}
 	// A stop before checkHostMemberWrites judges a deferred host member write is main's stop at that write.
 	defer func() { err = lowering.hostMemberPending(lowering.regexpServedPending(err)) }()
 	// The program hands back every trap the lowering recorded, wherever it returns (first_link_traps.go).
@@ -228,7 +336,12 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	}
 	lowering.checkOverloadResults(modules)
 	if err := lowering.checkOverloadVerdictCalls(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkOverloadVerdictCalls", false, err, func() error { return lowering.checkOverloadVerdictCalls(modules) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkOverloadVerdictCalls",
+			false,
+			err,
+			func() error { return lowering.checkOverloadVerdictCalls(modules) },
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -250,16 +363,27 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		}
 	}
 	// Before the accessors' dispatchers: in .a a spread whose type declares as a field a member a class
-	// holds on its prototype is refused at the spread, ahead of the stop at its copy's read (spread_prototype_members.go).
+	// holds on its prototype is refused at the spread, ahead of the stop at its copy's read
+	// (spread_prototype_members.go).
 	if err := lowering.checkSpreadPrototypeMembers(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkSpreadPrototypeMembers", false, err, func() error { return lowering.checkSpreadPrototypeMembers(modules) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkSpreadPrototypeMembers",
+			false,
+			err,
+			func() error { return lowering.checkSpreadPrototypeMembers(modules) },
+		); err != nil {
 			return nil, err
 		}
 	}
 	// Before finishAccessors, while a getter's or setter's read is still the ir.Property lowering made: a
 	// read of a prototype member from a generic spread's copy stops (#y4gjeb8).
 	if err := lowering.checkGenericSpreadCopyReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkGenericSpreadCopyReads", false, err, lowering.checkGenericSpreadCopyReads); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkGenericSpreadCopyReads",
+			false,
+			err,
+			lowering.checkGenericSpreadCopyReads,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -282,13 +406,23 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		}
 	}
 	if err := lowering.checkLibrarySpreads(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkLibrarySpreads", false, err, func() error { return lowering.checkLibrarySpreads(modules) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkLibrarySpreads",
+			false,
+			err,
+			func() error { return lowering.checkLibrarySpreads(modules) },
+		); err != nil {
 			return nil, err
 		}
 	}
 	// All relations are recorded before judging whether a served method escapes as a value.
 	if err := lowering.checkRegExpServedValues(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkRegExpServedValues", false, err, lowering.checkRegExpServedValues); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkRegExpServedValues",
+			false,
+			err,
+			lowering.checkRegExpServedValues,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -298,17 +432,32 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		}
 	}
 	if err := lowering.checkRecordGuardedReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkRecordGuardedReads", false, err, lowering.checkRecordGuardedReads); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkRecordGuardedReads",
+			false,
+			err,
+			lowering.checkRecordGuardedReads,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if err := lowering.checkDynamicKeyedGetters(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkDynamicKeyedGetters", false, err, lowering.checkDynamicKeyedGetters); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkDynamicKeyedGetters",
+			false,
+			err,
+			lowering.checkDynamicKeyedGetters,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if err := checkGeneratorRoads(lowering.result); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkGeneratorRoads", false, err, func() error { return checkGeneratorRoads(lowering.result) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkGeneratorRoads",
+			false,
+			err,
+			func() error { return checkGeneratorRoads(lowering.result) },
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -329,12 +478,21 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	if lowering.result.AsyncEntry > 0 {
 		// NormalizeAsync moved module bodies into one scheduler entry. Main now
 		// holds only its generated invocation; retain boundaries of the actual Main.
-		source := ir.SourceIdentity{Module: lowering.modulePath(entry), Declaration: []string{"module"}, Role: "async_module"}
+		source := ir.SourceIdentity{
+			Module:      lowering.modulePath(entry),
+			Declaration: []string{"module"},
+			Role:        "async_module",
+		}
 		lowering.result.Functions[lowering.result.AsyncEntry-1].Source = source
 		lowering.result.MainModules = []ir.MainModule{{Module: source.Module, Statements: len(lowering.result.Main)}}
 	}
 	if err := lowering.findCycles(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("findCycles", false, err, func() error { return lowering.findCycles(modules) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"findCycles",
+			false,
+			err,
+			func() error { return lowering.findCycles(modules) },
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -351,7 +509,12 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	// Once every checked view is made: no view puts a getter-bearing object, unread, at a type an enumeration
 	// the accessor guard admitted reads (#1atvfp5).
 	if err := lowering.checkEnumerationReachViews(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkEnumerationReachViews", false, err, lowering.checkEnumerationReachViews); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkEnumerationReachViews",
+			false,
+			err,
+			lowering.checkEnumerationReachViews,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -364,26 +527,46 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	}
 	// Each admitted allocator getter road, by the seal, the uses and the reach of every new it feeds (#837zjkt).
 	if err := lowering.checkFunctionConstructorRoads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkFunctionConstructorRoads", false, err, lowering.checkFunctionConstructorRoads); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkFunctionConstructorRoads",
+			false,
+			err,
+			lowering.checkFunctionConstructorRoads,
+		); err != nil {
 			return nil, err
 		}
 	}
 	// Each built function constructor's instance laid by its construction window, once the program's exceptions
 	// are known (#w8nanzw (B)).
 	if err := lowering.layFunctionConstructorWindows(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("layFunctionConstructorWindows", true, err, lowering.layFunctionConstructorWindows); err != nil {
+		if err = lowering.firstLinkPass(
+			"layFunctionConstructorWindows",
+			true,
+			err,
+			lowering.layFunctionConstructorWindows,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if err := lowering.checkCheckedPredicateParameters(modules); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkCheckedPredicateParameters", false, err, func() error { return lowering.checkCheckedPredicateParameters(modules) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkCheckedPredicateParameters",
+			false,
+			err,
+			func() error { return lowering.checkCheckedPredicateParameters(modules) },
+		); err != nil {
 			return nil, err
 		}
 	}
 	// After findCycles, whose lazy view rule keeps a checked view's read of an optional callable its own
 	// stop, and after finishAccessors, whose dispatcher a presence test mustn't have become.
 	if err := lowering.checkOptionalMemberPresence(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkOptionalMemberPresence", false, err, lowering.checkOptionalMemberPresence); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkOptionalMemberPresence",
+			false,
+			err,
+			lowering.checkOptionalMemberPresence,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -395,12 +578,22 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	// Before checkViewWidenedReads weighs the views: a relation rule 3300 let cross that no lowering viewed
 	// is refused in that rule's words, never read raw.
 	if err := lowering.checkRelationViewsTaken(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkRelationViewsTaken", false, err, lowering.checkRelationViewsTaken); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkRelationViewsTaken",
+			false,
+			err,
+			lowering.checkRelationViewsTaken,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if err := lowering.checkViewWidenedReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkViewWidenedReads", false, err, lowering.checkViewWidenedReads); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkViewWidenedReads",
+			false,
+			err,
+			lowering.checkViewWidenedReads,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -412,7 +605,12 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		}
 	}
 	if err := lowering.checkHostMemberWrites(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkHostMemberWrites", false, err, lowering.checkHostMemberWrites); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkHostMemberWrites",
+			false,
+			err,
+			lowering.checkHostMemberWrites,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -420,12 +618,22 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		return nil, lowering.asyncPayloadFailures[0]
 	}
 	if err := lowering.checkPromiseConsumption(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkPromiseConsumption", false, err, lowering.checkPromiseConsumption); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkPromiseConsumption",
+			false,
+			err,
+			lowering.checkPromiseConsumption,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if err := lowering.checkViewLogicalWrites(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkViewLogicalWrites", false, err, lowering.checkViewLogicalWrites); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkViewLogicalWrites",
+			false,
+			err,
+			lowering.checkViewLogicalWrites,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -433,13 +641,22 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 	// layout packs for: a spread through a function value is judged against every target its layout admits
 	// (#wzr4atz).
 	if err := lowering.checkClosureSpreadLayouts(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkClosureSpreadLayouts", false, err, lowering.checkClosureSpreadLayouts); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkClosureSpreadLayouts",
+			false,
+			err,
+			lowering.checkClosureSpreadLayouts,
+		); err != nil {
 			return nil, err
 		}
 	}
 	if discovery || plan != nil {
 		if lowering.result.HasAsync() {
-			stop := &Refused{Where: program.Where(entry.AsNode()), What: "Program region with async work", Fix: "keep Program members in the one-shot synchronous CLI"}
+			stop := &Refused{
+				Where: program.Where(entry.AsNode()),
+				What:  "Program region with async work",
+				Fix:   "keep Program members in the one-shot synchronous CLI",
+			}
 			if !lowering.firstLinkProgramStop("ProgramRegion", stop) {
 				return nil, stop
 			}
@@ -477,12 +694,21 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		for _, transfer := range fresh.QueryOwnershipTransfers(lowering.result) {
 			if transfer.Answer.Verdict != fresh.Proven {
 				where := lowering.moveSites[transfer.Site-1]
-				return nil, lowering.moveRefused(where, "whole reachable ownership is not proven (ownership query "+transfer.Answer.Verdict.String()+": "+fmt.Sprint(transfer.Answer.Evidence)+")")
+				return nil, lowering.moveRefused(where, "whole reachable ownership is not proven (ownership query "+
+					transfer.Answer.Verdict.String()+
+					": "+
+					fmt.Sprint(transfer.Answer.Evidence)+
+					")")
 			}
 		}
 	}
 	if err := lowering.checkUnionReferenceReads(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkUnionReferenceReads", false, err, lowering.checkUnionReferenceReads); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkUnionReferenceReads",
+			false,
+			err,
+			lowering.checkUnionReferenceReads,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -497,21 +723,36 @@ func lowerWithElementKey(key *viewElementKey, program *load.Program, typeChecker
 		}
 	}
 	if err := lowering.checkInspectorDoomedContracts(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkInspectorDoomedContracts", false, err, lowering.checkInspectorDoomedContracts); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkInspectorDoomedContracts",
+			false,
+			err,
+			lowering.checkInspectorDoomedContracts,
+		); err != nil {
 			return nil, err
 		}
 	}
 	// After the last pass: no function reference is added past here, so every function a flow graph
 	// took to never run must still be named by nothing (view_flow.go's runningFunctions).
 	if err := checkFlowLiveness(lowering.result, lowering.flowDead); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkFlowLiveness", false, err, func() error { return checkFlowLiveness(lowering.result, lowering.flowDead) }); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkFlowLiveness",
+			false,
+			err,
+			func() error { return checkFlowLiveness(lowering.result, lowering.flowDead) },
+		); err != nil {
 			return nil, err
 		}
 	}
 	// Last, after every pass that lowers a body or makes IR: a write Rule C held at the view walk stops only
 	// where its statement was lowered, and none is lowered past here (source_slot_certificate.go, #5qx6qv4).
 	if err := lowering.checkSourceSlotPending(); err != nil || lowering.firstLinkTraps {
-		if err = lowering.firstLinkPass("checkSourceSlotPending", false, err, lowering.checkSourceSlotPending); err != nil {
+		if err = lowering.firstLinkPass(
+			"checkSourceSlotPending",
+			false,
+			err,
+			lowering.checkSourceSlotPending,
+		); err != nil {
 			return nil, err
 		}
 	}
@@ -943,7 +1184,8 @@ type lowering struct {
 	// (enum_tag_flow.go's accessorName). accessorNames below holds getters alone.
 	writtenAccessorNames map[string]bool
 	// narrowedCheckedViewsDone holds each declared type and member pair the swing or the narrowed-arm floor
-	// registered a view for (narrowedCheckedViews), so a pair registers once. A pair whose view failed isn't held, so each site asks again.
+	// registered a view for (narrowedCheckedViews), so a pair registers once. A pair whose view failed isn't held, so
+	// each site asks again.
 	narrowedCheckedViewsDone map[narrowedCheckedViewKey]bool
 	// closedKindAnswers is closedKinds' answer by type and field, and closedKindDeclared and closedKindBuilt
 	// the program's declared types and build sites it judges each type against, found once; closedKindNewOnly
@@ -1216,6 +1458,9 @@ type lowering struct {
 // RelationOverflow's text: lowerCheckedWithCycleTypes' after any lowering, and a first-link lowering's at its
 // baseline (firstLinkBudgetBaseline). It's here, past the lowering's fields, since the latent census' overlay
 // cuts the pipeline above them out whole, and its census reads these words from this file.
-func (l *lowering) relationOverflowStop(overflow string) *NotYet {
-	return &NotYet{Where: l.result.Source, What: "a type relation the checker gave up on as too complex, whose answer lowering read (" + overflow + ")"}
+func (lowering *lowering) relationOverflowStop(overflow string) *NotYet {
+	return &NotYet{
+		Where: lowering.result.Source,
+		What:  "a type relation the checker gave up on as too complex, whose answer lowering read (" + overflow + ")",
+	}
 }

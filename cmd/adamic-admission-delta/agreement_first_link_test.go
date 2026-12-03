@@ -17,28 +17,31 @@ func TestAgreementClassesAFirstLinkTrapApart(test *testing.T) {
 		test,
 		[]agreementSource{{"corpus/agree.a", agreeingSource}, {"corpus/trapped.a", trapped}},
 	)
-	o, r := agreementCommand(test, dir, sha, head)
-	if o.Exit != 1 ||
-		r.Verdict != "fail" ||
-		r.TrappedPrograms != 1 ||
-		r.Agreeing != 1 ||
-		r.CheckedStops != 0 ||
-		r.Compared != 1 {
+	observation, report := agreementCommand(test, dir, sha, head)
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.TrappedPrograms != 1 ||
+		report.Agreeing != 1 ||
+		report.CheckedStops != 0 ||
+		report.Compared != 1 {
 		test.Fatalf(
 			"exit %d, %+v, want exit 1 with the trapped program apart and the other agreeing: %s",
-			o.Exit,
-			r,
-			o.Stderr,
+			observation.Exit,
+			report,
+			observation.Stderr,
 		)
 	}
 	judgments := map[string]string{}
-	for _, judged := range r.Programs {
+	for _, judged := range report.Programs {
 		judgments[judged.Path] = judged.Judgment
 	}
 	if judgments["corpus/trapped.a"] != "first-link trap" || judgments["corpus/agree.a"] != "agreeing" {
 		test.Fatalf("judgments %v, want corpus/trapped.a a first-link trap and corpus/agree.a agreeing", judgments)
 	}
-	if line := stderrLine(o.Stderr, "first-link trap corpus/trapped.a:"); !strings.Contains(line, firstLinkTrapPrefix) {
-		test.Fatalf("the trapped program's line: %q in %s", line, o.Stderr)
+	if line := stderrLine(
+		observation.Stderr,
+		"first-link trap corpus/trapped.a:",
+	); !strings.Contains(line, firstLinkTrapPrefix) {
+		test.Fatalf("the trapped program's line: %q in %s", line, observation.Stderr)
 	}
 }

@@ -20,8 +20,8 @@ func TestConditionalRefusesUndefinedInAScalar(test *testing.T) {
 				failure = fmt.Sprint(recovered)
 			}
 		}()
-		e := &emitter{program: &ir.Program{}, scopes: [][]string{nil}}
-		e.conditional(conditional)
+		emitter := &emitter{program: &ir.Program{}, scopes: [][]string{nil}}
+		emitter.conditional(conditional)
 		return ""
 	}
 	condition := ir.BooleanConstant{Value: true}

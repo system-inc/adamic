@@ -117,16 +117,16 @@ func closedKindsAt(test *testing.T, source, name string) (*lowering, []*ast.Node
 	}
 	checked, release := loaded.Checker(context.Background(), loaded.Files()[0])
 	test.Cleanup(release)
-	l := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
+	lowering := &lowering{program: loaded, checker: checked, result: &ir.Program{}}
 	statements := loaded.Files()[0].Statements.Nodes
 	for _, statement := range statements {
 		if (statement.Kind == ast.KindInterfaceDeclaration || statement.Kind == ast.KindTypeAliasDeclaration) &&
 			statement.Name().Text() == name {
-			kinds, closed, reason := l.closedKinds(
-				l.checker.GetDeclaredTypeOfSymbol(l.checker.GetSymbolOfDeclaration(statement)),
+			kinds, closed, reason := lowering.closedKinds(
+				lowering.checker.GetDeclaredTypeOfSymbol(lowering.checker.GetSymbolOfDeclaration(statement)),
 				"kind",
 			)
-			return l, statements, kinds, closed, reason
+			return lowering, statements, kinds, closed, reason
 		}
 	}
 	test.Fatalf("no interface or type alias %s", name)
@@ -144,12 +144,12 @@ func TestClosedKindDomains(test *testing.T) {
 	}{{"Lit", 3}, {"PropLike", 2}} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			l, _, kinds, closed, reason := closedKindsAt(test, closedKindTypes, probe.name)
+			lowering, _, kinds, closed, reason := closedKindsAt(test, closedKindTypes, probe.name)
 			if !closed {
 				test.Fatalf("want %s closed, got open: %s", probe.name, reason)
 			}
 			if kinds.Flags()&checker.TypeFlagsUnion == 0 || len(kinds.Types()) != probe.size {
-				test.Fatalf("want %s's kinds %d, got %s", probe.name, probe.size, l.checker.TypeToString(kinds))
+				test.Fatalf("want %s's kinds %d, got %s", probe.name, probe.size, lowering.checker.TypeToString(kinds))
 			}
 		})
 	}
@@ -298,7 +298,7 @@ func TestClosedKindProxyIsAnOpenBuild(test *testing.T) {
 func TestClosedKindWriteThroughAnyReachesNothing(test *testing.T) {
 	test.Parallel()
 	const clone = "function clone(n: Ex, c: Ex): Ex {\n  for (const key in n) { (c as any)[key] = (n as any)[key]; }\n  return c;\n}\n"
-	if l, _, kinds, closed, reason := closedKindsAt(
+	if lowering, _, kinds, closed, reason := closedKindsAt(
 		test,
 		closedKindTypes+clone,
 		"Lit",
@@ -306,7 +306,7 @@ func TestClosedKindWriteThroughAnyReachesNothing(test *testing.T) {
 		test.Fatalf(
 			"want Lit closed with its 3 kinds beside a write through any, got closed %v, kinds %s, reason %q",
 			closed,
-			l.checker.TypeToString(kinds),
+			lowering.checker.TypeToString(kinds),
 			reason,
 		)
 	}
@@ -351,7 +351,7 @@ func TestClosedKindRunTimeKindStaysOpen(test *testing.T) {
 	}
 	// closedKinds' reason names the class, the first site in the program that leaves Open open. m1, m2 and
 	// m4 call Open closed.
-	l, statements, _, closed, reason := closedKindsAt(
+	lowering, statements, _, closed, reason := closedKindsAt(
 		test,
 		closedKindTypes+open+"class N { constructor(readonly kind: K, readonly pos: number, readonly n: number) {} }\n",
 		"Open",
@@ -362,7 +362,7 @@ func TestClosedKindRunTimeKindStaysOpen(test *testing.T) {
 			class = statement
 		}
 	}
-	if closed || class == nil || !strings.Contains(reason, l.program.Where(class)) {
+	if closed || class == nil || !strings.Contains(reason, lowering.program.Where(class)) {
 		test.Fatalf("want Open open with a reason naming the class, got closed %v, reason %q", closed, reason)
 	}
 }
@@ -396,12 +396,12 @@ function show(d: LateBound | Bin): string { return isBin(d) ? d.left : 'declarat
 const bin: Bin = { kind: K.Bin, pos: 6, left: 'x' };
 console.log(show(bin));
 `
-	l, _, kinds, closed, reason := closedKindsAt(test, closedKindTypes+lateBound, "LateBound")
+	lowering, _, kinds, closed, reason := closedKindsAt(test, closedKindTypes+lateBound, "LateBound")
 	if !closed {
 		test.Fatalf("want LateBound closed, got open: %s", reason)
 	}
 	if kinds.Flags()&checker.TypeFlagsNever == 0 {
-		test.Fatalf("want LateBound's kinds never, got %s", l.checker.TypeToString(kinds))
+		test.Fatalf("want LateBound's kinds never, got %s", lowering.checker.TypeToString(kinds))
 	}
 	program := lowersAndAgreesWithNodeAs(test, closedKindTypes+lateBound, ".ts")
 	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "x\n" {

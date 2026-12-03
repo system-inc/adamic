@@ -8,17 +8,17 @@ import (
 )
 
 // WorkerKV is the prelude export's symbol identity, never a program's spelling.
-func WorkerKV(types *checker.Checker, t *checker.Type) bool {
+func WorkerKV(types *checker.Checker, subjectType *checker.Type) bool {
 	module := types.TryFindAmbientModule("adamic/workers")
-	if module == nil || t == nil || t.Flags()&checker.TypeFlagsObject == 0 {
+	if module == nil || subjectType == nil || subjectType.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
 	for _, symbol := range types.GetExportsOfModule(module) {
-		if symbol.Name != "KvNamespace" || t.Symbol() != symbol {
+		if symbol.Name != "KvNamespace" || subjectType.Symbol() != symbol {
 			continue
 		}
-		for _, d := range symbol.Declarations {
-			if IsPrelude(ast.GetSourceFileOfNode(d)) {
+		for _, declaration := range symbol.Declarations {
+			if IsPrelude(ast.GetSourceFileOfNode(declaration)) {
 				return true
 			}
 		}
@@ -34,22 +34,30 @@ func WorkerKV(types *checker.Checker, t *checker.Type) bool {
 // closed elsewhere: import("adamic/workers") as a call, which stops as a dynamic
 // import, and a declare module 'adamic/workers' augmentation, whose members no
 // registration names.
-func (p *Program) WorkersImport() *ast.Node {
-	for _, file := range p.compiler.GetSourceFiles() {
-		if IsPrelude(file) || IsLibrary(file) || IsNodeLibrary(file) || !strings.Contains(file.Text(), "adamic/workers") {
+func (program *Program) WorkersImport() *ast.Node {
+	for _, file := range program.compiler.GetSourceFiles() {
+		if IsPrelude(file) ||
+			IsLibrary(file) ||
+			IsNodeLibrary(file) ||
+			!strings.Contains(file.Text(), "adamic/workers") {
 			continue
 		}
 		var found *ast.Node
 		var visit ast.Visitor
-		visit = func(n *ast.Node) bool {
-			if n.Kind == ast.KindStringLiteral && n.Text() == "adamic/workers" {
-				parent := n.Parent
-				if parent != nil && (parent.Kind == ast.KindImportDeclaration || parent.Kind == ast.KindExportDeclaration || parent.Kind == ast.KindExternalModuleReference || parent.Kind == ast.KindLiteralType && parent.Parent != nil && parent.Parent.Kind == ast.KindImportType) {
-					found = n
+		visit = func(node *ast.Node) bool {
+			if node.Kind == ast.KindStringLiteral && node.Text() == "adamic/workers" {
+				parent := node.Parent
+				if parent != nil && (parent.Kind == ast.KindImportDeclaration ||
+					parent.Kind == ast.KindExportDeclaration ||
+					parent.Kind == ast.KindExternalModuleReference ||
+					parent.Kind == ast.KindLiteralType &&
+						parent.Parent != nil &&
+						parent.Parent.Kind == ast.KindImportType) {
+					found = node
 					return true
 				}
 			}
-			return n.ForEachChild(visit)
+			return node.ForEachChild(visit)
 		}
 		file.AsNode().ForEachChild(visit)
 		if found != nil {

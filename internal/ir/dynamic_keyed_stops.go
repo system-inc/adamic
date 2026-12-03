@@ -186,7 +186,16 @@ var DynamicKeyedStatsNodeNames = []string{"Stats", "", "", "", "", "", "", "", "
 // static read of one goes through its own host function (StatsFieldOperations), which the wasm32
 // build refuses by name. TestDynamicKeyedStatsFieldNamesAreNodes holds each to one of the pinned
 // Node's fields, in Node's order.
-var DynamicKeyedStatsFieldNames = []string{"mode", "uid", "gid", "rdev", "blksize", "blocks", "birthtimeMs", "birthtime"}
+var DynamicKeyedStatsFieldNames = []string{
+	"mode",
+	"uid",
+	"gid",
+	"rdev",
+	"blksize",
+	"blocks",
+	"birthtimeMs",
+	"birthtime",
+}
 
 // StatsFieldOperations are the NodeFSFile operations a static read of each of
 // DynamicKeyedStatsFieldNames lowers to: natively adamic_fs_file_<operation>, which reads the slot,
@@ -206,18 +215,28 @@ var DynamicKeyedErrorNames = []string{"stack", "cause", "errno", "syscall", "pat
 
 // ErrorOwnKeyStopNames keeps own-key tests aligned where Node and native Error shapes differ.
 // The own-key table answers stack before this list is consulted.
-var ErrorOwnKeyStopNames = []string{"cause", "errno", "syscall", "path", "dest", "toString", "constructor", "info", "requireStack"}
+var ErrorOwnKeyStopNames = []string{
+	"cause",
+	"errno",
+	"syscall",
+	"path",
+	"dest",
+	"toString",
+	"constructor",
+	"info",
+	"requireStack",
+}
 
 // DynamicKeyedMethodNames are the names a class's method table holds, the inherited ones included, as
 // both backends judge a run-time key against them: Methods by MethodName, less a getter's or a
 // setter's own entry, which the class's accessors answer.
-func (p *Program) DynamicKeyedMethodNames(class int) []string {
+func (program *Program) DynamicKeyedMethodNames(class int) []string {
 	names := []string{}
-	for _, method := range p.Classes[class-1].Methods {
+	for _, method := range program.Classes[class-1].Methods {
 		if method < 0 {
 			continue
 		}
-		name := p.Functions[method].MethodName
+		name := program.Functions[method].MethodName
 		if strings.HasPrefix(name, "$get:") || strings.HasPrefix(name, "$set:") {
 			continue
 		}

@@ -13,11 +13,11 @@ import (
 // by its run-time kind: an array (no tuple), a string, number or boolean, null or undefined. Any other object member
 // fails closed, since the test can't tell two object arms apart. Each key's value is read later through the
 // record's own reads; nothing is checked per key at the cast.
-func (l *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
+func (lowering *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
 	if source.Flags()&checker.TypeFlagsUnion == 0 {
 		return nil
 	}
-	keepsUndefined, keepsNull, targets, plain := l.plainNullish(target)
+	keepsUndefined, keepsNull, targets, plain := lowering.plainNullish(target)
 	if !plain || keepsNull || len(targets) != 1 || targets[0].Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
@@ -29,7 +29,7 @@ func (l *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
 			found = true
 		case member.Flags() == checker.TypeFlagsUndefined:
 			hasUndefined = true
-		case l.isArrayType(member) && !checker.IsTupleType(member):
+		case lowering.isArrayType(member) && !checker.IsTupleType(member):
 			hasArray = true
 		default:
 			switch member.Flags() {
@@ -40,22 +40,34 @@ func (l *lowering) jsonObjectArmCast(source, target *checker.Type) *arrayArm {
 			}
 		}
 	}
-	if !found || !hasArray || !l.arrayExcludedIndexArm(record) || l.unionCastCause(source.Types(), target) != castArrayArm ||
-		!l.arrayPredicateDomain(l.checker.GetNonNullableType(source)) {
+	if !found ||
+		!hasArray ||
+		!lowering.arrayExcludedIndexArm(record) ||
+		lowering.unionCastCause(source.Types(), target) != castArrayArm ||
+		!lowering.arrayPredicateDomain(lowering.checker.GetNonNullableType(source)) {
 		return nil
 	}
-	held, heldKnown := l.representation(source)
-	to, toKnown := l.representation(target)
+	held, heldKnown := lowering.representation(source)
+	to, toKnown := lowering.representation(target)
 	if !heldKnown || held != ir.Union || !toKnown || to != ir.Record {
 		return nil
 	}
-	return &arrayArm{jsonObject: true, keepsUndefined: keepsUndefined, dropsUndefined: hasUndefined && !keepsUndefined, to: to}
+	return &arrayArm{
+		jsonObject:     true,
+		keepsUndefined: keepsUndefined,
+		dropsUndefined: hasUndefined && !keepsUndefined,
+		to:             to,
+	}
 }
 
 // jsonObjectArmTest tests the kind of a held value. The caller proves that the sole non-null,
 // non-array object arm is the record and registers that arm with admitArrayPredicate.
-func (l *lowering) jsonObjectArmTest(value ir.Expression) ir.Expression {
-	object := ir.Binary{Operator: ir.Equal, Left: ir.TypeOf{Value: value}, Right: ir.StringConstant{Index: l.constant("object")}}
+func (lowering *lowering) jsonObjectArmTest(value ir.Expression) ir.Expression {
+	object := ir.Binary{
+		Operator: ir.Equal,
+		Left:     ir.TypeOf{Value: value},
+		Right:    ir.StringConstant{Index: lowering.constant("object")},
+	}
 	notNull := ir.Unary{Operator: ir.Not, Operand: ir.IsNull{Value: value}}
 	notArray := ir.Unary{Operator: ir.Not, Operand: ir.ArrayIsArray{Value: value}}
 	return ir.Binary{Operator: ir.And, Left: ir.Binary{Operator: ir.And, Left: object, Right: notNull}, Right: notArray}

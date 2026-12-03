@@ -162,11 +162,11 @@ func TestVisitNodesReadsKeyATypeParameter(test *testing.T) {
 	if parameter == nil {
 		test.Fatal("no type parameter on firstOf")
 	}
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
-	if claims := len(l.overloadGuardedReadKeyOf().claims); claims != 1 {
+	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
+	if claims := len(lowering.overloadGuardedReadKeyOf().claims); claims != 1 {
 		test.Fatalf("want the key to hold the one call's claim, got %d", claims)
 	}
-	if !l.overloadGuardedKeyed(checked.GetTypeAtLocation(parameter.Name())) {
+	if !lowering.overloadGuardedKeyed(checked.GetTypeAtLocation(parameter.Name())) {
 		test.Fatal("want firstOf's own T keyed by the key's type parameter clause, got it unkeyed")
 	}
 }

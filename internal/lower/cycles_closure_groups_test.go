@@ -13,13 +13,13 @@ import (
 // closureLinksPerRecord is the closure arm as it was before closureGroups: every function value related
 // to proven on its own, in closureRecords' order, and its captured cells added when it relates. The
 // grouped arm must give exactly these links, in this order.
-func closureLinksPerRecord(l *lowering, proven *checker.Type) []cycleNode {
+func closureLinksPerRecord(lowering *lowering, proven *checker.Type) []cycleNode {
 	links := []cycleNode{}
-	for _, closure := range l.closureRecords {
-		if !l.checker.IsTypeAssignableTo(closure.proven, proven) {
+	for _, closure := range lowering.closureRecords {
+		if !lowering.checker.IsTypeAssignableTo(closure.proven, proven) {
 			continue
 		}
-		for _, local := range l.closureLinks(closure) {
+		for _, local := range lowering.closureLinks(closure) {
 			links = append(links, cycleNode{cell: local + 1})
 		}
 	}
@@ -35,7 +35,7 @@ func closureLinksPerRecord(l *lowering, proven *checker.Type) []cycleNode {
 // related too, and each count is 3; a group keeping its first value's links alone, and holder goes unreached.
 func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 	test.Parallel()
-	f, types := cycleIndexTypes(
+	finder, types := cycleIndexTypes(
 		test,
 		`declare const one: (value: number) => number; declare const other: (text: string) => string; declare const none: () => void; declare const holder: { back: number }; declare const count: number;`,
 	)
@@ -44,14 +44,14 @@ func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 			test.Fatalf("no type for %s", name)
 		}
 	}
-	l := f.l
-	l.result.Locals = []ir.Local{
+	lowering := finder.l
+	lowering.result.Locals = []ir.Local{
 		{Name: "held", Function: -1, Captured: true},
 		{Name: "tally", Function: -1, Captured: true},
 		{Name: "total", Function: -1, Captured: true},
 	}
-	l.localTypes = map[int]*checker.Type{0: types["holder"], 1: types["count"], 2: types["count"]}
-	l.result.Functions = []ir.Function{
+	lowering.localTypes = map[int]*checker.Type{0: types["holder"], 1: types["count"], 2: types["count"]}
+	lowering.result.Functions = []ir.Function{
 		{},
 		{},
 		{Environment: []int{1}},
@@ -59,7 +59,7 @@ func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 		{Environment: []int{2}},
 		{},
 	}
-	l.closureRecords = []closureRecord{
+	lowering.closureRecords = []closureRecord{
 		{proven: types["one"], function: 0},
 		{proven: types["none"], function: 1},
 		{proven: types["one"], function: 2},
@@ -77,9 +77,9 @@ func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 		"none":  {},
 	}
 	for _, name := range []string{"one", "other", "none"} {
-		asked := f.closureQueries
-		links := f.closureLinksTo(types[name])
-		if queries := f.closureQueries - asked; queries != 2 {
+		asked := finder.closureQueries
+		links := finder.closureLinksTo(types[name])
+		if queries := finder.closureQueries - asked; queries != 2 {
 			test.Errorf(
 				"relating the values to %s asked %d queries, want 2, one for each type whose values captured something",
 				name,
@@ -89,16 +89,16 @@ func TestClosureArmRelatesEachCapturingTypeOnce(test *testing.T) {
 		if !reflect.DeepEqual(links, want[name]) {
 			test.Errorf("links to %s: got %v, want %v", name, links, want[name])
 		}
-		if perRecord := closureLinksPerRecord(l, types[name]); !reflect.DeepEqual(links, perRecord) {
+		if perRecord := closureLinksPerRecord(lowering, types[name]); !reflect.DeepEqual(links, perRecord) {
 			test.Errorf("links to %s: grouped %v, per value %v", name, links, perRecord)
 		}
 	}
-	if !f.reaches(types["one"], cycleNode{proven: types["holder"]}) {
+	if !finder.reaches(types["one"], cycleNode{proven: types["holder"]}) {
 		test.Error(
 			"a value of type one reaches no holder, though the second of its values that captured something captured one",
 		)
 	}
-	if f.reaches(types["none"], cycleNode{proven: types["holder"]}) {
+	if finder.reaches(types["none"], cycleNode{proven: types["holder"]}) {
 		test.Error("a value of type none reaches a holder, though none of its values captured anything")
 	}
 }

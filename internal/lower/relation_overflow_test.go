@@ -84,13 +84,13 @@ func overflowingUnions() string {
 // TestAnOverflowedRelationMakesLoweringNotYet's.
 func TestACheckerHoldsTheRelationItGaveUpOn(test *testing.T) {
 	test.Parallel()
-	ctx := context.Background()
+	backgroundContext := context.Background()
 	checked, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", overflowingUnions())})
 	if loadError != nil {
 		test.Fatalf("Load: %v", loadError)
 	}
 	entry := checked.Files()[0]
-	typeChecker, release := checked.Checker(ctx, entry)
+	typeChecker, release := checked.Checker(backgroundContext, entry)
 	defer release()
 	if overflow := checked.RelationOverflow(typeChecker); overflow != "" || load.RelationOverflowMarked(typeChecker) {
 		test.Fatalf("before any query of its own, the checker holds %q (or an overflow mark)", overflow)
@@ -123,20 +123,20 @@ func TestACheckerHoldsTheRelationItGaveUpOn(test *testing.T) {
 // guard must still see.
 func TestAnOverflowedRelationMakesLoweringNotYet(test *testing.T) {
 	test.Parallel()
-	ctx := context.Background()
+	backgroundContext := context.Background()
 	checked, loadError := load.Load(
 		[]string{writeAgreementSource(test, "main.ts", "const total: number = 1 + 2;\nconsole.log(String(total));\n")},
 	)
 	if loadError != nil {
 		test.Fatalf("Load: %v", loadError)
 	}
-	typeChecker, release := checked.Checker(ctx, checked.Files()[0])
+	typeChecker, release := checked.Checker(backgroundContext, checked.Files()[0])
 	defer release()
-	if _, lowerError := Lower(ctx, checked); lowerError != nil {
+	if _, lowerError := Lower(backgroundContext, checked); lowerError != nil {
 		test.Fatalf("the control, its checker holding no overflow: %v", lowerError)
 	}
 	markRelationOverflow(test, typeChecker)
-	_, lowerError := Lower(ctx, checked)
+	_, lowerError := Lower(backgroundContext, checked)
 	var notYet *NotYet
 	if !errors.As(lowerError, &notYet) ||
 		!strings.Contains(notYet.Error(), "gave up on as too complex") ||

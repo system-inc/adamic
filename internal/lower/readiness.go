@@ -17,7 +17,7 @@ func sourceExpression(node *ast.Node) string {
 
 // Literal placeholder initializers reserve the existing uninitialized slot.
 // An outer type annotation, as in scanner.ts Script_Extensions, carries no value.
-func (l *lowering) uninitializedInitializer(node *ast.Node) bool {
+func (lowering *lowering) uninitializedInitializer(node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
@@ -35,21 +35,21 @@ func (l *lowering) uninitializedInitializer(node *ast.Node) bool {
 	if operand.Kind != ast.KindIdentifier || operand.Text() != "undefined" {
 		return false
 	}
-	symbol := l.symbol(operand)
+	symbol := lowering.symbol(operand)
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return true
 	}
 	return load.IsLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
 }
 
-func (l *lowering) uninitializedDeclaration(node *ast.Node) bool {
+func (lowering *lowering) uninitializedDeclaration(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindVariableDeclaration:
 		return node.AsVariableDeclaration().ExclamationToken != nil ||
-			l.uninitializedInitializer(node.AsVariableDeclaration().Initializer)
+			lowering.uninitializedInitializer(node.AsVariableDeclaration().Initializer)
 	case ast.KindPropertyDeclaration:
 		return node.PostfixToken() != nil && node.PostfixToken().Kind == ast.KindExclamationToken ||
-			l.uninitializedInitializer(node.AsPropertyDeclaration().Initializer)
+			lowering.uninitializedInitializer(node.AsPropertyDeclaration().Initializer)
 	}
 	return false
 }
@@ -137,8 +137,8 @@ func readiness(program *ir.Program) {
 		// copy lets its existing builder track cells and globals without changing value SSA.
 		tracked := *program
 		tracked.Locals = slices.Clone(program.Locals)
-		for i := range tracked.Locals {
-			tracked.Locals[i].Global, tracked.Locals[i].Captured = false, false
+		for index := range tracked.Locals {
+			tracked.Locals[index].Global, tracked.Locals[index].Captured = false, false
 		}
 		graph := flow.Build(&tracked, function)
 		fieldSlots := map[fieldReadiness]int{}
@@ -166,14 +166,14 @@ func readiness(program *ir.Program) {
 			), make([]bool, count), make([]bool, count)
 			// Must analysis starts at top away from entry; loops converge by intersection.
 			if block.Id != graph.Entry {
-				for i := 0; i < count; i++ {
-					ins[block.Id][i], outs[block.Id][i], exceptional[block.Id][i] = true, true, true
+				for index := 0; index < count; index++ {
+					ins[block.Id][index], outs[block.Id][index], exceptional[block.Id][index] = true, true, true
 				}
 			}
 		}
 		entry := make([]bool, count)
-		for i, local := range program.Locals {
-			entry[i] = !local.Uninitialized && local.Placeholder == ""
+		for index, local := range program.Locals {
+			entry[index] = !local.Uninitialized && local.Placeholder == ""
 		}
 		changed := true
 		for changed {
@@ -181,8 +181,8 @@ func readiness(program *ir.Program) {
 			for _, block := range graph.Blocks {
 				state := slices.Clone(entry)
 				if block.Id != graph.Entry {
-					for i := range state {
-						state[i] = true
+					for index := range state {
+						state[index] = true
 					}
 					for _, pred := range block.Predecessors {
 						previous := outs[pred]
@@ -190,8 +190,8 @@ func readiness(program *ir.Program) {
 						if edge, ok := parent.Terminal.(*flow.MayThrow); ok && edge.Handler == block.Id {
 							previous = exceptional[pred]
 						}
-						for i := range state {
-							state[i] = state[i] && previous[i]
+						for index := range state {
+							state[index] = state[index] && previous[index]
 						}
 					}
 				}
@@ -204,9 +204,9 @@ func readiness(program *ir.Program) {
 					instruction := graph.Instructions[id]
 					if readinessCalls(instruction) {
 						// A called closure can reset a captured or global placeholder.
-						for i, local := range program.Locals {
-							if resettable[i] && (local.Captured || local.Global) {
-								state[i] = false
+						for index, local := range program.Locals {
+							if resettable[index] && (local.Captured || local.Global) {
+								state[index] = false
 							}
 						}
 						for _, slot := range fieldSlots {
@@ -232,9 +232,9 @@ func readiness(program *ir.Program) {
 				instruction := graph.Instructions[id]
 				if readinessCalls(instruction) {
 					// A called closure can reset a captured or global placeholder.
-					for i, local := range program.Locals {
-						if resettable[i] && (local.Captured || local.Global) {
-							state[i] = false
+					for index, local := range program.Locals {
+						if resettable[index] && (local.Captured || local.Global) {
+							state[index] = false
 						}
 					}
 					for _, slot := range fieldSlots {
@@ -380,14 +380,14 @@ func readinessStatement(
 		switch value.Kind() {
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.NumField(); i++ {
-				result.Field(i).Set(transform(value.Field(i)))
+			for index := 0; index < value.NumField(); index++ {
+				result.Field(index).Set(transform(value.Field(index)))
 			}
 			return result
 		case reflect.Array:
 			result := reflect.New(value.Type()).Elem()
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(transform(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(transform(value.Index(index)))
 			}
 			return result
 		case reflect.Slice:
@@ -395,8 +395,8 @@ func readinessStatement(
 				return value
 			}
 			result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
-			for i := 0; i < value.Len(); i++ {
-				result.Index(i).Set(transform(value.Index(i)))
+			for index := 0; index < value.Len(); index++ {
+				result.Index(index).Set(transform(value.Index(index)))
 			}
 			return result
 		}
@@ -458,8 +458,8 @@ func assertionInitializer(node *ast.Node) bool {
 }
 
 // TypeScript assertions are eager checks, including in storage initializers.
-func (l *lowering) lazyAssertionInitializer(node *ast.Node) bool {
-	return assertionInitializer(node) && !l.checkedAssertionSource(node)
+func (lowering *lowering) lazyAssertionInitializer(node *ast.Node) bool {
+	return assertionInitializer(node) && !lowering.checkedAssertionSource(node)
 }
 
 func assertionVarList(list *ast.Node) bool {
@@ -473,9 +473,12 @@ func assertionVarList(list *ast.Node) bool {
 }
 
 // lazyAssertion holds the original representation once and assigns only when present.
-func (l *lowering) lazyAssertion(node *ast.Node, to ir.Type) ([]ir.Statement, ir.Expression, ir.Expression, error) {
+func (lowering *lowering) lazyAssertion(
+	node *ast.Node,
+	to ir.Type,
+) ([]ir.Statement, ir.Expression, ir.Expression, error) {
 	operand := ast.SkipParentheses(node).AsNonNullExpression().Expression
-	value, expressionError := l.expression(operand)
+	value, expressionError := lowering.expression(operand)
 	if expressionError != nil {
 		return nil, nil, nil, expressionError
 	}
@@ -499,10 +502,10 @@ stored:
 	if !value.Type().IsMaybe() && !value.Type().IsReference() {
 		return nil, ir.BooleanConstant{Value: true}, fit(value, to), nil
 	}
-	local := len(l.result.Locals)
-	l.result.Locals = append(
-		l.result.Locals,
-		ir.Local{Name: "assertion_initializer", Type: value.Type(), Function: l.functionIndex},
+	local := len(lowering.result.Locals)
+	lowering.result.Locals = append(
+		lowering.result.Locals,
+		ir.Local{Name: "assertion_initializer", Type: value.Type(), Function: lowering.functionIndex},
 	)
 	read := ir.Read{Local: local, Of: value.Type()}
 	present := ir.Expression(ir.BooleanConstant{Value: true})
