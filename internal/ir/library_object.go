@@ -22,7 +22,7 @@ func (call ObjectCall) Type() Type { return call.Returns }
 // private, and Object.assign. Which objects a freeze reaches isn't known across aliases and calls, so
 // in such a program every write can; in one without, none does. Lowering counts the nodes that can,
 // the flow graph gives them an exception edge, and the emitter tests the word after each check.
-func (program *Program) FrozenWriteMayThrow(node any) bool {
+func (program *Program) FrozenWriteMayThrow(node Node) bool {
 	if !program.ObjectsMayFreeze {
 		return false
 	}

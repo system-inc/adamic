@@ -534,7 +534,7 @@ func defines(instruction *flow.Instruction, local int) bool {
 
 // evaluated is what an instruction evaluates: its expression, or, for a statement with several
 // (a field or element write), the statement itself.
-func evaluated(instruction *flow.Instruction) any {
+func evaluated(instruction *flow.Instruction) ir.Node {
 	if instruction.Expression != nil {
 		return instruction.Expression
 	}
@@ -558,7 +558,7 @@ func forEachInstruction(graph *flow.Function, visit func(*flow.Instruction)) {
 }
 
 // spreadsOf is every object literal in a node whose spread is a variable read.
-func spreadsOf(node any) []ir.ObjectLiteral {
+func spreadsOf(node ir.Node) []ir.ObjectLiteral {
 	var literals []ir.ObjectLiteral
 	walk(node, func(expression ir.Expression) {
 		if literal, ok := expression.(ir.ObjectLiteral); ok {
@@ -571,7 +571,7 @@ func spreadsOf(node any) []ir.ObjectLiteral {
 }
 
 // readsOf counts the reads of a variable in a node.
-func readsOf(node any, local int) int {
+func readsOf(node ir.Node, local int) int {
 	count := 0
 	walk(node, func(expression ir.Expression) {
 		if read, ok := expression.(ir.Read); ok && read.Local == local {
@@ -583,13 +583,13 @@ func readsOf(node any, local int) int {
 
 // walk visits every expression in a node, outermost first, by reflection: a switch over the IR's
 // expressions would miss one added later, and a missed read here is a reuse that isn't invisible.
-func walk(node any, visit func(ir.Expression)) {
+func walk(node ir.Node, visit func(ir.Expression)) {
 	walkStatement(node, visit, nil)
 }
 
 // walkStatement is walk, handing any statements it meets (a block's, a loop's) to statements, or
 // skipping them when that's nil.
-func walkStatement(node any, visit func(ir.Expression), statements func([]ir.Statement)) {
+func walkStatement(node ir.Node, visit func(ir.Expression), statements func([]ir.Statement)) {
 	var each func(value reflect.Value)
 	each = func(value reflect.Value) {
 		switch value.Kind() {
@@ -909,7 +909,7 @@ func (nativeEmitter *emitter) handedOver(arguments []string) {
 // when its callback is written there and takes no third argument (the array, which would see its
 // elements replaced as it went) and its results are held as the elements are; and the array a
 // literal spreads first.
-func arraysTaken(program *ir.Program, node any) []int {
+func arraysTaken(program *ir.Program, node ir.Node) []int {
 	var sources []int
 	walk(node, func(expression ir.Expression) {
 		switch expression := expression.(type) {

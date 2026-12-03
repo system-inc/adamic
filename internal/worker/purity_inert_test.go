@@ -8,8 +8,12 @@ import (
 )
 
 // madeUpExpression is an operation the IR doesn't have, standing for one added later that CheckPure
-// has no case for.
-type madeUpExpression struct{ Value ir.Expression }
+// has no case for. It embeds ir.Node for the unexported marker every expression has, which a type outside
+// internal/ir can't declare.
+type madeUpExpression struct {
+	ir.Node
+	Value ir.Expression
+}
 
 func (madeUpExpression) Type() ir.Type { return ir.Number }
 

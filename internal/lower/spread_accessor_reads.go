@@ -236,7 +236,7 @@ func (lowering *lowering) spreadAccessorReads() {
 	for _, index := range stopped {
 		wrappers[reflect.TypeOf(lowering.spreadAccessorRecords[index].lowered)] = true
 	}
-	rewrite := func(node any) any {
+	rewrite := func(node ir.Node) ir.Node {
 		if !wrappers[reflect.TypeOf(node)] {
 			return node
 		}

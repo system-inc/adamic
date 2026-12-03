@@ -304,7 +304,9 @@ func (lowering *lowering) exceptions() error {
 func (lowering *lowering) throwsOut(statements []ir.Statement) bool {
 	found := false
 	walk(statements, func(node any) bool {
-		if ir.StringLengthMayThrow(node) {
+		// The walk hands on every value it reaches; the IR's predicates take the nodes among them.
+		reached, isNode := node.(ir.Node)
+		if isNode && ir.StringLengthMayThrow(reached) {
 			found = true
 			return false
 		}
@@ -347,14 +349,14 @@ func (lowering *lowering) throwsOut(statements []ir.Statement) bool {
 		case ir.Throw:
 			found = true
 		case ir.RecordCall, ir.RecordCoalesce:
-			found = found || lowering.result.RecordWriteMayThrow(node)
+			found = found || lowering.result.RecordWriteMayThrow(reached)
 		case ir.SetProperty:
 			found = found || lowering.result.RecordWriteMayThrow(node) || lowering.result.FrozenWriteMayThrow(node)
 		case ir.Defined:
 			found = found || node.Throws()
 		case ir.Read, ir.Assign:
 			// A read or write in its temporal dead zone throws JavaScript's ReferenceError (#bxmdk73).
-			found = found || lowering.result.DeadZoneMayThrow(node)
+			found = found || lowering.result.DeadZoneMayThrow(reached)
 		case ir.DynamicKeyedProperty:
 			found = found || lowering.result.DynamicKeyedMayThrow(node)
 		case ir.Call:

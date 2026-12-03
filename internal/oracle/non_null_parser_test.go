@@ -39,7 +39,7 @@ func TestParserNonNullSourceExtension(test *testing.T) {
 		}
 	}
 	changes := 0
-	program.Main = mutateReadiness(program.Main, func(node any) any {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if literal, ok := node.(ir.ArrayLiteral); ok && len(literal.Elements) == 1 {
 			literal.Elements = []ir.Expression{ir.NumberConstant{Value: 2}}
 			changes++

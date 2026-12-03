@@ -134,7 +134,7 @@ func assertMigratedNonNullCheck(test *testing.T, path, expression, stdout string
 	empty := len(program.Strings)
 	program.Strings = append(program.Strings, "")
 	changes := 0
-	drop := func(node any) any {
+	drop := func(node ir.Node) ir.Node {
 		check, ok := node.(ir.Coalesce)
 		if !ok || check.Panic == nil {
 			return node

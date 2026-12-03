@@ -39,7 +39,7 @@ func TestFunctionValueBoundaryBoxing(test *testing.T) {
 		test.Fatal(loweredError)
 	}
 	calls, boxedReturns := 0, 0
-	mutateReadiness(program.Main, func(node any) any {
+	mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if call, ok := node.(ir.CallClosure); ok && call.Returns == ir.String {
 			calls++
 			if len(call.Arguments) != 1 || call.Arguments[0].Type() != ir.Union {
@@ -55,7 +55,7 @@ func TestFunctionValueBoundaryBoxing(test *testing.T) {
 		if function.Returns != ir.Union {
 			continue
 		}
-		mutateReadiness(function.Body, func(node any) any {
+		mutateReadiness(function.Body, func(node ir.Node) ir.Node {
 			if returned, ok := node.(ir.Return); ok {
 				if returned.Value == nil || returned.Value.Type() != ir.Union {
 					test.Errorf("return boundary value is not boxed in %s: %#v", function.Name, returned.Value)

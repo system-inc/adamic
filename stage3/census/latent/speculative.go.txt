@@ -20,8 +20,10 @@ func latentSpeculativeEnabled() bool {
 }
 
 // An opaque census value retains its checked type name even when that type has
-// no native representation. It must never reach either backend.
+// no native representation. It must never reach either backend. It embeds ir.Node
+// for the unexported marker every expression has, which lower can't declare.
 type latentPlaceholder struct {
+	ir.Node
 	Of          ir.Type
 	CheckedType string
 }

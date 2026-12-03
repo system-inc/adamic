@@ -80,7 +80,7 @@ func TestCheckedNonNullTypeScript(test *testing.T) {
 			}
 			if name == "undefined" {
 				changes := 0
-				mutate := func(node any) any {
+				mutate := func(node ir.Node) ir.Node {
 					if coalesce, ok := node.(ir.Coalesce); ok && coalesce.Panic != nil {
 						changes++
 						return coalesce.Value
@@ -104,8 +104,8 @@ func TestCheckedNonNullTypeScript(test *testing.T) {
 				for index := range program.Functions {
 					if program.Functions[index].Name == "narrowed" {
 						program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(
-							node any,
-						) any {
+							node ir.Node,
+						) ir.Node {
 							if returned, ok := node.(ir.Return); ok {
 								if call, ok := returned.Value.(ir.Call); ok &&
 									call.Returns == ir.Number &&
@@ -126,7 +126,7 @@ func TestCheckedNonNullTypeScript(test *testing.T) {
 				caught := false
 				for _, function := range program.Functions {
 					if function.Name == "narrowed" {
-						mutateReadiness(function.Body, func(node any) any {
+						mutateReadiness(function.Body, func(node ir.Node) ir.Node {
 							if returned, ok := node.(ir.Return); ok && returned.Value.Type() != function.Returns {
 								caught = true
 							}

@@ -7,8 +7,9 @@ import (
 )
 
 // madeUpExpression is an operation the IR doesn't have, standing for one added later that reuse's
-// global proof has no case for.
-type madeUpExpression struct{}
+// global proof has no case for. It embeds ir.Node for the unexported marker every expression has, which a
+// type outside internal/ir can't declare.
+type madeUpExpression struct{ ir.Node }
 
 func (madeUpExpression) Type() ir.Type { return ir.Number }
 

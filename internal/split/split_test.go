@@ -180,7 +180,9 @@ func TestConstructorBoundary(test *testing.T) {
 	test.Fatal("constructor missing")
 }
 
-type futureOperation struct{}
+// futureOperation is an operation the IR doesn't have yet. It embeds ir.Node for the unexported marker every
+// expression has, which a type outside internal/ir can't declare.
+type futureOperation struct{ ir.Node }
 
 func (futureOperation) Type() ir.Type { return ir.Number }
 func TestUnknownOperationIsImpure(test *testing.T) {

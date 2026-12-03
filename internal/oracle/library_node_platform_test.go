@@ -38,7 +38,7 @@ const wasiHostPlatformPanic = "adamic: panic: process.platform: a wasm32-wasi mo
 // readsHostPlatform is whether program reads process.platform anywhere.
 func readsHostPlatform(program *ir.Program) bool {
 	reads := false
-	look := func(node any) any {
+	look := func(node ir.Node) ir.Node {
 		if call, ok := node.(ir.NodeFSFile); ok && call.Operation == "host_platform" {
 			reads = true
 		}
@@ -86,7 +86,7 @@ func TestProcessPlatformIsReadNeverFolded(test *testing.T) {
 	}
 	program.Strings = append(program.Strings, "linux")
 	constant := ir.StringConstant{Index: len(program.Strings) - 1}
-	program.Main = mutateReadiness(program.Main, func(node any) any {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if call, ok := node.(ir.NodeFSFile); ok && call.Operation == "host_platform" {
 			return constant
 		}

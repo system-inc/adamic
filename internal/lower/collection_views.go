@@ -520,7 +520,7 @@ func (lowering *lowering) rewriteCollectionView(view *collectionView) error {
 			failed = lowering.iterableArgumentNotYet(view.arguments[0], "passed into the parameter "+name+", "+what)
 		}
 	}
-	rewrite := func(node any) any {
+	rewrite := func(node ir.Node) ir.Node {
 		if failed != nil {
 			return node
 		}

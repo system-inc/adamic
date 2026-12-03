@@ -1493,7 +1493,9 @@ func ownedWitnessRows(test *testing.T, directory string, descriptor registry.Des
 			".options.json"
 		data, err := os.ReadFile(sidecar)
 		if err == nil {
-			var options any
+			// The options keep the sidecar's bytes: Unmarshal checks they are JSON, and Marshal compacts them
+			// onto the row's one line.
+			var options json.RawMessage
 			if err := json.Unmarshal(data, &options); err != nil {
 				test.Fatalf("%s: %v", sidecar, err)
 			}

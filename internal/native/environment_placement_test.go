@@ -223,8 +223,12 @@ func TestEnvironmentParameterAllTargets(test *testing.T) {
 }
 
 // An operation added later (for example a pool handoff or async frame transfer)
-// must get a lifetime proof before it can borrow an environment carrier.
-type unknownEnvironmentTransfer struct{ Value ir.Expression }
+// must get a lifetime proof before it can borrow an environment carrier. It embeds ir.Node for the
+// unexported marker every expression has, which a type outside internal/ir can't declare.
+type unknownEnvironmentTransfer struct {
+	ir.Node
+	Value ir.Expression
+}
 
 func (unknownEnvironmentTransfer) Type() ir.Type { return ir.Closure }
 

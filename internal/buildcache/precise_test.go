@@ -2562,7 +2562,9 @@ func TestAMachineFilesHashIsKeptAcrossProcesses(test *testing.T) {
 // reported, the lost line dropped, and a field renamed off the wire (nameKey).
 // Not parallel: newRig.
 func TestTheReportNamesEachProductsOutcome(test *testing.T) {
-	lines := func(test *testing.T, reports []Report) []map[string]any {
+	// lines reads the report back, each line's fields by name with their values as the wire spells them: a string
+	// quoted, a number bare.
+	lines := func(test *testing.T, reports []Report) []map[string]string {
 		test.Helper()
 		file := filepath.Join(test.TempDir(), "report.jsonl")
 		if writeReportError := WriteReport(file, reports); writeReportError != nil {
@@ -2572,15 +2574,28 @@ func TestTheReportNamesEachProductsOutcome(test *testing.T) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		var found []map[string]any
+		var found []map[string]string
 		for _, line := range strings.Split(strings.TrimSuffix(string(content), "\n"), "\n") {
-			var fields map[string]any
+			var fields map[string]json.RawMessage
 			if decodeError := json.Unmarshal([]byte(line), &fields); decodeError != nil {
 				test.Fatalf("a report line isn't JSON: %q: %v", line, decodeError)
 			}
-			found = append(found, fields)
+			spelled := map[string]string{}
+			for name, value := range fields {
+				spelled[name] = string(value)
+			}
+			found = append(found, spelled)
 		}
 		return found
+	}
+	// quoted is a string field's value as the wire spells it.
+	quoted := func(test *testing.T, value string) string {
+		test.Helper()
+		encoded, encodeError := json.Marshal(value)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
+		return string(encoded)
 	}
 	rig := newRig(test)
 	header := Inputs{Name: "header", Files: []string{"include"}}
@@ -2602,20 +2617,22 @@ func TestTheReportNamesEachProductsOutcome(test *testing.T) {
 	if loadReadsError != nil || len(file.Sets) != 1 {
 		test.Fatalf("header's read sets: %+v, %v", file, loadReadsError)
 	}
-	settled := map[string]any{
-		"name":    "header",
-		"nameKey": built["header"].NameKey,
-		"key":     file.Sets[0].Key,
-		"outcome": "settled",
-		"reads":   float64(len(file.Sets[0].Entries)),
-		"window":  BuildSuperset,
+	settled := map[string]string{
+		"name":    `"header"`,
+		"nameKey": quoted(test, built["header"].NameKey),
+		"key":     quoted(test, file.Sets[0].Key),
+		"outcome": `"settled"`,
+		"reads":   strconv.Itoa(len(file.Sets[0].Entries)),
+		"window":  quoted(test, BuildSuperset),
 	}
 	if fmt.Sprint(got[0]) != fmt.Sprint(settled) {
 		test.Fatalf("the settled line is %v; want %v", got[0], settled)
 	}
-	reason, _ := got[1]["reason"].(string)
-	if got[1]["name"] != "port" || got[1]["nameKey"] != built["port"].NameKey || got[1]["outcome"] != "refused" ||
-		!strings.Contains(reason, "untracked: scratch.txt") || got[1]["key"] != nil {
+	if got[1]["name"] != `"port"` ||
+		got[1]["nameKey"] != quoted(test, built["port"].NameKey) ||
+		got[1]["outcome"] != `"refused"` ||
+		!strings.Contains(got[1]["reason"], "untracked: scratch.txt") ||
+		got[1]["key"] != "" {
 		test.Fatalf("the refused line is %v", got[1])
 	}
 	rig = newRig(test)
@@ -2627,11 +2644,12 @@ func TestTheReportNamesEachProductsOutcome(test *testing.T) {
 	if len(got) != 2 {
 		test.Fatalf("the report of a run that can't be keyed is %v; want the lost line, then port refused", got)
 	}
-	reason, _ = got[0]["reason"].(string)
-	if len(got[0]) != 2 || got[0]["outcome"] != "lost" || !strings.Contains(reason, "tree write: include/x.h") {
+	if len(got[0]) != 2 ||
+		got[0]["outcome"] != `"lost"` ||
+		!strings.Contains(got[0]["reason"], "tree write: include/x.h") {
 		test.Fatalf("the lost line is %v", got[0])
 	}
-	if got[1]["name"] != "port" || got[1]["outcome"] != "refused" || got[1]["key"] != nil {
+	if got[1]["name"] != `"port"` || got[1]["outcome"] != `"refused"` || got[1]["key"] != "" {
 		test.Fatalf("a product of a lost run reads %v", got[1])
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -301,16 +302,9 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 		}
 		differences := 0
 		for index := range want {
-			var left any
-			var right any
-			if decodeError := json.Unmarshal([]byte(want[index]), &left); decodeError != nil {
-				test.Fatal(decodeError)
-			}
-			if decodeError := json.Unmarshal([]byte(got[index]), &right); decodeError != nil {
-				test.Fatal(decodeError)
-			}
-			leftBytes := mustJSON(test, left)
-			rightBytes := mustJSON(test, right)
+			left := json.RawMessage(want[index])
+			leftBytes := canonicalJSON(test, left)
+			rightBytes := canonicalJSON(test, json.RawMessage(got[index]))
 			if !bytes.Equal(leftBytes, rightBytes) {
 				source := cases[index]
 				known := mode == "postprocessed" && (source == "x\u00a0;" || source == "x\u2028;" || source == "x\r\n;")
@@ -318,41 +312,32 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 					test.Errorf("unrecorded %s case %d: Go %s; library %s", mode, index, leftBytes, rightBytes)
 					continue
 				}
-				answer, isObject := left.(map[string]any)
-				if !isObject {
-					test.Fatalf("%s case %d: Go answer is %T, not an object", mode, index, left)
-				}
-				ast, isTree := answer["ast"].(map[string]any)
-				if !isTree {
-					test.Fatalf("%s case %d: Go answer's ast is %T, not an object", mode, index, answer["ast"])
-				}
-				body, isList := ast["body"].([]any)
-				if !isList || len(body) == 0 {
-					test.Fatalf("%s case %d: Go answer's body is %v, not a statement list", mode, index, ast["body"])
-				}
-				statement, isStatement := body[0].(map[string]any)
-				if !isStatement {
-					test.Fatalf("%s case %d: Go answer's first statement is %T, not an object", mode, index, body[0])
-				}
+				answer := fmt.Sprintf("%s case %d: Go answer", mode, index)
 				if source == "x\r\n;" {
-					if !bytes.Equal(mustJSON(test, ast["range"]), []byte("[0,4]")) ||
-						!bytes.Equal(mustJSON(test, statement["range"]), []byte("[0,4]")) {
+					if !bytes.Equal(canonicalJSON(test, jsonAt(test, answer, left, "ast", "range")), []byte("[0,4]")) ||
+						!bytes.Equal(
+							canonicalJSON(test, jsonAt(test, answer, left, "ast", "body", "0", "range")),
+							[]byte("[0,4]"),
+						) {
 						test.Fatal("CRLF gap changed")
 					}
-					ast["range"] = []int{0, 3}
-					statement["range"] = []int{0, 3}
+					left = jsonWith(test, answer, left, json.RawMessage("[0,3]"), "ast", "range")
+					left = jsonWith(test, answer, left, json.RawMessage("[0,3]"), "ast", "body", "0", "range")
 				} else {
-					if statement["__contentEnd"] != float64(2) {
+					if !bytes.Equal(
+						canonicalJSON(test, jsonAt(test, answer, left, "ast", "body", "0", "__contentEnd")),
+						[]byte("2"),
+					) {
 						test.Fatal("multibyte whitespace gap changed")
 					}
-					statement["__contentEnd"] = 1
+					left = jsonWith(test, answer, left, json.RawMessage("1"), "ast", "body", "0", "__contentEnd")
 				}
-				if !bytes.Equal(mustJSON(test, left), rightBytes) {
+				if !bytes.Equal(canonicalJSON(test, left), rightBytes) {
 					test.Fatalf(
 						"known gap has additional differences: %s case %d: Go after exact known delta %s; library %s",
 						mode,
 						index,
-						mustJSON(test, left),
+						canonicalJSON(test, left),
 						rightBytes,
 					)
 				}
@@ -371,11 +356,126 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 	}
 }
 
-func mustJSON(test *testing.T, value any) []byte {
+// encodedJSON is value as encoding/json writes it.
+func encodedJSON[Value any](test *testing.T, value Value) json.RawMessage {
 	test.Helper()
 	data, encodeError := json.Marshal(value)
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
 	return data
+}
+
+// canonicalJSON is value spelled the one way encoding/json spells what it decodes from it: each object's keys sorted,
+// a number as a float64 writes, a string escaped as Marshal escapes it, and no space between. Two answers that hold
+// the same tree spell the same, whichever encoder wrote them.
+func canonicalJSON(test *testing.T, value json.RawMessage) json.RawMessage {
+	test.Helper()
+	trimmed := bytes.TrimSpace(value)
+	if len(trimmed) == 0 {
+		test.Fatal("canonicalJSON: an empty value is no JSON")
+	}
+	switch trimmed[0] {
+	case '{':
+		var fields map[string]json.RawMessage
+		if decodeError := json.Unmarshal(trimmed, &fields); decodeError != nil {
+			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
+		}
+		for name, field := range fields {
+			fields[name] = canonicalJSON(test, field)
+		}
+		// Marshal writes a map's keys sorted.
+		return encodedJSON(test, fields)
+	case '[':
+		var items []json.RawMessage
+		if decodeError := json.Unmarshal(trimmed, &items); decodeError != nil {
+			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
+		}
+		for position := range items {
+			items[position] = canonicalJSON(test, items[position])
+		}
+		return encodedJSON(test, items)
+	case '"':
+		var text string
+		if decodeError := json.Unmarshal(trimmed, &text); decodeError != nil {
+			test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
+		}
+		return encodedJSON(test, text)
+	case 't', 'f', 'n':
+		if !json.Valid(trimmed) {
+			test.Fatalf("canonicalJSON: %s is no JSON", trimmed)
+		}
+		return trimmed
+	}
+	var number float64
+	if decodeError := json.Unmarshal(trimmed, &number); decodeError != nil {
+		test.Fatalf("canonicalJSON: %s: %v", trimmed, decodeError)
+	}
+	return encodedJSON(test, number)
+}
+
+// jsonEdited is document rebuilt around what edit makes of the value at path inside it. Each step of path is a field's
+// name in an object, or an item's position in a list, and a step the document has no value at fails the test, naming
+// what, the document, and the path to that step.
+func jsonEdited(
+	test *testing.T,
+	what string,
+	document json.RawMessage,
+	path []string,
+	edit func(json.RawMessage) json.RawMessage,
+) json.RawMessage {
+	test.Helper()
+	var edited func(value json.RawMessage, depth int) json.RawMessage
+	edited = func(value json.RawMessage, depth int) json.RawMessage {
+		if depth == len(path) {
+			return edit(value)
+		}
+		trimmed := bytes.TrimSpace(value)
+		if len(trimmed) > 0 && trimmed[0] == '[' {
+			var items []json.RawMessage
+			if decodeError := json.Unmarshal(trimmed, &items); decodeError != nil {
+				test.Fatalf("%s at %v: %v", what, path[:depth+1], decodeError)
+			}
+			position, positionError := strconv.Atoi(path[depth])
+			if positionError != nil || position < 0 || position >= len(items) {
+				test.Fatalf("%s at %v: a list of %d items has none there", what, path[:depth+1], len(items))
+			}
+			items[position] = edited(items[position], depth+1)
+			return encodedJSON(test, items)
+		}
+		var fields map[string]json.RawMessage
+		if decodeError := json.Unmarshal(trimmed, &fields); decodeError != nil {
+			test.Fatalf("%s at %v: %s is no object or list: %v", what, path[:depth+1], trimmed, decodeError)
+		}
+		field, present := fields[path[depth]]
+		if !present {
+			test.Fatalf("%s at %v: the object has no such field", what, path[:depth+1])
+		}
+		fields[path[depth]] = edited(field, depth+1)
+		return encodedJSON(test, fields)
+	}
+	return edited(document, 0)
+}
+
+// jsonAt is the value at path inside document, found as jsonEdited finds it.
+func jsonAt(test *testing.T, what string, document json.RawMessage, path ...string) json.RawMessage {
+	test.Helper()
+	var found json.RawMessage
+	jsonEdited(test, what, document, path, func(value json.RawMessage) json.RawMessage {
+		found = value
+		return value
+	})
+	return found
+}
+
+// jsonWith is document with the value at path inside it, found as jsonEdited finds it, replaced by replacement.
+func jsonWith(
+	test *testing.T,
+	what string,
+	document json.RawMessage,
+	replacement json.RawMessage,
+	path ...string,
+) json.RawMessage {
+	test.Helper()
+	return jsonEdited(test, what, document, path, func(json.RawMessage) json.RawMessage { return replacement })
 }

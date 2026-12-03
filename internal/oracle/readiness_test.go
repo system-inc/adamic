@@ -154,7 +154,7 @@ func assertReadinessMutant(test *testing.T, probe readinessProbe) {
 		test.Fatal(difference)
 	}
 	changes := 0
-	program.Main = mutateReadiness(program.Main, func(node any) any {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		switch visited := node.(type) {
 		case ir.Coalesce:
 			if probe.name == "replace-missing-assertion-with-empty" &&
@@ -207,7 +207,7 @@ func assertReadinessMutant(test *testing.T, probe readinessProbe) {
 		return node
 	})
 	for index := range program.Functions {
-		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node any) any {
+		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node ir.Node) ir.Node {
 			switch visited := node.(type) {
 			case ir.Coalesce:
 				if probe.name == "replace-missing-assertion-with-empty" &&
@@ -290,7 +290,7 @@ func TestUninitializedIsNotNullishMutant(test *testing.T) {
 	program.Strings = append(program.Strings, "non-null assertion failed: undefined! is null or undefined")
 	changes := 0
 	for index := range program.Functions {
-		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node any) any {
+		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node ir.Node) ir.Node {
 			if declaration, ok := node.(ir.Declare); ok &&
 				declaration.Uninitialized &&
 				program.Locals[declaration.Local].Placeholder != "" &&
@@ -318,7 +318,7 @@ func TestUninitializedIsNotNullishMutant(test *testing.T) {
 	test.Logf("ordinary-nullish initializer mutant caught by Node output: %s", mutant.stderr)
 }
 
-func mutateReadiness(statements []ir.Statement, mutate func(any) any) []ir.Statement {
+func mutateReadiness(statements []ir.Statement, mutate func(ir.Node) ir.Node) []ir.Statement {
 	var transform func(reflect.Value) reflect.Value
 	transform = func(value reflect.Value) reflect.Value {
 		switch value.Kind() {
@@ -327,8 +327,14 @@ func mutateReadiness(statements []ir.Statement, mutate func(any) any) []ir.State
 				return value
 			}
 			mapped := transform(value.Elem())
+			held, isNode := mapped.Interface().(ir.Node)
+			if !isNode {
+				// Invariant: the IR's only interfaces are ir.Expression and ir.Statement, and what either holds
+				// is an ir.Node.
+				panic(fmt.Sprintf("mutateReadiness: an interface in the IR holds a %T", mapped.Interface()))
+			}
 			result := reflect.New(value.Type()).Elem()
-			result.Set(reflect.ValueOf(mutate(mapped.Interface())))
+			result.Set(reflect.ValueOf(mutate(held)))
 			return result
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()
@@ -386,7 +392,7 @@ func TestNonNullWeakFreedNamesExpression(test *testing.T) {
 		test.Fatal(difference)
 	}
 	changes := 0
-	program.Main = mutateReadiness(program.Main, func(node any) any {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if target, ok := node.(ir.WeakTarget); ok && !target.Present {
 			target.Present = true
 			changes++

@@ -10,8 +10,9 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// graphFlowUnclassified is an expression no rule names, as an IR type added tomorrow would be.
-type graphFlowUnclassified struct{}
+// graphFlowUnclassified is an expression no rule names, as an IR type added tomorrow would be. It embeds
+// ir.Node for the unexported marker every expression has, which a type outside internal/ir can't declare.
+type graphFlowUnclassified struct{ ir.Node }
 
 func (graphFlowUnclassified) Type() ir.Type { return ir.Object }
 

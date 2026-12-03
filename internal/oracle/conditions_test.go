@@ -96,7 +96,7 @@ func TestConditionNaNMutant(test *testing.T) {
 	}
 	truth := onNode(test, path)
 	changed := 0
-	mutate := func(node any) any {
+	mutate := func(node ir.Node) ir.Node {
 		if call, ok := node.(ir.NumberCall); ok &&
 			call.Function == "toBoolean" &&
 			call.Arguments[0].Type() == ir.Number {
@@ -248,7 +248,7 @@ func TestConditionLedgerNullMutant(test *testing.T) {
 		if program.Functions[index].Name != "conditionSite01" {
 			continue
 		}
-		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node any) any {
+		program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node ir.Node) ir.Node {
 			if call, ok := node.(ir.NumberCall); ok &&
 				call.Function == "toBoolean" &&
 				call.Arguments[0].Type() == ir.Array {

@@ -554,6 +554,9 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 				walk(value.Elem())
 			}
 		case reflect.Struct:
+			// The IR's predicates below take a node. A struct the walk reaches that is none, a Case or a
+			// RecordEntry, can't throw by any of them.
+			reached, isNode := value.Interface().(ir.Node)
 			if literal, ok := value.Interface().(ir.ObjectLiteral); ok && program.ObjectSpreadMayThrow(literal) {
 				throws = true
 			}
@@ -584,13 +587,13 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 				throws = true
 			}
 			// A string made past V8's longest (ir/string_throws.go).
-			if lengths && ir.StringLengthMayThrow(value.Interface()) {
+			if isNode && lengths && ir.StringLengthMayThrow(reached) {
 				throws = true
 			}
 			if call, ok := value.Interface().(ir.StringFromCodes); ok && call.MayThrow() {
 				throws = true
 			}
-			if program.RecordWriteMayThrow(value.Interface()) || program.FrozenWriteMayThrow(value.Interface()) {
+			if isNode && (program.RecordWriteMayThrow(reached) || program.FrozenWriteMayThrow(reached)) {
 				throws = true
 			}
 			if call, ok := value.Interface().(ir.RegExpCall); ok && program.GlobalFlagMayThrow(call) {
@@ -598,7 +601,7 @@ func canThrow(program *ir.Program, instruction *Instruction, lengths bool) bool 
 			}
 			// A read in its temporal dead zone, or a logical assignment's write, throws JavaScript's
 			// ReferenceError (#bxmdk73).
-			if program.DeadZoneMayThrow(value.Interface()) {
+			if isNode && program.DeadZoneMayThrow(reached) {
 				throws = true
 			}
 			switch typed := value.Interface().(type) {

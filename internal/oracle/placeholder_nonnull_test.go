@@ -214,7 +214,7 @@ func assertPlaceholderFlowMutant(test *testing.T, name string) {
 		test.Fatalf("baseline did not check the use: %#v", baseline)
 	}
 	changed := 0
-	drop := func(node any) any {
+	drop := func(node ir.Node) ir.Node {
 		if check, ok := node.(ir.Coalesce); ok && check.Panic != nil {
 			if message, ok := check.Panic.(ir.StringConstant); ok &&
 				strings.HasPrefix(program.Strings[message.Index], "placeholder '") {
@@ -270,7 +270,7 @@ func TestPlaceholderNullTagMutant(test *testing.T) {
 		test.Fatal(difference)
 	}
 	changed := 0
-	program.Main = mutateReadiness(program.Main, func(node any) any {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
 		if boxed, ok := node.(ir.Box); ok {
 			if _, null := boxed.Value.(ir.Null); null {
 				changed++
@@ -315,20 +315,13 @@ func TestPlaceholderSpreadReadinessMutant(test *testing.T) {
 		test.Fatal(difference)
 	}
 	changed := 0
-	drop := func(node any) any {
-		switch node := node.(type) {
-		case ir.Field:
-			if node.Unset {
-				node.Unset = false
-				changed++
-				return node
-			}
-		case ir.SetProperty:
-			if node.Unset {
-				node.Unset = false
-				changed++
-				return node
-			}
+	// mutateReadiness hands drop only the nodes an interface holds, so an object literal's ir.Field, held in a
+	// slice, never reaches it: the marker it clears is a property write's.
+	drop := func(node ir.Node) ir.Node {
+		if write, isWrite := node.(ir.SetProperty); isWrite && write.Unset {
+			write.Unset = false
+			changed++
+			return write
 		}
 		return node
 	}

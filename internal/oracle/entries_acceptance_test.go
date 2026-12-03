@@ -100,7 +100,7 @@ func TestEntriesAcceptance(test *testing.T) {
 					test.Fatal(loweredError)
 				}
 				checks := 0
-				inspect := func(value any) any {
+				inspect := func(value ir.Node) ir.Node {
 					if call, ok := value.(ir.ObjectCall); ok && call.Method == "entries" {
 						checks++
 						if call.Checked != (variant.expected.Reflection == "checked") {

@@ -89,7 +89,7 @@ func TestEntriesProvenance(test *testing.T) {
 				}
 			}
 			checks := 0
-			inspect := func(value any) any {
+			inspect := func(value ir.Node) ir.Node {
 				if call, ok := value.(ir.ObjectCall); ok && call.Checked {
 					checks++
 					call.Checked = false
@@ -120,7 +120,7 @@ func TestEntriesProvenance(test *testing.T) {
 					"unproven-as-proven mutant prints Node's completed and exits 0; pinned exit 70 catches both backends",
 				)
 				if name == "entries_checked_literal" {
-					removeAllowed := func(value any) any {
+					removeAllowed := func(value ir.Node) ir.Node {
 						if call, ok := value.(ir.ObjectCall); ok && call.Method == "entries" {
 							call.Checked = true
 							call.Allowed = nil

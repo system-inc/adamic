@@ -205,8 +205,8 @@ func TestCheckedPredicateOracle(test *testing.T) {
 				for index := range program.Functions {
 					if strings.HasSuffix(program.Functions[index].Name, "_predicate_check") {
 						program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(
-							node any,
-						) any {
+							node ir.Node,
+						) ir.Node {
 							if panic, ok := node.(ir.Panic); ok {
 								constant, ok := panic.Message.(ir.StringConstant)
 								if ok &&

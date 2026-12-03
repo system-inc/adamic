@@ -10,6 +10,7 @@ import (
 type madeUpExpression struct{}
 
 func (madeUpExpression) Type() Type { return Number }
+func (madeUpExpression) node()      {}
 
 // Inert fails closed: an operation not on its list, as one added later would be, isn't inert
 // (#qk8rztp S2c-2b, Compiler's and Adamic's ruling). Mutant: Inert's last line made `return true`.

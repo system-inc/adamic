@@ -21,9 +21,19 @@ import (
 
 var updateGobTypes = flag.Bool("update-gob-types", false, "regenerate gob_types_generated.go")
 
+// gobInterfaceShapes is each interface gobSourceTypes relies on, by the entries of its declaration in order: an
+// embedded interface by its name, a method by its own.
+var gobInterfaceShapes = map[string]string{
+	"Node":            "node",
+	"Expression":      "Node Type",
+	"Statement":       "Node statementMarker",
+	"statementMarker": "statement",
+}
+
 // gobSourceTypes is every type internal/ir declares behind an Expression or a Statement, from its source: each type
-// with a value-receiver Type() Type (Expression's one method) or statement() (Statement's). It holds as long as no
-// struct embeds a type, whose methods it would take on without declaring them, and neither interface grows a method.
+// with a value-receiver Type() Type (Expression's own method) or statement() (Statement's, through statementMarker).
+// Node's node() is on exactly those types too, so it tells them from no other. It holds as long as no struct embeds a
+// type, whose methods it would take on without declaring them, and none of the interfaces grows a method.
 func gobSourceTypes(test *testing.T) []string {
 	test.Helper()
 	// Reads: internal/ir/*.go
@@ -45,13 +55,26 @@ func gobSourceTypes(test *testing.T) []string {
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.TypeSpec:
-				if node.Name.Name == "Expression" || node.Name.Name == "Statement" {
+				if want, relied := gobInterfaceShapes[node.Name.Name]; relied {
 					interfaces++
-					if methods, ok := node.Type.(*ast.InterfaceType); !ok || len(methods.Methods.List) != 1 {
+					entries := []string{}
+					if methods, ok := node.Type.(*ast.InterfaceType); ok {
+						for _, entry := range methods.Methods.List {
+							if embedded, isName := entry.Type.(*ast.Ident); isName && len(entry.Names) == 0 {
+								entries = append(entries, embedded.Name)
+							}
+							for _, name := range entry.Names {
+								entries = append(entries, name.Name)
+							}
+						}
+					}
+					if got := strings.Join(entries, " "); got != want {
 						test.Fatalf(
-							"%s: ir.%s is no longer one method, which this enumeration relies on",
+							"%s: ir.%s declares %q, not %q, which this enumeration relies on",
 							files.Position(node.Pos()),
 							node.Name.Name,
+							got,
+							want,
 						)
 					}
 				}
@@ -92,10 +115,11 @@ func gobSourceTypes(test *testing.T) []string {
 			return true
 		})
 	}
-	if interfaces != 2 || len(names) < 100 {
+	if interfaces != len(gobInterfaceShapes) || len(names) < 100 {
 		test.Fatalf(
-			"found %d of Expression and Statement and %d types behind them: the enumeration no longer finds the IR",
+			"found %d of the %d interfaces and %d types behind them: the enumeration no longer finds the IR",
 			interfaces,
+			len(gobInterfaceShapes),
 			len(names),
 		)
 	}

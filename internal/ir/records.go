@@ -63,7 +63,7 @@ func (RecordStorage) Type() Type { return Boolean }
 // a hidden key (HiddenRecordKeys): a record write, ??= or delete whose key is known only as it runs,
 // or is a literal some define hides, and an object write under such a name, which native's
 // writeProperty stores through a record when one arrives there.
-func (program *Program) RecordWriteMayThrow(node any) bool {
+func (program *Program) RecordWriteMayThrow(node Node) bool {
 	if len(program.HiddenRecordKeys) == 0 {
 		return false
 	}

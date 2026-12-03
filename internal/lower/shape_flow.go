@@ -240,7 +240,7 @@ func projectionValueKey(value ir.Expression) (string, bool) {
 
 // rewriteShapeStatements preserves the IR tree's containers and rewrites only
 // interface-held nodes, so metadata never becomes an executable expression.
-func rewriteShapeStatements(body []ir.Statement, rewrite func(any) any) []ir.Statement {
+func rewriteShapeStatements(body []ir.Statement, rewrite func(ir.Node) ir.Node) []ir.Statement {
 	var transform func(reflect.Value) reflect.Value
 	transform = func(value reflect.Value) reflect.Value {
 		switch value.Kind() {
@@ -249,8 +249,14 @@ func rewriteShapeStatements(body []ir.Statement, rewrite func(any) any) []ir.Sta
 				return value
 			}
 			mapped := transform(value.Elem())
+			held, isNode := mapped.Interface().(ir.Node)
+			if !isNode {
+				// Invariant: the IR's only interfaces are ir.Expression and ir.Statement, and what either holds
+				// is an ir.Node.
+				panic(fmt.Sprintf("rewriteShapeStatements: an interface in the IR holds a %T", mapped.Interface()))
+			}
 			result := reflect.New(value.Type()).Elem()
-			result.Set(reflect.ValueOf(rewrite(mapped.Interface())))
+			result.Set(reflect.ValueOf(rewrite(held)))
 			return result
 		case reflect.Struct:
 			result := reflect.New(value.Type()).Elem()

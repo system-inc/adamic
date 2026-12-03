@@ -537,9 +537,17 @@ type Local struct {
 	CounterGuard *CounterGuard
 }
 
+// Node is one piece of a program's tree: an Expression or a Statement, and nothing else. Its method is
+// unexported, so only this package's types are Nodes (node.go lists them all), and a walk over the tree that
+// asks what a piece is, by reflection or by a type switch, is handed one of them rather than any value.
+type Node interface {
+	node()
+}
+
 // Expression is a value. Evaluating a String expression yields a reference its consumer owns: the
 // backend releases it once used, or hands it to a variable that does.
 type Expression interface {
+	Node
 	Type() Type
 }
 
@@ -1559,6 +1567,13 @@ func (binary Binary) Type() Type {
 
 // Statement is one step of a program.
 type Statement interface {
+	Node
+	statementMarker
+}
+
+// statementMarker is what makes a Node a Statement rather than an Expression: each statement's statement(), an empty
+// method nothing calls, which says only which kind of piece the type is.
+type statementMarker interface {
 	statement()
 }
 

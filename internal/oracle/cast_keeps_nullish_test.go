@@ -76,7 +76,7 @@ func TestKeepsNullishCastRunsItsPresentRoad(test *testing.T) {
 			}
 		}
 		changes := 0
-		skip := func(node any) any {
+		skip := func(node ir.Node) ir.Node {
 			if cast, ok := node.(ir.CheckedCast); ok {
 				changes++
 				return cast.Value

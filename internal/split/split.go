@@ -117,7 +117,7 @@ func Analyze(program *ir.Program) []Function {
 	for functionIndex, function := range program.Functions {
 		reasons[functionIndex] = analysis.direct[functionIndex]
 		analysis.current = functionIndex
-		walk(reflect.ValueOf(function.Body), func(node any) {
+		walk(reflect.ValueOf(function.Body), func(node ir.Node) {
 			if read, ok := node.(ir.Read); ok &&
 				program.Locals[read.Local].Global &&
 				analysis.globals[read.Local] &&
@@ -327,8 +327,9 @@ func crossable(schema *ir.JSONDecodeSchema) bool {
 }
 
 // walk follows all embedded IR expressions and statements, including newly nested
-// operands. Nodes are visited before their children in deterministic field order.
-func walk(root reflect.Value, accept func(any)) {
+// operands. Nodes are visited before their children in deterministic field order. A struct
+// that is no node, a Case or a RecordEntry, is gone into but not accepted.
+func walk(root reflect.Value, accept func(ir.Node)) {
 	var visit func(reflect.Value)
 	visit = func(value reflect.Value) {
 		if !value.IsValid() {
@@ -340,7 +341,9 @@ func walk(root reflect.Value, accept func(any)) {
 				visit(value.Elem())
 			}
 		case reflect.Struct:
-			accept(value.Interface())
+			if node, isNode := value.Interface().(ir.Node); isNode {
+				accept(node)
+			}
 			for index := 0; index < value.NumField(); index++ {
 				visit(value.Field(index))
 			}
@@ -393,7 +396,7 @@ var knownStatements = func() map[string]bool {
 }()
 
 func (analysis *analysis) walk(body []ir.Statement) {
-	walk(reflect.ValueOf(body), func(node any) {
+	walk(reflect.ValueOf(body), func(node ir.Node) {
 		if expression, ok := node.(ir.Expression); ok && !knownExpression(expression) {
 			analysis.fail("impure: unknown operation " + reflect.TypeOf(expression).Name())
 		}
@@ -656,7 +659,7 @@ func (analysis *analysis) origins(value ir.Expression) roots {
 		// Propagate reference origins through fields, narrowing, joins and containers.
 		fields := reflect.ValueOf(value)
 		for index := 0; index < fields.NumField(); index++ {
-			walk(reflect.ValueOf(fields.Field(index).Interface()), func(child any) {
+			walk(reflect.ValueOf(fields.Field(index).Interface()), func(child ir.Node) {
 				if expression, ok := child.(ir.Expression); ok {
 					add(result, analysis.origins(expression))
 				}
@@ -717,7 +720,7 @@ func (analysis *analysis) closureTargets(call ir.Expression) targets {
 			seen[node.Local] = true
 			defer delete(seen, node.Local)
 			found := false
-			definitions := func(value any) {
+			definitions := func(value ir.Node) {
 				switch binding := value.(type) {
 				case ir.Declare:
 					if binding.Local == node.Local {
@@ -786,7 +789,7 @@ func (analysis *analysis) scalarArray(value ir.Expression, seen map[int]bool) bo
 		followed := maps.Clone(seen)
 		followed[node.Local] = true
 		found, scalar := false, true
-		check := func(value any) {
+		check := func(value ir.Node) {
 			switch binding := value.(type) {
 			case ir.Declare:
 				if binding.Local == node.Local {
@@ -914,7 +917,7 @@ func (analysis *analysis) contained(value ir.Expression) roots {
 	}
 	fields := reflect.ValueOf(value)
 	for index := 0; index < fields.NumField(); index++ {
-		walk(reflect.ValueOf(fields.Field(index).Interface()), func(child any) {
+		walk(reflect.ValueOf(fields.Field(index).Interface()), func(child ir.Node) {
 			if expression, ok := child.(ir.Expression); ok {
 				add(result, analysis.contained(expression))
 			}

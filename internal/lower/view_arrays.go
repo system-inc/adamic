@@ -61,7 +61,7 @@ var viewArrayRoads = map[reflect.Type]viewArrayRoad{
 	reflect.TypeFor[ir.ArraySplice]():    {member: "splice"},
 }
 
-func viewArrayRoadOf(node any) viewArrayRoad {
+func viewArrayRoadOf(node ir.Node) viewArrayRoad {
 	road, known := viewArrayRoads[reflect.TypeOf(node)]
 	if !known {
 		return viewArrayRoad{member: reflect.TypeOf(node).Name()}
@@ -587,7 +587,7 @@ func (lowering *lowering) checkViewArrays() error {
 			stop(use.Where, use.Member)
 		}
 	}
-	rewrite := func(node any) any {
+	rewrite := func(node ir.Node) ir.Node {
 		var array ir.Expression
 		var check *ir.ViewElementCheck
 		var element ir.Expression

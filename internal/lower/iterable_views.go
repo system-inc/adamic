@@ -732,7 +732,7 @@ func (lowering *lowering) handView(
 	}
 	site := lowering.program.Where(view.where)
 	rewritten := 0
-	rewrite := func(node any) any {
+	rewrite := func(node ir.Node) ir.Node {
 		iterator, isNext := handNextReceiver(node, parameter)
 		if !isNext {
 			return node
@@ -855,7 +855,7 @@ func (lowering *lowering) dispatchView(view iterableView, functions []int, built
 		lowering.program.Where(view.where) +
 		" holds a value no arm of its dispatch steps"
 	rewritten := false
-	rewrite := func(node any) any {
+	rewrite := func(node ir.Node) ir.Node {
 		block, isBlock := node.(ir.Block)
 		if !isBlock || len(block.Body) != 2 {
 			return node

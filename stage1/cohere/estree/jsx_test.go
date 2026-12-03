@@ -56,20 +56,23 @@ func TestJSXOriginalLibraries(test *testing.T) {
 			test.Fatal("JSX library record count")
 		}
 		for index := range wants {
-			var want map[string]any
-			var got map[string]any
-			if decodeError := json.Unmarshal([]byte(wants[index]), &want); decodeError != nil {
-				test.Fatal(decodeError)
-			}
-			if decodeError := json.Unmarshal([]byte(gots[index]), &got); decodeError != nil {
-				test.Fatal(decodeError)
-			}
+			want := json.RawMessage(wants[index])
+			got := json.RawMessage(gots[index])
 			if index == 0 {
 				expected := "Type argument list cannot be empty."
 				if mode != "raw" {
 					expected += " (1:11)"
 				}
-				if len(got) != 1 || got["error"] != expected || !strings.Contains(wants[index], `"params":[]`) {
+				var answer map[string]json.RawMessage
+				if decodeError := json.Unmarshal(got, &answer); decodeError != nil {
+					test.Fatal(decodeError)
+				}
+				var message string
+				messageError := json.Unmarshal(answer["error"], &message)
+				if len(answer) != 1 ||
+					messageError != nil ||
+					message != expected ||
+					!strings.Contains(wants[index], `"params":[]`) {
 					test.Fatal("empty JSX type argument gap changed")
 				}
 				test.Log(mode + ": original rejects empty JSX type arguments; Go accepts")
@@ -77,72 +80,47 @@ func TestJSXOriginalLibraries(test *testing.T) {
 			}
 			if mode != "raw" && (index == 4 || index == 6) {
 				// Each step of the walk is checked, so an answer of another shape fails here rather than panicking.
-				tree, isTree := want["ast"].(map[string]any)
-				body, isBody := tree["body"].([]any)
-				if !isTree || !isBody || len(body) == 0 {
-					test.Fatalf("JSX %d: Go answer has no statement list: %v", index, want["ast"])
-				}
-				statement, isStatement := body[0].(map[string]any)
-				declarations, isDeclarations := statement["declarations"].([]any)
-				if !isStatement || !isDeclarations || len(declarations) == 0 {
-					test.Fatalf("JSX %d: Go answer's first statement declares nothing: %v", index, body[0])
-				}
-				declaration, isDeclaration := declarations[0].(map[string]any)
-				init, isInit := declaration["init"].(map[string]any)
-				if !isDeclaration || !isInit {
-					test.Fatalf("JSX %d: Go answer's first declaration has no initializer: %v", index, declarations[0])
-				}
-				var value map[string]any
+				answer := fmt.Sprintf("JSX %d: Go answer", index)
+				var path []string
 				var before string
 				var after string
 				if index == 4 {
-					opening, isOpening := init["openingElement"].(map[string]any)
-					attributes, isAttributes := opening["attributes"].([]any)
-					if !isOpening || !isAttributes || len(attributes) == 0 {
-						test.Fatalf("JSX %d: Go answer's element has no attributes: %v", index, init["openingElement"])
+					path = []string{
+						"ast", "body", "0", "declarations", "0", "init",
+						"openingElement", "attributes", "0", "value", "value",
 					}
-					attribute, isAttribute := attributes[0].(map[string]any)
-					attributeValue, isAttributeValue := attribute["value"].(map[string]any)
-					if !isAttribute || !isAttributeValue {
-						test.Fatalf("JSX %d: Go answer's first attribute has no value: %v", index, attributes[0])
-					}
-					value = attributeValue
 					before = "&😀"
 					after = "&amp;😀"
 				} else {
-					children, isChildren := init["children"].([]any)
-					if !isChildren || len(children) == 0 {
-						test.Fatalf("JSX %d: Go answer's element has no children: %v", index, init["children"])
+					path = []string{
+						"ast", "body", "0", "declarations", "0", "init",
+						"children", "0", "value",
 					}
-					child, isChild := children[0].(map[string]any)
-					if !isChild {
-						test.Fatalf("JSX %d: Go answer's first child is %T, not an object", index, children[0])
-					}
-					value = child
 					before = " // text /* not comment */ &&unknown;&#1114112; "
 					after = " // text /* not comment */ &amp;&unknown;&#1114112; "
 				}
-				if value["value"] != before {
+				var text string
+				if decodeError := json.Unmarshal(jsonAt(test, answer, want, path...), &text); decodeError != nil ||
+					text != before {
 					test.Fatal("entity gap changed")
 				}
-				value["value"] = after
+				want = jsonWith(test, answer, want, encodedJSON(test, after), path...)
 				test.Logf("postprocessed case %d: only ampersand spelling differs", index)
 			}
 			if mode != "raw" && index == 8 {
 				normalized := jsxManifestCases(test, []string{strings.ReplaceAll(jsxCases()[index], "\r\n", "\n")})
-				data := execute(test, "", oracle, flag, normalized)
-				if decodeError := json.Unmarshal(bytes.TrimSpace(data), &want); decodeError != nil {
-					test.Fatal(decodeError)
-				}
+				want = bytes.TrimSpace(execute(test, "", oracle, flag, normalized))
 				test.Log("postprocessed CRLF: library exactly matches Go on LF-normalized input")
 			}
-			if !bytes.Equal(mustJSON(test, want), mustJSON(test, got)) {
+			wantSpelled := canonicalJSON(test, want)
+			gotSpelled := canonicalJSON(test, got)
+			if !bytes.Equal(wantSpelled, gotSpelled) {
 				test.Fatalf(
 					"%s JSX %d differs beyond documented deltas: Go %s; library %s",
 					mode,
 					index,
-					mustJSON(test, want),
-					mustJSON(test, got),
+					wantSpelled,
+					gotSpelled,
 				)
 			}
 		}

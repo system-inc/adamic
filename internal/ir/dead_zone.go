@@ -9,7 +9,7 @@ package ir
 // (lower's throwsOut, flow's CanThrow) counts the same nodes, and no throw goes untested by a
 // caller or unlanded by a try (#bxmdk73). A Read's Readiness check, "read before assignment", is
 // Adamic's own stop and never throws.
-func (program *Program) DeadZoneMayThrow(node any) bool {
+func (program *Program) DeadZoneMayThrow(node Node) bool {
 	switch node := node.(type) {
 	case Read:
 		return node.Checked || node.Unset && program.Locals[node.Local].Global && !program.Locals[node.Local].Hoisted

@@ -91,7 +91,7 @@ func (nativeEmitter *emitter) store(local int, value string, owned bool) {
 
 // checkReady throws JavaScript's ReferenceError when node, a read or a write of local, touches the
 // binding in its temporal dead zone: its readiness flag is clear.
-func (nativeEmitter *emitter) checkReady(node any, local int) {
+func (nativeEmitter *emitter) checkReady(node ir.Node, local int) {
 	nativeEmitter.deadZone(node, local, nativeEmitter.localReady(local))
 }
 
@@ -100,7 +100,7 @@ func (nativeEmitter *emitter) checkReady(node any, local int) {
 // as Node's and a catch takes it (#bxmdk73). A node only throws here when ir.Program's DeadZoneMayThrow
 // counts it, since that is what lower's throwsOut and flow's CanThrow read: a throw they don't count is
 // one no caller tests and no try lands, so emitting one is a compiler bug, said out loud.
-func (nativeEmitter *emitter) deadZone(node any, local int, ready string) {
+func (nativeEmitter *emitter) deadZone(node ir.Node, local int, ready string) {
 	if !nativeEmitter.program.DeadZoneMayThrow(node) {
 		// Invariant: each caller tests a node on DeadZoneMayThrow's own condition: a Checked read or write,
 		// or an unhoisted global touched before its declaration.

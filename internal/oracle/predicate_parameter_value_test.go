@@ -186,7 +186,9 @@ func TestPredicateParameterLieStopsAtTheClosure(test *testing.T) {
 				if !strings.HasSuffix(program.Functions[index].Name, "_value") {
 					continue
 				}
-				program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(node any) any {
+				program.Functions[index].Body = mutateReadiness(program.Functions[index].Body, func(
+					node ir.Node,
+				) ir.Node {
 					if panic, ok := node.(ir.Panic); ok {
 						constant, ok := panic.Message.(ir.StringConstant)
 						if ok && strings.Contains(program.Strings[constant.Index], " used as a value, ") {

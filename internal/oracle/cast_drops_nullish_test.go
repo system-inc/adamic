@@ -74,7 +74,7 @@ func TestDropsNullishCastIsAPresenceCheck(test *testing.T) {
 			}
 		}
 		changes := 0
-		skip := func(node any) any {
+		skip := func(node ir.Node) ir.Node {
 			if coalesce, ok := node.(ir.Coalesce); ok && coalesce.Panic != nil {
 				changes++
 				return coalesce.Value

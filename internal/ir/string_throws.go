@@ -15,7 +15,7 @@ package ir
 // StringLengthMayThrow reports whether node makes a string that can be longer than V8's longest: a
 // concatenation of two or more parts (+, a template, concat, text += more), a string method that can
 // lengthen its string (StringCall.MayThrow), a join, a replace through a RegExp, and JSON written out.
-func StringLengthMayThrow(node any) bool {
+func StringLengthMayThrow(node Node) bool {
 	switch node := node.(type) {
 	case Concat:
 		// One part is a copy, as long as the string it's given.
