@@ -218,6 +218,7 @@ func runWorkerWasmProductsShard(test *testing.T, shard int) {
 			continue
 		}
 		if familyOwns("TestProduct_WorkerWasm", shard, variant.name) {
+			// Not parallel: build products share compiler and runtime inputs, so a shard builds them one at a time.
 			test.Run(variant.name, func(test *testing.T) { workerWasmProduct(test, variant.name, nil, true) })
 		}
 	}
@@ -245,6 +246,7 @@ func runWorkerMutantProductsShard(test *testing.T, shard int) {
 	requireMutants(test, false)
 	for _, mutant := range workerMutants {
 		if familyOwns("TestProduct_WorkerMutants", shard, mutant.name) {
+			// Not parallel: build products share compiler and runtime inputs, so a shard builds them one at a time.
 			test.Run(mutant.name, func(test *testing.T) { buildWorkerMutant(test, mutant, false) })
 		}
 	}
@@ -253,6 +255,7 @@ func runWasmWorkerMutantProductsShard(test *testing.T, shard int) {
 	requireMutants(test, true)
 	for _, mutant := range wasmWorkerMutants {
 		if familyOwns("TestProduct_WorkerWasmMutants", shard, mutant.name) {
+			// Not parallel: build products share compiler and runtime inputs, so a shard builds them one at a time.
 			test.Run(mutant.name, func(test *testing.T) { buildWorkerMutant(test, mutant, true) })
 		}
 	}

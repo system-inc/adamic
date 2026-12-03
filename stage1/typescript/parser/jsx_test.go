@@ -20,7 +20,7 @@ func jsxManifest(test *testing.T) (string, int) {
 		`const x = <Foo<T,>><Bar<A<B<C>>, U,>/></Foo>;`,
 		`const x = <div attr=<><i/></> other=<span/>/>;`,
 		"const x = <div a=\" first\r\n second\\u1234 &quot;\">\n  \t\r\n</div>;",
-		`const x = <div>{/a/.test(x)}{` + "`a${x}b`" + `}{x < y ? <a/> : <b/>}</div>;`,
+		"const x = <div>{/a/.test(x)}{`a${x}b`}{x < y ? <a/> : <b/>}</div>;",
 		`const f = <T,>(x: T) => <span>{x}</span>;`,
 		`const f = <T extends {}>(x: T) => <span>{x}</span>;`,
 		`const f = <const T, U = string>(x: T) => <span>{x}</span>;`,
@@ -74,7 +74,10 @@ func jsxManifest(test *testing.T) (string, int) {
 func TestJsxNode(test *testing.T) {
 	test.Parallel()
 	manifest, count := jsxManifest(test)
-	directory, _ := filepath.Abs(".")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	oracle := goOracle(test)
 	want := execute(test, "", oracle, "--manifest", manifest, "--whole")
 	seen := map[string]bool{}
@@ -101,7 +104,10 @@ func TestJsxNode(test *testing.T) {
 // Not parallel: release throughput and full native tree comparisons share this corpus.
 func TestJsxNative(test *testing.T) {
 	manifest, count := jsxManifest(test)
-	directory, _ := filepath.Abs(".")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	oracle := goOracle(test)
 	want := execute(test, "", oracle, "--manifest", manifest, "--whole")
 	for _, sanitize := range []bool{true, false} {

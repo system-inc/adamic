@@ -3,6 +3,7 @@ package estree
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -22,7 +23,7 @@ import (
 // that child's user and system CPU, including startup CPU but excluding time
 // waiting for a core. A separate pipe leaves stdout/stderr assertions unchanged.
 // All callers have whole-second budgets. The hard limit is one second beyond
-// the soft limit, so even a child handling SIGXCPU cannot evade it.
+// the soft limit, so even a child handling `SIGXCPU` cannot evade it.
 // Not parallel: process-wide environment, RLIMIT_CPU and syscall.Exec
 func TestDeadlineChild(test *testing.T) {
 	if os.Getenv("ADAMIC_ESTREE_DEADLINE_CHILD") != "1" {
@@ -35,33 +36,40 @@ func TestDeadlineChild(test *testing.T) {
 			break
 		}
 	}
+	// Before the ready line a failure is the child's own, and its parent reports any start without that line, so the
+	// child fails as a test does. After it, the parent reads the exit and stderr as the program's.
 	if separator == 0 || len(os.Args) < separator+3 {
-		os.Exit(125)
+		test.Fatalf("want -- <CPU seconds> <program> [arguments], got %q", os.Args)
 	}
 	seconds, parseError := strconv.ParseUint(os.Args[separator+1], 10, 64)
 	if parseError != nil {
-		os.Exit(125)
+		test.Fatal(parseError)
 	}
 	if setrlimitError := syscall.Setrlimit(
 		syscall.RLIMIT_CPU,
 		&syscall.Rlimit{Cur: seconds, Max: seconds + 1},
 	); setrlimitError != nil {
-		fmt.Fprintln(os.Stderr, "child CPU limit:", setrlimitError)
-		os.Exit(125)
+		test.Fatalf("child CPU limit: %v", setrlimitError)
 	}
 	argv := os.Args[separator+2:]
 	path, pathError := toolchain.Path(argv[0])
 	if pathError != nil {
-		fmt.Fprintln(os.Stderr, pathError)
-		os.Exit(125)
+		test.Fatal(pathError)
 	}
 	ready := os.NewFile(3, "ready")
 	if _, writeStringError := ready.WriteString("started\n"); writeStringError != nil {
+		test.Fatal(writeStringError)
+	}
+	// Ignored: the ready line is already written, and should this end stay open it closes when the program exits,
+	// which both parents wait for.
+	ready.Close()
+	if unsetenvError := os.Unsetenv("ADAMIC_ESTREE_DEADLINE_CHILD"); unsetenvError != nil {
+		// Ignored: exit 125 reports the failed setup, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, unsetenvError)
 		os.Exit(125)
 	}
-	ready.Close()
-	os.Unsetenv("ADAMIC_ESTREE_DEADLINE_CHILD")
 	if execError := syscall.Exec(path, argv, os.Environ()); execError != nil {
+		// Ignored: exit 125 reports the failed exec, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, execError)
 		os.Exit(125)
 	}
@@ -72,7 +80,7 @@ func runWithCPUBudget(
 	argv []string,
 	stdout, stderr io.Writer,
 	budget time.Duration,
-) (error, bool, time.Duration) {
+) (bool, time.Duration, error) {
 	test.Helper()
 	executable, executableError := os.Executable()
 	if executableError != nil {
@@ -82,6 +90,7 @@ func runWithCPUBudget(
 	if pipeError != nil {
 		test.Fatal(pipeError)
 	}
+	// Ignored: only the ready line is read from this end, and closing it once that is read decides nothing.
 	defer reader.Close()
 	seconds := estreeBudgetSeconds(budget)
 	args := append([]string{"-test.run=^TestDeadlineChild$", "--", strconv.FormatUint(seconds, 10)}, argv...)
@@ -92,33 +101,57 @@ func runWithCPUBudget(
 	startup := time.NewTimer(5 * time.Minute)
 	defer startup.Stop()
 	if startError := command.Start(); startError != nil {
+		// Ignored: the start failed, which the Fatalf below reports, and this close only lets go of the pipe.
 		writer.Close()
 		test.Fatalf("%v: child never started: %v", argv, startError)
 	}
+	// Ignored: a write end left open only keeps a child that dies before its ready line from ending the read, and
+	// the five-minute startup timer below still fails that run.
 	writer.Close()
-	test.Cleanup(func() { _ = command.Process.Kill() })
-	ready := make(chan string, 1)
-	go func() { line, _ := bufio.NewReader(reader).ReadString('\n'); ready <- line }()
+	test.Cleanup(func() {
+		// A child already waited for answers os.ErrProcessDone, which leaves nothing to stop.
+		if killError := command.Process.Kill(); killError != nil && !errors.Is(killError, os.ErrProcessDone) {
+			test.Errorf("%v: stopping the child: %v", argv, killError)
+		}
+	})
+	// line is written before the send on ready, so the receive below reads it whole.
+	var line string
+	ready := make(chan error, 1)
+	go func() {
+		var readStringError error
+		line, readStringError = bufio.NewReader(reader).ReadString('\n')
+		ready <- readStringError
+	}()
 	select {
-	case line := <-ready:
+	case readStringError := <-ready:
 		if line != "started\n" {
-			_ = command.Process.Kill()
-			_ = command.Wait()
-			test.Fatalf("%v: child never started: ready line %q", argv, line)
+			killError := command.Process.Kill()
+			reapError := command.Wait()
+			test.Fatalf(
+				"%v: child never started: ready line %q, read %v (kill %v, wait %v)",
+				argv,
+				line,
+				readStringError,
+				killError,
+				reapError,
+			)
 		}
 	case <-startup.C:
-		_ = command.Process.Kill()
-		_ = command.Wait()
-		test.Fatalf("%v: child never started within 5m", argv)
+		killError := command.Process.Kill()
+		reapError := command.Wait()
+		test.Fatalf("%v: child never started within 5m (kill %v, wait %v)", argv, killError, reapError)
 	}
 	waitError := command.Wait()
 	cpu := command.ProcessState.UserTime() + command.ProcessState.SystemTime()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("%v: process state is %T, not a syscall.WaitStatus", argv, command.ProcessState.Sys())
+	}
 	exceeded := cpu >= budget || (status.Signaled() && status.Signal() == syscall.SIGXCPU)
 	if exceeded {
 		test.Logf("%v: child CPU deadline exceeded: used %s, budget %s", argv, cpu, budget)
 	}
-	return waitError, exceeded, cpu
+	return exceeded, cpu, waitError
 }
 
 // estreeParserBudget is the CPU a refusal's parsing may take beyond its program's own fixed cost.
@@ -150,21 +183,30 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 	test.Helper()
 	program := argv[:len(argv)-1]
 	value, _ := estreeRefusalCalibrations.LoadOrStore(strings.Join(program, "\x00"), &estreeRefusalCalibration{})
-	calibration := value.(*estreeRefusalCalibration)
+	calibration, isCalibration := value.(*estreeRefusalCalibration)
+	if !isCalibration {
+		test.Fatalf("%v: calibration is stored as %T, not *estreeRefusalCalibration", program, value)
+	}
 	calibration.once.Do(func() {
 		directory, temporaryDirectoryError := os.MkdirTemp("", "estree-calibration-")
 		if temporaryDirectoryError != nil {
 			calibration.err = temporaryDirectoryError
 			return
 		}
-		defer os.RemoveAll(directory)
+		// A test leaves nothing behind it, so a directory that outlives the calibration fails the test that made it.
+		defer func() {
+			if removeAllError := os.RemoveAll(directory); removeAllError != nil {
+				test.Errorf("%v: removing calibration directory %s: %v", program, directory, removeAllError)
+			}
+		}()
 		input := filepath.Join(directory, "accepted.ts")
 		if writeError := os.WriteFile(input, []byte(estreeCalibrationSource), 0o644); writeError != nil {
 			calibration.err = writeError
 			return
 		}
-		var stdout, stderr bytes.Buffer
-		runWithCpuBudgetError, exceeded, cpu := runWithCPUBudget(
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
+		exceeded, cpu, runWithCpuBudgetError := runWithCPUBudget(
 			test,
 			append(append([]string(nil), program...), input),
 			&stdout,
@@ -179,11 +221,18 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 				cpu,
 				estreeCalibrationCeiling,
 			)
-		case runWithCpuBudgetError != nil || stderr.Len() != 0 || stdout.Len() == 0:
+		case runWithCpuBudgetError != nil:
 			calibration.err = fmt.Errorf(
-				"%v: calibration input was not accepted: %v stdout=%d stderr=%s",
+				"%v: calibration input was not accepted: %w stdout=%d stderr=%s",
 				program,
 				runWithCpuBudgetError,
+				stdout.Len(),
+				&stderr,
+			)
+		case stderr.Len() != 0 || stdout.Len() == 0:
+			calibration.err = fmt.Errorf(
+				"%v: calibration input was not accepted: stdout=%d stderr=%s",
+				program,
 				stdout.Len(),
 				&stderr,
 			)

@@ -212,7 +212,8 @@ func miscBuild(test *testing.T, path string) (string, string) {
 
 // CPU includes this test process and all completed child processes.
 func miscCPU() float64 {
-	var self, child syscall.Rusage
+	var self syscall.Rusage
+	var child syscall.Rusage
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &self); getrusageError != nil {
 		panic(getrusageError)
 	}
@@ -241,15 +242,6 @@ func TestMiscShardUnionRejectsInvalidEnumeration(test *testing.T) {
 			test.Fatalf("invalid enumeration accepted: %+v", item)
 		}
 	}
-}
-
-func miscDigest(test *testing.T, path string) string {
-	test.Helper()
-	data, readError := os.ReadFile(path)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	return fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
 // These are TypeScript source mutants, not Go overlay builds.
@@ -325,7 +317,7 @@ func miscTextAnswers(test *testing.T, oracle string, texts []string, extension s
 	return miscAnswers(test, oracle, cases)
 }
 
-// Match native's archiver selection, including its GNU ar fallback.
+// Match native's archiver selection, including its `GNU ar` fallback.
 func miscArchiverTool() string {
 	compiler, pathError := toolchain.Path("clang")
 	if pathError == nil {

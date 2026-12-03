@@ -131,6 +131,8 @@ func expressionExecute(
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the child writes through its own copy of the descriptor and the output is read back by name, so this
+	// handle's close decides nothing.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
@@ -276,8 +278,7 @@ func TestExpressionsAgree(test *testing.T) {
 	if writeError := os.WriteFile(path, []byte(manifest.String()), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	oracle := products.oracle
-	want := expressionExecute(test, timeoutContext, "", oracle, "--manifest", path)
+	want := expressionExecute(test, timeoutContext, "", products.oracle, "--manifest", path)
 	absolute, absolutePathError := filepath.Abs(".")
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)

@@ -13,7 +13,10 @@ func recoveredExpressions() []string { return oracles.RecoveredExpressions() }
 func TestRecoveredExpressions(test *testing.T) {
 	list := manifest(test, recoveredExpressions())
 	want := recoveryAnswer(test, goOracle(test), list, "--manifest")
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := recoveryBuild(test, main, true)
 	for name, got := range map[string][]byte{
 		"Node":    onNode(test, main, "--manifest", list),
@@ -59,11 +62,16 @@ func TestRecoveredExpressionMutant(test *testing.T) {
 
 // Not parallel: recovery helpers write the shared cache directory adamic-build
 func TestUnattachedDecorator(test *testing.T) {
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := recoveryBuild(test, main, true)
 	for _, body := range []string{"@dec\nawait 1", "@dec\nx"} {
 		path := filepath.Join(test.TempDir(), "input.ts")
-		os.WriteFile(path, []byte(body), 0o644)
+		if writeError := os.WriteFile(path, []byte(body), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
 		for _, argv := range [][]string{
 			{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root(test), "oracle/node.mjs"), main, path},
 			{binary, path},

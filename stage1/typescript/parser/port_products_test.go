@@ -58,7 +58,10 @@ func jsxScannerMutant(test *testing.T, change jsxScannerChange) string {
 	if createDirectoryError := os.Mkdir(scannerDirectory, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	originalScanner, _ := filepath.Abs("../scanner/scanner.ts")
+	originalScanner, absolutePathError := filepath.Abs("../scanner/scanner.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	for _, file := range []string{"scanner.ts", "characters.ts", "tokens.ts"} {
 		data, readError := os.ReadFile(filepath.Join("../scanner", file))
 		if readError != nil {

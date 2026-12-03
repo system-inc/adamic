@@ -3,6 +3,7 @@ package estree
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -80,8 +81,8 @@ func estreeScopedRefusal(test *testing.T, argv []string, diagnostic string) {
 	if pipeError != nil {
 		test.Fatal(pipeError)
 	}
+	// Ignored: io.ReadAll below reads this end to its close, and closing it after that decides nothing.
 	defer reader.Close()
-	defer writer.Close()
 	args := append([]string{
 		"-test.run=^TestDeadlineChild$",
 		"-test.timeout=75s",
@@ -94,16 +95,22 @@ func estreeScopedRefusal(test *testing.T, argv []string, diagnostic string) {
 	// Captured, not exec's copying under a WaitDelay: exec.ErrWaitDelay is an error with a ProcessState, so a child
 	// that exited cleanly could pass the err check below as a refusal, and one that refused could lose its diagnostic.
 	output, stderr, captureError := childguard.Capture(timeoutContext, command)
-	writer.Close()
+	// The child has exited, so this write end is the last one open, and io.ReadAll below ends only once it closes.
+	if closeError := writer.Close(); closeError != nil {
+		test.Fatalf("%v: closing the ready pipe: %v", argv, closeError)
+	}
 	ready, readError := io.ReadAll(reader)
 	if timeoutContext.Err() != nil {
 		test.Fatalf("cooked: %v exceeded its 90s child deadline", argv)
 	}
 	if readError != nil || string(ready) != "started\n" {
-		test.Fatalf("%v: child never started: %v %q\n%s", argv, readError, ready, stderr)
+		test.Fatalf("%v: child never started: %v %q\n%s%s", argv, readError, ready, output, stderr)
 	}
 	cpu := command.ProcessState.UserTime() + command.ProcessState.SystemTime()
-	status := command.ProcessState.Sys().(syscall.WaitStatus)
+	status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+	if !isWaitStatus {
+		test.Fatalf("%v: process state is %T, not a syscall.WaitStatus", argv, command.ProcessState.Sys())
+	}
 	timedOut := cpu >= budget || (status.Signaled() && status.Signal() == syscall.SIGXCPU)
 	if timedOut || captureError == nil || len(output) != 0 || !strings.Contains(string(stderr), diagnostic) {
 		test.Fatalf(
@@ -126,7 +133,9 @@ func TestEstreeScopedProcessGroupDeadline(test *testing.T) {
 	marker := "ADAMIC_ESTREE_GROUP_DEADLINE"
 	switch os.Getenv(marker) {
 	case "grandchild":
-		fmt.Fprintln(os.Stdout, "grandchild-ready")
+		if _, printError := fmt.Fprintln(os.Stdout, "grandchild-ready"); printError != nil {
+			test.Fatal(printError)
+		}
 		time.Sleep(90 * time.Second)
 		return
 	case "child":
@@ -168,12 +177,20 @@ func TestEstreeScopedProcessGroupDeadline(test *testing.T) {
 	// below reports; with none the read would wait out the grandchild's 75 s timeout.
 	command.WaitDelay = 2 * time.Second
 	defer func() {
-		if command.Process != nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		if command.Process == nil {
+			return
+		}
+		// The context's Cancel has normally killed the group already, which answers `ESRCH`.
+		if killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); killError != nil &&
+			!errors.Is(killError, syscall.ESRCH) {
+			test.Errorf("process group %d: %v", command.Process.Pid, killError)
 		}
 	}()
 	started := time.Now()
 	output, combinedOutputError := command.CombinedOutput()
+	// Timing assertion: prompt closing is the claim under test. A group kill ends the read at the three-second
+	// deadline, and a kill of the parent alone holds it to the two-second WaitDelay after, so four seconds parts the
+	// two, with a second of the margin for a loaded machine.
 	if combinedOutputError == nil ||
 		timeoutContext.Err() != context.DeadlineExceeded ||
 		!bytes.Contains(output, []byte("grandchild-ready")) ||

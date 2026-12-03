@@ -144,7 +144,8 @@ func TestScalarEdges(test *testing.T) {
 func scalarEdgeExecute(test *testing.T, callerContext context.Context, name string, args ...string) []byte {
 	test.Helper()
 	command := scalarEdgeCommand(callerContext, name, args...)
-	var output, stderr bytes.Buffer
+	var output bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &output
 	command.Stderr = &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {

@@ -40,6 +40,7 @@ func TestMain(suite *testing.M) {
 			err = json.Unmarshal(data, &wholeMutantsPrepared)
 		}
 		if err != nil {
+			// Ignored: exit 1 reports the failed setup, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

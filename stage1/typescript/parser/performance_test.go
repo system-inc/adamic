@@ -2,7 +2,6 @@ package parser
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -120,7 +119,11 @@ func performance(test *testing.T, whole bool) {
 			if result.duration < best[index] {
 				best[index] = result.duration
 			}
-			load, _ := os.ReadFile("/proc/loadavg")
+			// A system with no /proc/loadavg logs why in the load's place, since the sample stands without it.
+			load, loadError := os.ReadFile("/proc/loadavg")
+			if loadError != nil {
+				load = []byte(loadError.Error())
+			}
 			test.Logf(
 				"sample=%d side=%s nodes=%d seconds=%.9f nodes/s=%.0f load=%s",
 				sample+1,
@@ -164,7 +167,7 @@ func performance(test *testing.T, whole bool) {
 				test.Fatal(writeError)
 			}
 		}
-		test.Log(fmt.Sprintf("artifacts: %s", destination))
+		test.Logf("artifacts: %s", destination)
 	}
 }
 

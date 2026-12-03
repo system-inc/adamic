@@ -44,7 +44,8 @@ func oracleCommand(callerContext context.Context, binary string, args ...string)
 	command := toolchain.CommandContextIn(callerContext, "", binary, args...)
 	// The built program inherits the same environment as the original command.
 	command.Env = nil
-	var out, outError bytes.Buffer
+	var out bytes.Buffer
+	var outError bytes.Buffer
 	command.Stdout, command.Stderr = &out, &outError
 	if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
 		return nil, fmt.Errorf("%s: %w\n%s", binary, runError, outError.Bytes())
@@ -75,6 +76,7 @@ func oracleOwner(output string) string {
 	case "go-compose-oracle-owner-v1":
 		return "ComposeGo"
 	default:
+		// Invariant: only formatterComparisonBuild calls this, with an output one of this package's nine finders names.
 		panic("unknown oracle output: " + output)
 	}
 }
@@ -406,11 +408,11 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 		test.Fatal(writeError)
 	}
 	arguments := []string{"-overlay=" + path}
-	output += "-oracle-owner-v1"
+	ownedOutput := output + "-oracle-owner-v1"
 	if !oracleProducer {
 		inputs, goBuildInInputsError := buildcache.GoBuildInInputs(
 			"cohere",
-			output,
+			ownedOutput,
 			"./command/formatter_comparison",
 			arguments,
 			mutations,
@@ -420,17 +422,24 @@ func formatterComparisonBuild(test *testing.T, output, adapter string, mutations
 		}
 		directory := buildcache.BuiltElsewhere(
 			test,
-			output,
+			ownedOutput,
 			inputs,
-			"stage1/cohere/yaml/oracles TestProduct_YAML"+oracleOwner(output),
+			"stage1/cohere/yaml/oracles TestProduct_YAML"+oracleOwner(ownedOutput),
 			func(string) error { return fmt.Errorf("settle the yaml/oracles owner first") },
 		)
-		return filepath.Join(directory, output)
+		return filepath.Join(directory, ownedOutput)
 	}
 	if len(mutations) == 0 {
-		return buildcache.GoBuildIn(test, "cohere", output, "./command/formatter_comparison", arguments)
+		return buildcache.GoBuildIn(test, "cohere", ownedOutput, "./command/formatter_comparison", arguments)
 	}
-	return buildcache.GoBuildInMutated(test, "cohere", output, "./command/formatter_comparison", arguments, mutations)
+	return buildcache.GoBuildInMutated(
+		test,
+		"cohere",
+		ownedOutput,
+		"./command/formatter_comparison",
+		arguments,
+		mutations,
+	)
 }
 
 func numbersExports(test *testing.T, imports, exports string) []buildcache.Mutation {
@@ -466,7 +475,10 @@ func formatterComparison(test *testing.T, output, adapter string, mutations ...b
 	test.Helper()
 	key := fmt.Sprintf("go %s %s %q", output, adapter, mutations)
 	stored, _ := products.LoadOrStore(key, &productValue{})
-	value := stored.(*productValue)
+	value, isProductValue := stored.(*productValue)
+	if !isProductValue {
+		test.Fatalf("product %s is stored as %T; products holds only *productValue", key, stored)
+	}
 	value.once.Do(func() { value.path = formatterComparisonBuild(test, output, adapter, mutations) })
 	if value.path == "" {
 		test.Fatalf("product %s failed earlier in this process", key)
@@ -491,6 +503,11 @@ func formatterMutantsSetupInputs(test *testing.T, oracle string) buildcache.Inpu
 		Files: files,
 		Flags: []string{fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary))},
 	}
+}
+
+var formatterMutantsOracle struct {
+	once    sync.Once
+	product string
 }
 
 // FormatterMutantAnswers finds the complete formatter-mutant corpus and Go answers.
@@ -527,9 +544,4 @@ func FormatterMutantAnswers(test *testing.T) string {
 		test.Fatal("oracle preparation failed")
 	}
 	return formatterMutantsOracle.product
-}
-
-var formatterMutantsOracle struct {
-	once    sync.Once
-	product string
 }

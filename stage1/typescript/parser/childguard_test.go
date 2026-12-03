@@ -27,6 +27,8 @@ func execute(test *testing.T, directory, name string, args ...string) execution 
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the child writes through its own copy of the descriptor and the output is read back by name, so this
+	// handle's close decides nothing.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer

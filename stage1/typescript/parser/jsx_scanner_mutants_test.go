@@ -11,7 +11,10 @@ func TestJsxScannerMutants(test *testing.T) {
 	manifest, _ := jsxManifest(test)
 	oracle := goOracle(test)
 	want := execute(test, "", oracle, "--manifest", manifest, "--whole").output
-	directory, _ := filepath.Abs(".")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	for _, got := range []execution{
 		wholeNode(test, directory, manifest, false),
 		execute(test, "", buildPort(test, directory, true), "--manifest", manifest, "--whole"),
@@ -21,6 +24,7 @@ func TestJsxScannerMutants(test *testing.T) {
 		}
 	}
 	for _, change := range jsxScannerChanges() {
+		// Not parallel: a parallel subtest waits for a slot of its own, and the wait counts in its parent's time.
 		test.Run(change.name, func(test *testing.T) {
 			mutant := jsxScannerMutant(test, change)
 			node := wholeNode(test, mutant, manifest, false)

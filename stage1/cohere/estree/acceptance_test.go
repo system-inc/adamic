@@ -27,7 +27,10 @@ func acceptanceGrammar() []string {
 func TestAcceptanceGrammar(test *testing.T) {
 	list := manifest(test, acceptanceGrammar())
 	want := execute(test, "", goOracle(test), "--manifest", list)
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := build(test, main, true)
 	for name, got := range map[string][]byte{
 		"Node":    onNode(test, main, "--manifest", list),
@@ -58,7 +61,10 @@ func TestAcceptanceDiagnostics(test *testing.T) {
 	if strings.Count(statuses, `"status":"error"`) != len(sources) {
 		test.Fatal(statuses)
 	}
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := build(test, main, true)
 	paths, readError := os.ReadFile(list)
 	if readError != nil {

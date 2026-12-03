@@ -435,7 +435,8 @@ func syntaxMutantCanonicalCases(test *testing.T, data []byte, count int) []strin
 	return cases
 }
 func syntaxMutantCPU() time.Duration {
-	var self, children syscall.Rusage
+	var self syscall.Rusage
+	var children syscall.Rusage
 	if syscall.Getrusage(syscall.RUSAGE_SELF, &self) != nil ||
 		syscall.Getrusage(syscall.RUSAGE_CHILDREN, &children) != nil {
 		return 0

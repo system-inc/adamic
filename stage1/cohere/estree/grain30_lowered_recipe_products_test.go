@@ -57,7 +57,7 @@ func estreeLoweredRecipeProduct(test *testing.T, index int) string {
 	inputs := recoveryCacheInputs(test, path)
 	inputs.Name = []string{"estree-lowering-proof-a", "estree-lowering-proof-b"}[index]
 	inputs.Files = append(inputs.Files, "stage1/cohere/estree/grain30_lowered_recipe_products_test.go")
-	return recoveryProduct(test, setup, inputs, func(dir string) error {
+	return setup.recoveryProduct(test, inputs, func(dir string) error {
 		program, loadError := load.Load([]string{path})
 		if loadError != nil {
 			return loadError

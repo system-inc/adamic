@@ -93,6 +93,7 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		if !workerJsonCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
 			continue
 		}
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
 		test.Run(filepath.Base(fixture), func(test *testing.T) {
 			directory := test.TempDir()
 			source, readError := os.ReadFile(fixture)
@@ -151,6 +152,7 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		if !workerJsonCaseOwns(family, shard, key) {
 			continue
 		}
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
 		test.Run(key, func(test *testing.T) {
 			corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
 			offsets := workerJsonBlockOffsets(start)
@@ -201,6 +203,7 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		if !workerJsonCaseOwns(family, shard, "mutant/"+mutant.name) {
 			continue
 		}
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
 		test.Run(mutant.name, func(test *testing.T) {
 			generated := filepath.Join(test.TempDir(), "worker")
 			if copyFsError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFsError != nil {

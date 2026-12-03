@@ -116,6 +116,7 @@ func workerJsonProduct(test *testing.T, key string, build bool) string {
 func runWorkerJsonProductsShard(test *testing.T, shard int) {
 	for _, key := range workerJsonKeys() {
 		if familyOwns("TestProduct_WorkerJSON", shard, key) {
+			// Not parallel: build products share compiler and runtime inputs, so a shard builds them one at a time.
 			test.Run(key, func(test *testing.T) { workerJsonProduct(test, key, true) })
 		}
 	}

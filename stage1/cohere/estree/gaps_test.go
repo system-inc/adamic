@@ -118,9 +118,12 @@ func TestParserRecoveryGap(test *testing.T) {
 		}
 		command.Stdout, command.Stderr = output, output
 		runError := command.Run()
-		output.Close()
+		closeError := output.Close()
 		timedOut := timeoutContext.Err() == context.DeadlineExceeded
 		cancel()
+		if closeError != nil {
+			test.Fatal(closeError)
+		}
 		if !timedOut {
 			test.Fatalf("expected bounded external timeout; got %v", runError)
 		}

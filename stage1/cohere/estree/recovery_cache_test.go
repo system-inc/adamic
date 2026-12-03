@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/native_runtime"
 	"github.com/system-inc/adamic/stage1/cohere/estree/oracles"
@@ -79,6 +80,11 @@ func recoveryCacheInputs(test *testing.T, path string) buildcache.Inputs {
 // recoverySources is the part of every lowered program's key that doesn't depend on the program: the compiler's
 // repository files (with stage1/typescript), sorted, and its module-cache sources as named content fingerprints.
 type recoverySources struct{ names, external []string }
+
+var recoveryDiscovered struct {
+	sync.Mutex
+	sources map[string]recoverySources
+}
 
 // recoveryDependencies discovers the compiler's sources with go list, once per process for each repository, since
 // every recovery build keys by them. Parallel builds wait on the first discovery; a failed one isn't remembered.
@@ -180,21 +186,21 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 	return sources
 }
 
-var recoveryDiscovered struct {
-	sync.Mutex
-	sources map[string]recoverySources
-}
-
 // native.Build embeds its random scratch path in sanitizer metadata. This local
 // recipe compiles precisely the same runtime units and sanitizer flags using
 // relative names, and maps debug paths to a fixed directory. It can therefore
 // survive Product's byte-for-byte audit on another machine.
-func recoveryStableNative(repo, directory, source string) error {
+func recoveryStableNative(repo, directory, source string) (buildError error) {
 	work := filepath.Join(directory, "compile")
 	if createDirectoryError := os.MkdirAll(filepath.Join(work, "runtime"), 0o755); createDirectoryError != nil {
 		return createDirectoryError
 	}
-	defer os.RemoveAll(work)
+	// The work directory sits inside the product being built, so one left behind would be kept in the product.
+	defer func() {
+		if removeAllError := os.RemoveAll(work); removeAllError != nil {
+			buildError = errors.Join(buildError, fmt.Errorf("removing the build's work directory: %w", removeAllError))
+		}
+	}()
 	if writeError := os.WriteFile(
 		filepath.Join(work, "port.c"),
 		[]byte("#line 1 \"/adamic-estree/port.c\"\n"+source),
@@ -316,16 +322,14 @@ func recoveryNativeRecipe(test *testing.T, setup *recoverySetup) (string, string
 			buildcache.Tool("getconf", "GNU_LIBC_VERSION"),
 		},
 	}
-	first := recoveryProduct(
+	first := setup.recoveryProduct(
 		test,
-		setup,
 		inputs,
 		func(dir string) error { return recoveryStableNative(root(test), dir, source) },
 	)
 	inputs.Name = "estree-native-recipe-proof-b"
-	second := recoveryProduct(
+	second := setup.recoveryProduct(
 		test,
-		setup,
 		inputs,
 		func(dir string) error { return recoveryStableNative(root(test), dir, source) },
 	)

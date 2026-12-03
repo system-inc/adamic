@@ -29,6 +29,13 @@ func goOracle(test *testing.T) string {
 	return parserGuardOracle(test)
 }
 
+type portBuild struct {
+	once   sync.Once
+	binary string
+}
+
+var portBuilds sync.Map
+
 // buildPort is the port in directory built natively, as a product: the tree build makes each one ahead through its
 // TestProduct_ (port_products_test.go), so no test pays for a lower and a native build inside its own time. Each
 // source is fetched once per process, since many tests ask for the control.
@@ -38,20 +45,16 @@ func buildPort(test *testing.T, directory string, sanitize bool) string {
 		fmt.Sprintf("%s sanitize=%t", wholeMutantsSourceHash(test, directory), sanitize),
 		&portBuild{},
 	)
-	build := value.(*portBuild)
+	build, isBuild := value.(*portBuild)
+	if !isBuild {
+		test.Fatalf("port build is stored as %T, not *portBuild", value)
+	}
 	build.once.Do(func() { build.binary = wholeMutantBuildPortProduct(test, directory, sanitize) })
 	if build.binary == "" {
 		test.Fatal("port product preparation failed in an earlier test")
 	}
 	return build.binary
 }
-
-type portBuild struct {
-	once   sync.Once
-	binary string
-}
-
-var portBuilds sync.Map
 
 func copyPort(test *testing.T, file, from, to string) string {
 	test.Helper()

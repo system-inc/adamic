@@ -24,7 +24,10 @@ func cookedSurrogates() []string {
 func TestCookedSurrogates(test *testing.T) {
 	list := manifest(test, cookedSurrogates())
 	want := execute(test, "", goOracle(test), "--manifest", list)
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := build(test, main, true)
 	for name, got := range map[string][]byte{
 		"Node":    onNode(test, main, "--manifest", list),
@@ -78,11 +81,16 @@ func TestCookedSurrogateLibraryGap(test *testing.T) {
 
 // Not parallel: miscBuild writes the shared adamic-build and adamic/runtime cache directories
 func TestLossyInputRefusal(test *testing.T) {
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := build(test, main, true)
 	for _, body := range [][]byte{{47, 47, 240, 144, 128, 10, 120, 59}, {47, 47, 239, 191, 189, 10, 120, 59}} {
 		path := filepath.Join(test.TempDir(), "input.ts")
-		os.WriteFile(path, body, 0o644)
+		if writeError := os.WriteFile(path, body, 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
 		for _, argv := range [][]string{
 			{"node", "--disable-warning=ExperimentalWarning", filepath.Join(root(test), "oracle/node.mjs"), main, path},
 			{binary, path},

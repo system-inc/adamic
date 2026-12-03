@@ -98,6 +98,8 @@ func estreeFamilyReadCheckpoint(dir string) (*ir.Program, error) {
 	if openError != nil {
 		return nil, openError
 	}
+	// Ignored: the file is open only for reading, and the decode below has read all it keeps, so a failed close
+	// loses nothing.
 	defer file.Close()
 	var program ir.Program
 	if decodeError := gob.NewDecoder(file).Decode(&program); decodeError != nil {

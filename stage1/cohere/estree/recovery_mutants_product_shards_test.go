@@ -84,7 +84,7 @@ func recoveryMutantLiveSlices(test *testing.T, sources []string) [][]recoveryCas
 }
 func checkRecoveryMutantUnion(test *testing.T) {
 	test.Helper()
-	declared := [...]func(*testing.T){TestRecoveryMutants_000, TestRecoveryMutants_001, TestRecoveryMutants_002}
+	declared := []func(*testing.T){TestRecoveryMutants_000, TestRecoveryMutants_001, TestRecoveryMutants_002}
 	if len(declared) != testRecoveryMutantsShards {
 		test.Fatal("top-level shard enumeration changed")
 	}
@@ -218,7 +218,10 @@ var recoveryMutantProducts sync.Map
 func recoveryMutantPrepared(test *testing.T, name string) string {
 	test.Helper()
 	value, _ := recoveryMutantProducts.LoadOrStore(name, &recoveryMutantProduct{})
-	product := value.(*recoveryMutantProduct)
+	product, isProduct := value.(*recoveryMutantProduct)
+	if !isProduct {
+		test.Fatalf("mutant %s is stored as %T, not *recoveryMutantProduct", name, value)
+	}
 	product.once.Do(func() {
 		product.directory = buildRecoveryMutantProduct(test, name)
 	})

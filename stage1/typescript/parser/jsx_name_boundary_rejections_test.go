@@ -19,6 +19,7 @@ func jsxFailure(test *testing.T, name string, args ...string) (int, string) {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: nothing reads what the child wrote here, so this handle's close decides nothing.
 	defer stdout.Close()
 	var stderr strings.Builder
 	command.Stdout = stdout
@@ -34,8 +35,14 @@ func jsxFailure(test *testing.T, name string, args ...string) (int, string) {
 func TestJsxNameBoundaryRejections(test *testing.T) {
 	test.Parallel()
 	oracle := goOracle(test)
-	directory, _ := filepath.Abs(".")
-	runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	runner, runnerPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if runnerPathError != nil {
+		test.Fatal(runnerPathError)
+	}
 	binary := buildPort(test, directory, true)
 	cases := []struct{ name, source, marker string }{
 		{"private member", `const x = <Foo.#bar/>;`, "JSX expected name"},
@@ -74,6 +81,7 @@ func TestJsxNameBoundaryRejections(test *testing.T) {
 		test.Logf("%s: Go diagnoses; Node/native refuse identically", item.name)
 	}
 	for _, change := range jsxNameBoundaryChanges() {
+		// Not parallel: a parallel subtest waits for a slot of its own, and the wait counts in its parent's time.
 		test.Run(change.name, func(test *testing.T) {
 			mutant := copyPort(test, "jsx.ts", change.from, change.to)
 			mutantBinary := buildPort(test, mutant, true)

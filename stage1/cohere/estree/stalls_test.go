@@ -2,6 +2,7 @@ package estree
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/stage1/cohere/estree/oracles"
 	"os"
@@ -24,9 +25,14 @@ func refusedWithin(test *testing.T, argv []string, diagnostic string, budget tim
 		test.Fatal(temporaryFileError)
 	}
 	var stderr bytes.Buffer
-	runWithCpuBudgetError, timedOut, cpu := runWithCPUBudget(test, argv, output, &stderr, budget)
-	output.Close()
-	info, _ := os.Stat(output.Name())
+	timedOut, cpu, runWithCpuBudgetError := runWithCPUBudget(test, argv, output, &stderr, budget)
+	if closeError := output.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	info, statError := os.Stat(output.Name())
+	if statError != nil {
+		test.Fatal(statError)
+	}
 	if timedOut || runWithCpuBudgetError == nil || info.Size() != 0 || !strings.Contains(stderr.String(), diagnostic) {
 		test.Fatalf(
 			"%v: timeout=%v cpu=%s budget=%s exit=%v stdout=%d stderr=%s",
@@ -145,10 +151,13 @@ func TestBoundedPortParserPlantedDisagreement(test *testing.T) {
 const testPortStallControlShards = 1
 
 func portStallControlResult(timedOut bool, sourceError error) error {
-	if !timedOut {
-		return fmt.Errorf("stall control must hit deadline, got %v", sourceError)
+	if timedOut {
+		return nil
 	}
-	return nil
+	if sourceError == nil {
+		return errors.New("stall control must hit deadline, got a run that ended without error")
+	}
+	return fmt.Errorf("stall control must hit deadline, got %w", sourceError)
 }
 
 // ADAMIC_TEST_SHARD=i/n selects shards; unset runs the single guard-disabled
@@ -181,8 +190,10 @@ func portStallControlShard(test *testing.T, shard int) {
 			if temporaryFileError != nil {
 				test.Fatal(temporaryFileError)
 			}
-			runWithCpuBudgetError, timedOut, cpu := runWithCPUBudget(test, argv, output, output, budget)
-			output.Close()
+			timedOut, cpu, runWithCpuBudgetError := runWithCPUBudget(test, argv, output, output, budget)
+			if closeError := output.Close(); closeError != nil {
+				test.Fatal(closeError)
+			}
 			if portStallControlResultError := portStallControlResult(
 				timedOut,
 				runWithCpuBudgetError,

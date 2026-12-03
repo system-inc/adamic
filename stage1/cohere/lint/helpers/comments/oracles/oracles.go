@@ -14,14 +14,26 @@ var producer bool
 
 func Comments(test *testing.T) string {
 	test.Helper()
-	root, _ := filepath.Abs("../../../../../cohere")
-	main, _ := filepath.Abs("testdata/oracle.go")
-	exports, _ := filepath.Abs("testdata/exports.go")
+	root, rootPathError := filepath.Abs("../../../../../cohere")
+	if rootPathError != nil {
+		test.Fatal(rootPathError)
+	}
+	main, mainPathError := filepath.Abs("testdata/oracle.go")
+	if mainPathError != nil {
+		test.Fatal(mainPathError)
+	}
+	exports, exportsPathError := filepath.Abs("testdata/exports.go")
+	if exportsPathError != nil {
+		test.Fatal(exportsPathError)
+	}
 	virtual := filepath.Join(root, "adamic_comments_oracle.go")
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 		virtual: main,
 		filepath.Join(root, "internal/lint/ecmascript/comments/adamic_exports.go"): exports,
 	}})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	path := filepath.Join(test.TempDir(), "overlay.json")
 	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
 		test.Fatal(writeError)

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/childguard"
@@ -24,6 +25,8 @@ import (
 const repository = "../../.."
 
 var oracleProducer bool
+
+var numbersEncode = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 
 func EnableProductProduction() { oracleProducer = true }
 
@@ -74,22 +77,38 @@ func AnswerProductInputs(name, identity, tool string, files []string, cases []An
 		fmt.Fprintf(hash, "%s %d\n", answerCase.File, len(answerCase.Input))
 		hash.Write(answerCase.Input)
 	}
+	productName := name
+	productFiles := files
 	if name == "Go batch oracle answers" || name == "Go raw oracle answers" {
-		name += " oracle-owner-v1"
-		files = append(append([]string{}, files...), "oracles/oracles.go")
+		productName = name + " oracle-owner-v1"
+		productFiles = append(append([]string{}, files...), "oracles/oracles.go")
 	}
 	return Inputs{
-		Name:      name,
-		Files:     append([]string{"setup_products_test.go"}, files...),
+		Name:      productName,
+		Files:     append([]string{"setup_products_test.go"}, productFiles...),
 		Flags:     []string{identity, fmt.Sprintf("cases-sha256=%x", hash.Sum(nil))},
 		Toolchain: tool,
 	}
 }
-func runOracle(test *testing.T, binary string, args []string, input []byte, path string, bounded bool) ([]byte, error) {
+func runOracle(
+	test *testing.T,
+	binary string,
+	args []string,
+	input []byte,
+	path string,
+	bounded bool,
+) (answers []byte, runError error) {
 	if writeError := os.WriteFile(path, input, 0o644); writeError != nil {
 		return nil, writeError
 	}
-	defer os.Remove(path)
+	// The input is written inside the product directory being built, so one left behind would be kept in the product.
+	defer func() {
+		if removeError := os.Remove(path); removeError != nil {
+			answers = nil
+			removal := fmt.Errorf("removing oracle input %s: %w", filepath.Base(path), removeError)
+			runError = errors.Join(runError, removal)
+		}
+	}()
 	var ctx context.Context
 	var cancel context.CancelFunc
 	if bounded {
@@ -100,7 +119,8 @@ func runOracle(test *testing.T, binary string, args []string, input []byte, path
 	defer cancel()
 	command := toolchain.CommandContextIn(ctx, "", binary, append(append([]string{}, args...), path)...)
 	command.Env = nil
-	var stdout, stderr []byte
+	var stdout []byte
+	var stderr []byte
 	var err error
 	if bounded {
 		// One case reads through childguard.Capture, to its end with no timer deciding when: exec's copying under
@@ -113,13 +133,17 @@ func runOracle(test *testing.T, binary string, args []string, input []byte, path
 		// The whole corpus keeps childguard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
 		// product unit, since the oracle prints a line per case. With no WaitDelay exec reads both streams to their
 		// end, and the oracle starts no process that could hold them open after it exits.
-		var output, diagnostics bytes.Buffer
+		var output bytes.Buffer
+		var diagnostics bytes.Buffer
 		command.Stdout, command.Stderr = &output, &diagnostics
 		err = childguard.Run(command, childguard.Options{})
 		stdout, stderr = output.Bytes(), diagnostics.Bytes()
 	}
-	if err != nil || len(stderr) != 0 {
-		return nil, fmt.Errorf("oracle on %s: %v; %s", filepath.Base(path), err, stderr)
+	if err != nil {
+		return nil, fmt.Errorf("oracle on %s: %w; %s", filepath.Base(path), err, stderr)
+	}
+	if len(stderr) != 0 {
+		return nil, fmt.Errorf("oracle on %s: %s", filepath.Base(path), stderr)
 	}
 	return stdout, nil
 }
@@ -156,7 +180,12 @@ type answerProduct struct {
 
 var batchAnswers, rawAnswers answerProduct
 
-func answersDirectory(test *testing.T, state *answerProduct, name, binary, identity string, cases []AnswerCase) string {
+// answersDirectory is the answer product's directory, found or built on the first call and kept for every later one.
+func (state *answerProduct) answersDirectory(
+	test *testing.T,
+	name, binary, identity string,
+	cases []AnswerCase,
+) string {
 	test.Helper()
 	state.once.Do(func() {
 		state.err = fmt.Errorf("answer product: %s stopped before its lookup; its log has the failure", test.Name())
@@ -208,13 +237,15 @@ func answersDirectory(test *testing.T, state *answerProduct, name, binary, ident
 	return state.directory
 }
 func BatchAnswers(test *testing.T, binary, identity string, cases []AnswerCase) string {
-	return answersDirectory(test, &batchAnswers, "Go batch oracle answers", binary, identity, cases)
+	return batchAnswers.answersDirectory(test, "Go batch oracle answers", binary, identity, cases)
 }
 func RawAnswers(test *testing.T, binary, identity string, cases []AnswerCase) string {
-	return answersDirectory(test, &rawAnswers, "Go raw oracle answers", binary, identity, cases)
+	return rawAnswers.answersDirectory(test, "Go raw oracle answers", binary, identity, cases)
 }
 
 type numbersCorpus struct{ texts, paths, raw []string }
+
+var cssAuditNumberInputs = []string{"\u00801.000px"}
 
 func enumerateNumbers(test *testing.T) numbersCorpus {
 	test.Helper()
@@ -285,16 +316,20 @@ func enumerateNumbers(test *testing.T) numbersCorpus {
 	return numbersCorpus{texts: texts, paths: paths, raw: raw}
 }
 
-var cssAuditNumberInputs = []string{"\u00801.000px"}
-
 func Printer(test *testing.T) string {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	bridge, _ := filepath.Abs("testdata/bridge.go")
-	driver, _ := filepath.Abs("testdata/go_driver.go")
+	bridge, bridgePathError := filepath.Abs("testdata/bridge.go")
+	if bridgePathError != nil {
+		test.Fatal(bridgePathError)
+	}
+	driver, driverPathError := filepath.Abs("testdata/go_driver.go")
+	if driverPathError != nil {
+		test.Fatal(driverPathError)
+	}
 	cohere := filepath.Join(root, "cohere")
 	mainPath := filepath.Join(cohere, "cmd/adamic_stage_one/main.go")
 	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
@@ -337,8 +372,6 @@ func Input(texts []string) []byte {
 	}
 	return []byte(input.String())
 }
-
-var numbersEncode = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 
 func CacheInputs(test *testing.T, inputs Inputs) buildcache.Inputs {
 	test.Helper()

@@ -26,6 +26,8 @@ func execute(test *testing.T, dir, name string, args ...string) []byte {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the child writes through its own copy of the descriptor and the output is read back by name, so this
+	// handle's close decides nothing.
 	defer output.Close()
 	command.Stdout = output
 	var stderr bytes.Buffer
@@ -299,15 +301,16 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 		}
 		differences := 0
 		for index := range want {
-			var left, right any
+			var left any
+			var right any
 			if decodeError := json.Unmarshal([]byte(want[index]), &left); decodeError != nil {
 				test.Fatal(decodeError)
 			}
 			if decodeError := json.Unmarshal([]byte(got[index]), &right); decodeError != nil {
 				test.Fatal(decodeError)
 			}
-			leftBytes, _ := json.Marshal(left)
-			rightBytes, _ := json.Marshal(right)
+			leftBytes := mustJSON(test, left)
+			rightBytes := mustJSON(test, right)
 			if !bytes.Equal(leftBytes, rightBytes) {
 				source := cases[index]
 				known := mode == "postprocessed" && (source == "x\u00a0;" || source == "x\u2028;" || source == "x\r\n;")
@@ -315,8 +318,22 @@ func checkOriginalManifest(test *testing.T, list string, cases []string, postpro
 					test.Errorf("unrecorded %s case %d: Go %s; library %s", mode, index, leftBytes, rightBytes)
 					continue
 				}
-				ast := left.(map[string]any)["ast"].(map[string]any)
-				statement := ast["body"].([]any)[0].(map[string]any)
+				answer, isObject := left.(map[string]any)
+				if !isObject {
+					test.Fatalf("%s case %d: Go answer is %T, not an object", mode, index, left)
+				}
+				ast, isTree := answer["ast"].(map[string]any)
+				if !isTree {
+					test.Fatalf("%s case %d: Go answer's ast is %T, not an object", mode, index, answer["ast"])
+				}
+				body, isList := ast["body"].([]any)
+				if !isList || len(body) == 0 {
+					test.Fatalf("%s case %d: Go answer's body is %v, not a statement list", mode, index, ast["body"])
+				}
+				statement, isStatement := body[0].(map[string]any)
+				if !isStatement {
+					test.Fatalf("%s case %d: Go answer's first statement is %T, not an object", mode, index, body[0])
+				}
 				if source == "x\r\n;" {
 					if !bytes.Equal(mustJSON(test, ast["range"]), []byte("[0,4]")) ||
 						!bytes.Equal(mustJSON(test, statement["range"]), []byte("[0,4]")) {

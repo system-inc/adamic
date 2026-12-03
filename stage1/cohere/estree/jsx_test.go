@@ -41,7 +41,10 @@ func TestJSXOriginalLibraries(test *testing.T) {
 	}
 	oracle := goOracle(test)
 	list := jsxManifest(test)
-	script, _ := filepath.Abs("testdata/library.mjs")
+	script, absolutePathError := filepath.Abs("testdata/library.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	for _, mode := range []string{"raw", "postprocessed"} {
 		flag := "--raw-json"
 		if mode == "postprocessed" {
@@ -53,7 +56,8 @@ func TestJSXOriginalLibraries(test *testing.T) {
 			test.Fatal("JSX library record count")
 		}
 		for index := range wants {
-			var want, got map[string]any
+			var want map[string]any
+			var got map[string]any
 			if decodeError := json.Unmarshal([]byte(wants[index]), &want); decodeError != nil {
 				test.Fatal(decodeError)
 			}
@@ -72,15 +76,49 @@ func TestJSXOriginalLibraries(test *testing.T) {
 				continue
 			}
 			if mode != "raw" && (index == 4 || index == 6) {
-				init := want["ast"].(map[string]any)["body"].([]any)[0].(map[string]any)["declarations"].([]any)[0].(map[string]any)["init"].(map[string]any)
+				// Each step of the walk is checked, so an answer of another shape fails here rather than panicking.
+				tree, isTree := want["ast"].(map[string]any)
+				body, isBody := tree["body"].([]any)
+				if !isTree || !isBody || len(body) == 0 {
+					test.Fatalf("JSX %d: Go answer has no statement list: %v", index, want["ast"])
+				}
+				statement, isStatement := body[0].(map[string]any)
+				declarations, isDeclarations := statement["declarations"].([]any)
+				if !isStatement || !isDeclarations || len(declarations) == 0 {
+					test.Fatalf("JSX %d: Go answer's first statement declares nothing: %v", index, body[0])
+				}
+				declaration, isDeclaration := declarations[0].(map[string]any)
+				init, isInit := declaration["init"].(map[string]any)
+				if !isDeclaration || !isInit {
+					test.Fatalf("JSX %d: Go answer's first declaration has no initializer: %v", index, declarations[0])
+				}
 				var value map[string]any
-				var before, after string
+				var before string
+				var after string
 				if index == 4 {
-					value = init["openingElement"].(map[string]any)["attributes"].([]any)[0].(map[string]any)["value"].(map[string]any)
+					opening, isOpening := init["openingElement"].(map[string]any)
+					attributes, isAttributes := opening["attributes"].([]any)
+					if !isOpening || !isAttributes || len(attributes) == 0 {
+						test.Fatalf("JSX %d: Go answer's element has no attributes: %v", index, init["openingElement"])
+					}
+					attribute, isAttribute := attributes[0].(map[string]any)
+					attributeValue, isAttributeValue := attribute["value"].(map[string]any)
+					if !isAttribute || !isAttributeValue {
+						test.Fatalf("JSX %d: Go answer's first attribute has no value: %v", index, attributes[0])
+					}
+					value = attributeValue
 					before = "&😀"
 					after = "&amp;😀"
 				} else {
-					value = init["children"].([]any)[0].(map[string]any)
+					children, isChildren := init["children"].([]any)
+					if !isChildren || len(children) == 0 {
+						test.Fatalf("JSX %d: Go answer's element has no children: %v", index, init["children"])
+					}
+					child, isChild := children[0].(map[string]any)
+					if !isChild {
+						test.Fatalf("JSX %d: Go answer's first child is %T, not an object", index, children[0])
+					}
+					value = child
 					before = " // text /* not comment */ &&unknown;&#1114112; "
 					after = " // text /* not comment */ &amp;&unknown;&#1114112; "
 				}

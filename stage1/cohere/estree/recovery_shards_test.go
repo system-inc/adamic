@@ -43,7 +43,9 @@ func (setup *recoverySetup) report(test *testing.T) {
 		(wall - setup.builds).Seconds(),
 	)
 }
-func recoveryProduct(test *testing.T, setup *recoverySetup, in buildcache.Inputs, build func(string) error) string {
+
+// recoveryProduct is the product in, built by build when no cache holds it, its time counted in setup's builds.
+func (setup *recoverySetup) recoveryProduct(test *testing.T, in buildcache.Inputs, build func(string) error) string {
 	test.Helper()
 	start := time.Now()
 	dir := buildcache.Product(test, in, func(dir string) error {
@@ -68,7 +70,7 @@ func recoveryBuild(test *testing.T, path string, sanitize bool) (string, string)
 func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, string) {
 	test.Helper()
 	inputs := recoveryCacheInputs(test, path)
-	lowered := recoveryProduct(test, setup, inputs, func(dir string) error {
+	lowered := setup.recoveryProduct(test, inputs, func(dir string) error {
 		program, loadError := load.Load([]string{path})
 		if loadError != nil {
 			return loadError
@@ -107,9 +109,8 @@ func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, s
 			buildcache.Tool("getconf", "GNU_LIBC_VERSION"),
 		},
 	}
-	binary := recoveryProduct(
+	binary := setup.recoveryProduct(
 		test,
-		setup,
 		inputs,
 		func(dir string) error { return recoveryStableNative(root(test), dir, string(code)) },
 	)
@@ -202,9 +203,8 @@ func runRecoveryShards(test *testing.T, shards [][]recoveryCase, run func(*testi
 		if index%total != selected {
 			continue
 		}
-		// Not parallel within the parent: a parallel subtest queues behind every waiting test in the unit, and the
-		// parent's own time counts that wait (TestRecoveryLoweredRecipe, one shard: 105.6 s alone on one core, 4 s of
-		// work).
+		// Not parallel: a parallel subtest queues behind every waiting test in the unit, and the parent's own time
+		// counts that wait (TestRecoveryLoweredRecipe, one shard: 105.6 s alone on one core, 4 s of work).
 		test.Run(fmt.Sprintf("shard-%03d", index), func(test *testing.T) { run(test, index, cases) })
 	}
 }
@@ -295,7 +295,8 @@ func TestRecoveryShardProofChild(test *testing.T) {
 	shards := partitionRecovery(test, cases, configuration.Count)
 	planted := cases[configuration.Planted].id
 	runRecoveryShards(test, shards, func(test *testing.T, index int, cases []recoveryCase) {
-		var want, got strings.Builder
+		var want strings.Builder
+		var got strings.Builder
 		for _, recoveryCase := range cases {
 			if configuration.Mode == "refusal" {
 				script := "printf 'ESTree unattached decorator' >&2; exit 1"
@@ -336,7 +337,8 @@ func TestRecoveryShardProofChild(test *testing.T) {
 
 func recoveryCPU(test *testing.T) time.Duration {
 	test.Helper()
-	var self, children syscall.Rusage
+	var self syscall.Rusage
+	var children syscall.Rusage
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &self); getrusageError != nil {
 		test.Fatal(getrusageError)
 	}

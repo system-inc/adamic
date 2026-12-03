@@ -8,7 +8,9 @@ import (
 )
 
 func deepGrammar() []string {
-	var numeric, quoted, logical strings.Builder
+	var numeric strings.Builder
+	var quoted strings.Builder
+	var logical strings.Builder
 	numeric.WriteString("type T=(A);\n")
 	logical.WriteString("(")
 	for index := 0; index < 4096; index++ {
@@ -31,7 +33,10 @@ func deepGrammar() []string {
 func TestDeepGrammar(test *testing.T) {
 	list := manifest(test, deepGrammar())
 	want := execute(test, "", goOracle(test), "--manifest", list)
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := build(test, main, true)
 	for name, got := range map[string][]byte{
 		"Node":    onNode(test, main, "--manifest", list),

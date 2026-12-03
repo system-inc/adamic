@@ -130,6 +130,8 @@ func jsxMutantsRun(test *testing.T, shard int) {
 // jsxMutantsPrepared is what a shard runs: the oracle, the control and mutant binaries, and the mutant's source.
 type jsxMutantsPrepared struct{ Oracle, Control, Binary, Mutant string }
 
+const jsxMutantsPreparedEnv = "ADAMIC_JSX_MUTANTS_PREPARED"
+
 // jsxMutantsPrepare fetches a shard's products. The planted-proof child is handed its parent's instead, so the child's
 // fetch never runs on the parent's own-work clock.
 func jsxMutantsPrepare(test *testing.T, shard int) jsxMutantsPrepared {
@@ -145,7 +147,10 @@ func jsxMutantsPrepare(test *testing.T, shard int) jsxMutantsPrepared {
 		}
 		return prepared
 	}
-	directory, _ := filepath.Abs(".")
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	mutant := jsxMutantsSource(test, shard)
 	return jsxMutantsPrepared{
 		Oracle:  goOracle(test),
@@ -154,8 +159,6 @@ func jsxMutantsPrepare(test *testing.T, shard int) jsxMutantsPrepared {
 		Mutant:  mutant,
 	}
 }
-
-const jsxMutantsPreparedEnv = "ADAMIC_JSX_MUTANTS_PREPARED"
 
 func TestJsxMutants_000(test *testing.T) { test.Parallel(); jsxMutantsRun(test, 0) }
 func TestJsxMutants_001(test *testing.T) { test.Parallel(); jsxMutantsRun(test, 1) }

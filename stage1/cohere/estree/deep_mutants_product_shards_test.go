@@ -212,7 +212,10 @@ var deepMutantsPrepared sync.Map
 func deepMutantsPrepare(test *testing.T, mutation deepMutantsMutation) *deepMutantsReady {
 	test.Helper()
 	value, _ := deepMutantsPrepared.LoadOrStore(mutation.name, &deepMutantsReady{})
-	ready := value.(*deepMutantsReady)
+	ready, isReady := value.(*deepMutantsReady)
+	if !isReady {
+		test.Fatalf("deep mutant %s is stored as %T, not *deepMutantsReady", mutation.name, value)
+	}
 	ready.once.Do(func() {
 		lowered, _ := deepMutantsLowered(test, mutation)
 		ready.source = resolvedPort(test, lowered, "source/main.ts")

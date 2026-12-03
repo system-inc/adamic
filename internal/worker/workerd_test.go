@@ -344,6 +344,7 @@ func TestWorkerdCleanupLeavesNoServer(test *testing.T) {
 			test.Errorf("workerd process group %d: %v", process.Pid, killError)
 		}
 	})
+	// Not parallel: the parent reads process once this subtest returns and its Cleanup has stopped the server.
 	test.Run("server", func(test *testing.T) {
 		server, startWorkerdError := startWorkerd(test, directory, "127.0.0.1:0")
 		if startWorkerdError != nil {

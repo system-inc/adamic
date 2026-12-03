@@ -13,7 +13,10 @@ func recoveredGrammar() []string { return oracles.RecoveredGrammar() }
 func TestRecoveredGrammar(test *testing.T) {
 	list := manifest(test, recoveredGrammar())
 	want := recoveryAnswer(test, goOracle(test), list, "--manifest")
-	main, _ := filepath.Abs("main.ts")
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary, script := recoveryBuild(test, main, true)
 	for name, got := range map[string][]byte{
 		"Node":    onNode(test, main, "--manifest", list),
