@@ -89,7 +89,8 @@ assert.deepEqual(logs,['request a panicked']);`},
 // wasmTrapHook runs before panicCatchPrelude imports the Worker. It loads .wasm the way Workers do
 // (wasm-node.mjs), and wraps the crossing's invoke so that while wasmTrapNext is set, the next call of
 // an export first calls a one-instruction module that executes unreachable: the trap is the engine's
-// own `WebAssembly.RuntimeError`, thrown inside invoke where a trap in the export would be.
+// own `WebAssembly.RuntimeError`, thrown inside invoke where a trap in the export would be. The hook finds
+// invoke's call by its statement alone, so it reads the same however the formatter lays out the try around it.
 const wasmTrapHook = `import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -102,9 +103,9 @@ globalThis.wasmTrap=()=>{if(globalThis.wasmTrapNext){globalThis.wasmTrapNext=fal
 registerHooks({load(url,context,nextLoad){
 if(!url.endsWith('/crossing-runtime.mjs')) return nextLoad(url,context);
 const source=readFileSync(fileURLToPath(url),'utf8');
-const needle='try { return this.api[name](...args); }';
+const needle='return this.api[name](...args);';
 if(source.split(needle).length!==2) throw new Error('wasm_trap: crossing-runtime.mjs has no single invoke to wrap');
-return {format:'module',source:source.replace(needle,"try { if (name.startsWith('adamic_export_')) globalThis.wasmTrap(); return this.api[name](...args); }"),shortCircuit:true};
+return {format:'module',source:source.replace(needle,"if (name.startsWith('adamic_export_')) globalThis.wasmTrap(); return this.api[name](...args);"),shortCircuit:true};
 }});
 `
 
