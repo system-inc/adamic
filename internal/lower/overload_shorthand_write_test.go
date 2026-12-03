@@ -13,22 +13,25 @@ import (
 // in .a the set is refused. Mutant: the shorthand arm dropped, and both rows lower unchecked.
 const overloadShorthandWriteShape = "const other: { x: number } = { x: 7 };\nfunction pick(x: 1): 1;\nfunction pick(x: number): number {\n    ({ x } = other);\n    return x;\n}\nconst one: 1 = pick(1);\nconsole.log(`${one === 1 ? \"one\" : \"other\"} ${one + 1}`);\n"
 
-func TestOverloadShorthandWriteKeepsTheCheck(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, overloadShorthandWriteShape, ".ts")
+func TestOverloadShorthandWriteKeepsTheCheck(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSourceAs(test, overloadShorthandWriteShape, ".ts")
 	if err != nil {
-		t.Fatalf("want it lowered with the call's result check, got %v", err)
+		test.Fatalf("want it lowered with the call's result check, got %v", err)
 	}
-	code, stdout, stderr := brandedNative(t, program)
-	if code != 70 || stdout != "" || !strings.Contains(stderr, "overload 1 of pick result at ") || !strings.Contains(stderr, ": expected 1") {
-		t.Fatalf("want the check to stop the 7 at the call, got exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	code, stdout, stderr := brandedNative(test, program)
+	if code != 70 ||
+		stdout != "" ||
+		!strings.Contains(stderr, "overload 1 of pick result at ") ||
+		!strings.Contains(stderr, ": expected 1") {
+		test.Fatalf("want the check to stop the 7 at the call, got exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }
 
-func TestOverloadShorthandWriteIsRefusedInA(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, overloadShorthandWriteShape, ".a")
+func TestOverloadShorthandWriteIsRefusedInA(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, overloadShorthandWriteShape, ".a")
 	if err == nil || !strings.Contains(err.Error(), "overload 1 of pick result") {
-		t.Fatalf("want overload 1 of pick refused at its declaration for its result, got %v", err)
+		test.Fatalf("want overload 1 of pick refused at its declaration for its result, got %v", err)
 	}
 }

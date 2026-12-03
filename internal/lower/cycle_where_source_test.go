@@ -17,7 +17,10 @@ var cycleWhereAllowed = map[string]struct {
 	indexes int
 	why     string
 }{
-	"cycles.go use":     {2, "use tests whether a type was seen, by presence alone, and records where it was met, the one write"},
+	"cycles.go use": {
+		2,
+		"use tests whether a type was seen, by presence alone, and records where it was met, the one write",
+	},
 	"cycles.go whereOf": {1, "whereOf is the one reader that hands a node on, and falls back past a nil one"},
 }
 
@@ -27,11 +30,11 @@ var cycleWhereAllowed = map[string]struct {
 // cycleWhereAllowed, on a range over one that binds its node, and on an allowance no longer used as given.
 // It's syntactic: no other type here indexes a field named where, and one that comes to is listed with why.
 // Mutant: one slotsOf refusal put back to l.program.Where(f.where[holder]); this goes red.
-func TestCycleFinderWhereIsReadThroughWhereOf(t *testing.T) {
-	t.Parallel()
+func TestCycleFinderWhereIsReadThroughWhereOf(test *testing.T) {
+	test.Parallel()
 	entries, err := os.ReadDir(".")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	files := token.NewFileSet()
 	counted := map[string]int{}
@@ -46,7 +49,7 @@ func TestCycleFinderWhereIsReadThroughWhereOf(t *testing.T) {
 		}
 		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -62,11 +65,17 @@ func TestCycleFinderWhereIsReadThroughWhereOf(t *testing.T) {
 					}
 					counted[key]++
 					if _, allowed := cycleWhereAllowed[key]; !allowed {
-						direct = append(direct, files.Position(node.Pos()).String()+": "+function.Name.Name+" indexes where")
+						direct = append(
+							direct,
+							files.Position(node.Pos()).String()+": "+function.Name.Name+" indexes where",
+						)
 					}
 				case *ast.RangeStmt:
 					if whereField(node.X) && node.Value != nil {
-						direct = append(direct, files.Position(node.Pos()).String()+": "+function.Name.Name+" ranges over where and binds its node")
+						direct = append(direct, files.Position(node.Pos()).String()+
+							": "+
+							function.Name.Name+
+							" ranges over where and binds its node")
 					}
 				}
 				return true
@@ -74,11 +83,20 @@ func TestCycleFinderWhereIsReadThroughWhereOf(t *testing.T) {
 		}
 	}
 	if len(direct) > 0 {
-		t.Errorf("the cycle finder's where is read directly, which may hand a refusal a nil node; ask f.whereOf (cycles.go):\n%s", strings.Join(direct, "\n"))
+		test.Errorf(
+			"the cycle finder's where is read directly, which may hand a refusal a nil node; ask f.whereOf (cycles.go):\n%s",
+			strings.Join(direct, "\n"),
+		)
 	}
 	for _, key := range slices.Sorted(maps.Keys(cycleWhereAllowed)) {
 		if counted[key] != cycleWhereAllowed[key].indexes {
-			t.Errorf("%s indexes where %d times, but cycleWhereAllowed allows %d (%s); update the allowance with why", key, counted[key], cycleWhereAllowed[key].indexes, cycleWhereAllowed[key].why)
+			test.Errorf(
+				"%s indexes where %d times, but cycleWhereAllowed allows %d (%s); update the allowance with why",
+				key,
+				counted[key],
+				cycleWhereAllowed[key].indexes,
+				cycleWhereAllowed[key].why,
+			)
 		}
 	}
 }

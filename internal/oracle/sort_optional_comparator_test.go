@@ -9,8 +9,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestSortOptionalComparator(t *testing.T) {
-	t.Parallel()
+func TestSortOptionalComparator(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		file       string
 		nodeStdout string
@@ -21,33 +21,33 @@ func TestSortOptionalComparator(t *testing.T) {
 		{"written.ts", ""},
 		{"notfunction.ts", ""},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join("testdata", "sort_optional_comparator", probe.file))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			switch probe.file {
 			case "written.ts":
 				var refused *lower.Refused
 				if !errors.As(err, &refused) || refused.What != "sort without a comparator" {
-					t.Fatalf("expected sort without a comparator refusal, got %v", err)
+					test.Fatalf("expected sort without a comparator refusal, got %v", err)
 				}
 				return
 			case "notfunction.ts":
 				var notYet *lower.NotYet
 				if !errors.As(err, &notYet) || notYet.What != "a comparator that isn't a function" {
-					t.Fatalf("expected comparator NotYet, got %v", err)
+					test.Fatalf("expected comparator NotYet, got %v", err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("lowering: %v", err)
+				test.Fatalf("lowering: %v", err)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if diff := disagreement(run{stdout: []byte(probe.nodeStdout)}, node); diff != "" {
-				t.Fatalf("Node: %s", diff)
+				test.Fatalf("Node: %s", diff)
 			}
 			want := node
 			if probe.file == "absent.ts" {
@@ -57,23 +57,25 @@ func TestSortOptionalComparator(t *testing.T) {
 					exitCode: 70,
 				}
 			}
-			native, binary := natively(t, program)
+			native, binary := natively(test, program)
 			for _, backend := range []struct {
 				name   string
 				result run
 			}{
 				{"sanitized native", native},
-				{"JavaScript", onJavaScriptBackend(t, program)},
+				{"JavaScript", onJavaScriptBackend(test, program)},
 			} {
 				got := backend.result
-				if got.exitCode != want.exitCode || !bytes.Equal(got.stdout, want.stdout) || !bytes.Equal(got.stderr, want.stderr) {
-					t.Errorf("%s: got exit %d, stdout %q, stderr %q; want exit %d, stdout %q, stderr %q",
+				if got.exitCode != want.exitCode ||
+					!bytes.Equal(got.stdout, want.stdout) ||
+					!bytes.Equal(got.stderr, want.stderr) {
+					test.Errorf("%s: got exit %d, stdout %q, stderr %q; want exit %d, stdout %q, stderr %q",
 						backend.name, got.exitCode, got.stdout, got.stderr, want.exitCode, want.stdout, want.stderr)
 				}
 			}
 			if probe.file != "absent.ts" {
-				if report := leaks(t, program, binary); report != "" {
-					t.Error(report)
+				if report := leaks(test, program, binary); report != "" {
+					test.Error(report)
 				}
 			}
 		})

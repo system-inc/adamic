@@ -20,18 +20,24 @@ const handFirst = "function first(numbers: IterableIterator<number>): number { c
 // collection's iterator (#qk8rztp S2c-2a, Adamic's (a) and (b)): checker.ts:21636's loop, a status
 // kept across a later next(), and the `| undefined` form. internal/oracle's hand_next.a holds them
 // to Node.
-func TestHandDrivenNextLowers(t *testing.T) {
-	t.Parallel()
+func TestHandDrivenNextLowers(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"one next, value read where done narrows it", handNumbers + handFirst + "console.log(String(first(sizes.values())) + String(first(odd.keys())));"},
-		{"checker.ts:21636's loop", handNumbers + "function total(numbers: IterableIterator<number>): number { let sum = 0; for (let status = numbers.next(); !status.done; status = numbers.next()) { sum += status.value; } return sum; }\nconsole.log(String(total(sizes.values())));"},
-		{"a status kept across a later next", handNumbers + "function two(numbers: IterableIterator<number>): number { const a = numbers.next(); const b = numbers.next(); return (a.done ? 0 : a.value) + (b.done ? 0 : b.value); }\nconsole.log(String(two(odd.values())));"},
-		{"the | undefined form, tested first", handNumbers + "function first(numbers: IterableIterator<number> | undefined): number { if (numbers === undefined) { return -1; } const status = numbers.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first(sizes.values())));"},
+		{
+			"one next, value read where done narrows it",
+			handNumbers + handFirst + "console.log(String(first(sizes.values())) + String(first(odd.keys())));",
+		},
+		{"checker.ts:21636's loop", handNumbers +
+			"function total(numbers: IterableIterator<number>): number { let sum = 0; for (let status = numbers.next(); !status.done; status = numbers.next()) { sum += status.value; } return sum; }\nconsole.log(String(total(sizes.values())));"},
+		{"a status kept across a later next", handNumbers +
+			"function two(numbers: IterableIterator<number>): number { const a = numbers.next(); const b = numbers.next(); return (a.done ? 0 : a.value) + (b.done ? 0 : b.value); }\nconsole.log(String(two(odd.values())));"},
+		{"the | undefined form, tested first", handNumbers +
+			"function first(numbers: IterableIterator<number> | undefined): number { if (numbers === undefined) { return -1; } const status = numbers.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first(sizes.values())));"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSource(t, probe.source); err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			if _, err := lowerSource(test, probe.source); err != nil {
+				test.Fatalf("want it lowered, got %v", err)
 			}
 		})
 	}
@@ -44,58 +50,87 @@ func TestHandDrivenNextLowers(t *testing.T) {
 // done arm, is any, which stops at the any rules (Adamic's void pin). Mutants
 // (internal/oracle/testdata/iterable_views/mutants.md): the origin check dropped admits the arrow
 // row; the next(x) stop dropped admits its row.
-func TestHandDrivenNextStopsOnEveryOtherRoad(t *testing.T) {
-	t.Parallel()
+func TestHandDrivenNextStopsOnEveryOtherRoad(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, reason string }{
-		{"next(x)", handNumbers + "function first(numbers: IterableIterator<number>): number { const status = numbers.next(1); return status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));", "next(x) through a view"},
-		{"an arrow's parameter, its callers unseen", handNumbers + "const first = (numbers: IterableIterator<number>): number => { const status = numbers.next(); return status.done ? -1 : status.value; };\nconsole.log(String(first(sizes.values())));", "a view over an iterable of unproven origin"},
-		{"an optional call of next", handNumbers + "function first(numbers: IterableIterator<number>): number { const status = numbers.next?.(); return status === undefined || status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));", "a call through ?. (an optional call)"},
-		{"return()", handNumbers + "function first(numbers: IterableIterator<number>): number { numbers.return?.(); return 0; }\nconsole.log(String(first(sizes.values())));", "a call through ?. (an optional call)"},
+		{
+			"next(x)",
+			handNumbers +
+				"function first(numbers: IterableIterator<number>): number { const status = numbers.next(1); return status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));",
+			"next(x) through a view",
+		},
+		{
+			"an arrow's parameter, its callers unseen",
+			handNumbers +
+				"const first = (numbers: IterableIterator<number>): number => { const status = numbers.next(); return status.done ? -1 : status.value; };\nconsole.log(String(first(sizes.values())));",
+			"a view over an iterable of unproven origin",
+		},
+		{
+			"an optional call of next",
+			handNumbers +
+				"function first(numbers: IterableIterator<number>): number { const status = numbers.next?.(); return status === undefined || status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));",
+			"a call through ?. (an optional call)",
+		},
+		{
+			"return()",
+			handNumbers +
+				"function first(numbers: IterableIterator<number>): number { numbers.return?.(); return 0; }\nconsole.log(String(first(sizes.values())));",
+			"a call through ?. (an optional call)",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				t.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
 			}
 		})
 	}
 	// A for-of beside a hand-driven next over the same parameter, in .a and in .ts (Compiler's must).
 	for _, extension := range []string{".a", ".ts"} {
-		mixed := handNumbers + "function both(numbers: IterableIterator<number>): number { let sum = 0; const first = numbers.next(); if (!first.done) { sum += first.value; } for (const value of numbers) { sum += value; } return sum; }\nconsole.log(String(both(sizes.values())));"
-		t.Run("a for-of beside a next in "+extension, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, mixed, extension)
+		mixed := handNumbers +
+			"function both(numbers: IterableIterator<number>): number { let sum = 0; const first = numbers.next(); if (!first.done) { sum += first.value; } for (const value of numbers) { sum += value; } return sum; }\nconsole.log(String(both(sizes.values())));"
+		test.Run("a for-of beside a next in "+extension, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, mixed, extension)
 			var gap *NotYet
-			if !errors.As(err, &gap) || !strings.Contains(gap.What, "a for-of beside a hand-driven next() over the same parameter") {
-				t.Fatalf("got %v, want a NotYet saying a for-of beside a hand-driven next()", err)
+			if !errors.As(err, &gap) ||
+				!strings.Contains(gap.What, "a for-of beside a hand-driven next() over the same parameter") {
+				test.Fatalf("got %v, want a NotYet saying a for-of beside a hand-driven next()", err)
 			}
 		})
 	}
 	for _, probe := range []struct{ name, source, reason string }{
-		{"a detached next", handNumbers + "function first(numbers: IterableIterator<number>): number { const step = numbers.next; const status = step(); return status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));", "a method read as a value"},
+		{
+			"a detached next",
+			handNumbers +
+				"function first(numbers: IterableIterator<number>): number { const step = numbers.next; const status = step(); return status.done ? -1 : status.value; }\nconsole.log(String(first(sizes.values())));",
+			"a method read as a value",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.Contains(err.Error(), probe.reason) {
-				t.Fatalf("got %v, want a refusal saying %q", err, probe.reason)
+				test.Fatalf("got %v, want a refusal saying %q", err, probe.reason)
 			}
 		})
 	}
 	// The value unnarrowed, or in the done arm, is any. Which any rule stops it, refused or not yet,
 	// is the any rules' to say; that it stops, and names any, is the pin.
 	for _, probe := range []struct{ name, source string }{
-		{"value unnarrowed", handNumbers + "function first(numbers: IterableIterator<number>): number { const status = numbers.next(); return status.value; }\nconsole.log(String(first(sizes.values())));"},
-		{"value in the done arm", handNumbers + "function first(numbers: IterableIterator<number>): number { const status = numbers.next(); if (status.done) { return status.value; } return 0; }\nconsole.log(String(first(sizes.values())));"},
+		{"value unnarrowed", handNumbers +
+			"function first(numbers: IterableIterator<number>): number { const status = numbers.next(); return status.value; }\nconsole.log(String(first(sizes.values())));"},
+		{"value in the done arm", handNumbers +
+			"function first(numbers: IterableIterator<number>): number { const status = numbers.next(); if (status.done) { return status.value; } return 0; }\nconsole.log(String(first(sizes.values())));"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			if err == nil || !strings.Contains(err.Error(), "any") {
-				t.Fatalf("got %v, want it stopped as a value of type any", err)
+				test.Fatalf("got %v, want it stopped as a value of type any", err)
 			}
 		})
 	}
@@ -127,32 +162,58 @@ func iteratorNexts(program *ir.Program) []ir.IteratorNext {
 // that may be undefined (Language's pin). internal/oracle's hand_next_generator*.a hold them to Node.
 // Mutant (internal/oracle/testdata/iterable_views/mutants.md): the exemption of a next from the hand
 // count dropped, and every row stops, read as many times as it has nexts.
-func TestHandDrivenNextOverAGeneratorLowers(t *testing.T) {
-	t.Parallel()
+func TestHandDrivenNextOverAGeneratorLowers(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source string
 		nexts        int
 		collection   bool
 	}{
 		{"a number generator, one next", handCounted + handFirst + "console.log(String(first(counted(3))));", 1, false},
-		{"checker.ts:21636's loop", handCounted + "function total(numbers: IterableIterator<number>): number { let sum = 0; for (let status = numbers.next(); !status.done; status = numbers.next()) { sum += status.value; } return sum; }\nconsole.log(String(total(counted(4))));", 2, false},
-		{"the | undefined form, tested first", handCounted + "function first(numbers: IterableIterator<number> | undefined): number { if (numbers === undefined) { return -1; } const status = numbers.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first(counted(2))));", 1, false},
-		{"a generator and a Map's values() at two call sites", handCounted + handNumbers + handFirst + "console.log(String(first(counted(3))) + String(first(sizes.values())));", 1, true},
-		{"Generator<string | undefined>", "function* maybe(limit: number): Generator<string | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index % 2 === 0 ? `name ${String(index)}` : undefined; } }\nfunction names(values: IterableIterator<string | undefined>): string { let all = ''; for (let status = values.next(); !status.done; status = values.next()) { all += status.value === undefined ? 'undefined;' : `${status.value};`; } return all; }\nconsole.log(names(maybe(3)));", 2, false},
+		{
+			"checker.ts:21636's loop",
+			handCounted +
+				"function total(numbers: IterableIterator<number>): number { let sum = 0; for (let status = numbers.next(); !status.done; status = numbers.next()) { sum += status.value; } return sum; }\nconsole.log(String(total(counted(4))));",
+			2,
+			false,
+		},
+		{
+			"the | undefined form, tested first",
+			handCounted +
+				"function first(numbers: IterableIterator<number> | undefined): number { if (numbers === undefined) { return -1; } const status = numbers.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first(counted(2))));",
+			1,
+			false,
+		},
+		{"a generator and a Map's values() at two call sites", handCounted +
+			handNumbers +
+			handFirst +
+			"console.log(String(first(counted(3))) + String(first(sizes.values())));", 1, true},
+		{
+			"Generator<string | undefined>",
+			"function* maybe(limit: number): Generator<string | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index % 2 === 0 ? `name ${String(index)}` : undefined; } }\nfunction names(values: IterableIterator<string | undefined>): string { let all = ''; for (let status = values.next(); !status.done; status = values.next()) { all += status.value === undefined ? 'undefined;' : `${status.value};`; } return all; }\nconsole.log(names(maybe(3)));",
+			2,
+			false,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSource(test, probe.source)
 			if err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+				test.Fatalf("want it lowered, got %v", err)
 			}
 			nexts := iteratorNexts(program)
 			if len(nexts) != probe.nexts {
-				t.Fatalf("%d IteratorNexts, want %d, one per next", len(nexts), probe.nexts)
+				test.Fatalf("%d IteratorNexts, want %d, one per next", len(nexts), probe.nexts)
 			}
 			for _, next := range nexts {
-				if next.Collection != probe.collection || !program.Functions[next.Function].Generator || next.Site == "" {
-					t.Fatalf("got %+v, want the generator's step, Collection %t, at its site", next, probe.collection)
+				if next.Collection != probe.collection ||
+					!program.Functions[next.Function].Generator ||
+					next.Site == "" {
+					test.Fatalf(
+						"got %+v, want the generator's step, Collection %t, at its site",
+						next,
+						probe.collection,
+					)
 				}
 			}
 		})
@@ -164,19 +225,19 @@ func TestHandDrivenNextOverAGeneratorLowers(t *testing.T) {
 // generator feeds, lowers as it did and its emitted code doesn't move. The proof script diffs its
 // emitted C and JavaScript against the head before this one; this holds the IR. Mutant: the rewrite
 // taken for every proven hand view, and this finds IteratorNexts.
-func TestHandDrivenNextNoGeneratorFeedsKeepsItsCall(t *testing.T) {
-	t.Parallel()
+func TestHandDrivenNextNoGeneratorFeedsKeepsItsCall(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/oracle/testdata/iterable_views/hand_next.a
 	source, err := os.ReadFile("../oracle/testdata/iterable_views/hand_next.a")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowerSource(t, string(source))
+	program, err := lowerSource(test, string(source))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if nexts := iteratorNexts(program); len(nexts) != 0 {
-		t.Fatalf("hand_next.a holds %d IteratorNexts, where no generator feeds any of its parameters", len(nexts))
+		test.Fatalf("hand_next.a holds %d IteratorNexts, where no generator feeds any of its parameters", len(nexts))
 	}
 	calls := 0
 	for _, function := range program.Functions {
@@ -191,7 +252,7 @@ func TestHandDrivenNextNoGeneratorFeedsKeepsItsCall(t *testing.T) {
 	}
 	// elaborate, firstLate, firstTwo and keptNames two each, exhausted three, firstOrMissing one.
 	if calls != 12 {
-		t.Fatalf("hand_next.a holds %d of S2c-2a's CallClosures over next, want 12", calls)
+		test.Fatalf("hand_next.a holds %d of S2c-2a's CallClosures over next, want 12", calls)
 	}
 }
 
@@ -204,29 +265,47 @@ func TestHandDrivenNextNoGeneratorFeedsKeepsItsCall(t *testing.T) {
 // is held by TestHandNextReceiverIsTheParametersOwnRead). Mutants
 // (internal/oracle/testdata/iterable_views/mutants.md): the exemption widened to any call admits the
 // forward row.
-func TestHandDrivenNextOverAGeneratorStops(t *testing.T) {
-	t.Parallel()
+func TestHandDrivenNextOverAGeneratorStops(test *testing.T) {
+	test.Parallel()
 	const halved = "function* halved(limit: number): Generator<number, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index / 2; } }\n"
 	for _, probe := range []struct{ name, source, reason string }{
-		{"Generator<boolean | undefined>", "function* flags(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 1 ? undefined : index > 1; } }\nfunction first(values: IterableIterator<boolean | undefined>): string { const status = values.next(); return status.done ? 'done' : status.value === true ? 'yes' : 'other'; }\nconsole.log(first(flags(3)));", "yielding boolean | undefined (each yielded value must be one present slot)"},
-		{"Generator<number | undefined>", "function* maybe(limit: number): Generator<number | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 1 ? undefined : index; } }\nfunction first(values: IterableIterator<number | undefined>): string { const status = values.next(); return status.done || status.value === undefined ? 'missing' : String(status.value); }\nconsole.log(first(maybe(3)));", "yielding number | undefined (each yielded value must be one present slot)"},
-		{"forward(iterator) beside a next", handCounted + "function forward(numbers: IterableIterator<number>): number { return typeof numbers === 'object' ? 1 : 0; }\nfunction first(numbers: IterableIterator<number>): number { const status = numbers.next(); return forward(numbers) + (status.done ? -1 : status.value); }\nconsole.log(String(first(counted(3))));", "passed into the parameter numbers, read 1 times where its no-argument nexts and undefined tests are its only uses"},
-		{"two generator functions", handCounted + halved + handFirst + "console.log(String(first(counted(3)) + first(halved(3))));", "generators of more than one function"},
+		{
+			"Generator<boolean | undefined>",
+			"function* flags(limit: number): Generator<boolean | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 1 ? undefined : index > 1; } }\nfunction first(values: IterableIterator<boolean | undefined>): string { const status = values.next(); return status.done ? 'done' : status.value === true ? 'yes' : 'other'; }\nconsole.log(first(flags(3)));",
+			"yielding boolean | undefined (each yielded value must be one present slot)",
+		},
+		{
+			"Generator<number | undefined>",
+			"function* maybe(limit: number): Generator<number | undefined, undefined, undefined> { for (let index = 0; index < limit; index++) { yield index === 1 ? undefined : index; } }\nfunction first(values: IterableIterator<number | undefined>): string { const status = values.next(); return status.done || status.value === undefined ? 'missing' : String(status.value); }\nconsole.log(first(maybe(3)));",
+			"yielding number | undefined (each yielded value must be one present slot)",
+		},
+		{
+			"forward(iterator) beside a next",
+			handCounted +
+				"function forward(numbers: IterableIterator<number>): number { return typeof numbers === 'object' ? 1 : 0; }\nfunction first(numbers: IterableIterator<number>): number { const status = numbers.next(); return forward(numbers) + (status.done ? -1 : status.value); }\nconsole.log(String(first(counted(3))));",
+			"passed into the parameter numbers, read 1 times where its no-argument nexts and undefined tests are its only uses",
+		},
+		{
+			"two generator functions",
+			handCounted + halved + handFirst + "console.log(String(first(counted(3)) + first(halved(3))));",
+			"generators of more than one function",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				t.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
 			}
 		})
 	}
-	t.Run("holder.it narrowed, then next()", func(t *testing.T) {
-		t.Parallel()
-		source := handCounted + "interface Holder { readonly it: IterableIterator<number> | undefined }\nfunction first(holder: Holder): number { if (holder.it === undefined) { return -1; } const status = holder.it.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first({ it: counted(3) })));"
-		if _, err := lowerSource(t, source); err == nil {
-			t.Fatal("holder.it's next() lowered, where its receiver is no parameter's own read")
+	test.Run("holder.it narrowed, then next()", func(test *testing.T) {
+		test.Parallel()
+		source := handCounted +
+			"interface Holder { readonly it: IterableIterator<number> | undefined }\nfunction first(holder: Holder): number { if (holder.it === undefined) { return -1; } const status = holder.it.next(); return status.done ? -2 : status.value; }\nconsole.log(String(first({ it: counted(3) })));"
+		if _, err := lowerSource(test, source); err == nil {
+			test.Fatal("holder.it's next() lowered, where its receiver is no parameter's own read")
 		}
 	})
 }
@@ -237,8 +316,8 @@ func TestHandDrivenNextOverAGeneratorStops(t *testing.T) {
 // no hand next (handDrivenNext), so the matcher is held here on built IR. Mutant: the Defined arm
 // takes any operand, and the holder.it row is taken as a next of the parameter, which the count would
 // then not count.
-func TestHandNextReceiverIsTheParametersOwnRead(t *testing.T) {
-	t.Parallel()
+func TestHandNextReceiverIsTheParametersOwnRead(test *testing.T) {
+	test.Parallel()
 	const parameter = 3
 	next := func(receiver ir.Expression) ir.CallClosure {
 		return ir.CallClosure{Closure: ir.Property{Object: receiver, Name: "next", Method: true}, Returns: ir.Object}
@@ -254,12 +333,23 @@ func TestHandNextReceiverIsTheParametersOwnRead(t *testing.T) {
 		{"holder.it narrowed", next(ir.Defined{Value: ir.Property{Object: read, Name: "it"}}), false},
 		{"a Defined over a Defined", next(ir.Defined{Value: ir.Defined{Value: read}}), false},
 		{"another local", next(ir.Read{Local: parameter + 1, Of: ir.Object}), false},
-		{"next(x)", ir.CallClosure{Closure: ir.Property{Object: read, Name: "next", Method: true}, Arguments: []ir.Expression{ir.NumberConstant{Value: 1}}, Returns: ir.Object}, false},
-		{"next?.()", ir.CallClosure{Closure: ir.Property{Object: read, Name: "next", Method: true, Optional: true}, Returns: ir.Object}, false},
-		{"return()", ir.CallClosure{Closure: ir.Property{Object: read, Name: "return", Method: true}, Returns: ir.Object}, false},
+		{"next(x)", ir.CallClosure{
+			Closure:   ir.Property{Object: read, Name: "next", Method: true},
+			Arguments: []ir.Expression{ir.NumberConstant{Value: 1}},
+			Returns:   ir.Object,
+		}, false},
+		{"next?.()", ir.CallClosure{
+			Closure: ir.Property{Object: read, Name: "next", Method: true, Optional: true},
+			Returns: ir.Object,
+		}, false},
+		{
+			"return()",
+			ir.CallClosure{Closure: ir.Property{Object: read, Name: "return", Method: true}, Returns: ir.Object},
+			false,
+		},
 	} {
 		if _, got := handNextReceiver(probe.node, parameter); got != probe.want {
-			t.Errorf("%s: handNextReceiver says %t, want %t", probe.name, got, probe.want)
+			test.Errorf("%s: handNextReceiver says %t, want %t", probe.name, got, probe.want)
 		}
 	}
 }
@@ -269,19 +359,35 @@ func TestHandNextReceiverIsTheParametersOwnRead(t *testing.T) {
 // representation the IR names. It is the second line, which no program reaches: generatorSignature
 // stops a maybe yield at the declaration first, pinned by TestHandDrivenNextOverAGeneratorStops'
 // two maybe-yield rows. Mutant: MaybeBoolean admitted, and only this test's row goes red.
-func TestHandNextHoldsOnlyNumbersBooleansAndReferences(t *testing.T) {
-	t.Parallel()
+func TestHandNextHoldsOnlyNumbersBooleansAndReferences(test *testing.T) {
+	test.Parallel()
 	for name, of := range ir.TypeTags() {
-		want := of == ir.Number || of == ir.Boolean || of == ir.String || of == ir.Object || of == ir.Array || of == ir.Map ||
-			of == ir.Record || of == ir.Closure || of == ir.Union || of == ir.Weak || of == ir.Promise || of == ir.Generator ||
+		want := of == ir.Number ||
+			of == ir.Boolean ||
+			of == ir.String ||
+			of == ir.Object ||
+			of == ir.Array ||
+			of == ir.Map ||
+			of == ir.Record ||
+			of == ir.Closure ||
+			of == ir.Union ||
+			of == ir.Weak ||
+			of == ir.Promise ||
+			of == ir.Generator ||
 			of.IsTypedArray()
 		if got := handNextHolds(of); got != want {
-			t.Errorf("%s: handNextHolds says %t, want %t", name, got, want)
+			test.Errorf("%s: handNextHolds says %t, want %t", name, got, want)
 		}
 	}
-	for _, of := range []ir.Type{ir.MaybeBoolean, ir.MaybeNumber, ir.NullRepresentation, ir.UndefinedRepresentation, 0} {
+	for _, of := range []ir.Type{
+		ir.MaybeBoolean,
+		ir.MaybeNumber,
+		ir.NullRepresentation,
+		ir.UndefinedRepresentation,
+		0,
+	} {
 		if handNextHolds(of) {
-			t.Errorf("handNextHolds admits %d, which no step's result holds", of)
+			test.Errorf("handNextHolds admits %d, which no step's result holds", of)
 		}
 	}
 }

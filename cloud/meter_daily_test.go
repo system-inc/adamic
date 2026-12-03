@@ -14,31 +14,43 @@ import (
 // Failed, and which outcomes submit.sh commits. It needs nothing but python3: temporary report.json files, no network.
 // slim_test.py and records_test.py run beside it (#jnx6n47): slim.py's record holds the summary and the rows readers
 // read and refuses a log or a file over 1 MB, and no committed record after the last full one holds either.
-func TestMeterDailyOutcomes(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "meter-daily-outcomes.txt")
+func TestMeterDailyOutcomes(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "meter-daily-outcomes.txt")
 	output, err := os.Create(path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// -B writes no bytecode, and -X pycache_prefix reads it only under an empty directory of the test's own, never a
 	// __pycache__ in the tree, which no key holds; -s leaves the user site, and a usercustomize there, off sys.path.
-	command := toolchain.Command("python3", "-B", "-s", "-X", "pycache_prefix="+t.TempDir(), "-m", "unittest", "-v", "outcome_test", "slim_test", "records_test")
+	command := toolchain.Command(
+		"python3",
+		"-B",
+		"-s",
+		"-X",
+		"pycache_prefix="+test.TempDir(),
+		"-m",
+		"unittest",
+		"-v",
+		"outcome_test",
+		"slim_test",
+		"records_test",
+	)
 	command.Dir = "meter-daily"
 	command.Stdout = output
 	command.Stderr = output
 	runError := command.Run()
 	if err := output.Close(); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if runError != nil {
-		t.Fatalf("meter-daily outcome tests: %v\n%s", runError, data)
+		test.Fatalf("meter-daily outcome tests: %v\n%s", runError, data)
 	}
-	t.Logf("meter-daily outcome tests passed:\n%s", data)
+	test.Logf("meter-daily outcome tests passed:\n%s", data)
 }
 
 // meter-daily/hand-jobs.sh decides whether the daily meter may start on a line box: never beside a Loom hand job,
@@ -49,9 +61,9 @@ func TestMeterDailyOutcomes(t *testing.T) {
 // Mutants: waitForHandJobs returning 0 while the box is held (the held case starts beside the job); handJobHeld
 // always false (the same); the script's own variables named step again (run.sh's status step comes back as 1); the
 // pgrep function taken out (the box's own pgrep answers, and on a box whose keeper runs, no keeper case reads it).
-func TestMeterDailyNeverStartsBesideAHandJob(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct {
+func TestMeterDailyNeverStartsBesideAHandJob(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct {
 		name, keeper string
 		heldReads    int
 		wantCode     string
@@ -60,16 +72,22 @@ func TestMeterDailyNeverStartsBesideAHandJob(t *testing.T) {
 		{"no keeper", "", 0, "0", "no hand-job keeper ('loom control keep') runs on this box"},
 		{"a free box", "4242", 0, "0", "no hand job holds this box (keeper 4242, waited 0 s): running"},
 		{"held, then free", "4242", 1, "0", "no hand job holds this box (keeper 4242, waited 1 s): running"},
-		{"held throughout", "4242", 1000, "75", "a hand job still holds this box after 2 s (keeper 4242): skipping today's run"},
+		{
+			"held throughout",
+			"4242",
+			1000,
+			"75",
+			"a hand job still holds this box after 2 s (keeper 4242): skipping today's run",
+		},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			said := runHandJobWait(t, test.keeper, test.heldReads)
-			if !strings.Contains(said, "code="+test.wantCode+" step=wait\n") {
-				t.Errorf("want exit %s with run.sh's step still wait, got:\n%s", test.wantCode, said)
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			said := runHandJobWait(test, testCase.keeper, testCase.heldReads)
+			if !strings.Contains(said, "code="+testCase.wantCode+" step=wait\n") {
+				test.Errorf("want exit %s with run.sh's step still wait, got:\n%s", testCase.wantCode, said)
 			}
-			if !strings.Contains(said, test.wantSaid) {
-				t.Errorf("want %q said, got:\n%s", test.wantSaid, said)
+			if !strings.Contains(said, testCase.wantSaid) {
+				test.Errorf("want %q said, got:\n%s", testCase.wantSaid, said)
 			}
 		})
 	}
@@ -83,11 +101,11 @@ func TestMeterDailyNeverStartsBesideAHandJob(t *testing.T) {
 // function wins over every PATH entry, so the box's own pgrep is never reached, and nothing is written and then run,
 // so there's no exec to fail while another case forks. Fakes written as executables did fail that way: on Nov 16 a
 // change that never touched cloud/ went red here (chg_redsxg53), its keeper case reading Eve's real keeper.
-func runHandJobWait(t *testing.T, keeper string, heldReads int) string {
-	t.Helper()
-	counter := filepath.Join(t.TempDir(), "held-reads")
+func runHandJobWait(test *testing.T, keeper string, heldReads int) string {
+	test.Helper()
+	counter := filepath.Join(test.TempDir(), "held-reads")
 	if err := os.WriteFile(counter, []byte(strings.Repeat("x", heldReads)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	script := `pgrep() {
 	case "$1" in
@@ -106,7 +124,7 @@ printf 'code=%s step=%s\n' "$code" "$step"
 `
 	command := toolchain.Command("sh", "-c", script)
 	if command.Err != nil {
-		t.Fatal(command.Err)
+		test.Fatal(command.Err)
 	}
 	environment := command.Env
 	if environment == nil {
@@ -116,7 +134,7 @@ printf 'code=%s step=%s\n' "$code" "$step"
 		"METER_HAND_JOB_WAIT=2", "METER_HAND_JOB_STEP=1")
 	output, err := command.CombinedOutput()
 	if err != nil {
-		t.Fatalf("sh: %v\n%s", err, output)
+		test.Fatalf("sh: %v\n%s", err, output)
 	}
 	return string(output)
 }

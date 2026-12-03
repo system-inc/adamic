@@ -22,8 +22,8 @@ import (
 // where the type's other fields aren't. 65-fresh-spread.ts is the row internal/lower's unknown_test.go pinned at
 // the family's stop until #2hzryxh. Before this change each stopped with the family's words, or agreed already
 // where no spread may be absent.
-func TestTypedPresenceAgrees(t *testing.T) {
-	t.Parallel()
+func TestTypedPresenceAgrees(test *testing.T) {
+	test.Parallel()
 	for file, node := range map[string]string{
 		"65-typed-presence.ts":  "false\ntrue\n",
 		"65-getter-view.ts":     "false\n",
@@ -39,24 +39,35 @@ func TestTypedPresenceAgrees(t *testing.T) {
 		"65-own-field.ts":       "true false 5\ntrue true 5\n",
 		"65-fresh-spread.ts":    "false\ntrue\n",
 	} {
-		t.Run(file, func(t *testing.T) {
-			t.Parallel()
+		test.Run(file, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/typed_presence", file))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
-			native, _ := natively(t, program)
-			for name, got := range map[string]run{"native": native, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for name, got := range map[string]run{
+				"native":     native,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if problem := disagreement(truth, got); problem != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, problem, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						problem,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})
@@ -69,37 +80,44 @@ func TestTypedPresenceAgrees(t *testing.T) {
 // in on a receiver narrowed to object keeps the family's stop though every copy now carries its bits. Lowering
 // stops before either backend, so one check covers both. If a stop goes missing, the program is run natively under
 // the sanitizers and its run is part of the failure.
-func TestTypedPresenceStops(t *testing.T) {
-	t.Parallel()
+func TestTypedPresenceStops(test *testing.T) {
+	test.Parallel()
 	const family = "stage 0 can't lower in when a possibly absent spread has no property presence descriptors yet"
 	for _, pin := range []struct{ file, node, at, words string }{
 		{"typed_presence/65-unknown-presence.ts", "false\ntrue\n", `"code" in value`, family},
 	} {
-		t.Run(pin.file, func(t *testing.T) {
-			t.Parallel()
+		test.Run(pin.file, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata", pin.file))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(pin.node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
 			want, err := spreadOverwriteLocation(path, pin.at)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err == nil {
-				native, _ := natively(t, program)
-				t.Fatalf("lowered; want a stop at %s saying %q. Sanitized native: exit %d, stdout %q, stderr %q", want, pin.words, native.exitCode, native.stdout, native.stderr)
+				native, _ := natively(test, program)
+				test.Fatalf(
+					"lowered; want a stop at %s saying %q. Sanitized native: exit %d, stdout %q, stderr %q",
+					want,
+					pin.words,
+					native.exitCode,
+					native.stdout,
+					native.stderr,
+				)
 			}
 			var notYet *lower.NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want a NotYet, got %v", err)
+				test.Fatalf("want a NotYet, got %v", err)
 			}
 			if notYet.Where != want || !strings.Contains(err.Error(), pin.words) {
-				t.Fatalf("got %q at %s; want %q at %s", err.Error(), notYet.Where, pin.words, want)
+				test.Fatalf("got %q at %s; want %q at %s", err.Error(), notYet.Where, pin.words, want)
 			}
 		})
 	}
@@ -108,36 +126,38 @@ func TestTypedPresenceStops(t *testing.T) {
 // Adamic's two 05:57Z refusals, each with its words: the overwrite written as a literal before a spread is
 // refused by stock tsc (TS2783 at 1:16), and through a view by adamic/single-spread at 2:26, so neither reaches
 // the bits.
-func TestTypedPresenceOverwriteRefusals(t *testing.T) {
-	t.Parallel()
-	t.Run("65-overwrite.ts", func(t *testing.T) {
-		t.Parallel()
+func TestTypedPresenceOverwriteRefusals(test *testing.T) {
+	test.Parallel()
+	test.Run("65-overwrite.ts", func(test *testing.T) {
+		test.Parallel()
 		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite.ts"))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		_, err = load.Load([]string{path})
 		var checked *load.CheckError
 		const diagnostic = ":1:16: error TS2783: 'k' is specified more than once, so this usage will be overwritten."
 		if !errors.As(err, &checked) || !strings.Contains(err.Error(), filepath.ToSlash(path)+diagnostic) {
-			t.Fatalf("want tsc's %q, got %v", diagnostic, err)
+			test.Fatalf("want tsc's %q, got %v", diagnostic, err)
 		}
 	})
-	t.Run("65-overwrite-view.ts", func(t *testing.T) {
-		t.Parallel()
-		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite-view.ts"))
+	test.Run("65-overwrite-view.ts", func(test *testing.T) {
+		test.Parallel()
+		path, err := filepath.Abs(
+			filepath.Join(repository, "internal/oracle/testdata/typed_presence/65-overwrite-view.ts"),
+		)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		want, err := spreadOverwriteLocation(path, "...source")
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		_, err = lowered(t, path)
+		_, err = lowered(test, path)
 		var refused *lower.Refused
 		const words = "Adamic 0.1 refuses a spread after the first field; spread once, first: { ...source, field: value } (adamic/single-spread)"
 		if !errors.As(err, &refused) || refused.Where != want || !strings.Contains(err.Error(), words) {
-			t.Fatalf("want %q at %s, got %v", words, want, err)
+			test.Fatalf("want %q at %s, got %v", words, want, err)
 		}
 	})
 }

@@ -145,13 +145,32 @@ type dispatchCastRoads struct {
 // signature instantiated with them. These are references to the pinned checker, not a second inference engine.
 //
 //go:linkname dispatchInferenceContext github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).newInferenceContext
-func dispatchInferenceContext(receiver *checker.Checker, typeParameters []*checker.Type, signature *checker.Signature, flags checker.InferenceFlags, compare checker.TypeComparer) *checker.InferenceContext
+func dispatchInferenceContext(
+	receiver *checker.Checker,
+	typeParameters []*checker.Type,
+	signature *checker.Signature,
+	flags checker.InferenceFlags,
+	compare checker.TypeComparer,
+) *checker.InferenceContext
 
 //go:linkname dispatchInferTypeArguments github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferTypeArguments
-func dispatchInferTypeArguments(receiver *checker.Checker, node *ast.Node, signature *checker.Signature, arguments []*ast.Node, mode checker.CheckMode, context *checker.InferenceContext) []*checker.Type
+func dispatchInferTypeArguments(
+	receiver *checker.Checker,
+	node *ast.Node,
+	signature *checker.Signature,
+	arguments []*ast.Node,
+	mode checker.CheckMode,
+	context *checker.InferenceContext,
+) []*checker.Type
 
 //go:linkname dispatchSignatureInstantiation github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getSignatureInstantiation
-func dispatchSignatureInstantiation(receiver *checker.Checker, signature *checker.Signature, typeArguments []*checker.Type, javaScript bool, inferredTypeParameters []*checker.Type) *checker.Signature
+func dispatchSignatureInstantiation(
+	receiver *checker.Checker,
+	signature *checker.Signature,
+	typeArguments []*checker.Type,
+	javaScript bool,
+	inferredTypeParameters []*checker.Type,
+) *checker.Signature
 
 // dispatchCasts walks every module once for dispatch lookups and judges each (the comment at the top). A
 // candidate's own conditions are judged first, then the proof's references, which ask whether each other
@@ -160,7 +179,12 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 	if l.dispatchCastScan != nil {
 		return l.dispatchCastScan
 	}
-	roads := &dispatchCastRoads{sites: map[*ast.Node]*dispatchSite{}, declines: map[*ast.Node]string{}, callees: map[*ast.Symbol]*dispatchSite{}, uses: map[*ast.Node]*dispatchSite{}}
+	roads := &dispatchCastRoads{
+		sites:    map[*ast.Node]*dispatchSite{},
+		declines: map[*ast.Node]string{},
+		callees:  map[*ast.Symbol]*dispatchSite{},
+		uses:     map[*ast.Node]*dispatchSite{},
+	}
 	l.dispatchCastScan = roads
 	modules, err := l.moduleOrder(l.program.Files()[0])
 	if err != nil {
@@ -205,8 +229,8 @@ func (l *lowering) dispatchCasts() *dispatchCastRoads {
 		}
 		roads.sites[site.assertion] = site
 		roads.callees[site.callee] = site
-		for _, test := range site.presenceTests {
-			roads.uses[test] = site
+		for _, testCase := range site.presenceTests {
+			roads.uses[testCase] = site
 		}
 		for _, call := range site.calls {
 			roads.uses[call.node] = site
@@ -239,11 +263,15 @@ func (l *lowering) dispatchCandidate(node *ast.Node) *dispatchSite {
 	}
 	access := node.AsElementAccessExpression()
 	assertion := ast.SkipParentheses(access.Expression)
-	if assertion.Kind != ast.KindAsExpression || !ast.IsIdentifier(ast.SkipParentheses(assertion.AsAsExpression().Expression)) {
+	if assertion.Kind != ast.KindAsExpression ||
+		!ast.IsIdentifier(ast.SkipParentheses(assertion.AsAsExpression().Expression)) {
 		return nil
 	}
 	key := ast.SkipParentheses(access.ArgumentExpression)
-	if key.Kind != ast.KindPropertyAccessExpression || key.AsPropertyAccessExpression().QuestionDotToken != nil || key.Name().Text() != "kind" || !ast.IsIdentifier(ast.SkipParentheses(key.AsPropertyAccessExpression().Expression)) {
+	if key.Kind != ast.KindPropertyAccessExpression ||
+		key.AsPropertyAccessExpression().QuestionDotToken != nil ||
+		key.Name().Text() != "kind" ||
+		!ast.IsIdentifier(ast.SkipParentheses(key.AsPropertyAccessExpression().Expression)) {
 		return nil
 	}
 	return &dispatchSite{
@@ -268,7 +296,18 @@ func (l *lowering) dispatchTableReason(site *dispatchSite) string {
 // dispatchUseReason is the first of the conditions after the proof to fail, in their order, "" where all hold. Each
 // may fill site as it holds: the entries its keys, the escapes its callee and uses.
 func (l *lowering) dispatchUseReason(site *dispatchSite) string {
-	for _, condition := range []func(*dispatchSite) string{l.dispatchFunctionType, l.dispatchSingleSignature, l.dispatchEntries, l.dispatchNoAny, l.dispatchEntriesCount, l.dispatchSubjectFixed, l.dispatchPlainKind, l.dispatchEscapes, l.dispatchCallCondition, l.dispatchCallGuarded} {
+	for _, condition := range []func(*dispatchSite) string{
+		l.dispatchFunctionType,
+		l.dispatchSingleSignature,
+		l.dispatchEntries,
+		l.dispatchNoAny,
+		l.dispatchEntriesCount,
+		l.dispatchSubjectFixed,
+		l.dispatchPlainKind,
+		l.dispatchEscapes,
+		l.dispatchCallCondition,
+		l.dispatchCallGuarded,
+	} {
 		if reason := condition(site); reason != "" {
 			return reason
 		}
@@ -311,7 +350,9 @@ func (l *lowering) dispatchShape(site *dispatchSite) string {
 		}
 		return "shape: the table's declared type is a mapped type over an enum's keys"
 	}
-	if name.Flags()&checker.TypeFlagsIndexedAccess == 0 || name.AsIndexedAccessType().ObjectType() != mapped.TypeParameter() || !dispatchStringLiteral(name.AsIndexedAccessType().IndexType(), field) {
+	if name.Flags()&checker.TypeFlagsIndexedAccess == 0 ||
+		name.AsIndexedAccessType().ObjectType() != mapped.TypeParameter() ||
+		!dispatchStringLiteral(name.AsIndexedAccessType().IndexType(), field) {
 		return "shape: the mapped type's as clause isn't its member's " + field
 	}
 	for _, member := range flattenedMembers(mapped.ConstraintType()) {
@@ -338,7 +379,10 @@ func (l *lowering) dispatchNumericKeys(site *dispatchSite) string {
 	mapped.ResolveComponents(l.checker, declared)
 	field := site.subjectKind.Name().Text()
 	for _, member := range flattenedMembers(mapped.ConstraintType()) {
-		if kind := l.checker.GetTypeOfPropertyOfType(member, field); kind == nil || kind.Flags()&checker.TypeFlagsNumberLiteral == 0 {
+		if kind := l.checker.GetTypeOfPropertyOfType(
+			member,
+			field,
+		); kind == nil || kind.Flags()&checker.TypeFlagsNumberLiteral == 0 {
 			return "numeric keys: a key of the table's type isn't a number"
 		}
 	}
@@ -366,7 +410,9 @@ func (l *lowering) dispatchBinding(site *dispatchSite) string {
 	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() == nil {
 		return "the proof: the table isn't a variable with an initializer"
 	}
-	if list := declaration.Parent; list == nil || list.Kind != ast.KindVariableDeclarationList || list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
+	if list := declaration.Parent; list == nil ||
+		list.Kind != ast.KindVariableDeclarationList ||
+		list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
 		return "the proof: the table isn't a const"
 	}
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
@@ -390,7 +436,11 @@ func (l *lowering) dispatchTableReferences(symbol *ast.Symbol) []*ast.Node {
 	references := []*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if ast.IsIdentifier(node) && node != name && !ast.IsPartOfTypeNode(node) && !inTypeQuery(node) && l.numericKeyReference(node, symbol) {
+		if ast.IsIdentifier(node) &&
+			node != name &&
+			!ast.IsPartOfTypeNode(node) &&
+			!inTypeQuery(node) &&
+			l.numericKeyReference(node, symbol) {
 			references = append(references, node)
 		}
 		node.ForEachChild(visit)
@@ -427,7 +477,9 @@ func dispatchAssertionOf(reference *ast.Node) *ast.Node {
 	for operand.Parent != nil && operand.Parent.Kind == ast.KindParenthesizedExpression {
 		operand = operand.Parent
 	}
-	if parent := operand.Parent; parent != nil && parent.Kind == ast.KindAsExpression && parent.AsAsExpression().Expression == operand {
+	if parent := operand.Parent; parent != nil &&
+		parent.Kind == ast.KindAsExpression &&
+		parent.AsAsExpression().Expression == operand {
 		return parent
 	}
 	return nil
@@ -454,7 +506,9 @@ func dispatchUseKind(reference *ast.Node) string {
 		for asserted.Parent != nil && asserted.Parent.Kind == ast.KindParenthesizedExpression {
 			asserted = asserted.Parent
 		}
-		if lookup := asserted.Parent; lookup != nil && lookup.Kind == ast.KindElementAccessExpression && lookup.Expression() == asserted {
+		if lookup := asserted.Parent; lookup != nil &&
+			lookup.Kind == ast.KindElementAccessExpression &&
+			lookup.Expression() == asserted {
 			return "asserted for a lookup outside the dispatch's shape"
 		}
 		return "bound by a separate assertion"
@@ -565,7 +619,10 @@ func (l *lowering) dispatchEntries(site *dispatchSite) string {
 		// numericKey spells an integer from 0 to 2^53 - 1 by its digits, which parse back to it exactly.
 		number, _ := strconv.ParseFloat(name, 64)
 		key := dispatchKey{name: name, value: number, entry: element, function: function}
-		if signatures := l.checker.GetSignaturesOfType(l.checker.GetTypeOfSymbol(property), checker.SignatureKindCall); len(signatures) == 1 {
+		if signatures := l.checker.GetSignaturesOfType(
+			l.checker.GetTypeOfSymbol(property),
+			checker.SignatureKindCall,
+		); len(signatures) == 1 {
 			key.signature = signatures[0]
 			if len(signatures[0].Parameters()) != 0 {
 				key.members = l.checker.GetTypeAtPosition(signatures[0], 0)
@@ -641,7 +698,12 @@ func (l *lowering) dispatchEntriesCount(site *dispatchSite) string {
 		case entry.HasRestParameter():
 			return "entries count: key " + key.name + "'s entry has a rest parameter"
 		case len(entry.Parameters()) > len(key.signature.Parameters()):
-			return "entries count: key " + key.name + "'s entry declares " + dispatchCount(len(entry.Parameters()), "parameter") + ", its call signature " + strconv.Itoa(len(key.signature.Parameters()))
+			return "entries count: key " +
+				key.name +
+				"'s entry declares " +
+				dispatchCount(len(entry.Parameters()), "parameter") +
+				", its call signature " +
+				strconv.Itoa(len(key.signature.Parameters()))
 		}
 	}
 	return ""
@@ -680,10 +742,15 @@ func (l *lowering) dispatchEscapes(site *dispatchSite) string {
 		outer = outer.Parent
 	}
 	declaration := outer.Parent
-	if declaration == nil || declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() != outer || !ast.IsIdentifier(declaration.Name()) {
+	if declaration == nil ||
+		declaration.Kind != ast.KindVariableDeclaration ||
+		declaration.Initializer() != outer ||
+		!ast.IsIdentifier(declaration.Name()) {
 		return "escapes: the lookup's value isn't the whole initializer of a name"
 	}
-	if list := declaration.Parent; list == nil || list.Kind != ast.KindVariableDeclarationList || list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
+	if list := declaration.Parent; list == nil ||
+		list.Kind != ast.KindVariableDeclarationList ||
+		list.Flags&ast.NodeFlagsBlockScoped != ast.NodeFlagsConst {
 		return "escapes: fn isn't a const"
 	}
 	if ast.GetCombinedModifierFlags(declaration)&ast.ModifierFlagsExport != 0 {
@@ -704,7 +771,11 @@ func (l *lowering) dispatchEscapes(site *dispatchSite) string {
 	reason := ""
 	var visit func(node *ast.Node, nested bool) bool
 	visit = func(node *ast.Node, nested bool) bool {
-		if ast.IsIdentifier(node) && node != declaration.Name() && !ast.IsPartOfTypeNode(node) && !inTypeQuery(node) && l.numericKeyReference(node, site.callee) {
+		if ast.IsIdentifier(node) &&
+			node != declaration.Name() &&
+			!ast.IsPartOfTypeNode(node) &&
+			!inTypeQuery(node) &&
+			l.numericKeyReference(node, site.callee) {
 			reason = l.dispatchCalleeUse(site, node, nested)
 			return reason != ""
 		}
@@ -735,7 +806,9 @@ func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, ne
 			other = comparison.Left
 		}
 		other = ast.SkipParentheses(other)
-		if comparison.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken && ast.IsIdentifier(other) && l.valueSymbol(other) == l.checker.GetUndefinedSymbol() {
+		if comparison.OperatorToken.Kind == ast.KindEqualsEqualsEqualsToken &&
+			ast.IsIdentifier(other) &&
+			l.valueSymbol(other) == l.checker.GetUndefinedSymbol() {
 			site.presenceTests = append(site.presenceTests, parent)
 			return ""
 		}
@@ -755,7 +828,9 @@ func (l *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, ne
 		if len(call.Arguments.Nodes) == 0 {
 			return "escapes: a call of fn passes no argument"
 		}
-		if first := ast.SkipParentheses(call.Arguments.Nodes[0]); !ast.IsIdentifier(first) || l.valueSymbol(first) != site.subject {
+		if first := ast.SkipParentheses(
+			call.Arguments.Nodes[0],
+		); !ast.IsIdentifier(first) || l.valueSymbol(first) != site.subject {
 			return "escapes: a call of fn whose first argument isn't x"
 		}
 		site.calls = append(site.calls, dispatchCall{node: parent, optional: call.QuestionDotToken != nil})
@@ -791,18 +866,35 @@ func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
 				return "the call condition: key " + key.name + "'s call signature has a rest parameter"
 			}
 			if declared := len(key.signature.Parameters()); len(arguments) > declared {
-				return "the call condition: a call passes " + dispatchCount(len(arguments), "argument") + ", key " + key.name + "'s call signature declares " + strconv.Itoa(declared)
+				return "the call condition: a call passes " +
+					dispatchCount(len(arguments), "argument") +
+					", key " +
+					key.name +
+					"'s call signature declares " +
+					strconv.Itoa(declared)
 			}
 			if required := key.signature.MinArgumentCount(); len(arguments) < required {
-				return "the third clause: a call passes " + dispatchCount(len(arguments), "argument") + ", key " + key.name + "'s call signature requires " + strconv.Itoa(required)
+				return "the third clause: a call passes " +
+					dispatchCount(len(arguments), "argument") +
+					", key " +
+					key.name +
+					"'s call signature requires " +
+					strconv.Itoa(required)
 			}
 			if len(arguments) < 2 {
 				continue
 			}
 			slot := l.dispatchSlotAtCall(call.node, key.signature, arguments)
 			for position := 1; position < len(arguments); position++ {
-				if !l.checker.IsTypeAssignableTo(l.checker.GetTypeAtLocation(arguments[position]), l.checker.GetTypeAtPosition(slot, position)) {
-					return "the call condition: a call's argument " + strconv.Itoa(position+1) + " isn't assignable to key " + key.name + "'s parameter there"
+				if !l.checker.IsTypeAssignableTo(
+					l.checker.GetTypeAtLocation(arguments[position]),
+					l.checker.GetTypeAtPosition(slot, position),
+				) {
+					return "the call condition: a call's argument " +
+						strconv.Itoa(position+1) +
+						" isn't assignable to key " +
+						key.name +
+						"'s parameter there"
 				}
 			}
 		}
@@ -815,7 +907,11 @@ func (l *lowering) dispatchCallCondition(site *dispatchSite) string {
 // inference, as chooseOverload infers a generic candidate's (an inference context, inferTypeArguments, then
 // getSignatureInstantiation). Nothing here picks a type or erases one to any. The inferred type parameters
 // getSignatureInstantiation takes last change only a returned function's signature, which no condition reads.
-func (l *lowering) dispatchSlotAtCall(call *ast.Node, signature *checker.Signature, arguments []*ast.Node) *checker.Signature {
+func (l *lowering) dispatchSlotAtCall(
+	call *ast.Node,
+	signature *checker.Signature,
+	arguments []*ast.Node,
+) *checker.Signature {
 	if len(signature.TypeParameters()) == 0 {
 		return signature
 	}
@@ -842,7 +938,10 @@ func (l *lowering) dispatchCallGuarded(site *dispatchSite) string {
 			outer = outer.Parent
 		}
 		conditional := outer.Parent
-		if conditional == nil || conditional.Kind != ast.KindConditionalExpression || conditional.AsConditionalExpression().WhenFalse != outer || !slices.Contains(site.presenceTests, ast.SkipParentheses(conditional.AsConditionalExpression().Condition)) {
+		if conditional == nil ||
+			conditional.Kind != ast.KindConditionalExpression ||
+			conditional.AsConditionalExpression().WhenFalse != outer ||
+			!slices.Contains(site.presenceTests, ast.SkipParentheses(conditional.AsConditionalExpression().Condition)) {
 			return "escapes: a call of fn no presence test guards"
 		}
 	}

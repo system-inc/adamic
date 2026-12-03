@@ -36,9 +36,9 @@ const stopWhereOrFile = "a node's where, but the file alone where lowering kept 
 const stopWhereFile = "the file alone: a Gap"
 
 // stopWhereProgram is the why of a stop that names the whole program, never a unit: the checker's relation budget
-// spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it: firstLinkPass
-// reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row, so no Gap is
-// made of it (TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget).
+// spent, which countTypeTargets returns from findCycles (#wavembw). A first-link lowering never places it:
+// firstLinkPass reads the budget spent before it takes the pass's stop, and abandons the pass on the budget's own row,
+// so no Gap is made of it (TestCountTypeTargetsFirstLinkStopsAtTheSpentBudget).
 const stopWhereProgram = "the whole program, the relation budget spent: firstLinkPass abandons on the budget before placing it"
 
 // stopWhereAllowed is each function a judging pass reaches whose stops name their where without stopWhere, by file
@@ -200,8 +200,8 @@ var stopWhereAllowed = []struct {
 }
 
 // A judging pass's stop names where it lies through stopWhere, which in a first-link lowering never names the file
-// alone, so the lowering places it in a unit and traps that unit, where a stop naming only the file was a Gap that gave up the
-// rest of the pass: checkAccessorSpreads and checkRangeUnionReads did on tsc (#nxb3xh1). The judging passes are
+// alone, so the lowering places it in a unit and traps that unit, where a stop naming only the file was a Gap that gave
+// up the rest of the pass: checkAccessorSpreads and checkRangeUnionReads did on tsc (#nxb3xh1). The judging passes are
 // what lower.go hands firstLinkPass with rewrites false, read from its AST, and a pass's reach is every function
 // of the package it calls, or hands on as a value, transitively, by name alone, so a name two functions share
 // brings both in. The test fails on a NotYet or a Refused made in that reach whose Where isn't a call of
@@ -210,11 +210,11 @@ var stopWhereAllowed = []struct {
 // package, and the allowance holds body lowering's own stops, each at its node, beside the passes' stops that
 // still name the file alone.
 // Mutant: checkRangeUnionReads' Where put back to l.result.Source; this goes red.
-func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
-	t.Parallel()
+func TestJudgingPassStopsNameTheirWhereThroughStopWhere(test *testing.T) {
+	test.Parallel()
 	entries, err := os.ReadDir(".")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	type declared struct {
 		key  string
@@ -232,11 +232,11 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 		}
 		source, err := os.ReadFile(entry.Name())
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		file, err := parser.ParseFile(files, entry.Name(), source, 0)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		sources[entry.Name()] = source
 		if entry.Name() == "lower.go" {
@@ -246,7 +246,7 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 		for _, spec := range file.Imports {
 			path, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			name := path[strings.LastIndexByte(path, '/')+1:]
 			if spec.Name != nil {
@@ -259,11 +259,14 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 			if !isFunction || function.Body == nil {
 				continue
 			}
-			functions[function.Name.Name] = append(functions[function.Name.Name], declared{key: entry.Name() + " " + function.Name.Name, file: file, body: function.Body})
+			functions[function.Name.Name] = append(
+				functions[function.Name.Name],
+				declared{key: entry.Name() + " " + function.Name.Name, file: file, body: function.Body},
+			)
 		}
 	}
 	if lowerFile == nil {
-		t.Fatal("no lower.go to read the judging passes from")
+		test.Fatal("no lower.go to read the judging passes from")
 	}
 	// named is the name an expression gives a function of the package, by an identifier or a selector, or "" for
 	// another package's.
@@ -319,7 +322,11 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	})
 	for _, pass := range []string{"checkAccessorSpreads", "checkRangeUnionReads", "checkViewWidenedReads"} {
 		if !passes[pass] || !reached[pass] {
-			t.Fatalf("%s isn't read as a judging pass from lower.go (passes %v), so the walk below proves nothing", pass, slices.Sorted(maps.Keys(passes)))
+			test.Fatalf(
+				"%s isn't read as a judging pass from lower.go (passes %v), so the walk below proves nothing",
+				pass,
+				slices.Sorted(maps.Keys(passes)),
+			)
 		}
 	}
 	for len(queue) > 0 {
@@ -338,7 +345,8 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 				if !isLiteral {
 					return true
 				}
-				if kind, isIdent := literal.Type.(*ast.Ident); !isIdent || kind.Name != "NotYet" && kind.Name != "Refused" {
+				if kind, isIdent := literal.Type.(*ast.Ident); !isIdent ||
+					kind.Name != "NotYet" && kind.Name != "Refused" {
 					return true
 				}
 				where := "no Where"
@@ -350,7 +358,8 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 					if key, isKey := field.Key.(*ast.Ident); !isKey || key.Name != "Where" {
 						continue
 					}
-					if call, isCall := field.Value.(*ast.CallExpr); isCall && named(function.file, call.Fun) == "stopWhere" {
+					if call, isCall := field.Value.(*ast.CallExpr); isCall &&
+						named(function.file, call.Fun) == "stopWhere" {
 						return true
 					}
 					start, end := files.Position(field.Value.Pos()), files.Position(field.Value.End())
@@ -365,7 +374,7 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	allowed := map[string]int{}
 	for _, allowance := range stopWhereAllowed {
 		if _, twice := allowed[allowance.function]; twice || allowance.why == "" {
-			t.Errorf("%s is allowed twice, or with no why", allowance.function)
+			test.Errorf("%s is allowed twice, or with no why", allowance.function)
 		}
 		allowed[allowance.function] = allowance.stops
 	}
@@ -374,10 +383,19 @@ func TestJudgingPassStopsNameTheirWhereThroughStopWhere(t *testing.T) {
 	maps.Copy(keys, counted)
 	for _, key := range slices.Sorted(maps.Keys(keys)) {
 		if counted[key] != allowed[key] {
-			wrong = append(wrong, key+": "+strconv.Itoa(counted[key])+" stops whose Where isn't stopWhere's ("+strings.Join(wheres[key], "; ")+"), allowed "+strconv.Itoa(allowed[key]))
+			wrong = append(wrong, key+
+				": "+
+				strconv.Itoa(counted[key])+
+				" stops whose Where isn't stopWhere's ("+
+				strings.Join(wheres[key], "; ")+
+				"), allowed "+
+				strconv.Itoa(allowed[key]))
 		}
 	}
 	if len(wrong) > 0 {
-		t.Errorf("a judging pass reaches stops whose Where isn't stopWhere's, which may place in no unit and leave the pass's judgment abandoned; give each its where through l.stopWhere (stop_where.go), or allow it in stopWhereAllowed with why:\n%s", strings.Join(wrong, "\n"))
+		test.Errorf(
+			"a judging pass reaches stops whose Where isn't stopWhere's, which may place in no unit and leave the pass's judgment abandoned; give each its where through l.stopWhere (stop_where.go), or allow it in stopWhereAllowed with why:\n%s",
+			strings.Join(wrong, "\n"),
+		)
 	}
 }

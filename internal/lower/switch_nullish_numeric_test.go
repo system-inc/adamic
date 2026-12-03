@@ -6,8 +6,8 @@ import (
 )
 
 // The native leg is the plain backend probe table's receiver.ts row.
-func TestSwitchNullishNumericReceiver(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericReceiver(test *testing.T) {
+	test.Parallel()
 	source := `enum Kind { First, Second, Other }
 interface Entry { kind: Kind }
 function receiver(entry: Entry | undefined): string {
@@ -22,12 +22,12 @@ console.log(receiver({ kind: Kind.First }));
 console.log(receiver({ kind: Kind.Second }));
 console.log(receiver({ kind: Kind.Other }));
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's field.ts row.
-func TestSwitchNullishNumericField(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericField(test *testing.T) {
+	test.Parallel()
 	source := `enum NewLineKind { CarriageReturnLineFeed, LineFeed }
 interface Options { newLine?: NewLineKind | null }
 function field(options: Options): string {
@@ -43,12 +43,12 @@ console.log(field({ newLine: NewLineKind.CarriageReturnLineFeed }));
 console.log(field({ newLine: NewLineKind.LineFeed }));
 console.log(field({ newLine: null }));
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's called.ts row.
-func TestSwitchNullishNumericCall(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericCall(test *testing.T) {
+	test.Parallel()
 	source := `enum ModuleKind { CommonJS = 1, ESNext = 99 }
 function format(choice: number): ModuleKind.ESNext | ModuleKind.CommonJS | undefined {
     if (choice === 0) return ModuleKind.ESNext;
@@ -66,12 +66,12 @@ console.log(called(0));
 console.log(called(1));
 console.log(called(2));
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's number.ts row.
-func TestSwitchNullishNumericNumber(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericNumber(test *testing.T) {
+	test.Parallel()
 	source := `function choose(value: number | undefined): string {
     switch (value) {
         case 0: return 'zero';
@@ -83,12 +83,12 @@ console.log(choose(-0));
 console.log(choose(0));
 console.log(choose(undefined));
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's fallthrough.ts row.
-func TestSwitchNullishNumericFallthrough(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericFallthrough(test *testing.T) {
+	test.Parallel()
 	source := `function choose(value: number | undefined): void {
     switch (value) {
         case undefined:
@@ -121,12 +121,12 @@ function middle(value: number | undefined): void {
 middle(undefined);
 middle(2);
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's exhaustive.ts row.
-func TestSwitchNullishNumericExhaustive(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericExhaustive(test *testing.T) {
+	test.Parallel()
 	source := `enum Kind { First, Second }
 function choose(value: Kind | undefined): void {
     switch (value) {
@@ -139,12 +139,12 @@ choose(undefined);
 choose(Kind.First);
 choose(Kind.Second);
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's once.ts row.
-func TestSwitchNullishNumericOnce(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericOnce(test *testing.T) {
+	test.Parallel()
 	source := `function observed(value: number | undefined): number | undefined {
     console.log('evaluated');
     return value;
@@ -159,12 +159,12 @@ function choose(value: number | undefined): void {
 choose(undefined);
 choose(1);
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's label-order.ts row.
-func TestSwitchNullishNumericLabelEvaluation(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericLabelEvaluation(test *testing.T) {
+	test.Parallel()
 	source := `enum Kind { First, Second }
 function labels(name: string): typeof Kind {
     console.log(name);
@@ -181,12 +181,12 @@ choose(undefined);
 choose(Kind.First);
 choose(Kind.Second);
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's label-order-null.ts row.
-func TestSwitchNullishNumericLabelEvaluationBoxed(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericLabelEvaluationBoxed(test *testing.T) {
+	test.Parallel()
 	source := `enum Kind { First, Second }
 function labels(name: string): typeof Kind {
     console.log(name);
@@ -205,12 +205,12 @@ choose({ kind: null });
 choose({ kind: Kind.First });
 choose({ kind: Kind.Second });
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // The native leg is the plain backend probe table's five control rows.
-func TestSwitchNullishNumericControls(t *testing.T) {
-	t.Parallel()
+func TestSwitchNullishNumericControls(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"control-string", `interface Option { type: string | Map<string, number> }
 function choose(option: Option): string {
@@ -256,12 +256,12 @@ console.log(choose(0, 0));
 console.log(choose(0, 0));
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var pending *NotYet
 			if !errors.As(err, &pending) || pending.What != "a case whose type differs from the switch's" {
-				t.Fatalf("want the existing case type stop, got %v", err)
+				test.Fatalf("want the existing case type stop, got %v", err)
 			}
 		})
 	}

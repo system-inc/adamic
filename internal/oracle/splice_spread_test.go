@@ -21,12 +21,12 @@ import (
 // after a spread, which leaves the array as it was and releases what was packed. stop_representation.ts
 // spreads functions into objects that have a name and stops where each is seen as one (#ppkjh2p). The mutants are in
 // testdata/splice_spread/mutants.md.
-func TestSpliceSpread(t *testing.T) {
-	t.Parallel()
+func TestSpliceSpread(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/splice_spread"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -34,42 +34,45 @@ func TestSpliceSpread(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if entry.Name() == "stop_representation.ts" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "a function value of type () => number seen as { readonly name: string; }, an object type without a call signature") {
-					t.Fatalf("want each function stopped where it's seen as an object, got %v", err)
+				if !errors.As(err, &notYet) || !strings.Contains(
+					err.Error(),
+					"a function value of type () => number seen as { readonly name: string; }, an object type without a call signature",
+				) {
+					test.Fatalf("want each function stopped where it's seen as an object, got %v", err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
 			spliced := false
 			for _, function := range program.Functions {
 				spliced = spliced || function.Name == "array_splice_arguments"
 			}
 			if !spliced {
-				t.Fatal("no splice lowered through array_splice_arguments")
+				test.Fatal("no splice lowered through array_splice_arguments")
 			}
-			sanitized, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+			sanitized, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" {
-				t.Errorf("leaks: %s", leaked)
+				test.Errorf("leaks: %s", leaked)
 			}
 			backends := []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"JavaScript", onJavaScriptBackend(t, program)}}
+			}{{"release", released(test, program)}, {"JavaScript", onJavaScriptBackend(test, program)}}
 			if comparable {
 				backends = append(backends, struct {
 					name string
@@ -78,13 +81,21 @@ func TestSpliceSpread(t *testing.T) {
 			}
 			for _, backend := range backends {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Errorf("%s: %s: Node %q, %s %q, stderr %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout, backend.got.stderr)
+					test.Errorf(
+						"%s: %s: Node %q, %s %q, stderr %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+						backend.got.stderr,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 7 {
-		t.Fatalf("found %d programs, want 7", programs)
+		test.Fatalf("found %d programs, want 7", programs)
 	}
 }

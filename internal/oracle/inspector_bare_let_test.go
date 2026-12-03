@@ -8,46 +8,46 @@ import (
 	"testing"
 )
 
-func TestInspectorBareLetInitializationAgrees(t *testing.T) {
-	t.Parallel()
+func TestInspectorBareLetInitializationAgrees(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/inspector_bare_let.a"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	capturedUnionRuns(t, path, program, "undefined\nfalse\nReferenceError\nundefined\n")
+	capturedUnionRuns(test, path, program, "undefined\nfalse\nReferenceError\nundefined\n")
 }
 
-func TestInspectorDoomedLetAgrees(t *testing.T) {
-	t.Parallel()
+func TestInspectorDoomedLetAgrees(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/inspector_doomed_let.a"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	capturedUnionRuns(t, path, program, "disabled\n")
+	capturedUnionRuns(test, path, program, "disabled\n")
 	if os.Getenv("ADAMIC_ORACLE_WASI") == "1" {
-		if why := disagreement(run{stdout: []byte("disabled\n")}, onWASI(t, native.C(program))); why != "" {
-			t.Fatal(why)
+		if why := disagreement(run{stdout: []byte("disabled\n")}, onWASI(test, native.C(program))); why != "" {
+			test.Fatal(why)
 		}
 	}
 }
 
-func TestInspectorLetNonNullCheckPrecedesTrap(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetNonNullCheckPrecedesTrap(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/lower/testdata/inspector_doomed/non_null_let.ts"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	message := ""
 	for _, s := range program.Strings {
@@ -56,29 +56,33 @@ func TestInspectorLetNonNullCheckPrecedesTrap(t *testing.T) {
 		}
 	}
 	if message == "" {
-		t.Fatal("missing non-null check")
+		test.Fatal("missing non-null check")
 	}
 	want := run{stderr: []byte("adamic: panic: " + message + "\n"), exitCode: 70}
-	sanitized, _ := nativelyUncached(t, program)
-	for name, got := range map[string]run{"native": releasedUncached(t, program), "sanitized": sanitized, "javascript": onSliceJavaScript(t, program)} {
+	sanitized, _ := nativelyUncached(test, program)
+	for name, got := range map[string]run{
+		"native":     releasedUncached(test, program),
+		"sanitized":  sanitized,
+		"javascript": onSliceJavaScript(test, program),
+	} {
 		if why := disagreement(want, got); why != "" {
-			t.Errorf("%s: %s: stdout=%q stderr=%q exit=%d", name, why, got.stdout, got.stderr, got.exitCode)
+			test.Errorf("%s: %s: stdout=%q stderr=%q exit=%d", name, why, got.stdout, got.stderr, got.exitCode)
 		}
 	}
-	t.Log(message)
+	test.Log(message)
 }
 
-func TestInspectorLetCountsRecords(t *testing.T) {
-	t.Parallel()
+func TestInspectorLetCountsRecords(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"inspector_bare_let.a", "inspector_doomed_let.a"} {
 		key := "internal/oracle/testdata/" + name
-		_, measure := counted(t, key, false, nil, false, false)
+		_, measure := counted(test, key, false, nil, false, false)
 		row := measure()
 		if *updateCounts {
 			measuredCounts.Store(key, row)
 		} else {
-			regenerateCountRecord(t, "runtime", key, row)
+			regenerateCountRecord(test, "runtime", key, row)
 		}
-		t.Log(row)
+		test.Log(row)
 	}
 }

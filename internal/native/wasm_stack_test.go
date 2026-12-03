@@ -83,39 +83,58 @@ int main(int argc, char **argv) {
 // command, called rather than copied, and run under node:wasi by run.mjs, with observeWASI's 30 s deadline, so a
 // hang fails here. The shallow control run prints the true checksum, so the overflow's missing line is the trap's.
 // Mutant (wasm_stack.mutants.md): --stack-first dropped from WASILinkFlags, and the overflow prints a wrong checksum.
-func TestWASIStackOverflowTraps(t *testing.T) {
-	t.Parallel()
-	sysroot := wasitest.Require(t, "ADAMIC_TEST_WASI")
+func TestWASIStackOverflowTraps(test *testing.T) {
+	test.Parallel()
+	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
 	for _, tool := range []string{wasiCompiler(), "node"} {
 		if _, err := toolchain.Path(tool); err != nil {
-			t.Fatalf("WASI toolchain missing: %s: %v", tool, err)
+			test.Fatalf("WASI toolchain missing: %s: %v", tool, err)
 		}
 	}
 	// The toolchain is pinned: a clang other than wasi-sdk 27's fails here, by name, rather than skipping.
 	if _, err := native_runtime.WASIClang(); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	repository, err := filepath.Abs("../..")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	scratch := t.TempDir()
+	scratch := test.TempDir()
 	source := filepath.Join(scratch, "overflow.c")
-	writeWASIFile(t, source, stackOverflowProgram)
+	writeWASIFile(test, source, stackOverflowProgram)
 	module := filepath.Join(scratch, "overflow.wasm")
 	// run.mjs reads __stack_low for its canary; exporting it moves nothing in the layout.
-	arguments := append(wasiFlags(sysroot), native_runtime.WASILinkFlags(native_runtime.Options{Target: "wasm32-wasi"})...)
+	arguments := append(
+		wasiFlags(sysroot),
+		native_runtime.WASILinkFlags(native_runtime.Options{Target: "wasm32-wasi"})...,
+	)
 	arguments = append(arguments, "-Wl,--export=__stack_low", source, "-o", module)
 	if output, err := toolchain.Command(wasiCompiler(), arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("WASI link: %v\n%s", err, output)
+		test.Fatalf("WASI link: %v\n%s", err, output)
 	}
 	runner := filepath.Join(repository, "internal/native/wasm/run.mjs")
-	control := observeWASI(t, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module, "shallow")
-	if want := fmt.Sprintf("checksum %d\n", uint64(stackOverflowWords)*stackOverflowWord); control.exit != 0 || string(control.stdout) != want || len(control.stderr) != 0 {
-		t.Fatalf("shallow control: exit=%d stdout=%q stderr=%q, want exit 0 and %q", control.exit, control.stdout, control.stderr, want)
+	control := observeWASI(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module, "shallow")
+	if want := fmt.Sprintf(
+		"checksum %d\n",
+		uint64(stackOverflowWords)*stackOverflowWord,
+	); control.exit != 0 || string(control.stdout) != want || len(control.stderr) != 0 {
+		test.Fatalf(
+			"shallow control: exit=%d stdout=%q stderr=%q, want exit 0 and %q",
+			control.exit,
+			control.stdout,
+			control.stderr,
+			want,
+		)
 	}
-	overflow := observeWASI(t, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module)
-	if overflow.exit == 0 || strings.Contains(string(overflow.stdout), "checksum") || !strings.Contains(strings.ToLower(string(overflow.stderr)), "out of bounds") {
-		t.Fatalf("an unchecked overflow past the stack: exit=%d stdout=%q stderr=%q, want a nonzero exit, no checksum and an out-of-bounds trap", overflow.exit, overflow.stdout, overflow.stderr)
+	overflow := observeWASI(test, scratch, "node", "--disable-warning=ExperimentalWarning", runner, module)
+	if overflow.exit == 0 ||
+		strings.Contains(string(overflow.stdout), "checksum") ||
+		!strings.Contains(strings.ToLower(string(overflow.stderr)), "out of bounds") {
+		test.Fatalf(
+			"an unchecked overflow past the stack: exit=%d stdout=%q stderr=%q, want a nonzero exit, no checksum and an out-of-bounds trap",
+			overflow.exit,
+			overflow.stdout,
+			overflow.stderr,
+		)
 	}
 }

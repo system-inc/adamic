@@ -8,8 +8,8 @@ import "testing"
 // native printed 0 or "" where Node printed g()'s value (#wkfwexm, found by Lower on #smqr4vn). Each
 // program below runs on Node, on the JavaScript backend and as sanitized native, and the three must print
 // the same lines. Mutant: the split's test back to IsUndefined alone, and every null row reds natively.
-func TestAsyncCoalesceSplitTreatsNullAsMissing(t *testing.T) {
-	t.Parallel()
+func TestAsyncCoalesceSplitTreatsNullAsMissing(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
 		{"a number or null", `async function g(): Promise<number> { return 5; }
 async function h(x: number | null): Promise<string> { const r = x ?? await g(); return String(r); }
@@ -85,12 +85,18 @@ console.log(await h(null, 7));
 console.log(await h(1, null));
 `, "5\n7\n1\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNode(t, probe.source)
-			code, stdout, stderr := brandedNative(t, program)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNode(test, probe.source)
+			code, stdout, stderr := brandedNative(test, program)
 			if code != 0 || stdout != probe.want || stderr != "" {
-				t.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints", code, stdout, stderr, probe.want)
+				test.Fatalf(
+					"native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints",
+					code,
+					stdout,
+					stderr,
+					probe.want,
+				)
 			}
 		})
 	}

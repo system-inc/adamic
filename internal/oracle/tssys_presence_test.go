@@ -17,25 +17,25 @@ import (
 // output is pinned, so a fixture that stopped testing a member shows here before it shows as an
 // agreement. This isn't in the oracle's fixtures list, so no counted row moves with it. Mutants:
 // lower/tssys_presence.mutants.md.
-func TestTsSysPresenceAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestTsSysPresenceAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	const want = "tryEnableSourceMapsForHost\nsetBlocking\n" +
 		"direct: writeOutputIsTTY false\ndirect: no getMemoryUsage\ndirect: memory -1, base64encode function, clearScreen undefined\nencoded direct\ncreateDirectory out\ndirect: tsconfig.json {}\n" +
 		"arrow: writeOutputIsTTY false\narrow: no getMemoryUsage\narrow: memory -1, base64encode function, clearScreen undefined\nencoded arrow\ncreateDirectory out\narrow: tsconfig.json {}\n" +
 		"writeFile out.js emitted\n"
 	for _, entry := range []string{"main.a", "main.ts"} {
-		t.Run(entry, func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/tssys_presence_twin/" + entry
 			path, err := filepath.Abs(filepath.Join(repository, relative))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			if node := onNode(t, path); string(node.stdout) != want || node.exitCode != 0 {
-				t.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
+			if node := onNode(test, path); string(node.stdout) != want || node.exitCode != 0 {
+				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
 			}
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, relative)
+			generatorAgrees(test, relative)
 		})
 	}
 }
@@ -47,21 +47,21 @@ func TestTsSysPresenceAgreesWithNode(t *testing.T) {
 // natively, sanitized and on the JavaScript backend, as .a and as .ts, and the later read must find the
 // literal's method. Node's own output is pinned. Not in the oracle's fixtures list, so no counted row
 // moves with it. Mutant 14 in lower/reach_roads.mutants.md.
-func TestTsSysEarlyReadStopsAsNodeDoes(t *testing.T) {
-	t.Parallel()
+func TestTsSysEarlyReadStopsAsNodeDoes(test *testing.T) {
+	test.Parallel()
 	const want = "ReferenceError|Cannot access 'nodeSystem' before initialization\nlate: writeOutputIsTTY present\ndone\n"
 	for _, entry := range []string{"main.a", "main.ts"} {
-		t.Run(entry, func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/tssys_presence_early/" + entry
 			path, err := filepath.Abs(filepath.Join(repository, relative))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			if node := onNode(t, path); string(node.stdout) != want || node.exitCode != 0 {
-				t.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
+			if node := onNode(test, path); string(node.stdout) != want || node.exitCode != 0 {
+				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
 			}
-			generatorAgrees(t, relative)
+			generatorAgrees(test, relative)
 		})
 	}
 }

@@ -25,18 +25,18 @@ import (
 
 // predicateParameterSite is where getFirst passes its parameter to find in every fixture: the checked
 // closure's words name it.
-func predicateParameterSite(t *testing.T, path string) string {
-	t.Helper()
+func predicateParameterSite(test *testing.T, path string) string {
+	test.Helper()
 	source, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, "return find(shapes, predicate);"); column >= 0 {
 			return fmt.Sprintf("%s:%d:%d", path, number+1, column+len("return find(shapes, ")+1)
 		}
 	}
-	t.Fatalf("%s: no pass site", path)
+	test.Fatalf("%s: no pass site", path)
 	return ""
 }
 
@@ -58,46 +58,62 @@ func predicateParameterClosures(program *ir.Program) int {
 // its parameter, but lowering never lowers its body, so the admitted guard, which judges only lowered
 // regions, doesn't stop it, and the one closure is getFirst's. As .a, honest is the twin the parameter
 // keeps refused in, with its fix named.
-func TestPredicateParameterPassedAsCheckedClosure(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterPassedAsCheckedClosure(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{
 		{"honest", "radius 3\nnone\n"},
 		{"conditional", "radius 3\n"},
 		{"uncalled", "radius 3\nnone\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			witness, path := predicateParameterInput(t, probe.name)
-			node := onNode(t, witness)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			witness, path := predicateParameterInput(test, probe.name)
+			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
-				t.Fatal("source Node: " + difference)
+				test.Fatal("source Node: " + difference)
 			}
 			if probe.name == "honest" {
-				_, err := lowered(t, witness)
+				_, err := lowered(test, witness)
 				var refused *lower.Refused
 				if !errors.As(err, &refused) {
-					t.Fatalf(".a witness: want the parameter refused, got %v", err)
+					test.Fatalf(".a witness: want the parameter refused, got %v", err)
 				}
-				t.Logf(".a: %v", err)
-				if refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` || refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
-					t.Fatalf(".a witness: want the parameter refused with its fix, got %q, fix %q", refused.What, refused.Fix)
+				test.Logf(".a: %v", err)
+				if refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
+					refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
+					test.Fatalf(
+						".a witness: want the parameter refused with its fix, got %q, fix %q",
+						refused.What,
+						refused.Fix,
+					)
 				}
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if closures := predicateParameterClosures(program); closures != 1 {
-				t.Fatalf("want one checked closure, got %d", closures)
+				test.Fatalf("want one checked closure, got %d", closures)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s on %s: exit %d, stdout %q, stderr %q",
+						difference,
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if report := leaksUncached(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaksUncached(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
@@ -109,23 +125,26 @@ func TestPredicateParameterPassedAsCheckedClosure(t *testing.T) {
 // in the forwarder's words. With the forwarder's check taken out of the IR, the closure's own check stops
 // the lie at getFirst's pass site, exit 70 with nothing printed, on sanitized and released native and the
 // JavaScript backend. That second run is the closure's own stop, which the source mutant reddens.
-func TestPredicateParameterLieStopsAtTheClosure(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterLieStopsAtTheClosure(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"lie", "escape"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			witness, path := predicateParameterInput(t, name)
-			if difference := disagreement(run{stdout: []byte("radius undefined\n")}, onNode(t, witness)); difference != "" {
-				t.Fatal("source Node: " + difference)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			witness, path := predicateParameterInput(test, name)
+			if difference := disagreement(
+				run{stdout: []byte("radius undefined\n")},
+				onNode(test, witness),
+			); difference != "" {
+				test.Fatal("source Node: " + difference)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			declared := ""
 			source, err := os.ReadFile(path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			for number, line := range strings.Split(string(source), "\n") {
 				if strings.HasPrefix(line, "function isCircleLie(") {
@@ -133,17 +152,35 @@ func TestPredicateParameterLieStopsAtTheClosure(t *testing.T) {
 				}
 			}
 			stops := func(program *ir.Program, message string) {
-				t.Helper()
+				test.Helper()
 				want := run{stderr: []byte(message), exitCode: 70}
-				sanitized, _ := nativelyUncached(t, program)
-				for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
-					t.Logf("%s: exit %d, stdout %q, stderr %q", []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+				sanitized, _ := nativelyUncached(test, program)
+				for index, got := range []run{
+					sanitized,
+					releasedUncached(test, program),
+					onJavaScriptBackend(test, program),
+				} {
+					test.Logf(
+						"%s: exit %d, stdout %q, stderr %q",
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 					if difference := disagreement(want, got); difference != "" {
-						t.Fatalf("%s on %s: want %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], message)
+						test.Fatalf(
+							"%s on %s: want %q",
+							difference,
+							[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+							message,
+						)
 					}
 				}
 			}
-			stops(program, fmt.Sprintf("adamic: panic: predicate isCircleLie used as a value, declared at %s, true branch: source Shape, target Circle\n", declared))
+			stops(program, fmt.Sprintf(
+				"adamic: panic: predicate isCircleLie used as a value, declared at %s, true branch: source Shape, target Circle\n",
+				declared,
+			))
 			changes := 0
 			for index := range program.Functions {
 				if !strings.HasSuffix(program.Functions[index].Name, "_value") {
@@ -161,29 +198,32 @@ func TestPredicateParameterLieStopsAtTheClosure(t *testing.T) {
 				})
 			}
 			if changes != 1 {
-				t.Fatalf("the forwarder's check: removed %d", changes)
+				test.Fatalf("the forwarder's check: removed %d", changes)
 			}
-			stops(program, fmt.Sprintf("adamic: panic: predicate parameter predicate passed at %s, true branch: source Shape, target Circle\n", predicateParameterSite(t, path)))
+			stops(program, fmt.Sprintf(
+				"adamic: panic: predicate parameter predicate passed at %s, true branch: source Shape, target Circle\n",
+				predicateParameterSite(test, path),
+			))
 		})
 	}
 }
 
 // What doesn't reach the closure stops at its own wall, measured: `isCircle.bind(undefined)` at bind's
 // stop for a narrowing signature, and an overload set at its own stop as a value, which main has.
-func TestPredicateParameterOtherRoadsStop(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterOtherRoadsStop(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, what string }{
 		{"bind", "bind of a narrowing function signature"},
 		{"overload", "an overloaded function as a value"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, path := predicateParameterInput(t, probe.name)
-			_, err := lowered(t, path)
-			t.Logf("%v", err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, path := predicateParameterInput(test, probe.name)
+			_, err := lowered(test, path)
+			test.Logf("%v", err)
 			var notYet *lower.NotYet
 			if !errors.As(err, &notYet) || notYet.What != probe.what {
-				t.Fatalf("want NotYet %q, got %v", probe.what, err)
+				test.Fatalf("want NotYet %q, got %v", probe.what, err)
 			}
 		})
 	}
@@ -191,33 +231,40 @@ func TestPredicateParameterOtherRoadsStop(t *testing.T) {
 
 // predicateParameterRuns is what program does on sanitized and released native and the JavaScript
 // backend, each beside node, for a row whose stop didn't hold.
-func predicateParameterRuns(t *testing.T, program *ir.Program, node run) string {
-	t.Helper()
-	sanitized, _ := nativelyUncached(t, program)
+func predicateParameterRuns(test *testing.T, program *ir.Program, node run) string {
+	test.Helper()
+	sanitized, _ := nativelyUncached(test, program)
 	described := []string{}
-	for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+	for index, got := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
 		against := disagreement(node, got)
 		if against == "" {
 			against = "agrees with Node"
 		}
-		described = append(described, fmt.Sprintf("%s exit %d, stdout %q, stderr %q, %s", []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr, against))
+		described = append(described, fmt.Sprintf(
+			"%s exit %d, stdout %q, stderr %q, %s",
+			[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+			got.exitCode,
+			got.stdout,
+			got.stderr,
+			against,
+		))
 	}
 	return strings.Join(described, "; ")
 }
 
 // predicateParameterSpreadSite is where getFirstSpread spreads its arguments into find.
-func predicateParameterSpreadSite(t *testing.T, path string) string {
-	t.Helper()
+func predicateParameterSpreadSite(test *testing.T, path string) string {
+	test.Helper()
 	source, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for number, line := range strings.Split(string(source), "\n") {
 		if column := strings.Index(line, "return find(...args);"); column >= 0 {
 			return fmt.Sprintf("%s:%d:%d", path, number+1, column+len("return find(")+1)
 		}
 	}
-	t.Fatalf("%s: no spread site", path)
+	test.Fatalf("%s: no spread site", path)
 	return ""
 }
 
@@ -227,8 +274,8 @@ func predicateParameterSpreadSite(t *testing.T, path string) string {
 // Node prints "seen at 0", default_index's prints "seen at -1", and optional_decides' isCircleAt and
 // proven_optional's proven isCircleSeen answer none where Node finds the circle, a wrong answer with no
 // lie. Each stops at getFirst's pass site until the closure forwards every argument.
-func TestPredicateParameterClosureStopsOnMoreParameters(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterClosureStopsOnMoreParameters(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{
 		{"optional_index", "seen at 0\nseen at 1\nradius 3\n"},
 		{"default_index", "seen at 0\nseen at 1\nradius 3\n"},
@@ -236,23 +283,23 @@ func TestPredicateParameterClosureStopsOnMoreParameters(t *testing.T) {
 		{"arrow_optional", "seen at 0\nseen at 1\nradius 3\n"},
 		{"proven_optional", "radius 3\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			witness, path := predicateParameterInput(t, probe.name)
-			node := onNode(t, witness)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			witness, path := predicateParameterInput(test, probe.name)
+			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
-				t.Fatal("source Node: " + difference)
+				test.Fatal("source Node: " + difference)
 			}
-			predicateParameterRefusedAsA(t, witness)
-			program, err := lowered(t, path)
+			predicateParameterRefusedAsA(test, witness)
+			program, err := lowered(test, path)
 			if err == nil {
-				t.Fatalf(".ts lowered: %s", predicateParameterRuns(t, program, node))
+				test.Fatalf(".ts lowered: %s", predicateParameterRuns(test, program, node))
 			}
-			t.Logf(".ts: %v", err)
+			test.Logf(".ts: %v", err)
 			var notYet *lower.NotYet
 			want := "a predicate parameter passed as a checked closure, which may call a function that observes its argument count, collects rest arguments or declares more parameters than its type names"
-			if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != predicateParameterSite(t, path) {
-				t.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSite(t, path), err)
+			if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != predicateParameterSite(test, path) {
+				test.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSite(test, path), err)
 			}
 		})
 	}
@@ -261,26 +308,28 @@ func TestPredicateParameterClosureStopsOnMoreParameters(t *testing.T) {
 // find(...args) hands find's narrowing overload a predicate no written argument is, so predicateArguments
 // stops at the spread rather than skip the parameter: spread_static's lying static method and
 // spread_declared's lying declaration would each reach find raw, and Node prints "radius undefined".
-func TestPredicateParameterSpreadStops(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterSpreadStops(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"spread_static", "spread_declared"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			witness, path := predicateParameterInput(t, name)
-			node := onNode(t, witness)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			witness, path := predicateParameterInput(test, name)
+			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte("radius undefined\n")}, node); difference != "" {
-				t.Fatal("source Node: " + difference)
+				test.Fatal("source Node: " + difference)
 			}
-			predicateParameterRefusedAsA(t, witness)
-			program, err := lowered(t, path)
+			predicateParameterRefusedAsA(test, witness)
+			program, err := lowered(test, path)
 			if err == nil {
-				t.Fatalf(".ts lowered: %s", predicateParameterRuns(t, program, node))
+				test.Fatalf(".ts lowered: %s", predicateParameterRuns(test, program, node))
 			}
-			t.Logf(".ts: %v", err)
+			test.Logf(".ts: %v", err)
 			var notYet *lower.NotYet
 			want := "a spread argument covering a predicate parameter"
-			if !errors.As(err, &notYet) || notYet.What != want || notYet.Where != predicateParameterSpreadSite(t, path) {
-				t.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSpreadSite(t, path), err)
+			if !errors.As(err, &notYet) ||
+				notYet.What != want ||
+				notYet.Where != predicateParameterSpreadSite(test, path) {
+				test.Fatalf("want NotYet %q at %s, got %v", want, predicateParameterSpreadSite(test, path), err)
 			}
 		})
 	}
@@ -289,30 +338,41 @@ func TestPredicateParameterSpreadStops(t *testing.T) {
 // The parameter count's control: direct_control passes isCircleSeen to find itself, with no closure
 // between, so find's index reaches it as Node hands it, and it agreed with Node at -2 (J-7cm0rvp). Its
 // getFirst is never called, so it's a second uncalled forwarder the admitted guard leaves alone.
-func TestPredicateParameterClosureCountControls(t *testing.T) {
-	t.Parallel()
+func TestPredicateParameterClosureCountControls(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut string }{
 		{"direct_control", "seen at 0\nseen at 1\nradius 3\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			witness, path := predicateParameterInput(t, probe.name)
-			node := onNode(t, witness)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			witness, path := predicateParameterInput(test, probe.name)
+			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
-				t.Fatal("source Node: " + difference)
+				test.Fatal("source Node: " + difference)
 			}
-			predicateParameterRefusedAsA(t, witness)
-			program, err := lowered(t, path)
+			predicateParameterRefusedAsA(test, witness)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if closures := predicateParameterClosures(program); closures != 0 {
-				t.Fatalf("want no checked closure, got %d", closures)
+				test.Fatalf("want no checked closure, got %d", closures)
 			}
-			sanitized, _ := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, _ := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s on %s: exit %d, stdout %q, stderr %q",
+						difference,
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})
@@ -322,17 +382,24 @@ func TestPredicateParameterClosureCountControls(t *testing.T) {
 // predicateParameterRefusedAsA holds witness, a fixture's stored .a, to the refusal every .a measured at
 // J-9rf40fk: in .a the parameter carries no proof, so predicateArguments refuses it at getFirst's pass
 // site, with its fix named, before any later stop.
-func predicateParameterRefusedAsA(t *testing.T, witness string) {
-	t.Helper()
-	_, err := lowered(t, witness)
+func predicateParameterRefusedAsA(test *testing.T, witness string) {
+	test.Helper()
+	_, err := lowered(test, witness)
 	var refused *lower.Refused
-	if !errors.As(err, &refused) || refused.Where != predicateParameterSite(t, witness) || refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` || refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
-		t.Fatalf(".a witness: want the parameter refused at %s with its fix, got %v", predicateParameterSite(t, witness), err)
+	if !errors.As(err, &refused) ||
+		refused.Where != predicateParameterSite(test, witness) ||
+		refused.What != `an unproven predicate argument for parameter predicate (argument "predicate"): a parameter carries no proof of its claim` ||
+		refused.Fix != "prove it with a named predicate whose body proves both branches, passed directly, or return a boolean and narrow at the caller (adamic/no-type-predicate)" {
+		test.Fatalf(
+			".a witness: want the parameter refused at %s with its fix, got %v",
+			predicateParameterSite(test, witness),
+			err,
+		)
 	}
 }
 
 // predicateParameterInput is a fixture's stored .a, which Node runs, and its .ts copy.
-func predicateParameterInput(t *testing.T, name string) (string, string) {
-	t.Helper()
-	return predicateInputFrom(t, "internal/lower/testdata/predicate_parameter", name)
+func predicateParameterInput(test *testing.T, name string) (string, string) {
+	test.Helper()
+	return predicateInputFrom(test, "internal/lower/testdata/predicate_parameter", name)
 }

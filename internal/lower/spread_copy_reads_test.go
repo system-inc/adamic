@@ -14,11 +14,11 @@ import (
 // plain copy. Behavior can't tell the two roads apart, since adamic_object_spread_with answers what Node's spread does
 // whichever literal takes it: routing every literal that writes a name keeps every value and costs a fresh object built
 // at run time where the copy serves, so the flag is held here (spread_prototype.mutants.md's M2).
-func TestSpreadWritesPassedGetterRoutesOnlyThatLiteral(t *testing.T) {
-	t.Parallel()
+func TestSpreadWritesPassedGetterRoutesOnlyThatLiteral(test *testing.T) {
+	test.Parallel()
 	writtenAfter, err := os.ReadFile("../oracle/testdata/spread_prototype/written_after.ts")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, probe := range []struct {
 		name, source string
@@ -40,11 +40,11 @@ const value: Source = { ...built, label: "x" };
 console.log(value.label);
 `, false},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSourceAs(test, probe.source, ".ts")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			var spreads []ir.ObjectLiteral
 			check := func(node any) bool {
@@ -58,10 +58,10 @@ console.log(value.label);
 				walk(function.Body, check)
 			}
 			if len(spreads) != 1 {
-				t.Fatalf("want one spread literal, got %d", len(spreads))
+				test.Fatalf("want one spread literal, got %d", len(spreads))
 			}
 			if spreads[0].SpreadWith != probe.spreadWith {
-				t.Fatalf("SpreadWith is %v, want %v", spreads[0].SpreadWith, probe.spreadWith)
+				test.Fatalf("SpreadWith is %v, want %v", spreads[0].SpreadWith, probe.spreadWith)
 			}
 		})
 	}

@@ -156,15 +156,15 @@ int main(int count, char **arguments) {
 }
 `
 
-func TestRegionBlockCache(t *testing.T) {
-	t.Parallel()
-	counted := filepath.Join(t.TempDir(), "counted")
+func TestRegionBlockCache(test *testing.T) {
+	test.Parallel()
+	counted := filepath.Join(test.TempDir(), "counted")
 	if err := Build(regionBlockCacheHarness, counted, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	sanitized := filepath.Join(t.TempDir(), "sanitized")
+	sanitized := filepath.Join(test.TempDir(), "sanitized")
 	if err := Build(regionBlockCacheHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	run := func(binary, mode, rounds string) (string, string, int) {
 		command := exec.Command(binary, mode, rounds)
@@ -184,53 +184,58 @@ func TestRegionBlockCache(t *testing.T) {
 	number := func(pattern, text string) int {
 		match := regexp.MustCompile(pattern).FindStringSubmatch(text)
 		if match == nil {
-			t.Fatalf("no %q in %q", pattern, text)
+			test.Fatalf("no %q in %q", pattern, text)
 		}
 		value, err := strconv.Atoi(match[1])
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		return value
 	}
-	t.Run("reuse", func(t *testing.T) {
+	test.Run("reuse", func(test *testing.T) {
 		few, _, exit := run(counted, "reuse", "10")
 		many, _, exit2 := run(counted, "reuse", "1000")
 		if exit != 0 || exit2 != 0 {
-			t.Fatalf("exit %d and %d", exit, exit2)
+			test.Fatalf("exit %d and %d", exit, exit2)
 		}
 		if one, two := number(`blocks (\d+)`, few), number(`blocks (\d+)`, many); one != two {
-			t.Fatalf("malloc gave %d blocks over 10 rounds and %d over 1000: the cache doesn't reuse them", one, two)
+			test.Fatalf("malloc gave %d blocks over 10 rounds and %d over 1000: the cache doesn't reuse them", one, two)
 		}
 	})
-	t.Run("cap", func(t *testing.T) {
+	test.Run("cap", func(test *testing.T) {
 		stdout, stderr, exit := run(counted, "cap", "1")
 		if exit != 0 {
-			t.Fatalf("exit %d: %s%s", exit, stdout, stderr)
+			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 	})
-	t.Run("threads", func(t *testing.T) {
+	test.Run("threads", func(test *testing.T) {
 		stdout, stderr, exit := run(counted, "threads", "1")
 		if exit != 0 {
-			t.Fatalf("exit %d: %s%s", exit, stdout, stderr)
+			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 	})
 	// The ruling's bound (#yecmp1d): after its last region, a thread holds at most the cache above what
 	// the process held before, under glibc as shipped. 2 MB of slack covers the threads' stacks and
 	// malloc's own bookkeeping: with the cache off, 1 and 4 threads read 320 and 932 KB above
 	// (Codex 6af450b5). Blocks kept in malloc's arena read 50 MB a thread here.
-	t.Run("idle", func(t *testing.T) {
+	test.Run("idle", func(test *testing.T) {
 		if goruntime.GOOS != "linux" {
-			t.Skip("reads /proc/self/status")
+			test.Skip("reads /proc/self/status")
 		}
 		for _, threads := range []int{1, 4} {
 			stdout, stderr, exit := run(counted, "idle", strconv.Itoa(threads))
 			if exit != 0 {
-				t.Fatalf("%d threads: exit %d: %s%s", threads, exit, stdout, stderr)
+				test.Fatalf("%d threads: exit %d: %s%s", threads, exit, stdout, stderr)
 			}
 			if above, limit := number(`above (-?\d+)`, stdout), threads*1024+2048; above > limit {
-				t.Errorf("%d threads hold %d KB above baseline while idle, want at most %d (the 1 MB cache each, plus 2 MB)", threads, above, limit)
+				test.Errorf(
+					"%d threads hold %d KB above baseline while idle, want at most %d (the 1 MB cache each, plus 2 MB)",
+					threads,
+					above,
+					limit,
+				)
 			} else {
-				t.Logf("%d threads: %d KB above baseline while idle", threads, above)
+				test.Logf("%d threads: %d KB above baseline while idle", threads, above)
 			}
 		}
 	})
@@ -238,14 +243,18 @@ func TestRegionBlockCache(t *testing.T) {
 	// Windows) every block after a region's first was 1 MB. 100 objects outgrow the first 4 KB turn, and
 	// its turns stay far under 64 KB. Mutant: the next turn from mapping alone again, and the
 	// sanitized build reads about 1 MB.
-	t.Run("doubling", func(t *testing.T) {
+	test.Run("doubling", func(test *testing.T) {
 		for _, binary := range []string{counted, sanitized} {
 			stdout, stderr, exit := run(binary, "doubling", "1")
 			if exit != 0 {
-				t.Fatalf("%s: exit %d: %s%s", filepath.Base(binary), exit, stdout, stderr)
+				test.Fatalf("%s: exit %d: %s%s", filepath.Base(binary), exit, stdout, stderr)
 			}
 			if capacity := number(`capacity (\d+)`, stdout); capacity > 65536 {
-				t.Errorf("%s: a region of a few turns holds %d bytes, want at most 65536", filepath.Base(binary), capacity)
+				test.Errorf(
+					"%s: a region of a few turns holds %d bytes, want at most 65536",
+					filepath.Base(binary),
+					capacity,
+				)
 			}
 		}
 	})
@@ -253,19 +262,19 @@ func TestRegionBlockCache(t *testing.T) {
 	// mappings (vm.max_map_count, 65,530 on Codex 6af450b5). 100,000 live regions run, since the kernel
 	// merges adjacent anonymous mappings, so the fallback to malloc when a mapping fails has no live road
 	// here: a mutant returning NULL on a failed mapping survives this. It stays as the fail-safe.
-	t.Run("deep", func(t *testing.T) {
+	test.Run("deep", func(test *testing.T) {
 		stdout, stderr, exit := run(counted, "deep", "100000")
 		if exit != 0 || number(`deep (\d+)`, stdout) != 100000 {
-			t.Fatalf("exit %d: %s%s", exit, stdout, stderr)
+			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
 		}
 	})
-	t.Run("sanitized", func(t *testing.T) {
+	test.Run("sanitized", func(test *testing.T) {
 		stdout, stderr, _ := run(sanitized, "sanitized", "1")
 		if number(`cached (\d+)`, stdout) != 0 {
-			t.Fatalf("the cache kept blocks under AddressSanitizer: %s", stdout)
+			test.Fatalf("the cache kept blocks under AddressSanitizer: %s", stdout)
 		}
 		if !strings.Contains(stderr, "heap-use-after-free") {
-			t.Fatalf("a read after the region ended wasn't reported: %s", stderr)
+			test.Fatalf("a read after the region ended wasn't reported: %s", stderr)
 		}
 	})
 }

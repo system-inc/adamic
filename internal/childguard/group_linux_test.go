@@ -38,35 +38,41 @@ func (w *reapWatch) kills() []bool {
 
 // The group is killed once the leader exits, before it is reaped, and never after: the kill still reaches the
 // descendant the leader left, and none lands once the leader's pid is free for another process to take.
-func TestCaptureSignalsTheGroupOnlyBeforeTheReap(t *testing.T) {
-	t.Parallel()
+func TestCaptureSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
+	test.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	var watch reapWatch
 	var stdout strings.Builder
-	if err := captureTo(ctx, child("descendant"), &stdout, nil, watch.signal); err != nil || !strings.HasPrefix(stdout.String(), "parent ") {
-		t.Fatalf("err %v, stdout %q", err, stdout.String())
+	if err := captureTo(
+		ctx,
+		child("descendant"),
+		&stdout,
+		nil,
+		watch.signal,
+	); err != nil || !strings.HasPrefix(stdout.String(), "parent ") {
+		test.Fatalf("err %v, stdout %q", err, stdout.String())
 	}
 	if kills := watch.kills(); len(kills) != 1 || kills[0] {
-		t.Fatalf("signals, true where after the reap: %v, want one before it", kills)
+		test.Fatalf("signals, true where after the reap: %v, want one before it", kills)
 	}
 }
 
 // ctx's kill and the reap share one lock, so ctx ending while the leader runs, as it exits, or after it is reaped never
 // signals the group after the reap.
-func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(t *testing.T) {
-	t.Parallel()
+func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(test *testing.T) {
+	test.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	var watch reapWatch
 	err := captureTo(ctx, child("silent"), nil, nil, watch.signal)
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) {
-		t.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", err)
+		test.Fatalf("a silent leader at ctx's end: err %v, want its kill's exit", err)
 	}
 	// ctx's kill while the leader runs, then the kill of what it left.
 	if kills := watch.kills(); len(kills) != 2 || kills[0] || kills[1] {
-		t.Fatalf("signals, true where after the reap: %v, want two before it", kills)
+		test.Fatalf("signals, true where after the reap: %v, want two before it", kills)
 	}
 	// ctx ending around the leader's exit, at steps across a short child's life, races its kill with the reap.
 	for step := range 20 {
@@ -78,7 +84,7 @@ func TestCaptureCancelSignalsTheGroupOnlyBeforeTheReap(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 		for _, afterReap := range watch.kills() {
 			if afterReap {
-				t.Fatalf("ctx ending after %dms: signalled the group after the reap: %v", step*10, watch.kills())
+				test.Fatalf("ctx ending after %dms: signalled the group after the reap: %v", step*10, watch.kills())
 			}
 		}
 	}

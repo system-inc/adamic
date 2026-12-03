@@ -23,43 +23,70 @@ import (
 // includesUndefined's void exclusion restored, which reddens witness, alias, field and field_alias.
 // nullish and control stay green under it: ?? and ?. read null and undefined alike, so one pointer for
 // both never misread them, and nullish pins that the boxed road reads them as Node does.
-func TestVoidMemberCountsAsUndefined(t *testing.T) {
-	t.Parallel()
+func TestVoidMemberCountsAsUndefined(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, want string }{
 		{"witness", "true false true object\nfalse true true undefined\nfalse false false object\n"},
-		{"alias", "true false object\nfalse true undefined\nfalse false object\ntrue false object\nfalse true undefined\nfalse false object\n"},
-		{"field", "false true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\nfalse false object 2\nfalse false object\nfalse true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\n"},
-		{"field_alias", "false true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\nfalse false object 2\nfalse false object\nfalse true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\n"},
+		{
+			"alias",
+			"true false object\nfalse true undefined\nfalse false object\ntrue false object\nfalse true undefined\nfalse false object\n",
+		},
+		{
+			"field",
+			"false true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\nfalse false object 2\nfalse false object\nfalse true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\n",
+		},
+		{
+			"field_alias",
+			"false true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\nfalse false object 2\nfalse false object\nfalse true undefined none\nfalse true undefined\ntrue false object none\ntrue false object\n",
+		},
 		{"nullish", "9 undefined -1\n9 undefined -1\n1 1 1\n9 undefined\n9 undefined\n2 2\n"},
 		{"control", "true false true object\nfalse true true undefined\nfalse false false object\n"},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension))
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path, err := filepath.Abs(
+					filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension),
+				)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if truth.exitCode != 0 || string(truth.stdout) != row.want || len(truth.stderr) != 0 {
-					t.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 				}
-				program, err := lowered(t, path)
+				program, err := lowered(test, path)
 				if err != nil {
-					t.Fatalf("Lower: %v", err)
+					test.Fatalf("Lower: %v", err)
 				}
-				sanitized, binary := natively(t, program)
-				legs := map[string]run{"release": released(t, program), "sanitized": sanitized, "JavaScript": onJavaScriptBackend(t, program)}
-				if _, runs := wasitest.Sysroot(t, "ADAMIC_ORACLE_WASI", "void_undefined/"+row.name+extension+" on wasm32-wasi"); runs {
-					legs["wasm32"] = onWASI(t, native.C(program))
+				sanitized, binary := natively(test, program)
+				legs := map[string]run{
+					"release":    released(test, program),
+					"sanitized":  sanitized,
+					"JavaScript": onJavaScriptBackend(test, program),
+				}
+				if _, runs := wasitest.Sysroot(
+					test,
+					"ADAMIC_ORACLE_WASI",
+					"void_undefined/"+row.name+extension+" on wasm32-wasi",
+				); runs {
+					legs["wasm32"] = onWASI(test, native.C(program))
 				}
 				for leg, got := range legs {
 					if difference := disagreement(truth, got); difference != "" {
-						t.Errorf("%s: %s: exit %d, stdout %q, stderr %q; Node %q", leg, difference, got.exitCode, got.stdout, got.stderr, truth.stdout)
+						test.Errorf(
+							"%s: %s: exit %d, stdout %q, stderr %q; Node %q",
+							leg,
+							difference,
+							got.exitCode,
+							got.stdout,
+							got.stderr,
+							truth.stdout,
+						)
 					}
 				}
-				if leaked := leaks(t, program, binary); leaked != "" {
-					t.Errorf("leaks: %s", leaked)
+				if leaked := leaks(test, program, binary); leaked != "" {
+					test.Errorf("leaks: %s", leaked)
 				}
 			})
 		}
@@ -72,8 +99,8 @@ func TestVoidMemberCountsAsUndefined(t *testing.T) {
 // returns 42 through a void type, so Node prints false, and the read is refused before either backend
 // could print true. void_argument.a, void_binding.a and void_field.a hand a void function's result to a
 // B | null | void parameter, binding and field. Each refusal is held to the words main gives it, in .a and .ts.
-func TestVoidResultReadStillRefused(t *testing.T) {
-	t.Parallel()
+func TestVoidResultReadStillRefused(test *testing.T) {
+	test.Parallel()
 	// void_field's literal meets the void widening rule (adamic/no-void-widening) first, which refuses the
 	// void value at the initializer as main does, before H2's read. Either refusal keeps a void-origin value
 	// out of the slot, which is the condition, so each row pins the refusal main gives it, measured.
@@ -82,23 +109,30 @@ func TestVoidResultReadStillRefused(t *testing.T) {
 		{"void_read", "false\n", "a read of a void value, as an operand of ===", h2Fix},
 		{"void_argument", "undefined\n", "a read of a void value, as an argument", h2Fix},
 		{"void_binding", "undefined\n", "a read of a void value, as a binding's initializer", h2Fix},
-		{"void_field", "undefined\n", "a void value at the initializer site through .value seen as void | B | null", "declare the function's real return type"},
+		{
+			"void_field",
+			"undefined\n",
+			"a void value at the initializer site through .value seen as void | B | null",
+			"declare the function's real return type",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension))
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path, err := filepath.Abs(
+					filepath.Join(repository, "internal/oracle/testdata/void_undefined", row.name+extension),
+				)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if truth.exitCode != 0 || string(truth.stdout) != row.stdout || len(truth.stderr) != 0 {
-					t.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 				}
-				_, err = lowered(t, path)
+				_, err = lowered(test, path)
 				var refused *lower.Refused
 				if !errors.As(err, &refused) || refused.What != row.what || !strings.HasPrefix(refused.Fix, row.fix) {
-					t.Fatalf("want %q refused (fix %q), got %v", row.what, row.fix, err)
+					test.Fatalf("want %q refused (fix %q), got %v", row.what, row.fix, err)
 				}
 			})
 		}

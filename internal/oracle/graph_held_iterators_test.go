@@ -19,8 +19,8 @@ import (
 //
 // Mutant: map_set.c adopts none of the iterator's three allocations when its collection is a graph
 // member, and "a Map's values()" and "a Set's values()" leak by the counted build.
-func TestGraphHeldIterators(t *testing.T) {
-	t.Parallel()
+func TestGraphHeldIterators(test *testing.T) {
+	test.Parallel()
 	cases := []struct{ name, source string }{
 		{"a Map's values()", `interface Node { name: string; next: Node[]; iterators: MapIterator<Node>[] }
 const a: Node = { name: 'a' + '', next: [], iterators: [] };
@@ -50,28 +50,36 @@ console.log(` + "`${a.name} ${a.iterators.length} ${map.size} ${got === undefine
 `},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+		test.Run(c.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
 			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
+			counted := filepath.Join(test.TempDir(), "counted")
 			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

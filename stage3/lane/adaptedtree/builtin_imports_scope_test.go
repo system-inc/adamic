@@ -17,23 +17,23 @@ import (
 
 // The product retains apply.py's incremental refs, before any later adaptation
 // can change sys.ts. This consumer reads those refs and never starts a Go process.
-func TestBuiltinImportsScopeFollowsOwnerPins(t *testing.T) {
-	t.Parallel()
-	product := Product(t)
+func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
+	test.Parallel()
+	product := Product(test)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	defer cancel()
 	root, err := filepath.Abs(repositoryFromLane)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	scratch := t.TempDir()
+	scratch := test.TempDir()
 	for _, side := range []string{"before", "after"} {
 		command := toolchain.CommandContextIn(ctx, filepath.Join(product, "tree"), "git",
 			"archive", "refs/stage3/93-builtin-imports-"+side, "src")
 		command.Env = append(command.Env, toolchain.GitEnv()...)
 		data, err := command.Output()
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		reader := tar.NewReader(bytes.NewReader(data))
 		for {
@@ -42,31 +42,35 @@ func TestBuiltinImportsScopeFollowsOwnerPins(t *testing.T) {
 				break
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if header.Typeflag != tar.TypeReg {
 				continue
 			}
 			if !filepath.IsLocal(header.Name) {
-				t.Fatalf("non-local snapshot path: %s", header.Name)
+				test.Fatalf("non-local snapshot path: %s", header.Name)
 			}
 			name := filepath.Join(scratch, side, header.Name)
 			if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			data, err := io.ReadAll(reader)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if err := os.WriteFile(name, data, 0o644); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 		}
 	}
 	proofs := filepath.Join(root, "stage3/adapt/93-builtin-imports/proofs")
 	run := func(script, mode string, want string) {
-		t.Helper()
-		args := []string{filepath.Join(proofs, script), filepath.Join(scratch, "before"), filepath.Join(scratch, "after")}
+		test.Helper()
+		args := []string{
+			filepath.Join(proofs, script),
+			filepath.Join(scratch, "before"),
+			filepath.Join(scratch, "after"),
+		}
 		if mode != "" {
 			args = append(args, mode)
 		}
@@ -75,15 +79,15 @@ func TestBuiltinImportsScopeFollowsOwnerPins(t *testing.T) {
 		output, err := command.CombinedOutput()
 		if want == "" {
 			if err != nil {
-				t.Fatalf("%s: %v\n%s", script, err, output)
+				test.Fatalf("%s: %v\n%s", script, err, output)
 			}
 		} else {
 			exit, ok := err.(*exec.ExitError)
 			if !ok || exit.ExitCode() != 1 || !strings.Contains(string(output), want) {
-				t.Fatalf("%s %s: want exit 1 naming %q, got %v\n%s", script, mode, want, err, output)
+				test.Fatalf("%s %s: want exit 1 naming %q, got %v\n%s", script, mode, want, err, output)
 			}
 		}
-		t.Logf("%s %s: %s", script, mode, output)
+		test.Logf("%s %s: %s", script, mode, output)
 	}
 	run("check.cjs", "", "")
 	run("scope-mutant.cjs", "", "scope-outside-mutant")

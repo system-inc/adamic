@@ -11,13 +11,19 @@ import (
 )
 
 // Reads: internal/native_runtime/c/*
-var runtimeStaticsDirectory = flag.String("runtime-statics-directory", "../native_runtime/c", "runtime source directory for inventory review")
+var runtimeStaticsDirectory = flag.String(
+	"runtime-statics-directory",
+	"../native_runtime/c",
+	"runtime source directory for inventory review",
+)
 
 var listRuntimeStatics = flag.Bool("runtime-statics-list", false, "print the runtime storage inventory")
 
 // Scan source rather than preprocessed C: inactive target and feature branches must
 // be audited too. Comments, strings and directives cannot introduce declarations.
-var cStorageTokens = regexp.MustCompile(`(?s)/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[^\s]`)
+var cStorageTokens = regexp.MustCompile(
+	`(?s)/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[^\s]`,
+)
 
 type runtimeStatic struct {
 	file, name  string
@@ -129,7 +135,10 @@ func runtimeStorage(file, source string) []runtimeStatic {
 						start = i + 1
 						continue
 					}
-					declaration = append([]storageToken{{text: "int", line: tokens[i].line}}, tokens[aggregateEnd+1:end]...)
+					declaration = append(
+						[]storageToken{{text: "int", line: tokens[i].line}},
+						tokens[aggregateEnd+1:end]...,
+					)
 				}
 				found = append(found, storageDeclarators(file, declaration)...)
 				i = end
@@ -156,7 +165,12 @@ var cStorageIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z_0-9]*$`)
 
 // storageQualifierGroups are the keywords whose parenthesized group says how a declaration is stored,
 // never that it declares a function, so the prototype test below must not read their parenthesis.
-var storageQualifierGroups = map[string]bool{"_Alignas": true, "alignas": true, "__attribute__": true, "__declspec": true}
+var storageQualifierGroups = map[string]bool{
+	"_Alignas":      true,
+	"alignas":       true,
+	"__attribute__": true,
+	"__declspec":    true,
+}
 
 // withoutStorageGroups is a declarator's tokens with each qualifier's group and each array bound's
 // contents dropped, so `static _Alignas(adamic_object) unsigned char storage[sizeof(adamic_object)];`
@@ -269,7 +283,10 @@ func storageDeclarators(file string, declaration []storageToken) []runtimeStatic
 			if token.text == "[" || (functionPointer && token.text == ")") {
 				break
 			}
-			if cStorageIdentifier.MatchString(token.text) && token.text != "const" && token.text != "volatile" && token.text != "restrict" {
+			if cStorageIdentifier.MatchString(token.text) &&
+				token.text != "const" &&
+				token.text != "volatile" &&
+				token.text != "restrict" {
 				nameIndex = i
 			}
 		}
@@ -302,31 +319,37 @@ func storageDeclarators(file string, declaration []storageToken) []runtimeStatic
 		for _, token := range declaration {
 			words = append(words, token.text)
 		}
-		result = append(result, runtimeStatic{file, head[nameIndex].text, head[nameIndex].line, strings.Join(words, " ")})
+		result = append(
+			result,
+			runtimeStatic{file, head[nameIndex].text, head[nameIndex].line, strings.Join(words, " ")},
+		)
 	}
 	return result
 }
 
-func TestRuntimeStaticsAreListed(t *testing.T) {
-	t.Parallel()
+func TestRuntimeStaticsAreListed(test *testing.T) {
+	test.Parallel()
 	files, err := filepath.Glob(filepath.Join(*runtimeStaticsDirectory, "*"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	table, err := os.ReadFile("testdata/runtime-statics/storage.txt")
 	if err != nil && !*listRuntimeStatics {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, file := range files {
 		if filepath.Ext(file) != ".c" && filepath.Ext(file) != ".h" {
 			continue
 		}
 		if !*listRuntimeStatics && !strings.Contains(string(table), "`runtime-file:"+filepath.Base(file)+"`") {
-			t.Errorf("%s:1: unaudited runtime file; review its storage in testdata/runtime-statics/storage.txt", file)
+			test.Errorf(
+				"%s:1: unaudited runtime file; review its storage in testdata/runtime-statics/storage.txt",
+				file,
+			)
 		}
 		source, err := os.ReadFile(file)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		occurrences := map[string]int{}
 		for _, variable := range runtimeStorage(filepath.Base(file), string(source)) {
@@ -337,14 +360,19 @@ func TestRuntimeStaticsAreListed(t *testing.T) {
 				continue
 			}
 			if !strings.Contains(string(table), "`"+key+"`") {
-				t.Errorf("%s:%d: unlisted mutable storage %s; audit it in testdata/runtime-statics/storage.txt", file, variable.line, variable.name)
+				test.Errorf(
+					"%s:%d: unlisted mutable storage %s; audit it in testdata/runtime-statics/storage.txt",
+					file,
+					variable.line,
+					variable.name,
+				)
 			}
 		}
 	}
 }
 
-func TestRuntimeStaticsStorageScanner(t *testing.T) {
-	t.Parallel()
+func TestRuntimeStaticsStorageScanner(test *testing.T) {
+	test.Parallel()
 	source := `// static int ignored;
 #define HIDDEN static int hidden;
 static const char message[] = "static int ignored;";
@@ -376,7 +404,10 @@ static __attribute__((unused)) int attributed_function(void);`
 	// The last seven lines are #w74fjtz's: an alignment, a sizeof in a bound and an attribute on either
 	// side of the name are storage, and the same spellings on a prototype aren't. Read every parenthesis
 	// before the name as a parameter list again, and aligned, sized, attributed and marked drop out.
-	if got := strings.Join(names, ","); got != "pointer,global,first,second,local,callback,array,record,local_record,scalar,nested,aligned,sized,attributed,marked" {
-		t.Fatalf("storage inventory = %s", got)
+	if got := strings.Join(
+		names,
+		",",
+	); got != "pointer,global,first,second,local,callback,array,record,local_record,scalar,nested,aligned,sized,attributed,marked" {
+		test.Fatalf("storage inventory = %s", got)
 	}
 }

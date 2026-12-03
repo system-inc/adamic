@@ -13,7 +13,8 @@ import (
 func timerOperations(program *ir.Program) (map[string]int, [][]ir.Type) {
 	operations, extras := map[string]int{}, [][]ir.Type{}
 	visit := func(node any) bool {
-		if call, ok := node.(ir.NodeFSFile); ok && (call.Operation == "set_timeout" || call.Operation == "clear_timeout") {
+		if call, ok := node.(ir.NodeFSFile); ok &&
+			(call.Operation == "set_timeout" || call.Operation == "clear_timeout") {
 			operations[call.Operation]++
 			if call.Operation == "set_timeout" {
 				types := []ir.Type{}
@@ -35,9 +36,9 @@ func timerOperations(program *ir.Program) (map[string]int, [][]ir.Type) {
 // tsc's three shapes (sys.ts:377, :490, :767 and :770) lower, run the loop without an explicit
 // Promise, and hand each extra argument over as its callback's parameter takes it: a number where a
 // number | undefined goes is packed as one.
-func TestNodeTimersTscShapes(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSource(t, `import 'node:timers';
+func TestNodeTimersTscShapes(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSource(test, `import 'node:timers';
 interface Queue { names: string[] }
 function poll(label: string, queue: Queue): void { console.log(label + queue.names.join()); }
 function pollQueue(_label: string): void { console.log('poll'); }
@@ -51,23 +52,23 @@ timer = setTimeout(pollQueue, 1000, 'timerToUpdateChildWatches');
 setTimeout(counted, 1, 4);
 setTimeout(() => { console.log('none'); });`)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if !program.HasPromises() {
-		t.Fatal("setTimeout must run the loop without an explicit Promise")
+		test.Fatal("setTimeout must run the loop without an explicit Promise")
 	}
 	operations, extras := timerOperations(program)
 	if operations["set_timeout"] != 5 || operations["clear_timeout"] != 1 {
-		t.Fatal(operations)
+		test.Fatal(operations)
 	}
 	want := [][]ir.Type{{ir.String, ir.Object}, {ir.String}, {ir.String}, {ir.MaybeNumber}, {}}
 	for index, types := range want {
 		if len(extras[index]) != len(types) {
-			t.Fatalf("set_timeout %d: extra arguments %v, want %v", index, extras[index], types)
+			test.Fatalf("set_timeout %d: extra arguments %v, want %v", index, extras[index], types)
 		}
 		for position, of := range types {
 			if extras[index][position] != of {
-				t.Fatalf("set_timeout %d: extra arguments %v, want %v", index, extras[index], types)
+				test.Fatalf("set_timeout %d: extra arguments %v, want %v", index, extras[index], types)
 			}
 		}
 	}
@@ -75,8 +76,8 @@ setTimeout(() => { console.log('none'); });`)
 
 // What this head doesn't hold stays NotYet, in words that say what. A callback returning a promise is
 // Refused before it reaches the host, as :355's floating task (TestPromiseIntoVoidRefusesTimerCallbacks).
-func TestNodeTimersStayLoud(t *testing.T) {
-	t.Parallel()
+func TestNodeTimersStayLoud(test *testing.T) {
+	test.Parallel()
 	for source, want := range map[string]string{
 		"setTimeout((...names: string[]) => { console.log(names.join()); }, 1, 'a');":                                     "node:timers.setTimeout with a generic, this-typed or rest-parameter callback",
 		"const handle = setTimeout(() => {}, 1); handle.unref();":                                                         "node:timers.Timeout.unref",
@@ -85,12 +86,12 @@ func TestNodeTimersStayLoud(t *testing.T) {
 		"clearTimeout({ _onTimeout: 1 });":                                                                                "node:timers.clearTimeout of an object with an _onTimeout property, which Node unenrolls",
 		"class Holder { get _onTimeout(): number { return 1; } } const held: unknown = new Holder(); clearTimeout(held);": "node:timers.clearTimeout of a value that may be an object with an _onTimeout method or accessor, which Node reads",
 	} {
-		t.Run(source, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+		test.Run(source, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				t.Fatalf("want NotYet %q, got %v", want, err)
+				test.Fatalf("want NotYet %q, got %v", want, err)
 			}
 		})
 	}
@@ -102,17 +103,17 @@ func TestNodeTimersStayLoud(t *testing.T) {
 // the setTimeout inside it. clearTimeout's body is its direct call. setTimeout's takes a rest it never
 // reads and the count, so it's on the counted convention, stops on more than three arguments, and
 // otherwise calls setTimeout with the label or, handed none, without.
-func TestNodeTimerValuesAreOneClosureEach(t *testing.T) {
-	t.Parallel()
+func TestNodeTimerValuesAreOneClosureEach(test *testing.T) {
+	test.Parallel()
 	for name, methods := range map[string]string{
 		"required": `setTimeout(callback: (label?: unknown) => void, ms: number, label?: unknown): unknown;
     clearTimeout(timeoutId: unknown): void;`,
 		"optional": `setTimeout?(callback: (label?: unknown) => void, ms: number, label?: unknown): unknown;
     clearTimeout?(timeoutId: unknown): void;`,
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSource(t, `import 'node:timers';
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSource(test, `import 'node:timers';
 interface Host {
     `+methods+`
 }
@@ -122,44 +123,55 @@ const again: Host = { setTimeout, clearTimeout };
 const view: SetTimeoutView = setTimeout;
 console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTimeout) + ' ' + String([host, again].length));`)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			roles := map[string]int{}
 			for _, function := range program.Functions {
 				roles[function.Source.Role]++
 			}
 			if roles["host_set_timeout"] != 1 || roles["host_clear_timeout"] != 1 {
-				t.Fatalf("want one closure for each timer, got %v", roles)
+				test.Fatalf("want one closure for each timer, got %v", roles)
 			}
 			operations, extras := timerOperations(program)
 			if operations["set_timeout"] != 2 || operations["clear_timeout"] != 1 {
-				t.Fatalf("want setTimeout's body to call it with the label and without, and clearTimeout's to call it, got %v", operations)
+				test.Fatalf(
+					"want setTimeout's body to call it with the label and without, and clearTimeout's to call it, got %v",
+					operations,
+				)
 			}
 			if len(extras) != 2 || len(extras[0]) != 0 || len(extras[1]) != 1 || extras[1][0] != ir.Union {
-				t.Fatalf("want the label handed over as a union where one was given, got %v", extras)
+				test.Fatalf("want the label handed over as a union where one was given, got %v", extras)
 			}
 			for index, function := range program.Functions {
 				if function.Source.Role != "host_set_timeout" {
 					continue
 				}
 				if function.RestElement == 0 || function.ArgumentsCount == 0 || !program.PackedCountNeeded(index) {
-					t.Fatalf("want setTimeout's value on the counted convention with its count, got rest %v, count %d", function.RestElement, function.ArgumentsCount)
+					test.Fatalf(
+						"want setTimeout's value on the counted convention with its count, got rest %v, count %d",
+						function.RestElement,
+						function.ArgumentsCount,
+					)
 				}
 				stops := 0
 				walk(function.Body, func(node any) bool {
 					if stop, ok := node.(ir.Panic); ok {
-						if message, ok := stop.Message.(ir.StringConstant); ok && program.Strings[message.Index] == ir.HostForwardStop {
+						if message, ok := stop.Message.(ir.StringConstant); ok &&
+							program.Strings[message.Index] == ir.HostForwardStop {
 							stops++
 						}
 					}
 					return true
 				})
 				if stops != 1 {
-					t.Fatalf("want setTimeout's value to stop once on more arguments than it forwards, got %d", stops)
+					test.Fatalf(
+						"want setTimeout's value to stop once on more arguments than it forwards, got %d",
+						stops,
+					)
 				}
 			}
 			if !program.HasPromises() {
-				t.Fatal("a setTimeout value must run the loop without an explicit Promise")
+				test.Fatal("a setTimeout value must run the loop without an explicit Promise")
 			}
 		})
 	}
@@ -169,8 +181,8 @@ console.log(String(view === setTimeout) + ' ' + String(clearTimeout === clearTim
 // #995spev, Nov 13), an optional method's undefined aside; any other slot, and none, is NotYet naming
 // what it saw. An optional callback is refused before it, at the relation, by 0.1's rule for a
 // method's parameters. Mutant: nodeTimerView admitting a required label, and that row goes red.
-func TestNodeTimerValuesNeedTheirView(t *testing.T) {
-	t.Parallel()
+func TestNodeTimerValuesNeedTheirView(test *testing.T) {
+	test.Parallel()
 	const setView = "node:timers.setTimeout value needs exactly (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown, not "
 	const clearView = "node:timers.clearTimeout value needs exactly (timeoutId: unknown) => void, not "
 	for source, want := range map[string]string{
@@ -190,12 +202,12 @@ func TestNodeTimerValuesNeedTheirView(t *testing.T) {
 		"interface Host { clearTimeout(timeoutId: NodeJS.Timeout): void; }\nconst host: Host = { clearTimeout };":                                                   clearView,
 		"class Holder { get _onTimeout(): number { return 1; } }\ninterface Host { clearTimeout(timeoutId: unknown): void; }\nconst host: Host = { clearTimeout };": "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads",
 	} {
-		t.Run(source, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+		test.Run(source, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				t.Fatalf("want NotYet %q, got %v", want, err)
+				test.Fatalf("want NotYet %q, got %v", want, err)
 			}
 		})
 	}
@@ -203,12 +215,16 @@ func TestNodeTimerValuesNeedTheirView(t *testing.T) {
 
 // An optional callback in setTimeout's slot is refused by 0.1 before the value's view is judged, since
 // tsc relates a method's parameters both ways.
-func TestNodeTimerValueOptionalCallbackIsRefused(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSource(t, "import 'node:timers';\ninterface Host { setTimeout(callback?: () => void, ms?: number): unknown; }\nconst host: Host = { setTimeout };")
+func TestNodeTimerValueOptionalCallbackIsRefused(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSource(
+		test,
+		"import 'node:timers';\ninterface Host { setTimeout(callback?: () => void, ms?: number): unknown; }\nconst host: Host = { setTimeout };",
+	)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "a function taking () => void seen as one taking (() => void) | undefined") {
-		t.Fatalf("want 0.1's refusal of the optional callback, got %v", err)
+	if !errors.As(err, &refused) ||
+		!strings.Contains(refused.What, "a function taking () => void seen as one taking (() => void) | undefined") {
+		test.Fatalf("want 0.1's refusal of the optional callback, got %v", err)
 	}
 }
 
@@ -216,21 +232,25 @@ func TestNodeTimerValueOptionalCallbackIsRefused(t *testing.T) {
 // at compile time, whatever they'd pass: a tuple is held as an object where the value reads its
 // parameters, and a bind can't hand on the count the value stops by. Neither runs, so neither can
 // drop what a fourth argument would hand Node's callback (Language's pins on #995spev, Nov 13).
-func TestNodeTimerValueViewsNotYet(t *testing.T) {
-	t.Parallel()
+func TestNodeTimerValueViewsNotYet(test *testing.T) {
+	test.Parallel()
 	const ruled = "type Ruled = (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown;\nconst ruled: Ruled = setTimeout;\n"
 	for source, want := range map[string]string{
-		ruled + "type Spread = (...values: [callback: (label?: unknown) => void, ms: number, label: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'tuple');":                                                   "a tuple is held as an object",
-		ruled + "type Spread = (...values: [callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'L', 'X');":                  "a tuple is held as an object",
-		ruled + "const bound = ruled.bind(undefined, (x?: unknown) => console.log(String(x)));\nbound(1, 'bound');":                                                                                                                       "bind of a function that observes its argument count or collects rest arguments",
-		ruled + "type Four = (callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string) => unknown;\nconst four: Four = ruled;\nconst bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": "bind of a function that observes its argument count or collects rest arguments",
+		ruled +
+			"type Spread = (...values: [callback: (label?: unknown) => void, ms: number, label: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'tuple');": "a tuple is held as an object",
+		ruled +
+			"type Spread = (...values: [callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'L', 'X');": "a tuple is held as an object",
+		ruled +
+			"const bound = ruled.bind(undefined, (x?: unknown) => console.log(String(x)));\nbound(1, 'bound');": "bind of a function that observes its argument count or collects rest arguments",
+		ruled +
+			"type Four = (callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, extra: string) => unknown;\nconst four: Four = ruled;\nconst bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": "bind of a function that observes its argument count or collects rest arguments",
 	} {
-		t.Run(source, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+		test.Run(source, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, "import 'node:timers';\n"+source)
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, want) {
-				t.Fatalf("want NotYet %q, got %v", want, err)
+				test.Fatalf("want NotYet %q, got %v", want, err)
 			}
 		})
 	}

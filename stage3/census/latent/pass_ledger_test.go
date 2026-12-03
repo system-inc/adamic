@@ -236,48 +236,48 @@ func checkPassLedgerTail(table []PassStep, source []byte) error {
 	return nil
 }
 
-func readPassLedgerMain(t *testing.T) ([]PassStep, []byte) {
-	t.Helper()
+func readPassLedgerMain(test *testing.T) ([]PassStep, []byte) {
+	test.Helper()
 	source, err := os.ReadFile("pass_ledger.go.txt")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	table, err := passLedgerTable(source)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	main, err := os.ReadFile("../../../internal/lower/lower.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return table, main
 }
 
-func TestLatentPassLedgerMatchesMainTailPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerMatchesMainTailPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
+	table, main := readPassLedgerMain(test)
 	if err := checkPassLedgerTail(table, main); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 }
 
-func TestLatentPassLedgerDroppedStepMutantPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerDroppedStepMutantPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
+	table, main := readPassLedgerMain(test)
 	if err := checkPassLedgerTail(table[1:], main); err == nil || !strings.Contains(err.Error(), "names/order drift") {
-		t.Fatalf("dropped-step mutant survived: %v", err)
+		test.Fatalf("dropped-step mutant survived: %v", err)
 	}
 }
 
-func TestLatentPassLedgerOnlyRecordsOmissionsPb47(t *testing.T) {
-	t.Parallel()
-	table, _ := readPassLedgerMain(t)
+func TestLatentPassLedgerOnlyRecordsOmissionsPb47(test *testing.T) {
+	test.Parallel()
+	table, _ := readPassLedgerMain(test)
 	for _, stopped := range []bool{false, true} {
 		entries := OmittedPassLedger(table, stopped)
 		if len(entries) != len(table) {
-			t.Fatal("incomplete ledger")
+			test.Fatal("incomplete ledger")
 		}
 		whole := 0
 		for i, entry := range entries {
@@ -290,32 +290,37 @@ func TestLatentPassLedgerOnlyRecordsOmissionsPb47(t *testing.T) {
 				want = "not_reached_lowering_stop"
 			}
 			if entry.Name != table[i].Name || entry.Status != want {
-				t.Fatalf("entry %d: %+v, want %s", i, entry, want)
+				test.Fatalf("entry %d: %+v, want %s", i, entry, want)
 			}
 		}
 		// findCycles, checkRegExpServedValues, the Program-region gate, plan application and the
 		// ownership query: adding a whole-program step changes this count on purpose.
 		if whole != 5 {
-			t.Fatalf("whole-program-only steps: %d", whole)
+			test.Fatalf("whole-program-only steps: %d", whole)
 		}
 	}
 	// A unit owns its entries; changing one ledger cannot change another or the table.
 	left, right := OmittedPassLedger(table, false), OmittedPassLedger(table, false)
 	left[0].Status = "mutated"
 	if right[0].Status != "not_run_scoped" {
-		t.Fatal("ledgers alias")
+		test.Fatal("ledgers alias")
 	}
 }
 
-func TestLatentPassLedgerNestedCallDriftPb47(t *testing.T) {
-	t.Parallel()
+func TestLatentPassLedgerNestedCallDriftPb47(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/lower.go
-	table, main := readPassLedgerMain(t)
-	mutant := bytes.Replace(main, []byte("lowering.applyProgramMetadata(plan)"), []byte("lowering.unlistedPlanPass(plan)"), 1)
+	table, main := readPassLedgerMain(test)
+	mutant := bytes.Replace(
+		main,
+		[]byte("lowering.applyProgramMetadata(plan)"),
+		[]byte("lowering.unlistedPlanPass(plan)"),
+		1,
+	)
 	if bytes.Equal(main, mutant) {
-		t.Fatal("production plan call missing")
+		test.Fatal("production plan call missing")
 	}
 	if err := checkPassLedgerTail(table, mutant); err == nil {
-		t.Fatal("nested pass rename was not detected")
+		test.Fatal("nested pass rename was not detected")
 	}
 }

@@ -23,8 +23,8 @@ const quiet=async(work)=>{const error=console.error;console.error=(message)=>log
 // testdata/panic_catch and runs its worker.mjs in Node: no catch of the program's takes a panic, and
 // no finally of the program's runs while one unwinds. Each assertion's message is the witness a
 // mutant's check reads (panic-catch.mutants.md).
-func TestWorkerPanicIsNeverCaught(t *testing.T) {
-	t.Parallel()
+func TestWorkerPanicIsNeverCaught(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct{ name, script string }{
 		{"catch", `await quiet(async()=>{
 const panicked=await get('/panic');
@@ -68,21 +68,28 @@ for(let index=1;index<paths.length;index++) assert.deepEqual(responses[index],{s
 assert.deepEqual(await get('/count'),{status:200,body:String(paths.length-1)},'interleaved: a finally ran for /a or was skipped for a /b');
 assert.deepEqual(logs,['request a panicked']);`},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			out := filepath.Join(t.TempDir(), "worker")
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			out := filepath.Join(test.TempDir(), "worker")
 			if err := Build(filepath.Join("testdata/panic_catch", pin.name+".a"), out); err != nil {
-				t.Fatalf("panic pin build: %v", err)
+				test.Fatalf("panic pin build: %v", err)
 			}
-			command := exec.CommandContext(t.Context(), "node", "--input-type=module", "-e", panicCatchPrelude+pin.script, filepath.Join(out, "worker.mjs"))
+			command := exec.CommandContext(
+				test.Context(),
+				"node",
+				"--input-type=module",
+				"-e",
+				panicCatchPrelude+pin.script,
+				filepath.Join(out, "worker.mjs"),
+			)
 			if report, err := command.CombinedOutput(); err != nil {
-				t.Fatalf("panic pin %s: %v\n%s", pin.name, err, report)
+				test.Fatalf("panic pin %s: %v\n%s", pin.name, err, report)
 			}
 		})
 	}
-	t.Run("wasm_trap", func(t *testing.T) {
-		t.Parallel()
-		wasmTrapPin(t)
+	test.Run("wasm_trap", func(test *testing.T) {
+		test.Parallel()
+		wasmTrapPin(test)
 	})
 }
 
@@ -114,30 +121,34 @@ return {format:'module',source:source.replace(needle,"if (name.startsWith('adami
 // raises a real engine trap at the crossing instead. The control asks the same Worker before and after.
 // The module is the transform Worker's, built ahead unmutated: a mutant of wasm.go changes only the
 // wasm-state.mjs this BuildWith writes, never the module, so the product is found without the mutation.
-func wasmTrapPin(t *testing.T) {
-	transform := workerWasmProduct(t, "transform", nil, false)
-	out := filepath.Join(t.TempDir(), "worker")
-	err := BuildWith("testdata/panic_catch/wasm_trap.a", out, Options{Wasm: []string{"transform"}, BuildWasm: func(_, module, abi string, names []string) error {
-		if !slices.Equal(names, []string{"transform"}) {
-			return fmt.Errorf("wasm_trap: asked to build %v, not transform", names)
-		}
-		for target, name := range map[string]string{module: "handler.wasm", abi: "abi.json"} {
-			contents, err := os.ReadFile(filepath.Join(transform, name))
-			if err != nil {
-				return err
+func wasmTrapPin(test *testing.T) {
+	transform := workerWasmProduct(test, "transform", nil, false)
+	out := filepath.Join(test.TempDir(), "worker")
+	err := BuildWith(
+		"testdata/panic_catch/wasm_trap.a",
+		out,
+		Options{Wasm: []string{"transform"}, BuildWasm: func(_, module, abi string, names []string) error {
+			if !slices.Equal(names, []string{"transform"}) {
+				return fmt.Errorf("wasm_trap: asked to build %v, not transform", names)
 			}
-			if err := os.WriteFile(target, contents, 0644); err != nil {
-				return err
+			for target, name := range map[string]string{module: "handler.wasm", abi: "abi.json"} {
+				contents, err := os.ReadFile(filepath.Join(transform, name))
+				if err != nil {
+					return err
+				}
+				if err := os.WriteFile(target, contents, 0644); err != nil {
+					return err
+				}
 			}
-		}
-		return nil
-	}})
+			return nil
+		}},
+	)
 	if err != nil {
-		t.Fatalf("wasm_trap pin build: %v", err)
+		test.Fatalf("wasm_trap pin build: %v", err)
 	}
 	wasmNode, err := filepath.Abs("wasm-node.mjs")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	script := wasmTrapHook + panicCatchPrelude + `await quiet(async()=>{
 assert.deepEqual(await get('/ok'),{status:200,body:'>ko/'},'wasm_trap: the Wasm call failed before any trap');
@@ -150,8 +161,17 @@ assert.deepEqual(await get('/ok'),{status:200,body:'>ko/'},'wasm_trap: the cross
 });
 assert.equal(logs.length,1,'wasm_trap: the bridge logged '+JSON.stringify(logs));
 assert.match(logs[0],/^Wasm trap: /,'wasm_trap: the bridge log did not name the trap');`
-	command := exec.CommandContext(t.Context(), "node", "--disable-warning=ExperimentalWarning", "--input-type=module", "-e", script, filepath.Join(out, "worker.mjs"), wasmNode)
+	command := exec.CommandContext(
+		test.Context(),
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		"--input-type=module",
+		"-e",
+		script,
+		filepath.Join(out, "worker.mjs"),
+		wasmNode,
+	)
 	if report, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("panic pin wasm_trap: %v\n%s", err, report)
+		test.Fatalf("panic pin wasm_trap: %v\n%s", err, report)
 	}
 }

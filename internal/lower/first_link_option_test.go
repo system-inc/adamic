@@ -35,8 +35,8 @@ const firstLinkLowerImport = `"github.com/system-inc/adamic/internal/lower"`
 // by. override, by path from root, is read in place of a file's text, so a mutant needs no tree of its own. Test
 // data, the TypeScript checkout under cohere and node_modules hold no Go of ours, so they aren't walked. A file
 // that doesn't parse is a leak if its text names FirstLinkTraps at all, so it fails closed.
-func firstLinkOptionLeaks(t *testing.T, root string, override map[string]string) []string {
-	t.Helper()
+func firstLinkOptionLeaks(test *testing.T, root string, override map[string]string) []string {
+	test.Helper()
 	var leaks []string
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -48,7 +48,10 @@ func firstLinkOptionLeaks(t *testing.T, root string, override map[string]string)
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if name := entry.Name(); name == ".git" || name == "testdata" || name == "node_modules" || relative == "cohere" {
+			if name := entry.Name(); name == ".git" ||
+				name == "testdata" ||
+				name == "node_modules" ||
+				relative == "cohere" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -128,7 +131,8 @@ func firstLinkOptionLeaks(t *testing.T, root string, override map[string]string)
 			case *ast.SelectorExpr:
 				leaked = leaked || !reads && named(node)
 			case *ast.BasicLit:
-				leaked = leaked || !reads && !test && node.Kind == token.STRING && strings.Contains(node.Value, "FirstLinkTraps")
+				leaked = leaked ||
+					!reads && !test && node.Kind == token.STRING && strings.Contains(node.Value, "FirstLinkTraps")
 			case *ast.CompositeLit:
 				leaked = leaked || options(node.Type) && unkeyed(node)
 				// A slice's, an array's or a map's elements may leave their type out: []lower.Options{{true}}.
@@ -162,7 +166,7 @@ func firstLinkOptionLeaks(t *testing.T, root string, override map[string]string)
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return leaks
 }
@@ -173,32 +177,61 @@ func firstLinkOptionLeaks(t *testing.T, root string, override map[string]string)
 // of adamic's can lower or build a program in trap mode. Mutants, each named: cmd/adamic's loweringOptions sets
 // FirstLinkTraps: true; cmd/adamic finds the field by its name through reflection; cmd/adamic writes lower's
 // Options unkeyed; LowerWithOptions sets it from the environment.
-func TestFirstLinkTrapsOptionHasOneDoor(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkTrapsOptionHasOneDoor(test *testing.T) {
+	test.Parallel()
 	// Reads: every Go file in the repository
 	root, err := filepath.Abs("../..")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if leaks := firstLinkOptionLeaks(t, root, nil); len(leaks) != 0 {
-		t.Fatalf("FirstLinkTraps can be set outside %v's door: %v", firstLinkOptionDoors, leaks)
+	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
+		test.Fatalf("FirstLinkTraps can be set outside %v's door: %v", firstLinkOptionDoors, leaks)
 	}
 	for _, mutant := range []struct{ name, path, before, after string }{
-		{"loweringOptions setting it", "cmd/adamic/main.go", "Debug: debug, ModuleFormat: format}", "Debug: debug, ModuleFormat: format, FirstLinkTraps: true}"},
-		{"the field found by its name", "cmd/adamic/main.go", "\nfunc compileLibrary(", "\nvar firstLinkField, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n\nfunc compileLibrary("},
-		{"lower's Options unkeyed", "cmd/adamic/main.go", "\nfunc compileLibrary(", "\nvar unkeyed = lower.Options{true}\n\nfunc compileLibrary("},
-		{"LowerWithOptions setting it from the environment", "internal/lower/lower.go", "options Options) (*ir.Program, error) {\n", "options Options) (*ir.Program, error) {\n\toptions.FirstLinkTraps = os.Getenv(\"ADAMIC_FIRST_LINK_TRAPS\") == \"1\"\n"},
+		{
+			"loweringOptions setting it",
+			"cmd/adamic/main.go",
+			"Debug: debug, ModuleFormat: format}",
+			"Debug: debug, ModuleFormat: format, FirstLinkTraps: true}",
+		},
+		{
+			"the field found by its name",
+			"cmd/adamic/main.go",
+			"\nfunc compileLibrary(",
+			"\nvar firstLinkField, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n\nfunc compileLibrary(",
+		},
+		{
+			"lower's Options unkeyed",
+			"cmd/adamic/main.go",
+			"\nfunc compileLibrary(",
+			"\nvar unkeyed = lower.Options{true}\n\nfunc compileLibrary(",
+		},
+		{
+			"LowerWithOptions setting it from the environment",
+			"internal/lower/lower.go",
+			"options Options) (*ir.Program, error) {\n",
+			"options Options) (*ir.Program, error) {\n\toptions.FirstLinkTraps = os.Getenv(\"ADAMIC_FIRST_LINK_TRAPS\") == \"1\"\n",
+		},
 	} {
 		text, err := os.ReadFile(filepath.Join(root, mutant.path))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if strings.Count(string(text), mutant.before) != 1 {
-			t.Fatalf("%s: %s no longer holds %q once; the mutant can't be planted", mutant.name, mutant.path, mutant.before)
+			test.Fatalf(
+				"%s: %s no longer holds %q once; the mutant can't be planted",
+				mutant.name,
+				mutant.path,
+				mutant.before,
+			)
 		}
 		planted := strings.Replace(string(text), mutant.before, mutant.after, 1)
-		if leaks := firstLinkOptionLeaks(t, root, map[string]string{mutant.path: planted}); !slices.Equal(leaks, []string{mutant.path}) {
-			t.Errorf("with %s: got %v, want %s named", mutant.name, leaks, mutant.path)
+		if leaks := firstLinkOptionLeaks(
+			test,
+			root,
+			map[string]string{mutant.path: planted},
+		); !slices.Equal(leaks, []string{mutant.path}) {
+			test.Errorf("with %s: got %v, want %s named", mutant.name, leaks, mutant.path)
 		}
 	}
 }
@@ -209,44 +242,96 @@ func TestFirstLinkTrapsOptionHasOneDoor(t *testing.T) {
 // may read its own field but never set it, by a key, an assignment or the field's address, and anywhere else a
 // plain read is named too, as is the name in a string outside a test, and lower's Options unkeyed, through an
 // import's own name or with its type left out.
-func TestFirstLinkTrapsOptionDoorMayBeAbsent(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
+func TestFirstLinkTrapsOptionDoorMayBeAbsent(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
 	write := func(path, text string) {
-		t.Helper()
+		test.Helper()
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0o755); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(root, path), []byte(text), 0o644); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 	}
-	write("internal/lower/lower.go", "package lower\n\ntype Options struct{ FirstLinkTraps bool }\n\nfunc read(options Options) bool { return options.FirstLinkTraps }\n")
-	write("internal/lower/lower_test.go", "package lower\n\nvar trapped = Options{FirstLinkTraps: true}\n\nvar unkeyed = Options{true}\n")
-	write("internal/native/emit.go", "package native\n\nfunc refuses(options EmitOptions) bool { return !options.Options.FirstLinkTraps }\n")
-	write("internal/javascript/javascript.go", "package javascript\n\nfunc refuses(options Options) bool { return !(options).FirstLinkTraps }\n")
-	write("cmd/adamic/keyed.go", "package main\n\nimport \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = lower.Options{Debug: true}\n")
+	write(
+		"internal/lower/lower.go",
+		"package lower\n\ntype Options struct{ FirstLinkTraps bool }\n\nfunc read(options Options) bool { return options.FirstLinkTraps }\n",
+	)
+	write(
+		"internal/lower/lower_test.go",
+		"package lower\n\nvar trapped = Options{FirstLinkTraps: true}\n\nvar unkeyed = Options{true}\n",
+	)
+	write(
+		"internal/native/emit.go",
+		"package native\n\nfunc refuses(options EmitOptions) bool { return !options.Options.FirstLinkTraps }\n",
+	)
+	write(
+		"internal/javascript/javascript.go",
+		"package javascript\n\nfunc refuses(options Options) bool { return !(options).FirstLinkTraps }\n",
+	)
+	write(
+		"cmd/adamic/keyed.go",
+		"package main\n\nimport \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = lower.Options{Debug: true}\n",
+	)
 	write("cmd/adamic/reflect_test.go", "package main\n\nconst field = \"FirstLinkTraps\"\n")
-	if leaks := firstLinkOptionLeaks(t, root, nil); len(leaks) != 0 {
-		t.Fatalf("without cmd/adamic-firstlink, lower and the backends reading theirs: got %v, want no leak", leaks)
+	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
+		test.Fatalf("without cmd/adamic-firstlink, lower and the backends reading theirs: got %v, want no leak", leaks)
 	}
 	write("cmd/adamic-firstlink/main.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
-	if leaks := firstLinkOptionLeaks(t, root, nil); len(leaks) != 0 {
-		t.Fatalf("with cmd/adamic-firstlink setting it: got %v, want no leak", leaks)
+	if leaks := firstLinkOptionLeaks(test, root, nil); len(leaks) != 0 {
+		test.Fatalf("with cmd/adamic-firstlink setting it: got %v, want no leak", leaks)
 	}
 	write("cmd/adamic/main.go", "package main\n\nfunc set(options *lower.Options) { options.FirstLinkTraps = true }\n")
 	write("cmd/adamic/options.go", "package main\n\nvar options = lower.Options{FirstLinkTraps: true}\n")
-	write("cmd/adamic/read.go", "package main\n\nfunc read(options lower.Options) bool { return options.FirstLinkTraps }\n")
-	write("cmd/adamic/reflect.go", "package main\n\nvar field, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n")
-	write("cmd/adamic/unkeyed.go", "package main\n\nimport lowering \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = &lowering.Options{true}\n")
-	write("internal/javascript/set.go", "package javascript\n\nfunc set(options *Options) { (options.FirstLinkTraps), _ = true, 0 }\n")
+	write(
+		"cmd/adamic/read.go",
+		"package main\n\nfunc read(options lower.Options) bool { return options.FirstLinkTraps }\n",
+	)
+	write(
+		"cmd/adamic/reflect.go",
+		"package main\n\nvar field, _ = reflect.TypeFor[lower.Options]().FieldByName(\"FirstLinkTraps\")\n",
+	)
+	write(
+		"cmd/adamic/unkeyed.go",
+		"package main\n\nimport lowering \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = &lowering.Options{true}\n",
+	)
+	write(
+		"internal/javascript/set.go",
+		"package javascript\n\nfunc set(options *Options) { (options.FirstLinkTraps), _ = true, 0 }\n",
+	)
 	write("internal/lower/door.go", "package lower\n\nfunc set(options *Options) { options.FirstLinkTraps = true }\n")
 	write("internal/lower/positional.go", "package lower\n\nvar options = Options{true}\n")
-	write("internal/native/key.go", "package native\n\nvar options = EmitOptions{Options: native_runtime.Options{FirstLinkTraps: true}}\n")
-	write("internal/native_runtime/address.go", "package native_runtime\n\nfunc set(options *Options) { flag := &options.FirstLinkTraps; *flag = true }\n")
-	write("internal/oracle/elided.go", "package oracle\n\nimport \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = map[string]*lower.Options{\"trapped\": {true}}\n")
-	want := []string{"cmd/adamic/main.go", "cmd/adamic/options.go", "cmd/adamic/read.go", "cmd/adamic/reflect.go", "cmd/adamic/unkeyed.go", "internal/javascript/set.go", "internal/lower/door.go", "internal/lower/positional.go", "internal/native/key.go", "internal/native_runtime/address.go", "internal/oracle/elided.go"}
-	if leaks := firstLinkOptionLeaks(t, root, nil); !slices.Equal(leaks, want) {
-		t.Fatalf("setters, and a read, a string or an unkeyed Options outside the backends: got %v, want %v", leaks, want)
+	write(
+		"internal/native/key.go",
+		"package native\n\nvar options = EmitOptions{Options: native_runtime.Options{FirstLinkTraps: true}}\n",
+	)
+	write(
+		"internal/native_runtime/address.go",
+		"package native_runtime\n\nfunc set(options *Options) { flag := &options.FirstLinkTraps; *flag = true }\n",
+	)
+	write(
+		"internal/oracle/elided.go",
+		"package oracle\n\nimport \"github.com/system-inc/adamic/internal/lower\"\n\nvar options = map[string]*lower.Options{\"trapped\": {true}}\n",
+	)
+	want := []string{
+		"cmd/adamic/main.go",
+		"cmd/adamic/options.go",
+		"cmd/adamic/read.go",
+		"cmd/adamic/reflect.go",
+		"cmd/adamic/unkeyed.go",
+		"internal/javascript/set.go",
+		"internal/lower/door.go",
+		"internal/lower/positional.go",
+		"internal/native/key.go",
+		"internal/native_runtime/address.go",
+		"internal/oracle/elided.go",
+	}
+	if leaks := firstLinkOptionLeaks(test, root, nil); !slices.Equal(leaks, want) {
+		test.Fatalf(
+			"setters, and a read, a string or an unkeyed Options outside the backends: got %v, want %v",
+			leaks,
+			want,
+		)
 	}
 }

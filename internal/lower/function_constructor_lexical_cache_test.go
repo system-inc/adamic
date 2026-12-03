@@ -31,19 +31,19 @@ const factory = createBaseNodeFactory();
 
 // The factory's bare and optional cache types both agree with Node.
 // Treating the global getter call as needing captures stops both forms.
-func TestFunctionConstructorLexicalCacheAgrees(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorLexicalCacheAgrees(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, cacheType string }{
 		{"bare", lexicalConstructorType},
 		{"optional", "(" + lexicalConstructorType + ") | undefined"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			src := functionConstructorLexicalCacheProgram(probe.cacheType, "", "", "objectAllocator")
-			program := lowersAndAgreesWithNodeAs(t, src, ".ts")
-			code, out, errs := brandedNative(t, program)
+			program := lowersAndAgreesWithNodeAs(test, src, ".ts")
+			code, out, errs := brandedNative(test, program)
 			if code != 0 || out != "7 -1 -1\n9\n" {
-				t.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
+				test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
 			}
 		})
 	}
@@ -51,74 +51,94 @@ func TestFunctionConstructorLexicalCacheAgrees(t *testing.T) {
 
 // The generated fill helper closes over exactly the cache it assigns.
 // Adding a receiver or getter capture makes its environment too large.
-func TestFunctionConstructorLexicalCacheCapturesOnlyCache(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorLexicalCacheCapturesOnlyCache(test *testing.T) {
+	test.Parallel()
 	src := functionConstructorLexicalCacheProgram(lexicalConstructorType, "", "", "objectAllocator")
-	program, err := lowerSourceAs(t, src, ".ts")
+	program, err := lowerSourceAs(test, src, ".ts")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, function := range program.Functions {
 		if function.Name != "class_constructor_cache" {
 			continue
 		}
 		if len(function.Body) == 0 {
-			t.Fatal("class_constructor_cache has an empty body")
+			test.Fatal("class_constructor_cache has an empty body")
 		}
 		fill, ok := function.Body[0].(ir.Assign)
 		if !ok || !function.Closure || len(function.Environment) != 1 || function.Environment[0] != fill.Local ||
 			program.Locals[fill.Local].Global || program.Locals[fill.Local].Name != "NodeConstructor" {
-			t.Fatalf("want a closure capturing exactly the lexical cache it fills, got %+v", function)
+			test.Fatalf("want a closure capturing exactly the lexical cache it fills, got %+v", function)
 		}
 		return
 	}
-	t.Fatal("missing class_constructor_cache")
+	test.Fatal("missing class_constructor_cache")
 }
 
 // A caller-local receiver needs a capture outside the cache cell.
 // Admitting any zero-argument closure call loses this stop.
-func TestFunctionConstructorLexicalCacheLocalReceiverStops(t *testing.T) {
-	t.Parallel()
-	src := functionConstructorLexicalCacheProgram(lexicalConstructorType, "", "    const allocator = objectAllocator;\n", "allocator")
-	_, err := lowerSourceAs(t, src, ".ts")
+func TestFunctionConstructorLexicalCacheLocalReceiverStops(test *testing.T) {
+	test.Parallel()
+	src := functionConstructorLexicalCacheProgram(
+		lexicalConstructorType,
+		"",
+		"    const allocator = objectAllocator;\n",
+		"allocator",
+	)
+	_, err := lowerSourceAs(test, src, ".ts")
 	const words = "needing additional captures"
 	if err == nil || !strings.Contains(err.Error(), words) {
-		t.Fatalf("want a stop holding %q, got %v", words, err)
+		test.Fatalf("want a stop holding %q, got %v", words, err)
 	}
 }
 
 // The early call hits the dead zone before the cache's plain declaration runs.
 // Treating the read as undefined would construct and print a node.
-func TestFunctionConstructorLexicalCacheDeadZone(t *testing.T) {
-	t.Parallel()
-	src := functionConstructorLexicalCacheProgram(lexicalConstructorType, "    console.log(String(createBaseNode(7).kind));\n", "", "objectAllocator")
-	node := runAgreementNode(t, writeAgreementSource(t, "main.ts", src))
+func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
+	test.Parallel()
+	src := functionConstructorLexicalCacheProgram(
+		lexicalConstructorType,
+		"    console.log(String(createBaseNode(7).kind));\n",
+		"",
+		"objectAllocator",
+	)
+	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", src))
 	const referenceError = "ReferenceError: Cannot access 'NodeConstructor' before initialization"
 	if node.code == 0 || len(node.stdout) != 0 || !strings.Contains(string(node.stderr), referenceError) {
-		t.Fatalf("source Node: exit %d stdout %q stderr %q, want only the ReferenceError", node.code, node.stdout, node.stderr)
+		test.Fatalf(
+			"source Node: exit %d stdout %q stderr %q, want only the ReferenceError",
+			node.code,
+			node.stdout,
+			node.stderr,
+		)
 	}
-	program, err := lowerSourceAs(t, src, ".ts")
+	program, err := lowerSourceAs(test, src, ".ts")
 	if err != nil {
-		t.Fatalf("early call stopped during lowering: %v", err)
+		test.Fatalf("early call stopped during lowering: %v", err)
 	}
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
 	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	backend := runAgreementNode(t, generated)
+	backend := runAgreementNode(test, generated)
 	if backend.code != 70 || len(backend.stdout) != 0 || !strings.Contains(string(backend.stderr), referenceError) {
-		t.Errorf("JavaScript backend: exit %d stdout %q stderr %q, want only the ReferenceError", backend.code, backend.stdout, backend.stderr)
+		test.Errorf(
+			"JavaScript backend: exit %d stdout %q stderr %q, want only the ReferenceError",
+			backend.code,
+			backend.stdout,
+			backend.stderr,
+		)
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 70 || out != "" || !strings.Contains(errs, referenceError) {
-		t.Errorf("native: exit %d stdout %q stderr %q, want only the ReferenceError", code, out, errs)
+		test.Errorf("native: exit %d stdout %q stderr %q, want only the ReferenceError", code, out, errs)
 	}
 }
 
 // A test of A filled through B leaves A's constructor reach unknown.
 // Weakening the read count to any one own fill lets the crossed new through.
-func TestFunctionConstructorBareCacheCrossedFillsStop(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorBareCacheCrossedFillsStop(test *testing.T) {
+	test.Parallel()
 	source := functionConstructorProgram(functionConstructorHonest, "", "")
 	src := source[:strings.Index(source, "let NodeConstructor:")] +
 		"let A: " + lexicalConstructorType + ";\n" +
@@ -136,17 +156,17 @@ makeA(7);
 makeB(9);
 crossed(11);
 `
-	_, err := lowerSourceAs(t, src, ".ts")
+	_, err := lowerSourceAs(test, src, ".ts")
 	const words = "whose constructor value's reach isn't known"
 	if err == nil || !strings.Contains(err.Error(), words) {
-		t.Fatalf("want a stop holding %q, got %v", words, err)
+		test.Fatalf("want a stop holding %q, got %v", words, err)
 	}
 }
 
 // The loop declares a fresh captured cache in its body on every iteration.
 // Hoisting the cache cell out of the loop would reuse the earlier binding.
-func TestFunctionConstructorLexicalCacheLoopAgrees(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorLexicalCacheLoopAgrees(test *testing.T) {
+	test.Parallel()
 	source := functionConstructorProgram(functionConstructorHonest, "", "")
 	src := source[:strings.Index(source, "let NodeConstructor:")] + `function runLoop(): void {
     for (let i = 0; i < 2; i++) {
@@ -158,7 +178,7 @@ func TestFunctionConstructorLexicalCacheLoopAgrees(t *testing.T) {
 }
 runLoop();
 `
-	program := lowersAndAgreesWithNodeAs(t, src, ".ts")
+	program := lowersAndAgreesWithNodeAs(test, src, ".ts")
 	fresh := false
 	for _, function := range program.Functions {
 		if function.Name != "runLoop" {
@@ -173,20 +193,29 @@ runLoop();
 				declaration, ok := node.(ir.Declare)
 				if ok && program.Locals[declaration.Local].Name == "NodeConstructor" {
 					local := program.Locals[declaration.Local]
-					t.Logf("loop body declares cache %d: Captured=%t Preallocated=%t Uninitialized=%t Value=%T",
-						declaration.Local, local.Captured, local.Preallocated, declaration.Uninitialized, declaration.Value)
-					fresh = local.Captured && !local.Preallocated && !declaration.Uninitialized && declaration.Value == nil
+					test.Logf(
+						"loop body declares cache %d: Captured=%t Preallocated=%t Uninitialized=%t Value=%T",
+						declaration.Local,
+						local.Captured,
+						local.Preallocated,
+						declaration.Uninitialized,
+						declaration.Value,
+					)
+					fresh = local.Captured &&
+						!local.Preallocated &&
+						!declaration.Uninitialized &&
+						declaration.Value == nil
 				}
 				return true
 			})
 			return true
 		})
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 0 || out != "7 -1 -1\n8 -1 -1\n" {
-		t.Errorf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
+		test.Errorf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
 	}
 	if !fresh {
-		t.Fatal("want a fresh captured cache declaration in the loop body")
+		test.Fatal("want a fresh captured cache declaration in the loop body")
 	}
 }

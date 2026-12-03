@@ -11,10 +11,10 @@ import (
 // the checker proved, which panics loudly rather than writing nothing. No fixture reaches that panic (the
 // checker proved it can't be reached), so only the lowered shape shows it's there: finite_keyed_write's
 // mutant (d) drops it, and this test is the one that goes red.
-func TestFiniteElementWriteStoresEachNamedFieldThenPanics(t *testing.T) {
-	t.Parallel()
+func TestFiniteElementWriteStoresEachNamedFieldThenPanics(test *testing.T) {
+	test.Parallel()
 	// plain_local.a's shape (testdata/finite_keyed_write).
-	program, err := lowerSource(t, `interface Levels { Low: number; Medium: number; High: number; }
+	program, err := lowerSource(test, `interface Levels { Low: number; Medium: number; High: number; }
 function setLevel(level: keyof Levels, value: number): Levels {
 	const levels: Levels = { Low: 0, Medium: 0, High: 0 };
 	levels[level] = value;
@@ -24,7 +24,7 @@ const medium = setLevel('Medium', 1);
 console.log(String(medium.Low) + ' ' + String(medium.Medium) + ' ' + String(medium.High));
 `)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// keyTest is the field name an arm's condition tests the held key against, if it's one.
 	keyTest := func(test ir.If) (string, bool) {
@@ -57,19 +57,19 @@ console.log(String(medium.Low) + ' ' + String(medium.Medium) + ' ' + String(medi
 		})
 	}
 	if chain == nil {
-		t.Fatal("setLevel lowered no if-chain testing its key against a field name")
+		test.Fatal("setLevel lowered no if-chain testing its key against a field name")
 	}
 	stores := map[string]int{}
 	arm := *chain
 	for {
 		name, named := keyTest(arm)
 		if !named {
-			t.Fatalf("an arm tests %#v, not the key against a field name", arm.Condition)
+			test.Fatalf("an arm tests %#v, not the key against a field name", arm.Condition)
 		}
 		walk(arm.Then, func(node any) bool {
 			if store, isStore := node.(ir.SetProperty); isStore {
 				if store.Name != name {
-					t.Errorf("the arm testing %q stores %q", name, store.Name)
+					test.Errorf("the arm testing %q stores %q", name, store.Name)
 				}
 				stores[store.Name]++
 			}
@@ -85,17 +85,17 @@ console.log(String(medium.Low) + ' ' + String(medium.Medium) + ' ' + String(medi
 		arm = next
 	}
 	if len(stores) != 3 || stores["Low"] != 1 || stores["Medium"] != 1 || stores["High"] != 1 {
-		t.Errorf("stores %v, want one SetProperty for each of Low, Medium and High", stores)
+		test.Errorf("stores %v, want one SetProperty for each of Low, Medium and High", stores)
 	}
 	if len(arm.Else) != 1 {
-		t.Fatalf("after the last key test: %#v, want one panic", arm.Else)
+		test.Fatalf("after the last key test: %#v, want one panic", arm.Else)
 	}
 	panicked, isPanic := arm.Else[0].(ir.Panic)
 	if !isPanic {
-		t.Fatalf("after the last key test: %#v, want a panic", arm.Else[0])
+		test.Fatalf("after the last key test: %#v, want a panic", arm.Else[0])
 	}
 	message, isString := panicked.Message.(ir.StringConstant)
 	if !isString || program.Strings[message.Index] != "computed object key outside its proven finite union" {
-		t.Fatalf("the panic after the last key test says %#v", panicked.Message)
+		test.Fatalf("the panic after the last key test says %#v", panicked.Message)
 	}
 }

@@ -10,9 +10,9 @@ import (
 // numericEnum is computed once per enum symbol, however many times void widening asks, and a held answer is the
 // checker's: a numeric enum, a string-valued member, and one computed from another (#e0k9s2t). Mutant, red: the held
 // answer dropped, so every ask walks the members again.
-func TestNumericEnumIsComputedOncePerSymbol(t *testing.T) {
-	t.Parallel()
-	finder, _ := cycleIndexTypes(t, `enum Numeric { A, B = 4, C }
+func TestNumericEnumIsComputedOncePerSymbol(test *testing.T) {
+	test.Parallel()
+	finder, _ := cycleIndexTypes(test, `enum Numeric { A, B = 4, C }
 enum Mixed { X = 1, Y = "y" }
 enum Derived { P = 2, Q = P * 3 }
 declare const n: Numeric; declare const m: Mixed; declare const d: Derived;`)
@@ -27,17 +27,21 @@ declare const n: Numeric; declare const m: Mixed; declare const d: Derived;`)
 	for name, numeric := range want {
 		for asked := 1; asked <= 3; asked++ {
 			if got := held.numericEnum(symbols[name]); got != numeric {
-				t.Fatalf("%s, ask %d: numericEnum %t, want %t", name, asked, got, numeric)
+				test.Fatalf("%s, ask %d: numericEnum %t, want %t", name, asked, got, numeric)
 			}
 		}
 	}
 	if held.numericEnumWalks != len(want) {
-		t.Fatalf("numericEnum walked members %d times for %d enums asked three times each", held.numericEnumWalks, len(want))
+		test.Fatalf(
+			"numericEnum walked members %d times for %d enums asked three times each",
+			held.numericEnumWalks,
+			len(want),
+		)
 	}
 	fresh := &lowering{program: held.program, checker: held.checker, result: &ir.Program{}, this: -1, functionIndex: -1}
 	for name, numeric := range want {
 		if fresh.numericEnum(symbols[name]) != numeric {
-			t.Fatalf("%s: a fresh lowering's answer isn't the held one", name)
+			test.Fatalf("%s: a fresh lowering's answer isn't the held one", name)
 		}
 	}
 }

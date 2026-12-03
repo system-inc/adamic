@@ -22,21 +22,36 @@ import (
 // gives the write's stop for, as it does any kind naming a written field that sourceSlotNamedKinds
 // doesn't list; elsewhere is judged by another pass or reads no field by the name it holds.
 var sourceSlotKindClasses = map[string]struct{ class, why string }{
-	"Property":             {"judged", "a field read, optional, checked, a callee or destructuring's, held to W at its declared type; a callee's keeps the stop"},
-	"BoundMethod":          {"stops", "bind resolves the slot as a closure with no check of what it holds (road_bound_method.ts)"},
-	"DynamicProperty":      {"named", "reads by the allocation's own runtime shape into a tagged union, claiming nothing"},
-	"HasProperty":          {"named", "tests presence, reading no value"},
-	"HasAccessor":          {"named", "tests whether a class owns an accessor, reading no value"},
-	"OwnFunction":          {"named", "tests whether a function is there, reading no value"},
-	"PhantomMember":        {"named", "reads a checker-only member of a primitive, never an object's slot"},
-	"RegExpProperty":       {"named", "reads a regexp result array's metadata, never a fixed object"},
-	"RegExpGroup":          {"named", "reads a regexp match's groups, never a fixed object"},
-	"SetProperty":          {"named", "a write, judged at view (recordSourceSlotWrite)"},
-	"Labeled":              {"named", "names a label"},
-	"CheckedCast":          {"elsewhere", "tests its tag field against literals at run time"},
-	"DynamicKeyedProperty": {"elsewhere", "a run-time key read by the allocation's own runtime shape into a tagged union, claiming nothing"},
-	"HasOwn":               {"elsewhere", "a run-time key's presence test, reading no value"},
-	"LogicalAssignment":    {"elsewhere", "its read is an ir.Property the walk judges, and a logical write through a view keeps the stop"},
+	"Property": {
+		"judged",
+		"a field read, optional, checked, a callee or destructuring's, held to W at its declared type; a callee's keeps the stop",
+	},
+	"BoundMethod": {
+		"stops",
+		"bind resolves the slot as a closure with no check of what it holds (road_bound_method.ts)",
+	},
+	"DynamicProperty": {
+		"named",
+		"reads by the allocation's own runtime shape into a tagged union, claiming nothing",
+	},
+	"HasProperty":    {"named", "tests presence, reading no value"},
+	"HasAccessor":    {"named", "tests whether a class owns an accessor, reading no value"},
+	"OwnFunction":    {"named", "tests whether a function is there, reading no value"},
+	"PhantomMember":  {"named", "reads a checker-only member of a primitive, never an object's slot"},
+	"RegExpProperty": {"named", "reads a regexp result array's metadata, never a fixed object"},
+	"RegExpGroup":    {"named", "reads a regexp match's groups, never a fixed object"},
+	"SetProperty":    {"named", "a write, judged at view (recordSourceSlotWrite)"},
+	"Labeled":        {"named", "names a label"},
+	"CheckedCast":    {"elsewhere", "tests its tag field against literals at run time"},
+	"DynamicKeyedProperty": {
+		"elsewhere",
+		"a run-time key read by the allocation's own runtime shape into a tagged union, claiming nothing",
+	},
+	"HasOwn": {"elsewhere", "a run-time key's presence test, reading no value"},
+	"LogicalAssignment": {
+		"elsewhere",
+		"its read is an ir.Property the walk judges, and a logical write through a view keeps the stop",
+	},
 	"CollectionIterator":   {"elsewhere", "Key is which of a collection's sequences it walks, no field"},
 	"ForOf":                {"elsewhere", "Key binds an entry's key, no field"},
 	"MakeError":            {"elsewhere", "Name is the error's name, a value it's given, no field"},
@@ -60,12 +75,12 @@ var sourceSlotKindClasses = map[string]struct{ class, why string }{
 // certifySourceSlots does: a named kind is in sourceSlotNamedKinds, a stopped one isn't and names its
 // field by Name, so the walk's fail-closed guard reaches it. No operand hides behind a pointer, which the
 // walk doesn't follow. Mutant: a kind taken out of the table, and this goes red naming it.
-func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
-	t.Parallel()
+func TestEveryNamedReadIsClassedForSourceSlots(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/ir/*.go
 	paths, err := filepath.Glob("../ir/*.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	files := token.NewFileSet()
 	type field struct {
@@ -80,7 +95,7 @@ func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
 		}
 		file, err := parser.ParseFile(files, path, nil, 0)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {
@@ -108,7 +123,7 @@ func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
 		})
 	}
 	if len(nodes) < 120 {
-		t.Fatalf("found %d expressions and statements in ../ir: the enumeration no longer finds the IR", len(nodes))
+		test.Fatalf("found %d expressions and statements in ../ir: the enumeration no longer finds the IR", len(nodes))
 	}
 	// holds is whether a field's type can hold an operand, and through a pointer when pointed is set.
 	var holds func(ast.Expr, bool, map[string]bool) bool
@@ -144,8 +159,13 @@ func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
 			operand = operand || holds(declared.kind, false, map[string]bool{kind: true})
 			named = named || keyNames[declared.name]
 			byName = byName || declared.name == "Name"
-			if _, isPointer := declared.kind.(*ast.StarExpr); isPointer && holds(declared.kind, true, map[string]bool{kind: true}) {
-				t.Errorf("ir.%s holds an operand behind its pointer field %s, which certifySourceSlots' walk doesn't follow", kind, declared.name)
+			if _, isPointer := declared.kind.(*ast.StarExpr); isPointer &&
+				holds(declared.kind, true, map[string]bool{kind: true}) {
+				test.Errorf(
+					"ir.%s holds an operand behind its pointer field %s, which certifySourceSlots' walk doesn't follow",
+					kind,
+					declared.name,
+				)
 			}
 		}
 		if !operand || !named {
@@ -154,7 +174,10 @@ func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
 		found[kind] = true
 		classed, ok := sourceSlotKindClasses[kind]
 		if !ok {
-			t.Errorf("ir.%s holds an operand and names a field or a key, and has no class for the source-slot certificate: say how certifySourceSlots judges it in sourceSlotKindClasses", kind)
+			test.Errorf(
+				"ir.%s holds an operand and names a field or a key, and has no class for the source-slot certificate: say how certifySourceSlots judges it in sourceSlotKindClasses",
+				kind,
+			)
 			continue
 		}
 		inNamed := false
@@ -164,28 +187,32 @@ func TestEveryNamedReadIsClassedForSourceSlots(t *testing.T) {
 		switch classed.class {
 		case "named":
 			if !inNamed {
-				t.Errorf("ir.%s is classed named but sourceSlotNamedKinds doesn't list it", kind)
+				test.Errorf("ir.%s is classed named but sourceSlotNamedKinds doesn't list it", kind)
 			}
 		case "stops":
 			if inNamed || !byName {
-				t.Errorf("ir.%s is classed stops, so it must name its field by Name and stay out of sourceSlotNamedKinds", kind)
+				test.Errorf(
+					"ir.%s is classed stops, so it must name its field by Name and stay out of sourceSlotNamedKinds",
+					kind,
+				)
 			}
 		case "judged", "elsewhere":
 			if inNamed {
-				t.Errorf("ir.%s is classed %s but sourceSlotNamedKinds lists it", kind, classed.class)
+				test.Errorf("ir.%s is classed %s but sourceSlotNamedKinds lists it", kind, classed.class)
 			}
 		default:
-			t.Errorf("ir.%s has an unknown class %q", kind, classed.class)
+			test.Errorf("ir.%s has an unknown class %q", kind, classed.class)
 		}
 	}
 	for kind := range sourceSlotKindClasses {
 		if !found[kind] {
-			t.Errorf("ir.%s is classed but isn't an IR kind holding an operand and naming a field", kind)
+			test.Errorf("ir.%s is classed but isn't an IR kind holding an operand and naming a field", kind)
 		}
 	}
 	for listed := range sourceSlotNamedKinds {
-		if listed.PkgPath() != reflect.TypeOf(ir.Property{}).PkgPath() || sourceSlotKindClasses[listed.Name()].class != "named" {
-			t.Errorf("sourceSlotNamedKinds lists %s, which sourceSlotKindClasses doesn't class named", listed)
+		if listed.PkgPath() != reflect.TypeOf(ir.Property{}).PkgPath() ||
+			sourceSlotKindClasses[listed.Name()].class != "named" {
+			test.Errorf("sourceSlotNamedKinds lists %s, which sourceSlotKindClasses doesn't class named", listed)
 		}
 	}
 }

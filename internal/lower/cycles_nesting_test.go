@@ -11,14 +11,14 @@ import (
 
 // The control: a generic that holds itself without growing, Box<T> { next: Box<T> }, is one type at
 // every level, so the walk ends by where alone and the program lowers.
-func TestCyclesNestingControlLowers(t *testing.T) {
-	t.Parallel()
+func TestCyclesNestingControlLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run("box"+extension, func(t *testing.T) {
-			t.Parallel()
+		test.Run("box"+extension, func(test *testing.T) {
+			test.Parallel()
 			source := "interface Box<T> { readonly next: Box<T> | undefined; readonly v: T; }\nconst o: Box<number> = { next: undefined, v: 1 };\nconsole.log(String(o.v));\n"
-			if _, err := lowerSourceAs(t, source, extension); err != nil {
-				t.Fatalf("got %v, want it lowered", err)
+			if _, err := lowerSourceAs(test, source, extension); err != nil {
+				test.Fatalf("got %v, want it lowered", err)
 			}
 		})
 	}

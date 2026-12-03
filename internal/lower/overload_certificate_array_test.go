@@ -38,22 +38,22 @@ const overloadCertificateStorageWords = "a certified overload whose implementati
 // NotYet at the call in the storage condition's words; when stops is false, lowering whole is allowed too,
 // and must then agree with Node on the JavaScript backend and natively, want being what Node prints. The
 // native run is the one that matters: the JavaScript backend has no representations to confuse.
-func overloadCertificateInstanceRow(t *testing.T, source, want string, stops bool) {
-	t.Helper()
-	_, err := lowerSourceAs(t, source, ".ts")
+func overloadCertificateInstanceRow(test *testing.T, source, want string, stops bool) {
+	test.Helper()
+	_, err := lowerSourceAs(test, source, ".ts")
 	if err != nil || stops {
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.HasPrefix(notYet.What, overloadCertificateStorageWords) {
-			t.Fatalf("want NotYet at the call in the words %q, got %v", overloadCertificateStorageWords, err)
+			test.Fatalf("want NotYet at the call in the words %q, got %v", overloadCertificateStorageWords, err)
 		}
-		t.Logf("stops at the call: %s", notYet.What)
+		test.Logf("stops at the call: %s", notYet.What)
 		return
 	}
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != want {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, what Node prints", code, stdout, stderr, want)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != want {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, what Node prints", code, stdout, stderr, want)
 	}
-	t.Log("lowers and agrees with Node natively")
+	test.Log("lowers and agrees with Node natively")
 }
 
 // Both overloads called directly lower and agree with Node on the JavaScript backend and natively. The
@@ -62,17 +62,17 @@ func overloadCertificateInstanceRow(t *testing.T, source, want string, stops boo
 // extra binder U witnessed as T, so (T | T)[] is T[] (Correctness's scout lists only overload 1 refused).
 // The iterable is a Map's values iterator, as tsc hands arrayFrom map.keys(): an Iterable<T> slot lowers
 // only where every value reaching it is a collection's iterator (iterable_views.go).
-func TestOverloadCertificateArrayFromLowers(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayFromLowers(test *testing.T) {
+	test.Parallel()
 	source := overloadCertificateArrayFrom + `const counts = new Map<string, number>([["a", 3], ["b", 1], ["c", 2]]);
 const plain = arrayFrom(counts.values());
 const doubled = arrayFrom(counts.values(), x => x * 2);
 console.log(plain.join(","));
 console.log(doubled.join(","));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "3,1,2\n6,2,4\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want what Node prints", code, stdout, stderr)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "3,1,2\n6,2,4\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want what Node prints", code, stdout, stderr)
 	}
 }
 
@@ -84,16 +84,31 @@ console.log(doubled.join(","));
 // as tsc infers U from the mapper's result, so the same ir.Type at each level decides it, never their being
 // one checker type. Mutant: the storage condition dropped, and the string to number row lowers and
 // disagrees natively.
-func TestOverloadCertificateArrayInstanceStorage(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayInstanceStorage(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
-		{"string to number", overloadCertificateArrayFrom + "const names = new Map<string, string>([[\"a\", \"xyz\"], [\"b\", \"q\"]]);\nconst sizes = arrayFrom(names.values(), s => s.length);\nconsole.log(sizes.map(n => (n + 1).toFixed(1)).join(\",\"));\n", "4.0,2.0\n"},
-		{"string through a union mapper", overloadCertificateArrayFrom + "const names = new Map<string, string>([[\"a\", \"xyz\"], [\"b\", \"q\"]]);\nconst got = arrayFrom(names.values(), (x: string | number) => x);\nconsole.log(got.map(x => typeof x === \"string\" ? x.toUpperCase() : (x + 1).toFixed(1)).join(\",\"));\n", "XYZ,Q\n"},
-		{"number to string", overloadCertificateArrayFrom + "const counts = new Map<string, number>([[\"a\", 3], [\"b\", 1]]);\nconst named = arrayFrom(counts.values(), x => `v${x}`);\nconsole.log(named.map(s => s.toUpperCase()).join(\",\"));\nconst first = named[0];\nconsole.log(`${first === undefined ? -1 : first.length}`);\n", "V3,V1\n2\n"},
+		{
+			"string to number",
+			overloadCertificateArrayFrom +
+				"const names = new Map<string, string>([[\"a\", \"xyz\"], [\"b\", \"q\"]]);\nconst sizes = arrayFrom(names.values(), s => s.length);\nconsole.log(sizes.map(n => (n + 1).toFixed(1)).join(\",\"));\n",
+			"4.0,2.0\n",
+		},
+		{
+			"string through a union mapper",
+			overloadCertificateArrayFrom +
+				"const names = new Map<string, string>([[\"a\", \"xyz\"], [\"b\", \"q\"]]);\nconst got = arrayFrom(names.values(), (x: string | number) => x);\nconsole.log(got.map(x => typeof x === \"string\" ? x.toUpperCase() : (x + 1).toFixed(1)).join(\",\"));\n",
+			"XYZ,Q\n",
+		},
+		{
+			"number to string",
+			overloadCertificateArrayFrom +
+				"const counts = new Map<string, number>([[\"a\", 3], [\"b\", 1]]);\nconst named = arrayFrom(counts.values(), x => `v${x}`);\nconsole.log(named.map(s => s.toUpperCase()).join(\",\"));\nconst first = named[0];\nconsole.log(`${first === undefined ? -1 : first.length}`);\n",
+			"V3,V1\n2\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			overloadCertificateInstanceRow(t, probe.source, probe.want, false)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			overloadCertificateInstanceRow(test, probe.source, probe.want, false)
 		})
 	}
 }
@@ -108,8 +123,8 @@ func TestOverloadCertificateArrayInstanceStorage(t *testing.T) {
 // destructuring row writes the mapper parameter through ({ map } = other), the same name read the same way.
 // Since #4czdn4q bad's body lowers before any call to it, and in some rows another rule stops there first,
 // so each row reads the census's verdict on overload 1 (overloadVerdictOf), and the program still stops.
-func TestOverloadCertificateArrayNegativesStayRefused(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayNegativesStayRefused(test *testing.T) {
+	test.Parallel()
 	const observe = "console.log(`expected string, got ${typeof actual}`);\n"
 	for _, probe := range []struct{ name, source string }{
 		{"index write", `function bad(): string[];
@@ -180,7 +195,9 @@ function bad(values: string[]): (string | number)[] {
 }
 const actual = bad(["ok"])[1];
 ` + observe},
-		{"mapper written through a destructuring assignment", `function bad(values: number[], map: (t: number) => string): string[];
+		{
+			"mapper written through a destructuring assignment",
+			`function bad(values: number[], map: (t: number) => string): string[];
 function bad(values: number[], map?: (t: number) => string | number): (string | number)[] {
     const out: (string | number)[] = [];
     const other: { map: (t: number) => number } = { map: t => t };
@@ -189,7 +206,8 @@ function bad(values: number[], map?: (t: number) => string | number): (string | 
     return out;
 }
 const actual = bad([1], t => t.toFixed(0))[0];
-` + observe},
+` + observe,
+		},
 		{"capture over a parameter", `function bad(values: string[]): string[];
 function bad(values: string[]): (string | number)[] {
     const out: (string | number)[] = [];
@@ -244,9 +262,17 @@ function bad(): (string | number)[] {
 const actual = bad()[0];
 ` + observe},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			overloadVerdictRefused(t, probe.source, ".ts", "bad", 1, "overload 1 of bad result string[] ", "cannot be served by implementation result (string | number)[]")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			overloadVerdictRefused(
+				test,
+				probe.source,
+				".ts",
+				"bad",
+				1,
+				"overload 1 of bad result string[] ",
+				"cannot be served by implementation result (string | number)[]",
+			)
 		})
 	}
 }
@@ -254,8 +280,8 @@ const actual = bad()[0];
 // Her prototype negative with its loop on a parameter passes the certificate, since its push is the
 // library's own by every declaration, and the rewrite of Array.prototype's push that would break it
 // stops where it's written, as the scout asks the certificate to keep (library_object.go).
-func TestOverloadCertificateArrayPrototypeRewriteStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayPrototypeRewriteStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := `Object.defineProperty(Array.prototype, "push", {
     value: function(this: (string | number)[]) { this[0] = 0; return 1; },
 });
@@ -268,10 +294,10 @@ function bad(values: string[]): (string | number)[] {
 const actual = bad(["ok"])[0];
 console.log(` + "`expected string, got ${typeof actual}`" + `);
 `
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) || refused.What != "Object.defineProperty" {
-		t.Fatalf("want the prototype rewrite refused where it's written, got %v", err)
+		test.Fatalf("want the prototype rewrite refused where it's written, got %v", err)
 	}
 }
 
@@ -279,8 +305,8 @@ console.log(` + "`expected string, got ${typeof actual}`" + `);
 // takes. overloadArrayCertificate never relates the two; censusOverload's parameter census, which runs
 // before it, refuses the overload at its declaration, so the certificate is never asked (the premise its
 // comment names).
-func TestOverloadCertificateArrayMapperParameterLieStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayMapperParameterLieStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := `function arrayFrom<T, U>(iterator: Iterable<number>, map: (t: string) => string): string[];
 function arrayFrom<T, U>(iterator: Iterable<T>, map?: (t: T) => U): (T | U)[] {
   const result: (T | U)[] = [];
@@ -297,10 +323,10 @@ try {
 }
 console.log(out);
 `
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(refused.What, "parameter iterator cannot be served") {
-		t.Fatalf("want the overload refused at its declaration for parameter iterator, got %v", err)
+		test.Fatalf("want the overload refused at its declaration for parameter iterator, got %v", err)
 	}
 }
 
@@ -308,17 +334,21 @@ console.log(out);
 // the first call, new or tagged template in main.ts the checker resolves to an overload of the set named
 // name, and that overload. The node is found by what it resolves to; the gate under test reads only
 // symbols.
-func overloadCertificateProbe(t *testing.T, name string, modules map[string]string) (*lowering, *ast.Node, *ast.Node) {
-	t.Helper()
-	directory := t.TempDir()
+func overloadCertificateProbe(
+	test *testing.T,
+	name string,
+	modules map[string]string,
+) (*lowering, *ast.Node, *ast.Node) {
+	test.Helper()
+	directory := test.TempDir()
 	for module, source := range modules {
 		if err := os.WriteFile(filepath.Join(directory, module), []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 	}
 	program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -327,18 +357,24 @@ func overloadCertificateProbe(t *testing.T, name string, modules map[string]stri
 		}
 	}
 	if file == nil {
-		t.Fatal("no main.ts among the program's files")
+		test.Fatal("no main.ts among the program's files")
 	}
 	checked, release := program.Checker(context.Background(), file)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	var found, overload *ast.Node
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindCallExpression || node.Kind == ast.KindNewExpression || node.Kind == ast.KindTaggedTemplateExpression {
+		if node.Kind == ast.KindCallExpression ||
+			node.Kind == ast.KindNewExpression ||
+			node.Kind == ast.KindTaggedTemplateExpression {
 			if resolved := checked.GetResolvedSignature(node); resolved != nil {
 				declaration := resolved.Declaration()
-				if declaration != nil && declaration.Kind == ast.KindFunctionDeclaration && declaration.Body() == nil && declaration.Name() != nil && declaration.Name().Text() == name {
+				if declaration != nil &&
+					declaration.Kind == ast.KindFunctionDeclaration &&
+					declaration.Body() == nil &&
+					declaration.Name() != nil &&
+					declaration.Name().Text() == name {
 					found, overload = node, declaration
 					return true
 				}
@@ -348,7 +384,7 @@ func overloadCertificateProbe(t *testing.T, name string, modules map[string]stri
 	}
 	file.AsNode().ForEachChild(visit)
 	if found == nil {
-		t.Fatalf("no entry into %s in main.ts", name)
+		test.Fatalf("no entry into %s in main.ts", name)
 	}
 	return l, found, overload
 }
@@ -364,8 +400,8 @@ func overloadCertificateProbe(t *testing.T, name string, modules map[string]stri
 // iterable its Iterable<T> slot lowers; the non-direct rows keep an array, since the gate stops them
 // before any argument is lowered. Mutant: overloadCertificateEntry answering true for every call
 // expression, new and tagged template, and the comma, spread and tagged rows go red.
-func TestOverloadCertificateArrayGate(t *testing.T) {
-	t.Parallel()
+func TestOverloadCertificateArrayGate(test *testing.T) {
+	test.Parallel()
 	const items = "const items: number[] = [3, 1, 2];\n"
 	const counts = "const counts = new Map<string, number>([[\"a\", 3], [\"b\", 1], [\"c\", 2]]);\n"
 	exported := strings.ReplaceAll(overloadCertificateArrayFrom, "function arrayFrom", "export function arrayFrom")
@@ -375,31 +411,60 @@ func TestOverloadCertificateArrayGate(t *testing.T) {
 		direct  bool
 		form    string
 	}{
-		{"parenthesized callee", map[string]string{"main.ts": overloadCertificateArrayFrom + counts + "const got = (arrayFrom)(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
-		{"optional call", map[string]string{"main.ts": overloadCertificateArrayFrom + counts + "const got = arrayFrom?.(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
-		{"import alias", map[string]string{"library.ts": exported, "main.ts": "import { arrayFrom as af } from \"./library\";\n" + counts + "const got = af(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
-		{"namespace member", map[string]string{"main.ts": "namespace ts {\n" + exported + "}\n" + counts + "const got = ts.arrayFrom(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
-		{"comma callee", map[string]string{"main.ts": overloadCertificateArrayFrom + items + "let touched = 0;\nconst got = (touched++, arrayFrom)(items, x => x * 2);\nconsole.log(got.join(\",\"));\n"}, false, "a comma expression callee"},
-		{"spread argument", map[string]string{"main.ts": overloadCertificateArrayFrom + items + "const args: [number[], (x: number) => number] = [items, x => x * 2];\nconst got = arrayFrom(...args);\nconsole.log(got.join(\",\"));\n"}, false, "a spread argument"},
-		{"tagged template", map[string]string{"main.ts": overloadCertificateArrayFrom + "const got = arrayFrom`a${(t: string) => t.length}`;\nconsole.log(got.join(\",\"));\n"}, false, "a tagged template"},
+		{"parenthesized callee", map[string]string{"main.ts": overloadCertificateArrayFrom +
+			counts +
+			"const got = (arrayFrom)(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
+		{"optional call", map[string]string{"main.ts": overloadCertificateArrayFrom +
+			counts +
+			"const got = arrayFrom?.(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
+		{
+			"import alias",
+			map[string]string{"library.ts": exported, "main.ts": "import { arrayFrom as af } from \"./library\";\n" +
+				counts +
+				"const got = af(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"},
+			true,
+			"",
+		},
+		{"namespace member", map[string]string{"main.ts": "namespace ts {\n" +
+			exported +
+			"}\n" +
+			counts +
+			"const got = ts.arrayFrom(counts.values(), x => x * 2);\nconsole.log(got.join(\",\"));\n"}, true, ""},
+		{"comma callee", map[string]string{
+			"main.ts": overloadCertificateArrayFrom +
+				items +
+				"let touched = 0;\nconst got = (touched++, arrayFrom)(items, x => x * 2);\nconsole.log(got.join(\",\"));\n",
+		}, false, "a comma expression callee"},
+		{"spread argument", map[string]string{
+			"main.ts": overloadCertificateArrayFrom +
+				items +
+				"const args: [number[], (x: number) => number] = [items, x => x * 2];\nconst got = arrayFrom(...args);\nconsole.log(got.join(\",\"));\n",
+		}, false, "a spread argument"},
+		{
+			"tagged template",
+			map[string]string{"main.ts": overloadCertificateArrayFrom +
+				"const got = arrayFrom`a${(t: string) => t.length}`;\nconsole.log(got.join(\",\"));\n"},
+			false,
+			"a tagged template",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			l, node, overload := overloadCertificateProbe(t, "arrayFrom", probe.modules)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			l, node, overload := overloadCertificateProbe(test, "arrayFrom", probe.modules)
 			if erase := l.overloadCertificateEntry(node, overload); erase != probe.direct {
-				t.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
+				test.Fatalf("overloadCertificateEntry: got %v, want %v", erase, probe.direct)
 			}
-			_, err := lowerModules(t, probe.modules)
+			_, err := lowerModules(test, probe.modules)
 			if probe.direct {
 				if err != nil && strings.Contains(err.Error(), overloadCertificateGateWords) {
-					t.Fatalf("a direct entry stopped at the gate: %v", err)
+					test.Fatalf("a direct entry stopped at the gate: %v", err)
 				}
-				t.Logf("lowered whole: %v", err)
+				test.Logf("lowered whole: %v", err)
 				return
 			}
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != overloadCertificateGateWords+probe.form {
-				t.Fatalf("want NotYet %q at the call, got %v", overloadCertificateGateWords+probe.form, err)
+				test.Fatalf("want NotYet %q at the call, got %v", overloadCertificateGateWords+probe.form, err)
 			}
 		})
 	}
@@ -407,16 +472,23 @@ func TestOverloadCertificateArrayGate(t *testing.T) {
 
 // The decision is the call's, never the declaration's: asked of a node that isn't a call, a bare
 // reference to the set, the gate answers false, whatever stops that reference elsewhere.
-func TestOverloadCertificateArrayEntryRefusesANonCall(t *testing.T) {
-	t.Parallel()
-	l, call, overload := overloadCertificateProbe(t, "arrayFrom", map[string]string{"main.ts": overloadCertificateArrayFrom + "const items: number[] = [3, 1, 2];\nconst reference = arrayFrom;\nconsole.log(reference(items, x => x * 2).join(\",\"));\n"})
+func TestOverloadCertificateArrayEntryRefusesANonCall(test *testing.T) {
+	test.Parallel()
+	l, call, overload := overloadCertificateProbe(
+		test,
+		"arrayFrom",
+		map[string]string{"main.ts": overloadCertificateArrayFrom +
+			"const items: number[] = [3, 1, 2];\nconst reference = arrayFrom;\nconsole.log(reference(items, x => x * 2).join(\",\"));\n"},
+	)
 	if call.Kind != ast.KindCallExpression {
-		t.Fatalf("want the call through reference, got %v", call.Kind)
+		test.Fatalf("want the call through reference, got %v", call.Kind)
 	}
 	var identifier *ast.Node
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindVariableDeclaration && ast.IsIdentifier(node.Name()) && node.Name().Text() == "reference" {
+		if node.Kind == ast.KindVariableDeclaration &&
+			ast.IsIdentifier(node.Name()) &&
+			node.Name().Text() == "reference" {
 			identifier = node.Initializer()
 			return true
 		}
@@ -424,9 +496,9 @@ func TestOverloadCertificateArrayEntryRefusesANonCall(t *testing.T) {
 	}
 	ast.GetSourceFileOfNode(call).AsNode().ForEachChild(visit)
 	if identifier == nil || !ast.IsIdentifier(identifier) {
-		t.Fatal("no identifier reference to arrayFrom")
+		test.Fatal("no identifier reference to arrayFrom")
 	}
 	if l.overloadCertificateEntry(identifier, overload) {
-		t.Fatal("overloadCertificateEntry erased a non-call use of the set")
+		test.Fatal("overloadCertificateEntry erased a non-call use of the set")
 	}
 }

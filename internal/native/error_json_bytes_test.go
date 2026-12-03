@@ -8,8 +8,8 @@ import (
 )
 
 // Error construction tags remain strings to checked and dynamic readers (#z4a9p9e).
-func TestErrorConstructionBytesReadAsStrings(t *testing.T) {
-	t.Parallel()
+func TestErrorConstructionBytesReadAsStrings(test *testing.T) {
+	test.Parallel()
 	const code = `#include "adamic.h"
 #include "view_unions_mixed.h"
 #include <stdio.h>
@@ -31,11 +31,11 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "error-bytes")
+	binary := filepath.Join(test.TempDir(), "error-bytes")
 	if err := Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if got := runWithInput(t, "", binary); got != "construction bytes read as strings\n" {
-		t.Fatalf("got %q", got)
+	if got := runWithInput(test, "", binary); got != "construction bytes read as strings\n" {
+		test.Fatalf("got %q", got)
 	}
 }

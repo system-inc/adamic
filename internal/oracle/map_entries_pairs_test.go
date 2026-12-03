@@ -41,19 +41,22 @@ const mapEntriesPairsPrint = `const pair = a.pairs[0];
 if (pair !== undefined) console.log(` + "`${a.pairs.length} ${pair[0]} ${pair[1].name} ${pair[1].next[0] === a}`" + `);
 `
 
-func TestMapEntriesPairs(t *testing.T) {
-	t.Parallel()
+func TestMapEntriesPairs(test *testing.T) {
+	test.Parallel()
 	cases := []struct{ name, source, stopped string }{
 		// e2: the entries array, held by a; each pair holds b, b holds a.
 		{"e2", mapEntriesPairsNode + "a.pairs = [...map.entries()];\n" + mapEntriesPairsPrint, ""},
 		// e4: one pair stored alone, the array dropped.
-		{"e4", mapEntriesPairsNode + "const first = [...map.entries()][0];\nif (first !== undefined) a.pairs.push(first);\n" + mapEntriesPairsPrint, ""},
+		{"e4", mapEntriesPairsNode +
+			"const first = [...map.entries()][0];\nif (first !== undefined) a.pairs.push(first);\n" +
+			mapEntriesPairsPrint, ""},
 		// The for-of road (iterated): each pair a for-of gives, stored.
 		{"for-of", mapEntriesPairsNode + "for (const entry of map) a.pairs.push(entry);\n" + mapEntriesPairsPrint, ""},
 		// The control: the same pair as a literal.
 		{"literal", mapEntriesPairsNode + "a.pairs = [['b', b]];\n" + mapEntriesPairsPrint, ""},
 		// A for-of over the same map whose pairs no slot holds: they're planned all the same, and free.
-		{"read only", mapEntriesPairsNode + "let names = '';\nfor (const [name, node] of map) names += name + node.name;\nconsole.log(names);\n", ""},
+		{"read only", mapEntriesPairsNode +
+			"let names = '';\nfor (const [name, node] of map) names += name + node.name;\nconsole.log(names);\n", ""},
 		// A pair held as a readonly tuple, a different type: the cycle finder relates the pair's own
 		// allocation identity into the graph, so the pair is planned and balances (Codex 01a1c4da). A wider
 		// array is no road: a tuple is an object, so an array view of it is refused first.
@@ -80,45 +83,53 @@ console.log(String(a.pairs.length));
 `, "either"},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+		test.Run(c.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
 			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if c.stopped == "either" {
 				var notYet *lower.NotYet
 				if errors.As(err, &notYet) {
 					if !strings.Contains(notYet.What, "pair held as another graph type") {
-						t.Fatalf("got %v, want the pair's stop or a balanced program", err)
+						test.Fatalf("got %v, want the pair's stop or a balanced program", err)
 					}
-					t.Logf("stopped: %s", notYet.What)
+					test.Logf("stopped: %s", notYet.What)
 					return
 				}
-				t.Log("lowered: its pairs are planned")
+				test.Log("lowered: its pairs are planned")
 			} else if c.stopped != "" {
 				var notYet *lower.NotYet
 				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					t.Fatalf("got %v, want NotYet naming %q", err, c.stopped)
+					test.Fatalf("got %v, want NotYet naming %q", err, c.stopped)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
+			counted := filepath.Join(test.TempDir(), "counted")
 			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

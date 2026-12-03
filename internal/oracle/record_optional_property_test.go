@@ -11,18 +11,24 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestRecordOptionalProperty(t *testing.T) {
-	t.Parallel()
+func TestRecordOptionalProperty(test *testing.T) {
+	test.Parallel()
 	const wrongType = "field read failed: value?.name is not a string; expected string, found number, which a computed-key or index-signature write may have stored"
-	for _, test := range []struct {
+	for _, testCase := range []struct {
 		file, stdout, prototype string
 		notYet, at              string
 	}{
 		{file: "read.a", stdout: "missing\nset\nmissing\n"},
 		{file: "null_receiver.ts", stdout: "missing\nset\nmissing\n"},
-		// The continuing form stops in recordAccess ("optional record indexing and optional record property reads outside the one-step path stay stopped") until #15kcz6y joins it to main's guard.
+		// The continuing form stops in recordAccess ("optional record indexing and optional record property reads
+		// outside the one-step path stay stopped") until #15kcz6y joins it to main's guard.
 		{file: "chain.ts", stdout: "undefined\n3\n", notYet: "optional record property access", at: ":7:20"},
-		{file: "missing_required.ts", stdout: "missing\ncaught\n", notYet: "optional record property access", at: ":14:28"},
+		{
+			file:   "missing_required.ts",
+			stdout: "missing\ncaught\n",
+			notYet: "optional record property access",
+			at:     ":14:28",
+		},
 		{file: "receiver_once.ts", stdout: "set\n1\nmissing\n2\n"},
 		{file: "wrong_type.ts", stdout: "3\n"},
 		{file: "stop_prototype.ts", stdout: "function\n", prototype: "toString"},
@@ -30,68 +36,89 @@ func TestRecordOptionalProperty(t *testing.T) {
 		{file: "stop_proto.ts", stdout: "object\n", prototype: "__proto__"},
 		{file: "stop_index.ts", stdout: "missing\n"},
 	} {
-		t.Run(test.file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/record_optional_property", test.file))
+		test.Run(testCase.file, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/record_optional_property", testCase.file),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			if truth.exitCode != 0 || string(truth.stdout) != test.stdout || len(truth.stderr) != 0 {
-				t.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+			truth := onNode(test, path)
+			if truth.exitCode != 0 || string(truth.stdout) != testCase.stdout || len(truth.stderr) != 0 {
+				test.Fatalf("Node: exit %d stdout %q stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			switch {
-			case test.prototype != "":
+			case testCase.prototype != "":
 				var refusal *lower.Refused
-				if !errors.As(err, &refusal) || refusal.What != "record key "+test.prototype+" names an Object.prototype member" || refusal.Fix != "use own keys" {
-					t.Fatalf("want the own-key refusal, got %v", err)
+				if !errors.As(err, &refusal) ||
+					refusal.What != "record key "+testCase.prototype+" names an Object.prototype member" ||
+					refusal.Fix != "use own keys" {
+					test.Fatalf("want the own-key refusal, got %v", err)
 				}
 				return
-			case test.notYet != "":
+			case testCase.notYet != "":
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || notYet.What != test.notYet || notYet.Where != path+test.at {
-					t.Fatalf("want NotYet %q at %s, got %v", test.notYet, path+test.at, err)
+				if !errors.As(err, &notYet) || notYet.What != testCase.notYet || notYet.Where != path+testCase.at {
+					test.Fatalf("want NotYet %q at %s, got %v", testCase.notYet, path+testCase.at, err)
 				}
 				return
-			case test.file == "stop_index.ts":
+			case testCase.file == "stop_index.ts":
 				var notYet *lower.NotYet
 				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "optional record indexing") {
-					t.Fatalf("want optional record indexing NotYet, got %v", err)
+					test.Fatalf("want optional record indexing NotYet, got %v", err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"JavaScript", onJavaScriptBackend(t, program)}} {
-				if test.file == "wrong_type.ts" {
-					if backend.got.exitCode != 70 || len(backend.got.stdout) != 0 || !strings.Contains(string(backend.got.stderr), wrongType) {
-						t.Fatalf("%s: want the declared-key read stop (the OptionsBase row in docs/rulings.md), got exit %d stdout %q stderr %q", backend.name, backend.got.exitCode, backend.got.stdout, backend.got.stderr)
+			}{{"release", released(test, program)}, {"JavaScript", onJavaScriptBackend(test, program)}} {
+				if testCase.file == "wrong_type.ts" {
+					if backend.got.exitCode != 70 ||
+						len(backend.got.stdout) != 0 ||
+						!strings.Contains(string(backend.got.stderr), wrongType) {
+						test.Fatalf(
+							"%s: want the declared-key read stop (the OptionsBase row in docs/rulings.md), got exit %d stdout %q stderr %q",
+							backend.name,
+							backend.got.exitCode,
+							backend.got.stdout,
+							backend.got.stderr,
+						)
 					}
 					continue
 				}
 				if diff := disagreement(truth, backend.got); diff != "" {
-					t.Fatalf("%s: %s, exit %d stdout %q stderr %q", backend.name, diff, backend.got.exitCode, backend.got.stdout, backend.got.stderr)
+					test.Fatalf(
+						"%s: %s, exit %d stdout %q stderr %q",
+						backend.name,
+						diff,
+						backend.got.exitCode,
+						backend.got.stdout,
+						backend.got.stderr,
+					)
 				}
 			}
 		})
 	}
 }
 
-func TestRecordOptionalPropertyCheckedNarrow(t *testing.T) {
-	t.Parallel()
+func TestRecordOptionalPropertyCheckedNarrow(test *testing.T) {
+	test.Parallel()
 	const message = "optional record read of a value that isn't a record: the receiver's null and undefined test didn't run"
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/record_optional_property/null_receiver.ts"))
+	path, err := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/record_optional_property/null_receiver.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 
 	narrows := 0
@@ -107,13 +134,17 @@ func TestRecordOptionalPropertyCheckedNarrow(t *testing.T) {
 		}
 		narrows++
 		saved, ok = narrow.Value.(ir.Read)
-		if !ok || saved.Of != ir.Union || program.Locals[saved.Local].Name != "optional_record_receiver" || !narrow.Checked || narrow.Message != message {
-			t.Fatalf("want a checked narrow of the saved union receiver with message %q, got %+v", message, narrow)
+		if !ok ||
+			saved.Of != ir.Union ||
+			program.Locals[saved.Local].Name != "optional_record_receiver" ||
+			!narrow.Checked ||
+			narrow.Message != message {
+			test.Fatalf("want a checked narrow of the saved union receiver with message %q, got %+v", message, narrow)
 		}
 		return value
 	})
 	if narrows != 1 {
-		t.Fatalf("got %d record narrows, want one", narrows)
+		test.Fatalf("got %d record narrows, want one", narrows)
 	}
 
 	// Force only the saved receiver's guard open for this test.
@@ -131,16 +162,16 @@ func TestRecordOptionalPropertyCheckedNarrow(t *testing.T) {
 		return value
 	})
 	if forced != 1 {
-		t.Fatalf("forced %d receiver guards, want one", forced)
+		test.Fatalf("forced %d receiver guards, want one", forced)
 	}
 	for _, backend := range []struct {
 		name string
 		got  run
-	}{{"release", released(t, program)}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+	}{{"release", released(test, program)}, {"JavaScript", onJavaScriptBackend(test, program)}} {
 		got := backend.got
-		t.Logf("%s: exit %d stdout %q stderr %q", backend.name, got.exitCode, got.stdout, got.stderr)
+		test.Logf("%s: exit %d stdout %q stderr %q", backend.name, got.exitCode, got.stdout, got.stderr)
 		if got.exitCode != 70 || len(got.stdout) != 0 || string(got.stderr) != "adamic: panic: "+message+"\n" {
-			t.Errorf("%s: want exit 70 and the checked narrow message", backend.name)
+			test.Errorf("%s: want exit 70 and the checked narrow message", backend.name)
 		}
 	}
 }

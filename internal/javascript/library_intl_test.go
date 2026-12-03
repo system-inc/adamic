@@ -13,10 +13,10 @@ import (
 // call of compare stops in ir's words. Each line is what Node's own collator answers, the last aside.
 // Mutant: compare made an own data property in the constructor, so keys and hasOwn see it and the
 // write goes through.
-func TestIntlCollatorStandInHasNoOwnProperty(t *testing.T) {
-	t.Parallel()
+func TestIntlCollatorStandInHasNoOwnProperty(test *testing.T) {
+	test.Parallel()
 	if _, err := exec.LookPath("node"); err != nil {
-		t.Skipf("missing Node: %v", err)
+		test.Skipf("missing Node: %v", err)
 	}
 	source := "const panic = message => { console.log('panic: ' + message); };\n" + intlCollatorRuntime() +
 		"const collator = adamicIntlCollator(undefined);\n" +
@@ -29,6 +29,6 @@ func TestIntlCollatorStandInHasNoOwnProperty(t *testing.T) {
 	result, err := exec.Command("node", "--input-type=module", "-e", source).CombinedOutput()
 	want := "[]\n0\nfalse\ntrue\nTypeError\npanic: " + ir.IntlCollatorCompareStop + "\n"
 	if err != nil || string(result) != want {
-		t.Fatalf("got %v\n%s\nwant\n%s", err, result, want)
+		test.Fatalf("got %v\n%s\nwant\n%s", err, result, want)
 	}
 }

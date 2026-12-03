@@ -27,19 +27,30 @@ var compilerPackages = []string{
 // moved here from internal/native so its key would hold toolchain, buildcache/location and the runtime alone, and one
 // import of the compiler would put every compiler edit back in the key of every archive. Mutant
 // (compiler_free.mutant.md): a blank import of internal/ir in options.go, which this names.
-func TestTheRuntimeImportsNoCompilerPackage(t *testing.T) {
-	t.Parallel()
+func TestTheRuntimeImportsNoCompilerPackage(test *testing.T) {
+	test.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	listed, err := toolchain.CommandIn(root, "go", "list", "-deps", "-f", "{{.ImportPath}}", "./internal/native_runtime").Output()
+	listed, err := toolchain.CommandIn(
+		root,
+		"go",
+		"list",
+		"-deps",
+		"-f",
+		"{{.ImportPath}}",
+		"./internal/native_runtime",
+	).Output()
 	if err != nil {
-		t.Fatalf("go list -deps ./internal/native_runtime: %v", err)
+		test.Fatalf("go list -deps ./internal/native_runtime: %v", err)
 	}
 	dependencies := strings.Fields(string(listed))
 	if !slices.Contains(dependencies, "github.com/system-inc/adamic/internal/native_runtime") {
-		t.Fatalf("go list's dependencies of internal/native_runtime don't hold it, so they aren't its: %q", dependencies)
+		test.Fatalf(
+			"go list's dependencies of internal/native_runtime don't hold it, so they aren't its: %q",
+			dependencies,
+		)
 	}
 	var found []string
 	for _, dependency := range dependencies {
@@ -50,6 +61,9 @@ func TestTheRuntimeImportsNoCompilerPackage(t *testing.T) {
 		}
 	}
 	if len(found) > 0 {
-		t.Fatalf("internal/native_runtime imports the compiler, so every compiler edit moves every runtime archive's key: %s", strings.Join(found, ", "))
+		test.Fatalf(
+			"internal/native_runtime imports the compiler, so every compiler edit moves every runtime archive's key: %s",
+			strings.Join(found, ", "),
+		)
 	}
 }

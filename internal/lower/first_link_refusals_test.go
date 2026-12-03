@@ -22,7 +22,9 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 			return nil
 		}
 		for _, declaration := range file.Decls {
-			if found, isFunction := declaration.(*ast.FuncDecl); isFunction && found.Name.Name == name && found.Body != nil {
+			if found, isFunction := declaration.(*ast.FuncDecl); isFunction &&
+				found.Name.Name == name &&
+				found.Body != nil {
 				return found
 			}
 		}
@@ -100,41 +102,41 @@ func firstLinkPrecheckGap(refusals, firstLink string) string {
 }
 
 // readRefusalSources reads refusals.go and first_link_refusals.go.
-func readRefusalSources(t *testing.T) (string, string) {
-	t.Helper()
+func readRefusalSources(test *testing.T) (string, string) {
+	test.Helper()
 	refusals, err := os.ReadFile("refusals.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	firstLink, err := os.ReadFile("first_link_refusals.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return string(refusals), string(firstLink)
 }
 
 // A first-link lowering runs every pre-check refuse runs, by name and in refuse's order.
-func TestFirstLinkRefuseRunsRefusesPrechecks(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkRefuseRunsRefusesPrechecks(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/refusals.go
 	// Reads: internal/lower/first_link_refusals.go
-	refusals, firstLink := readRefusalSources(t)
+	refusals, firstLink := readRefusalSources(test)
 	if gap := firstLinkPrecheckGap(refusals, firstLink); gap != "" {
-		t.Fatal(gap)
+		test.Fatal(gap)
 	}
 }
 
 // Mutant: firstLinkRefuse's list without one of refuse's pre-checks, and the guard goes red.
-func TestFirstLinkRefuseDroppedPrecheckMutant(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkRefuseDroppedPrecheckMutant(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/refusals.go
 	// Reads: internal/lower/first_link_refusals.go
-	refusals, firstLink := readRefusalSources(t)
+	refusals, firstLink := readRefusalSources(test)
 	mutant := strings.Replace(firstLink, "l.mergedFieldRulings, ", "", 1)
 	if mutant == firstLink {
-		t.Fatal("the mutant found no l.mergedFieldRulings in firstLinkRefuse's list")
+		test.Fatal("the mutant found no l.mergedFieldRulings in firstLinkRefuse's list")
 	}
 	if gap := firstLinkPrecheckGap(refusals, mutant); !strings.Contains(gap, "mergedFieldRulings") {
-		t.Fatalf("dropping a pre-check: got %q, want the guard to name mergedFieldRulings", gap)
+		test.Fatalf("dropping a pre-check: got %q, want the guard to name mergedFieldRulings", gap)
 	}
 }

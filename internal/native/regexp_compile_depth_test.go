@@ -50,9 +50,35 @@ type runtimeDepthShape struct {
 // run the whole depth; the bytecode compiler doesn't nest on a class, so only
 // the parser's class descent bounds it.
 var runtimeDepthShapes = []runtimeDepthShape{
-	{name: "optional", head: "(?:", open: "(?:", middle: "(a)", close: ")?", input: "a", held: map[string]int{"release": 4500, "sanitized": 2500}},
-	{name: "named", head: "(", open: "(", middle: "(?<n>a)|(?<n>b)", close: ")", tail: `\k<n>`, input: "bb", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": 4500}},
-	{name: "class", head: "[^", open: "[", middle: "a", close: "]", flags: "v", input: "ab", held: map[string]int{"release": runtimeCompilerNesting, "sanitized": runtimeCompilerNesting}},
+	{
+		name:   "optional",
+		head:   "(?:",
+		open:   "(?:",
+		middle: "(a)",
+		close:  ")?",
+		input:  "a",
+		held:   map[string]int{"release": 4500, "sanitized": 2500},
+	},
+	{
+		name:   "named",
+		head:   "(",
+		open:   "(",
+		middle: "(?<n>a)|(?<n>b)",
+		close:  ")",
+		tail:   `\k<n>`,
+		input:  "bb",
+		held:   map[string]int{"release": runtimeCompilerNesting, "sanitized": 4500},
+	},
+	{
+		name:   "class",
+		head:   "[^",
+		open:   "[",
+		middle: "a",
+		close:  "]",
+		flags:  "v",
+		input:  "ab",
+		held:   map[string]int{"release": runtimeCompilerNesting, "sanitized": runtimeCompilerNesting},
+	},
 }
 
 var runtimeDepthBuilds = []struct {
@@ -61,17 +87,33 @@ var runtimeDepthBuilds = []struct {
 }{{"release", native_runtime.Options{Release: true}}, {"sanitized", native_runtime.Options{Sanitize: true}}}
 
 func (shape runtimeDepthShape) pattern(depth int) string {
-	return shape.head + strings.Repeat(shape.open, depth-1) + shape.middle + strings.Repeat(shape.close, depth) + shape.tail
+	return shape.head +
+		strings.Repeat(shape.open, depth-1) +
+		shape.middle +
+		strings.Repeat(shape.close, depth) +
+		shape.tail
 }
 
 // The C that builds the shape's pattern at the depth in argv[1], so one
 // binary serves every depth and its source stays small.
 func runtimeDepthPattern(shape runtimeDepthShape) string {
 	var c strings.Builder
-	c.WriteString(`static void put(char *out,size_t *at,const char *part){size_t n=strlen(part);memcpy(out+*at,part,n);*at+=n;}
+	c.WriteString(
+		`static void put(char *out,size_t *at,const char *part){size_t n=strlen(part);memcpy(out+*at,part,n);*at+=n;}
 static adamic_string *string_of(const char *bytes){size_t n=strlen(bytes);adamic_string *value=adamic_string_allocate(n);memcpy((char *)value->bytes,bytes,n);return value;}
-`)
-	fmt.Fprintf(&c, "static const char *head=%s,*opening=%s,*middle=%s,*closing=%s,*tail=%s,*flag_text=%s,*input_text=%s;\n", cString(shape.head), cString(shape.open), cString(shape.middle), cString(shape.close), cString(shape.tail), cString(shape.flags), cString(shape.input))
+`,
+	)
+	fmt.Fprintf(
+		&c,
+		"static const char *head=%s,*opening=%s,*middle=%s,*closing=%s,*tail=%s,*flag_text=%s,*input_text=%s;\n",
+		cString(shape.head),
+		cString(shape.open),
+		cString(shape.middle),
+		cString(shape.close),
+		cString(shape.tail),
+		cString(shape.flags),
+		cString(shape.input),
+	)
 	c.WriteString(`static char *build(size_t depth,size_t *length){
  *length=strlen(head)+(depth-1)*strlen(opening)+strlen(middle)+depth*strlen(closing)+strlen(tail);
  char *out=malloc(*length+1);if(out==NULL)exit(3);size_t at=0;
@@ -88,7 +130,10 @@ const runtimeDepthIncludes = "#define ADAMIC_REGEXP_RUNTIME_COMPILER 1\n#include
 // program as the bytecode identity test does, then the exec result as its
 // length and each element's hex, u for undefined.
 func runtimeDepthConstructorProgram(shape runtimeDepthShape) string {
-	return runtimeDepthIncludes + runtimeBytecodeWriter + runtimeDepthPattern(shape) + `int main(int argc,char **argv){adamic_start(argc,argv);
+	return runtimeDepthIncludes +
+		runtimeBytecodeWriter +
+		runtimeDepthPattern(shape) +
+		`int main(int argc,char **argv){adamic_start(argc,argv);
  size_t length;char *bytes=build(strtoull(argv[1],NULL,10),&length);
  adamic_string *pattern=adamic_string_allocate(length);memcpy((char *)pattern->bytes,bytes,length);free(bytes);
  adamic_string *flags=string_of(flag_text),*input=string_of(input_text);
@@ -107,7 +152,10 @@ func runtimeDepthConstructorProgram(shape runtimeDepthShape) string {
 const runtimeDepthCheckStack = 256 << 10
 
 func runtimeDepthV8StackProgram(shape runtimeDepthShape) string {
-	return runtimeDepthIncludes + runtimeBytecodeWriter + runtimeDepthPattern(shape) + fmt.Sprintf(`static void *check(void *result){return adamic_regex_compile_v8_check(result)?result:NULL;}
+	return runtimeDepthIncludes +
+		runtimeBytecodeWriter +
+		runtimeDepthPattern(shape) +
+		fmt.Sprintf(`static void *check(void *result){return adamic_regex_compile_v8_check(result)?result:NULL;}
 int main(int argc,char **argv){adamic_start(argc,argv);
  size_t length;char *bytes=build(strtoull(argv[1],NULL,10),&length);
  adamic_regex_parse_result r;adamic_regex_parse_native((const unsigned char *)bytes,length,(const unsigned char *)flag_text,strlen(flag_text),&r);free(bytes);
@@ -120,16 +168,16 @@ int main(int argc,char **argv){adamic_start(argc,argv);
 `, runtimeDepthCheckStack)
 }
 
-func runtimeDepthBuild(t *testing.T, source string, options native_runtime.Options) string {
-	t.Helper()
+func runtimeDepthBuild(test *testing.T, source string, options native_runtime.Options) string {
+	test.Helper()
 	headers, err := filepath.Abs("../native_runtime/c")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	flags := append(native_runtime.Flags(options), "-DADAMIC_REGEXP_RUNTIME_COMPILER=1", "-I", headers)
-	binaryPath := filepath.Join(t.TempDir(), "depth")
+	binaryPath := filepath.Join(test.TempDir(), "depth")
 	if err := BuildFlags(source, binaryPath, options, flags); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return binaryPath
 }
@@ -154,46 +202,57 @@ func runtimeDepthRun(binaryPath string, depth int) ([]byte, error) {
 }
 
 // Go's status 0 and program for the shape at the depth.
-func runtimeDepthWant(t *testing.T, shape runtimeDepthShape, depth int) []byte {
-	t.Helper()
+func runtimeDepthWant(test *testing.T, shape runtimeDepthShape, depth int) []byte {
+	test.Helper()
 	compiled, err := reference.Compile(shape.pattern(depth), shape.flags)
 	if err != nil {
-		t.Fatalf("Go's compiler refuses the %d-deep %s pattern: %v", depth, shape.name, err)
+		test.Fatalf("Go's compiler refuses the %d-deep %s pattern: %v", depth, shape.name, err)
 	}
 	if err := compiled.NativeCompatibility(); err != nil {
-		t.Fatalf("Go's V8 check refuses the %d-deep %s pattern: %v", depth, shape.name, err)
+		test.Fatalf("Go's V8 check refuses the %d-deep %s pattern: %v", depth, shape.name, err)
 	}
 	wire, err := compiled.NativeBytecodeSnapshot()
 	if err != nil {
-		t.Fatalf("Go's snapshot: %v", err)
+		test.Fatalf("Go's snapshot: %v", err)
 	}
 	return append(binary.LittleEndian.AppendUint64(nil, 0), wire...)
 }
 
-func runtimeDepthSameBytecode(t *testing.T, shape runtimeDepthShape, depth int, want, got []byte) {
-	t.Helper()
+func runtimeDepthSameBytecode(test *testing.T, shape runtimeDepthShape, depth int, want, got []byte) {
+	test.Helper()
 	if len(got) < len(want) || !bytes.Equal(got[:len(want)], want) {
 		at := 0
 		for at < len(want) && at < len(got) && want[at] == got[at] {
 			at++
 		}
-		t.Fatalf("the %d-deep %s pattern's bytecode differs from Go's at byte %d of %d (C wrote %d)", depth, shape.name, at, len(want), len(got))
+		test.Fatalf(
+			"the %d-deep %s pattern's bytecode differs from Go's at byte %d of %d (C wrote %d)",
+			depth,
+			shape.name,
+			at,
+			len(want),
+			len(got),
+		)
 	}
 }
 
 // Node's answer in the program's form, or its thrown error after THROW.
-func runtimeDepthNode(t *testing.T, shape runtimeDepthShape, depth int) string {
-	t.Helper()
-	script := fmt.Sprintf(`const [head,open,middle,close,tail,flags,input]=%s;
+func runtimeDepthNode(test *testing.T, shape runtimeDepthShape, depth int) string {
+	test.Helper()
+	script := fmt.Sprintf(
+		`const [head,open,middle,close,tail,flags,input]=%s;
 const pattern=head+open.repeat(%d)+middle+close.repeat(%d)+tail;
 try{const m=new RegExp(pattern,flags).exec(input);console.log(m===null?'null':[m.length,...Array.from(m,s=>s===undefined?'u':Buffer.from(s).toString('hex'))].join(','));}
 catch(e){console.log('THROW '+e.name+': '+e.message);}`,
-		jsArray(shape.head, shape.open, shape.middle, shape.close, shape.tail, shape.flags, shape.input), depth-1, depth)
+		jsArray(shape.head, shape.open, shape.middle, shape.close, shape.tail, shape.flags, shape.input),
+		depth-1,
+		depth,
+	)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	output, err := exec.CommandContext(ctx, "node", "-e", script).CombinedOutput()
 	if err != nil {
-		t.Fatalf("Node: %v %s", err, output)
+		test.Fatalf("Node: %v %s", err, output)
 	}
 	return string(output)
 }
@@ -206,15 +265,15 @@ func jsArray(values ...string) string {
 	return "[" + strings.Join(quoted, ",") + "]"
 }
 
-func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath string, depth int) {
-	t.Helper()
-	want := runtimeDepthWant(t, shape, depth)
-	node := runtimeDepthNode(t, shape, depth)
+func runtimeCompilerDepth(test *testing.T, shape runtimeDepthShape, binaryPath string, depth int) {
+	test.Helper()
+	want := runtimeDepthWant(test, shape, depth)
+	node := runtimeDepthNode(test, shape, depth)
 	got, err := runtimeDepthRun(binaryPath, depth)
 	if err != nil {
-		t.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, err)
+		test.Fatalf("the %d-deep %s pattern: %v", depth, shape.name, err)
 	}
-	runtimeDepthSameBytecode(t, shape, depth, want, got)
+	runtimeDepthSameBytecode(test, shape, depth, want, got)
 	match := string(got[len(want):])
 	if strings.HasPrefix(node, "THROW ") {
 		// The message repeats the whole pattern; its reason follows the flags.
@@ -229,15 +288,26 @@ func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath stri
 		// Native answering at any depth is Adamic's no-limit ruling. Any other
 		// refusal, a size cap among them, is a divergence and fails the row.
 		if reason != "Maximum call stack size exceeded" && reason != "Stack overflow" {
-			t.Fatalf("Node refuses the %d-deep %s pattern that Go and native accept: %.200s", depth, shape.name, reason)
+			test.Fatalf(
+				"Node refuses the %d-deep %s pattern that Go and native accept: %.200s",
+				depth,
+				shape.name,
+				reason,
+			)
 		}
-		t.Logf("Node doesn't answer the %d-deep %s pattern (%s); native matched %.60s", depth, shape.name, reason, match)
+		test.Logf(
+			"Node doesn't answer the %d-deep %s pattern (%s); native matched %.60s",
+			depth,
+			shape.name,
+			reason,
+			match,
+		)
 	} else if match != node {
-		t.Fatalf("the %d-deep %s pattern's match: Node %.200q, native %.200q", depth, shape.name, node, match)
+		test.Fatalf("the %d-deep %s pattern's match: Node %.200q, native %.200q", depth, shape.name, node, match)
 	} else {
-		t.Logf("the %d-deep %s pattern matches as Node does", depth, shape.name)
+		test.Logf("the %d-deep %s pattern matches as Node does", depth, shape.name)
 	}
-	t.Logf("the %d-deep %s pattern compiles to Go's %d bytes", depth, shape.name, len(want)-8)
+	test.Logf("the %d-deep %s pattern compiles to Go's %d bytes", depth, shape.name, len(want)-8)
 }
 
 // Each shape at its held depth, through the constructor in the cached
@@ -246,16 +316,16 @@ func runtimeCompilerDepth(t *testing.T, shape runtimeDepthShape, binaryPath stri
 // wave 2 (#vt5112a) raises every held depth to 10,000, so no row is skipped
 // here, since a skip the census can't class reds every block that holds it
 // (Judge on #landing90, Dec 1).
-func TestRegExpRuntimeCompilerDepth(t *testing.T) {
-	t.Parallel()
+func TestRegExpRuntimeCompilerDepth(test *testing.T) {
+	test.Parallel()
 	for _, shape := range runtimeDepthShapes {
 		for _, build := range runtimeDepthBuilds {
-			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
-				t.Parallel()
-				binaryPath := runtimeDepthBuild(t, runtimeDepthConstructorProgram(shape), build.options)
+			test.Run(shape.name+"/"+build.name, func(test *testing.T) {
+				test.Parallel()
+				binaryPath := runtimeDepthBuild(test, runtimeDepthConstructorProgram(shape), build.options)
 				held := shape.held[build.name]
-				t.Run(strconv.Itoa(held), func(t *testing.T) {
-					runtimeCompilerDepth(t, shape, binaryPath, held)
+				test.Run(strconv.Itoa(held), func(test *testing.T) {
+					runtimeCompilerDepth(test, shape, binaryPath, held)
 				})
 			})
 		}
@@ -264,24 +334,40 @@ func TestRegExpRuntimeCompilerDepth(t *testing.T) {
 
 // Each shape at its held depth with the V8 check on a 256 KiB thread, so a
 // check that recursed once per level would overflow it on either build.
-func TestRegExpRuntimeV8CheckStack(t *testing.T) {
-	t.Parallel()
+func TestRegExpRuntimeV8CheckStack(test *testing.T) {
+	test.Parallel()
 	for _, shape := range runtimeDepthShapes {
 		for _, build := range runtimeDepthBuilds {
-			t.Run(shape.name+"/"+build.name, func(t *testing.T) {
-				t.Parallel()
-				binaryPath := runtimeDepthBuild(t, runtimeDepthV8StackProgram(shape), build.options)
+			test.Run(shape.name+"/"+build.name, func(test *testing.T) {
+				test.Parallel()
+				binaryPath := runtimeDepthBuild(test, runtimeDepthV8StackProgram(shape), build.options)
 				held := shape.held[build.name]
-				want := runtimeDepthWant(t, shape, held)
+				want := runtimeDepthWant(test, shape, held)
 				got, err := runtimeDepthRun(binaryPath, held)
 				if err != nil {
-					t.Fatalf("the %d-deep %s pattern with the V8 check on a %d KiB stack: %v", held, shape.name, runtimeDepthCheckStack>>10, err)
+					test.Fatalf(
+						"the %d-deep %s pattern with the V8 check on a %d KiB stack: %v",
+						held,
+						shape.name,
+						runtimeDepthCheckStack>>10,
+						err,
+					)
 				}
-				runtimeDepthSameBytecode(t, shape, held, want, got)
+				runtimeDepthSameBytecode(test, shape, held, want, got)
 				if len(got) != len(want) {
-					t.Fatalf("the %d-deep %s pattern wrote %d bytes past its program", held, shape.name, len(got)-len(want))
+					test.Fatalf(
+						"the %d-deep %s pattern wrote %d bytes past its program",
+						held,
+						shape.name,
+						len(got)-len(want),
+					)
 				}
-				t.Logf("the %d-deep %s pattern's V8 check holds in %d KiB and its bytecode is Go's", held, shape.name, runtimeDepthCheckStack>>10)
+				test.Logf(
+					"the %d-deep %s pattern's V8 check holds in %d KiB and its bytecode is Go's",
+					held,
+					shape.name,
+					runtimeDepthCheckStack>>10,
+				)
 			})
 		}
 	}

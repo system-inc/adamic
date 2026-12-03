@@ -33,22 +33,29 @@ const view = held as Nd;
 // The sibling's read is checked and agrees with Node, on the JavaScript backend and natively: the
 // view's contract keeps its fields, so size is read through the view, not refused with the whole
 // type. Under the old whole-type descriptor this read stopped at lowering.
-func TestUnbuiltFieldSiblingReadIsCheckedAndAgrees(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldSiblingReadIsCheckedAndAgrees(test *testing.T) {
+	test.Parallel()
 	for _, shape := range unbuiltFieldShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, unbuiltFieldSource(shape.declared, "size: 7", "console.log(String(view.size));"), ".ts")
-			accessorReachNative(t, program, "7\n")
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(
+				test,
+				unbuiltFieldSource(shape.declared, "size: 7", "console.log(String(view.size));"),
+				".ts",
+			)
+			accessorReachNative(test, program, "7\n")
 			checked := 0
 			walk(program.Main, func(node any) bool {
-				if read, ok := node.(ir.Property); ok && read.Name == "size" && read.View != "" && program.CheckedRead(read) {
+				if read, ok := node.(ir.Property); ok &&
+					read.Name == "size" &&
+					read.View != "" &&
+					program.CheckedRead(read) {
 					checked++
 				}
 				return true
 			})
 			if checked != 1 {
-				t.Fatalf("want size read once through the checked view, got %d", checked)
+				test.Fatalf("want size read once through the checked view, got %d", checked)
 			}
 		})
 	}
@@ -57,15 +64,17 @@ func TestUnbuiltFieldSiblingReadIsCheckedAndAgrees(t *testing.T) {
 // A read of the unsupported field is NotYet where it's made, in words naming the field and why its
 // contract isn't built, never read raw. Mutant: the judge passing the field-level family, and the
 // read reaches emission's own rule, whose words are another's.
-func TestUnbuiltFieldReadIsNotYet(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldReadIsNotYet(test *testing.T) {
+	test.Parallel()
 	for _, shape := range unbuiltFieldShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, unbuiltFieldSource(shape.declared, "size: 7", shape.read), ".ts")
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, unbuiltFieldSource(shape.declared, "size: 7", shape.read), ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:6:20") || !strings.Contains(notYet.What, "field "+shape.field+" whose contract isn't built") {
-				t.Fatalf("want a NotYet at main.ts:6:20 naming field %s, got %v", shape.field, err)
+			if !errors.As(err, &notYet) ||
+				!strings.HasSuffix(notYet.Where, "main.ts:6:20") ||
+				!strings.Contains(notYet.What, "field "+shape.field+" whose contract isn't built") {
+				test.Fatalf("want a NotYet at main.ts:6:20 naming field %s, got %v", shape.field, err)
 			}
 		})
 	}
@@ -75,27 +84,37 @@ func TestUnbuiltFieldReadIsNotYet(t *testing.T) {
 // backends, as any checked read does, naming the read and what it found. A release native build's
 // panic carries no source position, so the read is named by its expression, as the oracle's checked
 // view pins name theirs.
-func TestUnbuiltFieldSiblingLieStopsAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldSiblingLieStopsAtTheRead(test *testing.T) {
+	test.Parallel()
 	for _, shape := range unbuiltFieldShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			overloadCheckStops(t, unbuiltFieldSource(shape.declared, "size: 'seven'", "console.log(String(view.size));"), "", "field read failed: view.size is not a number", "expected number, found string")
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			overloadCheckStops(
+				test,
+				unbuiltFieldSource(shape.declared, "size: 'seven'", "console.log(String(view.size));"),
+				"",
+				"field read failed: view.size is not a number",
+				"expected number, found string",
+			)
 		})
 	}
 }
 
 // Whole-value readers keep their stop: a spread of the viewed value, which would copy every field
 // unchecked, the unsupported one among them.
-func TestUnbuiltFieldSpreadStops(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldSpreadStops(test *testing.T) {
+	test.Parallel()
 	for _, shape := range unbuiltFieldShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, unbuiltFieldSource(shape.declared, "size: 7", "const copy = { ...view }; console.log(String(copy.size));"), ".ts")
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, unbuiltFieldSource(
+				shape.declared,
+				"size: 7",
+				"const copy = { ...view }; console.log(String(copy.size));",
+			), ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, "main.ts:6:16") {
-				t.Fatalf("want a NotYet at the spread, main.ts:6:16, got %v", err)
+				test.Fatalf("want a NotYet at the spread, main.ts:6:16, got %v", err)
 			}
 		})
 	}
@@ -112,28 +131,72 @@ func TestUnbuiltFieldSpreadStops(t *testing.T) {
 // (Language, J-3z6n90v): a destructuring assignment into the field, at "destructuring a value made in the
 // assignment itself", and Object.assign onto the view, at "Object.assign on a shape not proven by a plain
 // literal". Mutant: the write stop dropped, and the tuple's writes lower.
-func TestUnbuiltFieldWriteIsNotYet(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldWriteIsNotYet(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, declared, rawFields, write, at, field string }{
-		{"optional map", "locals?: Map<string, Nd>", "size: 7, locals: new Map<string, Nd>()", "view.locals = new Map(); console.log(String(view.size));", "6:1", "locals"},
-		{"optional map without its slot", "locals?: Map<string, Nd>", "size: 7", "view.locals = new Map(); console.log(String(view.size));", "6:1", ""},
-		{"optional map destructured", "locals?: Map<string, Nd>", "size: 7, locals: new Map<string, Nd>()", "({ locals: view.locals } = { locals: new Map<string, Nd>() }); console.log(String(view.size));", "6", ""},
-		{"optional map assigned onto", "locals?: Map<string, Nd>", "size: 7, locals: new Map<string, Nd>()", "Object.assign(view, { locals: new Map<string, Nd>() }); console.log(String(view.size));", "6", ""},
-		{"variable tuple", "pair: readonly [number, ...string[]]", "size: 7", "view.pair = [1, 'a']; console.log(String(view.size));", "6:1", "pair"},
-		{"variable tuple then done", "pair: readonly [number, ...string[]]", "size: 7", "view.pair = [1, 'a']; console.log('done');", "6:1", "pair"},
+		{
+			"optional map",
+			"locals?: Map<string, Nd>",
+			"size: 7, locals: new Map<string, Nd>()",
+			"view.locals = new Map(); console.log(String(view.size));",
+			"6:1",
+			"locals",
+		},
+		{
+			"optional map without its slot",
+			"locals?: Map<string, Nd>",
+			"size: 7",
+			"view.locals = new Map(); console.log(String(view.size));",
+			"6:1",
+			"",
+		},
+		{
+			"optional map destructured",
+			"locals?: Map<string, Nd>",
+			"size: 7, locals: new Map<string, Nd>()",
+			"({ locals: view.locals } = { locals: new Map<string, Nd>() }); console.log(String(view.size));",
+			"6",
+			"",
+		},
+		{
+			"optional map assigned onto",
+			"locals?: Map<string, Nd>",
+			"size: 7, locals: new Map<string, Nd>()",
+			"Object.assign(view, { locals: new Map<string, Nd>() }); console.log(String(view.size));",
+			"6",
+			"",
+		},
+		{
+			"variable tuple",
+			"pair: readonly [number, ...string[]]",
+			"size: 7",
+			"view.pair = [1, 'a']; console.log(String(view.size));",
+			"6:1",
+			"pair",
+		},
+		{
+			"variable tuple then done",
+			"pair: readonly [number, ...string[]]",
+			"size: 7",
+			"view.pair = [1, 'a']; console.log('done');",
+			"6:1",
+			"pair",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, unbuiltFieldSource(probe.declared, probe.rawFields, probe.write), ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, unbuiltFieldSource(probe.declared, probe.rawFields, probe.write), ".ts")
 			// at is a line and column, held exactly, or a line alone.
 			where := "main.ts:" + probe.at
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want a NotYet at %s, got %v", where, err)
+				test.Fatalf("want a NotYet at %s, got %v", where, err)
 			}
-			placed := strings.HasSuffix(notYet.Where, where) || !strings.Contains(probe.at, ":") && strings.Contains(notYet.Where, where+":")
-			if !placed || probe.field != "" && !strings.Contains(notYet.What, "field "+probe.field+" whose contract isn't built") {
-				t.Fatalf("want a NotYet at %s naming field %q, got %v", where, probe.field, err)
+			placed := strings.HasSuffix(notYet.Where, where) ||
+				!strings.Contains(probe.at, ":") && strings.Contains(notYet.Where, where+":")
+			if !placed || probe.field != "" &&
+				!strings.Contains(notYet.What, "field "+probe.field+" whose contract isn't built") {
+				test.Fatalf("want a NotYet at %s naming field %q, got %v", where, probe.field, err)
 			}
 		})
 	}
@@ -141,14 +204,18 @@ func TestUnbuiltFieldWriteIsNotYet(t *testing.T) {
 
 // The contract itself: the view's object keeps its fields, the unsupported one's descriptor names
 // why without a place, and a type whose own representation is unknown stays whole.
-func TestUnbuiltFieldContractIsTheFieldsAlone(t *testing.T) {
-	t.Parallel()
+func TestUnbuiltFieldContractIsTheFieldsAlone(test *testing.T) {
+	test.Parallel()
 	for _, shape := range unbuiltFieldShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, unbuiltFieldSource(shape.declared, "size: 7", "console.log(String(view.size));"), ".ts")
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSourceAs(
+				test,
+				unbuiltFieldSource(shape.declared, "size: 7", "console.log(String(view.size));"),
+				".ts",
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			for _, contract := range program.ViewContracts {
 				if contract.Name != "Nd" {
@@ -159,12 +226,16 @@ func TestUnbuiltFieldContractIsTheFieldsAlone(t *testing.T) {
 					fields[field.Name] = program.ViewContracts[field.Contract-1]
 				}
 				unbuilt := fields[shape.field]
-				if contract.Unsupported != "" || contract.Kind != ir.ViewObject || fields["size"].Kind != ir.ViewScalar || !strings.HasPrefix(unbuilt.Unsupported, unbuiltFieldFamily) || strings.Contains(unbuilt.Unsupported, "main.ts") {
-					t.Fatalf("Nd: %+v, its %s %+v", contract, shape.field, unbuilt)
+				if contract.Unsupported != "" ||
+					contract.Kind != ir.ViewObject ||
+					fields["size"].Kind != ir.ViewScalar ||
+					!strings.HasPrefix(unbuilt.Unsupported, unbuiltFieldFamily) ||
+					strings.Contains(unbuilt.Unsupported, "main.ts") {
+					test.Fatalf("Nd: %+v, its %s %+v", contract, shape.field, unbuilt)
 				}
 				return
 			}
-			t.Fatal("no contract for Nd")
+			test.Fatal("no contract for Nd")
 		})
 	}
 }

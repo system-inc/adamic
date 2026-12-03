@@ -35,20 +35,24 @@ var scanningPipelineExempt = map[string]string{
 // (lowerCheckedWithCycleTypes, scanLowerCheckedWithCycleTypes), and the two wrappers make the same
 // calls too. Mutants: the reference's checkIterableViews call taken out, or its
 // collectViewedElements call, and this goes red.
-func TestScanningReferenceCallsEveryPass(t *testing.T) {
-	t.Parallel()
-	wrapper := pipelineCalls(t, "lower.go", "lowerCheckedWithCycleTypes")
-	referenceWrapper := pipelineCalls(t, "cycles_scanning_reference_test.go", "scanLowerCheckedWithCycleTypes")
+func TestScanningReferenceCallsEveryPass(test *testing.T) {
+	test.Parallel()
+	wrapper := pipelineCalls(test, "lower.go", "lowerCheckedWithCycleTypes")
+	referenceWrapper := pipelineCalls(test, "cycles_scanning_reference_test.go", "scanLowerCheckedWithCycleTypes")
 	for index, call := range referenceWrapper {
 		if call == "scanLowerWithElementKey" {
 			referenceWrapper[index] = "lowerWithElementKey"
 		}
 	}
 	if !slices.Equal(wrapper, referenceWrapper) {
-		t.Fatalf("the scanning reference's wrapper differs from the real pipeline's:\nreal: %v\nreference: %v", wrapper, referenceWrapper)
+		test.Fatalf(
+			"the scanning reference's wrapper differs from the real pipeline's:\nreal: %v\nreference: %v",
+			wrapper,
+			referenceWrapper,
+		)
 	}
-	pipeline := pipelineCalls(t, "lower.go", "lowerWithElementKey")
-	reference := pipelineCalls(t, "cycles_scanning_reference_test.go", "scanLowerWithElementKey")
+	pipeline := pipelineCalls(test, "lower.go", "lowerWithElementKey")
+	reference := pipelineCalls(test, "cycles_scanning_reference_test.go", "scanLowerWithElementKey")
 	for index, call := range reference {
 		if call == "lowering.scanFindCycles" {
 			reference[index] = "lowering.findCycles"
@@ -62,23 +66,41 @@ func TestScanningReferenceCallsEveryPass(t *testing.T) {
 	}
 	for exempt := range scanningPipelineExempt {
 		if !slices.Contains(pipeline, exempt) {
-			t.Errorf("%s is exempt but the real pipeline no longer calls it; take it out of scanningPipelineExempt", exempt)
+			test.Errorf(
+				"%s is exempt but the real pipeline no longer calls it; take it out of scanningPipelineExempt",
+				exempt,
+			)
 		}
 	}
 	if !slices.Equal(shared, reference) {
-		t.Fatalf("the scanning reference's passes differ from the real pipeline's:\nreal (exemptions taken out): %v\nreference: %v", shared, reference)
+		test.Fatalf(
+			"the scanning reference's passes differ from the real pipeline's:\nreal (exemptions taken out): %v\nreference: %v",
+			shared,
+			reference,
+		)
 	}
 }
 
 // pipelineCalls lists, in source order, the calls a function's body makes on the lowering, to flow
 // and fresh, and to package functions other than Go's builtins.
-func pipelineCalls(t *testing.T, path, function string) []string {
-	t.Helper()
+func pipelineCalls(test *testing.T, path, function string) []string {
+	test.Helper()
 	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	builtins := map[string]bool{"append": true, "len": true, "cap": true, "make": true, "new": true, "panic": true, "copy": true, "delete": true, "min": true, "max": true}
+	builtins := map[string]bool{
+		"append": true,
+		"len":    true,
+		"cap":    true,
+		"make":   true,
+		"new":    true,
+		"panic":  true,
+		"copy":   true,
+		"delete": true,
+		"min":    true,
+		"max":    true,
+	}
 	var calls []string
 	found := false
 	for _, declaration := range file.Decls {
@@ -99,10 +121,13 @@ func pipelineCalls(t *testing.T, path, function string) []string {
 				// stop it was given, firstLinkHeldStops returning, firstLinkProgramStop answering false. The run a
 				// firstLinkPass is handed is the pass it follows, called again only in that mode, so the pass's own
 				// call stands for it, as it does in the reference.
-				if receiver, isIdentifier := callee.X.(*goast.Ident); isIdentifier && receiver.Name == "lowering" && strings.HasPrefix(callee.Sel.Name, "firstLink") {
+				if receiver, isIdentifier := callee.X.(*goast.Ident); isIdentifier &&
+					receiver.Name == "lowering" &&
+					strings.HasPrefix(callee.Sel.Name, "firstLink") {
 					return false
 				}
-				if receiver, isIdentifier := callee.X.(*goast.Ident); isIdentifier && (receiver.Name == "lowering" || receiver.Name == "flow" || receiver.Name == "fresh") {
+				if receiver, isIdentifier := callee.X.(*goast.Ident); isIdentifier &&
+					(receiver.Name == "lowering" || receiver.Name == "flow" || receiver.Name == "fresh") {
 					calls = append(calls, receiver.Name+"."+callee.Sel.Name)
 				}
 			case *goast.Ident:
@@ -114,7 +139,7 @@ func pipelineCalls(t *testing.T, path, function string) []string {
 		})
 	}
 	if !found {
-		t.Fatalf("%s has no function %s", path, function)
+		test.Fatalf("%s has no function %s", path, function)
 	}
 	return calls
 }

@@ -27,26 +27,26 @@ var compiler = []string{"./internal/load", "./internal/lower", "./internal/nativ
 // so a hand edit (an entry dropped, added or reordered) reds here first. Mutants: a link-only cohere import (the table
 // is stale until regenerated, and then every consumer's guard passes with it), and cohere/TypeScript/tsc whole added
 // (it holds the baselines).
-func TestLoweringIsWhatTheCompilerLinks(t *testing.T) {
-	t.Parallel()
+func TestLoweringIsWhatTheCompilerLinks(test *testing.T) {
+	test.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	table, err := Generate(root)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	committed, err := os.ReadFile("compilerinputs_table.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if !bytes.Equal(committed, table) {
-		t.Fatal("compiler input table is stale; run go run ./internal/compilerinputs/generate")
+		test.Fatal("compiler input table is stale; run go run ./internal/compilerinputs/generate")
 	}
 	linked, err := Derive(root, compiler)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	needed := map[string]bool{}
 	for _, input := range linked {
@@ -54,29 +54,34 @@ func TestLoweringIsWhatTheCompilerLinks(t *testing.T) {
 	}
 	declared := Lowering()
 	if missing := gaps(declared, needed); len(missing) > 0 {
-		t.Fatalf("Lowering misses what the compiler links: %s", strings.Join(missing, ", "))
+		test.Fatalf("Lowering misses what the compiler links: %s", strings.Join(missing, ", "))
 	}
 	for _, input := range declared {
-		if baselines := "cohere/TypeScript/tsc/testdata"; baselines == input || strings.HasPrefix(baselines, input+"/") {
-			t.Fatalf("Lowering's %s holds %s, which no compiler links", input, baselines)
+		if baselines := "cohere/TypeScript/tsc/testdata"; baselines == input ||
+			strings.HasPrefix(baselines, input+"/") {
+			test.Fatalf("Lowering's %s holds %s, which no compiler links", input, baselines)
 		}
 	}
 	for index, dropped := range declared {
 		rest := append(append([]string(nil), declared[:index]...), declared[index+1:]...)
 		if len(gaps(rest, needed)) == 0 {
-			t.Fatalf("dropping %s from Lowering leaves no gap: it names nothing the compiler links", dropped)
+			test.Fatalf("dropping %s from Lowering leaves no gap: it names nothing the compiler links", dropped)
 		}
 	}
-	t.Logf("%d linked directories and module files, each under one of Lowering's %d entries, each entry needed", len(needed), len(declared))
+	test.Logf(
+		"%d linked directories and module files, each under one of Lowering's %d entries, each entry needed",
+		len(needed),
+		len(declared),
+	)
 }
 
 // A caller's appends to Lowering never reach the list another caller gets.
-func TestLoweringIsACopy(t *testing.T) {
-	t.Parallel()
+func TestLoweringIsACopy(test *testing.T) {
+	test.Parallel()
 	first := Lowering()
 	first[0] = "changed"
 	if Lowering()[0] == "changed" {
-		t.Fatal("a change to one caller's Lowering reached the next caller's")
+		test.Fatal("a change to one caller's Lowering reached the next caller's")
 	}
 }
 
@@ -101,31 +106,31 @@ func gaps(declared []string, needed map[string]bool) []string {
 
 // Each consumer receives its own slice, including when roots are reordered.
 // Mutating one key's input list must never change another key's inputs.
-func TestGeneratedInputsAreCopies(t *testing.T) {
-	t.Parallel()
+func TestGeneratedInputsAreCopies(test *testing.T) {
+	test.Parallel()
 	for _, projection := range []func() []string{Markdownblocks, Admission} {
 		first := projection()
 		original := first[0]
 		first[0] = "changed"
 		if projection()[0] != original {
-			t.Fatal("a caller changed a generated projection")
+			test.Fatal("a caller changed a generated projection")
 		}
 	}
 	roots := []string{"./internal/native", "./internal/lower", "./internal/load"}
 	first, err := InputsFor(roots)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	original := first[0]
 	first[0] = "changed"
 	next, err := InputsFor([]string{"./internal/load", "./internal/lower", "./internal/native"})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if next[0] != original {
-		t.Fatal("a caller changed a generated dependency set")
+		test.Fatal("a caller changed a generated dependency set")
 	}
 	if _, err := InputsFor([]string{"./not-generated"}); err == nil {
-		t.Fatal("unknown roots borrowed another root set")
+		test.Fatal("unknown roots borrowed another root set")
 	}
 }

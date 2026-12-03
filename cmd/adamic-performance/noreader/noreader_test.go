@@ -21,16 +21,16 @@ var codeExtensions = []string{".go", ".sh", ".py", ".mjs", ".cjs", ".js"}
 // writes it after the gate. Only code is read (codeExtensions), so the walk's key never holds the file itself, which
 // moves in every landing, nor the tree's data and baselines; .git, node_modules and every submodule .gitmodules lists
 // are never entered. Mutant: a _test.go elsewhere reading Performance.jsonc, named here.
-func TestNothingOutsideItsCommandReadsPerformanceJsonc(t *testing.T) {
-	t.Parallel()
+func TestNothingOutsideItsCommandReadsPerformanceJsonc(test *testing.T) {
+	test.Parallel()
 	// Reads: *.go
 	// Reads: *.sh
 	// Reads: *.py
 	// Reads: *.mjs
 	// Reads: *.cjs
 	// Reads: *.js
-	root := repositoryRoot(t)
-	submodules := submodulePaths(t, root)
+	root := repositoryRoot(test)
+	submodules := submodulePaths(test, root)
 	read := 0
 	var readers []string
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkError error) error {
@@ -42,13 +42,16 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(t *testing.T) {
 			return err
 		}
 		relative = filepath.ToSlash(relative)
-		if entry.Name() == ".git" || entry.IsDir() && (entry.Name() == "node_modules" || slices.Contains(submodules, relative)) {
+		if entry.Name() == ".git" ||
+			entry.IsDir() && (entry.Name() == "node_modules" || slices.Contains(submodules, relative)) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !entry.Type().IsRegular() || strings.HasPrefix(relative, "cmd/adamic-performance/") || !slices.Contains(codeExtensions, filepath.Ext(relative)) {
+		if !entry.Type().IsRegular() ||
+			strings.HasPrefix(relative, "cmd/adamic-performance/") ||
+			!slices.Contains(codeExtensions, filepath.Ext(relative)) {
 			return nil
 		}
 		contents, err := os.ReadFile(path)
@@ -62,24 +65,32 @@ func TestNothingOutsideItsCommandReadsPerformanceJsonc(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// A walk that read nothing would pass on any tree, so it fails here instead.
 	if read == 0 {
-		t.Fatalf("read no files under %s; the walk looks in the wrong place", root)
+		test.Fatalf("read no files under %s; the walk looks in the wrong place", root)
 	}
 	for _, reader := range readers {
-		t.Errorf("%s names %s, which the line writes after the gate: nothing that builds or tests may read it, and only cmd/adamic-performance writes it", reader, performanceFile)
+		test.Errorf(
+			"%s names %s, which the line writes after the gate: nothing that builds or tests may read it, and only cmd/adamic-performance writes it",
+			reader,
+			performanceFile,
+		)
 	}
-	t.Logf("read %d code files; skipped .git, node_modules, cmd/adamic-performance and submodules %v", read, submodules)
+	test.Logf(
+		"read %d code files; skipped .git, node_modules, cmd/adamic-performance and submodules %v",
+		read,
+		submodules,
+	)
 }
 
 // repositoryRoot is the directory above the test's that holds Adamic's go.mod.
-func repositoryRoot(t *testing.T) string {
-	t.Helper()
+func repositoryRoot(test *testing.T) string {
+	test.Helper()
 	directory, err := os.Getwd()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for {
 		module, err := os.ReadFile(filepath.Join(directory, "go.mod"))
@@ -88,18 +99,18 @@ func repositoryRoot(t *testing.T) string {
 		}
 		parent := filepath.Dir(directory)
 		if parent == directory {
-			t.Fatal("found no directory above the test's holding Adamic's go.mod")
+			test.Fatal("found no directory above the test's holding Adamic's go.mod")
 		}
 		directory = parent
 	}
 }
 
 // submodulePaths are the paths .gitmodules lists, which are other repositories and never read.
-func submodulePaths(t *testing.T, root string) []string {
-	t.Helper()
+func submodulePaths(test *testing.T, root string) []string {
+	test.Helper()
 	modules, err := os.ReadFile(filepath.Join(root, ".gitmodules"))
 	if err != nil && !os.IsNotExist(err) {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var paths []string
 	for _, line := range strings.Split(string(modules), "\n") {

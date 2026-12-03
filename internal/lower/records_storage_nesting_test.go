@@ -30,25 +30,25 @@ func recordStorageNestingTypes(deep, own string) string {
 // Deep<number>, made sameRecordStorage walk a fresh pair at every step, so its visited set never
 // repeated and lowering never ended (#fzx0j5z; Node prints true). typeNesting bounds the walk, and since
 // #ykd89v9 the expansive-generic pre-pass stops the program first, where Deep is declared, refused as
-// polymorphic recursion, which docs/0.1.md refuses. TestRecordStorageNestingBoundsTheWalk calls the walk itself, so it's the bound's
-// witness (records-storage-nesting.mutants.md).
-func TestRecordStorageNestingStopsAtTheView(t *testing.T) {
-	t.Parallel()
+// polymorphic recursion, which docs/0.1.md refuses. TestRecordStorageNestingBoundsTheWalk calls the walk itself, so
+// it's the bound's witness (records-storage-nesting.mutants.md).
+func TestRecordStorageNestingStopsAtTheView(test *testing.T) {
+	test.Parallel()
 	for _, shape := range recordStorageNestingShapes {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(shape.name+extension, func(t *testing.T) {
-				t.Parallel()
+			test.Run(shape.name+extension, func(test *testing.T) {
+				test.Parallel()
 				source := recordStorageNestingTypes(shape.deep, shape.own) +
 					"const o: Own<number> = { next: undefined, m: new Map<string, number>([['a', 1]]) };\n" +
 					"const d: Deep<number> = o;\n" +
 					"console.log(String(d.m.has('a')));\n"
-				program, err := lowerSourceAs(t, source, extension)
+				program, err := lowerSourceAs(test, source, extension)
 				var refused *Refused
 				if !errors.As(err, &refused) || !strings.Contains(refused.What, expansiveGenericsWords) {
-					t.Fatalf("got %v, want a refusal saying %q", err, expansiveGenericsWords)
+					test.Fatalf("got %v, want a refusal saying %q", err, expansiveGenericsWords)
 				}
 				if program != nil {
-					t.Fatal("a stopped program came back lowered")
+					test.Fatal("a stopped program came back lowered")
 				}
 			})
 		}
@@ -58,23 +58,24 @@ func TestRecordStorageNestingStopsAtTheView(t *testing.T) {
 // The walk itself stops by a frame count, not a clock: sameRecordStorage over Own<number> and
 // Deep<number> answers false with bounded set, having visited a few pairs for each of typeNestingLimit
 // levels. Mutant: with the enter checks forced ok, the walk never returns.
-func TestRecordStorageNestingBoundsTheWalk(t *testing.T) {
-	t.Parallel()
+func TestRecordStorageNestingBoundsTheWalk(test *testing.T) {
+	test.Parallel()
 	for _, shape := range recordStorageNestingShapes {
-		t.Run(shape.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
-			source := recordStorageNestingTypes(shape.deep, shape.own) + "function view(own: Own<number>, deep: Deep<number>): void {}\n"
+		test.Run(shape.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
+			source := recordStorageNestingTypes(shape.deep, shape.own) +
+				"function view(own: Own<number>, deep: Deep<number>): void {}\n"
 			if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			program, err := load.Load([]string{path})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
-			t.Cleanup(release)
+			test.Cleanup(release)
 			l := &lowering{program: program, checker: checked}
 			parameters := map[string]*checker.Type{}
 			for _, statement := range file.Statements.Nodes {
@@ -87,10 +88,10 @@ func TestRecordStorageNestingBoundsTheWalk(t *testing.T) {
 			}
 			walk := newRecordStorageWalk()
 			if l.sameRecordStorage(parameters["own"], parameters["deep"], walk) || !walk.bounded {
-				t.Errorf("same storage with bounded %v, want false at the bound", walk.bounded)
+				test.Errorf("same storage with bounded %v, want false at the bound", walk.bounded)
 			}
 			if len(walk.visited) > 64 {
-				t.Errorf("%d pairs visited, want at most 64", len(walk.visited))
+				test.Errorf("%d pairs visited, want at most 64", len(walk.visited))
 			}
 		})
 	}
@@ -100,18 +101,18 @@ func TestRecordStorageNestingBoundsTheWalk(t *testing.T) {
 // walked member by member, as Own and Deep are, and each member's pair is a level the bound never
 // reaches, so the walk answers alike and the program lowers. A self-expanding generic seen as itself
 // can't serve here: Own<number> alone stops first in the cycle finder (#ykd89v9).
-func TestRecordStorageNestingControlLowers(t *testing.T) {
-	t.Parallel()
+func TestRecordStorageNestingControlLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run("box"+extension, func(t *testing.T) {
-			t.Parallel()
+		test.Run("box"+extension, func(test *testing.T) {
+			test.Parallel()
 			source := "interface DeepBox<T> { readonly inner: T; readonly m: ReadonlyMap<string, T>; }\n" +
 				"interface OwnBox<T> { readonly inner: T; readonly m: Map<string, T>; }\n" +
 				"const o: OwnBox<number> = { inner: 1, m: new Map<string, number>([['a', 1]]) };\n" +
 				"const d: DeepBox<number> = o;\n" +
 				"console.log(String(d.m.has('a')));\n"
-			if _, err := lowerSourceAs(t, source, extension); err != nil {
-				t.Fatalf("got %v, want it lowered", err)
+			if _, err := lowerSourceAs(test, source, extension); err != nil {
+				test.Fatalf("got %v, want it lowered", err)
 			}
 		})
 	}
@@ -123,20 +124,20 @@ func TestRecordStorageNestingControlLowers(t *testing.T) {
 // oracle's async adoption and callback pins as not yet (J-vsqgd66). A record inside still decides by its
 // storage, as different, never as bounded. Mutant (records-storage-nesting.mutants.md): drop the
 // Promise arm, and the alike rows answer false with bounded set.
-func TestRecordStorageComparesPromisesByWhatTheySettleTo(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
+func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
 	source := "function view(promise: Promise<number>, like: PromiseLike<number>, dictionary: Promise<Record<string, number>>, fixed: PromiseLike<{ readonly a: number }>): void {}\n"
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	l := &lowering{program: program, checker: checked}
 	parameters := map[string]*checker.Type{}
 	for _, parameter := range file.Statements.Nodes[0].AsFunctionDeclaration().Parameters.Nodes {
@@ -151,11 +152,22 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(t *testing.T) {
 		{"dictionary", "fixed", false},
 	} {
 		walk := newRecordStorageWalk()
-		if got := l.sameRecordStorage(parameters[pair.from], parameters[pair.to], walk); got != pair.same || walk.bounded {
-			t.Errorf("%s to %s: same storage %v with bounded %v, want %v unbounded", pair.from, pair.to, got, walk.bounded, pair.same)
+		if got := l.sameRecordStorage(
+			parameters[pair.from],
+			parameters[pair.to],
+			walk,
+		); got != pair.same || walk.bounded {
+			test.Errorf(
+				"%s to %s: same storage %v with bounded %v, want %v unbounded",
+				pair.from,
+				pair.to,
+				got,
+				walk.bounded,
+				pair.same,
+			)
 		}
 		if len(walk.visited) > 16 {
-			t.Errorf("%s to %s: %d pairs visited, want at most 16", pair.from, pair.to, len(walk.visited))
+			test.Errorf("%s to %s: %d pairs visited, want at most 16", pair.from, pair.to, len(walk.visited))
 		}
 	}
 }
@@ -166,8 +178,8 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(t *testing.T) {
 // the arm a thenable as a Promise is a cast, which no-unchecked-cast refuses. The thenable's other roads
 // into Promise storage stop on their own rules: Promise.resolve of it and an async function returning
 // it (J-jnkcqek, Compiler's question on #fzx0j5z). The thenable here lowers on its own: its then throws.
-func TestRecordStoragePromiseArmMeetsNoThenable(t *testing.T) {
-	t.Parallel()
+func TestRecordStoragePromiseArmMeetsNoThenable(test *testing.T) {
+	test.Parallel()
 	thenable := "class Later implements PromiseLike<number> { then<A = number, B = never>(): PromiseLike<A | B> { throw new Error('unused'); } }\n" +
 		"const thenable: PromiseLike<number> = new Later();\n"
 	for _, extension := range []string{".a", ".ts"} {
@@ -175,24 +187,46 @@ func TestRecordStoragePromiseArmMeetsNoThenable(t *testing.T) {
 			name, tail, where, words string
 			refused                  bool
 		}{
-			{"cast", "const promised = thenable as Promise<number>;\nconsole.log(typeof promised);\n", ":3:18", "a cast the runtime can't check", true},
-			{"resolve", "const promised: Promise<number> = Promise.resolve(thenable);\npromised.then((v) => { console.log(String(v)); });\n", ":3:35", "Promise thenables", false},
-			{"async return", "async function lift(): Promise<number> { return thenable; }\nlift().then((v) => { console.log(String(v)); });\n", ":3:49", "return of thenables", false},
+			{
+				"cast",
+				"const promised = thenable as Promise<number>;\nconsole.log(typeof promised);\n",
+				":3:18",
+				"a cast the runtime can't check",
+				true,
+			},
+			{
+				"resolve",
+				"const promised: Promise<number> = Promise.resolve(thenable);\npromised.then((v) => { console.log(String(v)); });\n",
+				":3:35",
+				"Promise thenables",
+				false,
+			},
+			{
+				"async return",
+				"async function lift(): Promise<number> { return thenable; }\nlift().then((v) => { console.log(String(v)); });\n",
+				":3:49",
+				"return of thenables",
+				false,
+			},
 		} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, thenable+row.tail, extension)
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, thenable+row.tail, extension)
 				want := "main" + extension + row.where
 				var notYet *NotYet
 				var refused *Refused
 				if row.refused {
-					if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, want) || !strings.Contains(refused.What, row.words) {
-						t.Fatalf("got %v, want refused at %s saying %q", err, want, row.words)
+					if !errors.As(err, &refused) ||
+						!strings.HasSuffix(refused.Where, want) ||
+						!strings.Contains(refused.What, row.words) {
+						test.Fatalf("got %v, want refused at %s saying %q", err, want, row.words)
 					}
 					return
 				}
-				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, want) || !strings.Contains(notYet.What, row.words) {
-					t.Fatalf("got %v, want a NotYet at %s saying %q", err, want, row.words)
+				if !errors.As(err, &notYet) ||
+					!strings.HasSuffix(notYet.Where, want) ||
+					!strings.Contains(notYet.What, row.words) {
+					test.Fatalf("got %v, want a NotYet at %s saying %q", err, want, row.words)
 				}
 			})
 		}

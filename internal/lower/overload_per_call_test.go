@@ -36,19 +36,19 @@ function ones(all: boolean): number[] {
 const overloadPerCallUnserved = "overload 2 of ones result 1[] cannot be served by implementation result number[]"
 
 // p1 and p5's first row: a direct call resolving to the served overload lowers and agrees with Node.
-func TestOverloadPerCallServedCallLowers(t *testing.T) {
-	t.Parallel()
+func TestOverloadPerCallServedCallLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".ts", ".a"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, overloadPerCallSet+"console.log(String(ones(true).length));\n", extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, overloadPerCallSet+"console.log(String(ones(true).length));\n", extension)
 		})
 	}
 }
 
 // p2, p3, p4 and p5's second row: each stop is Refused, in overload 2's words, at the call or use.
-func TestOverloadPerCallStops(t *testing.T) {
-	t.Parallel()
+func TestOverloadPerCallStops(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, use, extension, where string
 	}{
@@ -58,16 +58,28 @@ func TestOverloadPerCallStops(t *testing.T) {
 		{"p3 value", "const g = ones;\nconsole.log(String(g(true).length));\n", ".ts", "main.ts:6:11"},
 		// p4: a spread call that resolves to the served overload still can't say which premise holds, so
 		// it's judged by the whole set, at the call.
-		{"p4 spread", "const args: [true] = [true];\nconsole.log(String(ones(...args).length));\n", ".ts", "main.ts:7:20"},
+		{
+			"p4 spread",
+			"const args: [true] = [true];\nconsole.log(String(ones(...args).length));\n",
+			".ts",
+			"main.ts:7:20",
+		},
 		// p5: as p2, in .a.
-		{"p5 unserved call in .a", "const lie: 1[] = ones(false);\nconsole.log(String(lie[0]));\n", ".a", "main.a:6:18"},
+		{
+			"p5 unserved call in .a",
+			"const lie: 1[] = ones(false);\nconsole.log(String(lie[0]));\n",
+			".a",
+			"main.a:6:18",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, overloadPerCallSet+probe.use, probe.extension)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, overloadPerCallSet+probe.use, probe.extension)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, overloadPerCallUnserved) || !strings.HasSuffix(refused.Where, probe.where) {
-				t.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
+			if !errors.As(err, &refused) ||
+				!strings.Contains(refused.What, overloadPerCallUnserved) ||
+				!strings.HasSuffix(refused.Where, probe.where) {
+				test.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
 			}
 		})
 	}
@@ -80,8 +92,8 @@ func TestOverloadPerCallStops(t *testing.T) {
 // verdicts to methods (censusImplementation answering a method's implementation) doesn't turn these red
 // while those two NotYets stand, since both stop first; it goes red only once the bodiless-method NotYet
 // lifts. Both stops are measured (J-7bkh7xq).
-func TestOverloadPerCallMethodSetsStopAsBefore(t *testing.T) {
-	t.Parallel()
+func TestOverloadPerCallMethodSetsStopAsBefore(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, stop string }{
 		{"o01 override", `interface Small { readonly kind: "small"; readonly f: number }
 interface Big { readonly kind: "big"; readonly g: string }
@@ -125,12 +137,12 @@ console.log(String(measure.m({ kind: "small", f: 3 })));
 console.log(String(measure.m(big)));
 `, "a function without a body"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, probe.stop) {
-				t.Fatalf("want the method set stopped at %q, got %v", probe.stop, err)
+				test.Fatalf("want the method set stopped at %q, got %v", probe.stop, err)
 			}
 		})
 	}
@@ -146,40 +158,48 @@ console.log(String(measure.m(big)));
 // hostMemberPending and regexpServedPending stops, and everything after declareModule. declareModule's own
 // error, a body lowered after the census or another statement, is the other rule's and is left aside; a
 // pass before it that stops fails the test, since the real pipeline would stop there too.
-func overloadVerdictOf(t *testing.T, source, extension, name string, ordinal int) error {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main"+extension, source)})
+func overloadVerdictOf(test *testing.T, source, extension, name string, ordinal int) error {
+	test.Helper()
+	program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	entry := program.Files()[0]
 	checked, release := program.Checker(context.Background(), entry)
 	defer release()
-	l := &lowering{program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1, entry: entry, elementKey: &viewElementKey{}}
+	l := &lowering{
+		program:       program,
+		checker:       checked,
+		result:        &ir.Program{},
+		this:          -1,
+		functionIndex: -1,
+		entry:         entry,
+		elementKey:    &viewElementKey{},
+	}
 	l.moduleFormat = ModuleFormatEcmaScript
 	l.result.Source = filepath.Base(program.FileName(entry))
 	modules, err := l.moduleOrder(entry)
 	if err != nil {
-		t.Fatalf("moduleOrder: %v", err)
+		test.Fatalf("moduleOrder: %v", err)
 	}
 	if err := l.expansiveGenerics(modules); err != nil {
-		t.Fatalf("expansiveGenerics: %v", err)
+		test.Fatalf("expansiveGenerics: %v", err)
 	}
 	if err := l.collectViewedElements(modules); err != nil {
-		t.Fatalf("collectViewedElements: %v", err)
+		test.Fatalf("collectViewedElements: %v", err)
 	}
 	l.noteInheritance(modules)
 	if err := l.enumInitialization(modules); err != nil {
-		t.Fatalf("enumInitialization: %v", err)
+		test.Fatalf("enumInitialization: %v", err)
 	}
 	l.noteAccessorNames(modules)
 	l.noteOmittedOptionals(modules)
 	if err := l.namespaceInitialization(modules); err != nil {
-		t.Fatalf("namespaceInitialization: %v", err)
+		test.Fatalf("namespaceInitialization: %v", err)
 	}
 	for _, module := range modules {
 		if err := l.refuse(module); err != nil {
-			t.Fatalf("refuse: %v", err)
+			test.Fatalf("refuse: %v", err)
 		}
 	}
 	var declarations []*ast.Node
@@ -189,7 +209,10 @@ func overloadVerdictOf(t *testing.T, source, extension, name string, ordinal int
 	declared := l.declareModule(declarations)
 	seen := 0
 	for _, statement := range declarations {
-		if statement.Kind != ast.KindFunctionDeclaration || statement.Body() != nil || statement.Name() == nil || statement.Name().Text() != name {
+		if statement.Kind != ast.KindFunctionDeclaration ||
+			statement.Body() != nil ||
+			statement.Name() == nil ||
+			statement.Name().Text() != name {
 			continue
 		}
 		seen++
@@ -198,30 +221,30 @@ func overloadVerdictOf(t *testing.T, source, extension, name string, ordinal int
 		}
 		verdict, judged := l.overloadVerdicts[statement]
 		if !judged {
-			t.Fatalf("overload %d of %s was never judged; declareModule: %v", ordinal, name, declared)
+			test.Fatalf("overload %d of %s was never judged; declareModule: %v", ordinal, name, declared)
 		}
 		return verdict
 	}
-	t.Fatalf("no overload %d of %s", ordinal, name)
+	test.Fatalf("no overload %d of %s", ordinal, name)
 	return nil
 }
 
 // overloadVerdictRefused wants overload ordinal of name refused by the census in words holding each of
 // words (overloadVerdictOf), and the program still stopped by lowering, whichever rule says so first.
-func overloadVerdictRefused(t *testing.T, source, extension, name string, ordinal int, words ...string) {
-	t.Helper()
-	verdict := overloadVerdictOf(t, source, extension, name, ordinal)
+func overloadVerdictRefused(test *testing.T, source, extension, name string, ordinal int, words ...string) {
+	test.Helper()
+	verdict := overloadVerdictOf(test, source, extension, name, ordinal)
 	var refused *Refused
 	if !errors.As(verdict, &refused) {
-		t.Fatalf("want overload %d of %s refused by the census, got %v", ordinal, name, verdict)
+		test.Fatalf("want overload %d of %s refused by the census, got %v", ordinal, name, verdict)
 	}
 	for _, word := range words {
 		if !strings.Contains(refused.What, word) {
-			t.Fatalf("want overload %d of %s refused with %q, got %v", ordinal, name, word, verdict)
+			test.Fatalf("want overload %d of %s refused with %q, got %v", ordinal, name, word, verdict)
 		}
 	}
-	if _, err := lowerSourceAs(t, source, extension); err == nil {
-		t.Fatalf("overload %d of %s is refused, and the program lowered", ordinal, name)
+	if _, err := lowerSourceAs(test, source, extension); err == nil {
+		test.Fatalf("overload %d of %s is refused, and the program lowered", ordinal, name)
 	}
 }
 
@@ -231,17 +254,17 @@ func overloadVerdictRefused(t *testing.T, source, extension, name string, ordina
 // of a generic function no instance was lowered from is skipped, since nothing of it was built. Mutants:
 // checkOverloadVerdictCalls answering nil, and "bypassed" lowers; overloadVerdictUninstantiated answering
 // false, and "uninstantiated generic" stops. The stop's place is measured (J-7bkh7xq).
-func TestCheckOverloadVerdictCallsFailsClosed(t *testing.T) {
-	t.Parallel()
+func TestCheckOverloadVerdictCallsFailsClosed(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, use, where string }{
 		{"bypassed", "const lie: 1[] = ones(false);\nconsole.log(String(lie[0]));\n", "main.ts:6:18"},
 		{"uninstantiated generic", "function never<T>(x: T): T {\n    ones(false);\n    return x;\n}\n", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(t, "main.ts", overloadPerCallSet+probe.use)})
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", overloadPerCallSet+probe.use)})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -250,13 +273,15 @@ func TestCheckOverloadVerdictCallsFailsClosed(t *testing.T) {
 			err = l.checkOverloadVerdictCalls([]*ast.SourceFile{file})
 			if probe.where == "" {
 				if err != nil {
-					t.Fatalf("want the uninstantiated body skipped, got %v", err)
+					test.Fatalf("want the uninstantiated body skipped, got %v", err)
 				}
 				return
 			}
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, overloadPerCallUnserved) || !strings.HasSuffix(refused.Where, probe.where) {
-				t.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
+			if !errors.As(err, &refused) ||
+				!strings.Contains(refused.What, overloadPerCallUnserved) ||
+				!strings.HasSuffix(refused.Where, probe.where) {
+				test.Fatalf("want %q refused at %s, got %v", overloadPerCallUnserved, probe.where, err)
 			}
 		})
 	}

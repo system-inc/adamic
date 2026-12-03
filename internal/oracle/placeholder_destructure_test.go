@@ -25,8 +25,8 @@ import (
 // set, and plain_field, a field no placeholder reaches, agree with Node. Mutants: placeholderDestructuredRead
 // hands back the read unchecked, and the loud rows run on unchecked again; the slot road dropped, and
 // access_kind and let_binding stop at the binding again.
-func TestPlaceholderDestructuredBindingIsChecked(t *testing.T) {
-	t.Parallel()
+func TestPlaceholderDestructuredBindingIsChecked(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, panic, stop string }{
 		{"const_binding.ts", "placeholder 'parent' is unset at property read via parent", ""},
 		{"access_kind.ts", "", ""},
@@ -38,46 +38,71 @@ func TestPlaceholderDestructuredBindingIsChecked(t *testing.T) {
 		{"set_field.ts", "", ""},
 		{"plain_field.ts", "", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/placeholder_destructure", probe.name))
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/placeholder_destructure", probe.name),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			node := onNode(t, path)
-			program, err := lowered(t, path)
+			node := onNode(test, path)
+			program, err := lowered(test, path)
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) || !strings.Contains(err.Error(), probe.stop) || !strings.Contains(err.Error(), probe.name) {
-					t.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(err, &pending) ||
+					!strings.Contains(err.Error(), probe.stop) ||
+					!strings.Contains(err.Error(), probe.name) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			sanitized, binary := nativelyUncached(t, program)
+			sanitized, binary := nativelyUncached(test, program)
 			if probe.panic == "" {
-				for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+				for index, got := range []run{
+					sanitized,
+					releasedUncached(test, program),
+					onJavaScriptBackend(test, program),
+				} {
 					if difference := disagreement(node, got); difference != "" {
-						t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+						test.Fatalf(
+							"%s on %s: exit %d, stdout %q, stderr %q",
+							difference,
+							[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+							got.exitCode,
+							got.stdout,
+							got.stderr,
+						)
 					}
 				}
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 				return
 			}
-			if node.exitCode == 0 || string(node.stdout) != "before\n" || !strings.Contains(string(node.stderr), "TypeError") {
-				t.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
+			if node.exitCode == 0 ||
+				string(node.stdout) != "before\n" ||
+				!strings.Contains(string(node.stderr), "TypeError") {
+				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			for index, got := range []run{sanitized, releasedUncached(t, program)} {
-				if got.exitCode != 70 || string(got.stdout) != "before\n" || string(got.stderr) != "adamic: panic: "+probe.panic+"\n" {
-					t.Fatalf("checked use on %s: exit %d, stdout %q, stderr %q", []string{"sanitized native", "release native"}[index], got.exitCode, got.stdout, got.stderr)
+			for index, got := range []run{sanitized, releasedUncached(test, program)} {
+				if got.exitCode != 70 ||
+					string(got.stdout) != "before\n" ||
+					string(got.stderr) != "adamic: panic: "+probe.panic+"\n" {
+					test.Fatalf(
+						"checked use on %s: exit %d, stdout %q, stderr %q",
+						[]string{"sanitized native", "release native"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if difference := disagreement(onJavaScriptBackend(t, program), sanitized); difference != "" {
-				t.Fatalf("the JavaScript backend against native: %s", difference)
+			if difference := disagreement(onJavaScriptBackend(test, program), sanitized); difference != "" {
+				test.Fatalf("the JavaScript backend against native: %s", difference)
 			}
 		})
 	}

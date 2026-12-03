@@ -13,13 +13,13 @@ import (
 // (#kgngvxj). Road 2 (orderedEnumFieldName, tail family 40) keeps it: its member read runs before the unset value,
 // which both backends evaluate. Mutant: the stop no longer scoped to the numeric road (numericKey dropped from its
 // condition) stops road 2's row too, in this stop's words.
-func TestEnumKeyPlaceholderFieldByRoad(t *testing.T) {
-	t.Parallel()
+func TestEnumKeyPlaceholderFieldByRoad(test *testing.T) {
+	test.Parallel()
 	const stop = "an uninitialized object field whose computed key reads an enum member"
 
-	t.Run("numeric road stops", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerSourceAs(t, `function read(): number {
+	test.Run("numeric road stops", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerSourceAs(test, `function read(): number {
     const table = { [Pending.Low]: undefined! as number };
     return table[250];
 }
@@ -28,20 +28,20 @@ console.log(String(read()));
 `, ".ts")
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || notYet.What != stop || !strings.Contains(notYet.Where, "main.ts:2:") {
-			t.Fatalf("want NotYet %q on line 2, got %v", stop, err)
+			test.Fatalf("want NotYet %q on line 2, got %v", stop, err)
 		}
 	})
 
-	t.Run("road 2 keeps its read", func(t *testing.T) {
-		t.Parallel()
-		program, err := lowerSourceAs(t, `enum PollingInterval { High = 2000, Medium = 500, Low = 250 }
+	test.Run("road 2 keeps its read", func(test *testing.T) {
+		test.Parallel()
+		program, err := lowerSourceAs(test, `enum PollingInterval { High = 2000, Medium = 500, Low = 250 }
 function make() {
     return { [PollingInterval.Low]: undefined! as number, [PollingInterval.Medium]: 64 };
 }
 console.log(Object.keys(make()).join(","));
 `, ".ts")
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		found := false
 		for _, function := range program.Functions {
@@ -56,7 +56,7 @@ console.log(Object.keys(make()).join(","));
 			})
 		}
 		if !found {
-			t.Fatal("road 2's placeholder field must stay uninitialized with its key's read before it")
+			test.Fatal("road 2's placeholder field must stay uninitialized with its key's read before it")
 		}
 	})
 }

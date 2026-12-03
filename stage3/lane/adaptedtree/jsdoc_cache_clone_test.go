@@ -12,17 +12,17 @@ import (
 // read the original's cached @deprecated tag. Stock TypeScript 6.0.3 is the reference
 // because the preceding adapters leave its tag worker and parser invalidation intact.
 // Mutant: key the adapted table by the node, and the clone's tag read is empty.
-func TestJSDocTagsAreSharedByClones(t *testing.T) {
-	t.Parallel()
-	product := Product(t)
+func TestJSDocTagsAreSharedByClones(test *testing.T) {
+	test.Parallel()
+	product := Product(test)
 	tags := func(compiler string) []byte {
-		t.Helper()
+		test.Helper()
 		command := exec.Command("node", "adaptedtree/testdata/jsdoc-cache/clone-test.cjs", compiler)
 		var stderr bytes.Buffer
 		command.Stderr = &stderr
 		output, err := command.Output()
 		if err != nil {
-			t.Fatalf("JSDoc clone probe from %s: %v\n%s", compiler, err, stderr.Bytes())
+			test.Fatalf("JSDoc clone probe from %s: %v\n%s", compiler, err, stderr.Bytes())
 		}
 		return output
 	}
@@ -30,7 +30,7 @@ func TestJSDocTagsAreSharedByClones(t *testing.T) {
 	adapted := tags(filepath.Join(product, "tree/built/local/typescript.js"))
 	want := []byte("[[332,\"hello\"]]\n")
 	if !bytes.Equal(stock, want) || !bytes.Equal(adapted, stock) {
-		t.Fatalf("JSDoc clone rows: stock %q, adapted %q, want %q from both", stock, adapted, want)
+		test.Fatalf("JSDoc clone rows: stock %q, adapted %q, want %q from both", stock, adapted, want)
 	}
-	t.Logf("stock %sadapted %s", stock, adapted)
+	test.Logf("stock %sadapted %s", stock, adapted)
 }

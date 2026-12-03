@@ -29,21 +29,28 @@ console.log(saved+viewed.value);
 `
 
 // placeholderSlotsProgram loads placeholderSlotsSource with its entry's checker.
-func placeholderSlotsProgram(t *testing.T) (*load.Program, *checker.Checker, *ast.SourceFile) {
-	t.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.a", placeholderSlotsSource)})
+func placeholderSlotsProgram(test *testing.T) (*load.Program, *checker.Checker, *ast.SourceFile) {
+	test.Helper()
+	loaded, err := load.Load([]string{writeAgreementSource(test, "main.a", placeholderSlotsSource)})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	return loaded, check, entry
 }
 
 // placeholderSlotsLowering is a lowering as the latent census's fresh makes one, sharing cache.
 func placeholderSlotsLowering(program *load.Program, check *checker.Checker, cache *placeholderSlotCache) *lowering {
-	return &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1, placeholderSlots: cache}
+	return &lowering{
+		program:          program,
+		checker:          check,
+		result:           &ir.Program{},
+		this:             -1,
+		functionIndex:    -1,
+		placeholderSlots: cache,
+	}
 }
 
 // Lowerings sharing a cache walk a program once for each checker and program, however many there are, which
@@ -54,28 +61,31 @@ func placeholderSlotsLowering(program *load.Program, check *checker.Checker, cac
 //
 // Not parallel: placeholderSlotWalks counts every walk in the package while it's set, and no parallel test
 // runs beside a sequential one.
-func TestPlaceholderSlotsAreWalkedOncePerCheckerAndProgram(t *testing.T) {
+func TestPlaceholderSlotsAreWalkedOncePerCheckerAndProgram(test *testing.T) {
 	var walks atomic.Int64
 	placeholderSlotWalks.Store(&walks)
 	defer placeholderSlotWalks.Store(nil)
 	cache := &placeholderSlotCache{}
-	first, firstChecker, _ := placeholderSlotsProgram(t)
+	first, firstChecker, _ := placeholderSlotsProgram(test)
 	for range 5 {
 		lowering := placeholderSlotsLowering(first, firstChecker, cache)
 		lowering.notePlaceholderSlots()
 		if len(lowering.result.PlaceholderSources) == 0 {
-			t.Fatal("the fixture's placeholders gave no PlaceholderSources")
+			test.Fatal("the fixture's placeholders gave no PlaceholderSources")
 		}
 	}
-	second, secondChecker, _ := placeholderSlotsProgram(t)
+	second, secondChecker, _ := placeholderSlotsProgram(test)
 	for range 2 {
 		placeholderSlotsLowering(second, secondChecker, cache).notePlaceholderSlots()
 	}
 	if walked := walks.Load(); walked != 2 {
-		t.Fatalf("seven lowerings over two programs, each with its own checker, walked %d times, not once each", walked)
+		test.Fatalf(
+			"seven lowerings over two programs, each with its own checker, walked %d times, not once each",
+			walked,
+		)
 	}
 	if len(cache.answers) != 2 {
-		t.Fatalf("the cache holds %d answers, not one for each checker and program", len(cache.answers))
+		test.Fatalf("the cache holds %d answers, not one for each checker and program", len(cache.answers))
 	}
 }
 
@@ -85,15 +95,15 @@ func TestPlaceholderSlotsAreWalkedOncePerCheckerAndProgram(t *testing.T) {
 // to `sources: l.result.PlaceholderSources`, so the first's write shows in the cache and the second's maps;
 // or where they're taken, `maps.Clone(answer.sources)` to `answer.sources`, so the second's write shows in
 // the cache and the third's maps.
-func TestPlaceholderSlotsAreClonedInAndOut(t *testing.T) {
-	t.Parallel()
-	program, check, _ := placeholderSlotsProgram(t)
+func TestPlaceholderSlotsAreClonedInAndOut(test *testing.T) {
+	test.Parallel()
+	program, check, _ := placeholderSlotsProgram(test)
 	cache := &placeholderSlotCache{}
 	key := placeholderSlotKey{checker: check, program: program}
 	first := placeholderSlotsLowering(program, check, cache)
 	first.notePlaceholderSlots()
 	if _, found := cache.answers[key]; !found {
-		t.Fatal("the first lowering didn't fill the cache")
+		test.Fatal("the first lowering didn't fill the cache")
 	}
 	first.result.PlaceholderSources["written by the first"] = "first"
 	first.result.PlaceholderViews["written by the first"] = "first"
@@ -106,16 +116,33 @@ func TestPlaceholderSlotsAreClonedInAndOut(t *testing.T) {
 	lacks := func(holder string, sources, views ir.SortedMap[string, string], writes ...string) {
 		for _, write := range writes {
 			if _, found := sources[write]; found {
-				t.Errorf("PlaceholderSources of %s holds what was %s", holder, write)
+				test.Errorf("PlaceholderSources of %s holds what was %s", holder, write)
 			}
 			if _, found := views[write]; found {
-				t.Errorf("PlaceholderViews of %s holds what was %s", holder, write)
+				test.Errorf("PlaceholderViews of %s holds what was %s", holder, write)
 			}
 		}
 	}
-	lacks("the cache", cache.answers[key].sources, cache.answers[key].views, "written by the first", "written by the second")
-	lacks("the second lowering", second.result.PlaceholderSources, second.result.PlaceholderViews, "written by the first")
-	lacks("the third lowering", third.result.PlaceholderSources, third.result.PlaceholderViews, "written by the first", "written by the second")
+	lacks(
+		"the cache",
+		cache.answers[key].sources,
+		cache.answers[key].views,
+		"written by the first",
+		"written by the second",
+	)
+	lacks(
+		"the second lowering",
+		second.result.PlaceholderSources,
+		second.result.PlaceholderViews,
+		"written by the first",
+	)
+	lacks(
+		"the third lowering",
+		third.result.PlaceholderSources,
+		third.result.PlaceholderViews,
+		"written by the first",
+		"written by the second",
+	)
 }
 
 // A lowering under a type mapper, or with a slot kept (keepSlot), can have an answer of its own, so it walks,
@@ -126,11 +153,11 @@ func TestPlaceholderSlotsAreClonedInAndOut(t *testing.T) {
 //
 // Not parallel: placeholderSlotWalks counts every walk in the package while it's set, and no parallel test
 // runs beside a sequential one.
-func TestPlaceholderSlotsUnderAMapperOrAKeptSlotLeaveTheCacheAlone(t *testing.T) {
+func TestPlaceholderSlotsUnderAMapperOrAKeptSlotLeaveTheCacheAlone(test *testing.T) {
 	var walks atomic.Int64
 	placeholderSlotWalks.Store(&walks)
 	defer placeholderSlotWalks.Store(nil)
-	program, check, entry := placeholderSlotsProgram(t)
+	program, check, entry := placeholderSlotsProgram(test)
 	key := placeholderSlotKey{checker: check, program: program}
 	// let first:string=undefined!, whose type maps to itself and whose initializer is kept in a slot of it:
 	// what the mapper or the slot says is no matter here, only that one is in force.
@@ -146,23 +173,25 @@ func TestPlaceholderSlotsUnderAMapperOrAKeptSlotLeaveTheCacheAlone(t *testing.T)
 		{"a kept slot", func(lowering *lowering) { lowering.keepSlot(declaration.Initializer(), held) }},
 	}
 	for _, guard := range guards {
-		planted := &placeholderSlotCache{answers: map[placeholderSlotKey]placeholderSlotAnswer{key: {sources: ir.SortedMap[string, string]{"planted": "planted"}, views: ir.SortedMap[string, string]{}}}}
+		planted := &placeholderSlotCache{answers: map[placeholderSlotKey]placeholderSlotAnswer{
+			key: {sources: ir.SortedMap[string, string]{"planted": "planted"}, views: ir.SortedMap[string, string]{}},
+		}}
 		walks.Store(0)
 		reading := placeholderSlotsLowering(program, check, planted)
 		guard.set(reading)
 		reading.notePlaceholderSlots()
 		if walked := walks.Load(); walked != 1 {
-			t.Errorf("a lowering under %s walked %d times, not once", guard.name, walked)
+			test.Errorf("a lowering under %s walked %d times, not once", guard.name, walked)
 		}
 		if _, found := reading.result.PlaceholderSources["planted"]; found {
-			t.Errorf("a lowering under %s took the cache's answer", guard.name)
+			test.Errorf("a lowering under %s took the cache's answer", guard.name)
 		}
 		empty := &placeholderSlotCache{}
 		filling := placeholderSlotsLowering(program, check, empty)
 		guard.set(filling)
 		filling.notePlaceholderSlots()
 		if len(empty.answers) != 0 {
-			t.Errorf("a lowering under %s filled the cache", guard.name)
+			test.Errorf("a lowering under %s filled the cache", guard.name)
 		}
 	}
 }
@@ -187,7 +216,8 @@ func placeholderSlotsPrograms() ([]string, error) {
 			return err
 		}
 		// A .d.ts is no program, only declarations another file names.
-		if !entry.IsDir() && (filepath.Ext(path) == ".a" || filepath.Ext(path) == ".ts" && !strings.HasSuffix(path, ".d.ts")) {
+		if !entry.IsDir() &&
+			(filepath.Ext(path) == ".a" || filepath.Ext(path) == ".ts" && !strings.HasSuffix(path, ".d.ts")) {
 			names = append(names, strings.TrimPrefix(filepath.ToSlash(path), "../oracle/testdata/"))
 		}
 		return nil
@@ -221,23 +251,23 @@ func placeholderSlotsShardPrograms(names []string, shard uint64) []string {
 // Not parallel: placeholderSlotCompare changes every lowering with a cache in the package while it's set, and
 // no parallel test runs beside a sequential one. Its subtests are parallel with one another, and the switch
 // goes off only once they're done.
-func runPlaceholderSlotsShard(t *testing.T, shard uint64) {
-	t.Helper()
+func runPlaceholderSlotsShard(test *testing.T, shard uint64) {
+	test.Helper()
 	placeholderSlotCompare.Store(true)
-	t.Cleanup(func() { placeholderSlotCompare.Store(false) })
+	test.Cleanup(func() { placeholderSlotCompare.Store(false) })
 	names, err := placeholderSlotsPrograms()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := placeholderSlotsShardPrograms(names, shard)
 	var compared atomic.Int64
-	t.Run("programs", func(t *testing.T) {
+	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
+			test.Run(name, func(test *testing.T) {
+				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
 				if source, pinned := placeholderSlotsPins[name]; pinned {
-					path = writeAgreementSource(t, filepath.Base(name), source)
+					path = writeAgreementSource(test, filepath.Base(name), source)
 				}
 				loaded, err := load.Load([]string{path})
 				if err != nil {
@@ -245,7 +275,7 @@ func runPlaceholderSlotsShard(t *testing.T, shard uint64) {
 				}
 				defer func() {
 					if failure := recover(); failure != nil {
-						t.Fatalf("%s: %v", path, failure)
+						test.Fatalf("%s: %v", path, failure)
 					}
 				}()
 				entry := loaded.Files()[0]
@@ -264,7 +294,16 @@ func runPlaceholderSlotsShard(t *testing.T, shard uint64) {
 		}
 	})
 	if compared.Load() == 0 {
-		t.Fatalf("no program of shard %d took a cached answer with a placeholder in it, so nothing was compared", shard)
+		test.Fatalf(
+			"no program of shard %d took a cached answer with a placeholder in it, so nothing was compared",
+			shard,
+		)
 	}
-	t.Logf("%d of %d programs took a cached answer with placeholders in shard %d of %d, each compared with a fresh walk", compared.Load(), len(programs), shard, placeholderSlotsShardCount)
+	test.Logf(
+		"%d of %d programs took a cached answer with placeholders in shard %d of %d, each compared with a fresh walk",
+		compared.Load(),
+		len(programs),
+		shard,
+		placeholderSlotsShardCount,
+	)
 }

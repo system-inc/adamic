@@ -14,8 +14,8 @@ import (
 // reads or writes it carries that one cell (#n7sx9gz). The oracle's TestCapturedUnionAgrees runs them.
 // closures counts the function values in the fixture that reach the cell, each of which must carry
 // it. The declaring function's own reads and writes don't count, since it holds the cell itself.
-func TestCapturedUnionLowersToOneCell(t *testing.T) {
-	t.Parallel()
+func TestCapturedUnionLowersToOneCell(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		fixture, name string
 		closures      int
@@ -33,15 +33,17 @@ func TestCapturedUnionLowersToOneCell(t *testing.T) {
 		{"cycle", "active", 1},
 	} {
 		for _, extension := range []string{".ts", ".a"} {
-			t.Run(probe.fixture+extension, func(t *testing.T) {
-				t.Parallel()
-				source, err := os.ReadFile(filepath.Join("..", "oracle", "testdata", "captured_union", probe.fixture+".ts"))
+			test.Run(probe.fixture+extension, func(test *testing.T) {
+				test.Parallel()
+				source, err := os.ReadFile(
+					filepath.Join("..", "oracle", "testdata", "captured_union", probe.fixture+".ts"),
+				)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				program, err := lowerSourceAs(t, string(source), extension)
+				program, err := lowerSourceAs(test, string(source), extension)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				found := false
 				for index, local := range program.Locals {
@@ -50,11 +52,17 @@ func TestCapturedUnionLowersToOneCell(t *testing.T) {
 					}
 					found = true
 					if local.Type != ir.Union || !local.Captured || local.Placeholder != "" {
-						t.Fatalf("%s: Type %v Captured %t Placeholder %q, want a captured Union that isn't a placeholder", local.Name, local.Type, local.Captured, local.Placeholder)
+						test.Fatalf(
+							"%s: Type %v Captured %t Placeholder %q, want a captured Union that isn't a placeholder",
+							local.Name,
+							local.Type,
+							local.Captured,
+							local.Placeholder,
+						)
 					}
-					t.Logf("%s: graph cell %t", local.Name, local.GraphCell)
+					test.Logf("%s: graph cell %t", local.Name, local.GraphCell)
 					if (probe.fixture == "graph" || probe.fixture == "cycle") && !local.GraphCell {
-						t.Errorf("%s: not a graph cell, though it's on a cycle", local.Name)
+						test.Errorf("%s: not a graph cell, though it's on a cycle", local.Name)
 					}
 					closures := 0
 					for _, function := range program.Functions {
@@ -62,13 +70,18 @@ func TestCapturedUnionLowersToOneCell(t *testing.T) {
 							closures++
 						}
 					}
-					t.Logf("%s: %d closures carry its cell", local.Name, closures)
+					test.Logf("%s: %d closures carry its cell", local.Name, closures)
 					if closures < probe.closures {
-						t.Errorf("%s: %d closures carry its cell, want the %d that read or write it", local.Name, closures, probe.closures)
+						test.Errorf(
+							"%s: %d closures carry its cell, want the %d that read or write it",
+							local.Name,
+							closures,
+							probe.closures,
+						)
 					}
 				}
 				if !found {
-					t.Fatalf("no local named %s", probe.name)
+					test.Fatalf("no local named %s", probe.name)
 				}
 			})
 		}
@@ -79,8 +92,8 @@ func TestCapturedUnionLowersToOneCell(t *testing.T) {
 // the local keeps its MaybeBoolean type, and every closure that reads or writes it carries the cell.
 // closures counts the function values in the fixture that name it. async and early stop at other
 // walls, which the oracle's TestCapturedMaybeBooleanStops pins.
-func TestCapturedMaybeBooleanLowersToOneCell(t *testing.T) {
-	t.Parallel()
+func TestCapturedMaybeBooleanLowersToOneCell(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		fixture, name string
 		closures      int
@@ -98,15 +111,17 @@ func TestCapturedMaybeBooleanLowersToOneCell(t *testing.T) {
 		{"reporter", "pretty", 2},
 	} {
 		for _, extension := range []string{".ts", ".a"} {
-			t.Run(probe.fixture+"_"+probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				source, err := os.ReadFile(filepath.Join("..", "oracle", "testdata", "captured_maybe_boolean", probe.fixture+".ts"))
+			test.Run(probe.fixture+"_"+probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				source, err := os.ReadFile(
+					filepath.Join("..", "oracle", "testdata", "captured_maybe_boolean", probe.fixture+".ts"),
+				)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				program, err := lowerSourceAs(t, string(source), extension)
+				program, err := lowerSourceAs(test, string(source), extension)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				found := false
 				for index, local := range program.Locals {
@@ -115,7 +130,12 @@ func TestCapturedMaybeBooleanLowersToOneCell(t *testing.T) {
 					}
 					found = true
 					if local.Type != ir.MaybeBoolean || !local.Captured {
-						t.Fatalf("%s: Type %v Captured %t, want a captured boolean | undefined", local.Name, local.Type, local.Captured)
+						test.Fatalf(
+							"%s: Type %v Captured %t, want a captured boolean | undefined",
+							local.Name,
+							local.Type,
+							local.Captured,
+						)
 					}
 					closures := 0
 					for _, function := range program.Functions {
@@ -123,13 +143,18 @@ func TestCapturedMaybeBooleanLowersToOneCell(t *testing.T) {
 							closures++
 						}
 					}
-					t.Logf("%s: %d closures carry its cell", local.Name, closures)
+					test.Logf("%s: %d closures carry its cell", local.Name, closures)
 					if closures < probe.closures {
-						t.Errorf("%s: %d closures carry its cell, want the %d that read or write it", local.Name, closures, probe.closures)
+						test.Errorf(
+							"%s: %d closures carry its cell, want the %d that read or write it",
+							local.Name,
+							closures,
+							probe.closures,
+						)
 					}
 				}
 				if !found {
-					t.Fatalf("no local named %s", probe.name)
+					test.Fatalf("no local named %s", probe.name)
 				}
 			})
 		}

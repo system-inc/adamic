@@ -45,27 +45,68 @@ const containerFitBoundFakeMap = "const backing = new Map<string, number>([['a',
 // and box_fake_map, which then stops at the gate before its leaf is read; the visited set of pairs in
 // progress removed (containerPairGoes' walk.busy check) runs repeating to the cap.
 // Not parallel: it sets containerFitPairsJudged, a package-wide hook every container walk in the package counts into.
-func TestContainerFitBoundsGrowingGenerics(t *testing.T) {
+func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 	const ownDeep = "interface Own<T> {\n\treadonly next: Own<Own<T>> | undefined;\n\treadonly m: Map<string, T>;\n}\n" +
 		"interface Deep<T> {\n\treadonly next: Deep<Deep<T>> | undefined;\n\treadonly m: ReadonlyMap<string, T>;\n}\n"
 	for _, probe := range []struct{ name, declarations, value, target, want string }{
 		{"reference", ownDeep, "Own<number>", "Deep<number>", containerFitDepthStop},
-		{"tuple", "interface Own<T> {\n\treadonly next: Own<[T, T]> | undefined;\n\treadonly m: Map<string, T>;\n}\n" +
-			"interface Deep<T> {\n\treadonly next: Deep<[T, T]> | undefined;\n\treadonly m: ReadonlyMap<string, T>;\n}\n", "Own<number>", "Deep<number>", containerFitDepthStop},
-		{"anonymous", "type Own<T> = { readonly next: Own<{ readonly x: T }> | undefined; readonly m: Map<string, T> };\n" +
-			"type Deep<T> = { readonly next: Deep<{ readonly x: T }> | undefined; readonly m: ReadonlyMap<string, T> };\n", "Own<number>", "Deep<number>", containerFitDepthStop},
-		{"box_real_map", "interface Box<T> {\n\treadonly v: T;\n}\n", "{ a: { b: { c: { d: { e: Box<Map<string, number>> } } } } }", "{ readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } }", ""},
-		{"box_fake_map", containerFitBoundFakeMap + "interface Box<T> {\n\treadonly v: T;\n}\n", "{ a: { b: { c: { d: { e: Box<FakeMap> } } } } }", "{ readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } }", containerFitStop},
-		{"repeating", "interface Box<T> {\n\treadonly self: Box<T>;\n\treadonly m: Map<string, T>;\n}\n" +
-			"interface View<T> {\n\treadonly self: View<T>;\n\treadonly m: ReadonlyMap<string, T>;\n}\n", "Box<number>", "View<number>", ""},
-		{"node_predicate", "interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, Node> | undefined;\n}\n" +
-			"interface Leaf extends Node {\n\treadonly kind: 1;\n}\n", "(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Leaf[]", "(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Node[]", ""},
+		{
+			"tuple",
+			"interface Own<T> {\n\treadonly next: Own<[T, T]> | undefined;\n\treadonly m: Map<string, T>;\n}\n" +
+				"interface Deep<T> {\n\treadonly next: Deep<[T, T]> | undefined;\n\treadonly m: ReadonlyMap<string, T>;\n}\n",
+			"Own<number>",
+			"Deep<number>",
+			containerFitDepthStop,
+		},
+		{
+			"anonymous",
+			"type Own<T> = { readonly next: Own<{ readonly x: T }> | undefined; readonly m: Map<string, T> };\n" +
+				"type Deep<T> = { readonly next: Deep<{ readonly x: T }> | undefined; readonly m: ReadonlyMap<string, T> };\n",
+			"Own<number>",
+			"Deep<number>",
+			containerFitDepthStop,
+		},
+		{
+			"box_real_map",
+			"interface Box<T> {\n\treadonly v: T;\n}\n",
+			"{ a: { b: { c: { d: { e: Box<Map<string, number>> } } } } }",
+			"{ readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } }",
+			"",
+		},
+		{
+			"box_fake_map",
+			containerFitBoundFakeMap + "interface Box<T> {\n\treadonly v: T;\n}\n",
+			"{ a: { b: { c: { d: { e: Box<FakeMap> } } } } }",
+			"{ readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } }",
+			containerFitStop,
+		},
+		{
+			"repeating",
+			"interface Box<T> {\n\treadonly self: Box<T>;\n\treadonly m: Map<string, T>;\n}\n" +
+				"interface View<T> {\n\treadonly self: View<T>;\n\treadonly m: ReadonlyMap<string, T>;\n}\n",
+			"Box<number>",
+			"View<number>",
+			"",
+		},
+		{
+			"node_predicate",
+			"interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, Node> | undefined;\n}\n" +
+				"interface Leaf extends Node {\n\treadonly kind: 1;\n}\n",
+			"(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Leaf[]",
+			"(nodes: readonly Node[], test: (node: Node) => node is Leaf) => readonly Node[]",
+			"",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			source := probe.declarations + "declare const value: " + probe.value + ";\ndeclare const target: " + probe.target + ";\n"
-			program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
+		test.Run(probe.name, func(test *testing.T) {
+			source := probe.declarations +
+				"declare const value: " +
+				probe.value +
+				";\ndeclare const target: " +
+				probe.target +
+				";\n"
+			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -84,12 +125,15 @@ func TestContainerFitBoundsGrowingGenerics(t *testing.T) {
 			containerFitPairsJudged.Store(&judged)
 			defer containerFitPairsJudged.Store(nil)
 			got := l.containerWhereOtherGoes(declared["value"], declared["target"], false)
-			t.Logf("%s: %d pairs judged, stop %q", probe.name, judged.Load(), got)
+			test.Logf("%s: %d pairs judged, stop %q", probe.name, judged.Load(), got)
 			if got != probe.want {
-				t.Fatalf("got the stop %q, want %q", got, probe.want)
+				test.Fatalf("got the stop %q, want %q", got, probe.want)
 			}
 			if judged.Load() > 1000 {
-				t.Fatalf("%d pairs judged, past the bound of 1000 that a walk typeNesting ends stays under", judged.Load())
+				test.Fatalf(
+					"%d pairs judged, past the bound of 1000 that a walk typeNesting ends stays under",
+					judged.Load(),
+				)
 			}
 		})
 	}

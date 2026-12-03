@@ -14,11 +14,11 @@ import (
 const commonJSSource = "import 'node:process';\nconst file: string = __filename;\nconst directory: string = __dirname;\nconsole.log(file);\nconsole.log(directory);\n"
 
 // commonJSProgram writes commonJSSource as a .ts program of the test's own.
-func commonJSProgram(t *testing.T) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.ts")
+func commonJSProgram(test *testing.T) string {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(commonJSSource), 0600); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return path
 }
@@ -26,8 +26,8 @@ func commonJSProgram(t *testing.T) string {
 // --module-format takes commonjs-bundle or esm, once, after c's or js's file or among build's flags. Anything else is a
 // usage error, before anything is loaded. Mutants: build's flag accepting a value moduleFormats doesn't hold, or a
 // second --module-format, and its row exits 0 or 1.
-func TestModuleFormatParsing(t *testing.T) {
-	t.Parallel()
+func TestModuleFormatParsing(test *testing.T) {
+	test.Parallel()
 	for _, arguments := range [][]string{
 		{"c", "missing.ts", "--module-format", "umd"},
 		{"js", "missing.ts", "--module-format"},
@@ -37,8 +37,17 @@ func TestModuleFormatParsing(t *testing.T) {
 		{"build", "missing.ts", "-o", "out", "--module-format", "CommonJSBundle"},
 		{"build", "missing.ts", "-o", "out", "--module-format", "esm", "--module-format", "esm"},
 	} {
-		if code, output, diagnostic := runGuardCommand(t, arguments); code != 2 || output != "" || diagnostic != usage+"\n" {
-			t.Errorf("%v: got exit %d, stdout %q, stderr %q; want exit 2 and usage text", arguments, code, output, diagnostic)
+		if code, output, diagnostic := runGuardCommand(
+			test,
+			arguments,
+		); code != 2 || output != "" || diagnostic != usage+"\n" {
+			test.Errorf(
+				"%v: got exit %d, stdout %q, stderr %q; want exit 2 and usage text",
+				arguments,
+				code,
+				output,
+				diagnostic,
+			)
 		}
 	}
 }
@@ -46,11 +55,11 @@ func TestModuleFormatParsing(t *testing.T) {
 // A plain commonjs is refused by name, in c, js and build alike: it would read as a CommonJS module a file each, and
 // the declaration Adamic builds is one bundled image (Adamic's ruling on #0ta3dk9), so the message says what it isn't
 // and to write commonjs-bundle. Mutant: "commonjs" taken out of moduleFormatRefusals, and each row prints the usage.
-func TestModuleFormatCommonJSIsRefusedByName(t *testing.T) {
-	t.Parallel()
+func TestModuleFormatCommonJSIsRefusedByName(test *testing.T) {
+	test.Parallel()
 	want := moduleFormatRefusals["commonjs"] + "\n"
 	if !strings.Contains(want, "one bundled image") || !strings.Contains(want, "--module-format commonjs-bundle") {
-		t.Fatalf("the refusal doesn't say what commonjs isn't and what to write: %q", want)
+		test.Fatalf("the refusal doesn't say what commonjs isn't and what to write: %q", want)
 	}
 	for _, arguments := range [][]string{
 		{"c", "missing.ts", "--module-format", "commonjs"},
@@ -58,8 +67,18 @@ func TestModuleFormatCommonJSIsRefusedByName(t *testing.T) {
 		{"js", "missing.ts", "--module-format", "commonjs", "--explain-checks"},
 		{"build", "missing.ts", "-o", "out", "--module-format", "commonjs"},
 	} {
-		if code, output, diagnostic := runGuardCommand(t, arguments); code != 2 || output != "" || diagnostic != want {
-			t.Errorf("%v: got exit %d, stdout %q, stderr %q; want exit 2 and %q", arguments, code, output, diagnostic, want)
+		if code, output, diagnostic := runGuardCommand(
+			test,
+			arguments,
+		); code != 2 || output != "" || diagnostic != want {
+			test.Errorf(
+				"%v: got exit %d, stdout %q, stderr %q; want exit 2 and %q",
+				arguments,
+				code,
+				output,
+				diagnostic,
+				want,
+			)
 		}
 	}
 }
@@ -67,9 +86,9 @@ func TestModuleFormatCommonJSIsRefusedByName(t *testing.T) {
 // The format a command is given reaches lowering: under commonjs-bundle the program builds and its C reads the
 // image's path and directory; under esm, or naming nothing, it's NotYet and exits 1, as it was before the flag. Mutant:
 // buildWithNativeExports dropping the format on its way to compileLibrary, and the commonjs-bundle row exits 1.
-func TestModuleFormatReachesBuild(t *testing.T) {
-	t.Parallel()
-	path := commonJSProgram(t)
+func TestModuleFormatReachesBuild(test *testing.T) {
+	test.Parallel()
+	path := commonJSProgram(test)
 	for _, one := range []struct {
 		arguments []string
 		want      int
@@ -79,17 +98,20 @@ func TestModuleFormatReachesBuild(t *testing.T) {
 		{nil, 1},
 	} {
 		built := false
-		code := buildWithNative(path, filepath.Join(t.TempDir(), "out"), one.arguments, func(source, output string, options native_runtime.Options) error {
+		code := buildWithNative(path, filepath.Join(
+			test.TempDir(),
+			"out",
+		), one.arguments, func(source, output string, options native_runtime.Options) error {
 			built = true
 			for _, function := range []string{"adamic_node_filename()", "adamic_node_dirname()"} {
 				if !strings.Contains(source, function) {
-					t.Errorf("%v: the C doesn't call %s", one.arguments, function)
+					test.Errorf("%v: the C doesn't call %s", one.arguments, function)
 				}
 			}
 			return nil
 		})
 		if code != one.want || built != (one.want == 0) {
-			t.Errorf("%v: got exit %d, built %t; want exit %d", one.arguments, code, built, one.want)
+			test.Errorf("%v: got exit %d, built %t; want exit %d", one.arguments, code, built, one.want)
 		}
 	}
 }
@@ -97,9 +119,9 @@ func TestModuleFormatReachesBuild(t *testing.T) {
 // c and js take the format after their file. Under commonjs-bundle, c's program calls the two runtime functions and
 // js's reads the module's own path; under esm it's NotYet. Mutant: renderArguments answering an ES module whatever it's
 // given, and the commonjs-bundle rows exit 1.
-func TestModuleFormatReachesCAndJavaScript(t *testing.T) {
-	t.Parallel()
-	path := commonJSProgram(t)
+func TestModuleFormatReachesCAndJavaScript(test *testing.T) {
+	test.Parallel()
+	path := commonJSProgram(test)
 	for _, one := range []struct {
 		arguments []string
 		want      int
@@ -111,9 +133,16 @@ func TestModuleFormatReachesCAndJavaScript(t *testing.T) {
 		{[]string{"c", path, "--module-format", "esm"}, 1, ""},
 		{[]string{"js", path}, 1, ""},
 	} {
-		code, output, diagnostic := runGuardCommand(t, one.arguments)
+		code, output, diagnostic := runGuardCommand(test, one.arguments)
 		if code != one.want || !strings.Contains(output, one.holds) {
-			t.Errorf("%v: got exit %d, stderr %q; want exit %d and stdout holding %q", one.arguments, code, diagnostic, one.want, one.holds)
+			test.Errorf(
+				"%v: got exit %d, stderr %q; want exit %d and stdout holding %q",
+				one.arguments,
+				code,
+				diagnostic,
+				one.want,
+				one.holds,
+			)
 		}
 	}
 }

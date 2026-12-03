@@ -11,7 +11,20 @@ const viewStaticClassDirectory = "internal/oracle/testdata/view_static_class/"
 
 // viewStaticClassAgreeing and viewStaticClassKeys are the directory's programs the tests below don't name in
 // their own tables; TestViewStaticClassProgramsAreAllRun holds the directory to every name.
-var viewStaticClassAgreeing = []string{"union_typeof.ts", "tagged_count.ts", "string_static.ts", "optional_absent.ts", "widened_write.ts", "inherited_field.ts", "shadowed.ts", "three_level.ts", "inherited_optional.ts", "call_inherited.ts", "name_declared.ts", "optional_inherited.ts"}
+var viewStaticClassAgreeing = []string{
+	"union_typeof.ts",
+	"tagged_count.ts",
+	"string_static.ts",
+	"optional_absent.ts",
+	"widened_write.ts",
+	"inherited_field.ts",
+	"shadowed.ts",
+	"three_level.ts",
+	"inherited_optional.ts",
+	"call_inherited.ts",
+	"name_declared.ts",
+	"optional_inherited.ts",
+}
 
 const viewStaticClassKeys = "object_keys.ts"
 
@@ -27,11 +40,13 @@ const viewStaticClassNoMember = "adamic: panic: field read failed: viewed.value 
 
 const viewStaticClassWrite = "adamic: panic: field write failed: a write to count through a checked view that holds a class constructor is not yet lowered\n"
 
-// viewStaticClassNotInner is the stop of a read at a field typed Inner itself, natively where a class constructor is an object.
+// viewStaticClassNotInner is the stop of a read at a field typed Inner itself, natively where a class constructor is an
+// object.
 const viewStaticClassNotInner = "adamic: panic: field read failed: viewed.value is not a Inner; expected Inner, found function\n"
 
-// viewStaticClassNarrowed is the stop the check lowering puts on a union local typeof narrowed gives a class constructor
-// (localRead, internal/lower/locals.go), which asks typeof === 'object' and is answered 'function' (#775qbxz).
+// viewStaticClassNarrowed is the stop the check lowering puts on a union local typeof narrowed gives a class
+// constructor (localRead, internal/lower/locals.go), which asks typeof === 'object' and is answered 'function'
+// (#775qbxz).
 const viewStaticClassNarrowed = "adamic: panic: union member where the checker narrowed it away: a call since the narrowing put it back\n"
 
 var viewStaticClassStops = []viewStaticClassStop{
@@ -82,24 +97,24 @@ var viewStaticClassStops = []viewStaticClassStop{
 // Function names) and every field it requires is a data static on the class's chain, its own or a base's, as
 // Node walks the constructor's prototype chain: Sub's inherited count, a count two classes up, an optional
 // extra only a base declares (inherited_optional, optional_inherited), an optional extra no class declares and
-// no class names as a static method, which reads undefined (optional_absent), a count the subclass shadows, and call and name, Function's names, where a class
-// declares them. It is never converted: it stays the class, so typeof says function, and a field read through
-// the view reads the static. Each program agrees with Node natively, sanitized and on the JavaScript backend,
-// and leaks nothing (generatorAgrees). union_typeof holds it as a member of number | Inner, which the union's
-// selection admits; the others hold it at a field typed as the object itself, which the read's own check
-// admits (ir.Program's ObjectReadContract), so nothing narrows between the read and its use. Mutants
+// no class names as a static method, which reads undefined (optional_absent), a count the subclass shadows, and call
+// and name, Function's names, where a class declares them. It is never converted: it stays the class, so typeof says
+// function, and a field read through the view reads the static. Each program agrees with Node natively, sanitized and
+// on the JavaScript backend, and leaks nothing (generatorAgrees). union_typeof holds it as a member of number | Inner,
+// which the union's selection admits; the others hold it at a field typed as the object itself, which the read's own
+// check admits (ir.Program's ObjectReadContract), so nothing narrows between the read and its use. Mutants
 // (scratch-s03p1/proof.sh, then scratch-k24/proof.sh): the is_static refusal put back in plain_matches's
 // object branch (internal/native_runtime/c/view_unions_untagged.c), and union_typeof goes red natively;
 // adamic_view_static_read refusing every class constructor, and the others go red natively; adamicViewField's
 // statics dropped (internal/javascript/view_fields.go), and the others go red on the JavaScript backend;
 // static_own_slot or adamicViewStaticField (internal/javascript/readiness.go) not following the parent, and
 // the inherited ones go red on that backend (scratch-k24r/proof.sh carries each of scratch-k24's).
-func TestViewStaticClassAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestViewStaticClassAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for _, name := range viewStaticClassAgreeing {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			generatorAgrees(t, viewStaticClassDirectory+name)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			generatorAgrees(test, viewStaticClassDirectory+name)
 		})
 	}
 }
@@ -119,33 +134,37 @@ func TestViewStaticClassAgreesWithNode(t *testing.T) {
 // function's own name; lowering's optional test dropped, and call_optional_undeclared runs on natively;
 // lowering's static method rule dropped (scratch-k24r/proof.sh), and optional_method and
 // optional_method_unrelated read undefined natively.
-func TestViewStaticClassStops(t *testing.T) {
-	t.Parallel()
+func TestViewStaticClassStops(test *testing.T) {
+	test.Parallel()
 	for _, stop := range viewStaticClassStops {
-		t.Run(stop.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(stop.name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+stop.name))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			if node := onNode(t, path); node.exitCode != 0 {
-				t.Fatalf("Node: %#v", node)
+			if node := onNode(test, path); node.exitCode != 0 {
+				test.Fatalf("Node: %#v", node)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if stop.lowering != "" {
 				if err == nil || !strings.Contains(err.Error(), stop.lowering) {
-					t.Fatalf("lowering: %v, want a stop saying %q", err, stop.lowering)
+					test.Fatalf("lowering: %v, want a stop saying %q", err, stop.lowering)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			want := run{exitCode: 70, stdout: []byte(stop.stdout), stderr: []byte(stop.stderr)}
-			sanitized, _ := nativelyUncached(t, program)
-			for backend, got := range map[string]run{"native": releasedUncached(t, program), "sanitized": sanitized, "javascript": onJavaScriptBackend(t, program)} {
+			sanitized, _ := nativelyUncached(test, program)
+			for backend, got := range map[string]run{
+				"native":     releasedUncached(test, program),
+				"sanitized":  sanitized,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if diff := disagreement(want, got); diff != "" {
-					t.Errorf("%s: %s, stdout %q, stderr %q", backend, diff, got.stdout, got.stderr)
+					test.Errorf("%s: %s, stdout %q, stderr %q", backend, diff, got.stdout, got.stderr)
 				}
 			}
 		})
@@ -154,42 +173,54 @@ func TestViewStaticClassStops(t *testing.T) {
 
 // Object.keys through such a view reads the class's own statics, which agrees with Node's own enumerable keys,
 // or stops: never other keys. Which of the two it is, each backend logs.
-func TestViewStaticClassKeysAgreeOrStop(t *testing.T) {
-	t.Parallel()
+func TestViewStaticClassKeysAgreeOrStop(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, viewStaticClassDirectory+viewStaticClassKeys))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	want := onNode(t, path)
+	want := onNode(test, path)
 	if want.exitCode != 0 || string(want.stdout) != "before\ntag,count\n" {
-		t.Fatalf("Node: %#v", want)
+		test.Fatalf("Node: %#v", want)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Logf("stops at lowering: %v", err)
+		test.Logf("stops at lowering: %v", err)
 		return
 	}
-	sanitized, _ := nativelyUncached(t, program)
-	for backend, got := range map[string]run{"native": releasedUncached(t, program), "sanitized": sanitized, "javascript": onJavaScriptBackend(t, program)} {
+	sanitized, _ := nativelyUncached(test, program)
+	for backend, got := range map[string]run{
+		"native":     releasedUncached(test, program),
+		"sanitized":  sanitized,
+		"javascript": onJavaScriptBackend(test, program),
+	} {
 		if disagreement(want, got) == "" {
-			t.Logf("%s: agrees with Node", backend)
+			test.Logf("%s: agrees with Node", backend)
 			continue
 		}
-		if got.exitCode != 70 || string(got.stdout) != "before\n" || !strings.HasPrefix(string(got.stderr), "adamic: panic: ") {
-			t.Errorf("%s: neither Node's keys nor a stop: exit %d, stdout %q, stderr %q", backend, got.exitCode, got.stdout, got.stderr)
+		if got.exitCode != 70 ||
+			string(got.stdout) != "before\n" ||
+			!strings.HasPrefix(string(got.stderr), "adamic: panic: ") {
+			test.Errorf(
+				"%s: neither Node's keys nor a stop: exit %d, stdout %q, stderr %q",
+				backend,
+				got.exitCode,
+				got.stdout,
+				got.stderr,
+			)
 			continue
 		}
-		t.Logf("%s: stops: %q", backend, got.stderr)
+		test.Logf("%s: stops: %q", backend, got.stderr)
 	}
 }
 
 // Every program in the directory is one of the tests' above, and each is named once: a program added or
 // removed needs its table changed with it.
-func TestViewStaticClassProgramsAreAllRun(t *testing.T) {
-	t.Parallel()
+func TestViewStaticClassProgramsAreAllRun(test *testing.T) {
+	test.Parallel()
 	entries, err := os.ReadDir(filepath.Join(repository, viewStaticClassDirectory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	named := map[string]int{viewStaticClassKeys: 1}
 	for _, name := range viewStaticClassAgreeing {
@@ -205,10 +236,15 @@ func TestViewStaticClassProgramsAreAllRun(t *testing.T) {
 		}
 		programs++
 		if named[entry.Name()] != 1 {
-			t.Errorf("%s is named %d times by the tests, want once", entry.Name(), named[entry.Name()])
+			test.Errorf("%s is named %d times by the tests, want once", entry.Name(), named[entry.Name()])
 		}
 	}
 	if programs != 32 || len(named) != 32 {
-		t.Fatalf("%d programs in %s and %d named, want 32: a program added or removed needs this count changed with it", programs, viewStaticClassDirectory, len(named))
+		test.Fatalf(
+			"%d programs in %s and %d named, want 32: a program added or removed needs this count changed with it",
+			programs,
+			viewStaticClassDirectory,
+			len(named),
+		)
 	}
 }

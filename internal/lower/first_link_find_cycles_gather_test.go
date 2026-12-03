@@ -21,21 +21,32 @@ const cyclesGatherJSON = "JSON.stringify a value that can reach Link, a graph ty
 
 // cyclesGatherLower lowers source, a .ts program, as one first-link lowering, never again with every element read
 // checked, and counts findCycles' runs while it does. A caller sets the count, so it isn't parallel.
-func cyclesGatherLower(t *testing.T, source string) (*ir.Program, int64) {
-	t.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
+func cyclesGatherLower(test *testing.T, source string) (*ir.Program, int64) {
+	test.Helper()
+	loaded, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	var runs atomic.Int64
 	findCyclesRuns.Store(&runs)
 	defer findCyclesRuns.Store(nil)
-	built, err := lowerWithElementKey(&viewElementKey{}, loaded, check, entry, nil, false, false, ModuleFormatEcmaScript, true, nil)
+	built, err := lowerWithElementKey(
+		&viewElementKey{},
+		loaded,
+		check,
+		entry,
+		nil,
+		false,
+		false,
+		ModuleFormatEcmaScript,
+		true,
+		nil,
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return built.result, runs.Load()
 }
@@ -60,8 +71,8 @@ func cyclesGatherRows(program *ir.Program) []ir.Trap {
 //
 // Not parallel: findCyclesRuns counts every run of findCycles in the process while it's set, and no parallel test
 // runs beside a sequential one.
-func TestFirstLinkFindCyclesRunsOnceForFindingsAcrossArms(t *testing.T) {
-	program, runs := cyclesGatherLower(t, cyclesGatherArms())
+func TestFirstLinkFindCyclesRunsOnceForFindingsAcrossArms(test *testing.T) {
+	program, runs := cyclesGatherLower(test, cyclesGatherArms())
 	rows := cyclesGatherRows(program)
 	want := []struct{ unit, reason string }{
 		{"main.ts make0.callback.anonymous_1", cyclesGatherForwarded},
@@ -69,18 +80,27 @@ func TestFirstLinkFindCyclesRunsOnceForFindingsAcrossArms(t *testing.T) {
 		{"main.ts show", cyclesGatherJSON},
 	}
 	if runs != 1 {
-		t.Errorf("findCycles ran %d times for rows %+v, want once", runs, rows)
+		test.Errorf("findCycles ran %d times for rows %+v, want once", runs, rows)
 	}
 	if len(rows) != len(want) {
-		t.Fatalf("rows: got %+v, want %d", rows, len(want))
+		test.Fatalf("rows: got %+v, want %d", rows, len(want))
 	}
 	for index, row := range rows {
-		if row.Unit != want[index].unit || !strings.HasPrefix(row.Reason, want[index].reason) || row.Echo || row.Suspect != (index > 0) {
-			t.Errorf("row %d: got %+v, want %s stopped as %q, no Echo, Suspect past the first", index, row, want[index].unit, want[index].reason)
+		if row.Unit != want[index].unit ||
+			!strings.HasPrefix(row.Reason, want[index].reason) ||
+			row.Echo ||
+			row.Suspect != (index > 0) {
+			test.Errorf(
+				"row %d: got %+v, want %s stopped as %q, no Echo, Suspect past the first",
+				index,
+				row,
+				want[index].unit,
+				want[index].reason,
+			)
 		}
 	}
 	if len(program.TrapJudgmentsAbandoned) != 0 {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want none", program.TrapJudgmentsAbandoned)
+		test.Errorf("TrapJudgmentsAbandoned: got %+v, want none", program.TrapJudgmentsAbandoned)
 	}
 }
 
@@ -99,36 +119,57 @@ func TestFirstLinkFindCyclesRunsOnceForFindingsAcrossArms(t *testing.T) {
 //
 // Not parallel: findCyclesRuns counts every run of findCycles in the process while it's set, and no parallel test
 // runs beside a sequential one.
-func TestFirstLinkFindCyclesRunAgainStartsAfresh(t *testing.T) {
-	program, runs := cyclesGatherLower(t, cyclesGatherPartial("0", ""))
+func TestFirstLinkFindCyclesRunAgainStartsAfresh(test *testing.T) {
+	program, runs := cyclesGatherLower(test, cyclesGatherPartial("0", ""))
 	rows := cyclesGatherRows(program)
 	if runs != 2 {
-		t.Errorf("findCycles ran %d times, want twice: the gathered run, and the run again past the graphTypes stop", runs)
+		test.Errorf(
+			"findCycles ran %d times, want twice: the gathered run, and the run again past the graphTypes stop",
+			runs,
+		)
 	}
 	const batch = 2
-	if len(rows) < batch || rows[0].Unit != "main.ts trapped" || rows[0].Suspect || !strings.Contains(rows[0].Reason, "'c', a variable a function value captures") ||
-		rows[1].Unit != "main.ts live" || !rows[1].Suspect || !strings.HasPrefix(rows[1].Reason, cyclesGatherJSON) {
-		t.Fatalf("the gathered run's rows: got %+v, want trapped's loose-slot stop at c, then live's JSON.stringify, Suspect", rows)
+	if len(rows) < batch ||
+		rows[0].Unit != "main.ts trapped" ||
+		rows[0].Suspect ||
+		!strings.Contains(rows[0].Reason, "'c', a variable a function value captures") ||
+		rows[1].Unit != "main.ts live" ||
+		!rows[1].Suspect ||
+		!strings.HasPrefix(rows[1].Reason, cyclesGatherJSON) {
+		test.Fatalf(
+			"the gathered run's rows: got %+v, want trapped's loose-slot stop at c, then live's JSON.stringify, Suspect",
+			rows,
+		)
 	}
-	stubbed, err := lowerFirstLinkTS(t, cyclesGatherPartial("Math.random()", " + String(Math.random())"), true)
+	stubbed, err := lowerFirstLinkTS(test, cyclesGatherPartial("Math.random()", " + String(Math.random())"), true)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if all := firstLinkLocalSites(stubbed); len(all) != 2 || all[0].Unit != "main.ts trapped" || all[0].Phase != "Body" || all[1].Unit != "main.ts live" || all[1].Phase != "Body" {
-		t.Fatalf("the stubbed program's rows: got %+v, want trapped's and live's Body traps alone", all)
+	if all := firstLinkLocalSites(stubbed); len(all) != 2 ||
+		all[0].Unit != "main.ts trapped" ||
+		all[0].Phase != "Body" ||
+		all[1].Unit != "main.ts live" ||
+		all[1].Phase != "Body" {
+		test.Fatalf("the stubbed program's rows: got %+v, want trapped's and live's Body traps alone", all)
 	}
 	again, want := rows[batch:], cyclesGatherRows(stubbed)
 	if fmt.Sprint(again) != fmt.Sprint(want) {
-		t.Errorf("the run again's rows: got %+v, want the stubbed program's %+v", again, want)
+		test.Errorf("the run again's rows: got %+v, want the stubbed program's %+v", again, want)
 	}
 	if len(program.TrapJudgmentsAbandoned) != len(stubbed.TrapJudgmentsAbandoned) {
-		t.Errorf("TrapJudgmentsAbandoned: got %+v, want the stubbed program's %+v", program.TrapJudgmentsAbandoned, stubbed.TrapJudgmentsAbandoned)
+		test.Errorf(
+			"TrapJudgmentsAbandoned: got %+v, want the stubbed program's %+v",
+			program.TrapJudgmentsAbandoned,
+			stubbed.TrapJudgmentsAbandoned,
+		)
 	}
 	if len(program.GraphTypes) != len(stubbed.GraphTypes) || len(program.GraphTypes) != 0 {
-		t.Errorf("GraphTypes: got %v, want the stubbed program's %v, none", program.GraphTypes, stubbed.GraphTypes)
+		test.Errorf("GraphTypes: got %v, want the stubbed program's %v, none", program.GraphTypes, stubbed.GraphTypes)
 	}
-	if got, want := cyclesGatherSites(program), cyclesGatherSites(stubbed); got != want || !strings.Contains(want, "-1") {
-		t.Errorf("allocation sites: got\n%s\nwant the stubbed program's\n%s", got, want)
+	if got, want := cyclesGatherSites(
+		program,
+	), cyclesGatherSites(stubbed); got != want || !strings.Contains(want, "-1") {
+		test.Errorf("allocation sites: got\n%s\nwant the stubbed program's\n%s", got, want)
 	}
 }
 
@@ -162,13 +203,16 @@ func cyclesGatherSites(program *ir.Program) string {
 // Outside a first link findCycles stops at its first finding, in its own words, as it did before it gathered:
 // make0's callback, never make1's or show's, and no findings gathered (Compiler's condition 4). The gate's job holds
 // what lowering makes of these programs to its bytes before the change (TestFindCyclesLowerAsBefore).
-func TestFindCyclesStopsAtTheFirstOutsideAFirstLink(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, cyclesGatherArms(), ".ts")
+func TestFindCyclesStopsAtTheFirstOutsideAFirstLink(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, cyclesGatherArms(), ".ts")
 	var gathered *firstLinkFindings
 	var refused *Refused
-	if errors.As(err, &gathered) || !errors.As(err, &refused) || refused.What != cyclesGatherForwarded || !strings.Contains(refused.Where, "main.ts:15:") {
-		t.Fatalf("want the one Refused at make0's callback (main.ts:15:) in its words, got %T %v", err, err)
+	if errors.As(err, &gathered) ||
+		!errors.As(err, &refused) ||
+		refused.What != cyclesGatherForwarded ||
+		!strings.Contains(refused.Where, "main.ts:15:") {
+		test.Fatalf("want the one Refused at make0's callback (main.ts:15:) in its words, got %T %v", err, err)
 	}
 }
 
@@ -188,26 +232,28 @@ const cyclesGatherTrapped = "function trapped(): number {\n    return Math.rando
 // show's Math.random traps show, after its JSON.stringify of a graph Link was recorded, and findCycles met the read,
 // an Echo that abandoned its judgment.
 // Mutant (first-link-find-cycles-gather.mutants.md, D): the pass-over dropped, and the Echo comes back.
-func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLinkTS(t, cyclesGatherShow(" + String(Math.random())"), true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts show", "Body"}})
+func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLinkTS(test, cyclesGatherShow(" + String(Math.random())"), true)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts show", "Body"}})
 }
 
 // A live JSON.stringify still stops findCycles, beside a unit that traps first, so the pass-over is for a trapped
 // unit's read and never a live one's. A JSON read asks no run again, so without the pass-over this stays green:
 // mutant D reds the pin above (J-hd4epzy).
-func TestFirstLinkLiveJSONReadIsStillJudged(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLinkTS(t, cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"), true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts show", "findCycles"}})
+func TestFirstLinkLiveJSONReadIsStillJudged(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLinkTS(test, cyclesGatherTrapped+cyclesGatherShow(" + String(trapped())"), true)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts show", "findCycles"}})
 }
 
 // cyclesGatherAsyncFrame is async_test.go's frame capture cycle: read captures text, and the closure make
 // returns captures read, so read's cell reaches back through make's frame, which graphTypes refuses. Ending is
 // make's body past its await, which returns that closure.
 func cyclesGatherAsyncFrame(ending string) string {
-	return "async function make(seed: string): Promise<(n: number) => string> {\n    const text = `${seed}:held`;\n    const read = () => text;\n    await Promise.resolve();\n" + ending + "}\n"
+	return "async function make(seed: string): Promise<(n: number) => string> {\n    const text = `${seed}:held`;\n    const read = () => text;\n    await Promise.resolve();\n" +
+		ending +
+		"}\n"
 }
 
 // cyclesGatherAsyncReturn returns the closure as async_test.go's does; held in a local first, the return is a
@@ -219,22 +265,28 @@ const cyclesGatherAsyncReturn = "    return (n: number) => `${read()}:${n}`;\n"
 // local so the Math.random can follow it, and findCycles met read, an Echo that abandoned its judgment.
 // Mutant (first-link-find-cycles-gather.mutants.md, E): the pass-over dropped, and the Echo comes back here, and the
 // live twin's run again meets read again, a Gap.
-func TestFirstLinkAsyncFrameCaptureOfATrappedUnitIsPassedOver(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLink(t, cyclesGatherAsyncFrame("    const result = (n: number) => `${read()}:${n}`;\n    console.log(String(Math.random()));\n    return result;\n")+"const escaped = await make(`seed${3}`);\nconsole.log(escaped(7));\n", true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.a make", "Body"}})
+func TestFirstLinkAsyncFrameCaptureOfATrappedUnitIsPassedOver(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLink(test, cyclesGatherAsyncFrame(
+		"    const result = (n: number) => `${read()}:${n}`;\n    console.log(String(Math.random()));\n    return result;\n",
+	)+"const escaped = await make(`seed${3}`);\nconsole.log(escaped(7));\n", true)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.a make", "Body"}})
 }
 
 // A live async frame's capture cycle still stops findCycles, beside a unit that traps first, and the run again
 // its stop asks passes over it once make traps.
 // Mutant (first-link-find-cycles-gather.mutants.md, E): the pass-over dropped, and the run again meets read again, a
 // Gap that abandons findCycles' judgment.
-func TestFirstLinkLiveAsyncFrameCaptureIsStillJudged(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLink(t, cyclesGatherAsyncFrame(cyclesGatherAsyncReturn)+cyclesGatherTrapped+"const escaped = await make(`seed${3}`);\nconsole.log(`${escaped(7)} ${trapped()}`);\n", true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.a trapped", "Body"}, {"main.a make", "findCycles"}})
-	if rows := firstLinkLocalSites(program); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "async frame capture cycle") {
-		t.Errorf("make's stop: got %q, want the async frame capture cycle", rows[1].Reason)
+func TestFirstLinkLiveAsyncFrameCaptureIsStillJudged(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLink(test, cyclesGatherAsyncFrame(cyclesGatherAsyncReturn)+
+		cyclesGatherTrapped+
+		"const escaped = await make(`seed${3}`);\nconsole.log(`${escaped(7)} ${trapped()}`);\n", true)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.a trapped", "Body"}, {"main.a make", "findCycles"}})
+	if rows := firstLinkLocalSites(
+		program,
+	); len(rows) == 2 && !strings.HasPrefix(rows[1].Reason, "async frame capture cycle") {
+		test.Errorf("make's stop: got %q, want the async frame capture cycle", rows[1].Reason)
 	}
 }
 
@@ -252,21 +304,27 @@ func cyclesGatherUntaggedView(before, tail string) string {
 // Math.random traps f once its cast is lowered, and findCycles met the view, an Echo that abandoned its judgment.
 // Mutant (first-link-find-cycles-gather.mutants.md, F): the pass-over dropped, and the Echo comes back here, and the
 // live twin's run again meets the view again, a Gap.
-func TestFirstLinkViewOfATrappedUnitIsPassedOver(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLinkTS(t, cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""), true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts f", "Body"}})
+func TestFirstLinkViewOfATrappedUnitIsPassedOver(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLinkTS(test, cyclesGatherUntaggedView(" console.log(String(Math.random()));", ""), true)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts f", "Body"}})
 }
 
 // A live view the finder doesn't relate still stops findCycles, beside a unit that traps first, and the run again
 // its stop asks passes over it once f traps.
 // Mutant (first-link-find-cycles-gather.mutants.md, F): the pass-over dropped, and the run again meets the view
 // again, a Gap that abandons findCycles' judgment.
-func TestFirstLinkLiveViewIsStillJudged(t *testing.T) {
-	t.Parallel()
-	program, err := lowerFirstLinkTS(t, cyclesGatherTrapped+cyclesGatherUntaggedView("", " + String(trapped())"), true)
-	firstLinkEchoRows(t, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts f", "findCycles"}})
-	if rows := firstLinkLocalSites(program); len(rows) == 2 && !strings.Contains(rows[1].Reason, "through an arm no test tells (B as A)") {
-		t.Errorf("f's stop: got %q, want the view's arm no test tells", rows[1].Reason)
+func TestFirstLinkLiveViewIsStillJudged(test *testing.T) {
+	test.Parallel()
+	program, err := lowerFirstLinkTS(
+		test,
+		cyclesGatherTrapped+cyclesGatherUntaggedView("", " + String(trapped())"),
+		true,
+	)
+	firstLinkEchoRows(test, program, err, [][2]string{{"main.ts trapped", "Body"}, {"main.ts f", "findCycles"}})
+	if rows := firstLinkLocalSites(
+		program,
+	); len(rows) == 2 && !strings.Contains(rows[1].Reason, "through an arm no test tells (B as A)") {
+		test.Errorf("f's stop: got %q, want the view's arm no test tells", rows[1].Reason)
 	}
 }

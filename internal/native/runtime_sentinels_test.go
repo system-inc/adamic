@@ -47,17 +47,17 @@ int main(void) {
 // groups object would read as an Error, or every host object as a groups object. So a ThinLTO release binary, the
 // one a program ships as, is built and run, and each pair of addresses must differ there and each predicate answer
 // for its own sentinel alone (Runtime's condition 1 on #eksbz4c, head G): by running it, never by reasoning.
-func TestRuntimeSentinelsStayDistinctInRelease(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "sentinels")
+func TestRuntimeSentinelsStayDistinctInRelease(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "sentinels")
 	if err := Build(runtimeSentinelsHarness, binary, native_runtime.Options{Release: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// After the count of shared addresses, one line a shape, host, groups, Error and coded Error in that order, each
 	// digit one predicate's answer: adamic_host_shape, adamic_regexp_groups_is, adamic_error_is.
 	want := "shared 0\n100\n110\n001\n001\n"
-	if got := runWithInput(t, "", binary); got != want {
-		t.Fatalf("the runtime's sentinel tables in a ThinLTO release binary:\ngot  %q\nwant %q", got, want)
+	if got := runWithInput(test, "", binary); got != want {
+		test.Fatalf("the runtime's sentinel tables in a ThinLTO release binary:\ngot  %q\nwant %q", got, want)
 	}
 }
 
@@ -73,8 +73,8 @@ var groupsSentinelHomes = []string{
 
 // adamic.h says a groups object's sentinel is written into a groups shape and no other; this holds every C file under
 // internal, the runtime's, and every Go file that isn't a test, to that.
-func TestGroupsSentinelNamesOnlyGroupsShapes(t *testing.T) {
-	t.Parallel()
+func TestGroupsSentinelNamesOnlyGroupsShapes(test *testing.T) {
+	test.Parallel()
 	root := filepath.Join("..", "..")
 	var found []string
 	err := filepath.WalkDir(filepath.Join(root, "internal"), func(path string, entry fs.DirEntry, err error) error {
@@ -87,7 +87,8 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(t *testing.T) {
 			}
 			return nil
 		}
-		if strings.HasSuffix(path, "_test.go") || !(strings.HasSuffix(path, ".go") || strings.HasSuffix(path, ".c") || strings.HasSuffix(path, ".h")) {
+		if strings.HasSuffix(path, "_test.go") ||
+			!(strings.HasSuffix(path, ".go") || strings.HasSuffix(path, ".c") || strings.HasSuffix(path, ".h")) {
 			return nil
 		}
 		source, err := os.ReadFile(path)
@@ -104,10 +105,10 @@ func TestGroupsSentinelNamesOnlyGroupsShapes(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	slices.Sort(found)
 	if !slices.Equal(found, groupsSentinelHomes) {
-		t.Fatalf("&adamic_groups_methods is taken in %q, want exactly %q", found, groupsSentinelHomes)
+		test.Fatalf("&adamic_groups_methods is taken in %q, want exactly %q", found, groupsSentinelHomes)
 	}
 }

@@ -14,63 +14,69 @@ import (
 // Keep this TypeScript generator fixture on the standard runtime-count ledger.
 func init() {
 	const path = "internal/oracle/testdata/generators/yield_result_unwrap.ts"
-	additionalFixtureCounts = append(additionalFixtureCounts, countCase{path, func(t *testing.T) (string, func() string) { return counted(t, path, false, nil, false, false) }})
+	additionalFixtureCounts = append(additionalFixtureCounts, countCase{
+		path,
+		func(test *testing.T) (string, func() string) { return counted(test, path, false, nil, false, false) },
+	})
 }
 
 // The named and in-place generators yield the same items. Compare the whole
 // source with Node on each backend, including WASI when explicitly enabled.
-func TestYieldResultUnwrapAgrees(t *testing.T) {
-	t.Parallel()
+func TestYieldResultUnwrapAgrees(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/generators/yield_result_unwrap.ts"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("x\nx\n")}, truth); diff != "" {
-		t.Fatal(diff)
+		test.Fatal(diff)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, backend := range []string{"native", "sanitized", "javascript", "wasi"} {
-		t.Run(backend, func(t *testing.T) {
+		test.Run(backend, func(test *testing.T) {
 			var got run
 			switch backend {
 			case "native":
-				got = released(t, program)
+				got = released(test, program)
 			case "sanitized":
-				got, _ = natively(t, program)
+				got, _ = natively(test, program)
 			case "javascript":
-				got = onJavaScriptBackend(t, program)
+				got = onJavaScriptBackend(test, program)
 			case "wasi":
 				if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-					t.Skip("set ADAMIC_ORACLE_WASI=1")
+					test.Skip("set ADAMIC_ORACLE_WASI=1")
 				}
-				got = onWASI(t, native.C(program))
+				got = onWASI(test, native.C(program))
 			}
 			if diff := disagreement(truth, got); diff != "" {
-				t.Fatal(diff)
+				test.Fatal(diff)
 			}
 		})
 	}
 }
 
-func TestYieldResultUnwrapRefused(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/hazard.ts"))
+func TestYieldResultUnwrapRefused(test *testing.T) {
+	test.Parallel()
+	path, err := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/hazard.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("true\n")}, truth); diff != "" {
-		t.Fatal(diff)
+		test.Fatal(diff)
 	}
-	_, err = lowered(t, path)
+	_, err = lowered(test, path)
 	var gap *lower.NotYet
-	want := path + ":22:16: stage 0 can't lower a Map or Set interface implemented by a value that isn't a Map or Set yet"
+	want := path +
+		":22:16: stage 0 can't lower a Map or Set interface implemented by a value that isn't a Map or Set yet"
 	if !errors.As(err, &gap) || err.Error() != want {
-		t.Fatalf("want %s, got %v", want, err)
+		test.Fatalf("want %s, got %v", want, err)
 	}
 }
 
@@ -79,47 +85,55 @@ func TestYieldResultUnwrapRefused(t *testing.T) {
 // since #rt5evf5 head 2 the walk follows it to its end, a real Map where a ReadonlyMap is held, and it lowers
 // (it stopped at the depth bound before). Mutant: the gate stopping every generic pair past the depth that
 // can reach a map stops it again.
-func TestYieldResultUnwrapOwnSymbolAgrees(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/own_symbol.ts"))
+func TestYieldResultUnwrapOwnSymbolAgrees(test *testing.T) {
+	test.Parallel()
+	path, err := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/own_symbol.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("1\n")}, truth); diff != "" {
-		t.Fatal(diff)
+		test.Fatal(diff)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	sanitized, _ := natively(t, program)
-	for backend, got := range map[string]run{"sanitized": sanitized, "native": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+	sanitized, _ := natively(test, program)
+	for backend, got := range map[string]run{
+		"sanitized":  sanitized,
+		"native":     released(test, program),
+		"javascript": onJavaScriptBackend(test, program),
+	} {
 		if diff := disagreement(truth, got); diff != "" {
-			t.Errorf("%s: %s", backend, diff)
+			test.Errorf("%s: %s", backend, diff)
 		}
 	}
 }
 
 // S holds IterableIterator<S>. It lowers today; keep its cycle handling bounded
 // and compare its result rather than merely accepting any terminating outcome.
-func TestYieldResultUnwrapRecursive(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/recursive.ts"))
+func TestYieldResultUnwrapRecursive(test *testing.T) {
+	test.Parallel()
+	path, err := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/yield_result_unwrap_refused/recursive.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if diff := disagreement(run{stdout: []byte("1\n")}, truth); diff != "" {
-		t.Fatal(diff)
+		test.Fatal(diff)
 	}
 	started := time.Now()
-	program, err := lowered(t, path)
-	t.Logf("recursive compile: %s", time.Since(started))
+	program, err := lowered(test, path)
+	test.Logf("recursive compile: %s", time.Since(started))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if diff := disagreement(truth, onJavaScriptBackend(t, program)); diff != "" {
-		t.Fatal(diff)
+	if diff := disagreement(truth, onJavaScriptBackend(test, program)); diff != "" {
+		test.Fatal(diff)
 	}
 }

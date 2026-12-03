@@ -10,8 +10,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestNeverParameterRuling(t *testing.T) {
-	t.Parallel()
+func TestNeverParameterRuling(test *testing.T) {
+	test.Parallel()
 	const storage = "a value of type never, never (no value has it)"
 	const abi = "an override with a different native representation for parameter"
 	const condition = "a call whose argument for a never parameter isn't a rulings.md:76 never read"
@@ -49,8 +49,20 @@ func TestNeverParameterRuling(t *testing.T) {
 		{"r_second", "sn", "", "", false},
 		{"r_second_unchecked", "sn", "10:18", condition, false},
 		{"c01", "caught assertNever reached with object", "3:52", "adamic/no-unchecked-cast", true},
-		{"c02", "caught assertNever reached with object", "4:7", "error TS2339: Property 'captureStackTrace' does not exist", false},
-		{"c02_node", "caught assertNever reached with object", "5:1", "node:globals.ErrorConstructor.captureStackTrace written", false},
+		{
+			"c02",
+			"caught assertNever reached with object",
+			"4:7",
+			"error TS2339: Property 'captureStackTrace' does not exist",
+			false,
+		},
+		{
+			"c02_node",
+			"caught assertNever reached with object",
+			"5:1",
+			"node:globals.ErrorConstructor.captureStackTrace written",
+			false,
+		},
 		{"c03", "getFunction saw none", "14:8", "error TS2339: Property 'captureStackTrace' does not exist", false},
 		{"c03_node", "getFunction saw none", "6:1", "node:globals.ErrorConstructor.prepareStackTrace", false},
 		{"f_alias", "sn", "6:6", "captureStackTrace through a receiver other than the global Error", false},
@@ -72,23 +84,29 @@ func TestNeverParameterRuling(t *testing.T) {
 		{"f_function", "sn", "", "", false},
 		{"f_nullish", "sn", "", "", false},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
 			file := pin.name + ".ts"
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/never_parameter", file))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			checkerStop := strings.HasPrefix(pin.reason, "error TS")
 			var truth run
 			if checkerStop {
 				// The Node cache keys source inputs through the Adamic loader.
-				truth = execute(t, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle", "node.mjs"), path)
+				truth = execute(
+					test,
+					"node",
+					"--disable-warning=ExperimentalWarning",
+					filepath.Join(repository, "oracle", "node.mjs"),
+					path,
+				)
 			} else {
-				truth = onNode(t, path)
+				truth = onNode(test, path)
 			}
 			if truth.exitCode != 0 || string(truth.stdout) != pin.stdout+"\n" {
-				t.Fatalf("Node exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("Node exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
 			if checkerStop {
 				// The original stack-hook fixtures have no Node import.
@@ -96,23 +114,23 @@ func TestNeverParameterRuling(t *testing.T) {
 				_, err := load.Load([]string{path})
 				var check *load.CheckError
 				if !errors.As(err, &check) || !strings.Contains(err.Error(), file+":"+pin.location+": "+pin.reason) {
-					t.Fatalf("want a checker stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
+					test.Fatalf("want a checker stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
 				}
 				return
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if pin.location != "" {
 				var refused *lower.Refused
 				var notYet *lower.NotYet
 				if err == nil || !strings.Contains(err.Error(), file+":"+pin.location+":") ||
 					!strings.Contains(err.Error(), pin.reason) ||
 					pin.refused && !errors.As(err, &refused) || !pin.refused && !errors.As(err, &notYet) {
-					t.Fatalf("want a stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
+					test.Fatalf("want a stop at %s:%s with %q, got %v", file, pin.location, pin.reason, err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if pin.name == "n04" {
 				var bodyTrap, callerTrap bool
@@ -121,15 +139,19 @@ func TestNeverParameterRuling(t *testing.T) {
 					callerTrap = callerTrap || strings.Contains(message, "unreachable read of v at "+path+":7:16")
 				}
 				if !bodyTrap || !callerTrap {
-					t.Fatalf("expected a trap on the never body read and the caller argument, got %v, %v", bodyTrap, callerTrap)
+					test.Fatalf(
+						"expected a trap on the never body read and the caller argument, got %v, %v",
+						bodyTrap,
+						callerTrap,
+					)
 				}
 			}
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"JavaScript", onJavaScriptBackend(t, program)}, {"native release", released(t, program)}} {
+			}{{"JavaScript", onJavaScriptBackend(test, program)}, {"native release", released(test, program)}} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Errorf("%s: %s", backend.name, difference)
+					test.Errorf("%s: %s", backend.name, difference)
 				}
 			}
 		})

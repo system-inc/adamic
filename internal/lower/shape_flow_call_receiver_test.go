@@ -35,7 +35,7 @@ function value(node: Node): number { return node.kind === Kind.Leaf ? (node as L
 //
 // Not parallel: projectionFramesOpened counts every projected query in the package while it's set, and no
 // parallel test runs beside a sequential one.
-func TestShapeFlowCallReceiverFinishes(t *testing.T) {
+func TestShapeFlowCallReceiverFinishes(test *testing.T) {
 	programs := []struct{ name, source string }{
 		{"call", `function pick(node: Node): Node {
 	switch (node.kind) {
@@ -84,14 +84,14 @@ console.log(String(value(right(wrap))));
 `},
 	}
 	for _, program := range programs {
-		t.Run(program.name, func(t *testing.T) {
+		test.Run(program.name, func(test *testing.T) {
 			source := callReceiverTypes + program.source
 			var frames atomic.Int64
 			projectionFramesOpened.Store(&frames)
 			defer projectionFramesOpened.Store(nil)
 			done := make(chan error, 1)
 			go func() {
-				_, err := lowerSourceAs(t, source, ".ts")
+				_, err := lowerSourceAs(test, source, ".ts")
 				done <- err
 			}()
 			poll := time.NewTicker(10 * time.Millisecond)
@@ -100,22 +100,32 @@ console.log(String(value(right(wrap))));
 				select {
 				case err := <-done:
 					if err != nil {
-						t.Fatalf("want it lowered, got %v", err)
+						test.Fatalf("want it lowered, got %v", err)
 					}
 					lowered = true
 				case <-poll.C:
 					if opened := frames.Load(); opened > callReceiverFrameBound {
-						t.Fatalf("lowering %s opened %d projected query frames and was still going; the bound is %d", program.name, opened, callReceiverFrameBound)
+						test.Fatalf(
+							"lowering %s opened %d projected query frames and was still going; the bound is %d",
+							program.name,
+							opened,
+							callReceiverFrameBound,
+						)
 					}
 				}
 			}
 			opened := frames.Load()
 			if opened > callReceiverFrameBound {
-				t.Fatalf("lowering %s opened %d projected query frames; the bound is %d", program.name, opened, callReceiverFrameBound)
+				test.Fatalf(
+					"lowering %s opened %d projected query frames; the bound is %d",
+					program.name,
+					opened,
+					callReceiverFrameBound,
+				)
 			}
-			t.Logf("lowering %s opened %d projected query frames", program.name, opened)
+			test.Logf("lowering %s opened %d projected query frames", program.name, opened)
 			projectionFramesOpened.Store(nil)
-			lowersAndAgreesWithNodeAs(t, source, ".ts")
+			lowersAndAgreesWithNodeAs(test, source, ".ts")
 		})
 	}
 }

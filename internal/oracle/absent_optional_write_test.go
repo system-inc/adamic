@@ -28,89 +28,141 @@ import (
 // Mutants: noteOmittedOptionalsOf skipping intersections again turns the intersection rows red (m3 panics
 // natively); keying by the declaring node again turns the other_interface and other_generic rows red;
 // dropping noteDecodedOptionals' call turns the decoded rows red.
-func TestAbsentOptionalWriteIsNotYetWhateverSpellsTheType(t *testing.T) {
-	t.Parallel()
+func TestAbsentOptionalWriteIsNotYetWhateverSpellsTheType(test *testing.T) {
+	test.Parallel()
 	const mut = "interface Mut { name?: string; }\n"
 	const branded = "type Branded = Mut & { brand: undefined };\n"
 	for _, probe := range []struct{ name, source string }{
-		{"interface", mut + "interface Branded extends Mut { brand: undefined; }\nconst v: Branded = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n"},
-		{"intersection", mut + branded + "const v: Branded = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n"},
-		{"intersection_upcast", mut + branded + "const v: Branded = { brand: undefined };\nconst mv: Mut = v;\nmv.name = 'w';\nconsole.log(String(mv.name));\n"},
-		{"alias_of_interface", mut + "type Alias = Mut;\nconst v: Alias = {};\nv.name = 'w';\nconsole.log(String(v.name));\n"},
-		{"alias_of_intersection", mut + branded + "type Again = Branded;\nconst v: Again = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n"},
-		{"shared_upcast", mut + "type Both = Mut & { name?: string; brand: undefined };\nconst v: Both = { brand: undefined };\nconst mv: Mut = v;\nmv.name = 'w';\nconsole.log(String(mv.name));\n"},
-		{"shared_generic", mut + "type Both = Mut & { name?: string; brand: undefined };\nfunction put<T extends Mut>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Both = { brand: undefined };\nput(v);\nconsole.log(String(v.name));\n"},
-		{"generic", mut + branded + "function put<T extends Mut>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Branded = { brand: undefined };\nput(v);\nconsole.log(String(v.name));\n"},
-		{"compound", mut + branded + "const v: Branded = { brand: undefined };\nv.name += 'w';\nconsole.log(String(v.name));\n"},
-		{"logical", mut + branded + "const v: Branded = { brand: undefined };\nv.name ??= 'w';\nconsole.log(String(v.name));\n"},
-		{"other_interface", mut + "interface Other { name?: string; }\nconst v: Mut = {};\nconst o: Other = v;\no.name = 'w';\nconsole.log(String(o.name));\n"},
-		{"other_generic", mut + "interface Other { name?: string; }\nfunction put<T extends Other>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Mut = {};\nput(v);\nconsole.log(String(v.name));\n"},
+		{"interface", mut +
+			"interface Branded extends Mut { brand: undefined; }\nconst v: Branded = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n"},
+		{
+			"intersection",
+			mut + branded + "const v: Branded = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n",
+		},
+		{"intersection_upcast", mut +
+			branded +
+			"const v: Branded = { brand: undefined };\nconst mv: Mut = v;\nmv.name = 'w';\nconsole.log(String(mv.name));\n"},
+		{
+			"alias_of_interface",
+			mut + "type Alias = Mut;\nconst v: Alias = {};\nv.name = 'w';\nconsole.log(String(v.name));\n",
+		},
+		{"alias_of_intersection", mut +
+			branded +
+			"type Again = Branded;\nconst v: Again = { brand: undefined };\nv.name = 'w';\nconsole.log(String(v.name));\n"},
+		{"shared_upcast", mut +
+			"type Both = Mut & { name?: string; brand: undefined };\nconst v: Both = { brand: undefined };\nconst mv: Mut = v;\nmv.name = 'w';\nconsole.log(String(mv.name));\n"},
+		{"shared_generic", mut +
+			"type Both = Mut & { name?: string; brand: undefined };\nfunction put<T extends Mut>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Both = { brand: undefined };\nput(v);\nconsole.log(String(v.name));\n"},
+		{"generic", mut +
+			branded +
+			"function put<T extends Mut>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Branded = { brand: undefined };\nput(v);\nconsole.log(String(v.name));\n"},
+		{
+			"compound",
+			mut + branded + "const v: Branded = { brand: undefined };\nv.name += 'w';\nconsole.log(String(v.name));\n",
+		},
+		{
+			"logical",
+			mut + branded + "const v: Branded = { brand: undefined };\nv.name ??= 'w';\nconsole.log(String(v.name));\n",
+		},
+		{"other_interface", mut +
+			"interface Other { name?: string; }\nconst v: Mut = {};\nconst o: Other = v;\no.name = 'w';\nconsole.log(String(o.name));\n"},
+		{"other_generic", mut +
+			"interface Other { name?: string; }\nfunction put<T extends Other>(x: T): void {\n\tx.name = 'w';\n}\nconst v: Mut = {};\nput(v);\nconsole.log(String(v.name));\n"},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path := filepath.Join(t.TempDir(), probe.name+extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path := filepath.Join(test.TempDir(), probe.name+extension)
 				if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if truth.exitCode != 0 || !strings.HasSuffix(string(truth.stdout), "w\n") {
-					t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"source Node: exit %d, stdout %q, stderr %q",
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
-				_, err := lowered(t, path)
+				_, err := lowered(test, path)
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "writing a possibly absent optional own field") {
-					t.Fatalf("want the write NotYet as a possibly absent optional own field, got %v", err)
+				if !errors.As(err, &notYet) ||
+					!strings.Contains(err.Error(), "writing a possibly absent optional own field") {
+					test.Fatalf("want the write NotYet as a possibly absent optional own field, got %v", err)
 				}
 			})
 		}
 	}
 	const decoded = "import { decodeJson } from 'adamic';\n" + mut
 	for _, probe := range []struct{ name, source string }{
-		{"decoded", decoded + "const r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst v = r.value;\n\tv.name = 'w';\n\tconsole.log(String(v.name));\n}\n"},
-		{"decoded_other", decoded + "interface Other { name?: string; }\nconst r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst o: Other = r.value;\n\to.name = 'w';\n\tconsole.log(String(o.name));\n}\n"},
-		{"decoded_nested", decoded + "interface Outer { inner: Mut[]; }\nconst r = decodeJson<Outer>('{\"inner\":[{}]}');\nif (r.kind === 'Ok') {\n\tconst v = r.value.inner[0];\n\tif (v !== undefined) {\n\t\tv.name = 'w';\n\t\tconsole.log(String(v.name));\n\t}\n}\n"},
+		{"decoded", decoded +
+			"const r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst v = r.value;\n\tv.name = 'w';\n\tconsole.log(String(v.name));\n}\n"},
+		{"decoded_other", decoded +
+			"interface Other { name?: string; }\nconst r = decodeJson<Mut>('{}');\nif (r.kind === 'Ok') {\n\tconst o: Other = r.value;\n\to.name = 'w';\n\tconsole.log(String(o.name));\n}\n"},
+		{"decoded_nested", decoded +
+			"interface Outer { inner: Mut[]; }\nconst r = decodeJson<Outer>('{\"inner\":[{}]}');\nif (r.kind === 'Ok') {\n\tconst v = r.value.inner[0];\n\tif (v !== undefined) {\n\t\tv.name = 'w';\n\t\tconsole.log(String(v.name));\n\t}\n}\n"},
 	} {
-		t.Run(probe.name+".a", func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), probe.name+".a")
+		test.Run(probe.name+".a", func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), probe.name+".a")
 			if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || !strings.HasSuffix(string(truth.stdout), "w\n") {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			_, err := lowered(t, path)
+			_, err := lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "writing a possibly absent optional own field") {
-				t.Fatalf("want the write NotYet as a possibly absent optional own field, got %v", err)
+			if !errors.As(err, &notYet) ||
+				!strings.Contains(err.Error(), "writing a possibly absent optional own field") {
+				test.Fatalf("want the write NotYet as a possibly absent optional own field, got %v", err)
 			}
 		})
 	}
 	for _, control := range []struct{ name, source, node string }{
-		{"read_absent", mut + "const v: Mut & { brand: undefined } = { brand: undefined };\nconsole.log(String(v.name));\n", "undefined\n"},
-		{"given", mut + branded + "const v: Branded = { brand: undefined, name: 'a' };\nv.name = 'w';\nconsole.log(String(v.name));\n", "w\n"},
+		{
+			"read_absent",
+			mut + "const v: Mut & { brand: undefined } = { brand: undefined };\nconsole.log(String(v.name));\n",
+			"undefined\n",
+		},
+		{
+			"given",
+			mut +
+				branded +
+				"const v: Branded = { brand: undefined, name: 'a' };\nv.name = 'w';\nconsole.log(String(v.name));\n",
+			"w\n",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(control.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path := filepath.Join(t.TempDir(), control.name+extension)
+			test.Run(control.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path := filepath.Join(test.TempDir(), control.name+extension)
 				if err := os.WriteFile(path, []byte(control.source), 0o644); err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(control.node)}, truth) != "" {
-					t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"source Node: exit %d, stdout %q, stderr %q",
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
-				program, err := lowered(t, path)
+				program, err := lowered(test, path)
 				if err != nil {
-					t.Fatalf("want it lowered, got %v", err)
+					test.Fatalf("want it lowered, got %v", err)
 				}
-				sanitized, _ := nativelyUncached(t, program)
-				for backend, got := range map[string]run{"sanitized": sanitized, "release": releasedUncached(t, program), "javascript": onJavaScriptBackend(t, program)} {
+				sanitized, _ := nativelyUncached(test, program)
+				for backend, got := range map[string]run{
+					"sanitized":  sanitized,
+					"release":    releasedUncached(test, program),
+					"javascript": onJavaScriptBackend(test, program),
+				} {
 					if difference := disagreement(truth, got); difference != "" {
-						t.Errorf("%s: %s, stderr %q", backend, difference, got.stderr)
+						test.Errorf("%s: %s, stderr %q", backend, difference, got.stderr)
 					}
 				}
 			})

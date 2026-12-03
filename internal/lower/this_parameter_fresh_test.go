@@ -8,8 +8,8 @@ seen.keep();
 seen.tag = undefined;
 `
 
-func TestLiteralReceiverFreshnessRejectsStoredReceiver(t *testing.T) {
-	t.Parallel()
+func TestLiteralReceiverFreshnessRejectsStoredReceiver(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, tail string
 	}{
@@ -17,16 +17,16 @@ func TestLiteralReceiverFreshnessRejectsStoredReceiver(t *testing.T) {
 		{"f2-guarded", "const first = stash[0];\nif (first !== undefined) console.log(String(first.tag.length));"},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				arrowRefusedAt(t, literalReceiverStash+fixture.tail, extension, "2:57")
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				arrowRefusedAt(test, literalReceiverStash+fixture.tail, extension, "2:57")
 			})
 		}
 	}
 }
 
-func TestLiteralReceiverFreshnessRejectsWideReadOnlyUse(t *testing.T) {
-	t.Parallel()
+func TestLiteralReceiverFreshnessRejectsWideReadOnlyUse(test *testing.T) {
+	test.Parallel()
 	const source = `const stash: { tag: string }[] = [];
 const seen: { tag: string | undefined; keep(): void } = { tag: "a", keep(this: { tag: string }) { console.log(this.tag); } };
 seen.keep();
@@ -34,15 +34,15 @@ seen.tag = undefined;
 console.log(String(stash[0]?.tag));
 `
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:57")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:57")
 		})
 	}
 }
 
-func TestLiteralReceiverFreshnessStillLowersControls(t *testing.T) {
-	t.Parallel()
+func TestLiteralReceiverFreshnessStillLowersControls(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, source string
 	}{
@@ -60,10 +60,10 @@ console.log(String(seen.tag));
 `},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				if _, err := lowerSourceAs(t, fixture.source, extension); err != nil {
-					t.Fatal(err)
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				if _, err := lowerSourceAs(test, fixture.source, extension); err != nil {
+					test.Fatal(err)
 				}
 			})
 		}
@@ -80,8 +80,8 @@ console.log(String(seen.keep));
 seen.tag = undefined;
 `
 
-func TestLiteralThisTypeFreshnessRejectsStoredReceiver(t *testing.T) {
-	t.Parallel()
+func TestLiteralThisTypeFreshnessRejectsStoredReceiver(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, tail string
 	}{
@@ -89,31 +89,31 @@ func TestLiteralThisTypeFreshnessRejectsStoredReceiver(t *testing.T) {
 		{"g2", "const first = stash[0];\nif (first !== undefined) console.log(String(first.tag.length));"},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				arrowRefusedAt(t, literalThisTypeStash+fixture.tail, extension, "3:48")
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				arrowRefusedAt(test, literalThisTypeStash+fixture.tail, extension, "3:48")
 			})
 		}
 	}
 }
 
-func TestLiteralThisTypeFreshnessRejectsWideReadOnlyUse(t *testing.T) {
-	t.Parallel()
+func TestLiteralThisTypeFreshnessRejectsWideReadOnlyUse(test *testing.T) {
+	test.Parallel()
 	const source = `interface Seen { tag: string | undefined; readonly keep: boolean }
 const seen: Seen & ThisType<{ tag: string }> = { tag: "a", get keep() { return this.tag.length > 0; } };
 seen.tag = undefined;
 console.log(String(seen.keep));
 `
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:48")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:48")
 		})
 	}
 }
 
-func TestLiteralThisTypeFreshnessStillLowersControls(t *testing.T) {
-	t.Parallel()
+func TestLiteralThisTypeFreshnessStillLowersControls(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, source string
 	}{
@@ -137,10 +137,10 @@ console.log(String(seen.tag));
 `},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				if _, err := lowerSourceAs(t, fixture.source, extension); err != nil {
-					t.Fatal(err)
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				if _, err := lowerSourceAs(test, fixture.source, extension); err != nil {
+					test.Fatal(err)
 				}
 			})
 		}
@@ -163,29 +163,33 @@ func literalWrappedReceiver(keep string) string {
 // literalWrappedFunction is the function expression each wrapped row puts around keep.
 const literalWrappedFunction = `function (this: { tag: string }) { stash.push(this); }`
 
-func TestLiteralWrappedReceiverFreshnessRejectsStoredReceiver(t *testing.T) {
-	t.Parallel()
+func TestLiteralWrappedReceiverFreshnessRejectsStoredReceiver(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, keep string
 		extensions []string
 	}{
 		{"c09-bare", literalWrappedFunction, []string{".a", ".ts"}},
 		{"c01-parentheses", "(" + literalWrappedFunction + ")", []string{".ts"}},
-		{"c02-satisfies", "(" + literalWrappedFunction + ") satisfies (this: { tag: string }) => void", []string{".a", ".ts"}},
+		{
+			"c02-satisfies",
+			"(" + literalWrappedFunction + ") satisfies (this: { tag: string }) => void",
+			[]string{".a", ".ts"},
+		},
 		{"c03-as", "(" + literalWrappedFunction + ") as (this: { tag: string }) => void", []string{".ts"}},
 		{"c04-non-null", "(" + literalWrappedFunction + ")!", []string{".ts"}},
 	} {
 		for _, extension := range fixture.extensions {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				arrowRefusedAt(t, literalWrappedReceiver(fixture.keep), extension, "2:57")
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				arrowRefusedAt(test, literalWrappedReceiver(fixture.keep), extension, "2:57")
 			})
 		}
 	}
 }
 
-func TestLiteralThisTypeFreshnessRejectsPropertyAndSetter(t *testing.T) {
-	t.Parallel()
+func TestLiteralThisTypeFreshnessRejectsPropertyAndSetter(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct {
 		name, source string
 		extensions   []string
@@ -208,9 +212,9 @@ if (held !== undefined) console.log(String(held.tag.length));
 `, []string{".a", ".ts"}},
 	} {
 		for _, extension := range fixture.extensions {
-			t.Run(fixture.name+extension, func(t *testing.T) {
-				t.Parallel()
-				arrowRefusedAt(t, fixture.source, extension, "3:48")
+			test.Run(fixture.name+extension, func(test *testing.T) {
+				test.Parallel()
+				arrowRefusedAt(test, fixture.source, extension, "3:48")
 			})
 		}
 	}
@@ -218,8 +222,8 @@ if (held !== undefined) console.log(String(held.tag.length));
 
 // TestLiteralWrappedReceiverFreshnessStillLowersHonestTwin is c00: keep stores a new object, never this, so
 // the literal stays fresh and lowers.
-func TestLiteralWrappedReceiverFreshnessStillLowersHonestTwin(t *testing.T) {
-	t.Parallel()
+func TestLiteralWrappedReceiverFreshnessStillLowersHonestTwin(test *testing.T) {
+	test.Parallel()
 	const source = `const stash: { tag: string }[] = [];
 const seen: { tag: string | undefined; keep(): void } = { tag: "a", keep() { stash.push({ tag: "b" }); } };
 seen.keep();
@@ -227,7 +231,7 @@ seen.tag = undefined;
 const held = stash[0];
 if (held !== undefined) console.log(String(held.tag.length));
 `
-	if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
-		t.Fatal(err)
+	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
+		test.Fatal(err)
 	}
 }

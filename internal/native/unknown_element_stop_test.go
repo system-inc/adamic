@@ -13,13 +13,13 @@ import (
 // runtimeNotYetKeyless names. The runtime is a leaf that imports no compiler package, so it spells the
 // words as its own literal, and a reword on one side would split the backends (Compiler's should on
 // #v6st7tf).
-func TestUnknownElementStopWordsAreIRs(t *testing.T) {
-	t.Parallel()
+func TestUnknownElementStopWordsAreIRs(test *testing.T) {
+	test.Parallel()
 	source, err := native_runtime.Sources.ReadFile("c/view_unions_untagged.c")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if want := `"` + ir.UnknownElementRepresentationStop + `"`; !strings.Contains(string(source), want) {
-		t.Fatalf("view_unions_untagged.c doesn't spell the unknown[] element backstop as %s", want)
+		test.Fatalf("view_unions_untagged.c doesn't spell the unknown[] element backstop as %s", want)
 	}
 }

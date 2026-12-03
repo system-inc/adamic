@@ -22,12 +22,12 @@ import (
 // (internal/lower/record-storage-roads.mutants.md), and v02 to v06 lower again while v07 lowers with no
 // view and reads b raw; rule 3300 refusing in .ts again (internal/lower/relation_views.mutants.md), and v07
 // and v09 refuse where they want the panic.
-func TestLogicalAssignmentViewsArePinned(t *testing.T) {
-	t.Parallel()
+func TestLogicalAssignmentViewsArePinned(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/logical_assignment_views"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -35,55 +35,74 @@ func TestLogicalAssignmentViewsArePinned(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			expected, err := os.ReadFile(absolute + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if words, panics := panicsStop(string(expected)); panics {
 				if err != nil {
-					t.Fatalf("Lower: %v, want it to lower and panic at the read with %q", err, words)
+					test.Fatalf("Lower: %v, want it to lower and panic at the read with %q", err, words)
 				}
-				panicsAtTheRead(t, absolute, program, "", words)
+				panicsAtTheRead(test, absolute, program, "", words)
 				return
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				position, words, _ := strings.Cut(stop, "\n")
 				if err == nil {
 					// What the write does once it lowers, so a mutant's red names the fault.
-					sanitized, _ := natively(t, program)
-					t.Fatalf("lowered, want a stop at %s: Node exit %d %q, sanitized native exit %d %q, stderr %q", position, truth.exitCode, truth.stdout, sanitized.exitCode, sanitized.stdout, sanitized.stderr)
+					sanitized, _ := natively(test, program)
+					test.Fatalf(
+						"lowered, want a stop at %s: Node exit %d %q, sanitized native exit %d %q, stderr %q",
+						position,
+						truth.exitCode,
+						truth.stdout,
+						sanitized.exitCode,
+						sanitized.stdout,
+						sanitized.stderr,
+					)
 				}
 				got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), "")
 				if !strings.HasPrefix(got, position+": ") || !strings.Contains(got, words) {
-					t.Fatalf("stop: got %q, want one at %s carrying %q", got, position, words)
+					test.Fatalf("stop: got %q, want one at %s carrying %q", got, position, words)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 12 {
-		t.Fatalf("found %d programs, want 12", programs)
+		test.Fatalf("found %d programs, want 12", programs)
 	}
 }

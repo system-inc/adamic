@@ -10,8 +10,8 @@ import (
 // return. Overload 1's caller passes no extra extensions, so no path under its parameters reaches the
 // cast, and the body proof reads only what a path reaches (#z5d0jye step 2b, Correctness's census of
 // step 2). Mutant: censusReturnProof walking statements no path reaches, and the declaration is refused.
-func TestOverloadProofSkipsCodeNoPathReaches(t *testing.T) {
-	t.Parallel()
+func TestOverloadProofSkipsCodeNoPathReaches(test *testing.T) {
+	test.Parallel()
 	source := `type Extension = ".ts" | ".js";
 const tsExtensions: readonly (readonly Extension[])[] = [[".ts"]];
 const allExtensions: readonly (readonly Extension[])[] = [[".ts"], [".js"]];
@@ -30,9 +30,9 @@ const all: readonly (readonly Extension[])[] = supported({ allowJs: true });
 console.log(String(all.length));
 console.log(String(supported(undefined, [{ extension: ".vue" }]).length));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "2\n1\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 2 and 1, as Node prints", code, stdout, stderr)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "2\n1\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want 2 and 1, as Node prints", code, stdout, stderr)
 	}
 }
 
@@ -43,14 +43,14 @@ console.log(String(supported(undefined, [{ extension: ".vue" }]).length));
 // array, which no call-site check serves. Mutant: the reached-statement cast test dropped, and the
 // declaration is accepted. Since #4czdn4q the body lowers before the call and another rule stops there
 // first, so this reads the census's verdict (overloadVerdictOf), and the program still stops.
-func TestOverloadProofRefusesACastAPathReaches(t *testing.T) {
-	t.Parallel()
+func TestOverloadProofRefusesACastAPathReaches(test *testing.T) {
+	test.Parallel()
 	source := `function numbers(xs: readonly (string | number)[]): readonly number[];
 function numbers(xs: readonly (string | number)[]): readonly (string | number)[];
 function numbers(xs: readonly (string | number)[]): readonly (string | number)[] { const ys = xs as readonly (string | number)[]; return [ys === xs ? 0 : 1]; }
 console.log(String(numbers([1]).length));
 `
-	overloadVerdictRefused(t, source, ".ts", "numbers", 1, "overload 1 of numbers result")
+	overloadVerdictRefused(test, source, ".ts", "numbers", 1, "overload 1 of numbers result")
 }
 
 // The unreached judgment on its own, with no cast (Lower's should on 91d05030): a loop, a statement kind
@@ -71,20 +71,20 @@ function one(x: number | string): number {
 console.log(String(one(3)));
 `
 
-func TestOverloadProofSkipsAnUnreachedLoop(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, strings.Replace(overloadUnreachedLoopShape, "BEFORE", "", 1), ".a")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "1\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 1, as Node prints", code, stdout, stderr)
+func TestOverloadProofSkipsAnUnreachedLoop(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, strings.Replace(overloadUnreachedLoopShape, "BEFORE", "", 1), ".a")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "1\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want 1, as Node prints", code, stdout, stderr)
 	}
 }
 
-func TestOverloadProofRefusesAReachedLoop(t *testing.T) {
-	t.Parallel()
+func TestOverloadProofRefusesAReachedLoop(test *testing.T) {
+	test.Parallel()
 	source := strings.Replace(overloadUnreachedLoopShape, "BEFORE", "for (let i = 0; i < 2; i++) { }", 1)
-	_, err := lowerSourceAs(t, source, ".a")
+	_, err := lowerSourceAs(test, source, ".a")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(refused.What, "overload 1 of one result 1 cannot be served") {
-		t.Fatalf("want overload 1 of one refused, got %v", err)
+		test.Fatalf("want overload 1 of one refused, got %v", err)
 	}
 }

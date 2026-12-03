@@ -12,8 +12,8 @@ import (
 // 34). The shapes are tsc's: a callback returning boolean handed where boolean | "quit" is returned
 // (utilities.ts:2325 and :2332), and a context-local function whose parameter is wider than the shared
 // one's (transformer.ts:679).
-func TestCallableBoxedSplitNamesTheSlot(t *testing.T) {
-	t.Parallel()
+func TestCallableBoxedSplitNamesTheSlot(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, words string }{
 		{"result unboxed in the function, boxed in the view",
 			"function run(n: number): void {\n\tconst f: () => boolean | 'quit' = (): boolean => n > 0;\n\tconsole.log(`${f()}`);\n}\nrun(1);\n",
@@ -22,15 +22,15 @@ func TestCallableBoxedSplitNamesTheSlot(t *testing.T) {
 			"function run(n: number): void {\n\tconst g: (x: number) => string = (x: number | string): string => `${x}`;\n\tconsole.log(g(n));\n}\nrun(1);\n",
 			"a (x: string | number) => string seen as a (x: number) => string, whose parameter x is string | number, held as a boxed union, in one and number, held unboxed, in the other (a callable's boxed and unboxed representations differ, and the adapter between them isn't built)"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var later *NotYet
 			if !errors.As(err, &later) || later.What != probe.words {
-				t.Fatalf("got %v, want the NotYet %q", err, probe.words)
+				test.Fatalf("got %v, want the NotYet %q", err, probe.words)
 			}
 			if strings.Contains(err.Error(), "weakly") {
-				t.Fatalf("the weak sentence is back: %v", err)
+				test.Fatalf("the weak sentence is back: %v", err)
 			}
 		})
 	}

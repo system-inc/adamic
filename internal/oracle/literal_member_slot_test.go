@@ -14,8 +14,8 @@ import (
 // slot, `{ p: W } | undefined`, a const, an inferred return, an argument), and p06 a method `{ get(): R }`
 // returned as `{ get(): W }`; each is refused, as { p: r } is, and so is m01, the method into a union it
 // fits no one member of but tsc accepts by splitting its discriminant (#20nf0sm's shape). t01 to t06 are
-// their honest twins, W's own field returned. A getter and a method are judged at each return statement's value, not their declared
-// result, so a literal made right there stays fresh (Lower's ruling on 55507f73): f01, a getter declared
+// their honest twins, W's own field returned. A getter and a method are judged at each return statement's value, not
+// their declared result, so a literal made right there stays fresh (Lower's ruling on 55507f73): f01, a getter declared
 // `{ readonly t: number }` returning `{ t: 1 }` into `{ p: W }`, lowers, since every read is a new object
 // no other name holds, and a write through W changes nothing a later read sees. A getter judges what the
 // property reads as, and a setter is judged on its own, by what it
@@ -33,8 +33,8 @@ import (
 // it does its twin t08, a writable V in R's place, which this head also lets through to that gap, so no generic twin
 // can lower yet. u01, a literal method `log(x: unknown): void` written into a generic slot `{ log<U>(x: U): void }`,
 // which widened can't relate, is not yet, held until every module has lowered so a more specific stop (a
-// thenable's) wins where one fires; u02 is the same literal never called. Each program's whole stop is pinned in its .stop
-// file, or "lowers", which runs it on release, sanitized native and the JavaScript backend against Node.
+// thenable's) wins where one fires; u02 is the same literal never called. Each program's whole stop is pinned in its
+// .stop file, or "lowers", which runs it on release, sanitized native and the JavaScript backend against Node.
 // Mutants, each measured on Pupa at 6a579777, each red row in .a and .ts: (a) the fail-closed clause dropped
 // turns no program here red, since every kind a literal holds is judged, and TestUnlistedLiteralMemberKindFailsClosed;
 // (b) the getter case removed, p01 to p05; (c) the method case removed, p06, m01, m02, u01 and u02; (d) the setter
@@ -45,12 +45,12 @@ import (
 // TestNamedRecordWritesAreJudgedAsTheirDirectTwins/w10_computed_method; (n) methodSlotMembers' fallback dropped,
 // TestMethodSlotMembersFallBackToEveryCallable; (o) literalSlotMembers' fallback dropped, m01 and
 // spread_discriminant_split; (n and o) together, the rows of both.
-func TestLiteralMemberSlots(t *testing.T) {
-	t.Parallel()
+func TestLiteralMemberSlots(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/literal_member_slot"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -58,47 +58,58 @@ func TestLiteralMemberSlots(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			expected, err := os.ReadFile(absolute + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
+				test.Fatalf("source Node: exit %d stderr %q", truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				if err == nil {
-					t.Fatalf("lowered, want %q", stop)
+					test.Fatalf("lowered, want %q", stop)
 				}
 				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), ""); got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s: %s: Node %q, %s %q", backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s: %s: Node %q, %s %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 52 {
-		t.Fatalf("found %d programs, want 52", programs)
+		test.Fatalf("found %d programs, want 52", programs)
 	}
 }

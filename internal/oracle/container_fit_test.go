@@ -29,12 +29,12 @@ import (
 // { readonly m: ReadonlyMap } & { readonly tag: 1 } (slot_intersection), and { m: FakeMap } & { tag: 1 } seen as
 // { readonly m: ReadonlyMap } (value_intersection), each lowered and crashed natively on b4478772. A slot that
 // is itself ReadonlyMap & { tag: 1 } has no representation (objectIntersection gives none to a collection
-// part), so every value of it is NotYet already, and map_member_intersection pins that stop. Depth: a class implementing ReadonlyMap five fields down lowered on
-// main (native crashed, JavaScript printed false); the map slot is judged at any depth, so depth_5 stops
-// at its leaf and a real Map there (depth_5_real_map, a control) lowers. Six down the walk is past its
-// bound, where a non-generic pair keeps walking (#zrnkpdz) and so does a generic one that can reach a map,
-// until a side is a generic growing deeper on the walk's path (typeNesting, #rt5evf5): depth_6 stops at its
-// leaf, depth_6_real_map, a real Map six fields into a literal, lowers (it stopped at the bound before
+// part), so every value of it is NotYet already, and map_member_intersection pins that stop. Depth: a class
+// implementing ReadonlyMap five fields down lowered on main (native crashed, JavaScript printed false); the map slot is
+// judged at any depth, so depth_5 stops at its leaf and a real Map there (depth_5_real_map, a control) lowers. Six down
+// the walk is past its bound, where a non-generic pair keeps walking (#zrnkpdz) and so does a generic one that can
+// reach a map, until a side is a generic growing deeper on the walk's path (typeNesting, #rt5evf5): depth_6 stops at
+// its leaf, depth_6_real_map, a real Map six fields into a literal, lowers (it stopped at the bound before
 // #zrnkpdz), and depth_6_generic, a real Map in a Box<T> five fields down, lowers (it stopped at the bound
 // before #rt5evf5 head 2). Growing generics are pinned where the walk is handed their types directly
 // (internal/lower's TestContainerFitBoundsGrowingGenerics), since a program built of them stops on another
@@ -54,8 +54,8 @@ import (
 // generic or not, so containerFitGeneric's answer no longer moves these probes.
 // Mutant (#rt5evf5 head 2): the gate stopping every generic pair past the depth that can reach a map, as it
 // did before, stops depth_6_generic again, and yield_result_unwrap_test.go's own_symbol with it.
-func TestContainerInterfaceValueIsNotYetWhereAMapIsHeld(t *testing.T) {
-	t.Parallel()
+func TestContainerInterfaceValueIsNotYetWhereAMapIsHeld(test *testing.T) {
+	test.Parallel()
 	const mapMembers = "\tget(key: string) { return backing.get(key); },\n" +
 		"\thas(key: string) { return key === 'a'; },\n" +
 		"\tforEach() {},\n" +
@@ -96,86 +96,272 @@ func TestContainerInterfaceValueIsNotYetWhereAMapIsHeld(t *testing.T) {
 		"\t[Symbol.iterator]() { return backing.entries(); }\n" +
 		"}\n"
 	for _, probe := range []struct{ name, source, where, stop string }{
-		{"map_literal", backing + "const m: ReadonlyMap<string, number> = {\n" + mapMembers + "};\nconsole.log(String(m.has('a')));\n", ":2:40", containerFit},
-		{"set_literal", "const s: ReadonlySet<number> = {\nsize: 1,\n" + strings.Join(setMembers, ",\n") + ",\n};\nconsole.log(String(s.has(1)));\n", ":1:32", containerFit},
-		{"parameter", shaped + "function probe(m: ReadonlyMap<string, number>): boolean {\n\treturn m.has('a');\n}\nconsole.log(String(probe(shaped)));\n", ":15:26", containerFit},
-		{"return", shaped + "function make(): ReadonlyMap<string, number> {\n\treturn shaped;\n}\nconsole.log(String(make().has('a')));\n", ":13:9", containerFit},
-		{"field", shaped + "const holder: { m: ReadonlyMap<string, number> } = { m: new Map<string, number>() };\nholder.m = shaped;\nconsole.log(String(holder.m.has('a')));\n", ":13:12", containerFit},
-		{"set_class", "class Shaped {\nreadonly size = 1;\n" + strings.Join(setMembers, "\n") + "\n}\nconst s: ReadonlySet<number> = new Shaped();\nconsole.log(String(s.has(1)));\n", ":17:32", containerFit},
-		{"assignment", shapedSet + "let s: ReadonlySet<number> = new Set<number>();\ns = shaped;\nconsole.log(String(s.has(1)));\n", ":18:5", containerFit},
-		{"element", shapedSet + "const items: ReadonlySet<number>[] = [new Set<number>()];\nitems[0] = shaped;\n" + eachSet, ":18:12", containerFit},
-		{"push", shapedSet + "const items: ReadonlySet<number>[] = [];\nitems.push(shaped);\n" + eachSet, ":18:12", containerFit},
-		{"map_value", shapedSet + "const m = new Map<string, ReadonlySet<number>>().set('k', shaped);\nconst s = m.get('k');\n" + readSet, ":17:59", containerFit},
-		{"map_type_arguments", shapedSet + "const inner = new Map<string, typeof shaped>();\ninner.set('k', shaped);\nconst m: ReadonlyMap<string, ReadonlySet<number>> = inner;\nconst s = m.get('k');\n" + readSet, ":19:53", containerFit},
-		{"record_value", shapedSet + "const record: Record<string, ReadonlySet<number>> = { a: shaped };\nconst s = record['a'];\n" + readSet, ":17:58", containerFit},
-		{"spread_object", shapedSet + "const source = { s: shaped };\nconst holder: { s: ReadonlySet<number> } = { ...source };\nconsole.log(String(holder.s.has(1)));\n", ":18:49", containerFit},
-		{"spread_record", shapedSet + "const source = { a: shaped };\nconst record: Record<string, ReadonlySet<number>> = { ...source };\nconst s = record['a'];\n" + readSet, ":18:55", "stage 0 can't lower a spread into record storage from a fixed object yet"},
-		{"class_field", shapedSet + "class Holder {\n\ts: ReadonlySet<number> = shaped;\n}\nconsole.log(String(new Holder().s.has(1)));\n", ":18:27", containerFit},
-		{"foreach_class", "const backing = new Map<string, number>([['a', 1]]);\nclass Fake implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\nnew Map<string, Fake>([['k', new Fake()]]).forEach((v: ReadonlyMap<string, number>) => console.log(String(v.has('a'))));\n", ":12:52", containerFit},
-		{"function_value", shapedSet + "const take = (s: ReadonlySet<number>): boolean => s.has(1);\nconst f: (s: typeof shaped) => boolean = take;\nconsole.log(String(f(shaped)));\n", ":18:42", containerFit},
-		{"assignment_literal", backing + "let m: ReadonlyMap<string, number> = backing;\nm = {\n" + mapMembers + "};\nconsole.log(String(m.has('a')));\n", ":3:5", containerFit},
-		{"array_literal_element", backing + "const xs: ReadonlyMap<string, number>[] = [{\n" + mapMembers + "}];\nfor (const m of xs) {\n\tconsole.log(String(m.has('a')));\n}\n", ":2:44", containerFit},
-		{"push_literal", backing + "const xs: ReadonlyMap<string, number>[] = [];\nxs.push({\n" + mapMembers + "});\nfor (const m of xs) {\n\tconsole.log(String(m.has('a')));\n}\n", ":3:9", containerFit},
-		{"map_value_literal", "const m = new Map<string, ReadonlySet<number>>().set('k', {\nsize: 1,\n" + strings.Join(setMembers, ",\n") + ",\n});\nconst s = m.get('k');\n" + readSet, ":1:59", containerFit},
-		{"spread_class", "class FakeSet {\nreadonly size = 1;\n" + strings.Join(setMembers, "\n") + "\n}\nconst src = { m: new FakeSet() };\nconst r: { m: ReadonlySet<number> } = { ...src };\nconsole.log(String(r.m.has(1)));\n", ":18:39", "Adamic 0.1 refuses a value without nominal ancestry seen as FakeSet; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)"},
-		{"depth_5", backing + fakeMap + "const v: { a: { b: { c: { d: { e: FakeMap } } } } } = { a: { b: { c: { d: { e: new FakeMap() } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: ReadonlyMap<string, number> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.has('a')));\n", ":13:120", containerFit},
-		{"depth_6", backing + fakeMap + "const v: { a: { b: { c: { d: { e: { f: FakeMap } } } } } } = { a: { b: { c: { d: { e: { f: new FakeMap() } } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: { readonly f: ReadonlyMap<string, number> } } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.f.has('a')));\n", ":13:136", containerFit},
-		{"parent_chain_fake", "const backing = new Map<string, number>([['a', 1]]);\nclass FakeMap implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\ninterface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, number> | undefined;\n}\ninterface L5 extends Node {\n\treadonly kind: 5;\n\treadonly locals: FakeMap | undefined;\n}\ninterface L4 extends Node {\n\treadonly kind: 4;\n\treadonly parent: L5;\n}\ninterface L3 extends Node {\n\treadonly kind: 3;\n\treadonly parent: L4;\n}\ninterface L2 extends Node {\n\treadonly kind: 2;\n\treadonly parent: L3;\n}\ninterface L1 extends Node {\n\treadonly kind: 1;\n\treadonly parent: L2;\n}\nfunction depthOf(node: Node): number {\n\tlet n = 0;\n\tfor (let at: Node | undefined = node; at !== undefined; at = at.parent) {\n\t\tn += 1;\n\t}\n\treturn n;\n}\nconst measure: (node: L1) => number = depthOf;\nconst l5: L5 = { kind: 5, parent: undefined, locals: new FakeMap() };\nconst l4: L4 = { kind: 4, parent: l5, locals: undefined };\nconst l3: L3 = { kind: 3, parent: l4, locals: undefined };\nconst l2: L2 = { kind: 2, parent: l3, locals: undefined };\nconst l1: L1 = { kind: 1, parent: l2, locals: undefined };\nconsole.log(String(measure(l1) === 5 && l5.locals !== undefined && l5.locals.has('a')));\n", ":44:39", containerFit},
-		{"stale_yes_cycle", "const backing = new Map<string, number>([['a', 1]]);\nclass FakeMap implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\ninterface T1 {\n\treadonly next: T2;\n\treadonly m: ReadonlyMap<string, number>;\n}\ninterface T2 {\n\treadonly back: T1 | undefined;\n}\ninterface V1 {\n\tnext: V2;\n\tm: FakeMap;\n}\ninterface V2 {\n\tback: V1 | undefined;\n}\nconst v1: V1 = { next: { back: undefined }, m: new FakeMap() };\nv1.next.back = v1;\nconst either: T1 | { readonly next: unknown } = v1;\nconst v2: V2 = v1.next;\nconst t2: T2 = v2;\nconsole.log(String(t2.back !== undefined && t2.back.m.has('a')));\n", ":30:16", containerFit},
-		{"slot_intersection", shaped + "type Holder = { readonly m: ReadonlyMap<string, number> } & { readonly tag: 1 };\nconst inner = { m: shaped, tag: 1 as const };\nconst h: Holder = inner;\nconsole.log(String(h.m.has('a')));\n", ":14:19", containerFit},
-		{"value_intersection", backing + fakeMap + "const v: { m: FakeMap } & { tag: 1 } = { m: new FakeMap(), tag: 1 };\nconst w: { readonly m: ReadonlyMap<string, number> } = v;\nconsole.log(String(w.m.has('a')));\n", ":13:56", containerFit},
-		{"map_member_intersection", backing + fakeMap + "type Tagged = ReadonlyMap<string, number> & { readonly tag: 1 };\nclass TaggedFake extends FakeMap {\n\treadonly tag = 1 as const;\n}\nfunction probe(m: Tagged): boolean {\n\treturn m.has('a');\n}\nconsole.log(String(probe(new TaggedFake())));\n", ":16:16", "stage 0 can't lower a value of type Tagged, an intersection whose member ReadonlyMap<string, number> isn't a plain object shape (a collection) yet"},
+		{"map_literal", backing +
+			"const m: ReadonlyMap<string, number> = {\n" +
+			mapMembers +
+			"};\nconsole.log(String(m.has('a')));\n", ":2:40", containerFit},
+		{"set_literal", "const s: ReadonlySet<number> = {\nsize: 1,\n" +
+			strings.Join(setMembers, ",\n") +
+			",\n};\nconsole.log(String(s.has(1)));\n", ":1:32", containerFit},
+		{
+			"parameter",
+			shaped +
+				"function probe(m: ReadonlyMap<string, number>): boolean {\n\treturn m.has('a');\n}\nconsole.log(String(probe(shaped)));\n",
+			":15:26",
+			containerFit,
+		},
+		{
+			"return",
+			shaped +
+				"function make(): ReadonlyMap<string, number> {\n\treturn shaped;\n}\nconsole.log(String(make().has('a')));\n",
+			":13:9",
+			containerFit,
+		},
+		{
+			"field",
+			shaped +
+				"const holder: { m: ReadonlyMap<string, number> } = { m: new Map<string, number>() };\nholder.m = shaped;\nconsole.log(String(holder.m.has('a')));\n",
+			":13:12",
+			containerFit,
+		},
+		{
+			"set_class",
+			"class Shaped {\nreadonly size = 1;\n" +
+				strings.Join(setMembers, "\n") +
+				"\n}\nconst s: ReadonlySet<number> = new Shaped();\nconsole.log(String(s.has(1)));\n",
+			":17:32",
+			containerFit,
+		},
+		{
+			"assignment",
+			shapedSet +
+				"let s: ReadonlySet<number> = new Set<number>();\ns = shaped;\nconsole.log(String(s.has(1)));\n",
+			":18:5",
+			containerFit,
+		},
+		{
+			"element",
+			shapedSet + "const items: ReadonlySet<number>[] = [new Set<number>()];\nitems[0] = shaped;\n" + eachSet,
+			":18:12",
+			containerFit,
+		},
+		{
+			"push",
+			shapedSet + "const items: ReadonlySet<number>[] = [];\nitems.push(shaped);\n" + eachSet,
+			":18:12",
+			containerFit,
+		},
+		{"map_value", shapedSet +
+			"const m = new Map<string, ReadonlySet<number>>().set('k', shaped);\nconst s = m.get('k');\n" +
+			readSet, ":17:59", containerFit},
+		{"map_type_arguments", shapedSet +
+			"const inner = new Map<string, typeof shaped>();\ninner.set('k', shaped);\nconst m: ReadonlyMap<string, ReadonlySet<number>> = inner;\nconst s = m.get('k');\n" +
+			readSet, ":19:53", containerFit},
+		{"record_value", shapedSet +
+			"const record: Record<string, ReadonlySet<number>> = { a: shaped };\nconst s = record['a'];\n" +
+			readSet, ":17:58", containerFit},
+		{
+			"spread_object",
+			shapedSet +
+				"const source = { s: shaped };\nconst holder: { s: ReadonlySet<number> } = { ...source };\nconsole.log(String(holder.s.has(1)));\n",
+			":18:49",
+			containerFit,
+		},
+		{"spread_record", shapedSet +
+			"const source = { a: shaped };\nconst record: Record<string, ReadonlySet<number>> = { ...source };\nconst s = record['a'];\n" +
+			readSet, ":18:55", "stage 0 can't lower a spread into record storage from a fixed object yet"},
+		{
+			"class_field",
+			shapedSet +
+				"class Holder {\n\ts: ReadonlySet<number> = shaped;\n}\nconsole.log(String(new Holder().s.has(1)));\n",
+			":18:27",
+			containerFit,
+		},
+		{
+			"foreach_class",
+			"const backing = new Map<string, number>([['a', 1]]);\nclass Fake implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\nnew Map<string, Fake>([['k', new Fake()]]).forEach((v: ReadonlyMap<string, number>) => console.log(String(v.has('a'))));\n",
+			":12:52",
+			containerFit,
+		},
+		{
+			"function_value",
+			shapedSet +
+				"const take = (s: ReadonlySet<number>): boolean => s.has(1);\nconst f: (s: typeof shaped) => boolean = take;\nconsole.log(String(f(shaped)));\n",
+			":18:42",
+			containerFit,
+		},
+		{"assignment_literal", backing +
+			"let m: ReadonlyMap<string, number> = backing;\nm = {\n" +
+			mapMembers +
+			"};\nconsole.log(String(m.has('a')));\n", ":3:5", containerFit},
+		{"array_literal_element", backing +
+			"const xs: ReadonlyMap<string, number>[] = [{\n" +
+			mapMembers +
+			"}];\nfor (const m of xs) {\n\tconsole.log(String(m.has('a')));\n}\n", ":2:44", containerFit},
+		{"push_literal", backing +
+			"const xs: ReadonlyMap<string, number>[] = [];\nxs.push({\n" +
+			mapMembers +
+			"});\nfor (const m of xs) {\n\tconsole.log(String(m.has('a')));\n}\n", ":3:9", containerFit},
+		{"map_value_literal", "const m = new Map<string, ReadonlySet<number>>().set('k', {\nsize: 1,\n" +
+			strings.Join(setMembers, ",\n") +
+			",\n});\nconst s = m.get('k');\n" +
+			readSet, ":1:59", containerFit},
+		{
+			"spread_class",
+			"class FakeSet {\nreadonly size = 1;\n" +
+				strings.Join(setMembers, "\n") +
+				"\n}\nconst src = { m: new FakeSet() };\nconst r: { m: ReadonlySet<number> } = { ...src };\nconsole.log(String(r.m.has(1)));\n",
+			":18:39",
+			"Adamic 0.1 refuses a value without nominal ancestry seen as FakeSet; construct that class or a subclass; use an interface for structural values (adamic/nominal-class)",
+		},
+		{
+			"depth_5",
+			backing +
+				fakeMap +
+				"const v: { a: { b: { c: { d: { e: FakeMap } } } } } = { a: { b: { c: { d: { e: new FakeMap() } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: ReadonlyMap<string, number> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.has('a')));\n",
+			":13:120",
+			containerFit,
+		},
+		{
+			"depth_6",
+			backing +
+				fakeMap +
+				"const v: { a: { b: { c: { d: { e: { f: FakeMap } } } } } } = { a: { b: { c: { d: { e: { f: new FakeMap() } } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: { readonly f: ReadonlyMap<string, number> } } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.f.has('a')));\n",
+			":13:136",
+			containerFit,
+		},
+		{
+			"parent_chain_fake",
+			"const backing = new Map<string, number>([['a', 1]]);\nclass FakeMap implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\ninterface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, number> | undefined;\n}\ninterface L5 extends Node {\n\treadonly kind: 5;\n\treadonly locals: FakeMap | undefined;\n}\ninterface L4 extends Node {\n\treadonly kind: 4;\n\treadonly parent: L5;\n}\ninterface L3 extends Node {\n\treadonly kind: 3;\n\treadonly parent: L4;\n}\ninterface L2 extends Node {\n\treadonly kind: 2;\n\treadonly parent: L3;\n}\ninterface L1 extends Node {\n\treadonly kind: 1;\n\treadonly parent: L2;\n}\nfunction depthOf(node: Node): number {\n\tlet n = 0;\n\tfor (let at: Node | undefined = node; at !== undefined; at = at.parent) {\n\t\tn += 1;\n\t}\n\treturn n;\n}\nconst measure: (node: L1) => number = depthOf;\nconst l5: L5 = { kind: 5, parent: undefined, locals: new FakeMap() };\nconst l4: L4 = { kind: 4, parent: l5, locals: undefined };\nconst l3: L3 = { kind: 3, parent: l4, locals: undefined };\nconst l2: L2 = { kind: 2, parent: l3, locals: undefined };\nconst l1: L1 = { kind: 1, parent: l2, locals: undefined };\nconsole.log(String(measure(l1) === 5 && l5.locals !== undefined && l5.locals.has('a')));\n",
+			":44:39",
+			containerFit,
+		},
+		{
+			"stale_yes_cycle",
+			"const backing = new Map<string, number>([['a', 1]]);\nclass FakeMap implements ReadonlyMap<string, number> {\n\treadonly size = 1;\n\tget(key: string): number | undefined { return backing.get(key); }\n\thas(key: string): boolean { return key === 'a'; }\n\tforEach(): void {}\n\tkeys() { return backing.keys(); }\n\tvalues() { return backing.values(); }\n\tentries() { return backing.entries(); }\n\t[Symbol.iterator]() { return backing.entries(); }\n}\ninterface T1 {\n\treadonly next: T2;\n\treadonly m: ReadonlyMap<string, number>;\n}\ninterface T2 {\n\treadonly back: T1 | undefined;\n}\ninterface V1 {\n\tnext: V2;\n\tm: FakeMap;\n}\ninterface V2 {\n\tback: V1 | undefined;\n}\nconst v1: V1 = { next: { back: undefined }, m: new FakeMap() };\nv1.next.back = v1;\nconst either: T1 | { readonly next: unknown } = v1;\nconst v2: V2 = v1.next;\nconst t2: T2 = v2;\nconsole.log(String(t2.back !== undefined && t2.back.m.has('a')));\n",
+			":30:16",
+			containerFit,
+		},
+		{
+			"slot_intersection",
+			shaped +
+				"type Holder = { readonly m: ReadonlyMap<string, number> } & { readonly tag: 1 };\nconst inner = { m: shaped, tag: 1 as const };\nconst h: Holder = inner;\nconsole.log(String(h.m.has('a')));\n",
+			":14:19",
+			containerFit,
+		},
+		{
+			"value_intersection",
+			backing +
+				fakeMap +
+				"const v: { m: FakeMap } & { tag: 1 } = { m: new FakeMap(), tag: 1 };\nconst w: { readonly m: ReadonlyMap<string, number> } = v;\nconsole.log(String(w.m.has('a')));\n",
+			":13:56",
+			containerFit,
+		},
+		{
+			"map_member_intersection",
+			backing +
+				fakeMap +
+				"type Tagged = ReadonlyMap<string, number> & { readonly tag: 1 };\nclass TaggedFake extends FakeMap {\n\treadonly tag = 1 as const;\n}\nfunction probe(m: Tagged): boolean {\n\treturn m.has('a');\n}\nconsole.log(String(probe(new TaggedFake())));\n",
+			":16:16",
+			"stage 0 can't lower a value of type Tagged, an intersection whose member ReadonlyMap<string, number> isn't a plain object shape (a collection) yet",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path := filepath.Join(t.TempDir(), probe.name+extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path := filepath.Join(test.TempDir(), probe.name+extension)
 				if err := os.WriteFile(path, []byte(probe.source), 0o644); err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte("true\n")}, truth) != "" {
-					t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"source Node: exit %d, stdout %q, stderr %q",
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
-				_, err := lowered(t, path)
+				_, err := lowered(test, path)
 				var notYet *lower.NotYet
 				var refused *lower.Refused
 				want := path + probe.where + ": " + probe.stop
 				if !errors.As(err, &notYet) && !errors.As(err, &refused) || err.Error() != want {
-					t.Fatalf("want the stop %q, got %v", want, err)
+					test.Fatalf("want the stop %q, got %v", want, err)
 				}
 			})
 		}
 	}
 	for _, control := range []struct{ name, source, node string }{
-		{"real_map", "const real = new Map<string, number>([['a', 1]]);\nconst m: ReadonlyMap<string, number> = real;\nfunction probe(view: ReadonlyMap<string, number>): boolean {\n\treturn view.has('a');\n}\nconsole.log(String(m.has('a') && probe(real)));\nfor (const [key, value] of m) {\n\tconsole.log(`${key} ${value}`);\n}\n", "true\na 1\n"},
-		{"real_set", "const real = new Set<number>([1, 2]);\nconst s: ReadonlySet<number> = real;\nfunction probe(view: ReadonlySet<number>): number {\n\treturn view.size;\n}\nconsole.log(String(s.has(2) && probe(real) === 2));\nfor (const value of s) {\n\tconsole.log(String(value));\n}\n", "true\n1\n2\n"},
-		{"depth_5_real_map", "const real = new Map<string, number>([['a', 1]]);\nconst v: { a: { b: { c: { d: { e: Map<string, number> } } } } } = { a: { b: { c: { d: { e: real } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: ReadonlyMap<string, number> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.has('a')));\n", "true\n"},
-		{"depth_6_real_map", "const real = new Map<string, number>([['a', 1]]);\nconst v: { a: { b: { c: { d: { e: { f: Map<string, number> } } } } } } = { a: { b: { c: { d: { e: { f: real } } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: { readonly f: ReadonlyMap<string, number> } } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.f.has('a')));\n", "true\n"},
-		{"parent_chain", "interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, number> | undefined;\n}\ninterface L5 extends Node {\n\treadonly kind: 5;\n}\ninterface L4 extends Node {\n\treadonly kind: 4;\n\treadonly parent: L5;\n}\ninterface L3 extends Node {\n\treadonly kind: 3;\n\treadonly parent: L4;\n}\ninterface L2 extends Node {\n\treadonly kind: 2;\n\treadonly parent: L3;\n}\ninterface L1 extends Node {\n\treadonly kind: 1;\n\treadonly parent: L2;\n}\nfunction depthOf(node: Node): number {\n\tlet n = 0;\n\tfor (let at: Node | undefined = node; at !== undefined; at = at.parent) {\n\t\tn += 1;\n\t}\n\treturn n;\n}\nconst measure: (node: L1) => number = depthOf;\nconst l5: L5 = { kind: 5, parent: undefined, locals: new Map<string, number>([['a', 1]]) };\nconst l4: L4 = { kind: 4, parent: l5, locals: undefined };\nconst l3: L3 = { kind: 3, parent: l4, locals: undefined };\nconst l2: L2 = { kind: 2, parent: l3, locals: undefined };\nconst l1: L1 = { kind: 1, parent: l2, locals: undefined };\nconsole.log(String(measure(l1)));\nconsole.log(String(l5.locals !== undefined && l5.locals.has('a')));\n", "5\ntrue\n"},
-		{"depth_6_generic", "interface Box<T> {\n\treadonly v: T;\n}\nconst real = new Map<string, number>([['a', 1]]);\nconst box: Box<Map<string, number>> = { v: real };\nconst v: { a: { b: { c: { d: { e: Box<Map<string, number>> } } } } } = { a: { b: { c: { d: { e: box } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.v.has('a')));\n", "true\n"},
-		{"intersection_real_map", "const real = new Map<string, number>([['a', 1]]);\ntype Holder = { readonly m: ReadonlyMap<string, number> } & { readonly tag: 1 };\nconst inner = { m: real, tag: 1 as const };\nconst h: Holder = inner;\nconsole.log(String(h.m.has('a')));\n", "true\n"},
-		{"array", "const xs: ReadonlyArray<number> = [10, 20];\nlet total = 0;\nfor (const x of xs) {\n\ttotal += x;\n}\nconsole.log(String(total + xs.length));\n", "32\n"},
+		{
+			"real_map",
+			"const real = new Map<string, number>([['a', 1]]);\nconst m: ReadonlyMap<string, number> = real;\nfunction probe(view: ReadonlyMap<string, number>): boolean {\n\treturn view.has('a');\n}\nconsole.log(String(m.has('a') && probe(real)));\nfor (const [key, value] of m) {\n\tconsole.log(`${key} ${value}`);\n}\n",
+			"true\na 1\n",
+		},
+		{
+			"real_set",
+			"const real = new Set<number>([1, 2]);\nconst s: ReadonlySet<number> = real;\nfunction probe(view: ReadonlySet<number>): number {\n\treturn view.size;\n}\nconsole.log(String(s.has(2) && probe(real) === 2));\nfor (const value of s) {\n\tconsole.log(String(value));\n}\n",
+			"true\n1\n2\n",
+		},
+		{
+			"depth_5_real_map",
+			"const real = new Map<string, number>([['a', 1]]);\nconst v: { a: { b: { c: { d: { e: Map<string, number> } } } } } = { a: { b: { c: { d: { e: real } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: ReadonlyMap<string, number> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.has('a')));\n",
+			"true\n",
+		},
+		{
+			"depth_6_real_map",
+			"const real = new Map<string, number>([['a', 1]]);\nconst v: { a: { b: { c: { d: { e: { f: Map<string, number> } } } } } } = { a: { b: { c: { d: { e: { f: real } } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: { readonly f: ReadonlyMap<string, number> } } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.f.has('a')));\n",
+			"true\n",
+		},
+		{
+			"parent_chain",
+			"interface Node {\n\treadonly kind: number;\n\treadonly parent: Node | undefined;\n\treadonly locals: ReadonlyMap<string, number> | undefined;\n}\ninterface L5 extends Node {\n\treadonly kind: 5;\n}\ninterface L4 extends Node {\n\treadonly kind: 4;\n\treadonly parent: L5;\n}\ninterface L3 extends Node {\n\treadonly kind: 3;\n\treadonly parent: L4;\n}\ninterface L2 extends Node {\n\treadonly kind: 2;\n\treadonly parent: L3;\n}\ninterface L1 extends Node {\n\treadonly kind: 1;\n\treadonly parent: L2;\n}\nfunction depthOf(node: Node): number {\n\tlet n = 0;\n\tfor (let at: Node | undefined = node; at !== undefined; at = at.parent) {\n\t\tn += 1;\n\t}\n\treturn n;\n}\nconst measure: (node: L1) => number = depthOf;\nconst l5: L5 = { kind: 5, parent: undefined, locals: new Map<string, number>([['a', 1]]) };\nconst l4: L4 = { kind: 4, parent: l5, locals: undefined };\nconst l3: L3 = { kind: 3, parent: l4, locals: undefined };\nconst l2: L2 = { kind: 2, parent: l3, locals: undefined };\nconst l1: L1 = { kind: 1, parent: l2, locals: undefined };\nconsole.log(String(measure(l1)));\nconsole.log(String(l5.locals !== undefined && l5.locals.has('a')));\n",
+			"5\ntrue\n",
+		},
+		{
+			"depth_6_generic",
+			"interface Box<T> {\n\treadonly v: T;\n}\nconst real = new Map<string, number>([['a', 1]]);\nconst box: Box<Map<string, number>> = { v: real };\nconst v: { a: { b: { c: { d: { e: Box<Map<string, number>> } } } } } = { a: { b: { c: { d: { e: box } } } } };\nconst w: { readonly a: { readonly b: { readonly c: { readonly d: { readonly e: Box<ReadonlyMap<string, number>> } } } } } = v;\nconsole.log(String(w.a.b.c.d.e.v.has('a')));\n",
+			"true\n",
+		},
+		{
+			"intersection_real_map",
+			"const real = new Map<string, number>([['a', 1]]);\ntype Holder = { readonly m: ReadonlyMap<string, number> } & { readonly tag: 1 };\nconst inner = { m: real, tag: 1 as const };\nconst h: Holder = inner;\nconsole.log(String(h.m.has('a')));\n",
+			"true\n",
+		},
+		{
+			"array",
+			"const xs: ReadonlyArray<number> = [10, 20];\nlet total = 0;\nfor (const x of xs) {\n\ttotal += x;\n}\nconsole.log(String(total + xs.length));\n",
+			"32\n",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(control.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path := filepath.Join(t.TempDir(), control.name+extension)
+			test.Run(control.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path := filepath.Join(test.TempDir(), control.name+extension)
 				if err := os.WriteFile(path, []byte(control.source), 0o644); err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				truth := onNode(t, path)
+				truth := onNode(test, path)
 				if disagreement(run{stdout: []byte(control.node)}, truth) != "" {
-					t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+					test.Fatalf(
+						"source Node: exit %d, stdout %q, stderr %q",
+						truth.exitCode,
+						truth.stdout,
+						truth.stderr,
+					)
 				}
-				program, err := lowered(t, path)
+				program, err := lowered(test, path)
 				if err != nil {
-					t.Fatalf("want it lowered, got %v", err)
+					test.Fatalf("want it lowered, got %v", err)
 				}
-				sanitized, _ := nativelyUncached(t, program)
-				for backend, got := range map[string]run{"sanitized": sanitized, "release": releasedUncached(t, program), "javascript": onJavaScriptBackend(t, program)} {
+				sanitized, _ := nativelyUncached(test, program)
+				for backend, got := range map[string]run{
+					"sanitized":  sanitized,
+					"release":    releasedUncached(test, program),
+					"javascript": onJavaScriptBackend(test, program),
+				} {
 					if difference := disagreement(truth, got); difference != "" {
-						t.Errorf("%s: %s, stderr %q", backend, difference, got.stderr)
+						test.Errorf("%s: %s, stderr %q", backend, difference, got.stderr)
 					}
 				}
 			})

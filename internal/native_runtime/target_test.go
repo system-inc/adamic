@@ -12,23 +12,30 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Not parallel: t.Setenv changes the process environment variable WASI_SYSROOT.
-func TestWASITargetFlags(t *testing.T) {
-	t.Setenv("WASI_SYSROOT", t.TempDir())
+// Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
+func TestWASITargetFlags(test *testing.T) {
+	test.Setenv("WASI_SYSROOT", test.TempDir())
 	flags := strings.Join(Flags(Options{Target: "wasm32-wasi"}), " ")
-	for _, flag := range []string{"--target=wasm32-wasi", "--sysroot=" + os.Getenv("WASI_SYSROOT"), "-DADAMIC_TARGET_WASI=1", "-Oz", "-mno-atomics", "-ffp-contract=off"} {
+	for _, flag := range []string{
+		"--target=wasm32-wasi",
+		"--sysroot=" + os.Getenv("WASI_SYSROOT"),
+		"-DADAMIC_TARGET_WASI=1",
+		"-Oz",
+		"-mno-atomics",
+		"-ffp-contract=off",
+	} {
 		if !strings.Contains(flags, flag) {
-			t.Errorf("missing %s in %s", flag, flags)
+			test.Errorf("missing %s in %s", flag, flags)
 		}
 	}
 	if strings.Contains(strings.Join(Flags(Options{}), " "), "WASI") {
-		t.Fatal("native flags select WASI")
+		test.Fatal("native flags select WASI")
 	}
 }
 
-// Not parallel: t.Setenv changes the process environment variable WASI_SYSROOT.
-func TestWASIRefusesUnsupportedOptions(t *testing.T) {
-	t.Setenv("WASI_SYSROOT", t.TempDir())
+// Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
+func TestWASIRefusesUnsupportedOptions(test *testing.T) {
+	test.Setenv("WASI_SYSROOT", test.TempDir())
 	// Each refusal by its own words: past them a WASI build fails anyway on the empty sysroot's missing SDK clang, so
 	// an error alone can't tell a dropped refusal from a kept one.
 	for _, refusal := range []struct {
@@ -42,24 +49,26 @@ func TestWASIRefusesUnsupportedOptions(t *testing.T) {
 		{Options{Target: "wasm32-wasi", CPU: "native"}, "native CPU selection is not supported for wasm32-wasi"},
 	} {
 		if err := ValidateOptions(refusal.options); err == nil || !strings.Contains(err.Error(), refusal.want) {
-			t.Fatalf("%+v: got %v, want %q", refusal.options, err, refusal.want)
+			test.Fatalf("%+v: got %v, want %q", refusal.options, err, refusal.want)
 		}
 	}
-	t.Setenv("WASI_SYSROOT", "")
-	if err := ValidateOptions(Options{Target: "wasm32-wasi"}); err == nil || !strings.Contains(err.Error(), "requires WASI_SYSROOT") {
-		t.Fatalf("missing sysroot: %v", err)
+	test.Setenv("WASI_SYSROOT", "")
+	if err := ValidateOptions(
+		Options{Target: "wasm32-wasi"},
+	); err == nil || !strings.Contains(err.Error(), "requires WASI_SYSROOT") {
+		test.Fatalf("missing sysroot: %v", err)
 	}
-	t.Setenv("WASI_SYSROOT", filepath.Join(t.TempDir(), "absent"))
+	test.Setenv("WASI_SYSROOT", filepath.Join(test.TempDir(), "absent"))
 	if err := ValidateOptions(Options{Target: "wasm32-wasi"}); err == nil {
-		t.Fatal("accepted nonexistent sysroot")
+		test.Fatal("accepted nonexistent sysroot")
 	}
 }
 
 // ValidateOptions takes the table's triple for this host alone (toolchain's TestTheTripleTable holds its rows), refuses
 // a darwin triple for another platform as a cross build no SDK is pinned for, a linux one as a cross build whose
 // sysroot isn't pinned yet, and a triple the table doesn't hold. Mutants: the darwin refusal dropped; the linux one.
-func TestValidateOptionsTakesTheTable(t *testing.T) {
-	t.Parallel()
+func TestValidateOptionsTakesTheTable(test *testing.T) {
+	test.Parallel()
 	want := map[[2]string]string{
 		{"linux", "amd64"}:  "x86_64-linux-gnu",
 		{"linux", "arm64"}:  "aarch64-linux-gnu",
@@ -72,18 +81,33 @@ func TestValidateOptionsTakesTheTable(t *testing.T) {
 		switch {
 		case host:
 			if err != nil {
-				t.Errorf("ValidateOptions refuses %s on %s/%s: %v", triple, goruntime.GOOS, goruntime.GOARCH, err)
+				test.Errorf("ValidateOptions refuses %s on %s/%s: %v", triple, goruntime.GOOS, goruntime.GOARCH, err)
 			}
 		case platform[0] == "linux":
-			if err == nil || !strings.Contains(err.Error(), triple+": a linux cross build needs its pinned sysroot (#5xsd2ha)") {
-				t.Errorf("ValidateOptions on %s/%s took %s: %v, want it refused as a linux cross build", goruntime.GOOS, goruntime.GOARCH, triple, err)
+			if err == nil ||
+				!strings.Contains(err.Error(), triple+": a linux cross build needs its pinned sysroot (#5xsd2ha)") {
+				test.Errorf(
+					"ValidateOptions on %s/%s took %s: %v, want it refused as a linux cross build",
+					goruntime.GOOS,
+					goruntime.GOARCH,
+					triple,
+					err,
+				)
 			}
 		case err == nil || !strings.Contains(err.Error(), triple+": a darwin cross build has no pinned SDK"):
-			t.Errorf("ValidateOptions on %s/%s took %s: %v, want it refused as a darwin cross build", goruntime.GOOS, goruntime.GOARCH, triple, err)
+			test.Errorf(
+				"ValidateOptions on %s/%s took %s: %v, want it refused as a darwin cross build",
+				goruntime.GOOS,
+				goruntime.GOARCH,
+				triple,
+				err,
+			)
 		}
 	}
-	if err := ValidateOptions(Options{Target: "riscv64-linux-gnu"}); err == nil || !strings.Contains(err.Error(), `unsupported target "riscv64-linux-gnu"`) {
-		t.Errorf("ValidateOptions took a triple the table doesn't hold: %v", err)
+	if err := ValidateOptions(
+		Options{Target: "riscv64-linux-gnu"},
+	); err == nil || !strings.Contains(err.Error(), `unsupported target "riscv64-linux-gnu"`) {
+		test.Errorf("ValidateOptions took a triple the table doesn't hold: %v", err)
 	}
 }
 
@@ -91,99 +115,149 @@ func TestValidateOptionsTakesTheTable(t *testing.T) {
 // they're unset; a build for a darwin platform not the host's is refused by name, and one for a platform the table has
 // no row for names it. Mutants: BuildPlatform reading runtime.GOOS and runtime.GOARCH alone; the darwin refusal
 // dropped.
-// Not parallel: t.Setenv changes the process environment variables GOOS and GOARCH.
-func TestAnEmptyTargetIsTheBuildsTriple(t *testing.T) {
-	t.Setenv("GOOS", "")
-	t.Setenv("GOARCH", "")
+// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+func TestAnEmptyTargetIsTheBuildsTriple(test *testing.T) {
+	test.Setenv("GOOS", "")
+	test.Setenv("GOARCH", "")
 	host, err := toolchain.Triple(goruntime.GOOS, goruntime.GOARCH)
 	if err != nil {
-		t.Skipf("this host has no native target: %v", err)
+		test.Skipf("this host has no native target: %v", err)
 	}
 	if resolved, err := ResolveTarget(Options{}); err != nil || resolved.Target != host {
-		t.Errorf("unset, the target resolves to %q, %v; want the host's own %s", resolved.Target, err, host)
+		test.Errorf("unset, the target resolves to %q, %v; want the host's own %s", resolved.Target, err, host)
 	}
 	for _, arch := range []string{"amd64", "arm64"} {
-		t.Setenv("GOOS", "linux")
-		t.Setenv("GOARCH", arch)
+		test.Setenv("GOOS", "linux")
+		test.Setenv("GOARCH", arch)
 		triple, _ := toolchain.Triple("linux", arch)
 		if resolved, err := ResolveTarget(Options{}); err != nil || resolved.Target != triple {
-			t.Errorf("for linux/%s the target resolves to %q, %v; want %s", arch, resolved.Target, err, triple)
+			test.Errorf("for linux/%s the target resolves to %q, %v; want %s", arch, resolved.Target, err, triple)
 		}
-		if resolved, err := ResolveTarget(Options{Target: "wasm32-wasi"}); err != nil || resolved.Target != "wasm32-wasi" {
-			t.Errorf("for linux/%s wasm32-wasi resolves to %q, %v; want it kept", arch, resolved.Target, err)
+		if resolved, err := ResolveTarget(
+			Options{Target: "wasm32-wasi"},
+		); err != nil || resolved.Target != "wasm32-wasi" {
+			test.Errorf("for linux/%s wasm32-wasi resolves to %q, %v; want it kept", arch, resolved.Target, err)
 		}
-		t.Setenv("GOOS", "darwin")
+		test.Setenv("GOOS", "darwin")
 		if arch == goruntime.GOARCH && goruntime.GOOS == "darwin" {
 			continue
 		}
-		if err := ValidateOptions(Options{}); err == nil || !strings.Contains(err.Error(), "a darwin cross build has no pinned SDK") {
-			t.Errorf("a darwin/%s build on %s/%s: %v, want it refused as a darwin cross build", arch, goruntime.GOOS, goruntime.GOARCH, err)
+		if err := ValidateOptions(
+			Options{},
+		); err == nil || !strings.Contains(err.Error(), "a darwin cross build has no pinned SDK") {
+			test.Errorf(
+				"a darwin/%s build on %s/%s: %v, want it refused as a darwin cross build",
+				arch,
+				goruntime.GOOS,
+				goruntime.GOARCH,
+				err,
+			)
 		}
 	}
-	t.Setenv("GOOS", "windows")
-	t.Setenv("GOARCH", "amd64")
-	if err := ValidateOptions(Options{}); err == nil || !strings.Contains(err.Error(), "no native target for windows/amd64") {
-		t.Errorf("a windows/amd64 build: %v, want it refused by its platform's name", err)
+	test.Setenv("GOOS", "windows")
+	test.Setenv("GOARCH", "amd64")
+	if err := ValidateOptions(
+		Options{},
+	); err == nil || !strings.Contains(err.Error(), "no native target for windows/amd64") {
+		test.Errorf("a windows/amd64 build: %v, want it refused by its platform's name", err)
 	}
 }
 
-// A build with `GOARCH` set to the arch this linux host isn't is refused by name, before clang runs: no sysroot for that
-// arch is pinned yet, and without one clang would compile against this host's C library and headers (#5xsd2ha).
+// A build with `GOARCH` set to the arch this linux host isn't is refused by name, before clang runs: no sysroot for
+// that arch is pinned yet, and without one clang would compile against this host's C library and headers (#5xsd2ha).
 // TestACrossBuildKeysTheBuildsArch holds such a build's flags and keys; this holds that it never builds. Mutant: the
 // linux branch of NativeTargetRefusal dropped, and the build is taken.
-// Not parallel: t.Setenv changes the process environment variables GOOS and GOARCH.
-func TestALinuxCrossBuildIsRefusedUntilItsSysrootIsPinned(t *testing.T) {
+// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+func TestALinuxCrossBuildIsRefusedUntilItsSysrootIsPinned(test *testing.T) {
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[goruntime.GOARCH]
 	if goruntime.GOOS != "linux" || other == "" {
-		t.Skipf("a linux cross build is one from a linux/amd64 or linux/arm64 host, and this is %s/%s", goruntime.GOOS, goruntime.GOARCH)
+		test.Skipf(
+			"a linux cross build is one from a linux/amd64 or linux/arm64 host, and this is %s/%s",
+			goruntime.GOOS,
+			goruntime.GOARCH,
+		)
 	}
-	t.Setenv("GOOS", "linux")
-	t.Setenv("GOARCH", other)
+	test.Setenv("GOOS", "linux")
+	test.Setenv("GOARCH", other)
 	triple, err := toolchain.Triple("linux", other)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	want := "native: " + triple + ": a linux cross build needs its pinned sysroot (#5xsd2ha), and this host is linux/" + goruntime.GOARCH
+	want := "native: " +
+		triple +
+		": a linux cross build needs its pinned sysroot (#5xsd2ha), and this host is linux/" +
+		goruntime.GOARCH
 	for _, options := range []Options{{}, {Sanitize: true}, {Release: true}} {
 		if err := ValidateOptions(options); err == nil || err.Error() != want {
-			t.Errorf("a linux/%s build %+v on this linux/%s host: %v, want %q", other, options, goruntime.GOARCH, err, want)
+			test.Errorf(
+				"a linux/%s build %+v on this linux/%s host: %v, want %q",
+				other,
+				options,
+				goruntime.GOARCH,
+				err,
+				want,
+			)
 		}
 	}
-	t.Setenv("GOARCH", goruntime.GOARCH)
+	test.Setenv("GOARCH", goruntime.GOARCH)
 	if err := ValidateOptions(Options{}); err != nil {
-		t.Errorf("this host's own linux/%s build is refused: %v", goruntime.GOARCH, err)
+		test.Errorf("this host's own linux/%s build is refused: %v", goruntime.GOARCH, err)
 	}
 }
 
 // native's build platform is toolchain.Platform's, the one reader cgo's compilers read, so their triples can't drift:
-// the two agree with `GOOS` and `GOARCH` set, unset and empty, and for a list of settings holding two of `GOARCH`, which
-// buildPlatformOf is handed since the process's own environment holds only one, the last one wins in both. Mutant C:
-// buildPlatformOf reading os.Getenv rather than its list, which keeps every case but the list's, where it reads this
+// the two agree with `GOOS` and `GOARCH` set, unset and empty, and for a list of settings holding two of `GOARCH`,
+// which buildPlatformOf is handed since the process's own environment holds only one, the last one wins in both. Mutant
+// C: buildPlatformOf reading os.Getenv rather than its list, which keeps every case but the list's, where it reads this
 // process's.
-// Not parallel: t.Setenv changes the process environment variables GOOS and GOARCH.
-func TestATargetsPlatformIsToolchainsPlatform(t *testing.T) {
+// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+func TestATargetsPlatformIsToolchainsPlatform(test *testing.T) {
 	for _, setting := range []struct{ goos, goarch string }{{"linux", "arm64"}, {"darwin", "amd64"}, {"", ""}} {
-		t.Setenv("GOOS", setting.goos)
-		t.Setenv("GOARCH", setting.goarch)
+		test.Setenv("GOOS", setting.goos)
+		test.Setenv("GOARCH", setting.goarch)
 		goos, goarch := BuildPlatform()
 		wantGoos, wantGoarch := toolchain.Platform(os.Environ())
 		if goos != wantGoos || goarch != wantGoarch {
-			t.Errorf("GOOS=%q GOARCH=%q: native's platform is %s/%s, toolchain's %s/%s", setting.goos, setting.goarch, goos, goarch, wantGoos, wantGoarch)
+			test.Errorf(
+				"GOOS=%q GOARCH=%q: native's platform is %s/%s, toolchain's %s/%s",
+				setting.goos,
+				setting.goarch,
+				goos,
+				goarch,
+				wantGoos,
+				wantGoarch,
+			)
 		}
 	}
 	os.Unsetenv("GOOS")
 	os.Unsetenv("GOARCH")
 	if goos, goarch := BuildPlatform(); goos != goruntime.GOOS || goarch != goruntime.GOARCH {
-		t.Errorf("unset, native's platform is %s/%s, want this process's %s/%s", goos, goarch, goruntime.GOOS, goruntime.GOARCH)
+		test.Errorf(
+			"unset, native's platform is %s/%s, want this process's %s/%s",
+			goos,
+			goarch,
+			goruntime.GOOS,
+			goruntime.GOARCH,
+		)
 	}
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[goruntime.GOARCH]
 	if other == "" {
-		t.Skipf("no other arch is a native target beside %s", goruntime.GOARCH)
+		test.Skipf("no other arch is a native target beside %s", goruntime.GOARCH)
 	}
 	settings := []string{"GOOS=linux", "GOARCH=" + goruntime.GOARCH, "PATH=/bin", "GOARCH=" + other}
 	goos, goarch := buildPlatformOf(settings)
-	if wantGoos, wantGoarch := toolchain.Platform(settings); goos != wantGoos || goarch != wantGoarch || goarch != other {
-		t.Errorf("%q: native's platform is %s/%s, toolchain's %s/%s, want linux/%s", settings, goos, goarch, wantGoos, wantGoarch, other)
+	if wantGoos, wantGoarch := toolchain.Platform(
+		settings,
+	); goos != wantGoos || goarch != wantGoarch || goarch != other {
+		test.Errorf(
+			"%q: native's platform is %s/%s, toolchain's %s/%s, want linux/%s",
+			settings,
+			goos,
+			goarch,
+			wantGoos,
+			wantGoarch,
+			other,
+		)
 	}
 }
 
@@ -191,21 +265,28 @@ func TestATargetsPlatformIsToolchainsPlatform(t *testing.T) {
 // native program key one, by Flags and the compiler's report, with no platform part of their own, so the triple
 // Flags passes as --target is the only thing that tells the two arches apart. Mutant A: Flags without the --target, and
 // the two keys collide here.
-// Not parallel: t.Setenv changes the process environment variables GOOS and GOARCH.
-func TestAProductKeysEachArchApart(t *testing.T) {
+// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+func TestAProductKeysEachArchApart(test *testing.T) {
 	repository, err := filepath.Abs("../..")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	keys := map[string]string{}
 	for _, arch := range []string{"amd64", "arm64"} {
-		t.Setenv("GOOS", "linux")
-		t.Setenv("GOARCH", arch)
-		inputs := buildcache.Inputs{Name: "native triple probe", Flags: Flags(Options{Sanitize: true}), Toolchain: []string{"clang version 20.1.8"}}
+		test.Setenv("GOOS", "linux")
+		test.Setenv("GOARCH", arch)
+		inputs := buildcache.Inputs{
+			Name:      "native triple probe",
+			Flags:     Flags(Options{Sanitize: true}),
+			Toolchain: []string{"clang version 20.1.8"},
+		}
 		keys[arch] = buildcache.NameKey(repository, inputs)
 	}
 	if keys["amd64"] == keys["arm64"] {
-		t.Fatalf("one product keyed for linux/amd64 and for linux/arm64 holds one key, %s: its flags name no target", keys["amd64"])
+		test.Fatalf(
+			"one product keyed for linux/amd64 and for linux/arm64 holds one key, %s: its flags name no target",
+			keys["amd64"],
+		)
 	}
 }
 
@@ -214,25 +295,31 @@ func TestAProductKeysEachArchApart(t *testing.T) {
 // platform: an arm64 build on an amd64 box holds aarch64-linux-gnu and arm64, never x86_64-linux-gnu or amd64. The
 // archive's key is read from its parts, with no clang run, since this host has no headers for the other arch. Mutant B:
 // BuildPlatform returning runtime.GOARCH always, so the cross build keys as this host's arch, and this goes red.
-// Not parallel: t.Setenv changes the process environment variables GOOS and GOARCH.
-func TestACrossBuildKeysTheBuildsArch(t *testing.T) {
+// Not parallel: test.Setenv changes the process environment variables GOOS and GOARCH.
+func TestACrossBuildKeysTheBuildsArch(test *testing.T) {
 	other := map[string]string{"amd64": "arm64", "arm64": "amd64"}[goruntime.GOARCH]
 	if other == "" {
-		t.Skipf("no other arch is a native target beside %s", goruntime.GOARCH)
+		test.Skipf("no other arch is a native target beside %s", goruntime.GOARCH)
 	}
-	t.Setenv("GOOS", "linux")
-	t.Setenv("GOARCH", other)
+	test.Setenv("GOOS", "linux")
+	test.Setenv("GOARCH", other)
 	triple, err := toolchain.Triple("linux", other)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	hostTriple, err := toolchain.Triple("linux", goruntime.GOARCH)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	flags := Flags(Options{})
 	if !slices.Contains(flags, "--target="+triple) || slices.Contains(flags, "--target="+hostTriple) {
-		t.Errorf("a linux/%s build on a %s host compiles with %q, want --target=%s alone", other, goruntime.GOARCH, flags, triple)
+		test.Errorf(
+			"a linux/%s build on a %s host compiles with %q, want --target=%s alone",
+			other,
+			goruntime.GOARCH,
+			flags,
+			triple,
+		)
 	}
 	files := []RuntimeFile{{"probe.c", []byte("int probe;\n")}}
 	for name, parts := range map[string][]string{
@@ -241,12 +328,18 @@ func TestACrossBuildKeysTheBuildsArch(t *testing.T) {
 	} {
 		for _, part := range []string{"arch " + other, "flag --target=" + triple} {
 			if !slices.Contains(parts, part) {
-				t.Errorf("the archive's key as %s spelling holds no %q: %q", name, part, parts)
+				test.Errorf("the archive's key as %s spelling holds no %q: %q", name, part, parts)
 			}
 		}
 		for _, part := range []string{"arch " + goruntime.GOARCH, "flag --target=" + hostTriple} {
 			if slices.Contains(parts, part) {
-				t.Errorf("the archive's key as %s spelling holds the host's %q: a linux/%s build keyed as %s", name, part, other, goruntime.GOARCH)
+				test.Errorf(
+					"the archive's key as %s spelling holds the host's %q: a linux/%s build keyed as %s",
+					name,
+					part,
+					other,
+					goruntime.GOARCH,
+				)
 			}
 		}
 	}

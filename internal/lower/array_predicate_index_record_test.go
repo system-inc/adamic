@@ -41,23 +41,46 @@ func isArrayArgument(source string) string {
 // Mutants (array_predicate_index_record.mutants.md): M1, condition 2 dropped, every index value admitted, turns
 // unknown-value, callable-value and length-value red, each lowering past isArray. M5, the Function test dropped, turns
 // length-value red.
-func TestArrayPredicateIndexArmRefusals(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmRefusals(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, node string }{
-		{"unknown-value", "interface Bag { [key: string]: unknown }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n", "true\n"},
-		{"length-value", "interface Bag { [key: string]: { length: number } }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n", "true\n"},
-		{"callable-value", "interface Bag { [key: string]: string | (() => void) }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n", "true\n"},
+		{
+			"unknown-value",
+			"interface Bag { [key: string]: unknown }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n",
+			"true\n",
+		},
+		{
+			"length-value",
+			"interface Bag { [key: string]: { length: number } }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n",
+			"true\n",
+		},
+		{
+			"callable-value",
+			"interface Bag { [key: string]: string | (() => void) }\nfunction isList(value: Bag | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['a'])));\n",
+			"true\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			if node := runAgreementNode(t, writeAgreementSource(t, "main.a", row.source)); string(node.stdout) != row.node || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want %q", node.code, node.stdout, node.stderr, row.node)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			if node := runAgreementNode(
+				test,
+				writeAgreementSource(test, "main.a", row.source),
+			); string(node.stdout) != row.node || node.code != 0 {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want %q",
+					node.code,
+					node.stdout,
+					node.stderr,
+					row.node,
+				)
 			}
-			_, err := lowerSource(t, row.source)
+			_, err := lowerSource(test, row.source)
 			var notYet *NotYet
 			const what = "Array.isArray on a tuple or an erased object/any/unknown view"
-			if where := isArrayArgument(row.source); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				t.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+			if where := isArrayArgument(
+				row.source,
+			); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
 			}
 		})
 	}
@@ -78,8 +101,8 @@ func TestArrayPredicateIndexArmRefusals(t *testing.T) {
 // Mutants: M1, condition 2 dropped, turns open red on Bag, Loosely, Calls, Unknowns and Lengths; M4, condition 1
 // relaxed to any one index signature, turns open red on Numbered, NumberOnly, Pattern and Sym; M5, the Function test
 // dropped, turns open red on Lengths; M6, condition 3 dropped, turns closed-world-string-index red on all three.
-func TestArrayPredicateIndexArmValueType(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmValueType(test *testing.T) {
+	test.Parallel()
 	const declarations = jsonRecovery + `interface Bag<V> { [key: string]: V }
 interface Bounded<V extends string | number> { [key: string]: V }
 interface Loosely<V extends string | (() => void)> { [key: string]: V }
@@ -96,14 +119,33 @@ interface Lettered { [key: string]: { a: string } }
 		name, source string
 		admitted     map[string]bool
 	}{
-		{"open", declarations, map[string]bool{"AdamicJsonRecoveryObject": true, "Bag": false, "Bounded": true, "Loosely": false, "Counts": true, "Calls": false, "Unknowns": false, "Named": false, "Numbered": false, "NumberOnly": false, "Pattern": false, "Sym": false, "Lengths": false, "Lettered": true}},
-		{"closed-world-string-index", declarations + "interface Loose extends ReadonlyArray<string> { [key: string]: unknown }\n", map[string]bool{"AdamicJsonRecoveryObject": false, "Bounded": false, "Counts": false}},
+		{"open", declarations, map[string]bool{
+			"AdamicJsonRecoveryObject": true,
+			"Bag":                      false,
+			"Bounded":                  true,
+			"Loosely":                  false,
+			"Counts":                   true,
+			"Calls":                    false,
+			"Unknowns":                 false,
+			"Named":                    false,
+			"Numbered":                 false,
+			"NumberOnly":               false,
+			"Pattern":                  false,
+			"Sym":                      false,
+			"Lengths":                  false,
+			"Lettered":                 true,
+		}},
+		{
+			"closed-world-string-index",
+			declarations + "interface Loose extends ReadonlyArray<string> { [key: string]: unknown }\n",
+			map[string]bool{"AdamicJsonRecoveryObject": false, "Bounded": false, "Counts": false},
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := load.Load([]string{writeAgreementSource(t, "main.ts", probe.source)})
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -122,11 +164,11 @@ interface Lettered { [key: string]: { a: string } }
 				seen[name] = true
 				declared := checked.GetDeclaredTypeOfSymbol(checked.GetSymbolOfDeclaration(statement))
 				if got := l.arrayExcludedIndexArm(declared); got != want {
-					t.Errorf("%s: arrayExcludedIndexArm %v, want %v", name, got, want)
+					test.Errorf("%s: arrayExcludedIndexArm %v, want %v", name, got, want)
 				}
 			}
 			if len(seen) != len(probe.admitted) {
-				t.Fatalf("asked %d declarations, found %d", len(probe.admitted), len(seen))
+				test.Fatalf("asked %d declarations, found %d", len(probe.admitted), len(seen))
 			}
 		})
 	}
@@ -135,9 +177,12 @@ interface Lettered { [key: string]: { a: string } }
 // An index arm whose value is an object no function is assignable to is in the domain, both ways, as Node answers:
 // Lettered's { a: string } passes condition 2, so isArray decides `Lettered | string[]` (Diagnostics' ruling on
 // #gcec0bx). M5 leaves it green; M1 does too, since it only admits more.
-func TestArrayPredicateIndexArmObjectValueAgrees(t *testing.T) {
-	t.Parallel()
-	lowersAndAgreesWithNode(t, "interface Lettered { [key: string]: { a: string } }\nfunction isList(value: Lettered | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['z'])));\nconsole.log(String(isList({ x: { a: 'y' } })));\n")
+func TestArrayPredicateIndexArmObjectValueAgrees(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNode(
+		test,
+		"interface Lettered { [key: string]: { a: string } }\nfunction isList(value: Lettered | string[]): boolean { return Array.isArray(value); }\nconsole.log(String(isList(['z'])));\nconsole.log(String(isList({ x: { a: 'y' } })));\n",
+	)
 }
 
 // Language's i01 on #gcec0bx: a number-only index arm takes a string[] tsc-clean, since a number index constrains only
@@ -148,23 +193,36 @@ func TestArrayPredicateIndexArmObjectValueAgrees(t *testing.T) {
 // NumberOnly's declaration (1:21, "... numeric, symbol, patterned or callable dictionary storage", measured,
 // J-j9pbsdc), before any isArray. The row asks only that it stops, logging where, so it can't prove condition 1;
 // TestArrayPredicateIndexArmValueType's declaration rows are condition 1's proof, which M4 turns red.
-func TestArrayPredicateIndexArmKeyRefusals(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmKeyRefusals(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, node string }{
-		{"i01-number-only", "type NumberOnly = { [n: number]: string };\ntype Value = string | NumberOnly;\nfunction show(v: Value): string {\n\tif (typeof v === \"object\" && !Array.isArray(v)) return \"record \" + String(v[0]);\n\treturn \"other\";\n}\nconst arr: string[] = [\"a\"];\nconst asArm: NumberOnly = arr;\nconsole.log(show(asArm));\n", "other\n"},
+		{
+			"i01-number-only",
+			"type NumberOnly = { [n: number]: string };\ntype Value = string | NumberOnly;\nfunction show(v: Value): string {\n\tif (typeof v === \"object\" && !Array.isArray(v)) return \"record \" + String(v[0]);\n\treturn \"other\";\n}\nconst arr: string[] = [\"a\"];\nconst asArm: NumberOnly = arr;\nconsole.log(show(asArm));\n",
+			"other\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			if node := runAgreementNode(t, writeAgreementSource(t, "main.ts", row.source)); string(node.stdout) != row.node || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want %q", node.code, node.stdout, node.stderr, row.node)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			if node := runAgreementNode(
+				test,
+				writeAgreementSource(test, "main.ts", row.source),
+			); string(node.stdout) != row.node || node.code != 0 {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want %q",
+					node.code,
+					node.stdout,
+					node.stderr,
+					row.node,
+				)
 			}
-			_, err := lowerSourceAs(t, row.source, ".ts")
+			_, err := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
 			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				t.Fatalf("want a stop, got %v", err)
+				test.Fatalf("want a stop, got %v", err)
 			}
-			t.Logf("stops: %v", err)
+			test.Logf("stops: %v", err)
 		})
 	}
 }
@@ -177,23 +235,32 @@ func TestArrayPredicateIndexArmKeyRefusals(t *testing.T) {
 // #gcec0bx).
 //
 // Mutant (M7): the record narrowing skipping every other object-held or record-held member. Both rows go red.
-func TestArrayPredicateIndexArmRecordNarrowingStops(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmRecordNarrowingStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source string }{
-		{"class-instance", "class Box { n = 5; }\ntype Dict = { [key: string]: number };\nfunction first(): Box | Dict | number[] { return [1]; }\nlet v: Box | Dict | number[] = first();\nv = { a: 1 };\nconsole.log(String(Object.keys(v).length));\n"},
-		{"second-record", "type Counts = { [key: string]: number };\ntype Names = { [key: string]: string };\nfunction first(): Counts | Names | number[] { return [1]; }\nlet v: Counts | Names | number[] = first();\nv = { a: 1 };\nconsole.log(String(Object.keys(v).length));\n"},
+		{
+			"class-instance",
+			"class Box { n = 5; }\ntype Dict = { [key: string]: number };\nfunction first(): Box | Dict | number[] { return [1]; }\nlet v: Box | Dict | number[] = first();\nv = { a: 1 };\nconsole.log(String(Object.keys(v).length));\n",
+		},
+		{
+			"second-record",
+			"type Counts = { [key: string]: number };\ntype Names = { [key: string]: string };\nfunction first(): Counts | Names | number[] { return [1]; }\nlet v: Counts | Names | number[] = first();\nv = { a: 1 };\nconsole.log(String(Object.keys(v).length));\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			if node := runAgreementNode(t, writeAgreementSource(t, "main.a", row.source)); string(node.stdout) != "1\n" || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want 1", node.code, node.stdout, node.stderr)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			if node := runAgreementNode(
+				test,
+				writeAgreementSource(test, "main.a", row.source),
+			); string(node.stdout) != "1\n" || node.code != 0 {
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q; want 1", node.code, node.stdout, node.stderr)
 			}
-			_, err := lowerSource(t, row.source)
+			_, err := lowerSource(test, row.source)
 			var notYet *NotYet
 			const what = "a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables"
 			where := fmt.Sprintf(":6:%d", strings.Index("console.log(String(Object.keys(v).length));", "(v)")+2)
 			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				t.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
 			}
 		})
 	}
@@ -206,8 +273,8 @@ func TestArrayPredicateIndexArmRecordNarrowingStops(t *testing.T) {
 // own words, at its argument. Node prints false for the record it's handed.
 //
 // Mutant (M3): the index arm not recorded in arrayArmSites. The program lowers past isArray and this goes red.
-func TestArrayPredicateIndexArmViewStops(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIndexArmViewStops(test *testing.T) {
+	test.Parallel()
 	source := jsonRecovery + `type Named = { readonly name: string };
 interface Other { readonly name: string; readonly kind: 'o' }
 const pair: [number, number] = [1, 2];
@@ -217,18 +284,21 @@ const named = u as Named;
 function isList(value: AdamicJsonRecoveryObject | string[]): boolean { return Array.isArray(value); }
 console.log(String(isList({ a: 1 })));
 `
-	path := writeAgreementSource(t, "main.ts", source)
-	if node := runAgreementNode(t, path); string(node.stdout) != "false\n" || node.code != 0 {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want false", node.code, node.stdout, node.stderr)
+	path := writeAgreementSource(test, "main.ts", source)
+	if node := runAgreementNode(test, path); string(node.stdout) != "false\n" || node.code != 0 {
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q; want false", node.code, node.stdout, node.stderr)
 	}
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	_, err = Lower(context.Background(), program)
 	var notYet *NotYet
 	const opening = "Array.isArray over AdamicJsonRecoveryObject, which the checked view of Named over "
-	if !errors.As(err, &notYet) || notYet.Where != path+isArrayArgument(source) || !strings.HasPrefix(notYet.What, opening) || !strings.HasSuffix(notYet.What, " can hold an array behind, unread") {
-		t.Fatalf("want checkArrayArmViews' NotYet at %s, got %v", isArrayArgument(source), err)
+	if !errors.As(err, &notYet) ||
+		notYet.Where != path+isArrayArgument(source) ||
+		!strings.HasPrefix(notYet.What, opening) ||
+		!strings.HasSuffix(notYet.What, " can hold an array behind, unread") {
+		test.Fatalf("want checkArrayArmViews' NotYet at %s, got %v", isArrayArgument(source), err)
 	}
 }

@@ -14,19 +14,25 @@ import (
 // cast and `!` share one presence check rather than each having its own.
 // Mutant: the drops-nullish road removed (the cast stops as before), presentCast answering false, and every row
 // here stops with castDropsNullish's NotYet.
-func TestDropsNullishCastLowersAsPresenceCheck(t *testing.T) {
-	t.Parallel()
+func TestDropsNullishCastLowersAsPresenceCheck(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"undefined", "interface S { readonly n: number } function f(x: S | undefined): S { return x as S; }"},
 		{"null", "interface S { readonly n: number } function f(x: S | null): S { return x as S; }"},
-		{"undefined and null", "interface S { readonly n: number } function f(x: S | null | undefined): S { return x as S; }"},
-		{"a call's result", "interface S { readonly n: number } function find(x: S, found: boolean): S | undefined { return found ? x : undefined; } function f(x: S): number { return (find(x, true) as S).n; }"},
+		{
+			"undefined and null",
+			"interface S { readonly n: number } function f(x: S | null | undefined): S { return x as S; }",
+		},
+		{
+			"a call's result",
+			"interface S { readonly n: number } function find(x: S, found: boolean): S | undefined { return found ? x : undefined; } function f(x: S): number { return (find(x, true) as S).n; }",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSourceAs(test, probe.source, ".ts")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			checks := 0
 			for _, function := range program.Functions {
@@ -37,16 +43,19 @@ func TestDropsNullishCastLowersAsPresenceCheck(t *testing.T) {
 					}
 					checks++
 					if present.Fallback != nil {
-						t.Fatalf("the check is %#v, want a Coalesce that panics", present)
+						test.Fatalf("the check is %#v, want a Coalesce that panics", present)
 					}
-					if text := program.Strings[present.Panic.(ir.StringConstant).Index]; !strings.HasPrefix(text, "cast failed: this ") || !strings.HasSuffix(text, " is not a S") {
-						t.Fatalf("message %q, want the cast named as written", text)
+					if text := program.Strings[present.Panic.(ir.StringConstant).Index]; !strings.HasPrefix(
+						text,
+						"cast failed: this ",
+					) || !strings.HasSuffix(text, " is not a S") {
+						test.Fatalf("message %q, want the cast named as written", text)
 					}
 					return true
 				})
 			}
 			if checks != 1 || program.NonNullChecks.Checked != 1 || program.NonNullChecks.Proven != 0 {
-				t.Fatalf("got %d presence checks and %+v, want one checked site", checks, program.NonNullChecks)
+				test.Fatalf("got %d presence checks and %+v, want one checked site", checks, program.NonNullChecks)
 			}
 		})
 	}
@@ -58,38 +67,59 @@ func TestDropsNullishCastLowersAsPresenceCheck(t *testing.T) {
 // Mutant: the drops-nullish road removed (the cast stops as before) leaves this test green, and
 // TestDropsNullishCastLowersAsPresenceCheck red. presentCast's .a test dropped (checkedAssertionSource) reds the .a
 // row. The kept rows are held twice, by the identity test and by castDropsNullish, so neither dropped alone reds them.
-func TestDropsNullishCastOutsideItsShapeStops(t *testing.T) {
-	t.Parallel()
+func TestDropsNullishCastOutsideItsShapeStops(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, extension, words string }{
-		{"keeps null", "interface S { readonly n: number } function f(x: S | null | undefined): S | null { return x as S | null; }", ".ts",
-			"to S | null, which keeps null yet"},
-		{"keeps undefined", "interface S { readonly n: number } function f(x: S | null | undefined): S | undefined { return x as S | undefined; }", ".ts",
-			"to S | undefined, which keeps undefined yet"},
+		{
+			"keeps null",
+			"interface S { readonly n: number } function f(x: S | null | undefined): S | null { return x as S | null; }",
+			".ts",
+			"to S | null, which keeps null yet",
+		},
+		{
+			"keeps undefined",
+			"interface S { readonly n: number } function f(x: S | null | undefined): S | undefined { return x as S | undefined; }",
+			".ts",
+			"to S | undefined, which keeps undefined yet",
+		},
 		{"in .a", "interface S { readonly n: number } function f(x: S | undefined): S { return x as S; }", ".a",
 			"Adamic 0.1 refuses a cast the runtime can't check; "},
 		// Language's attack (#b5w3ycg, J-azebj6x): a generic `x as T` from `T | undefined`, with T instantiated to
 		// hold undefined, would stop a valid program if "the source without undefined" were judged before the
 		// instance. It stops at compile time as the view over T, the honest instance too, which fails closed; the
 		// day that view lowers, the check must be judged per instance, and these rows say so.
-		{"a generic instantiated to hold undefined", "function first<T>(x: T | undefined): T { return x as T; } const got = first<string | undefined>(undefined); console.log(String(got === undefined));", ".ts",
-			"a checked view of the intersection T over T | undefined"},
-		{"a generic, honest", "function first<T>(x: T | undefined): T { return x as T; } console.log(first<string>('a'));", ".ts",
-			"a checked view of the intersection T over T | undefined"},
-		{"a generic class's getter", "class Box<T> { constructor(readonly value: T | undefined) {} get(): T { return this.value as T; } } const box = new Box<number | undefined>(undefined); console.log(String(box.get()));", ".ts",
-			"a checked view of the intersection T over T | undefined"},
+		{
+			"a generic instantiated to hold undefined",
+			"function first<T>(x: T | undefined): T { return x as T; } const got = first<string | undefined>(undefined); console.log(String(got === undefined));",
+			".ts",
+			"a checked view of the intersection T over T | undefined",
+		},
+		{
+			"a generic, honest",
+			"function first<T>(x: T | undefined): T { return x as T; } console.log(first<string>('a'));",
+			".ts",
+			"a checked view of the intersection T over T | undefined",
+		},
+		{
+			"a generic class's getter",
+			"class Box<T> { constructor(readonly value: T | undefined) {} get(): T { return this.value as T; } } const box = new Box<number | undefined>(undefined); console.log(String(box.get()));",
+			".ts",
+			"a checked view of the intersection T over T | undefined",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, probe.extension)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
 			switch {
 			case err == nil:
-				t.Fatalf("lowered, want a stop saying %q", probe.words)
-			case probe.extension == ".a" && !errors.As(err, &refused), probe.extension == ".ts" && !errors.As(err, &notYet):
-				t.Fatalf("got %T: %v", err, err)
+				test.Fatalf("lowered, want a stop saying %q", probe.words)
+			case probe.extension == ".a" &&
+				!errors.As(err, &refused), probe.extension == ".ts" && !errors.As(err, &notYet):
+				test.Fatalf("got %T: %v", err, err)
 			case !strings.Contains(err.Error(), probe.words):
-				t.Fatalf("want %q in the stop, got %v", probe.words, err)
+				test.Fatalf("want %q in the stop, got %v", probe.words, err)
 			}
 		})
 	}

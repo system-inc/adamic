@@ -40,19 +40,22 @@ var oldSourcePaths = []*regexp.Regexp{
 // oldPackagePaths are the forms package native read the C by from its own directory, which every read of would now
 // miss: its embed, and a read, walk or absolute path of runtime/ beside it. filepath.Join("runtime", ...) isn't one,
 // since it also names a build directory's link to the archive cache.
-var oldPackagePaths = regexp.MustCompile(`//go:embed runtime/|(?:os\.ReadFile|os\.WriteFile|os\.ReadDir|filepath\.Abs|filepath\.WalkDir)\("runtime[/"]`)
+var oldPackagePaths = regexp.MustCompile(
+	`//go:embed runtime/|(?:os\.ReadFile|os\.WriteFile|os\.ReadDir|filepath\.Abs|filepath\.WalkDir)\("runtime[/"]`,
+)
 
-// trackedGoFiles are the repository's tracked Go files outside records, repository-relative, with the repository's root.
-func trackedGoFiles(t *testing.T) (string, []string) {
-	t.Helper()
+// trackedGoFiles are the repository's tracked Go files outside records, repository-relative, with the repository's
+// root.
+func trackedGoFiles(test *testing.T) (string, []string) {
+	test.Helper()
 	// Reads: *.go
 	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	entries, err := tracked.Files(root)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var files []string
 	for _, entry := range entries {
@@ -62,7 +65,7 @@ func trackedGoFiles(t *testing.T) (string, []string) {
 		files = append(files, entry.Path)
 	}
 	if !slices.Contains(files, ownFile) {
-		t.Fatalf("the tracked files don't hold %s, so they aren't this repository's", ownFile)
+		test.Fatalf("the tracked files don't hold %s, so they aren't this repository's", ownFile)
 	}
 	return root, files
 }
@@ -82,11 +85,12 @@ func record(name string) bool {
 }
 
 // No Go file reaches the runtime's C where it was, internal/native/runtime: every reader moved with it to
-// internal/native_runtime/c, and one left behind reads a directory that's gone, or a test's mutant edits nothing. Mutant:
-// internal/oracle/date_iso_string_test.go's read put back to internal/native/runtime/date.c, and this names its line.
-func TestNoGoFileReadsTheRuntimeWhereItWas(t *testing.T) {
-	t.Parallel()
-	root, files := trackedGoFiles(t)
+// internal/native_runtime/c, and one left behind reads a directory that's gone, or a test's mutant edits nothing.
+// Mutant: internal/oracle/date_iso_string_test.go's read put back to internal/native/runtime/date.c, and this names its
+// line.
+func TestNoGoFileReadsTheRuntimeWhereItWas(test *testing.T) {
+	test.Parallel()
+	root, files := trackedGoFiles(test)
 	var found []string
 	for _, name := range files {
 		if name == ownFile {
@@ -94,7 +98,7 @@ func TestNoGoFileReadsTheRuntimeWhereItWas(t *testing.T) {
 		}
 		contents, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		inNative := filepath.ToSlash(filepath.Dir(name)) == "internal/native"
 		for number, line := range strings.Split(string(contents), "\n") {
@@ -108,7 +112,10 @@ func TestNoGoFileReadsTheRuntimeWhereItWas(t *testing.T) {
 		}
 	}
 	if len(found) > 0 {
-		t.Fatalf("these read the runtime's C at internal/native/runtime, which moved to internal/native_runtime/c:\n%s", strings.Join(found, "\n"))
+		test.Fatalf(
+			"these read the runtime's C at internal/native/runtime, which moved to internal/native_runtime/c:\n%s",
+			strings.Join(found, "\n"),
+		)
 	}
 }
 
@@ -128,16 +135,21 @@ var wholeNativeWithoutTheRuntime = map[string]string{
 // list is as often a variable as the field. A list that compiles nothing and reads no C is named in
 // wholeNativeWithoutTheRuntime with why. Mutant: internal/native/case_test.go's case-mapping-probe put back to
 // Files: []string{"internal/native"}, and this names its line and caseMappingHarness.
-func TestEveryKeyNamingNativeWholeNamesTheRuntime(t *testing.T) {
-	t.Parallel()
-	root, files := trackedGoFiles(t)
+func TestEveryKeyNamingNativeWholeNamesTheRuntime(test *testing.T) {
+	test.Parallel()
+	root, files := trackedGoFiles(test)
 	var found []string
 	allowed := map[string]bool{}
 	for _, name := range files {
 		fileSet := token.NewFileSet()
-		file, err := parser.ParseFile(fileSet, filepath.Join(root, filepath.FromSlash(name)), nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(
+			fileSet,
+			filepath.Join(root, filepath.FromSlash(name)),
+			nil,
+			parser.SkipObjectResolution,
+		)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		for _, declaration := range file.Decls {
 			holder := declarationName(declaration)
@@ -147,7 +159,8 @@ func TestEveryKeyNamingNativeWholeNamesTheRuntime(t *testing.T) {
 					return true
 				}
 				elements := stringElements(literal)
-				if !slices.Contains(elements, "internal/native") || slices.Contains(elements, "internal/native_runtime") {
+				if !slices.Contains(elements, "internal/native") ||
+					slices.Contains(elements, "internal/native_runtime") {
 					return true
 				}
 				key := name + " " + holder
@@ -167,7 +180,10 @@ func TestEveryKeyNamingNativeWholeNamesTheRuntime(t *testing.T) {
 	}
 	slices.Sort(found)
 	if len(found) > 0 {
-		t.Fatalf("these name internal/native whole without internal/native_runtime, where the runtime's C now is:\n%s", strings.Join(found, "\n"))
+		test.Fatalf(
+			"these name internal/native whole without internal/native_runtime, where the runtime's C now is:\n%s",
+			strings.Join(found, "\n"),
+		)
 	}
 }
 

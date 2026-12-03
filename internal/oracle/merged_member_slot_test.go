@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-func TestMergedMemberSlot(t *testing.T) {
-	t.Parallel()
+func TestMergedMemberSlot(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct {
 		name, stdout, stop string
 	}{
@@ -29,37 +29,39 @@ func TestMergedMemberSlot(t *testing.T) {
 		{name: "inherited", stdout: "undefined a,b\nm a,b,f\n"},
 		{name: "ordinary_optional", stdout: "a,f true {\"a\":1}\na,f true {\"a\":1,\"f\":\"m\"}\n"},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/merged_member_slot", pin.name+".ts"))
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/merged_member_slot", pin.name+".ts"),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			want := run{stdout: []byte(pin.stdout)}
 			if diff := disagreement(want, node); diff != "" {
-				t.Fatalf("Node: %s, got %s", diff, checkedNamesShown(node))
+				test.Fatalf("Node: %s, got %s", diff, checkedNamesShown(node))
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			// This ruled stop diverges from Node, which reads undefined.
 			if pin.stop != "" {
 				want = run{exitCode: 70, stderr: []byte(pin.stop)}
 			}
-			native, _ := natively(t, program)
+			native, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
 			}{
 				{"native", native},
-				{"JavaScript", onJavaScriptBackend(t, program)},
+				{"JavaScript", onJavaScriptBackend(test, program)},
 			} {
 				if diff := disagreement(want, backend.got); diff != "" {
-					t.Errorf("%s: %s, got %s", backend.name, diff, checkedNamesShown(backend.got))
+					test.Errorf("%s: %s, got %s", backend.name, diff, checkedNamesShown(backend.got))
 				} else {
-					t.Logf("%s: %s", backend.name, checkedNamesShown(backend.got))
+					test.Logf("%s: %s", backend.name, checkedNamesShown(backend.got))
 				}
 			}
 		})

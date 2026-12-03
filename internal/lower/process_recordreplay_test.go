@@ -18,18 +18,18 @@ func processRecordReplayModules(body string) map[string]string {
 }
 
 // A plain read is IR undefined on every target, never a slot of the process object.
-func TestProcessRecordReplayReadsUndefined(t *testing.T) {
-	t.Parallel()
+func TestProcessRecordReplayReadsUndefined(test *testing.T) {
+	test.Parallel()
 	for _, body := range []string{
 		"console.log(String(!!process.recordreplay));",
 		"console.log(typeof process.recordreplay);",
 		"const r = process.recordreplay; console.log(typeof r);",
 	} {
-		t.Run(body, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerModules(t, processRecordReplayModules(body))
+		test.Run(body, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerModules(test, processRecordReplayModules(body))
 			if err != nil {
-				t.Fatalf("want it to lower, got %v", err)
+				test.Fatalf("want it to lower, got %v", err)
 			}
 			undefined := false
 			check := func(value any) bool {
@@ -37,7 +37,7 @@ func TestProcessRecordReplayReadsUndefined(t *testing.T) {
 					undefined = true
 				}
 				if property, ok := value.(ir.Property); ok && property.Name == "recordreplay" {
-					t.Error("recordreplay read from a slot")
+					test.Error("recordreplay read from a slot")
 				}
 				return true
 			}
@@ -47,15 +47,15 @@ func TestProcessRecordReplayReadsUndefined(t *testing.T) {
 			}
 			// typeof may simplify undefined to its string before IR is walked, as browser's does.
 			if !undefined && !strings.Contains(body, "typeof process.recordreplay") {
-				t.Error("no IR undefined for recordreplay")
+				test.Error("no IR undefined for recordreplay")
 			}
 		})
 	}
 }
 
 // Every write, install, reflection and later view stops with recordreplay named, as browser's do.
-func TestProcessRecordReplayRoadsStop(t *testing.T) {
-	t.Parallel()
+func TestProcessRecordReplayRoadsStop(test *testing.T) {
+	test.Parallel()
 	for _, body := range []string{
 		"process.recordreplay = 1;",
 		// Language's first attack: a view naming the member, written through.
@@ -72,9 +72,9 @@ func TestProcessRecordReplayRoadsStop(t *testing.T) {
 		"const { recordreplay } = process; console.log(typeof recordreplay);",
 		"Object.assign(globalThis.process, { recordreplay: true });",
 	} {
-		t.Run(body, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerModules(t, processRecordReplayModules(body))
+		test.Run(body, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerModules(test, processRecordReplayModules(body))
 			var notYet *NotYet
 			var refused *Refused
 			what := ""
@@ -86,12 +86,13 @@ func TestProcessRecordReplayRoadsStop(t *testing.T) {
 			}
 			// The temporary path contains the subtest's recordreplay spelling; only the payload counts.
 			if !strings.Contains(what, "recordreplay") {
-				t.Fatalf("want a stop naming recordreplay, got %v", err)
+				test.Fatalf("want a stop naming recordreplay, got %v", err)
 			}
-			if strings.HasPrefix(body, "const k") && what != "a run-time key on process, which could name process.browser or process.recordreplay" {
-				t.Fatalf("want the run-time key diagnostic, got %v", err)
+			if strings.HasPrefix(body, "const k") &&
+				what != "a run-time key on process, which could name process.browser or process.recordreplay" {
+				test.Fatalf("want the run-time key diagnostic, got %v", err)
 			}
-			t.Log(err)
+			test.Log(err)
 		})
 	}
 }

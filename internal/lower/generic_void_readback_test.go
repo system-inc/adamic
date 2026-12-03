@@ -17,8 +17,8 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-func TestGenericVoidReadbackUsesOwnSignature(t *testing.T) {
-	t.Parallel()
+func TestGenericVoidReadbackUsesOwnSignature(test *testing.T) {
+	test.Parallel()
 	const source = `
 function read<T>(values: T | T[] | undefined): T | T[] | undefined { if (values === undefined) return undefined; return values; }
 function overload<T>(values: T | T[] | undefined): T | T[] | undefined;
@@ -27,13 +27,13 @@ const nonvoid = read<number>([3]);
 const genuine = read<void>([]);
 const foreign = overload<number>([3]);
 `
-	file := writeAgreementSource(t, "main.ts", source)
+	file := writeAgreementSource(test, "main.ts", source)
 	program, err := load.Load([]string{file})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	entry := program.Files()[0]
-	types, release := program.Checker(t.Context(), entry)
+	types, release := program.Checker(test.Context(), entry)
 	defer release()
 	l := &lowering{checker: types, program: program}
 	statements := entry.Statements.Nodes
@@ -46,7 +46,7 @@ const foreign = overload<number>([3]);
 	mapper := reflect.ValueOf(&withoutMapper).Elem().FieldByName("mapper")
 	reflect.NewAt(mapper.Type(), unsafe.Pointer(mapper.UnsafeAddr())).Elem().SetZero()
 	if withoutMapper.Target() != readTarget || !l.signatureReachesVoid(readTarget, &withoutMapper) {
-		t.Fatal("the copied signature must reach fallback with read's exact target")
+		test.Fatal("the copied signature must reach fallback with read's exact target")
 	}
 
 	for _, probe := range []struct {
@@ -57,34 +57,52 @@ const foreign = overload<number>([3]);
 		want        string
 	}{
 		{"nonvoid", statements[0], readCall, types.GetResolvedSignature(readCall), ""},
-		{"genuine void", statements[0], call(4), types.GetResolvedSignature(call(4)), "read's T = void (read from the signature)"},
-		{"foreign overload", statements[2], call(5), types.GetResolvedSignature(call(5)), "overload's T = void (read from the signature)"},
-		{"exact target with nil mapper", statements[0], readCall, &withoutMapper, "read's T = void (read from the signature)"},
+		{
+			"genuine void",
+			statements[0],
+			call(4),
+			types.GetResolvedSignature(call(4)),
+			"read's T = void (read from the signature)",
+		},
+		{
+			"foreign overload",
+			statements[2],
+			call(5),
+			types.GetResolvedSignature(call(5)),
+			"overload's T = void (read from the signature)",
+		},
+		{
+			"exact target with nil mapper",
+			statements[0],
+			readCall,
+			&withoutMapper,
+			"read's T = void (read from the signature)",
+		},
 		// Production function calls reject missing signatures before this judgment (generic.go).
 		{"nil resolved signature", statements[0], readCall, nil, "read's T = void (read from the signature)"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
+		test.Run(probe.name, func(test *testing.T) {
 			// These subtests share the parent's checker lease and diagnostic memo.
 			l.genericVoidVerdicts = nil
 			target := types.GetSignatureFromDeclaration(probe.declaration)
 			err := l.refuseGenericVoidReads(probe.call, probe.declaration, nil, target, probe.resolved)
 			if probe.want == "" {
 				if err != nil {
-					t.Fatalf("known nonvoid binder: %v", err)
+					test.Fatalf("known nonvoid binder: %v", err)
 				}
 				return
 			}
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.want) ||
 				!strings.HasSuffix(refused.What, "as a returned value") {
-				t.Fatalf("want %q preserved at the returned read, got %v", probe.want, err)
+				test.Fatalf("want %q preserved at the returned read, got %v", probe.want, err)
 			}
 		})
 	}
 }
 
-func TestGenericVoidReadbackLeavesBodyJudgments(t *testing.T) {
-	t.Parallel()
+func TestGenericVoidReadbackLeavesBodyJudgments(test *testing.T) {
+	test.Parallel()
 	const mixed = `
 function combine<T extends {}>(xs: T | T[] | undefined, ys: T | T[] | undefined): T | T[] | undefined {
     if (xs === undefined) return ys;
@@ -95,10 +113,10 @@ if (out !== undefined && Array.isArray(out)) {
     for (const item of out) console.log(String(item));
 }
 `
-	_, err := lowerSourceAs(t, mixed, ".ts")
+	_, err := lowerSourceAs(test, mixed, ".ts")
 	var pending *NotYet
 	if !errors.As(err, &pending) || pending.What != "a function returning T | T[] | undefined" {
-		t.Fatalf("want the existing return layout judgment after the nonvoid readback, got %v", err)
+		test.Fatalf("want the existing return layout judgment after the nonvoid readback, got %v", err)
 	}
 	const genuine = `
 function first<T>(items: T[] | undefined): unknown {
@@ -109,17 +127,20 @@ const hidden: () => void = () => 42;
 const items = [1].map(hidden);
 console.log(String(first<void>(items)));
 `
-	_, err = lowerSourceAs(t, genuine, ".ts")
+	_, err = lowerSourceAs(test, genuine, ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) ||
-		!strings.HasPrefix(refused.What, "a generic instantiated at void whose body reads the value: first's T = void, read at ") ||
+		!strings.HasPrefix(
+			refused.What,
+			"a generic instantiated at void whose body reads the value: first's T = void, read at ",
+		) ||
 		!strings.HasSuffix(refused.What, "through an element read whose value is read as a returned value") {
-		t.Fatalf("want the existing genuine void refusal, got %v", err)
+		test.Fatalf("want the existing genuine void refusal, got %v", err)
 	}
 }
 
-func TestGenericVoidReadbackRequiresClosedBinding(t *testing.T) {
-	t.Parallel()
+func TestGenericVoidReadbackRequiresClosedBinding(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, binder, local string
 		want                bool
@@ -144,8 +165,8 @@ func TestGenericVoidReadbackRequiresClosedBinding(t *testing.T) {
 		{"closed signature", "(value: number) => string", "", true},
 		{"project reference", "ProjectReference", "", true},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := `
 function read<T>(values: T | T[] | undefined): T | T[] | undefined {
     if (values === undefined) return undefined;
@@ -157,13 +178,13 @@ function outer<U>() {
     const result = read<` + probe.binder + `>([]);
 }
 `
-			file := writeAgreementSource(t, "main.ts", source)
+			file := writeAgreementSource(test, "main.ts", source)
 			program, err := load.Load([]string{file})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			entry := program.Files()[0]
-			types, release := program.Checker(t.Context(), entry)
+			types, release := program.Checker(test.Context(), entry)
 			defer release()
 			declaration := entry.Statements.Nodes[0]
 			body := entry.Statements.Nodes[2].Body().AsBlock().Statements.Nodes
@@ -172,18 +193,18 @@ function outer<U>() {
 			target, resolved := types.GetSignatureFromDeclaration(declaration), types.GetResolvedSignature(call)
 			l := &lowering{checker: types, program: program}
 			if resolved == nil || resolved.Target() != target || !l.signatureReachesVoid(target, resolved) {
-				t.Fatal("expected an exact target and active fallback")
+				test.Fatal("expected an exact target and active fallback")
 			}
 			binder := types.GetTypeAtLocation(declaration.TypeParameters()[0].Name())
 			if actual := l.genericVoidProvenNonvoid(declaration, binder, target, resolved); actual != probe.want {
-				t.Fatalf("binding %s: proven nonvoid = %t, want %t", probe.binder, actual, probe.want)
+				test.Fatalf("binding %s: proven nonvoid = %t, want %t", probe.binder, actual, probe.want)
 			}
 		})
 	}
 }
 
-func TestGenericVoidSelectedOverload(t *testing.T) {
-	t.Parallel()
+func TestGenericVoidSelectedOverload(test *testing.T) {
+	test.Parallel()
 	const source = `
 interface B {value: number}
 interface Files<T> {kind: "files"; item: T; close: () => void}
@@ -202,33 +223,49 @@ console.log(String(watch(config)));
 		{"matching", ""},
 		{"extra optional parameter", ", unused?: number"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			path := writeAgreementSource(t, "main.ts", strings.Replace(source, "%s", row.extra, 1))
-			program := agreeEntry(t, path, nil, 0, nil, nil)
-			binary := filepath.Join(t.TempDir(), "native")
+		test.Run(row.name, func(test *testing.T) {
+			path := writeAgreementSource(test, "main.ts", strings.Replace(source, "%s", row.extra, 1))
+			program := agreeEntry(test, path, nil, 0, nil, nil)
+			binary := filepath.Join(test.TempDir(), "native")
 			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			command := exec.CommandContext(t.Context(), binary)
+			command := exec.CommandContext(test.Context(), binary)
 			command.Env = toolchain.Env("ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
 			output, err := command.CombinedOutput()
 			if err != nil || string(output) != "42\n" {
-				t.Fatalf("sanitized native: output %q, error %v", output, err)
+				test.Fatalf("sanitized native: output %q, error %v", output, err)
 			}
 		})
 	}
 }
 
-func TestGenericVoidSelectedOverloadFallback(t *testing.T) {
-	t.Parallel()
+func TestGenericVoidSelectedOverloadFallback(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		name, overloadConstraint, implementationConstraint, handler, annotation, value, stdout string
 	}{
 		{"void", "", "", "T", "void", "undefined", "undefined\n"},
-		{"different constraint", " extends B", " extends {}", "T", "Narrow", "{ value: 42, label: 'value' }", "[object Object]\n"},
-		{"incompatible parameter", " extends B", " extends B", "B", "Narrow", "{ value: 42, label: 'value' }", "[object Object]\n"},
+		{
+			"different constraint",
+			" extends B",
+			" extends {}",
+			"T",
+			"Narrow",
+			"{ value: 42, label: 'value' }",
+			"[object Object]\n",
+		},
+		{
+			"incompatible parameter",
+			" extends B",
+			" extends B",
+			"B",
+			"Narrow",
+			"{ value: 42, label: 'value' }",
+			"[object Object]\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
+		test.Run(row.name, func(test *testing.T) {
 			source := `
 interface B { value: number }
 interface Narrow extends B { label: string }
@@ -246,23 +283,23 @@ const config: Config<` + row.annotation + `> = { item: ` + row.value + `, handle
 const result = watch(config);
 console.log(result);
 `
-			file := writeAgreementSource(t, "main.ts", source)
-			if got := runAgreementNode(t, file); got.code != 0 || string(got.stdout) != row.stdout {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+			file := writeAgreementSource(test, "main.ts", source)
+			if got := runAgreementNode(test, file); got.code != 0 || string(got.stdout) != row.stdout {
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
 			}
 			program, err := load.Load([]string{file})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			entry := program.Files()[0]
-			types, release := program.Checker(t.Context(), entry)
+			types, release := program.Checker(test.Context(), entry)
 			defer release()
 			statements := entry.Statements.Nodes
 			declaration := statements[7]
 			call := statements[9].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Initializer()
 			target, resolved := types.GetSignatureFromDeclaration(declaration), types.GetResolvedSignature(call)
 			if resolved == nil || resolved.Target() == nil || resolved.Target().Declaration() != statements[6] {
-				t.Fatal("expected the second overload")
+				test.Fatal("expected the second overload")
 			}
 			l := &lowering{checker: types, program: program}
 			// Probe the call's binder and void check directly. Overload layout
@@ -271,8 +308,11 @@ console.log(result);
 			checked := l.genericVoidCallBindings(declaration, target, resolved, bound)
 			err = l.refuseGenericVoidReads(call, declaration, checked, target, resolved)
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "a generic instantiated at void whose body reads the value: watch's T = void (read from the signature)") {
-				t.Fatalf("want the existing void refusal, got %v", err)
+			if !errors.As(err, &refused) || !strings.HasPrefix(
+				refused.What,
+				"a generic instantiated at void whose body reads the value: watch's T = void (read from the signature)",
+			) {
+				test.Fatalf("want the existing void refusal, got %v", err)
 			}
 		})
 	}

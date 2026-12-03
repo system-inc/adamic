@@ -15,12 +15,12 @@ import (
 // JavaScript. Union fields containing null and unknown are held to Node by
 // TestDestructureUnionAgrees. The eager-default mutant is documented in
 // internal/lower/destructuring-defaults.mutants.md.
-func TestDestructuringDefaultsAgree(t *testing.T) {
-	t.Parallel()
+func TestDestructuringDefaultsAgree(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/destructuring_defaults"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -28,12 +28,16 @@ func TestDestructuringDefaultsAgree(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			loomViewsDAgrees(t, directory+"/"+entry.Name())
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			loomViewsDAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 5 {
-		t.Fatalf("%d programs in %s, want 5: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 5: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

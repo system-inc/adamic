@@ -17,8 +17,8 @@ import (
 // default was wrong for a step, and it is wrong for IteratorNext for the same reason. Mutant: the
 // IteratorNext case dropped from any one of them, such as internal/lower/readiness.go's call list, and
 // this names its file and line.
-func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
-	t.Parallel()
+func TestEverySwitchOverGeneratorNextNamesIteratorNext(test *testing.T) {
+	test.Parallel()
 	// Test files and testdata aside, every Go file of the compiler.
 	// Reads: internal/**/*.go
 	root := ".."
@@ -65,7 +65,10 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
 			if generator {
 				switches++
 				if !iterator {
-					t.Errorf("%s: a switch with a case for GeneratorNext has none for IteratorNext", files.Position(node.Pos()))
+					test.Errorf(
+						"%s: a switch with a case for GeneratorNext has none for IteratorNext",
+						files.Position(node.Pos()),
+					)
 				}
 			}
 			return true
@@ -73,12 +76,15 @@ func TestEverySwitchOverGeneratorNextNamesIteratorNext(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// The emitters, fresh, split, flow's throws, lowering's proofs and the closed defaults'
 	// own cases: fewer means the walk no longer finds the compiler.
 	if switches < 12 {
-		t.Fatalf("found %d switches with a case for GeneratorNext: the walk no longer finds the compiler's", switches)
+		test.Fatalf(
+			"found %d switches with a case for GeneratorNext: the walk no longer finds the compiler's",
+			switches,
+		)
 	}
 }
 

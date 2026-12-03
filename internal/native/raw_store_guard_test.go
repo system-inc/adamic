@@ -66,9 +66,9 @@ var rawStorePrefixes = []string{"->reference = ", "].reference = ", ".value.refe
 // e.heldReferenceIn(receiver, value) goes red as an unlisted site (M1); emit_slots.go's typeof-of-pop
 // path without its escape goes red the same way (M2); and an allowlist entry for a site that no
 // longer exists goes red as stale (M3).
-func TestRawSlotStoresAreGuarded(t *testing.T) {
-	t.Parallel()
-	sites := rawStoreSites(t)
+func TestRawSlotStoresAreGuarded(test *testing.T) {
+	test.Parallel()
+	sites := rawStoreSites(test)
 	unguarded := map[string]bool{}
 	guarded := 0
 	for _, site := range sites {
@@ -78,31 +78,39 @@ func TestRawSlotStoresAreGuarded(t *testing.T) {
 		}
 		unguarded[site.key] = true
 		if _, listed := rawStoreAllowed[site.key]; !listed {
-			t.Errorf("%s (%s) stores a reference into a slot, or pops one, with no graph-aware helper: %q. Store it through keptIn, heldReferenceIn, heldIn or dropIn (or adamic_graph_hold, take or escape in the C), or, if the slot can never be a graph member's, list it in rawStoreAllowed with why", site.key, site.at, site.literal)
+			test.Errorf(
+				"%s (%s) stores a reference into a slot, or pops one, with no graph-aware helper: %q. Store it through keptIn, heldReferenceIn, heldIn or dropIn (or adamic_graph_hold, take or escape in the C), or, if the slot can never be a graph member's, list it in rawStoreAllowed with why",
+				site.key,
+				site.at,
+				site.literal,
+			)
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(rawStoreAllowed)) {
 		if rawStoreAllowed[key] == "" {
-			t.Errorf("rawStoreAllowed lists %s without why", key)
+			test.Errorf("rawStoreAllowed lists %s without why", key)
 		}
 		if !unguarded[key] {
-			t.Errorf("rawStoreAllowed lists %s, which matches no unguarded site: stale, remove it", key)
+			test.Errorf("rawStoreAllowed lists %s, which matches no unguarded site: stale, remove it", key)
 		}
 	}
 	// store's GraphCell branch, a spread literal's fields, the take loops, ArrayPop and logical
 	// assignment are graph-aware today, so a reading that finds fewer has stopped seeing the emitter.
 	if guarded < 5 {
-		t.Fatalf("read %d guarded stores from the emitter's source; the test's reading of internal/native is out of date", guarded)
+		test.Fatalf(
+			"read %d guarded stores from the emitter's source; the test's reading of internal/native is out of date",
+			guarded,
+		)
 	}
 }
 
 // rawStoreSites is every slot store and pop the emitter's source hands a call, each unguarded one
 // keyed as rawStoreAllowed is.
-func rawStoreSites(t *testing.T) []rawStoreSite {
-	t.Helper()
+func rawStoreSites(test *testing.T) []rawStoreSite {
+	test.Helper()
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	fileSet := token.NewFileSet()
 	var sites []rawStoreSite
@@ -112,7 +120,7 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 		}
 		file, err := parser.ParseFile(fileSet, path, nil, 0)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		for _, declaration := range file.Decls {
 			function := "(package)"
@@ -132,17 +140,24 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 					}
 					text, err := strconv.Unquote(literal.Value)
 					if err != nil {
-						t.Fatalf("%s: %v", fileSet.Position(literal.Pos()), err)
+						test.Fatalf("%s: %v", fileSet.Position(literal.Pos()), err)
 					}
 					store, pop := rawStoreSlotStore(text), strings.Contains(text, "elements[--")
 					if !store && !pop {
 						continue
 					}
 					guarded := true
-					if store && !strings.Contains(text, "adamic_graph_hold(") && !strings.Contains(text, "adamic_graph_take(") && !strings.Contains(text, "adamic_graph_escape(") && !rawStoreCallsHelper(call) {
+					if store &&
+						!strings.Contains(text, "adamic_graph_hold(") &&
+						!strings.Contains(text, "adamic_graph_take(") &&
+						!strings.Contains(text, "adamic_graph_escape(") &&
+						!rawStoreCallsHelper(call) {
 						guarded = false
 					}
-					if pop && !strings.Contains(text, "adamic_graph_escape") && !rawStoreMentions(call, "adamic_graph_escape") && !escaped {
+					if pop &&
+						!strings.Contains(text, "adamic_graph_escape") &&
+						!rawStoreMentions(call, "adamic_graph_escape") &&
+						!escaped {
 						guarded = false
 					}
 					position := fileSet.Position(literal.Pos())
@@ -161,7 +176,10 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 	}
 	// A call's literal is seen before a call nested in an earlier argument, so the ordinals are counted
 	// in source order, not in the walk's.
-	slices.SortStableFunc(sites, func(left, right rawStoreSite) int { return cmp.Compare(left.position, right.position) })
+	slices.SortStableFunc(
+		sites,
+		func(left, right rawStoreSite) int { return cmp.Compare(left.position, right.position) },
+	)
 	ordinals := map[string]int{}
 	for index := range sites {
 		if sites[index].guarded {
@@ -262,7 +280,9 @@ func rawStoreEscapesPops(declaration ast.Decl) bool {
 			return !found
 		}
 		ast.Inspect(branch.Body, func(inner ast.Node) bool {
-			if literal, isLiteral := inner.(*ast.BasicLit); isLiteral && literal.Kind == token.STRING && strings.Contains(literal.Value, "adamic_graph_escape(") {
+			if literal, isLiteral := inner.(*ast.BasicLit); isLiteral &&
+				literal.Kind == token.STRING &&
+				strings.Contains(literal.Value, "adamic_graph_escape(") {
 				found = true
 			}
 			return !found

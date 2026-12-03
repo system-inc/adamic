@@ -16,21 +16,23 @@ import (
 // matches unknown exactly, so these fixtures must stop at their declarations. With the oracle
 // environment set, this test runs alone in a subprocess with a synthetic row to exercise the model
 // judgment and read representation. Isolation keeps that private replacement out of parallel tests.
-func TestHostBindingProcessOracleIR(t *testing.T) {
-	t.Parallel()
+func TestHostBindingProcessOracleIR(test *testing.T) {
+	test.Parallel()
 	of := os.Getenv("ADAMIC_PROCESS_ORACLE_TYPE")
 	if of == "" {
 		for _, of := range []string{"boolean", "string", "number"} {
-			t.Run(of, func(t *testing.T) {
-				path, err := filepath.Abs(filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"))
+			test.Run(of, func(test *testing.T) {
+				path, err := filepath.Abs(
+					filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
+				)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				loaded, err := load.Load([]string{path})
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				_, err = Lower(t.Context(), loaded)
+				_, err = Lower(test.Context(), loaded)
 				var notYet *NotYet
 				var refused *Refused
 				var where, what string
@@ -42,27 +44,27 @@ func TestHostBindingProcessOracleIR(t *testing.T) {
 				}
 				want := filepath.Join(filepath.Dir(path), "core.ts") + ":3:1"
 				if where != want || what != "an ambient value declaration" {
-					t.Fatalf("want an ambient value declaration stop at %s, got %v", want, err)
+					test.Fatalf("want an ambient value declaration stop at %s, got %v", want, err)
 				}
 			})
 		}
 		return
 	}
 	if flag.Lookup("test.run").Value.String() != "^TestHostBindingProcessOracleIR$" {
-		t.Fatal("the typed-row builder must be the only selected test")
+		test.Fatal("the typed-row builder must be the only selected test")
 	}
 	switch of {
 	case "boolean", "string", "number":
 	default:
-		t.Fatalf("no synthetic process row for %q", of)
+		test.Fatalf("no synthetic process row for %q", of)
 	}
 	output := os.Getenv("ADAMIC_PROCESS_ORACLE_IR")
 	if output == "" {
-		t.Fatal("no oracle IR destination")
+		test.Fatal("no oracle IR destination")
 	}
 	rows, err := load.HostBindings()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for index := range rows {
 		if rows[index].Name == "process" && rows[index].Declaration.File == "core.ts" {
@@ -71,26 +73,28 @@ func TestHostBindingProcessOracleIR(t *testing.T) {
 	}
 	previous := hostBindingRows
 	hostBindingRows = func() ([]load.HostBinding, error) { return rows, nil }
-	t.Cleanup(func() { hostBindingRows = previous })
-	path, err := filepath.Abs(filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"))
+	test.Cleanup(func() { hostBindingRows = previous })
+	path, err := filepath.Abs(
+		filepath.Join("..", "oracle", "testdata", "host_bindings", "process_browser_"+of, "main.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	loaded, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := Lower(t.Context(), loaded)
+	program, err := Lower(test.Context(), loaded)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file, err := os.Create(output)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	defer file.Close()
 	ir.RegisterGob()
 	if err := gob.NewEncoder(file).Encode(program); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 }

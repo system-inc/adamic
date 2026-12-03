@@ -28,17 +28,17 @@ const (
 )
 
 // Every package that builds C through native or native_runtime imports internal/ccjobserver, so its builds compile
-// under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a native build without the import
-// would build unbounded under Loom. A call from a package's own code needs the import in its own code, since its
-// binary links no test file; a call from its tests needs it in any of its files. A package whose code imports a
-// package that imports it is bounded too, by that package's init, so only direct callers are held. Mutant: the
-// import taken out of a package that builds (internal/oracle's).
-func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
-	t.Parallel()
+// under the jobserver Loom names (#yzwm4rj): neither reads the environment for it, so a package that calls a native
+// build without the import would build unbounded under Loom. A call from a package's own code needs the import in its
+// own code, since its binary links no test file; a call from its tests needs it in any of its files. A package whose
+// code imports a package that imports it is bounded too, by that package's init, so only direct callers are held.
+// Mutant: the import taken out of a package that builds (internal/oracle's).
+func TestEveryNativeBuildIsBoundedByTheProcessJobserver(test *testing.T) {
+	test.Parallel()
 	// Reads: *.go
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	type directory struct {
 		callsCode, callsTest     []string
@@ -52,14 +52,20 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
 		relative, _ := filepath.Rel(root, path)
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == "cohere" || relative == "internal/ccjobserver" || entry.Name() == "testdata" || entry.Name() == "node_modules" || strings.HasPrefix(entry.Name(), ".") && relative != "." {
+			if relative == "cohere" ||
+				relative == "internal/ccjobserver" ||
+				entry.Name() == "testdata" ||
+				entry.Name() == "node_modules" ||
+				strings.HasPrefix(entry.Name(), ".") && relative != "." {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		// native's and native_runtime's own files build through their own functions, under the jobserver they're handed or
-		// the process's.
-		if !strings.HasSuffix(relative, ".go") || filepath.ToSlash(filepath.Dir(relative)) == "internal/native" || filepath.ToSlash(filepath.Dir(relative)) == "internal/native_runtime" {
+		// native's and native_runtime's own files build through their own functions, under the jobserver they're handed
+		// or the process's.
+		if !strings.HasSuffix(relative, ".go") ||
+			filepath.ToSlash(filepath.Dir(relative)) == "internal/native" ||
+			filepath.ToSlash(filepath.Dir(relative)) == "internal/native_runtime" {
 			return nil
 		}
 		files := token.NewFileSet()
@@ -102,7 +108,11 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
 			}
 			if name, ok := selector.X.(*ast.Ident); ok && slices.Contains(buildsNamed[name.Name], selector.Sel.Name) {
 				site := files.Position(selector.Pos()).String()
-				site = strings.TrimPrefix(site, root+string(filepath.Separator)) + " " + name.Name + "." + selector.Sel.Name
+				site = strings.TrimPrefix(site, root+string(filepath.Separator)) +
+					" " +
+					name.Name +
+					"." +
+					selector.Sel.Name
 				if test {
 					found.callsTest = append(found.callsTest, site)
 				} else {
@@ -114,7 +124,7 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	places := make([]string, 0, len(directories))
 	for place := range directories {
@@ -126,9 +136,19 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
 		found := directories[place]
 		switch {
 		case len(found.callsCode) > 0 && !found.importsCode:
-			t.Errorf("%s builds C through native in its own code (%s) and its code doesn't import %s, so Loom's jobserver doesn't bound it", place, found.callsCode[0], ccjobserverPath)
+			test.Errorf(
+				"%s builds C through native in its own code (%s) and its code doesn't import %s, so Loom's jobserver doesn't bound it",
+				place,
+				found.callsCode[0],
+				ccjobserverPath,
+			)
 		case len(found.callsTest) > 0 && !found.importsCode && !found.importsTest:
-			t.Errorf("%s's tests build C through native (%s) and none of its files imports %s, so Loom's jobserver doesn't bound them", place, found.callsTest[0], ccjobserverPath)
+			test.Errorf(
+				"%s's tests build C through native (%s) and none of its files imports %s, so Loom's jobserver doesn't bound them",
+				place,
+				found.callsTest[0],
+				ccjobserverPath,
+			)
 		}
 		if len(found.callsCode)+len(found.callsTest) > 0 {
 			builders++
@@ -136,6 +156,6 @@ func TestEveryNativeBuildIsBoundedByTheProcessJobserver(t *testing.T) {
 	}
 	// The walk must find the builders it holds, or the census holds nothing.
 	if builders < 10 {
-		t.Fatalf("only %d packages build C through native: the census isn't reading the tree", builders)
+		test.Fatalf("only %d packages build C through native: the census isn't reading the tree", builders)
 	}
 }

@@ -46,30 +46,30 @@ const stringUnitsCheck = `if (unit != units) { adamic_invariant("a string's unit
 // stringUnitsStop is all the short row writes to stderr: the runtime's own stop, and no sanitizer report.
 const stringUnitsStop = "adamic: panic: runtime invariant broken: a string's unit count is wrong\n"
 
-func TestStringUnitsRightReadThroughTheView(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "units")
+func TestStringUnitsRightReadThroughTheView(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "units")
 	if err := Build(stringUnitsHarness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// € is U+20AC, and the last unit is the low half of U+1F600's pair.
-	right := inlineArrayRun(t, binary, "right")
+	right := inlineArrayRun(test, binary, "right")
 	if right.exit != 0 || string(right.stdout) != "8364 56832\n" || len(right.stderr) != 0 {
-		t.Fatalf("units right: exit %d stdout %q stderr %s", right.exit, right.stdout, right.stderr)
+		test.Fatalf("units right: exit %d stdout %q stderr %s", right.exit, right.stdout, right.stderr)
 	}
-	short := inlineArrayRun(t, binary, "short")
+	short := inlineArrayRun(test, binary, "short")
 	if short.exit != 70 || len(short.stdout) != 0 || string(short.stderr) != stringUnitsStop {
-		t.Fatalf("units one short: exit %d stdout %q stderr %s", short.exit, short.stdout, short.stderr)
+		test.Fatalf("units one short: exit %d stdout %q stderr %s", short.exit, short.stdout, short.stderr)
 	}
-	t.Logf("right: %q; one short: exit %d, %q", right.stdout, short.exit, short.stderr)
+	test.Logf("right: %q; one short: exit %d, %q", right.stdout, short.exit, short.stderr)
 }
 
-func TestStringUnitsOneShortMutantOverflowsTheView(t *testing.T) {
-	t.Parallel()
+func TestStringUnitsOneShortMutantOverflowsTheView(test *testing.T) {
+	test.Parallel()
 	options := native_runtime.Options{Sanitize: true}
 	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, nil)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	mutated := false
 	for index := range files {
@@ -78,35 +78,45 @@ func TestStringUnitsOneShortMutantOverflowsTheView(t *testing.T) {
 		}
 		source := string(files[index].Contents)
 		if strings.Count(source, stringUnitsCheck) != 1 {
-			t.Fatal("string_index.c must hold build's unit check exactly once")
+			test.Fatal("string_index.c must hold build's unit check exactly once")
 		}
 		files[index].Contents = []byte(strings.Replace(source, stringUnitsCheck, "/* unit check removed */", 1))
 		mutated = true
 	}
 	if !mutated {
-		t.Fatal("no string_index.c in the runtime")
+		test.Fatal("no string_index.c in the runtime")
 	}
 	cache, err := native_runtime.CacheDirectory("string-units-mutant")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	library, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	binary := filepath.Join(t.TempDir(), "mutant")
+	binary := filepath.Join(test.TempDir(), "mutant")
 	if err := BuildWithRuntime(stringUnitsHarness, binary, options, library); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	result := inlineArrayRun(t, binary, "short")
+	result := inlineArrayRun(test, binary, "short")
 	stderr := string(result.stderr)
-	if result.exit == 0 || result.exit == 70 || strings.Contains(stderr, "runtime invariant broken") ||
-		!strings.Contains(stderr, "AddressSanitizer: heap-buffer-overflow") || !strings.Contains(stderr, "WRITE of size 2") {
-		t.Fatalf("mutant survived or failed for another reason: exit %d stdout %q stderr %s", result.exit, result.stdout, stderr)
+	if result.exit == 0 ||
+		result.exit == 70 ||
+		strings.Contains(stderr, "runtime invariant broken") ||
+		!strings.Contains(stderr, "AddressSanitizer: heap-buffer-overflow") ||
+		!strings.Contains(stderr, "WRITE of size 2") {
+		test.Fatalf(
+			"mutant survived or failed for another reason: exit %d stdout %q stderr %s",
+			result.exit,
+			result.stdout,
+			stderr,
+		)
 	}
 	for _, line := range strings.Split(stderr, "\n") {
-		if strings.Contains(line, "AddressSanitizer: heap-buffer-overflow") || strings.Contains(line, "WRITE of size 2") || strings.Contains(line, "string_index.c") {
-			t.Log(line)
+		if strings.Contains(line, "AddressSanitizer: heap-buffer-overflow") ||
+			strings.Contains(line, "WRITE of size 2") ||
+			strings.Contains(line, "string_index.c") {
+			test.Log(line)
 		}
 	}
 }

@@ -10,24 +10,28 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestAsyncUnexpectedExceptionStops(t *testing.T) {
-	t.Parallel()
+func TestAsyncUnexpectedExceptionStops(test *testing.T) {
+	test.Parallel()
 	e := emitter{function: &ir.Function{Name: "proved_safe"}, asyncSlots: map[int]int{}}
 	e.checkThrown()
-	source := "#include \"adamic.h\"\nint main(void) { adamic_thrown = (adamic_object *)1;\n" + e.out.String() + "return 0; }\n"
-	binary := filepath.Join(t.TempDir(), "unexpected-exception")
+	source := "#include \"adamic.h\"\nint main(void) { adamic_thrown = (adamic_object *)1;\n" +
+		e.out.String() +
+		"return 0; }\n"
+	binary := filepath.Join(test.TempDir(), "unexpected-exception")
 	if err := Build(source, binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	output, err := exec.Command(binary).CombinedOutput()
 	exit, ok := err.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 70 || !strings.Contains(string(output), "proved_safe: exception where the flow graph proved none") {
-		t.Fatalf("want named exit 70, got %v: %s", err, output)
+	if !ok ||
+		exit.ExitCode() != 70 ||
+		!strings.Contains(string(output), "proved_safe: exception where the flow graph proved none") {
+		test.Fatalf("want named exit 70, got %v: %s", err, output)
 	}
 }
 
-func TestAsyncUnhandledNonReferenceReasonStops(t *testing.T) {
-	t.Parallel()
+func TestAsyncUnhandledNonReferenceReasonStops(test *testing.T) {
+	test.Parallel()
 	source := `#include "async.h"
 int main(int argc, char **argv) {
     adamic_start(argc, argv);
@@ -38,14 +42,14 @@ int main(int argc, char **argv) {
     return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "non-reference-rejection")
+	binary := filepath.Join(test.TempDir(), "non-reference-rejection")
 	if err := Build(source, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	output, err := exec.Command(binary).CombinedOutput()
 	exit, ok := err.(*exec.ExitError)
 	want := "adamic: panic: compiler bug: an unhandled rejection whose reason is not a reference\n"
 	if !ok || exit.ExitCode() != 70 || string(output) != want {
-		t.Fatalf("want named exit 70, got %v: %s", err, output)
+		test.Fatalf("want named exit 70, got %v: %s", err, output)
 	}
 }

@@ -32,8 +32,14 @@ var commandRuntimes = []commandRuntimeSpec{
 	{"counted", native_runtime.Options{Count: true}, nil, "internal/oracle TestProduct_NativeRuntimesCounted0"},
 	{"sanitized", native_runtime.Options{Sanitize: true}, nil, "internal/oracle TestProduct_NativeRuntimesSanitized0"},
 	{"wasm", native_runtime.Options{Target: "wasm32-wasi"}, nil, "internal/oracle TestProduct_NativeRuntimesWASI0"},
-	// commandRuntime drops Request, so this is the archive internal/oracle's wasm-request variant builds for the empty set.
-	{"wasm-counted", native_runtime.Options{Target: "wasm32-wasi", Count: true}, nil, "internal/oracle TestProduct_NativeRuntimesWASIRequest0"},
+	// commandRuntime drops Request, so this is the archive internal/oracle's wasm-request variant builds for the empty
+	// set.
+	{
+		"wasm-counted",
+		native_runtime.Options{Target: "wasm32-wasi", Count: true},
+		nil,
+		"internal/oracle TestProduct_NativeRuntimesWASIRequest0",
+	},
 }
 
 func init() { native_runtime.SupplyRuntimes(commandRuntime) }
@@ -49,18 +55,26 @@ func commandRuntime(request native_runtime.RuntimeRequest) (string, error) {
 	if options.Count || options.Sanitize || options.ThreadSanitize || options.Target == "wasm32-wasi" {
 		options.Release = false
 	}
-	// A request's options name its triple, and a row's native options leave it empty for the build's own, so each row is
-	// compared resolved.
+	// A request's options name its triple, and a row's native options leave it empty for the build's own, so each row
+	// is compared resolved.
 	declared := slices.ContainsFunc(commandRuntimes, func(product commandRuntimeSpec) bool {
 		resolved, err := native_runtime.ResolveTarget(product.options)
 		return err == nil && resolved == options && slices.Equal(product.features, request.Features)
 	})
 	if !declared {
-		return "", fmt.Errorf("cmd/adamic: no runtime product declared for features %v with options %+v (commandRuntimes)", request.Features, request.Options)
+		return "", fmt.Errorf(
+			"cmd/adamic: no runtime product declared for features %v with options %+v (commandRuntimes)",
+			request.Features,
+			request.Options,
+		)
 	}
 	// Even an ordinary developer test must build products ahead. A cache miss must
 	// never compile C inside a behavior test, including its driver subprocesses.
-	return buildcache.BuiltAhead(commandRuntimeInputs(request), fmt.Errorf("cmd/adamic: runtime product not built ahead for features %v with options %+v; run TestProduct_CommandRuntime tests first", request.Features, request.Options))
+	return buildcache.BuiltAhead(commandRuntimeInputs(request), fmt.Errorf(
+		"cmd/adamic: runtime product not built ahead for features %v with options %+v; run TestProduct_CommandRuntime tests first",
+		request.Features,
+		request.Options,
+	))
 }
 
 // The shared package owns the identity, so readers and builders cannot drift apart.
@@ -68,62 +82,71 @@ func commandRuntimeInputs(request native_runtime.RuntimeRequest) buildcache.Inpu
 	return runtimeproducts.Inputs(request)
 }
 
-func commandRuntimeProduct(t *testing.T, name string) {
-	t.Helper()
+func commandRuntimeProduct(test *testing.T, name string) {
+	test.Helper()
 	for _, product := range commandRuntimes {
 		if product.name != name {
 			continue
 		}
 		if product.options.Target == "wasm32-wasi" && os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
-			t.Skip("set ADAMIC_ORACLE_WASI=1")
+			test.Skip("set ADAMIC_ORACLE_WASI=1")
 		}
 		if product.owner == "" {
-			runtimeproducts.CommandArchive(t, product.options, product.features)
+			runtimeproducts.CommandArchive(test, product.options, product.features)
 			return
 		}
 		request, err := native_runtime.RuntimeRequestFor(product.options, product.features...)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		jobserver, err := ccjobserver.Process()
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		buildcache.BuiltElsewhere(t, "the "+product.name+" command runtime archive", commandRuntimeInputs(request), product.owner, func(directory string) error { return request.Build(directory, 4, jobserver) })
+		buildcache.BuiltElsewhere(
+			test,
+			"the "+product.name+" command runtime archive",
+			commandRuntimeInputs(request),
+			product.owner,
+			func(directory string) error { return request.Build(directory, 4, jobserver) },
+		)
 		return
 	}
-	t.Fatalf("no command runtime product %s", name)
+	test.Fatalf("no command runtime product %s", name)
 }
 
-func TestProduct_CommandRuntimeShipped(t *testing.T) {
-	t.Parallel()
-	commandRuntimeProduct(t, "shipped")
+func TestProduct_CommandRuntimeShipped(test *testing.T) {
+	test.Parallel()
+	commandRuntimeProduct(test, "shipped")
 }
-func TestProduct_CommandRuntimeCounted(t *testing.T) {
-	t.Parallel()
-	commandRuntimeProduct(t, "counted")
+func TestProduct_CommandRuntimeCounted(test *testing.T) {
+	test.Parallel()
+	commandRuntimeProduct(test, "counted")
 }
-func TestProduct_CommandRuntimeSanitized(t *testing.T) {
-	t.Parallel()
-	commandRuntimeProduct(t, "sanitized")
+func TestProduct_CommandRuntimeSanitized(test *testing.T) {
+	test.Parallel()
+	commandRuntimeProduct(test, "sanitized")
 }
-func TestProduct_CommandRuntimeWASI(t *testing.T) { t.Parallel(); commandRuntimeProduct(t, "wasm") }
-func TestProduct_CommandRuntimeWASICounted(t *testing.T) {
-	t.Parallel()
-	commandRuntimeProduct(t, "wasm-counted")
+func TestProduct_CommandRuntimeWASI(test *testing.T) {
+	test.Parallel()
+	commandRuntimeProduct(test, "wasm")
+}
+func TestProduct_CommandRuntimeWASICounted(test *testing.T) {
+	test.Parallel()
+	commandRuntimeProduct(test, "wasm-counted")
 }
 
 // Dropping any native key part must change the product identity. Mutant: omit
 // Portable's first part when declaring the product.
-func TestCommandRuntimeProductKeyHoldsEveryPart(t *testing.T) {
-	t.Parallel()
+func TestCommandRuntimeProductKeyHoldsEveryPart(test *testing.T) {
+	test.Parallel()
 	root, err := filepath.Abs("../..")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Sanitize: true})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	key := buildcache.NameKey(root, commandRuntimeInputs(request))
 	for index, part := range request.Portable {
@@ -131,13 +154,13 @@ func TestCommandRuntimeProductKeyHoldsEveryPart(t *testing.T) {
 		changed.Portable = slices.Clone(request.Portable)
 		changed.Portable[index] += "!"
 		if buildcache.NameKey(root, commandRuntimeInputs(changed)) == key {
-			t.Errorf("native key part %.60q is missing from the product key", part)
+			test.Errorf("native key part %.60q is missing from the product key", part)
 		}
 	}
 }
 
-func TestProduct_CommandRuntimeDebug(t *testing.T) {
-	t.Parallel()
-	debugDriverEnvironment(t)
-	commandRuntimeProduct(t, "debug")
+func TestProduct_CommandRuntimeDebug(test *testing.T) {
+	test.Parallel()
+	debugDriverEnvironment(test)
+	commandRuntimeProduct(test, "debug")
 }

@@ -38,19 +38,24 @@ var unionLayoutListed = map[string]unionLayoutListing{
 		reason: "the checker typed this accessor read as boolean, so the getter the descriptor names returns a boolean; one held as Union hands it in a box, which the descriptor's `->type`, compared with Union's tag, picks out before this reads the box. The checker's type at the read is the getter's own only because internal/lower/object.go refuses \"a narrowed accessor reread, which can return a different value\": after a typeof test the read's type can be narrower than the getter's, and a getter run again can return something else. Whoever lifts that stop has to kind-test this read",
 	},
 	"emit_branches.go:emitter.coalesce:1": {
-		reason: "the checker typed value ?? fallback as number, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a number and this reads its box" + unionCoalesceTypeHolds,
+		reason: "the checker typed value ?? fallback as number, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a number and this reads its box" +
+			unionCoalesceTypeHolds,
 	},
 	"emit_branches.go:emitter.coalesce:2": {
-		reason: "the checker typed value ?? fallback as boolean, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a boolean and this reads its box" + unionCoalesceTypeHolds,
+		reason: "the checker typed value ?? fallback as boolean, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a boolean and this reads its box" +
+			unionCoalesceTypeHolds,
 	},
 	"emit_branches.go:emitter.coalesce:3": {
-		reason: "the checker typed value ?? fallback as number | undefined, and this read is used only past the present test, so the present union is a number and this reads its box" + unionCoalesceTypeHolds,
+		reason: "the checker typed value ?? fallback as number | undefined, and this read is used only past the present test, so the present union is a number and this reads its box" +
+			unionCoalesceTypeHolds,
 	},
 	"emit_branches.go:emitter.coalesce:4": {
-		reason: "the checker typed value ?? fallback as boolean | undefined, and this read is used only past the present test, so the present union is a boolean and this reads its box" + unionCoalesceTypeHolds,
+		reason: "the checker typed value ?? fallback as boolean | undefined, and this read is used only past the present test, so the present union is a boolean and this reads its box" +
+			unionCoalesceTypeHolds,
 	},
 	"emit_branches.go:emitter.coalesce:5": {
-		reason: "the checker typed value ?? fallback as the reference type Of, and this cast is used only past the present test; by Adamic's (b1) a value whose heap kind can differ from Of's is held as Union, never as Of, so a present value of type Of has Of's layout" + unionCoalesceTypeHolds,
+		reason: "the checker typed value ?? fallback as the reference type Of, and this cast is used only past the present test; by Adamic's (b1) a value whose heap kind can differ from Of's is held as Union, never as Of, so a present value of type Of has Of's layout" +
+			unionCoalesceTypeHolds,
 	},
 	"taste.go:logicalConverted:1": {
 		reason: "the checker typed this && or || as number, and logicalValue reads the left only on the branch that keeps it, so the union it keeps is a number and this reads its box",
@@ -178,9 +183,9 @@ var unionLayoutKindTest = regexp.MustCompile(`(->|\.)kind\s*[!=]=|switch \(%s->k
 // no longer exists, or is now tested on every path, fails as stale, and a listed site whose condition
 // moved fails too. Its mutant: union.go's Checked narrow without its kind test leaves narrow's reads,
 // listed as tested when narrow.Checked, tested on no path, and goes red.
-func TestUnionLayoutReadsAreKindTested(t *testing.T) {
-	t.Parallel()
-	sites := unionLayoutSites(t)
+func TestUnionLayoutReadsAreKindTested(test *testing.T) {
+	test.Parallel()
+	sites := unionLayoutSites(test)
 	found := map[string]bool{}
 	dominated := 0
 	for _, site := range sites {
@@ -188,33 +193,54 @@ func TestUnionLayoutReadsAreKindTested(t *testing.T) {
 		listing, listed := unionLayoutListed[site.key]
 		if site.dominated {
 			dominated++
-			t.Logf("%s (%s): kind-tested on every path", site.key, site.at)
+			test.Logf("%s (%s): kind-tested on every path", site.key, site.at)
 			if listed {
-				t.Errorf("%s (%s) is kind-tested on every path now, so unionLayoutListed's entry for it is stale: remove it", site.key, site.at)
+				test.Errorf(
+					"%s (%s) is kind-tested on every path now, so unionLayoutListed's entry for it is stale: remove it",
+					site.key,
+					site.at,
+				)
 			}
 			continue
 		}
-		t.Logf("%s (%s): kind-tested %s", site.key, site.at, unionLayoutTested(site.tested))
+		test.Logf("%s (%s): kind-tested %s", site.key, site.at, unionLayoutTested(site.tested))
 		if !listed {
-			t.Errorf("%s (%s) casts or reads a layout off a Union, kind-tested %s: %q. Test the heap's kind before it on every path, or, if lowering proves which arm it is, list it in unionLayoutListed with tested %q and the proof", site.key, site.at, unionLayoutTested(site.tested), site.literal, site.tested)
+			test.Errorf(
+				"%s (%s) casts or reads a layout off a Union, kind-tested %s: %q. Test the heap's kind before it on every path, or, if lowering proves which arm it is, list it in unionLayoutListed with tested %q and the proof",
+				site.key,
+				site.at,
+				unionLayoutTested(site.tested),
+				site.literal,
+				site.tested,
+			)
 			continue
 		}
 		if listing.tested != site.tested {
-			t.Errorf("%s (%s) is listed as kind-tested %s, but the walk finds it kind-tested %s: %q", site.key, site.at, unionLayoutTested(listing.tested), unionLayoutTested(site.tested), site.literal)
+			test.Errorf(
+				"%s (%s) is listed as kind-tested %s, but the walk finds it kind-tested %s: %q",
+				site.key,
+				site.at,
+				unionLayoutTested(listing.tested),
+				unionLayoutTested(site.tested),
+				site.literal,
+			)
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(unionLayoutListed)) {
 		if unionLayoutListed[key].reason == "" {
-			t.Errorf("unionLayoutListed lists %s without why", key)
+			test.Errorf("unionLayoutListed lists %s without why", key)
 		}
 		if !found[key] {
-			t.Errorf("unionLayoutListed lists %s, which matches no Union layout site: stale, remove it", key)
+			test.Errorf("unionLayoutListed lists %s, which matches no Union layout site: stale, remove it", key)
 		}
 	}
 	// toBoolean's box reads under its switch on the kind and readUnionViewAt's casts past its snapshot's
 	// kind tests are tested today, so a reading that finds fewer has stopped seeing the emitter.
 	if dominated < 6 {
-		t.Fatalf("read %d kind-tested Union layout sites from the emitter's source; the test's reading of internal/native is out of date", dominated)
+		test.Fatalf(
+			"read %d kind-tested Union layout sites from the emitter's source; the test's reading of internal/native is out of date",
+			dominated,
+		)
 	}
 }
 
@@ -233,12 +259,12 @@ func unionLayoutTested(tested string) string {
 // that's gone. It reads spelling, not types, so a to it can't see is never Union is listed, not trusted.
 // Its mutant: union.go's box handing converted ir.Union+0, a Union the walk can't see, goes red as an
 // unlisted call.
-func TestConvertedUnionCallersAreListed(t *testing.T) {
-	t.Parallel()
+func TestConvertedUnionCallersAreListed(test *testing.T) {
+	test.Parallel()
 	fileSet := token.NewFileSet()
 	var calls []unionConvertedCall
 	spelled := 0
-	for _, function := range unionLayoutFunctions(t, fileSet) {
+	for _, function := range unionLayoutFunctions(test, fileSet) {
 		ast.Inspect(function.declaration, func(node ast.Node) bool {
 			call, isCall := node.(*ast.CallExpr)
 			if !isCall {
@@ -260,39 +286,49 @@ func TestConvertedUnionCallersAreListed(t *testing.T) {
 			return true
 		})
 	}
-	slices.SortStableFunc(calls, func(left, right unionConvertedCall) int { return cmp.Compare(left.position, right.position) })
+	slices.SortStableFunc(
+		calls,
+		func(left, right unionConvertedCall) int { return cmp.Compare(left.position, right.position) },
+	)
 	ordinals := map[string]int{}
 	found := map[string]bool{}
 	for _, call := range calls {
 		ordinals[call.prefix]++
 		key := call.prefix + ":" + strconv.Itoa(ordinals[call.prefix])
 		found[key] = true
-		t.Logf("%s (%s): converted to a type the walk can't see is Union or Weak", key, call.at)
+		test.Logf("%s (%s): converted to a type the walk can't see is Union or Weak", key, call.at)
 		if _, listed := unionConvertedCallers[key]; !listed {
-			t.Errorf("%s (%s) calls converted with a to the walk can't see is ir.Union or ir.Weak, so it may reach converted's raw cast of a Union to String or Object: list it in unionConvertedCallers with why its from is never a Union there, or kind-test the Union before it", key, call.at)
+			test.Errorf(
+				"%s (%s) calls converted with a to the walk can't see is ir.Union or ir.Weak, so it may reach converted's raw cast of a Union to String or Object: list it in unionConvertedCallers with why its from is never a Union there, or kind-test the Union before it",
+				key,
+				call.at,
+			)
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(unionConvertedCallers)) {
 		if unionConvertedCallers[key] == "" {
-			t.Errorf("unionConvertedCallers lists %s without why", key)
+			test.Errorf("unionConvertedCallers lists %s without why", key)
 		}
 		if !found[key] {
-			t.Errorf("unionConvertedCallers lists %s, which matches no call of converted: stale, remove it", key)
+			test.Errorf("unionConvertedCallers lists %s, which matches no call of converted: stale, remove it", key)
 		}
 	}
 	// box, a rest slot, a placeholder, a callable's argument and its result convert to a spelled Union
 	// today, so a reading that finds fewer has stopped seeing converted's calls.
 	if spelled < 3 {
-		t.Fatalf("read %d calls of converted to a spelled ir.Union or ir.Weak from the emitter's source; the test's reading of internal/native is out of date", spelled)
+		test.Fatalf(
+			"read %d calls of converted to a spelled ir.Union or ir.Weak from the emitter's source; the test's reading of internal/native is out of date",
+			spelled,
+		)
 	}
 }
 
 // unionLayoutFunctions is every function with a body the emitter's source declares, with its file.
-func unionLayoutFunctions(t *testing.T, fileSet *token.FileSet) []unionLayoutFunction {
-	t.Helper()
+func unionLayoutFunctions(test *testing.T, fileSet *token.FileSet) []unionLayoutFunction {
+	test.Helper()
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var functions []unionLayoutFunction
 	for _, path := range paths {
@@ -301,7 +337,7 @@ func unionLayoutFunctions(t *testing.T, fileSet *token.FileSet) []unionLayoutFun
 		}
 		file, err := parser.ParseFile(fileSet, path, nil, 0)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		for _, declaration := range file.Decls {
 			function, isFunction := declaration.(*ast.FuncDecl)
@@ -315,14 +351,17 @@ func unionLayoutFunctions(t *testing.T, fileSet *token.FileSet) []unionLayoutFun
 }
 
 // unionLayoutSites is every Union layout site in the emitter's source, keyed as unionLayoutListed is.
-func unionLayoutSites(t *testing.T) []unionLayoutSite {
-	t.Helper()
+func unionLayoutSites(test *testing.T) []unionLayoutSite {
+	test.Helper()
 	fileSet := token.NewFileSet()
 	var sites []unionLayoutSite
-	for _, function := range unionLayoutFunctions(t, fileSet) {
-		sites = append(sites, unionLayoutFunctionSites(t, fileSet, function.path, function.declaration)...)
+	for _, function := range unionLayoutFunctions(test, fileSet) {
+		sites = append(sites, unionLayoutFunctionSites(test, fileSet, function.path, function.declaration)...)
 	}
-	slices.SortStableFunc(sites, func(left, right unionLayoutSite) int { return cmp.Compare(left.position, right.position) })
+	slices.SortStableFunc(
+		sites,
+		func(left, right unionLayoutSite) int { return cmp.Compare(left.position, right.position) },
+	)
 	ordinals := map[string]int{}
 	for index := range sites {
 		prefix := sites[index].file + ":" + sites[index].function
@@ -334,8 +373,13 @@ func unionLayoutSites(t *testing.T) []unionLayoutSite {
 
 // unionLayoutFunctionSites is function's Union layout sites, each with whether a kind test comes before
 // it on every path, and if not, when one does.
-func unionLayoutFunctionSites(t *testing.T, fileSet *token.FileSet, path string, function *ast.FuncDecl) []unionLayoutSite {
-	t.Helper()
+func unionLayoutFunctionSites(
+	test *testing.T,
+	fileSet *token.FileSet,
+	path string,
+	function *ast.FuncDecl,
+) []unionLayoutSite {
+	test.Helper()
 	var literals []unionLayoutLiteral
 	var names []unionLayoutName
 	var stack []ast.Node
@@ -349,14 +393,20 @@ func unionLayoutFunctionSites(t *testing.T, fileSet *token.FileSet, path string,
 			if node.Kind == token.STRING {
 				text, err := strconv.Unquote(node.Value)
 				if err != nil {
-					t.Fatalf("%s: %v", fileSet.Position(node.Pos()), err)
+					test.Fatalf("%s: %v", fileSet.Position(node.Pos()), err)
 				}
-				literals = append(literals, unionLayoutLiteral{literal: node, text: text, ancestors: slices.Clone(stack)})
+				literals = append(
+					literals,
+					unionLayoutLiteral{literal: node, text: text, ancestors: slices.Clone(stack)},
+				)
 			}
 		case *ast.AssignStmt:
 			if len(node.Lhs) != 0 && len(node.Rhs) == 1 && unionLayoutMakesUnion(node.Rhs[0]) {
 				if name, isName := node.Lhs[0].(*ast.Ident); isName && name.Name != "_" {
-					names = append(names, unionLayoutName{name: name.Name, scope: unionLayoutScope(stack), after: node.End()})
+					names = append(
+						names,
+						unionLayoutName{name: name.Name, scope: unionLayoutScope(stack), after: node.End()},
+					)
 				}
 			}
 		}
@@ -412,12 +462,16 @@ func unionLayoutScoped(literal unionLayoutLiteral, call *ast.CallExpr, names []u
 	for index, ancestor := range literal.ancestors {
 		switch ancestor := ancestor.(type) {
 		case *ast.IfStmt:
-			if index+1 < len(literal.ancestors) && literal.ancestors[index+1] == ancestor.Body && unionLayoutTestsUnion(ancestor.Cond) {
+			if index+1 < len(literal.ancestors) &&
+				literal.ancestors[index+1] == ancestor.Body &&
+				unionLayoutTestsUnion(ancestor.Cond) {
 				return true
 			}
 		case *ast.CaseClause:
 			for _, expression := range ancestor.List {
-				if unionLayoutIsIR(expression, "Union") || unionLayoutIsIR(expression, "Narrow") || unionLayoutTestsUnion(expression) {
+				if unionLayoutIsIR(expression, "Union") ||
+					unionLayoutIsIR(expression, "Narrow") ||
+					unionLayoutTestsUnion(expression) {
 					return true
 				}
 			}
@@ -445,11 +499,11 @@ func unionLayoutDominance(literal unionLayoutLiteral, at int, kindTests []unionL
 		shared[ancestor] = true
 	}
 	var conditions []string
-	for _, test := range kindTests {
-		if test.literal.Pos() >= literal.literal.Pos() {
+	for _, testCase := range kindTests {
+		if testCase.literal.Pos() >= literal.literal.Pos() {
 			continue
 		}
-		guards := unionLayoutGuards(test.ancestors, shared)
+		guards := unionLayoutGuards(testCase.ancestors, shared)
 		if len(guards) == 0 {
 			return true, ""
 		}
@@ -538,7 +592,9 @@ func unionLayoutMakesUnion(expression ast.Expr) bool {
 	}
 	switch function := call.Fun.(type) {
 	case *ast.SelectorExpr:
-		return (function.Sel.Name == "own" || function.Sel.Name == "snapshot") && len(call.Args) != 0 && unionLayoutIsIR(call.Args[0], "Union")
+		return (function.Sel.Name == "own" || function.Sel.Name == "snapshot") &&
+			len(call.Args) != 0 &&
+			unionLayoutIsIR(call.Args[0], "Union")
 	case *ast.Ident:
 		return function.Name == "converted" && len(call.Args) == 3 && unionLayoutIsIR(call.Args[1], "Union")
 	}
@@ -560,7 +616,9 @@ func unionLayoutMentions(argument ast.Expr, literal unionLayoutLiteral, names []
 			return false
 		case *ast.Ident:
 			for _, name := range names {
-				if name.name == node.Name && name.after < literal.literal.Pos() && slices.Contains(literal.ancestors, name.scope) {
+				if name.name == node.Name &&
+					name.after < literal.literal.Pos() &&
+					slices.Contains(literal.ancestors, name.scope) {
 					found = true
 				}
 			}
@@ -575,7 +633,9 @@ func unionLayoutMentions(argument ast.Expr, literal unionLayoutLiteral, names []
 func unionLayoutTestsUnion(expression ast.Expr) bool {
 	found := false
 	ast.Inspect(expression, func(node ast.Node) bool {
-		if binary, isBinary := node.(*ast.BinaryExpr); isBinary && binary.Op == token.EQL && (unionLayoutIsIR(binary.X, "Union") || unionLayoutIsIR(binary.Y, "Union")) {
+		if binary, isBinary := node.(*ast.BinaryExpr); isBinary &&
+			binary.Op == token.EQL &&
+			(unionLayoutIsIR(binary.X, "Union") || unionLayoutIsIR(binary.Y, "Union")) {
 			found = true
 		}
 		return !found

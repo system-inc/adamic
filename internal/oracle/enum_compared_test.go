@@ -13,8 +13,8 @@ import (
 // one it doesn't, 7 among them, which never reaches the slot. negative_zero holds -0 beside 0 through the
 // slot, its sign kept (Language's z01). The stops are pinned in internal/lower/enum_compared_test.go, and
 // the mutants in testdata/enum_compared/mutants.md.
-func TestEnumComparedMemberAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestEnumComparedMemberAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for name, stdout := range map[string]string{
 		"case_chain":    "took 0, took 1, c, other 3, other 7\n",
 		"or_and":        "took 0, took 1, skip 1, skip 2, skip 7\n",
@@ -22,31 +22,49 @@ func TestEnumComparedMemberAgreesWithNode(t *testing.T) {
 		"conditional":   "took 0 took 0, not a not a, not a not a\n",
 		"negative_zero": "-Infinity false, Infinity true, other\n",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/enum_compared", name+".a"))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || string(truth.stdout) != stdout {
-				t.Fatalf("Node must print %q: exit %d, stdout %q, stderr %q", stdout, truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf(
+					"Node must print %q: exit %d, stdout %q, stderr %q",
+					stdout,
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+				)
 			}
-			backend := onJavaScriptBackend(t, program)
+			backend := onJavaScriptBackend(test, program)
 			if diff := disagreement(truth, backend); diff != "" {
-				t.Fatalf("javascript: %s; backend stdout %q stderr %q exit %d", diff, backend.stdout, backend.stderr, backend.exitCode)
+				test.Fatalf(
+					"javascript: %s; backend stdout %q stderr %q exit %d",
+					diff,
+					backend.stdout,
+					backend.stderr,
+					backend.exitCode,
+				)
 			}
-			actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+			actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" {
-				t.Fatalf("leaks: %s", leaked)
+				test.Fatalf("leaks: %s", leaked)
 			}
 			if comparable {
 				if diff := disagreement(truth, actual); diff != "" {
-					t.Fatalf("native: %s; stdout %q stderr %q exit %d", diff, actual.stdout, actual.stderr, actual.exitCode)
+					test.Fatalf(
+						"native: %s; stdout %q stderr %q exit %d",
+						diff,
+						actual.stdout,
+						actual.stderr,
+						actual.exitCode,
+					)
 				}
 			}
 		})

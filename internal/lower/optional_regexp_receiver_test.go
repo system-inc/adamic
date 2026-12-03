@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestOptionalRegExpReceiverLowering(t *testing.T) {
-	t.Parallel()
+func TestOptionalRegExpReceiverLowering(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range []struct{ name, stop string }{
 		{"121-condition.ts", ""},
 		{"121-corpus.ts", ""},
@@ -26,23 +26,23 @@ func TestOptionalRegExpReceiverLowering(t *testing.T) {
 		{"121-result.ts", ""},
 		{"121-ungrouped-cleared.ts", ""},
 	} {
-		t.Run(fixture.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join("..", "oracle", "testdata", "optional_regexp_receiver", fixture.name)
 			source, err := os.ReadFile(path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			_, err = lowerSourceAs(t, string(source), ".ts")
+			_, err = lowerSourceAs(test, string(source), ".ts")
 			if fixture.stop == "" {
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				return
 			}
 			var pending *NotYet
 			if !errors.As(err, &pending) || pending.What != fixture.stop {
-				t.Fatalf("want NotYet %q, got %v", fixture.stop, err)
+				test.Fatalf("want NotYet %q, got %v", fixture.stop, err)
 			}
 		})
 	}

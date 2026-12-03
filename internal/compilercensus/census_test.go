@@ -18,9 +18,9 @@ var compilerNames = []string{"clang", "clang++", "cc", "gcc"}
 // compilerSites are the functions outside internal/native and internal/native_runtime that name a C compiler, each with
 // why it may: every product a test builds by compiling C goes through Build, BuildFlags or BuildTSGo, which give clang
 // no absolute path to read. A product site that ran clang itself kept its build directory in a sanitized binary's
-// globals, random per build, twice (landable-15's markdown list layout, landable-18's malformed events). A version query, buildcache.Tool(name,
-// "--version" or "-v"), with or without a --target= before it, or buildcache.CompilerReport(name), passes without a
-// reason (versionQuery).
+// globals, random per build, twice (landable-15's markdown list layout, landable-18's malformed events). A version
+// query, buildcache.Tool(name, "--version" or "-v"), with or without a --target= before it, or
+// buildcache.CompilerReport(name), passes without a reason (versionQuery).
 var compilerSites = map[string]string{
 	"bench/apple/run.go:main":                                                    "compiles the Objective-C benchmark witness into a scratch directory; Adamic products use native.BuildApple",
 	"cmd/adamic-apple-bindings/main.go:run":                                      "selects clang for SDK header inspection and binding generation; builds no executable product",
@@ -88,14 +88,15 @@ var compilerSites = map[string]string{
 
 // Every Go file outside internal/native and internal/native_runtime, which compile through their own functions, that
 // names a C compiler does so in a function compilerSites gives a reason for: a new product site that runs clang itself
-// reds here, where a grep for one call shape let the second one through (#rmmw95x). Each reason is a judgment, so a new site is one someone made. A listed function that no longer names a
-// compiler reds too, so the list says what is. Mutants: a hand-rolled clang call in a product; a stale entry.
-func TestEveryCCompilerRunsThroughNative(t *testing.T) {
-	t.Parallel()
+// reds here, where a grep for one call shape let the second one through (#rmmw95x). Each reason is a judgment, so a new
+// site is one someone made. A listed function that no longer names a compiler reds too, so the list says what is.
+// Mutants: a hand-rolled clang call in a product; a stale entry.
+func TestEveryCCompilerRunsThroughNative(test *testing.T) {
+	test.Parallel()
 	// Reads: *.go
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	seen := map[string]bool{}
 	var unlisted []string
@@ -106,7 +107,13 @@ func TestEveryCCompilerRunsThroughNative(t *testing.T) {
 		relative, _ := filepath.Rel(root, path)
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative == "cohere" || relative == "internal/native" || relative == "internal/native_runtime" || relative == "internal/compilercensus" || entry.Name() == "testdata" || entry.Name() == "node_modules" || strings.HasPrefix(entry.Name(), ".") && relative != "." {
+			if relative == "cohere" ||
+				relative == "internal/native" ||
+				relative == "internal/native_runtime" ||
+				relative == "internal/compilercensus" ||
+				entry.Name() == "testdata" ||
+				entry.Name() == "node_modules" ||
+				strings.HasPrefix(entry.Name(), ".") && relative != "." {
 				return filepath.SkipDir
 			}
 			return nil
@@ -146,21 +153,25 @@ func TestEveryCCompilerRunsThroughNative(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, place := range unlisted {
-		t.Errorf("%s names a C compiler: build a product's C through native.Build, BuildFlags or BuildTSGo, or list the function in compilerSites with why it may", strings.TrimPrefix(place, root+"/"))
+		test.Errorf(
+			"%s names a C compiler: build a product's C through native.Build, BuildFlags or BuildTSGo, or list the function in compilerSites with why it may",
+			strings.TrimPrefix(place, root+"/"),
+		)
 	}
 	for site := range compilerSites {
 		if !seen[site] {
-			t.Errorf("compilerSites lists %s, which names no C compiler now: take it off", site)
+			test.Errorf("compilerSites lists %s, which names no C compiler now: take it off", site)
 		}
 	}
 }
 
-// targetedSites are compilerSites' sites that compile a program at runner time, a scratch directory's or test262's: each
-// names its target (#5xsd2ha), the build's triple through native_runtime.Flags or SourceFlags or native.LinkFlags, which
-// resolve it, or native_runtime.ResolveTarget for a --target of its own, and a WASI module's by its literal --target=wasm32-wasi.
+// targetedSites are compilerSites' sites that compile a program at runner time, a scratch directory's or test262's:
+// each names its target (#5xsd2ha), the build's triple through native_runtime.Flags or SourceFlags or native.LinkFlags,
+// which resolve it, or native_runtime.ResolveTarget for a --target of its own, and a WASI module's by its literal
+// --target=wasm32-wasi.
 var targetedSites = []string{
 	"bench/apple/run.go:main",
 	"internal/apple/witness_test.go:TestProgramsAgreeWithTheirWitnesses",
@@ -178,34 +189,49 @@ var targetedSites = []string{
 
 // targetNamers are the calls that give a compile the build's triple: the flags native_runtime and native resolve it in,
 // and the resolution itself.
-var targetNamers = []string{"native_runtime.Flags", "native_runtime.SourceFlags", "native.LinkFlags", "native_runtime.ResolveTarget"}
+var targetNamers = []string{
+	"native_runtime.Flags",
+	"native_runtime.SourceFlags",
+	"native.LinkFlags",
+	"native_runtime.ResolveTarget",
+}
 
 // Every site that compiles a program at runner time names its target (#5xsd2ha): its function calls one of
-// targetNamers or spells a --target= of its own. A compilerSites entry whose reason says it compiles into a t.TempDir()
-// or a scratch directory is one of targetedSites, so a new site of that kind can't skip its triple. The census reads
-// the function's body, not the one call clang runs with: it holds that the triple is there to pass, and the site's own
-// test that the build it makes runs. Mutants: reservationProbe's --target dropped; a scratch site left out of
-// targetedSites.
-func TestEveryRunnerTimeCompileNamesItsTarget(t *testing.T) {
-	t.Parallel()
+// targetNamers or spells a --target= of its own. A compilerSites entry whose reason says it compiles into a
+// test.TempDir() or a scratch directory is one of targetedSites, so a new site of that kind can't skip its triple. The
+// census reads the function's body, not the one call clang runs with: it holds that the triple is there to pass, and
+// the site's own test that the build it makes runs. Mutants: reservationProbe's --target dropped; a scratch site left
+// out of targetedSites.
+func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
+	test.Parallel()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for site, reason := range compilerSites {
-		if (strings.Contains(reason, "t.TempDir()") || strings.Contains(reason, "scratch directory")) && !slices.Contains(targetedSites, site) {
-			t.Errorf("%s compiles at runner time (%q) and isn't one of targetedSites, so nothing holds it to its triple", site, reason)
+		if (strings.Contains(reason, "t.TempDir()") || strings.Contains(reason, "scratch directory")) &&
+			!slices.Contains(targetedSites, site) {
+			test.Errorf(
+				"%s compiles at runner time (%q) and isn't one of targetedSites, so nothing holds it to its triple",
+				site,
+				reason,
+			)
 		}
 	}
 	for _, site := range targetedSites {
 		if _, listed := compilerSites[site]; !listed {
-			t.Errorf("targetedSites lists %s, which compilerSites doesn't", site)
+			test.Errorf("targetedSites lists %s, which compilerSites doesn't", site)
 			continue
 		}
 		relative, name, _ := strings.Cut(site, ":")
-		parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, filepath.FromSlash(relative)), nil, parser.SkipObjectResolution)
+		parsed, err := parser.ParseFile(
+			token.NewFileSet(),
+			filepath.Join(root, filepath.FromSlash(relative)),
+			nil,
+			parser.SkipObjectResolution,
+		)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		named, found := false, false
 		for _, declaration := range parsed.Decls {
@@ -221,7 +247,9 @@ func TestEveryRunnerTimeCompileNamesItsTarget(t *testing.T) {
 						named = true
 					}
 				case *ast.BasicLit:
-					if value, err := strconv.Unquote(node.Value); err == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=") {
+					if value, err := strconv.Unquote(
+						node.Value,
+					); err == nil && node.Kind == token.STRING && strings.HasPrefix(value, "--target=") {
 						named = true
 					}
 				}
@@ -230,16 +258,19 @@ func TestEveryRunnerTimeCompileNamesItsTarget(t *testing.T) {
 		}
 		switch {
 		case !found:
-			t.Errorf("%s: no function %s", relative, name)
+			test.Errorf("%s: no function %s", relative, name)
 		case !named:
-			t.Errorf("%s compiles at runner time and names no target: give clang the build's triple through native_runtime.Flags or SourceFlags, or a --target from native_runtime.ResolveTarget", site)
+			test.Errorf(
+				"%s compiles at runner time and names no target: give clang the build's triple through native_runtime.Flags or SourceFlags, or a --target from native_runtime.ResolveTarget",
+				site,
+			)
 		}
 	}
 }
 
-// versionQuery is a tool's report for a key, never a compile: buildcache.Tool(name, "--version"), (name, "-v") or (name,
-// "-print-..."), the same with a --target= argument before the flag, since a C compiler's report is read under the
-// triple its build compiles for (#5xsd2ha), or buildcache.CompilerReport(name), which reads it so.
+// versionQuery is a tool's report for a key, never a compile: buildcache.Tool(name, "--version"), (name, "-v") or
+// (name, "-print-..."), the same with a --target= argument before the flag, since a C compiler's report is read under
+// the triple its build compiles for (#5xsd2ha), or buildcache.CompilerReport(name), which reads it so.
 func versionQuery(call *ast.CallExpr) bool {
 	selector, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -287,8 +318,8 @@ func targetArgument(argument ast.Expr) bool {
 // compile flag in the target's place, a flag after the target that isn't a report's, a target spelled after another
 // word, another package's call. Mutants: targetArgument always false, and the queries naming a target red here; a
 // third argument taken without its check, and the compile flag in the target's place reads as a query.
-func TestAVersionQueryMayNameItsTarget(t *testing.T) {
-	t.Parallel()
+func TestAVersionQueryMayNameItsTarget(test *testing.T) {
+	test.Parallel()
 	for source, want := range map[string]bool{
 		`buildcache.Tool("clang", "--version")`:                                              true,
 		`buildcache.Tool("clang", "--target=x86_64-linux-gnu", "--version")`:                 true,
@@ -304,14 +335,14 @@ func TestAVersionQueryMayNameItsTarget(t *testing.T) {
 	} {
 		expression, err := parser.ParseExpr(source)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		call, ok := expression.(*ast.CallExpr)
 		if !ok {
-			t.Fatalf("%s isn't a call", source)
+			test.Fatalf("%s isn't a call", source)
 		}
 		if got := versionQuery(call); got != want {
-			t.Errorf("versionQuery(%s) is %t, want %t", source, got, want)
+			test.Errorf("versionQuery(%s) is %t, want %t", source, got, want)
 		}
 	}
 }

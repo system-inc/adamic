@@ -10,7 +10,10 @@ import (
 // (records_for_in_cache.mutants.md's M4).
 func init() {
 	path := "internal/oracle/testdata/records_for_in_cache/delete.a"
-	additionalFixtureCounts = append(additionalFixtureCounts, countCase{path, func(t *testing.T) (string, func() string) { return counted(t, path, false, nil, false, false) }})
+	additionalFixtureCounts = append(additionalFixtureCounts, countCase{
+		path,
+		func(test *testing.T) (string, func() string) { return counted(test, path, false, nil, false, false) },
+	})
 }
 
 // #1hp4ww2: a for...in over a record reads the key list the record's table keeps (runtime record.c's
@@ -26,31 +29,42 @@ func init() {
 // let-go has no witness in output: a stale list still naming a deleted key is what the loop's hasOwn
 // guard already skips, so it frees the list sooner and changes no line. delete.a is held to Node here and
 // counted in TestCountsAreRecorded (the init above), where the let-go dropped is three allocations fewer.
-func TestRecordForInCachedKeys(t *testing.T) {
-	t.Parallel()
+func TestRecordForInCachedKeys(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"order.a", "hidden.a", "delete.a"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_for_in_cache", name))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 || len(node.stdout) == 0 || len(node.stderr) != 0 {
-				t.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
+				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("must lower: %v", err)
+				test.Fatalf("must lower: %v", err)
 			}
-			native, sanitized := natively(t, program)
-			for backend, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			native, sanitized := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s disagrees with Node (%s): Node %q; %s %q, stderr %q", backend, difference, node.stdout, backend, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s disagrees with Node (%s): Node %q; %s %q, stderr %q",
+						backend,
+						difference,
+						node.stdout,
+						backend,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if report := leaks(t, program, sanitized); report != "" {
-				t.Fatal(report)
+			if report := leaks(test, program, sanitized); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

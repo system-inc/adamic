@@ -18,12 +18,12 @@ import (
 // overrideImportMode, which the body reads: it keeps the fail-closed stop. Each program's stop is pinned
 // in its .stop file as generic_body_rigid's are (pinnedStop), or "lowers".
 // internal/lower/bound-array-empty-constraint.mutants.md has the mutant.
-func TestBoundArrayEmptyConstraint(t *testing.T) {
-	t.Parallel()
+func TestBoundArrayEmptyConstraint(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/bound_array_empty_constraint"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -31,47 +31,59 @@ func TestBoundArrayEmptyConstraint(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			expected, err := os.ReadFile(absolute + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				if err == nil {
-					t.Fatalf("%s lowered, want %q", entry.Name(), stop)
+					test.Fatalf("%s lowered, want %q", entry.Name(), stop)
 				}
 				if got := pinnedStop(err, strings.TrimSuffix(absolute, path)); got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
+				test.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
+				test.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s %s: %s: Node %q, %s %q", entry.Name(), backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s %s: %s: Node %q, %s %q",
+						entry.Name(),
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 10 {
-		t.Fatalf("found %d programs, want 10", programs)
+		test.Fatalf("found %d programs, want 10", programs)
 	}
 }

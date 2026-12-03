@@ -44,22 +44,27 @@ func weakFieldReads(program *ir.Program) int {
 // The mutants in internal/lower/record-source-handles.mutants.md: dropping the `{}` question turns
 // empty_source red, and relating a type parameter as itself, not unknown, turns
 // generic_holder red. Counting satisfies as a holding place has no program to observe it yet.
-func TestRecordSourceHandles(t *testing.T) {
-	t.Parallel()
-	for name, checkedReads := range map[string]int{"handle": 1, "empty_source": 1, "generic_holder": 2, "object_receiver": 1} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+func TestRecordSourceHandles(test *testing.T) {
+	test.Parallel()
+	for name, checkedReads := range map[string]int{
+		"handle":          1,
+		"empty_source":    1,
+		"generic_holder":  2,
+		"object_receiver": 1,
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, recordSourceHandles, name+".ts"))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("%s must lower: %v", name, err)
+				test.Fatalf("%s must lower: %v", name, err)
 			}
 			helpers := weakFieldReads(program)
 			if helpers != checkedReads {
-				t.Fatalf("%d weak_field_read helpers, want %d", helpers, checkedReads)
+				test.Fatalf("%d weak_field_read helpers, want %d", helpers, checkedReads)
 			}
 			sites := map[string]int{}
 			for _, site := range program.PlaceholderChecks {
@@ -68,63 +73,99 @@ func TestRecordSourceHandles(t *testing.T) {
 				}
 			}
 			if sites["weak field read storage"] != helpers || sites["weak field read record value"] != helpers {
-				t.Fatalf("checked sites %v for %d weak reads, want each one's storage test and value check", sites, helpers)
+				test.Fatalf(
+					"checked sites %v for %d weak reads, want each one's storage test and value check",
+					sites,
+					helpers,
+				)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 {
-				t.Fatalf("Node: %s", weakReadShown(node))
+				test.Fatalf("Node: %s", weakReadShown(node))
 			}
-			native, _ := natively(t, program)
-			for backend, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s disagrees with Node (%s): Node %s; %s %s", backend, difference, weakReadShown(node), backend, weakReadShown(got))
+					test.Fatalf(
+						"%s disagrees with Node (%s): Node %s; %s %s",
+						backend,
+						difference,
+						weakReadShown(node),
+						backend,
+						weakReadShown(got),
+					)
 				}
 			}
 		})
 	}
-	for _, name := range []string{"bare", "generic", "satisfies", "t1_empty", "t3_assignment", "spread_copy", "iife_argument", "destructuring_default", "w_road"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+	for _, name := range []string{
+		"bare",
+		"generic",
+		"satisfies",
+		"t1_empty",
+		"t3_assignment",
+		"spread_copy",
+		"iife_argument",
+		"destructuring_default",
+		"w_road",
+	} {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			relative := filepath.Join(recordSourceHandles, name+".ts")
 			path, err := filepath.Abs(filepath.Join(repository, relative))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			expected, err := os.ReadFile(path + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			stop := strings.TrimSpace(string(expected))
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 {
-				t.Fatalf("Node: %s", weakReadShown(node))
+				test.Fatalf("Node: %s", weakReadShown(node))
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if stop != "lowers" && !strings.HasPrefix(stop, "lowers, then stops: ") {
 				if err == nil {
-					t.Fatalf("lowered, want %q", stop)
+					test.Fatalf("lowered, want %q", stop)
 				}
 				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(path, relative), ""); got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("want %q, got the stop %v", stop, err)
+				test.Fatalf("want %q, got the stop %v", stop, err)
 			}
 			if weakFieldReads(program) == 0 {
-				t.Fatal("no weak_field_read: the read of a record seen through `{}` went unchecked")
+				test.Fatal("no weak_field_read: the read of a record seen through `{}` went unchecked")
 			}
-			native, _ := natively(t, program)
-			for backend, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if stop == "lowers" {
 					if difference := disagreement(node, got); difference != "" {
-						t.Fatalf("%s disagrees with Node (%s): Node %s; %s %s", backend, difference, weakReadShown(node), backend, weakReadShown(got))
+						test.Fatalf(
+							"%s disagrees with Node (%s): Node %s; %s %s",
+							backend,
+							difference,
+							weakReadShown(node),
+							backend,
+							weakReadShown(got),
+						)
 					}
 					continue
 				}
-				if want := "adamic: panic: " + strings.TrimPrefix(stop, "lowers, then stops: ") + "\n"; got.exitCode != 70 || string(got.stderr) != want {
-					t.Fatalf("%s: want exit 70 and %q, got %s", backend, want, weakReadShown(got))
+				if want := "adamic: panic: " +
+					strings.TrimPrefix(stop, "lowers, then stops: ") +
+					"\n"; got.exitCode != 70 || string(got.stderr) != want {
+					test.Fatalf("%s: want exit 70 and %q, got %s", backend, want, weakReadShown(got))
 				}
 			}
 		})

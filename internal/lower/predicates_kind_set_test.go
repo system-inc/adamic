@@ -22,10 +22,10 @@ function show(r: Reason | undefined): void {
 }
 `
 
-func TestCheckedPredicateKindSet(t *testing.T) {
-	t.Parallel()
-	t.Run("ReferencedFile", func(t *testing.T) {
-		path := writeAgreementSource(t, "main.ts", predicateKindSetTypes+`
+func TestCheckedPredicateKindSet(test *testing.T) {
+	test.Parallel()
+	test.Run("ReferencedFile", func(test *testing.T) {
+		path := writeAgreementSource(test, "main.ts", predicateKindSetTypes+`
 function isRef(r: Reason | undefined): r is Ref {
     switch (r?.kind) {
         case K.Import:
@@ -49,17 +49,17 @@ show({ kind: K.Root, name: "root" });
 show({ kind: K.Library, name: "library" });
 show(undefined);
 `)
-		want := runAgreementNode(t, path)
+		want := runAgreementNode(test, path)
 		if want.code != 0 || string(want.stdout) != "import:0\nreference:1\ntype:2\nlib:3\nroot\nlibrary\n" {
-			t.Fatalf("Node exit %d stdout %q stderr %q", want.code, want.stdout, want.stderr)
+			test.Fatalf("Node exit %d stdout %q stderr %q", want.code, want.stdout, want.stderr)
 		}
-		program := agreeEntry(t, path, nil, 0, nil, nil)
-		code, stdout, stderr := brandedNative(t, program)
-		compareAgreement(t, nodeObservation{[]byte(stdout), []byte(stderr), code}, want)
+		program := agreeEntry(test, path, nil, 0, nil, nil)
+		code, stdout, stderr := brandedNative(test, program)
+		compareAgreement(test, nodeObservation{[]byte(stdout), []byte(stderr), code}, want)
 	})
 
-	t.Run("wrong_kind", func(t *testing.T) {
-		checkPredicateKindSetFailure(t, predicateKindSetTypes+`
+	test.Run("wrong_kind", func(test *testing.T) {
+		checkPredicateKindSetFailure(test, predicateKindSetTypes+`
 function isRef(r: Reason | undefined): r is Ref { return r !== undefined; }
 `+predicateKindSetShow+`
 show({ kind: K.Root, name: "root" });
@@ -67,8 +67,8 @@ console.log("unreachable");
 `, "predicate isRef at ", "true branch")
 	})
 
-	t.Run("wrong_layout", func(t *testing.T) {
-		checkPredicateKindSetFailure(t, predicateKindSetTypes+`
+	test.Run("wrong_layout", func(test *testing.T) {
+		checkPredicateKindSetFailure(test, predicateKindSetTypes+`
 interface Wide { kind: K; file: string; index?: number }
 function isRef(r: Wide): r is Ref { return r.file !== ""; }
 function show(r: Wide): void {
@@ -81,39 +81,56 @@ console.log("unreachable");
 	})
 }
 
-func checkPredicateKindSetFailure(t *testing.T, source string, first, second string) {
-	t.Helper()
-	path := writeAgreementSource(t, "main.ts", source)
-	want := runAgreementNode(t, path)
+func checkPredicateKindSetFailure(test *testing.T, source string, first, second string) {
+	test.Helper()
+	path := writeAgreementSource(test, "main.ts", source)
+	want := runAgreementNode(test, path)
 	if want.code != 70 || len(want.stdout) != 0 || !strings.Contains(string(want.stderr), "TypeError") {
-		t.Fatalf("Node exit %d stdout %q stderr %q, want an uncaught TypeError without stdout", want.code, want.stdout, want.stderr)
+		test.Fatalf(
+			"Node exit %d stdout %q stderr %q, want an uncaught TypeError without stdout",
+			want.code,
+			want.stdout,
+			want.stderr,
+		)
 	}
-	program := lowerAgreementEntry(t, path)
-	generated := writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program))
+	program := lowerAgreementEntry(test, path)
+	generated := writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program))
 	check := func(backend string, got nodeObservation) {
-		t.Helper()
+		test.Helper()
 		message := string(got.stderr)
 		if got.code != 70 || len(got.stdout) != 0 || !strings.HasPrefix(message, "adamic: panic: ") ||
 			!strings.Contains(message, first) || !strings.Contains(message, second) {
-			t.Fatalf("%s exit %d stdout %q stderr %q, want exit 70 with %q and %q", backend, got.code, got.stdout, got.stderr, first, second)
+			test.Fatalf(
+				"%s exit %d stdout %q stderr %q, want exit 70 with %q and %q",
+				backend,
+				got.code,
+				got.stdout,
+				got.stderr,
+				first,
+				second,
+			)
 		}
 	}
-	check("JavaScript", runAgreementNode(t, generated))
-	code, stdout, stderr := brandedNative(t, program)
+	check("JavaScript", runAgreementNode(test, generated))
+	code, stdout, stderr := brandedNative(test, program)
 	check("sanitized native", nodeObservation{[]byte(stdout), []byte(stderr), code})
 }
 
-func TestCheckedPredicateKindSetRefusals(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateKindSetRefusals(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, declarations, kind string
 	}{
 		{"nonliteral", "", "kind: 1 | string"},
 		{"getter", "", "get kind(): 1 | 2"},
 		{"open_enum", "const enum K { First = 1, Other = 2 }", "kind: K"},
-		{"duplicate_values", "const enum A { First = 1, Other = 2 }; const enum B { First = 1, Other = 3 };", "kind: A.First | B.First"},
+		{
+			"duplicate_values",
+			"const enum A { First = 1, Other = 2 }; const enum B { First = 1, Other = 3 };",
+			"kind: A.First | B.First",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
+		test.Run(probe.name, func(test *testing.T) {
 			source := probe.declarations + `
 interface Wide { kind: number | string }
 interface Target { ` + probe.kind + `; index: number }
@@ -121,10 +138,10 @@ function isTarget(value: Wide): value is Target { return value.kind !== 99; }
 function show(value: Wide): void { if (isTarget(value)) console.log(String(value.index)); }
 show({kind: 1});
 `
-			_, err := lowerTypeScriptAssertionSource(t, source)
+			_, err := lowerTypeScriptAssertionSource(test, source)
 			var pending *NotYet
 			if !errors.As(err, &pending) || pending.What != "checked predicate overload target Target" {
-				t.Fatalf("want existing checked predicate overload target Target stop, got %v", err)
+				test.Fatalf("want existing checked predicate overload target Target stop, got %v", err)
 			}
 		})
 	}
@@ -141,35 +158,39 @@ function show(reason: Reason): void {
 }
 `
 
-func TestCheckedPredicateKindSetFalse(t *testing.T) {
-	t.Parallel()
-	t.Run("overlap", func(t *testing.T) {
+func TestCheckedPredicateKindSetFalse(test *testing.T) {
+	test.Parallel()
+	test.Run("overlap", func(test *testing.T) {
 		source := strings.Replace(predicateKindSetFalse, "kind: 3", "kind: 1", 1) +
 			`show({ kind: 1, marked: false, name: "other" });`
-		_, err := lowerTypeScriptAssertionSource(t, source)
+		_, err := lowerTypeScriptAssertionSource(test, source)
 		var pending *NotYet
 		if !errors.As(err, &pending) || pending.What != "checked predicate membership over an open tag domain" {
-			t.Fatalf("want the open tag domain stop, got %v", err)
+			test.Fatalf("want the open tag domain stop, got %v", err)
 		}
 	})
 
 	for _, probe := range []struct{ name, source, stdout string }{
 		{"disjoint", predicateKindSetFalse + `show({ kind: 3, marked: false, name: "other" });`, "OTHER\n"},
-		{"unobserved_overlap", strings.ReplaceAll(strings.Replace(predicateKindSetFalse, "kind: 3", "kind: 1", 1), "else console.log(reason.name.toUpperCase());", "") +
+		{"unobserved_overlap", strings.ReplaceAll(
+			strings.Replace(predicateKindSetFalse, "kind: 3", "kind: 1", 1),
+			"else console.log(reason.name.toUpperCase());",
+			"",
+		) +
 			`show({ kind: 1, marked: false, name: "other" });
 show({ kind: 2, marked: true, file: "ref" });`, "ref\n"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			program := lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
-			code, stdout, stderr := brandedNative(t, program)
+		test.Run(probe.name, func(test *testing.T) {
+			program := lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
+			code, stdout, stderr := brandedNative(test, program)
 			if code != 0 || stdout != probe.stdout || stderr != "" {
-				t.Fatalf("native exit %d stdout %q stderr %q, want %q", code, stdout, stderr, probe.stdout)
+				test.Fatalf("native exit %d stdout %q stderr %q, want %q", code, stdout, stderr, probe.stdout)
 			}
 		})
 	}
 
-	t.Run("lying_false", func(t *testing.T) {
-		checkPredicateKindSetFailure(t, predicateKindSetFalse+`
+	test.Run("lying_false", func(test *testing.T) {
+		checkPredicateKindSetFailure(test, predicateKindSetFalse+`
 show({ kind: 1, marked: false, file: "ref" });
 console.log("unreachable");
 `, "predicate isRef at ", "false branch")

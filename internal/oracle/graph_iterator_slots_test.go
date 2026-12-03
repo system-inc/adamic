@@ -21,44 +21,66 @@ import (
 // holds nothing, so no walk entered the slot, until an any by default stopped counting (anyByDefault, Lower's find).
 // Mutant: deriveTemplate's any test back on every argument, and every row but Cursor's and the control's leaks by
 // the counted build.
-func TestGraphIteratorSlotsByAssignability(t *testing.T) {
-	t.Parallel()
+func TestGraphIteratorSlotsByAssignability(test *testing.T) {
+	test.Parallel()
 	holder := func(slot, made string) string {
-		return "type Holder = { cursor: " + slot + " | undefined };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { cursor: undefined };\nmap.set('a'.repeat(2), holder);\nholder.cursor = " + made + ";\nconsole.log(`${map.size}`);\n"
+		return "type Holder = { cursor: " +
+			slot +
+			" | undefined };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { cursor: undefined };\nmap.set('a'.repeat(2), holder);\nholder.cursor = " +
+			made +
+			";\nconsole.log(`${map.size}`);\n"
 	}
 	cases := []struct{ name, source string }{
 		{"an Iterator<string> field", holder("Iterator<string>", "map.keys()")},
 		{"an IterableIterator<string> field", holder("IterableIterator<string>", "map.keys()")},
 		{"an Iterable<string> field", holder("Iterable<string>", "map.keys()")},
-		{"a program's Cursor interface", "interface Step { readonly done?: boolean; readonly value: string | undefined }\ninterface Cursor { next(): Step }\n" + holder("Cursor", "map.keys()")},
+		{
+			"a program's Cursor interface",
+			"interface Step { readonly done?: boolean; readonly value: string | undefined }\ninterface Cursor { next(): Step }\n" +
+				holder("Cursor", "map.keys()"),
+		},
 		{"a type alias", "type Keys = Iterator<string>;\n" + holder("Keys", "map.keys()")},
 		{"a Map's entries", holder("Iterator<[string, Holder]>", "map.entries()")},
-		{"a Set's values", "type Holder = { cursor: Iterator<Holder> | undefined };\nconst set = new Set<Holder>();\nconst holder: Holder = { cursor: undefined };\nset.add(holder);\nholder.cursor = set.values();\nconsole.log(`${set.size}`);\n"},
-		{"the control, no iterator", "type Holder = { size: number };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { size: 0 };\nmap.set('a'.repeat(2), holder);\nholder.size = map.size;\nconsole.log(`${map.size}`);\n"},
+		{
+			"a Set's values",
+			"type Holder = { cursor: Iterator<Holder> | undefined };\nconst set = new Set<Holder>();\nconst holder: Holder = { cursor: undefined };\nset.add(holder);\nholder.cursor = set.values();\nconsole.log(`${set.size}`);\n",
+		},
+		{
+			"the control, no iterator",
+			"type Holder = { size: number };\nconst map = new Map<string, Holder>();\nconst holder: Holder = { size: 0 };\nmap.set('a'.repeat(2), holder);\nholder.size = map.size;\nconsole.log(`${map.size}`);\n",
+		},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+		test.Run(c.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
 			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
+			counted := filepath.Join(test.TempDir(), "counted")
 			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

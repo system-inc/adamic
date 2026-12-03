@@ -8,8 +8,8 @@ import (
 
 // A call that reaches two declarations before they're initialized names the earlier one's read, in its
 // own words, the same on every run, though the reach set it's found in is a map (#88389y1).
-func TestNamespaceFirstStopIsStable(t *testing.T) {
-	t.Parallel()
+func TestNamespaceFirstStopIsStable(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, read, words string }{
 		{"namespaces", `function f(): number { return B.y + A.x; }
 const early = f();
@@ -24,14 +24,14 @@ namespace N { export const v = 2; }
 console.log(String(early));
 `, "E.a", "reading an enum before its runtime initialization"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			where := fmt.Sprintf("main.ts:1:%d:", strings.Index(probe.source, probe.read)+1)
 			first := ""
 			for run := range 50 {
-				_, err := lowerSourceAs(t, probe.source, ".ts")
+				_, err := lowerSourceAs(test, probe.source, ".ts")
 				if err == nil {
-					t.Fatal("lowered, want the read before initialization stopped")
+					test.Fatal("lowered, want the read before initialization stopped")
 				}
 				// Each run lowers in its own scratch directory, so the stop is compared from the file name on.
 				stop := err.Error()
@@ -40,12 +40,12 @@ console.log(String(early));
 				}
 				if run == 0 {
 					first = stop
-					t.Logf("stops at: %s", first)
+					test.Logf("stops at: %s", first)
 					if !strings.HasPrefix(first, where) || !strings.Contains(first, probe.words) {
-						t.Fatalf("got %q, want %q at the earlier declaration's read, %s", first, probe.words, where)
+						test.Fatalf("got %q, want %q at the earlier declaration's read, %s", first, probe.words, where)
 					}
 				} else if stop != first {
-					t.Fatalf("run %d stopped at %q, run 0 at %q", run, stop, first)
+					test.Fatalf("run %d stopped at %q, run 0 at %q", run, stop, first)
 				}
 			}
 		})

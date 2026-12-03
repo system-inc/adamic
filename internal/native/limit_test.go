@@ -15,8 +15,8 @@ import (
 // apart. Nothing catches it here, so it ends as an uncaught error does, exit 70. A second failure keeps
 // the first error pending, so none is lost (oracle's TestStringLengthLimitIsNodes holds the number to
 // the pinned Node's).
-func TestStringLengthLimit(t *testing.T) {
-	t.Parallel()
+func TestStringLengthLimit(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,9 +35,9 @@ int main(int count, char **arguments) {
 	return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "harness")
+	binary := filepath.Join(test.TempDir(), "harness")
 	if err := Build(harness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, check := range []struct {
 		units  string
@@ -46,7 +46,11 @@ int main(int count, char **arguments) {
 	}{
 		{"0", "allowed\n", 0},
 		{"536870888", "allowed\n", 0},
-		{"536870889", "thrown RangeError|Invalid string length|kept\nadamic: panic: RangeError: Invalid string length\n", 70},
+		{
+			"536870889",
+			"thrown RangeError|Invalid string length|kept\nadamic: panic: RangeError: Invalid string length\n",
+			70,
+		},
 		{"inf", "thrown RangeError|Invalid string length|kept\nadamic: panic: RangeError: Invalid string length\n", 70},
 	} {
 		output, err := exec.Command(binary, check.units).CombinedOutput()
@@ -54,10 +58,10 @@ int main(int count, char **arguments) {
 		if exitError, isExit := err.(*exec.ExitError); isExit {
 			exit = exitError.ExitCode()
 		} else if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if exit != check.exit || !strings.Contains(string(output), check.output) {
-			t.Errorf("%s units: exit %d, %q; want exit %d, %q", check.units, exit, output, check.exit, check.output)
+			test.Errorf("%s units: exit %d, %q; want exit %d, %q", check.units, exit, output, check.exit, check.output)
 		}
 	}
 }

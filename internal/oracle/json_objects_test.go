@@ -25,15 +25,30 @@ import (
 // undefined_variable/0. Dropping the logical assignment byte update reds logical_and_null/0.
 // Leaving the decoder's first slot without its representation byte in json_decode.c reds decoded/0,
 // decoded/1 and decoded/4 (an implementation word).
-var jsonObjectsFixtures = []string{"literal", "class", "nested", "optional", "view_order", "hidden", "nullish", "functions", "nonfinite", "decoded", "null_variable", "undefined_variable", "logical_and_null", "logical_coalesce_undefined"}
+var jsonObjectsFixtures = []string{
+	"literal",
+	"class",
+	"nested",
+	"optional",
+	"view_order",
+	"hidden",
+	"nullish",
+	"functions",
+	"nonfinite",
+	"decoded",
+	"null_variable",
+	"undefined_variable",
+	"logical_and_null",
+	"logical_coalesce_undefined",
+}
 
-func TestJSONObjectsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestJSONObjectsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	for _, name := range jsonObjectsFixtures {
 		for backend := 0; backend < 5; backend++ {
-			t.Run(name+"/"+strconv.Itoa(backend), func(t *testing.T) {
-				t.Parallel()
-				fixtureAgreesOnBackend(t, "internal/oracle/testdata/json_objects_"+name+".a", backend)
+			test.Run(name+"/"+strconv.Itoa(backend), func(test *testing.T) {
+				test.Parallel()
+				fixtureAgreesOnBackend(test, "internal/oracle/testdata/json_objects_"+name+".a", backend)
 			})
 		}
 	}
@@ -43,12 +58,12 @@ func TestJSONObjectsAgreeWithNode(t *testing.T) {
 // stops before lowering: toJSON members, library values, a class itself, a weak
 // link and a graph type. Nullable reference writes carry their own semantic tags.
 // Asking only the leaf class's own members for toJSON lowers to_json_inherited.a.
-func TestJSONObjectsRefused(t *testing.T) {
-	t.Parallel()
+func TestJSONObjectsRefused(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/json_objects_refused"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -58,28 +73,32 @@ func TestJSONObjectsRefused(t *testing.T) {
 		}
 		programs++
 		path := directory + "/" + name
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			_, err = lowered(t, absolute)
+			_, err = lowered(test, absolute)
 			var notYet *lower.NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet, got %v", err)
+				test.Fatalf("want NotYet, got %v", err)
 			}
 			expected, err := os.ReadFile(strings.TrimSuffix(absolute, ".a") + ".refused")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			got := strings.ReplaceAll(notYet.Error(), strings.TrimSuffix(absolute, path), "")
 			if got != strings.TrimSpace(string(expected)) {
-				t.Fatalf("diagnostic: got %q, want %q", got, strings.TrimSpace(string(expected)))
+				test.Fatalf("diagnostic: got %q, want %q", got, strings.TrimSpace(string(expected)))
 			}
 		})
 	}
 	if programs != 9 {
-		t.Fatalf("%d programs in %s, want 9: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 9: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

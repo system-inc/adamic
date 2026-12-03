@@ -50,9 +50,22 @@ const (
 // before the amendment, by position and words, which the mutant restoring the old clause must bring back
 // (TestArrayStoredConstraintMutantIsCaught).
 var arrayPredicateConstraintRows = []struct{ name, source, where, what string }{
-	{"wrapper", arrayPredicateNodeBase + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":9:31", arrayPredicateNarrowedWords},
-	{"direct", arrayPredicateNodeBase + arrayPredicateNodeDirect + arrayPredicateNodeUse, ":9:26", arrayPredicateCallWords},
-	{"two-parameters", arrayPredicateNodeBase + "type Paired<T extends Node, U> = T & U & SourceFile;\n" + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
+	{
+		"wrapper",
+		arrayPredicateNodeBase + arrayPredicateNodeWrapper + arrayPredicateNodeUse,
+		":9:31",
+		arrayPredicateNarrowedWords,
+	},
+	{
+		"direct",
+		arrayPredicateNodeBase + arrayPredicateNodeDirect + arrayPredicateNodeUse,
+		":9:26",
+		arrayPredicateCallWords,
+	},
+	{"two-parameters", arrayPredicateNodeBase +
+		"type Paired<T extends Node, U> = T & U & SourceFile;\n" +
+		arrayPredicateNodeWrapper +
+		arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
 }
 
 // Node enters Array.isArray's domain once Cloned is settled by T's constraint (rulings.md:260's amendment, Nov 27,
@@ -63,12 +76,12 @@ var arrayPredicateConstraintRows = []struct{ name, source, where, what string }{
 // Paired counts only when every parameter's constraint may hold one, and here it doesn't.
 // Mutant: the old clause restored, every intersection holding a type parameter counted as stored as an array
 // (TestArrayStoredConstraintMutantIsCaught). Every row goes red at its old stop.
-func TestArrayPredicateConstraintAdmitsNode(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateConstraintAdmitsNode(test *testing.T) {
+	test.Parallel()
 	for _, row := range arrayPredicateConstraintRows {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, row.source, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, row.source, ".ts")
 		})
 	}
 }
@@ -82,31 +95,58 @@ func TestArrayPredicateConstraintAdmitsNode(t *testing.T) {
 //     object, each of which may hold an array, so Loose counts and its kind, flags and parent with it.
 //
 // Node prints true twice for each, as it does for the rows that lower.
-func TestArrayPredicateConstraintMayHoldStops(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateConstraintMayHoldStops(test *testing.T) {
+	test.Parallel()
 	const arrayNode = "interface ArrayNode extends Array<number>, Node {}\n"
 	for _, row := range []struct{ name, source, where, what string }{
-		{"arraynode-wrapper", arrayPredicateNodeBase + arrayNode + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
-		{"arraynode-direct", arrayPredicateNodeBase + arrayNode + arrayPredicateNodeDirect + arrayPredicateNodeUse, ":10:26", arrayPredicateCallWords},
-		{"unconstrained", arrayPredicateNodeBase + "type Loose<T> = T & SourceFile;\n" + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
-		{"any", arrayPredicateNodeBase + "type Loose<T extends any> = T & SourceFile;\n" + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
-		{"unknown", arrayPredicateNodeBase + "type Loose<T extends unknown> = T & SourceFile;\n" + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
-		{"object", arrayPredicateNodeBase + "type Loose<T extends object> = T & SourceFile;\n" + arrayPredicateNodeWrapper + arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
+		{
+			"arraynode-wrapper",
+			arrayPredicateNodeBase + arrayNode + arrayPredicateNodeWrapper + arrayPredicateNodeUse,
+			":10:31",
+			arrayPredicateNarrowedWords,
+		},
+		{
+			"arraynode-direct",
+			arrayPredicateNodeBase + arrayNode + arrayPredicateNodeDirect + arrayPredicateNodeUse,
+			":10:26",
+			arrayPredicateCallWords,
+		},
+		{"unconstrained", arrayPredicateNodeBase +
+			"type Loose<T> = T & SourceFile;\n" +
+			arrayPredicateNodeWrapper +
+			arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
+		{"any", arrayPredicateNodeBase +
+			"type Loose<T extends any> = T & SourceFile;\n" +
+			arrayPredicateNodeWrapper +
+			arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
+		{"unknown", arrayPredicateNodeBase +
+			"type Loose<T extends unknown> = T & SourceFile;\n" +
+			arrayPredicateNodeWrapper +
+			arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
+		{"object", arrayPredicateNodeBase +
+			"type Loose<T extends object> = T & SourceFile;\n" +
+			arrayPredicateNodeWrapper +
+			arrayPredicateNodeUse, ":10:31", arrayPredicateNarrowedWords},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", row.source)
-			if node := runAgreementNode(t, path); string(node.stdout) != "true\ntrue\n" || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want true twice", node.code, node.stdout, node.stderr)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", row.source)
+			if node := runAgreementNode(test, path); string(node.stdout) != "true\ntrue\n" || node.code != 0 {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want true twice",
+					node.code,
+					node.stdout,
+					node.stderr,
+				)
 			}
 			program, err := load.Load([]string{path})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			_, err = Lower(context.Background(), program)
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.Where != path+row.where || notYet.What != row.what {
-				t.Fatalf("want NotYet at %s, %q, got %v", row.where, row.what, err)
+				test.Fatalf("want NotYet at %s, %q, got %v", row.where, row.what, err)
 			}
 		})
 	}
@@ -122,11 +162,11 @@ var tscNodeNames = []string{"end", "flags", "kind", "modifierFlagsCache", "paren
 // RegExpIndicesArray and TemplateStringsArray, and none of them has any of Node's seven names. If one did, Node would
 // be a constraint that may hold an array, and tsc's cloneNode casts would keep Node out of the domain again, so a
 // library bump that adds such a type, or such a name, fails here naming it, and the ruling's row is read again.
-func TestArrayStoredLibraryTypesDeclareNoNodeName(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", "console.log('library');\n")})
+func TestArrayStoredLibraryTypesDeclareNoNodeName(test *testing.T) {
+	test.Parallel()
+	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", "console.log('library');\n")})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -152,13 +192,27 @@ func TestArrayStoredLibraryTypesDeclareNoNodeName(t *testing.T) {
 		stored[symbol.Name] = declared
 	}
 	slices.Sort(extending)
-	if want := []string{"RegExpExecArray", "RegExpIndicesArray", "RegExpMatchArray", "TemplateStringsArray"}; !slices.Equal(extending, want) {
-		t.Errorf("the library's array-extending types are %v, want %v: read rulings.md:260's library axiom again and update both", extending, want)
+	if want := []string{
+		"RegExpExecArray",
+		"RegExpIndicesArray",
+		"RegExpMatchArray",
+		"TemplateStringsArray",
+	}; !slices.Equal(extending, want) {
+		test.Errorf(
+			"the library's array-extending types are %v, want %v: read rulings.md:260's library axiom again and update both",
+			extending,
+			want,
+		)
 	}
 	for name, proven := range stored {
 		for _, property := range checked.GetPropertiesOfType(proven) {
 			if slices.Contains(tscNodeNames, property.Name) {
-				t.Errorf("%s, stored as an array, has %s, one of Node's names (%s), so Node may hold an array", name, property.Name, strings.Join(tscNodeNames, ", "))
+				test.Errorf(
+					"%s, stored as an array, has %s, one of Node's names (%s), so Node may hold an array",
+					name,
+					property.Name,
+					strings.Join(tscNodeNames, ", "),
+				)
 			}
 		}
 	}

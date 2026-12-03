@@ -11,14 +11,17 @@ import "testing"
 // process.stdout's setBlocking isn't on its declared type, so it has no row. Mutants: the gate's
 // inTypeQuery dropped, and every row but process and onProfilerEvent goes red; the host binding's
 // dropped, and onProfilerEvent goes red.
-func TestTypeQueryOfHostMemberIsNoUse(t *testing.T) {
-	t.Parallel()
+func TestTypeQueryOfHostMemberIsNoUse(test *testing.T) {
+	test.Parallel()
 	// The alias is exported and nothing holds a value of it, so a row stops only where its name is judged.
 	const use = "\nconsole.log('typed');\n"
 	for _, row := range []struct{ name, source string }{
 		{"clearTimeout", "import 'node:timers';\nexport type Held = typeof clearTimeout;"},
 		{"setTimeout", "import 'node:timers';\nexport type Held = typeof setTimeout;"},
-		{"clearTimeout through a namespace", "import * as timers from 'node:timers';\nexport type Held = typeof timers.clearTimeout;"},
+		{
+			"clearTimeout through a namespace",
+			"import * as timers from 'node:timers';\nexport type Held = typeof timers.clearTimeout;",
+		},
 		{"clearTimeout parameter", "import 'node:timers';\nexport type Held = Parameters<typeof clearTimeout>[0];"},
 		{"realpathSync", "import * as fs from 'node:fs';\nexport type Held = typeof fs.realpathSync;"},
 		{"realpathSync.native", "import * as fs from 'node:fs';\nexport type Held = typeof fs.realpathSync.native;"},
@@ -28,18 +31,21 @@ func TestTypeQueryOfHostMemberIsNoUse(t *testing.T) {
 		{"process", "import 'node:process';\nexport type Held = typeof process;"},
 		{"stackTraceLimit", "import 'node:process';\nexport type Held = typeof Error.stackTraceLimit;"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSource(t, row.source+use); err != nil {
-				t.Fatal(err)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			if _, err := lowerSource(test, row.source+use); err != nil {
+				test.Fatal(err)
 			}
 		})
 	}
 	// A host binding is declared ambiently in its own module, tsc's performance.ts (profilerModules).
-	t.Run("onProfilerEvent", func(t *testing.T) {
-		t.Parallel()
-		if _, err := lowerModules(t, profilerModules("\ttype Held = typeof onProfilerEvent;\n\tconsole.log(name);\n")); err != nil {
-			t.Fatal(err)
+	test.Run("onProfilerEvent", func(test *testing.T) {
+		test.Parallel()
+		if _, err := lowerModules(
+			test,
+			profilerModules("\ttype Held = typeof onProfilerEvent;\n\tconsole.log(name);\n"),
+		); err != nil {
+			test.Fatal(err)
 		}
 	})
 }

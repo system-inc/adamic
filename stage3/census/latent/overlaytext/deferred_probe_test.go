@@ -12,15 +12,15 @@ import (
 // Read the active overlay source, rather than a pinned copy of the fixed body.
 // The companion compiled guard exercises main's real predicate registry; this
 // ordinary-package guard keeps its isolation boundary and overlay wiring live.
-func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(t *testing.T) {
-	t.Parallel()
+func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(test *testing.T) {
+	test.Parallel()
 	source, err := os.ReadFile("../lower.go.txt")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), "lower.go.txt", source, 0)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	probes, snapshots, resets := 0, 0, 0
 	for _, declaration := range file.Decls {
@@ -60,13 +60,18 @@ func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(t *testing.T) {
 		})
 	}
 	if probes != 1 || snapshots != 1 || resets != 1 {
-		t.Fatalf("deferred probe must isolate state then reset its refusal: methods=%d snapshots=%d resets=%d", probes, snapshots, resets)
+		test.Fatalf(
+			"deferred probe must isolate state then reset its refusal: methods=%d snapshots=%d resets=%d",
+			probes,
+			snapshots,
+			resets,
+		)
 	}
 	script, err := os.ReadFile("../make_overlay.py")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if strings.Count(string(script), "(territory / 'deferred_probe_test.go.txt').read_text()") != 1 {
-		t.Fatal("compiled predicate-registration guard is absent from the overlay")
+		test.Fatal("compiled predicate-registration guard is absent from the overlay")
 	}
 }

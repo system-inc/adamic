@@ -25,16 +25,16 @@ import (
 // nested closure, and T extends U seen as U. q01 to q03 are sys.ts:304's pollWatchedFileQueue<T extends
 // WatchedFileWithIsClosed> handed a queue of a subtype, which reads T out of the queue and writes it
 // back: q01 alone, q02 with sys.ts's host and its callbackOnWatchFileStat?.(...), which lowers since a
-// function value called through ?. lowers (#036ve6w), and q03 with that call written as a checked one. Each program's stop is pinned in its
-// .stop file as its wall, Refused or NotYet, where it stops, and the rule's tag when the stop names one,
-// never another rule's words; or "lowers", and a lowering one is held to Node on release, sanitized
+// function value called through ?. lowers (#036ve6w), and q03 with that call written as a checked one. Each program's
+// stop is pinned in its .stop file as its wall, Refused or NotYet, where it stops, and the rule's tag when the stop
+// names one, never another rule's words; or "lowers", and a lowering one is held to Node on release, sanitized
 // native and JavaScript. internal/lower/generic-body-rigid.mutants.md has the mutants.
-func TestGenericBodyKeepsTypeParameterRigid(t *testing.T) {
-	t.Parallel()
+func TestGenericBodyKeepsTypeParameterRigid(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/generic_body_rigid"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -42,48 +42,60 @@ func TestGenericBodyKeepsTypeParameterRigid(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			expected, err := os.ReadFile(absolute + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				if err == nil {
-					t.Fatalf("%s lowered, want %q", entry.Name(), stop)
+					test.Fatalf("%s lowered, want %q", entry.Name(), stop)
 				}
 				if got := pinnedStop(err, strings.TrimSuffix(absolute, path)); got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
+				test.Fatalf("Lower: %s", pinnedStop(err, strings.TrimSuffix(absolute, path)))
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
+				test.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s %s: %s: Node %q, %s %q", entry.Name(), backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s %s: %s: Node %q, %s %q",
+						entry.Name(),
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 40 {
-		t.Fatalf("found %d programs, want 40", programs)
+		test.Fatalf("found %d programs, want 40", programs)
 	}
 }
 

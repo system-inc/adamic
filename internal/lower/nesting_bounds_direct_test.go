@@ -15,23 +15,23 @@ import (
 
 // nestingBoundsProgram loads one .ts source and returns a bare lowering over it, its modules in
 // moduleOrder, and the type of each named function parameter.
-func nestingBoundsProgram(t *testing.T, source string) (*lowering, []*ast.SourceFile, map[string]*checker.Type) {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "main.ts")
+func nestingBoundsProgram(test *testing.T, source string) (*lowering, []*ast.SourceFile, map[string]*checker.Type) {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	l := &lowering{program: program, checker: checked, entry: file}
 	modules, err := l.moduleOrder(file)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	parameters := map[string]*checker.Type{}
 	for _, statement := range file.Statements.Nodes {
@@ -55,9 +55,9 @@ func nestingBoundsProgram(t *testing.T, source string) (*lowering, []*ast.Source
 
 // collectViewedElements, called on its own over a predicate view whose target reaches a growing generic,
 // stops at that view in its own words.
-func TestCollectViewedElementsBoundsAGrowingGenericDirectly(t *testing.T) {
-	t.Parallel()
-	l, modules, _ := nestingBoundsProgram(t, `interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
+func TestCollectViewedElementsBoundsAGrowingGenericDirectly(test *testing.T) {
+	test.Parallel()
+	l, modules, _ := nestingBoundsProgram(test, `interface Grow<T> { readonly value?: T; readonly next?: Grow<Grow<T>> }
 interface N { readonly kind: number; readonly grow?: Grow<number> }
 interface Id extends N { readonly kind: 1; readonly text: string }
 function isId(n: N): n is Id { return n.kind === 1; }
@@ -68,23 +68,26 @@ if (isId(n)) { console.log(n.text); }
 	err := l.collectViewedElements(modules)
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "instantiates itself deeper at each step") {
-		t.Fatalf("got %v, want the view pre-pass's own stop at its bound", err)
+		test.Fatalf("got %v, want the view pre-pass's own stop at its bound", err)
 	}
 }
 
 // The cycle finder's use walk, handed Own<number> on its own, notes the first type past its bound and
 // stops, having noted a handful of types rather than one for every level.
-func TestCycleFinderUseBoundsAGrowingGenericDirectly(t *testing.T) {
-	t.Parallel()
-	l, _, parameters := nestingBoundsProgram(t, `interface Own<T> { readonly next: Own<Own<T>> | undefined; readonly v: T; }
+func TestCycleFinderUseBoundsAGrowingGenericDirectly(test *testing.T) {
+	test.Parallel()
+	l, _, parameters := nestingBoundsProgram(
+		test,
+		`interface Own<T> { readonly next: Own<Own<T>> | undefined; readonly v: T; }
 function hold(own: Own<number>): void {}
-`)
+`,
+	)
 	finder := &cycleFinder{l: l, where: map[*checker.Type]*ast.Node{}}
 	finder.use(parameters["own"], nil)
 	if finder.deepest == nil {
-		t.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")
+		test.Fatal("the use walk ended without meeting its bound, so it isn't the bound that ended it")
 	}
 	if len(finder.where) > 64 {
-		t.Errorf("%d types noted, want at most 64", len(finder.where))
+		test.Errorf("%d types noted, want at most 64", len(finder.where))
 	}
 }

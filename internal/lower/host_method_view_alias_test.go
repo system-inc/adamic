@@ -10,8 +10,8 @@ import (
 // NonNullable one, is judged like any view: NotYet, where Node prints what nextTick is (Compiler's road on
 // #sn788gx, Codex 01a1c25d: each stopped at main too, on browser's unregistered member). The direct read
 // still lowers. Mutant (d) in node-host-method-view.mutants.md turns the direct read red.
-func TestHostBindingAliasesStayJudged(t *testing.T) {
-	t.Parallel()
+func TestHostBindingAliasesStayJudged(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		body  string
 		lower bool
@@ -21,18 +21,18 @@ func TestHostBindingAliasesStayJudged(t *testing.T) {
 		{"const p = process; console.log(String(!!p.nextTick && !p.browser));", false},
 		{"const p: NonNullable<typeof process> = process; console.log(typeof p.nextTick);", false},
 	} {
-		t.Run(probe.body, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerModules(t, processModules(probe.body))
+		test.Run(probe.body, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerModules(test, processModules(probe.body))
 			if probe.lower {
 				if err != nil {
-					t.Fatalf("want it to lower, got %v", err)
+					test.Fatalf("want it to lower, got %v", err)
 				}
 				return
 			}
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want a NotYet, got %v", err)
+				test.Fatalf("want a NotYet, got %v", err)
 			}
 		})
 	}

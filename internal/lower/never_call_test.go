@@ -93,9 +93,10 @@ console.log("unreached");
 `
 
 // neverCallVersionZero is the core of tsc's Version.zero
-// (internal/oracle/testdata/static_self_construction/tsc_version_zero.ts):debug.ts's fail, assert, assertIsDefined and checkDefined as stage 3 adapts them, each
-// template literal spelled as a concatenation, and semver.ts's Version with its static zero, reduced to
-// the major, minor and patch its constructor checks, with tryParseComponents reduced to the same three.
+// (internal/oracle/testdata/static_self_construction/tsc_version_zero.ts):debug.ts's fail, assert, assertIsDefined and
+// checkDefined as stage 3 adapts them, each template literal spelled as a concatenation, and semver.ts's Version with
+// its static zero, reduced to the major, minor and patch its constructor checks, with tryParseComponents reduced to the
+// same three.
 const neverCallVersionZero = `import 'node:process';
 
 type AnyFunction = (...args: never[]) => void;
@@ -210,11 +211,11 @@ if (isA(v)) {
 // neverCallProofs loads source as a file with extension, without lowering it, and asks both provers about
 // function's claim: the flow prover (proveFlowPredicate) and the verifier (provePredicate), each nil when
 // it proves the claim. A pin on the proof alone reads past whatever later stop the program meets.
-func neverCallProofs(t *testing.T, source, extension, function string) (flow, body error) {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main"+extension, source)})
+func neverCallProofs(test *testing.T, source, extension, function string) (flow, body error) {
+	test.Helper()
+	program, err := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -231,7 +232,7 @@ func neverCallProofs(t *testing.T, source, extension, function string) (flow, bo
 	}
 	file.AsNode().ForEachChild(visit)
 	if annotation == nil {
-		t.Fatalf("no type predicate on %s", function)
+		test.Fatalf("no type predicate on %s", function)
 	}
 	_, body = l.provePredicate(annotation)
 	return l.proveFlowPredicate(annotation), body
@@ -240,8 +241,8 @@ func neverCallProofs(t *testing.T, source, extension, function string) (flow, bo
 // neverCallProven fails t unless program calls function and every direction of every call is proven, so
 // no check runs. Behavior can't tell a proven call from a checked one whose check passes, so the sites
 // PredicateChecks records are read.
-func neverCallProven(t *testing.T, program *ir.Program, function string) {
-	t.Helper()
+func neverCallProven(test *testing.T, program *ir.Program, function string) {
+	test.Helper()
 	calls := 0
 	for _, site := range program.PredicateChecks.Sites {
 		if site.Function != function {
@@ -250,25 +251,32 @@ func neverCallProven(t *testing.T, program *ir.Program, function string) {
 		calls++
 		for _, direction := range site.Directions {
 			if direction.Status != "proven" {
-				t.Fatalf("%s at %s: its %s direction is %s, want proven (%s)", function, site.Where, direction.Direction, direction.Status, direction.Reason)
+				test.Fatalf(
+					"%s at %s: its %s direction is %s, want proven (%s)",
+					function,
+					site.Where,
+					direction.Direction,
+					direction.Status,
+					direction.Reason,
+				)
 			}
 		}
 	}
 	if calls == 0 {
-		t.Fatalf("no call of %s in PredicateChecks: %+v", function, program.PredicateChecks)
+		test.Fatalf("no call of %s in PredicateChecks: %+v", function, program.PredicateChecks)
 	}
 }
 
 // neverCallKeepsCheck lowers source as main.ts and fails t unless function's claim keeps its check: the
 // lowering stops at a checked predicate's NotYet, as a generic target does on main, or every call of
 // function checks a direction.
-func neverCallKeepsCheck(t *testing.T, source, function string) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
+func neverCallKeepsCheck(test *testing.T, source, function string) {
+	test.Helper()
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.Contains(notYet.Error(), "checked predicate") {
-			t.Fatalf("got %v, want a checked predicate's NotYet or a program that checks %s", err, function)
+			test.Fatalf("got %v, want a checked predicate's NotYet or a program that checks %s", err, function)
 		}
 		return
 	}
@@ -283,11 +291,16 @@ func neverCallKeepsCheck(t *testing.T, source, function string) {
 			checked = checked || direction.Status == "checked"
 		}
 		if !checked {
-			t.Fatalf("%s at %s: no direction is checked (%+v), want its claim checked", function, site.Where, site.Directions)
+			test.Fatalf(
+				"%s at %s: no direction is checked (%+v), want its claim checked",
+				function,
+				site.Where,
+				site.Directions,
+			)
 		}
 	}
 	if calls == 0 {
-		t.Fatalf("no call of %s in PredicateChecks: %+v", function, program.PredicateChecks)
+		test.Fatalf("no call of %s in PredicateChecks: %+v", function, program.PredicateChecks)
 	}
 }
 
@@ -295,31 +308,44 @@ func neverCallKeepsCheck(t *testing.T, source, function string) {
 // and checkDefined on the Version shape and on Comparator[][] lowers with every call of assertIsDefined
 // proven, agreeing with Node on the JavaScript backend and natively. On an undefined, the uncaught fail
 // stops all three alike, at exit 70 with Node's "Debug Failure." after the panic prefix.
-func TestNeverCallProvesAssertIsDefined(t *testing.T) {
-	t.Parallel()
+func TestNeverCallProvesAssertIsDefined(test *testing.T) {
+	test.Parallel()
 	debug := neverCallDebug(neverCallFail, "fail(message)")
-	t.Run("proof", func(t *testing.T) {
-		t.Parallel()
-		if flow, _ := neverCallProofs(t, debug+neverCallRun, ".ts", "assertIsDefined"); flow != nil {
-			t.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
+	test.Run("proof", func(test *testing.T) {
+		test.Parallel()
+		if flow, _ := neverCallProofs(test, debug+neverCallRun, ".ts", "assertIsDefined"); flow != nil {
+			test.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
 		}
 	})
-	t.Run("checkDefined", func(t *testing.T) {
-		t.Parallel()
+	test.Run("checkDefined", func(test *testing.T) {
+		test.Parallel()
 		const want = "1.2.3 5\n>=3\n<2\n"
-		program := lowersAndAgreesWithNodeAs(t, debug+neverCallRun, ".ts")
-		neverCallProven(t, program, "assertIsDefined")
-		if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != want || stderr != "" {
-			t.Fatalf("native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints", code, stdout, stderr, want)
+		program := lowersAndAgreesWithNodeAs(test, debug+neverCallRun, ".ts")
+		neverCallProven(test, program, "assertIsDefined")
+		if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != want || stderr != "" {
+			test.Fatalf(
+				"native: exit %d stdout %q stderr %q; want exit 0 and %q, as Node prints",
+				code,
+				stdout,
+				stderr,
+				want,
+			)
 		}
 	})
-	t.Run("checkDefined of undefined", func(t *testing.T) {
-		t.Parallel()
+	test.Run("checkDefined of undefined", func(test *testing.T) {
+		test.Parallel()
 		const stderr = "adamic: panic: Error: Debug Failure.\n"
-		program := agreeEntry(t, writeAgreementSource(t, "main.ts", debug+neverCallMissing), nil, 70, nil, nil)
-		neverCallProven(t, program, "assertIsDefined")
-		if code, stdout, got := brandedNative(t, program); code != 70 || stdout != "found\n" || got != stderr {
-			t.Fatalf("native: exit %d stdout %q stderr %q; want exit 70, %q and %q, as Node stops", code, stdout, got, "found\n", stderr)
+		program := agreeEntry(test, writeAgreementSource(test, "main.ts", debug+neverCallMissing), nil, 70, nil, nil)
+		neverCallProven(test, program, "assertIsDefined")
+		if code, stdout, got := brandedNative(test, program); code != 70 || stdout != "found\n" || got != stderr {
+			test.Fatalf(
+				"native: exit %d stdout %q stderr %q; want exit 70, %q and %q, as Node stops",
+				code,
+				stdout,
+				got,
+				"found\n",
+				stderr,
+			)
 		}
 	})
 }
@@ -328,15 +354,15 @@ func TestNeverCallProvesAssertIsDefined(t *testing.T) {
 // stackCrawlMark || assertIsDefined), and assert's still proves its own through the same fail. With
 // #1451npc's static self-construction on main, the whole core lowers and agrees with Node, where before
 // this change it stopped at assertIsDefined's checked target (the real file's 73:2).
-func TestNeverCallVersionZeroCore(t *testing.T) {
-	t.Parallel()
-	if flow, _ := neverCallProofs(t, neverCallVersionZero, ".ts", "assertIsDefined"); flow != nil {
-		t.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
+func TestNeverCallVersionZeroCore(test *testing.T) {
+	test.Parallel()
+	if flow, _ := neverCallProofs(test, neverCallVersionZero, ".ts", "assertIsDefined"); flow != nil {
+		test.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
 	}
-	if _, body := neverCallProofs(t, neverCallVersionZero, ".ts", "assert"); body != nil {
-		t.Fatalf("want assert's body to prove its condition, got %v", body)
+	if _, body := neverCallProofs(test, neverCallVersionZero, ".ts", "assert"); body != nil {
+		test.Fatalf("want assert's body to prove its condition, got %v", body)
 	}
-	lowersAndAgreesWithNodeAs(t, neverCallVersionZero, ".ts")
+	lowersAndAgreesWithNodeAs(test, neverCallVersionZero, ".ts")
 }
 
 // Each twin puts a never helper in assertIsDefined's failing branch that the body can't trust, so neither
@@ -344,8 +370,8 @@ func TestNeverCallVersionZeroCore(t *testing.T) {
 // that returns on one path is typed never only through a cast, which is read here as proof alone; the
 // same helper typed void, which isn't never, lowers to the check. An object-literal method and a const
 // bound to an arrow can each be replaced, so their bodies prove nothing.
-func TestNeverCallTwinsKeepTheirCheck(t *testing.T) {
-	t.Parallel()
+func TestNeverCallTwinsKeepTheirCheck(test *testing.T) {
+	test.Parallel()
 	for _, twin := range []struct {
 		name, helper, call string
 		lowered            bool
@@ -361,17 +387,27 @@ func TestNeverCallTwinsKeepTheirCheck(t *testing.T) {
 			throw new Error(m);
 		}
 	}`, "warn(message)", true},
-		{"an object-literal method", `const H = { fail(m?: string): never { throw new Error(m); } };`, "H.fail(message)", true},
-		{"a const bound to an arrow", `const fail2 = (m?: string): never => { throw new Error(m); };`, "fail2(message)", true},
+		{
+			"an object-literal method",
+			`const H = { fail(m?: string): never { throw new Error(m); } };`,
+			"H.fail(message)",
+			true,
+		},
+		{
+			"a const bound to an arrow",
+			`const fail2 = (m?: string): never => { throw new Error(m); };`,
+			"fail2(message)",
+			true,
+		},
 	} {
-		t.Run(twin.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(twin.name, func(test *testing.T) {
+			test.Parallel()
 			source := neverCallDebug(twin.helper, twin.call) + neverCallRun
-			if flow, body := neverCallProofs(t, source, ".ts", "assertIsDefined"); flow == nil || body == nil {
-				t.Fatalf("want assertIsDefined unproven by both provers, got flow %v and body %v", flow, body)
+			if flow, body := neverCallProofs(test, source, ".ts", "assertIsDefined"); flow == nil || body == nil {
+				test.Fatalf("want assertIsDefined unproven by both provers, got flow %v and body %v", flow, body)
 			}
 			if twin.lowered {
-				neverCallKeepsCheck(t, source, "assertIsDefined")
+				neverCallKeepsCheck(test, source, "assertIsDefined")
 			}
 		})
 	}
@@ -380,8 +416,8 @@ func TestNeverCallTwinsKeepTheirCheck(t *testing.T) {
 // The probe's isA, whose failing branch calls fail through an object-literal method or a class instance's
 // method, either of which can be replaced through an alias, stays unproven: .a refuses it, and in .ts its
 // call checks its claim. Main proved it through the method's body.
-func TestNeverCallMethodTwinsStayUnproven(t *testing.T) {
-	t.Parallel()
+func TestNeverCallMethodTwinsStayUnproven(test *testing.T) {
+	test.Parallel()
 	for _, twin := range []struct{ name, helper string }{
 		{"an object-literal method", `const H = { fail(): never { throw new Error("no"); } };
 `},
@@ -394,18 +430,19 @@ func TestNeverCallMethodTwinsStayUnproven(t *testing.T) {
 const H = new F();
 `},
 	} {
-		t.Run(twin.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(twin.name, func(test *testing.T) {
+			test.Parallel()
 			source := neverCallIsA(twin.helper, "H.fail()")
-			if flow, body := neverCallProofs(t, source, ".a", "isA"); flow == nil || body == nil {
-				t.Fatalf("want isA unproven by both provers, got flow %v and body %v", flow, body)
+			if flow, body := neverCallProofs(test, source, ".a", "isA"); flow == nil || body == nil {
+				test.Fatalf("want isA unproven by both provers, got flow %v and body %v", flow, body)
 			}
-			_, err := lowerSource(t, source)
+			_, err := lowerSource(test, source)
 			var refused *Refused
-			if !errors.As(err, &refused) || refused.What != "a type predicate whose return is not proven (true return narrows to A | B, not A)" {
-				t.Fatalf("got %v, want .a's refusal of isA's unproven return", err)
+			if !errors.As(err, &refused) ||
+				refused.What != "a type predicate whose return is not proven (true return narrows to A | B, not A)" {
+				test.Fatalf("got %v, want .a's refusal of isA's unproven return", err)
 			}
-			neverCallKeepsCheck(t, source, "isA")
+			neverCallKeepsCheck(test, source, "isA")
 		})
 	}
 }
@@ -413,18 +450,18 @@ const H = new F();
 // The same isA failing through a namespace's fail, a member nothing can replace, is proven by its flow and
 // lowers in .a, agreeing with Node. Reached through a parameter typed as the namespace, the same function
 // declaration is a value a caller chooses, so the call proves nothing.
-func TestNeverCallNamespaceMember(t *testing.T) {
-	t.Parallel()
-	t.Run("through the namespace", func(t *testing.T) {
-		t.Parallel()
+func TestNeverCallNamespaceMember(test *testing.T) {
+	test.Parallel()
+	test.Run("through the namespace", func(test *testing.T) {
+		test.Parallel()
 		source := neverCallIsA(neverCallNamespace, "Debug.fail()")
-		if flow, _ := neverCallProofs(t, source, ".a", "isA"); flow != nil {
-			t.Fatalf("want isA proven by its flow, got %v", flow)
+		if flow, _ := neverCallProofs(test, source, ".a", "isA"); flow != nil {
+			test.Fatalf("want isA proven by its flow, got %v", flow)
 		}
-		lowersAndAgreesWithNode(t, source)
+		lowersAndAgreesWithNode(test, source)
 	})
-	t.Run("through a parameter", func(t *testing.T) {
-		t.Parallel()
+	test.Run("through a parameter", func(test *testing.T) {
+		test.Parallel()
 		source := neverCallKinds + neverCallNamespace + `
 function isA(v: A | B, d: typeof Debug): v is A {
 	if (v.kind !== "a") {
@@ -433,25 +470,25 @@ function isA(v: A | B, d: typeof Debug): v is A {
 	return true;
 }
 `
-		if flow, body := neverCallProofs(t, source, ".a", "isA"); flow == nil || body == nil {
-			t.Fatalf("want isA unproven by both provers, got flow %v and body %v", flow, body)
+		if flow, body := neverCallProofs(test, source, ".a", "isA"); flow == nil || body == nil {
+			test.Fatalf("want isA unproven by both provers, got flow %v and body %v", flow, body)
 		}
 	})
 	// The proof rests on nothing replacing Debug.fail. tsc's TS2630 names only a bare name, so a write
 	// through the namespace is held by lowering, which never rebinds a function declaration; if that write
 	// ever lowered, a proof through Debug.fail would read a body the call doesn't run.
 	for _, extension := range []string{".ts", ".a"} {
-		t.Run("a write through the namespace stops "+extension, func(t *testing.T) {
-			t.Parallel()
+		test.Run("a write through the namespace stops "+extension, func(test *testing.T) {
+			test.Parallel()
 			source := neverCallIsA(neverCallNamespace, "Debug.fail()") + `Debug.fail = function (): never {
 	throw new Error("replaced");
 };
 `
-			_, err := lowerSourceAs(t, source, extension)
+			_, err := lowerSourceAs(test, source, extension)
 			if err == nil {
-				t.Fatal("want the write to Debug.fail refused or not yet lowered, but the program lowered")
+				test.Fatal("want the write to Debug.fail refused or not yet lowered, but the program lowered")
 			}
-			t.Logf("stopped by: %v", err)
+			test.Logf("stopped by: %v", err)
 		})
 	}
 }

@@ -24,48 +24,79 @@ import (
 // generic) lower and agree with Node. Mutants (internal/lower/generic_spread_copy_reads.mutants.md): the stop
 // answering nil lowers generic_method_call and private_read again, and private_read then dies natively on the
 // runtime backstop's invariant (adamic_method_this), printing 14 only with the backstop dropped too.
-func TestGenericSpreadPrototypeMember(t *testing.T) {
-	t.Parallel()
+func TestGenericSpreadPrototypeMember(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, node, stop string }{
-		{"generic_method_call.ts", "threw\n", "generic_method_call.ts:16:21: " + genericSpreadReadStop("weigh", "Scale", "method")},
-		{"generic_method_typeof.ts", "t undefined\n", "generic_method_typeof.ts:15:40: " + genericSpreadReadStop("weigh", "Scale", "method")},
-		{"generic_setter.ts", "undefined undefined\n", "generic_setter.ts:15:20: " + genericSpreadReadStop("weight", "Sized", "setter")},
-		{"generic_getter.ts", "undefined undefined\n", "generic_getter.ts:15:20: " + genericSpreadReadStop("weight", "Sized", "getter")},
+		{
+			"generic_method_call.ts",
+			"threw\n",
+			"generic_method_call.ts:16:21: " + genericSpreadReadStop("weigh", "Scale", "method"),
+		},
+		{
+			"generic_method_typeof.ts",
+			"t undefined\n",
+			"generic_method_typeof.ts:15:40: " + genericSpreadReadStop("weigh", "Scale", "method"),
+		},
+		{
+			"generic_setter.ts",
+			"undefined undefined\n",
+			"generic_setter.ts:15:20: " + genericSpreadReadStop("weight", "Sized", "setter"),
+		},
+		{
+			"generic_getter.ts",
+			"undefined undefined\n",
+			"generic_getter.ts:15:20: " + genericSpreadReadStop("weight", "Sized", "getter"),
+		},
 		{"private_read.ts", "threw\n", "private_read.ts:18:21: " + genericSpreadReadStop("weigh", "Scale", "method")},
 		{"generic_same.ts", "20\n", ""},
 		{"generic_plain_source.ts", "x 5\n", ""},
 		{"class_parameter_call.ts", "40\n", ""},
 		{"control_instance.ts", "20\n", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/generic_spread_prototype", probe.name))
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/generic_spread_prototype", probe.name),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
-				t.Fatal("Node: " + difference)
+				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) || !strings.Contains(err.Error(), probe.stop) || !strings.Contains(err.Error(), probe.name) {
-					t.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(err, &pending) ||
+					!strings.Contains(err.Error(), probe.stop) ||
+					!strings.Contains(err.Error(), probe.name) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, err)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s on %s: exit %d, stdout %q, stderr %q",
+						difference,
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if report := leaksUncached(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaksUncached(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
@@ -73,5 +104,15 @@ func TestGenericSpreadPrototypeMember(t *testing.T) {
 
 // genericSpreadReadStop is the words a read of name from the probes' copy, { ...source }, stops with.
 func genericSpreadReadStop(name, class, kind string) string {
-	return "stage 0 can't lower a read of " + name + " from { ...source }, which may be a generic spread's copy of a " + class + " instance, whose " + name + " is a " + kind + " on its prototype: a spread copies own properties only, so the copy has no " + name + " though its type says it does (#y4gjeb8) yet"
+	return "stage 0 can't lower a read of " +
+		name +
+		" from { ...source }, which may be a generic spread's copy of a " +
+		class +
+		" instance, whose " +
+		name +
+		" is a " +
+		kind +
+		" on its prototype: a spread copies own properties only, so the copy has no " +
+		name +
+		" though its type says it does (#y4gjeb8) yet"
 }

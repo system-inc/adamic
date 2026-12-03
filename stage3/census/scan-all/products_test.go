@@ -14,11 +14,11 @@ import (
 // The unoverlaid lower package supplies the complete transitive Go source closure,
 // including the originals that generation copies. Generation is recipe work, never
 // lookup work: no Go build or go run is needed to fetch a settled product.
-func scanAllProduct(t *testing.T, instrumented bool) string {
-	t.Helper()
+func scanAllProduct(test *testing.T, instrumented bool) string {
+	test.Helper()
 	inputs, err := buildcache.GoInputs("scan-all-probe", "./internal/lower", buildcache.ReproducibleGoFlags(), nil)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	inputs.Files = append(inputs.Files,
 		"stage3/census/scan-all/products_test.go",
@@ -32,7 +32,7 @@ func scanAllProduct(t *testing.T, instrumented bool) string {
 		inputs.Name = "scan-all-instrumented"
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("python3", "--version"))
-	directory := buildcache.Product(t, inputs, func(directory string) error {
+	directory := buildcache.Product(test, inputs, func(directory string) error {
 		root, err := filepath.Abs("../../..")
 		if err != nil {
 			return err
@@ -72,10 +72,16 @@ func scanAllProduct(t *testing.T, instrumented bool) string {
 		arguments = append(arguments, "-overlay", overlay, "-o", filepath.Join(directory, "probe"), "./"+main)
 		return run("go", arguments...)
 	})
-	buildcache.RequireArtifacts(t, directory, buildcache.Artifact{Name: "probe"})
-	t.Logf("%s probe: %s", inputs.Name, filepath.Join(directory, "probe"))
+	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
+	test.Logf("%s probe: %s", inputs.Name, filepath.Join(directory, "probe"))
 	return filepath.Join(directory, "probe")
 }
 
-func TestProduct_ScanAllInstrumentedProbe(t *testing.T) { t.Parallel(); scanAllProduct(t, true) }
-func TestProduct_ScanAllProductionProbe(t *testing.T)   { t.Parallel(); scanAllProduct(t, false) }
+func TestProduct_ScanAllInstrumentedProbe(test *testing.T) {
+	test.Parallel()
+	scanAllProduct(test, true)
+}
+func TestProduct_ScanAllProductionProbe(test *testing.T) {
+	test.Parallel()
+	scanAllProduct(test, false)
+}

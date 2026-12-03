@@ -110,21 +110,21 @@ func neverRestOverloadedStop(where string) string {
 
 // neverRestAgrees lowers source as a file with extension, agrees with Node on the JavaScript backend, and
 // builds it natively, under the sanitizers, wanting want on its stdout, what Node prints.
-func neverRestAgrees(t *testing.T, source, extension, want string) {
-	t.Helper()
-	program := lowersAndAgreesWithNodeAs(t, source, extension)
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != want {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, as Node prints", code, stdout, stderr, want)
+func neverRestAgrees(test *testing.T, source, extension, want string) {
+	test.Helper()
+	program := lowersAndAgreesWithNodeAs(test, source, extension)
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != want {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want %q, as Node prints", code, stdout, stderr, want)
 	}
 }
 
 // neverRestStops lowers source as main.ts and wants main's NotYet, its whole text ending want.
-func neverRestStops(t *testing.T, source, want string) {
-	t.Helper()
-	_, err := lowerSourceAs(t, source, ".ts")
+func neverRestStops(test *testing.T, source, want string) {
+	test.Helper()
+	_, err := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-		t.Fatalf("got %v, want an error ending %q", err, want)
+		test.Fatalf("got %v, want an error ending %q", err, want)
 	}
 }
 
@@ -136,24 +136,28 @@ func neverRestStops(t *testing.T, source, want string) {
 // since its failing branch calls fail, a function declaration that never returns (#8n7eet3), so the next
 // stop is assertEachIsDefined's own asserts overload, which R-T80 judges and stops at its implementation
 // (Home, 8a93675, moved from assertIsDefined's line by #8n7eet3).
-func TestNeverRestMarkerLowersTscShape(t *testing.T) {
-	t.Parallel()
+func TestNeverRestMarkerLowersTscShape(test *testing.T) {
+	test.Parallel()
 	const want = "ok\na hole (marked)\nafter\n"
-	t.Run("ts", func(t *testing.T) {
-		t.Parallel()
-		neverRestAgrees(t, neverRestTscA+neverRestTscRun, ".ts", want)
+	test.Run("ts", func(test *testing.T) {
+		test.Parallel()
+		neverRestAgrees(test, neverRestTscA+neverRestTscRun, ".ts", want)
 	})
-	t.Run("ts asserts", func(t *testing.T) {
-		t.Parallel()
-		neverRestStops(t, neverRestTsc+neverRestTscRun, "main.ts:17:1: stage 0 can't lower checked predicate overload target Node yet")
+	test.Run("ts asserts", func(test *testing.T) {
+		test.Parallel()
+		neverRestStops(
+			test,
+			neverRestTsc+neverRestTscRun,
+			"main.ts:17:1: stage 0 can't lower checked predicate overload target Node yet",
+		)
 	})
-	t.Run("a", func(t *testing.T) {
-		t.Parallel()
-		neverRestAgrees(t, neverRestTscA+neverRestTscRun, ".a", want)
+	test.Run("a", func(test *testing.T) {
+		test.Parallel()
+		neverRestAgrees(test, neverRestTscA+neverRestTscRun, ".a", want)
 	})
-	t.Run("captureStackTrace", func(t *testing.T) {
-		t.Parallel()
-		neverRestAgrees(t, "import 'node:process';\n"+
+	test.Run("captureStackTrace", func(test *testing.T) {
+		test.Parallel()
+		neverRestAgrees(test, "import 'node:process';\n"+
 			"type AnyFunction = (...args: never[]) => void;\n"+
 			"function fail(message: string, mark?: AnyFunction): never {\n"+
 			"\tconst e = new Error(message);\n"+
@@ -179,9 +183,9 @@ func TestNeverRestMarkerLowersTscShape(t *testing.T) {
 
 // Pin 2: a marker is === to every read of its own function and to no other's. f, an overload set, and
 // h, a plain function, are both proven, each its own marker.
-func TestNeverRestMarkerIdentity(t *testing.T) {
-	t.Parallel()
-	neverRestAgrees(t, neverRestOverloaded+
+func TestNeverRestMarkerIdentity(test *testing.T) {
+	test.Parallel()
+	neverRestAgrees(test, neverRestOverloaded+
 		"function h(): void {\n"+
 		"\tconsole.log('h');\n"+
 		"}\n"+
@@ -198,9 +202,9 @@ func TestNeverRestMarkerIdentity(t *testing.T) {
 
 // Pin 6: a two-function cycle handing the mark back and forth proves, each parameter answering yes where
 // the walk reaches it again (the greatest fixpoint), and agrees.
-func TestNeverRestMarkerCycleProves(t *testing.T) {
-	t.Parallel()
-	neverRestAgrees(t, "type AnyFunction = (...args: never[]) => void;\n"+
+func TestNeverRestMarkerCycleProves(test *testing.T) {
+	test.Parallel()
+	neverRestAgrees(test, "type AnyFunction = (...args: never[]) => void;\n"+
 		"function a(n: number, mark?: AnyFunction): void {\n"+
 		"\tif (n <= 0) {\n"+
 		"\t\tconsole.log(String(mark === a) + ' ' + String(mark === b));\n"+
@@ -224,8 +228,8 @@ func TestNeverRestMarkerCycleProves(t *testing.T) {
 // parameter there, proves across modules, since its reads are found by symbol, through the import, and
 // agrees. The same function also stored in a local by the second module keeps main's road, which stops
 // at its first value read, in check's body.
-func TestNeverRestMarkerAcrossModules(t *testing.T) {
-	t.Parallel()
+func TestNeverRestMarkerAcrossModules(test *testing.T) {
+	test.Parallel()
 	const library = "export type AnyFunction = (...args: never[]) => void;\n" +
 		"export function stamp(): void;\n" +
 		"export function stamp(label: string): void;\n" +
@@ -236,25 +240,33 @@ func TestNeverRestMarkerAcrossModules(t *testing.T) {
 		"function check(mark?: AnyFunction): void {\n" +
 		"\tconsole.log(String(mark === stamp));\n" +
 		"}\n"
-	t.Run("proven", func(t *testing.T) {
-		t.Parallel()
-		directory := t.TempDir()
-		for name, source := range map[string]string{"library.ts": library, "main.ts": check + "check(stamp);\ncheck();\nstamp('called');\n"} {
+	test.Run("proven", func(test *testing.T) {
+		test.Parallel()
+		directory := test.TempDir()
+		for name, source := range map[string]string{
+			"library.ts": library,
+			"main.ts":    check + "check(stamp);\ncheck();\nstamp('called');\n",
+		} {
 			if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 		}
-		program := agreeEntry(t, filepath.Join(directory, "main.ts"), nil, 0, nil, nil)
-		if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "true\nfalse\ncalled\n" {
-			t.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+		program := agreeEntry(test, filepath.Join(directory, "main.ts"), nil, 0, nil, nil)
+		if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "true\nfalse\ncalled\n" {
+			test.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 		}
 	})
-	t.Run("stored", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerModules(t, map[string]string{"library.ts": library, "main.ts": check + "const held: AnyFunction = stamp;\ncheck(stamp);\ncheck(held);\n"})
+	test.Run("stored", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerModules(test, map[string]string{
+			"library.ts": library,
+			"main.ts":    check + "const held: AnyFunction = stamp;\ncheck(stamp);\ncheck(held);\n",
+		})
 		var notYet *NotYet
-		if want := neverRestOverloadedStop("3:30"); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-			t.Fatalf("got %v, want an error ending %q", err, want)
+		if want := neverRestOverloadedStop(
+			"3:30",
+		); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
+			test.Fatalf("got %v, want an error ending %q", err, want)
 		}
 	})
 }
@@ -263,9 +275,9 @@ func TestNeverRestMarkerAcrossModules(t *testing.T) {
 // and agrees, where main stopped without a concrete contextual signature; and its === isn't the
 // identity stop for specialized generic function values (hasGenericFunctionValues), since a marker is
 // one closure, never an instance.
-func TestNeverRestMarkerOneSignatureGeneric(t *testing.T) {
-	t.Parallel()
-	neverRestAgrees(t, "interface Node {\n"+
+func TestNeverRestMarkerOneSignatureGeneric(test *testing.T) {
+	test.Parallel()
+	neverRestAgrees(test, "interface Node {\n"+
 		"\treadonly kind: number;\n"+
 		"}\n"+
 		"type AnyFunction = (...args: never[]) => void;\n"+
@@ -298,8 +310,8 @@ const neverRestCalledThroughSlot = neverRestOverloaded +
 // main's stop at its first value read: a call through the never-rest parameter, a variable, a field, an
 // ordinary function slot, typeof or .length through the parameter, and the parameter captured by an arrow
 // that hands it on (Language's untried shape on 9f8cfe3d), since a captured parameter answers no.
-func TestNeverRestMarkerOffListKeepsMainsStop(t *testing.T) {
-	t.Parallel()
+func TestNeverRestMarkerOffListKeepsMainsStop(test *testing.T) {
+	test.Parallel()
 	const optional = "function g(mark?: AnyFunction): void {\n" +
 		"\tconsole.log(String(mark === undefined));\n" +
 		"}\n"
@@ -307,14 +319,32 @@ func TestNeverRestMarkerOffListKeepsMainsStop(t *testing.T) {
 		{"called through the slot", neverRestCalledThroughSlot, "8:4"},
 		{"a variable", neverRestOverloaded + optional + "const k: AnyFunction = f;\ng(f);\ng(k);\n", "10:24"},
 		{"a field", neverRestOverloaded + optional + "const o = { m: f };\ng(f);\ng(o.m);\n", "10:16"},
-		{"an ordinary slot", neverRestOverloaded + "interface Node {\n\treadonly kind: number;\n}\nfunction visitAll(visit: (value: readonly Node[]) => void): void {\n\tvisit([]);\n}\n" + optional + "visitAll(f);\ng(f);\n", "16:10"},
-		{"typeof through the parameter", neverRestOverloaded + "function run(): void {\n\tg(f);\n}\nfunction g(mark?: AnyFunction): void {\n\tconsole.log(typeof mark);\n}\nrun();\n", "8:4"},
-		{"the parameter captured by an arrow", neverRestOverloaded + "function run(): void {\n\tg(f);\n}\nfunction h(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\nfunction g(mark: AnyFunction): void {\n\tconst later = (): void => {\n\t\th(mark);\n\t};\n\tlater();\n}\nrun();\n", "8:4"},
-		{"length through the parameter", neverRestOverloaded + "function run(): void {\n\tg(f);\n}\nfunction g(mark: AnyFunction): void {\n\tconsole.log(String(mark.length));\n}\nrun();\n", "8:4"},
+		{"an ordinary slot", neverRestOverloaded +
+			"interface Node {\n\treadonly kind: number;\n}\nfunction visitAll(visit: (value: readonly Node[]) => void): void {\n\tvisit([]);\n}\n" +
+			optional +
+			"visitAll(f);\ng(f);\n", "16:10"},
+		{
+			"typeof through the parameter",
+			neverRestOverloaded +
+				"function run(): void {\n\tg(f);\n}\nfunction g(mark?: AnyFunction): void {\n\tconsole.log(typeof mark);\n}\nrun();\n",
+			"8:4",
+		},
+		{
+			"the parameter captured by an arrow",
+			neverRestOverloaded +
+				"function run(): void {\n\tg(f);\n}\nfunction h(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\nfunction g(mark: AnyFunction): void {\n\tconst later = (): void => {\n\t\th(mark);\n\t};\n\tlater();\n}\nrun();\n",
+			"8:4",
+		},
+		{
+			"length through the parameter",
+			neverRestOverloaded +
+				"function run(): void {\n\tg(f);\n}\nfunction g(mark: AnyFunction): void {\n\tconsole.log(String(mark.length));\n}\nrun();\n",
+			"8:4",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			neverRestStops(t, probe.source, neverRestOverloadedStop(probe.where))
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			neverRestStops(test, probe.source, neverRestOverloadedStop(probe.where))
 		})
 	}
 }
@@ -322,9 +352,9 @@ func TestNeverRestMarkerOffListKeepsMainsStop(t *testing.T) {
 // Pin 4, its shorthand: a function also read as { h } keeps main's road, so the forwarder the shorthand
 // makes is the value check is handed too, and === agrees with Node. Were the shorthand missed by the
 // proof, check would be handed a marker and print false.
-func TestNeverRestMarkerShorthandKeepsForwarder(t *testing.T) {
-	t.Parallel()
-	neverRestAgrees(t, "type AnyFunction = (...args: never[]) => void;\n"+
+func TestNeverRestMarkerShorthandKeepsForwarder(test *testing.T) {
+	test.Parallel()
+	neverRestAgrees(test, "type AnyFunction = (...args: never[]) => void;\n"+
 		"function h(): void {\n"+
 		"\tconsole.log('h');\n"+
 		"}\n"+
@@ -339,12 +369,16 @@ func TestNeverRestMarkerShorthandKeepsForwarder(t *testing.T) {
 // Pin 11: the binding's own pin. tsc's assertEachIsDefined stored in a variable, which the proof answers
 // no for, keeps main's road, and stops past the binding, which reads never for the never-rest slot
 // (type_argument_bindings.go), rather than at a type argument that can't be read.
-func TestNeverRestMarkerBindingReadsNever(t *testing.T) {
-	t.Parallel()
+func TestNeverRestMarkerBindingReadsNever(test *testing.T) {
+	test.Parallel()
 	// Pinned whole, words and place (Diagnostics' should on 2848eb81): past the binding, and past the body's
 	// element read, which decodes an unknown[] element by its storage since #v6st7tf, the body stops at
 	// mark || assertEachIsDefined, the overloaded function read as a value.
-	neverRestStops(t, neverRestTsc+"const m: AnyFunction = assertEachIsDefined;\nconsole.log(String(m === assertEachIsDefined));\n", "main.ts:20:39: stage 0 can't lower an overloaded function as a value yet")
+	neverRestStops(
+		test,
+		neverRestTsc+"const m: AnyFunction = assertEachIsDefined;\nconsole.log(String(m === assertEachIsDefined));\n",
+		"main.ts:20:39: stage 0 can't lower an overloaded function as a value yet",
+	)
 }
 
 // The fence behind the proof: a call that ever reaches a marker runs its stub, which panics in its own
@@ -353,11 +387,12 @@ func TestNeverRestMarkerBindingReadsNever(t *testing.T) {
 // no, and callClosure stops any call through a never-rest slot), so the test makes the call itself: it
 // lowers a program whose f is proven, then appends one direct call of f's marker to the end of Main. It runs
 // on every run, with no mutant, so the census never sees it skip (Compiler's ask on chg_m9fbfx1v's red).
-func TestNeverRestMarkerFence(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, neverRestOverloaded+"function g(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\ng(f);\n", ".ts")
+func TestNeverRestMarkerFence(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSourceAs(test, neverRestOverloaded+
+		"function g(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\ng(f);\n", ".ts")
 	if err != nil {
-		t.Fatalf("f only goes into a never-rest slot, so it lowers as its marker: %v", err)
+		test.Fatalf("f only goes into a never-rest slot, so it lowers as its marker: %v", err)
 	}
 	marker, held := -1, -1
 	for index, function := range program.Functions {
@@ -371,9 +406,13 @@ func TestNeverRestMarkerFence(t *testing.T) {
 		}
 	}
 	if marker < 0 || held < 0 {
-		t.Fatalf("no marker for f: function %d, global %d", marker, held)
+		test.Fatalf("no marker for f: function %d, global %d", marker, held)
 	}
-	call := ir.Evaluate{Value: ir.CallClosure{Closure: ir.Read{Local: held, Of: ir.Closure}, Direct: marker + 1, Returns: program.Functions[marker].Returns}}
+	call := ir.Evaluate{Value: ir.CallClosure{
+		Closure: ir.Read{Local: held, Of: ir.Closure},
+		Direct:  marker + 1,
+		Returns: program.Functions[marker].Returns,
+	}}
 	program.Main = append(program.Main, call)
 	if count := len(program.MainModules); count > 0 {
 		program.MainModules[count-1].Statements++
@@ -381,15 +420,35 @@ func TestNeverRestMarkerFence(t *testing.T) {
 	// The stub names its function and where it's declared: f's implementation, main.ts:4:10.
 	const panicked = "adamic: panic: the identity marker for f ("
 	const declared = "main.ts:4:10) was called; it stands for a function that is only ever passed as a mark"
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
 	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if got := runAgreementNode(t, generated); got.code != 70 || !strings.Contains(string(got.stderr), panicked) || !strings.Contains(string(got.stderr), declared) || string(got.stdout) != "false\n" {
-		t.Fatalf("JavaScript backend: exit %d, stdout %q, stderr %q; want g's false, then exit 70, %q and %q", got.code, got.stdout, got.stderr, panicked, declared)
+	if got := runAgreementNode(test, generated); got.code != 70 ||
+		!strings.Contains(string(got.stderr), panicked) ||
+		!strings.Contains(string(got.stderr), declared) ||
+		string(got.stdout) != "false\n" {
+		test.Fatalf(
+			"JavaScript backend: exit %d, stdout %q, stderr %q; want g's false, then exit 70, %q and %q",
+			got.code,
+			got.stdout,
+			got.stderr,
+			panicked,
+			declared,
+		)
 	}
-	if code, stdout, stderr := brandedNative(t, program); code != 70 || !strings.Contains(stderr, panicked) || !strings.Contains(stderr, declared) || stdout != "false\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want g's false, then exit 70, %q and %q", code, stdout, stderr, panicked, declared)
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code != 70 || !strings.Contains(stderr, panicked) || !strings.Contains(stderr, declared) || stdout != "false\n" {
+		test.Fatalf(
+			"native: exit %d, stdout %q, stderr %q; want g's false, then exit 70, %q and %q",
+			code,
+			stdout,
+			stderr,
+			panicked,
+			declared,
+		)
 	}
 }
 
@@ -436,11 +495,11 @@ const neverRestNamespaceRun = "const nodes: readonly Node[] = [{ kind: 1 }, { ki
 
 // neverRestStopsSaying wants err to be a NotYet whose text ends want, its place and its words (Diagnostics'
 // note on 2848eb81: a stop that lost its place still holds its words).
-func neverRestStopsSaying(t *testing.T, err error, want string) {
-	t.Helper()
+func neverRestStopsSaying(test *testing.T, err error, want string) {
+	test.Helper()
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Error(), want) {
-		t.Fatalf("got %v, want a NotYet ending %q", err, want)
+		test.Fatalf("got %v, want a NotYet ending %q", err, want)
 	}
 }
 
@@ -448,9 +507,9 @@ func neverRestStopsSaying(t *testing.T, err error, want string) {
 // namespace declared at a file's top level is a root too, its bare reads inside the namespace taking the
 // marker and its qualified calls outside it staying calls, and it lowers and agrees (Lower's question on
 // 4e89ac5, which found the proof answering no for the real root).
-func TestNeverRestMarkerNamespaceMember(t *testing.T) {
-	t.Parallel()
-	neverRestAgrees(t, neverRestNamespace+neverRestNamespaceRun, ".ts", "ok\na hole (marked)\nafter\n")
+func TestNeverRestMarkerNamespaceMember(test *testing.T) {
+	test.Parallel()
+	neverRestAgrees(test, neverRestNamespace+neverRestNamespaceRun, ".ts", "ok\na hole (marked)\nafter\n")
 }
 
 // Lower's must on 4e89ac5: a read the reference index doesn't see would lower on the ordinary road beside
@@ -461,28 +520,59 @@ func TestNeverRestMarkerNamespaceMember(t *testing.T) {
 // a call, so f is no marker, and the program lowers on the ordinary road with g's mark an ordinary value.
 // The module object as a value stays NotYet. Each program also reads the function into a never-rest slot,
 // so only those stand between it and a marker beside a forwarder.
-func TestNeverRestMarkerUnseenReadsStop(t *testing.T) {
-	t.Parallel()
+func TestNeverRestMarkerUnseenReadsStop(test *testing.T) {
+	test.Parallel()
 	const slot = "function g(mark?: AnyFunction): void {\n\tconsole.log(String(mark === undefined));\n}\n"
-	t.Run("a namespace member by a computed name", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerSourceAs(t, "type AnyFunction = (...args: never[]) => void;\n"+slot+"namespace D {\n\texport function f(): void {}\n\texport function run(): void {\n\t\tg(f);\n\t}\n}\nD.run();\nconsole.log(String(D['f'] === undefined));\n", ".ts")
-		neverRestStopsSaying(t, err, "main.ts:12:20: stage 0 can't lower a namespace value seen as a receiver read by a computed name yet")
+	test.Run("a namespace member by a computed name", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerSourceAs(
+			test,
+			"type AnyFunction = (...args: never[]) => void;\n"+
+				slot+
+				"namespace D {\n\texport function f(): void {}\n\texport function run(): void {\n\t\tg(f);\n\t}\n}\nD.run();\nconsole.log(String(D['f'] === undefined));\n",
+			".ts",
+		)
+		neverRestStopsSaying(
+			test,
+			err,
+			"main.ts:12:20: stage 0 can't lower a namespace value seen as a receiver read by a computed name yet",
+		)
 	})
-	t.Run("a namespace object as a value", func(t *testing.T) {
-		t.Parallel()
-		neverRestAgrees(t, "type AnyFunction = (...args: never[]) => void;\n"+slot+"namespace D {\n\texport function f(): void {}\n\texport function run(): void {\n\t\tg(f);\n\t}\n}\nD.run();\nconst all = D;\nconsole.log(String(all.f === undefined));\n", ".ts", "false\nfalse\n")
+	test.Run("a namespace object as a value", func(test *testing.T) {
+		test.Parallel()
+		neverRestAgrees(
+			test,
+			"type AnyFunction = (...args: never[]) => void;\n"+
+				slot+
+				"namespace D {\n\texport function f(): void {}\n\texport function run(): void {\n\t\tg(f);\n\t}\n}\nD.run();\nconst all = D;\nconsole.log(String(all.f === undefined));\n",
+			".ts",
+			"false\nfalse\n",
+		)
 	})
 	const library = "export type AnyFunction = (...args: never[]) => void;\nexport function f(): void {}\n"
 	const user = "import * as D from './library.ts';\nimport { f, type AnyFunction } from './library.ts';\n" + slot
-	t.Run("a module member by a computed name", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerModules(t, map[string]string{"library.ts": library, "main.ts": user + "g(f);\nconsole.log(String(D['f'] === f));\n"})
-		neverRestStopsSaying(t, err, "main.ts:7:20: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet")
+	test.Run("a module member by a computed name", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerModules(
+			test,
+			map[string]string{"library.ts": library, "main.ts": user + "g(f);\nconsole.log(String(D['f'] === f));\n"},
+		)
+		neverRestStopsSaying(
+			test,
+			err,
+			"main.ts:7:20: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet",
+		)
 	})
-	t.Run("a module object as a value", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerModules(t, map[string]string{"library.ts": library, "main.ts": user + "g(f);\nconst all = D;\nconsole.log(String(all.f === f));\n"})
-		neverRestStopsSaying(t, err, "main.ts:7:13: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet")
+	test.Run("a module object as a value", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerModules(test, map[string]string{
+			"library.ts": library,
+			"main.ts":    user + "g(f);\nconst all = D;\nconsole.log(String(all.f === f));\n",
+		})
+		neverRestStopsSaying(
+			test,
+			err,
+			"main.ts:7:13: stage 0 can't lower an ESM namespace object used as a value; use qualified live bindings yet",
+		)
 	})
 }

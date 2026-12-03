@@ -44,7 +44,10 @@ func recordSlotView(program *ir.Program, viewed string) bool {
 func checkedHandouts(program *ir.Program) []string {
 	var found []string
 	inspect := func(node any) bool {
-		if loop, ok := node.(ir.ForOf); ok && loop.ElementCheck != nil && loop.ElementCheck.Contract != 0 && !loop.ElementCheck.Unrelated {
+		if loop, ok := node.(ir.ForOf); ok &&
+			loop.ElementCheck != nil &&
+			loop.ElementCheck.Contract != 0 &&
+			!loop.ElementCheck.Unrelated {
 			found = append(found, loop.ElementCheck.ViewType)
 		}
 		return true
@@ -76,15 +79,15 @@ func checkedElementRead(program *ir.Program, view string) bool {
 // tsc's shape (moduleNameResolver.ts reads o.rootDirs and o.typeRoots so): the member read out of the Union
 // slot lowers, no longer NotYet, as a view origin whose elements are each checked as the loop hands them
 // out. A (string | number)[] member is read the same way, its element held to string | number.
-func TestRecordSlotArrayReadIsACheckedView(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotArrayReadIsACheckedView(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, member, element, viewed string }{
 		{"string[]", "rootDirs", "string", "readonly string[]"},
 		{"(string | number)[]", "suffixes", "string | number", "readonly (string | number)[]"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSourceAs(t, recordSlotOptions+`function each(options: Options): void {
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSourceAs(test, recordSlotOptions+`function each(options: Options): void {
     const dirs = options.`+row.member+`;
     if (dirs) {
         for (const d of dirs) {
@@ -95,25 +98,34 @@ func TestRecordSlotArrayReadIsACheckedView(t *testing.T) {
 each(opts);
 `, ".ts")
 			if err != nil {
-				t.Fatalf("the slot read stopped: %v", err)
+				test.Fatalf("the slot read stopped: %v", err)
 			}
 			if !recordSlotView(program, row.viewed) {
-				t.Fatalf("no view origin with a readonly %s contract: %d origins, contracts %#v", row.viewed, len(program.ViewOrigins), program.ViewContracts)
+				test.Fatalf(
+					"no view origin with a readonly %s contract: %d origins, contracts %#v",
+					row.viewed,
+					len(program.ViewOrigins),
+					program.ViewContracts,
+				)
 			}
 			if handouts := checkedHandouts(program); len(handouts) != 1 || handouts[0] != row.element {
-				t.Fatalf("the loop's handout isn't checked as %s: %v", row.element, handouts)
+				test.Fatalf("the loop's handout isn't checked as %s: %v", row.element, handouts)
 			}
 		})
 	}
 	// A number[] beside no other array member was stopped all the same, the TestNamedRecordRefusals row it
 	// was, since the representation alone sent every array to the stop. It's a view origin now, in .a and .ts.
 	for _, extension := range []string{".a", ".ts"} {
-		program, err := lowerSourceAs(t, `interface R {named?:number[];[key:string]:number[]|string|undefined} function read(r:R):number|undefined {return r.named?.length;}`, extension)
+		program, err := lowerSourceAs(
+			test,
+			`interface R {named?:number[];[key:string]:number[]|string|undefined} function read(r:R):number|undefined {return r.named?.length;}`,
+			extension,
+		)
 		if err != nil {
-			t.Fatalf("%s: a number[] member stopped: %v", extension, err)
+			test.Fatalf("%s: a number[] member stopped: %v", extension, err)
 		}
 		if !recordSlotView(program, "readonly number[]") {
-			t.Fatalf("%s: the number[] read made no view origin", extension)
+			test.Fatalf("%s: the number[] read made no view origin", extension)
 		}
 	}
 }
@@ -125,12 +137,16 @@ each(opts);
 // contract's alias program: a (string | number)[] stored under lib through the index signature can't push
 // its 1 either, since every array in a program with a slot origin is demanded, so the lie can only be
 // there from the start (internal/oracle's views_v3/record-slot-alias-lie.ts).
-func TestRecordSlotArrayWritesStop(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotArrayWritesStop(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, want string }{
 		{"push", `opts.lib.push("x");`, "a checked view's array read through push (not checked yet)"},
 		{"index write", `opts.lib[0] = "x";`, "a checked view's array read through SetIndex (not checked yet)"},
-		{"Object.assign", `Object.assign(opts.lib, ["y"]);`, "Object.assign on a shape not proven by a plain literal or its const binding"},
+		{
+			"Object.assign",
+			`Object.assign(opts.lib, ["y"]);`,
+			"Object.assign on a shape not proven by a plain literal or its const binding",
+		},
 		{"alias push", `const keys: string[] = ["lib"];
 const key = keys[0] ?? "lib";
 const alias: (string | number)[] = ["a", 0];
@@ -138,12 +154,12 @@ const shared: Options = { lib: [], [key]: alias };
 alias.push(1);
 console.log(String(shared.lib[1]));`, "a checked view's array read through push (not checked yet)"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != row.want {
-				t.Fatalf("got %v, want NotYet %q", err, row.want)
+				test.Fatalf("got %v, want NotYet %q", err, row.want)
 			}
 		})
 	}
@@ -151,21 +167,21 @@ console.log(String(shared.lib[1]));`, "a checked view's array read through push 
 
 // Language's A: a road that reads elements inside the runtime hands none out to check, so on a slot reach
 // each stops, one per group: reading (join), copying (slice, a spread) and callbacks (sort).
-func TestRecordSlotArrayNonHandoutReadsStop(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotArrayNonHandoutReadsStop(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ road, source string }{
 		{"join", `console.log(opts.lib.join(","));`},
 		{"slice", "const copy = opts.lib.slice();\nconsole.log(String(copy.length));"},
 		{"sort", "opts.lib.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));"},
 		{"spread", "const copy = [...opts.lib];\nconsole.log(String(copy.length));"},
 	} {
-		t.Run(row.road, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
+		test.Run(row.road, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, recordSlotOptions+row.source+"\nconsole.log('ran');\n", ".ts")
 			want := "a checked view's array read through " + row.road + " (not checked yet)"
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != want {
-				t.Fatalf("got %v, want NotYet %q", err, want)
+				test.Fatalf("got %v, want NotYet %q", err, want)
 			}
 		})
 	}
@@ -176,17 +192,17 @@ func TestRecordSlotArrayNonHandoutReadsStop(t *testing.T) {
 // lowered program (checkViewArrays puts back as a raw ArrayIndex every read it doesn't demand). It's
 // demanded because a Map's value reaches allocations the flow graph can't name, and the slot origin turns
 // demand on for the program.
-func TestRecordSlotArrayMapRoadStaysChecked(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, recordSlotOptions+`const m = new Map<string, string[]>();
+func TestRecordSlotArrayMapRoadStaysChecked(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSourceAs(test, recordSlotOptions+`const m = new Map<string, string[]>();
 m.set("k", opts.lib);
 console.log(m.get("k")![0] ?? "none");
 `, ".ts")
 	if err != nil {
-		t.Fatalf("the Map road stopped: %v", err)
+		test.Fatalf("the Map road stopped: %v", err)
 	}
 	if !checkedElementRead(program, `m.get("k")![0]`) {
-		t.Fatal("the element read back out of the Map isn't checked")
+		test.Fatal("the element read back out of the Map isn't checked")
 	}
 }
 
@@ -194,28 +210,42 @@ console.log(m.get("k")![0] ?? "none");
 // checked heap narrow as before, and no view origin. Beside a second dictionary it keeps today's stop and
 // words. A member whose element V3 can't contract, a function here, keeps the array stop's words (Runtime's
 // condition 2).
-func TestRecordSlotViewLeavesTheRest(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, recordSlotOptions+`const paths = opts.paths;
+func TestRecordSlotViewLeavesTheRest(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSourceAs(test, recordSlotOptions+`const paths = opts.paths;
 console.log(paths ? Object.keys(paths).join(",") : "none");
 `, ".ts")
 	if err != nil {
-		t.Fatalf("paths stopped: %v", err)
+		test.Fatalf("paths stopped: %v", err)
 	}
 	if len(program.ViewOrigins) != 0 {
-		t.Fatalf("paths' read made %d view origins", len(program.ViewOrigins))
+		test.Fatalf("paths' read made %d view origins", len(program.ViewOrigins))
 	}
-	beside := strings.Replace(recordSlotOptions, "| MapLike<string[]> | undefined;", "| MapLike<string[]> | MapLike<number> | undefined;", 1)
-	_, err = lowerSourceAs(t, beside+"const paths = opts.paths;\nconsole.log(paths ? Object.keys(paths).join(\",\") : \"none\");\n", ".ts")
+	beside := strings.Replace(
+		recordSlotOptions,
+		"| MapLike<string[]> | undefined;",
+		"| MapLike<string[]> | MapLike<number> | undefined;",
+		1,
+	)
+	_, err = lowerSourceAs(
+		test,
+		beside+"const paths = opts.paths;\nconsole.log(paths ? Object.keys(paths).join(\",\") : \"none\");\n",
+		".ts",
+	)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || notYet.What != "a dictionary member narrowed to an object kind without a checked runtime tag" {
-		t.Fatalf("paths beside a second dictionary: got %v, want today's object-kind NotYet", err)
+	if !errors.As(err, &notYet) ||
+		notYet.What != "a dictionary member narrowed to an object kind without a checked runtime tag" {
+		test.Fatalf("paths beside a second dictionary: got %v, want today's object-kind NotYet", err)
 	}
-	_, err = lowerSourceAs(t, `interface Hooks { handlers?: (() => void)[]; [name: string]: string | string[] | (() => void)[] | undefined; }
+	_, err = lowerSourceAs(
+		test,
+		`interface Hooks { handlers?: (() => void)[]; [name: string]: string | string[] | (() => void)[] | undefined; }
 function count(hooks: Hooks): number { const handlers = hooks.handlers; return handlers ? handlers.length : 0; }
-`, ".ts")
+`,
+		".ts",
+	)
 	if !errors.As(err, &notYet) || notYet.What != recordSlotArrayStop {
-		t.Fatalf("a function element: got %v, want NotYet %q", err, recordSlotArrayStop)
+		test.Fatalf("a function element: got %v, want NotYet %q", err, recordSlotArrayStop)
 	}
 }
 
@@ -244,7 +274,9 @@ func recordValuesOf(program *ir.Program) (bool, string) {
 func viewedUnknownReasons(program *ir.Program) []string {
 	assignAllocationSites(program)
 	var reasons []string
-	newAllocationFlowGraph(program).viewedFromNoting(program.ViewOrigins, true, func(value ir.Expression, why []string) {
+	newAllocationFlowGraph(
+		program,
+	).viewedFromNoting(program.ViewOrigins, true, func(value ir.Expression, why []string) {
 		reasons = append(reasons, fmt.Sprintf("%T: %s", value, strings.Join(why, "; ")))
 	})
 	return reasons
@@ -258,37 +290,37 @@ func viewedUnknownReasons(program *ir.Program) []string {
 // walks a viewed array literal's elements, its boxed ".ios" and 2 among them, which reach no site since
 // Runtime's ruling (follow's scalar constant case) and close on noReachingAllocation alone, which
 // viewedFrom skips, so it lowers as the first row does.
-func TestRecordSlotValuesAreOneFlowNode(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotValuesAreOneFlowNode(test *testing.T) {
+	test.Parallel()
 	stringArrays := strings.Replace(recordSlotOptions, `, suffixes: [".ios", 2]`, "", 1)
 	for _, row := range []struct{ name, prelude string }{
 		{"string arrays", stringArrays},
 		{"beside a (string | number)[]", recordSlotOptions},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			base, err := lowerSourceAs(t, row.prelude+recordSlotEach, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			base, err := lowerSourceAs(test, row.prelude+recordSlotEach, ".ts")
 			if err != nil {
-				t.Fatalf("the slot read stopped: %v", err)
+				test.Fatalf("the slot read stopped: %v", err)
 			}
 			if reasons := viewedUnknownReasons(base); len(reasons) != 0 {
-				t.Fatalf("the slot origin makes the whole program viewed:\n%s", strings.Join(reasons, "\n"))
+				test.Fatalf("the slot origin makes the whole program viewed:\n%s", strings.Join(reasons, "\n"))
 			}
 			if unknown, why := recordValuesOf(base); unknown {
-				t.Fatalf("a record built from a literal of known arrays has Unknown values: %s", why)
+				test.Fatalf("a record built from a literal of known arrays has Unknown values: %s", why)
 			}
-			program, err := lowerSourceAs(t, row.prelude+recordSlotEach+`const xs = [1, 2];
+			program, err := lowerSourceAs(test, row.prelude+recordSlotEach+`const xs = [1, 2];
 xs.push(3);
 console.log(xs.join(","));
 `, ".ts")
 			if err != nil {
-				t.Fatalf("an unrelated array stopped beside the slot read: %v", err)
+				test.Fatalf("an unrelated array stopped beside the slot read: %v", err)
 			}
 			if !recordSlotView(program, "readonly string[]") {
-				t.Fatal("the slot read made no view origin")
+				test.Fatal("the slot read made no view origin")
 			}
 			if handouts := checkedHandouts(program); len(handouts) != 1 || handouts[0] != "string" {
-				t.Fatalf("the slot reach's handout isn't checked: %v", handouts)
+				test.Fatalf("the slot reach's handout isn't checked: %v", handouts)
 			}
 		})
 	}
@@ -299,12 +331,16 @@ console.log(xs.join(","));
 // whole and the unrelated xs.push(3) stops. A conditional between a constant and a closure's parameter,
 // which the graph marks unknown since a call it doesn't see may pass anything (the MakeClosure arm); and a
 // local whose one source is a call to a function with no return, a result with no tracked producer.
-func TestRecordSlotUnplacedElementsKeepTheProgramWhole(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotUnplacedElementsKeepTheProgramWhole(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, reason string }{
-		{"a constant or a closure's parameter", `const make = (extra: string | number, cond: boolean): Options => ({ lib: ["es2020"], suffixes: [".ios", cond ? 2 : extra] });
+		{
+			"a constant or a closure's parameter",
+			`const make = (extra: string | number, cond: boolean): Options => ({ lib: ["es2020"], suffixes: [".ios", cond ? 2 : extra] });
 console.log(String(make(1, true).target));
-`, "parameter may receive untracked or omitted arguments"},
+`,
+			"parameter may receive untracked or omitted arguments",
+		},
 		{"a local with no tracked producer", `function never(): string | number {
     throw new Error("never");
 }
@@ -313,24 +349,24 @@ const other: Options = { lib: [], suffixes: [".ios", held] };
 console.log(String(other.target));
 `, "local or result has no tracked producer"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			base, err := lowerSourceAs(t, recordSlotOptions+row.source+recordSlotEach, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			base, err := lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach, ".ts")
 			if err != nil {
-				t.Fatalf("the program stopped before its unrelated array: %v", err)
+				test.Fatalf("the program stopped before its unrelated array: %v", err)
 			}
 			reasons := viewedUnknownReasons(base)
-			t.Logf("what views the program whole:\n%s", strings.Join(reasons, "\n"))
+			test.Logf("what views the program whole:\n%s", strings.Join(reasons, "\n"))
 			if !strings.Contains(strings.Join(reasons, "\n"), row.reason) {
-				t.Fatalf("the unplaced element was skipped: no reason names %q", row.reason)
+				test.Fatalf("the unplaced element was skipped: no reason names %q", row.reason)
 			}
-			_, err = lowerSourceAs(t, recordSlotOptions+row.source+recordSlotEach+`const xs = [1, 2];
+			_, err = lowerSourceAs(test, recordSlotOptions+row.source+recordSlotEach+`const xs = [1, 2];
 xs.push(3);
 console.log(xs.join(","));
 `, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != "a checked view's array read through push (not checked yet)" {
-				t.Fatalf("got %v, want the unrelated push to stop in a program viewed whole", err)
+				test.Fatalf("got %v, want the unrelated push to stop in a program viewed whole", err)
 			}
 		})
 	}
@@ -339,25 +375,31 @@ console.log(xs.join(","));
 // A record written a value the graph can't place, a closure's parameter, which a call the graph doesn't
 // see may pass anything, makes the record node Unknown, named by that write. Every slot reach is then
 // Unknown too, so its writes still stop: fail closed, as before the node.
-func TestRecordSlotValuesUnplacedFailClosed(t *testing.T) {
-	t.Parallel()
+func TestRecordSlotValuesUnplacedFailClosed(test *testing.T) {
+	test.Parallel()
 	unplaced := recordSlotOptions + `const put = (dirs: string[]): void => {
     opts.rootDirs = dirs;
 };
 put(["x"]);
 ` + recordSlotEach
-	program, err := lowerSourceAs(t, unplaced, ".ts")
+	program, err := lowerSourceAs(test, unplaced, ".ts")
 	if err != nil {
-		t.Fatalf("the unplaced write's program stopped: %v", err)
+		test.Fatalf("the unplaced write's program stopped: %v", err)
 	}
 	unknown, why := recordValuesOf(program)
-	if !unknown || !strings.Contains(why, "a record set in function ") || !strings.Contains(why, "parameter may receive untracked or omitted arguments") {
-		t.Fatalf("got unknown %t, %q; want Unknown, named by the record set of the closure's parameter", unknown, why)
+	if !unknown ||
+		!strings.Contains(why, "a record set in function ") ||
+		!strings.Contains(why, "parameter may receive untracked or omitted arguments") {
+		test.Fatalf(
+			"got unknown %t, %q; want Unknown, named by the record set of the closure's parameter",
+			unknown,
+			why,
+		)
 	}
-	_, err = lowerSourceAs(t, unplaced+"opts.lib.push(\"x\");\n", ".ts")
+	_, err = lowerSourceAs(test, unplaced+"opts.lib.push(\"x\");\n", ".ts")
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || notYet.What != "a checked view's array read through push (not checked yet)" {
-		t.Fatalf("got %v, want the push through the slot reach to stop", err)
+		test.Fatalf("got %v, want the push through the slot reach to stop", err)
 	}
 }
 
@@ -368,23 +410,33 @@ put(["x"]);
 // record (n03), each putting a (string | number)[] under rootDirs that the string[] slot view then reads.
 // When any of these stops lifts, that value must become a noted write or make the node Unknown, and the
 // row here goes red first.
-func TestRecordValuesEnterOnlyThroughNotedWrites(t *testing.T) {
-	t.Parallel()
+func TestRecordValuesEnterOnlyThroughNotedWrites(test *testing.T) {
+	test.Parallel()
 	const spreadInA = "Refused: a dictionary read through a declared property narrower than its values ("
 	const spreadInTS = "Refused: optional property target in Options absent from structural source "
 	const assign = "NotYet: Object.assign on a record"
 	for _, row := range []struct{ name, source, inA, inTS string }{
-		{"n01 an index-signature object spread", `const extra: { [k: string]: (string | number)[] } = { rootDirs: ["a", 1] };
+		{
+			"n01 an index-signature object spread",
+			`const extra: { [k: string]: (string | number)[] } = { rootDirs: ["a", 1] };
 const filled: Options = { ...extra, lib: [] };
 for (const d of filled.rootDirs ?? []) {
     console.log(d.toUpperCase());
 }
-`, spreadInA, spreadInTS},
-		{"n02 Object.fromEntries spread", `const filled: Options = { ...Object.fromEntries<(string | number)[]>([["rootDirs", ["a", 1]]]), lib: [] };
+`,
+			spreadInA,
+			spreadInTS,
+		},
+		{
+			"n02 Object.fromEntries spread",
+			`const filled: Options = { ...Object.fromEntries<(string | number)[]>([["rootDirs", ["a", 1]]]), lib: [] };
 for (const d of filled.rootDirs ?? []) {
     console.log(d.toUpperCase());
 }
-`, spreadInA, spreadInTS},
+`,
+			spreadInA,
+			spreadInTS,
+		},
 		{"n03 Object.assign", `Object.assign(opts, { rootDirs: ["a", 1] });
 for (const d of opts.rootDirs ?? []) {
     console.log(d.toUpperCase());
@@ -396,11 +448,15 @@ for (const d of opts.rootDirs ?? []) {
 			if extension == ".a" {
 				want = row.inA
 			}
-			t.Run(row.name+" "+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, recordSlotOptions+row.source, extension)
+			test.Run(row.name+" "+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, recordSlotOptions+row.source, extension)
 				if err == nil || !strings.HasPrefix(stoppedFor(err), want) {
-					t.Fatalf("got %v, want the stop %q: a value entering a record without a noted write must stop, or become one", err, want)
+					test.Fatalf(
+						"got %v, want the stop %q: a value entering a record without a noted write must stop, or become one",
+						err,
+						want,
+					)
 				}
 			})
 		}

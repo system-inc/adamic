@@ -23,10 +23,15 @@ function check(ok: unknown, m: string, detail?: () => string): void { if (!ok) {
 // overloadCallbackAssertNode is tsc's debug.ts assertNode over N, its two overloads and an implementation
 // with parameters and body, so a probe can change either and keep the overloads.
 func overloadCallbackAssertNode(parameters, body string) string {
-	return overloadCallbackNodes + `function assertNode<T extends N, U extends T>(node: T | undefined, test: (node: T) => node is U, message?: string): asserts node is U;
+	return overloadCallbackNodes +
+		`function assertNode<T extends N, U extends T>(node: T | undefined, test: (node: T) => node is U, message?: string): asserts node is U;
 function assertNode(node: N | undefined, test: ((node: N) => boolean) | undefined, message?: string): void;
-function assertNode(` + parameters + `): void {
-` + body + `}
+function assertNode(` +
+		parameters +
+		`): void {
+` +
+		body +
+		`}
 `
 }
 
@@ -42,29 +47,36 @@ console.log(n.text);
 // of any Node, and the census once refused that callback as strictly contravariant (#1w5bve2's block 3). The
 // body calls test only with node, once node !== undefined made it the overload's T, and its message arrow
 // captures node and never test, so the implementation serves the overload and agrees with Node.
-func TestOverloadCallbackAssertNode(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackAssertNode(overloadCallbackParameters, `    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.", () => "kind " + String(node?.kind));
-`) + overloadCallbackCall
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+func TestOverloadCallbackAssertNode(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackAssertNode(
+		overloadCallbackParameters,
+		`    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.", () => "kind " + String(node?.kind));
+`,
+	) + overloadCallbackCall
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // A message arrow that captures test and only tests its presence is rule 4's capture: it may outlive the call
 // (check holds it until it fails), and it still never calls test, so the body lowers and agrees with Node.
 // Language's pin on #1w5bve2: escape isn't what the rule rests on.
-func TestOverloadCallbackPresenceCaptureLowers(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackAssertNode(overloadCallbackParameters, `    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.", () => test === undefined ? "with no test" : "kind " + String(node?.kind));
-`) + overloadCallbackCall
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+func TestOverloadCallbackPresenceCaptureLowers(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackAssertNode(
+		overloadCallbackParameters,
+		`    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.", () => test === undefined ? "with no test" : "kind " + String(node?.kind));
+`,
+	) + overloadCallbackCall
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // tsc's assertOptionalNode, its two predicate overloads over a body that tests test and node for presence
 // before it calls test with node: overload 1 passes a T, overload 2 a T | undefined that the body's own
 // node === undefined took away. Called once with a node and once with undefined, each agrees with Node.
-func TestOverloadCallbackAssertOptionalNode(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackNodes + `function assertOptionalNode<T extends N, U extends T>(node: T, test: (node: T) => node is U, message?: string): asserts node is U;
+func TestOverloadCallbackAssertOptionalNode(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackNodes +
+		`function assertOptionalNode<T extends N, U extends T>(node: T, test: (node: T) => node is U, message?: string): asserts node is U;
 function assertOptionalNode<T extends N, U extends T>(node: T | undefined, test: (node: T) => node is U, message?: string): asserts node is U | undefined;
 function assertOptionalNode(node: N | undefined, test: ((node: N) => boolean) | undefined, message?: string): void {
     check(test === undefined || node === undefined || test(node), message || "Unexpected node.");
@@ -78,7 +90,7 @@ const maybe = pick(false);
 assertOptionalNode(maybe, isId);
 console.log(maybe === undefined ? "none" : maybe.text);
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // A test that says yes to a node of kind 2 is a lie Node believes: it prints undefined for the text a kind-2
@@ -86,15 +98,18 @@ console.log(maybe === undefined ? "none" : maybe.text);
 // JavaScript backend with nothing printed and a predicate check's words, before the caller reads the node as
 // an Id. Which check fires first, liar's own claim inside assertNode's body or the overload's `asserts node
 // is U` at the call, both say "predicate"; this pins the stop, not which of the two.
-func TestOverloadCallbackLyingTestStops(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackAssertNode(overloadCallbackParameters, `    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
-`) + `function liar(n: N): n is Id { return true; }
+func TestOverloadCallbackLyingTestStops(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackAssertNode(
+		overloadCallbackParameters,
+		`    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
+`,
+	) + `function liar(n: N): n is Id { return true; }
 const other: N = { kind: 2 };
 assertNode(other, liar);
 console.log(other.text);
 `
-	brandedStops(t, source, "adamic: panic: predicate ")
+	brandedStops(test, source, "adamic: panic: predicate ")
 }
 
 // Every use the rule doesn't follow keeps the census's refusal of overload 1's test, word for word. Mutants,
@@ -104,8 +119,8 @@ console.log(other.text);
 // dropped reds "another node"; and any use admitted reds "passed on". Since #4czdn4q the body lowers
 // before the call, and in "through call" another rule stops there first, so that row reads the census's
 // verdict (overloadVerdictOf), and the program still stops.
-func TestOverloadCallbackRefusals(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackRefusals(test *testing.T) {
+	test.Parallel()
 	const refusal = "overload 1 of assertNode parameter test cannot be served by implementation parameter test"
 	for _, probe := range []struct{ name, prelude, parameters, body string }{
 		// A node the overload's caller never passed isn't a T.
@@ -117,8 +132,13 @@ func TestOverloadCallbackRefusals(t *testing.T) {
     check(m !== undefined && (test === undefined || test(m)), message || "Unexpected node.");
 `},
 		// isId narrowed node to Id, which says nothing about the overload's T.
-		{"a narrowing", "", overloadCallbackParameters, `    check(node !== undefined && isId(node) && (test === undefined || test(node)), message || "Unexpected node.");
-`},
+		{
+			"a narrowing",
+			"",
+			overloadCallbackParameters,
+			`    check(node !== undefined && isId(node) && (test === undefined || test(node)), message || "Unexpected node.");
+`,
+		},
 		// The callback proof rejects any closure write to node, even when the explicit call follows check.
 		{"a closure assigns node", "", overloadCallbackParameters, `    const reset = () => { node = undefined; };
     check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
@@ -127,38 +147,68 @@ func TestOverloadCallbackRefusals(t *testing.T) {
     }
 `},
 		// A default replaces a missing node with one the overload's caller never passed.
-		{"a default", "const fallback: Id = { kind: 1, text: \"f\" };\n", "node: N | undefined = fallback, test: ((node: N) => boolean) | undefined, message?: string", `    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
-`},
+		{
+			"a default",
+			"const fallback: Id = { kind: 1, text: \"f\" };\n",
+			"node: N | undefined = fallback, test: ((node: N) => boolean) | undefined, message?: string",
+			`    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
+`,
+		},
 		// A default on test itself is a value the overload's caller never passed (Compiler's tightening on
 		// #1w5bve2: `test = isNode` is an assignment in all but name).
-		{"a default test", "", "node: N | undefined, test: ((node: N) => boolean) | undefined = isId, message?: string", `    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
-`},
+		{
+			"a default test",
+			"",
+			"node: N | undefined, test: ((node: N) => boolean) | undefined = isId, message?: string",
+			`    check(node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
+`,
+		},
 		// A call inside a nested function is refused even when its argument would serve (rule 4).
-		{"a closure calls test", "", overloadCallbackParameters, `    const later = () => node !== undefined && (test === undefined || test(node));
+		{
+			"a closure calls test",
+			"",
+			overloadCallbackParameters,
+			`    const later = () => node !== undefined && (test === undefined || test(node));
     check(later(), message || "Unexpected node.");
-`},
+`,
+		},
 		// Passed on, as tsc's assertEachNode passes test to every, the callback is called by code the walk
 		// doesn't read (rule 5). assertNode's shape keeps the other parameters as the census already serves them.
-		{"passed on", "function every<E>(array: readonly E[], callback: (element: E) => boolean): boolean { for (const element of array) { if (!callback(element)) { return false; } } return true; }\n", overloadCallbackParameters, `    check(node !== undefined && (test === undefined || every([node], test)), message || "Unexpected node.");
-`},
+		{
+			"passed on",
+			"function every<E>(array: readonly E[], callback: (element: E) => boolean): boolean { for (const element of array) { if (!callback(element)) { return false; } } return true; }\n",
+			overloadCallbackParameters,
+			`    check(node !== undefined && (test === undefined || every([node], test)), message || "Unexpected node.");
+`,
+		},
 		// .call reads a member of the callback rather than calling it directly (rule 5).
-		{"through call", "", overloadCallbackParameters, `    check(node !== undefined && (test === undefined || test.call(undefined, node)), message || "Unexpected node.");
-`},
+		{
+			"through call",
+			"",
+			overloadCallbackParameters,
+			`    check(node !== undefined && (test === undefined || test.call(undefined, node)), message || "Unexpected node.");
+`,
+		},
 		// arguments reads every parameter without naming one.
-		{"arguments read", "", overloadCallbackParameters, `    check(arguments.length > 0 && node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
-`},
+		{
+			"arguments read",
+			"",
+			overloadCallbackParameters,
+			`    check(arguments.length > 0 && node !== undefined && (test === undefined || test(node)), message || "Unexpected node.");
+`,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := probe.prelude + overloadCallbackAssertNode(probe.parameters, probe.body) + overloadCallbackCall
 			if probe.name == "through call" {
-				overloadVerdictRefused(t, source, ".ts", "assertNode", 1, refusal)
+				overloadVerdictRefused(test, source, ".ts", "assertNode", 1, refusal)
 				return
 			}
-			_, err := lowerSourceAs(t, source, ".ts")
+			_, err := lowerSourceAs(test, source, ".ts")
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-				t.Fatalf("want %q, got %v", refusal, err)
+				test.Fatalf("want %q, got %v", refusal, err)
 			}
 		})
 	}
@@ -170,8 +220,8 @@ func TestOverloadCallbackRefusals(t *testing.T) {
 // number, and `test(value, new Animal())` would hand a Dog parameter an Animal, each a TypeError on Node.
 // Both keep the census's refusal (Language's must on #8n7eet3, x1 and x2). Mutant: an extra argument
 // skipped as evaluated and ignored, and both lower.
-func TestOverloadCallbackExtraArgumentRefuses(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackExtraArgumentRefuses(test *testing.T) {
+	test.Parallel()
 	const animals = `class Animal { readonly name: string = "animal"; }
 class Dog extends Animal { bark(): string { return "woof"; } }
 `
@@ -180,7 +230,9 @@ class Dog extends Animal { bark(): string { return "woof"; } }
 		name, source   string
 		typeScriptOnly bool
 	}{
-		{"a number into an optional string", animals + `function check<T extends Animal>(value: T, test: (value: T) => boolean): boolean;
+		{
+			"a number into an optional string",
+			animals + `function check<T extends Animal>(value: T, test: (value: T) => boolean): boolean;
 function check(value: Animal, test: ((value: Animal, extra: number) => boolean) | undefined): boolean {
 	return test === undefined || test(value, 5);
 }
@@ -189,8 +241,12 @@ console.log(String(check(new Dog(), (dog: Dog, label?: string): boolean => {
 	console.log(label.toUpperCase());
 	return false;
 })));
-`, false},
-		{"an Animal into an optional Dog", animals + `function check<T extends Animal>(value: T, test: (value: T) => boolean): boolean;
+`,
+			false,
+		},
+		{
+			"an Animal into an optional Dog",
+			animals + `function check<T extends Animal>(value: T, test: (value: T) => boolean): boolean;
 function check(value: Animal, test: ((value: Animal, other: Animal) => boolean) | undefined): boolean {
 	return test === undefined || test(value, new Animal());
 }
@@ -199,28 +255,38 @@ console.log(String(check(new Dog(), (dog: Dog, other?: Dog): boolean => {
 	console.log(other.bark());
 	return false;
 })));
-`, false},
+`,
+			false,
+		},
 		// A rest of any promises nothing past the fixed positions: tsc lets `(dog: Dog, label?: string)` stand
 		// there, and the implementation's 5 relates to any (Compiler's road on #8n7eet3). That caller is held
 		// today by an earlier NotYet at its own argument, so this row's caller takes no extra parameter and
 		// reaches the census, which must still refuse the extra. Mutant: the any test dropped, and it lowers.
-		{"a number into a rest of any", animals + `function check<T extends Animal>(value: T, test: (value: T, ...rest: any[]) => boolean): boolean;
+		{
+			"a number into a rest of any",
+			animals + `function check<T extends Animal>(value: T, test: (value: T, ...rest: any[]) => boolean): boolean;
 function check(value: Animal, test: ((value: Animal, extra: number) => boolean) | undefined): boolean {
 	return test === undefined || test(value, 5);
 }
 console.log(String(check(new Dog(), (dog: Dog): boolean => dog.bark() === "woof")));
-`, true},
+`,
+			true,
+		},
 		// A fixed parameter written any promises nothing at its own position either. Where any is the whole
 		// callback's only difference the census relates the pair before the use-proof runs, so this row's T at
 		// position 0 sends it to the use-proof, which must refuse what lands at the any. The caller takes one
 		// parameter, so nothing at its own argument is judged against any first. Mutant: the any test
 		// dropped, and it lowers.
-		{"an Animal into a parameter of any", animals + `function check<T extends Animal>(value: T, test: (value: T, other: any) => boolean): boolean;
+		{
+			"an Animal into a parameter of any",
+			animals + `function check<T extends Animal>(value: T, test: (value: T, other: any) => boolean): boolean;
 function check(value: Animal, test: ((value: Animal, other: Animal) => boolean) | undefined): boolean {
 	return test === undefined || test(value, new Animal());
 }
 console.log(String(check(new Dog(), (dog: Dog): boolean => dog.bark() === "woof")));
-`, true},
+`,
+			true,
+		},
 	} {
 		// .a refuses a written any where it's written, before the census reads it.
 		extensions := []string{".ts", ".a"}
@@ -228,12 +294,12 @@ console.log(String(check(new Dog(), (dog: Dog): boolean => dog.bark() === "woof"
 			extensions = extensions[:1]
 		}
 		for _, extension := range extensions {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, probe.source, extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, probe.source, extension)
 				var refused *Refused
 				if !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-					t.Fatalf("want %q, got %v", refusal, err)
+					test.Fatalf("want %q, got %v", refusal, err)
 				}
 			})
 		}
@@ -294,9 +360,11 @@ for (const node of ids) {
 // body reads nodes nowhere else but in presence tests, so n holds the overload's caller's T and the
 // implementation serves overloads 1 and 2. Called with Ids, with an empty array and with undefined, each
 // agrees with Node.
-func TestOverloadCallbackAssertEachNode(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackAssertEachNode("readonly ", "", overloadCallbackEachFor("const n of nodes", "")) + overloadCallbackEachCall("readonly ") + `const none: readonly N[] = [];
+func TestOverloadCallbackAssertEachNode(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackAssertEachNode("readonly ", "", overloadCallbackEachFor("const n of nodes", "")) +
+		overloadCallbackEachCall("readonly ") +
+		`const none: readonly N[] = [];
 assertEachNode(none, isId);
 console.log(String(none.length));
 function pick(present: boolean): readonly N[] | undefined { return present ? ids : undefined; }
@@ -304,15 +372,16 @@ const missing = pick(false);
 assertEachNode(missing, isId);
 console.log(missing === undefined ? "none" : String(missing.length));
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
 // A test that says yes to a node of kind 2 inside the loop is the same lie TestOverloadCallbackLyingTestStops
 // pins for assertNode, and it stops the same way, at exit 70 with nothing printed and a predicate check's
 // words, before the caller reads an element as an Id.
-func TestOverloadCallbackEachLyingTestStops(t *testing.T) {
-	t.Parallel()
-	source := overloadCallbackAssertEachNode("readonly ", "", overloadCallbackEachFor("const n of nodes", "")) + `function liar(n: N): n is Id { return true; }
+func TestOverloadCallbackEachLyingTestStops(test *testing.T) {
+	test.Parallel()
+	source := overloadCallbackAssertEachNode("readonly ", "", overloadCallbackEachFor("const n of nodes", "")) +
+		`function liar(n: N): n is Id { return true; }
 const other: N = { kind: 2 };
 const others: readonly N[] = [other];
 assertEachNode(others, liar);
@@ -320,7 +389,7 @@ for (const node of others) {
     console.log(node.text);
 }
 `
-	brandedStops(t, source, "adamic: panic: predicate ")
+	brandedStops(test, source, "adamic: panic: predicate ")
 }
 
 // Every loop the for-of rule doesn't follow keeps the census's refusal of overload 1's test, word for
@@ -330,8 +399,8 @@ for (const node of others) {
 // length read"; the const check dropped reds "a let reassigned"; and the binding's flow check dropped reds
 // "a narrowing". Since #4czdn4q the body lowers before the call, and in "for await" another rule stops there
 // first, so that row reads the census's verdict (overloadVerdictOf), and the program still stops.
-func TestOverloadCallbackEachRefusals(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackEachRefusals(test *testing.T) {
+	test.Parallel()
 	const refusal = "overload 1 of assertEachNode parameter test cannot be served by implementation parameter test"
 	const other = "        const other: N = { kind: 2 };\n"
 	const writeRow = "a write "
@@ -346,25 +415,56 @@ func TestOverloadCallbackEachRefusals(t *testing.T) {
 `+overloadCallbackEachFor("const n of extra", ""))},
 		// An element written while the loop runs is one the overload's caller never passed. tsc's array is
 		// readonly, so a write goes through a cast, and a mutable overload is refused first at nodes itself.
-		{"a write by index in the loop", twin("", "readonly ", other, overloadCallbackEachFor("const n of nodes", "                (nodes as N[])[0] = other;\n"))},
+		{"a write by index in the loop", twin(
+			"",
+			"readonly ",
+			other,
+			overloadCallbackEachFor("const n of nodes", "                (nodes as N[])[0] = other;\n"),
+		)},
 		// So is one pushed, which the loop then reaches.
-		{"a write by push in the loop", twin("", "readonly ", other, overloadCallbackEachFor("const n of nodes", "                (nodes as N[]).push(other);\n"))},
+		{"a write by push in the loop", twin(
+			"",
+			"readonly ",
+			other,
+			overloadCallbackEachFor("const n of nodes", "                (nodes as N[]).push(other);\n"),
+		)},
 		// A write before the loop is outside it, and still lands in what the loop reads.
 		{"a write before the loop", twin("", "readonly ", other+`        if (nodes !== undefined) {
             (nodes as N[])[0] = other;
         }
 `, overloadCallbackEachFor("const n of nodes", ""))},
 		// A call that takes the array could write it, whatever its parameter's type says.
-		{"passed to a call", twin("function count(array: readonly N[]): number { return array.length; }\n", "readonly ", "", "            passed = count(nodes) >= 0;\n"+overloadCallbackEachFor("const n of nodes", ""))},
+		{"passed to a call", twin(
+			"function count(array: readonly N[]): number { return array.length; }\n",
+			"readonly ",
+			"",
+			"            passed = count(nodes) >= 0;\n"+overloadCallbackEachFor("const n of nodes", ""),
+		)},
 		// An alias is the same array under a name the rule doesn't follow.
-		{"an alias", twin("", "readonly ", "", "            const q = nodes;\n"+overloadCallbackEachFor("const n of q", ""))},
+		{
+			"an alias",
+			twin("", "readonly ", "", "            const q = nodes;\n"+overloadCallbackEachFor("const n of q", "")),
+		},
 		// A nested function that reads nodes hands it out of the body's sight.
-		{"a nested function reads nodes", twin("", "readonly ", "        const held = (): readonly N[] | undefined => nodes;\n", "            passed = held() !== undefined;\n"+overloadCallbackEachFor("const n of nodes", ""))},
+		{"a nested function reads nodes", twin(
+			"",
+			"readonly ",
+			"        const held = (): readonly N[] | undefined => nodes;\n",
+			"            passed = held() !== undefined;\n"+overloadCallbackEachFor("const n of nodes", ""),
+		)},
 		// A member read is a member read, length or push: one allowlist, with no list of harmless members.
-		{"a length read", twin("", "readonly ", "", "            passed = nodes.length >= 0;\n"+overloadCallbackEachFor("const n of nodes", ""))},
+		{"a length read", twin(
+			"",
+			"readonly ",
+			"",
+			"            passed = nodes.length >= 0;\n"+overloadCallbackEachFor("const n of nodes", ""),
+		)},
 		// A let can be given another value inside the loop, which the flow type alone doesn't show: n is
 		// still N after `n = other`.
-		{"a let reassigned", twin("", "readonly ", other, overloadCallbackEachFor("let n of nodes", "                n = other;\n"))},
+		{
+			"a let reassigned",
+			twin("", "readonly ", other, overloadCallbackEachFor("let n of nodes", "                n = other;\n")),
+		},
 		// A value made from the binding is a new object, not the caller's element.
 		{"a value derived", twin("", "readonly ", "", `            for (const n of nodes) {
                 const m: N = { kind: n.kind + 1 };
@@ -384,7 +484,8 @@ func TestOverloadCallbackEachRefusals(t *testing.T) {
 `)},
 		// for await hands n each element awaited, another value when an element is thenable. Only an async
 		// implementation may loop so, so its overloads promise a Promise rather than assert.
-		{"for await", overloadCallbackNodes + `function assertEachNode<T extends N, U extends T>(nodes: readonly T[], test: (node: T) => node is U, message?: string): Promise<void>;
+		{"for await", overloadCallbackNodes +
+			`function assertEachNode<T extends N, U extends T>(nodes: readonly T[], test: (node: T) => node is U, message?: string): Promise<void>;
 function assertEachNode<T extends N, U extends T>(nodes: readonly T[] | undefined, test: (node: T) => node is U, message?: string): Promise<void>;
 async function assertEachNode(nodes: readonly N[] | undefined, test: ((node: N) => boolean) | undefined, message?: string): Promise<void> {
     let passed = true;
@@ -404,13 +505,13 @@ await assertEachNode(ids, isId);
 console.log("checked");
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			if probe.name == "for await" {
-				overloadVerdictRefused(t, probe.source, ".ts", "assertEachNode", 1, refusal)
+				overloadVerdictRefused(test, probe.source, ".ts", "assertEachNode", 1, refusal)
 				return
 			}
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
 			if errors.As(err, &refused) && strings.Contains(refused.What, refusal) {
 				return
@@ -419,10 +520,12 @@ console.log("checked");
 			// census reaches the overload. Only the three write rows may stop there; once the cast lowers,
 			// the allowlist refuses them as it refuses the member read and the pass on.
 			var notYet *NotYet
-			if strings.HasPrefix(probe.name, writeRow) && errors.As(err, &notYet) && strings.Contains(notYet.Error(), "a cast that makes a viewed readonly array writable") {
+			if strings.HasPrefix(probe.name, writeRow) &&
+				errors.As(err, &notYet) &&
+				strings.Contains(notYet.Error(), "a cast that makes a viewed readonly array writable") {
 				return
 			}
-			t.Fatalf("want %q, got %v", refusal, err)
+			test.Fatalf("want %q, got %v", refusal, err)
 		})
 	}
 }
@@ -435,17 +538,19 @@ console.log("checked");
 // Each row's place is measured (J-7bkh7xq). .ts only, since .a refuses a written any where it's written. Mutants:
 // the any test dropped in rule 1 (g1) reddens "rule 1"; dropped for the element (g2) reddens "a for-of" if
 // the checker gives an index type of any for any.
-func TestOverloadCallbackAnyOverloadParameterRefuses(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackAnyOverloadParameterRefuses(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, refusal, where string }{
-		{"rule 1", overloadCallbackNodes + `function assertNode<T extends N, U extends T>(node: any, test: (node: T) => node is U): void;
+		{"rule 1", overloadCallbackNodes +
+			`function assertNode<T extends N, U extends T>(node: any, test: (node: T) => node is U): void;
 function assertNode(node: N | undefined, test: ((node: N) => boolean) | undefined): void {
     check(node !== undefined && (test === undefined || test(node)), "Unexpected node.");
 }
 function run(n: N): void { assertNode(n, isId); }
 console.log("declared");
 `, "overload 1 of assertNode parameter test cannot be served by implementation parameter test", "main.ts:9:28"},
-		{"a for-of", overloadCallbackNodes + `function assertEachNode<T extends N, U extends T>(nodes: any, test: (node: T) => node is U): void;
+		{"a for-of", overloadCallbackNodes +
+			`function assertEachNode<T extends N, U extends T>(nodes: any, test: (node: T) => node is U): void;
 function assertEachNode(nodes: readonly N[] | undefined, test: ((node: N) => boolean) | undefined): void {
     let passed = true;
     if (test !== undefined && nodes !== undefined) {
@@ -463,7 +568,8 @@ console.log("declared");
 `, "overload 1 of assertEachNode parameter test cannot be served by implementation parameter test", "main.ts:18:43"},
 		// An array of any holds any in its type argument, which the walk reads though it skips a library
 		// type's members.
-		{"a for-of over an array of any", overloadCallbackNodes + `function assertEachNode<T extends N, U extends T>(nodes: readonly any[], test: (node: T) => node is U): void;
+		{"a for-of over an array of any", overloadCallbackNodes +
+			`function assertEachNode<T extends N, U extends T>(nodes: readonly any[], test: (node: T) => node is U): void;
 function assertEachNode(nodes: readonly N[] | undefined, test: ((node: N) => boolean) | undefined): void {
     let passed = true;
     if (test !== undefined && nodes !== undefined) {
@@ -480,12 +586,14 @@ function run(nodes: readonly N[]): void { assertEachNode(nodes, isId); }
 console.log("declared");
 `, "overload 1 of assertEachNode parameter test cannot be served by implementation parameter test", "main.ts:18:43"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
-			if !errors.As(err, &refused) || !strings.Contains(refused.What, probe.refusal) || !strings.HasSuffix(refused.Where, probe.where) {
-				t.Fatalf("want %q at %s, got %v", probe.refusal, probe.where, err)
+			if !errors.As(err, &refused) ||
+				!strings.Contains(refused.What, probe.refusal) ||
+				!strings.HasSuffix(refused.Where, probe.where) {
+				test.Fatalf("want %q at %s, got %v", probe.refusal, probe.where, err)
 			}
 		})
 	}
@@ -493,8 +601,8 @@ console.log("declared");
 
 // TestOverloadCallbackArrayProof pins the new roads separately from the older
 // for-of tests. It uses only the JavaScript and source agreement helper.
-func TestOverloadCallbackArrayProof(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProof(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source string
 		lowers       bool
@@ -965,7 +1073,9 @@ export function use(nodes: NodeArray<Id>): number {
 }
 console.log("declared");
 `, true},
-		{"reduce-left", `function reduceLeft<T, U>(array: readonly T[], f: (memo: U, value: T, i: number) => U, initial: U): U;
+		{
+			"reduce-left",
+			`function reduceLeft<T, U>(array: readonly T[], f: (memo: U, value: T, i: number) => U, initial: U): U;
 function reduceLeft<T>(array: readonly T[], f: (memo: T, value: T, i: number) => T): T | undefined;
 function reduceLeft<T>(array: readonly T[], f: (memo: T | undefined, value: T, i: number) => T, initial?: T): T | undefined {
     if (array.length === 0) return undefined;
@@ -975,26 +1085,28 @@ function reduceLeft<T>(array: readonly T[], f: (memo: T | undefined, value: T, i
 }
 const result: number | undefined = reduceLeft([1, 2, 3], (memo, value) => memo + value);
 if (result !== undefined) console.log(String(result));
-`, false},
+`,
+			false,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			if probe.lowers {
-				lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
+				lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
 				return
 			}
 			switch probe.name {
 			case "reduce-left":
-				overloadVerdictRefused(t, probe.source, ".ts", "reduceLeft", 2,
+				overloadVerdictRefused(test, probe.source, ".ts", "reduceLeft", 2,
 					"overload 2 of reduceLeft parameter f cannot be served by implementation parameter f")
 				return
 			case "forward-write", "forward-push", "handoff-push", "loose-identity", "class-slice":
 				// These programs can stop before the overload walk. Pin its
 				// own verdict and also require the ordinary program to stop.
-				checkArrayCallbackCensus(t, probe.source)
+				checkArrayCallbackCensus(test, probe.source)
 				return
 			}
-			overloadVerdictRefused(t, probe.source, ".ts", "visit", 1,
+			overloadVerdictRefused(test, probe.source, ".ts", "visit", 1,
 				"overload 1 of visit parameter cb cannot be served by implementation parameter cb")
 		})
 	}
@@ -1002,16 +1114,16 @@ if (result !== undefined) console.log(String(result));
 
 // Some source restrictions run before overload census at a normal entry.
 // Ask that census directly to pin the reason this proof refuses as well.
-func checkArrayCallbackCensus(t *testing.T, source string) {
-	t.Helper()
-	checkArrayCallbackCensusEntry(t, writeAgreementSource(t, "main.ts", source))
+func checkArrayCallbackCensus(test *testing.T, source string) {
+	test.Helper()
+	checkArrayCallbackCensusEntry(test, writeAgreementSource(test, "main.ts", source))
 }
 
-func checkArrayCallbackCensusEntry(t *testing.T, path string) {
-	t.Helper()
+func checkArrayCallbackCensusEntry(test *testing.T, path string) {
+	test.Helper()
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	entry := program.Files()[0]
 	err = func() error {
@@ -1030,24 +1142,24 @@ func checkArrayCallbackCensusEntry(t *testing.T, path string) {
 			}
 		}
 		if implementation == nil || overload == nil {
-			t.Fatal("missing visit overload and implementation")
+			test.Fatal("missing visit overload and implementation")
 		}
 		return l.censusOverload(implementation, overload, 1)
 	}()
 	var stopped *Refused
 	const refusal = "overload 1 of visit parameter cb cannot be served by implementation parameter cb"
 	if !errors.As(err, &stopped) || stopped.What != refusal {
-		t.Fatalf("want %q, got %v", refusal, err)
+		test.Fatalf("want %q, got %v", refusal, err)
 	}
 	if _, err := Lower(context.Background(), program); err == nil {
-		t.Fatal("program unexpectedly lowered")
+		test.Fatal("program unexpectedly lowered")
 	}
 }
 
 // The property obligation asks the same allocation graph as accessor
 // dispatch. The two edges differ only in where the owning allocation goes.
-func TestOverloadCallbackArrayProofGetterReach(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofGetterReach(test *testing.T) {
+	test.Parallel()
 	for _, owns := range []bool{false, true} {
 		function := &ast.Node{}
 		refusal := &Refused{What: "overload 1 of visit parameter cb cannot be served by implementation parameter cb"}
@@ -1060,13 +1172,18 @@ func TestOverloadCallbackArrayProofGetterReach(t *testing.T) {
 			Locals:    []ir.Local{{Type: ir.Object}},
 			Classes:   []ir.Class{{Accessors: []ir.Accessor{{Name: "pos", Getter: -1, Setter: -1}}}},
 			Functions: []ir.Function{{Parameters: []int{0}}},
-			Main:      []ir.Statement{ir.Evaluate{Value: owner}, ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{receiver}}}},
+			Main: []ir.Statement{
+				ir.Evaluate{Value: owner},
+				ir.Evaluate{Value: ir.Call{Function: 0, Arguments: []ir.Expression{receiver}}},
+			},
 		}
 		l := &lowering{result: program, functionNodes: map[int]*ast.Node{0: function},
-			callbackReadUses: []overloadCallbackReadProof{{reads: []overloadCallbackRead{{function, 0, "pos"}}, refusal: refusal}}}
+			callbackReadUses: []overloadCallbackReadProof{
+				{reads: []overloadCallbackRead{{function, 0, "pos"}}, refusal: refusal},
+			}}
 		got := l.refuseReachedCallbackReads(l.newAccessorReach(program), map[string]bool{"pos": true})
 		if owns && got != refusal || !owns && got != nil {
-			t.Errorf("owning allocation reaches parameter %v, got %v", owns, got)
+			test.Errorf("owning allocation reaches parameter %v, got %v", owns, got)
 		}
 	}
 }
@@ -1084,11 +1201,11 @@ console.log(answer ? "true" : "false");
 console.log(basename("folder/example"));
 `
 
-func TestOverloadCallbackArrayProofNodeSlice(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", overloadCallbackNodeSlice)})
+func TestOverloadCallbackArrayProofNodeSlice(test *testing.T) {
+	test.Parallel()
+	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", overloadCallbackNodeSlice)})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var declaresSlice ast.Visitor
 	declaresSlice = func(node *ast.Node) bool {
@@ -1101,12 +1218,12 @@ func TestOverloadCallbackArrayProofNodeSlice(t *testing.T) {
 	}
 	for _, file := range program.SourceFiles() {
 		if load.IsNodeLibrary(file) && file.AsNode().ForEachChild(declaresSlice) {
-			t.Logf("bundled slice declaration in %s", file.FileName().AsString())
-			lowersAndAgreesWithNodeAs(t, overloadCallbackNodeSlice, ".ts")
+			test.Logf("bundled slice declaration in %s", file.FileName().AsString())
+			lowersAndAgreesWithNodeAs(test, overloadCallbackNodeSlice, ".ts")
 			return
 		}
 	}
-	t.Fatal("the program did not load a bundled Node declaration of slice")
+	test.Fatal("the program did not load a bundled Node declaration of slice")
 }
 
 const overloadCallbackGetterFixture = `interface N { readonly kind: number }
@@ -1121,8 +1238,8 @@ function visit(nodes: NodeArray<N>, cb: ((node: N) => boolean) | undefined): boo
 console.log(String(new Holder().pos));
 `
 
-func TestOverloadCallbackArrayProofDisjointGetter(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofDisjointGetter(test *testing.T) {
+	test.Parallel()
 	source := overloadCallbackGetterFixture + `
 const item: Id = { kind: 1, text: "id" };
 const nodes = [item] as NodeArray<Id>;
@@ -1130,29 +1247,29 @@ nodes.pos = 1;
 const answer: boolean = visit(nodes, (node: Id): boolean => node.text === "id");
 console.log(answer ? "true" : "false");
 `
-	lowersAndAgreesWithNodeAs(t, source, ".ts")
+	lowersAndAgreesWithNodeAs(test, source, ".ts")
 }
 
-func TestOverloadCallbackArrayProofUnknownGetter(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofUnknownGetter(test *testing.T) {
+	test.Parallel()
 	source := overloadCallbackGetterFixture + `
 export function use(nodes: NodeArray<Id>): boolean {
     return visit(nodes, (node: Id): boolean => node.text === "id");
 }
 `
-	if err := overloadVerdictOf(t, source, ".ts", "visit", 1); err != nil {
-		t.Fatalf("census must serve the overload: %v", err)
+	if err := overloadVerdictOf(test, source, ".ts", "visit", 1); err != nil {
+		test.Fatalf("census must serve the overload: %v", err)
 	}
 	const want = "overload 1 of visit parameter cb cannot be served by implementation parameter cb"
 	var refused *Refused
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	if !errors.As(err, &refused) || refused.What != want || !strings.HasSuffix(refused.Where, "main.ts:5:50") {
-		t.Fatalf("want %q at the overload parameter, got %v", want, err)
+		test.Fatalf("want %q at the overload parameter, got %v", want, err)
 	}
 }
 
-func TestOverloadCallbackArrayProofQualifiedTargets(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofQualifiedTargets(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		name, source string
 		lowers       bool
@@ -1265,19 +1382,19 @@ const answer: boolean = visit(nodes, (node: Id): boolean => node.text === "id");
 console.log(answer ? "true" : "false");
 `, false},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			if row.lowers {
-				lowersAndAgreesWithNodeAs(t, row.source, ".ts")
+				lowersAndAgreesWithNodeAs(test, row.source, ".ts")
 			} else {
-				checkArrayCallbackCensus(t, row.source)
+				checkArrayCallbackCensus(test, row.source)
 			}
 		})
 	}
 }
 
-func TestOverloadCallbackArrayProofModuleTargets(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofModuleTargets(test *testing.T) {
+	test.Parallel()
 	const worker = `interface N { readonly kind: number }
 interface Id extends N { readonly kind: 1; readonly text: string }
 export function worker(nodes: readonly N[], cb: (node: N) => boolean): boolean {
@@ -1312,16 +1429,16 @@ const answer: boolean = visit(nodes, (node: Id): boolean => node.text === "id");
 console.log(answer ? "true" : "false");
 `, false},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", row.source)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", row.source)
 			if err := os.WriteFile(filepath.Join(filepath.Dir(path), "worker.ts"), []byte(worker), 0o600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if row.lowers {
-				agreeEntry(t, path, nil, 0, nil, nil)
+				agreeEntry(test, path, nil, 0, nil, nil)
 			} else {
-				checkArrayCallbackCensusEntry(t, path)
+				checkArrayCallbackCensusEntry(test, path)
 			}
 		})
 	}
@@ -1329,8 +1446,8 @@ console.log(answer ? "true" : "false");
 
 // The original witness stops in TypeScript checking. The checked twin above
 // keeps its structural callee but reaches the overload census.
-func TestOverloadCallbackArrayProofLowerWitness(t *testing.T) {
-	t.Parallel()
+func TestOverloadCallbackArrayProofLowerWitness(test *testing.T) {
+	test.Parallel()
 	const source = `interface Node { kind: string }
 interface Id extends Node { kind: "Id"; text: string }
 namespace W {
@@ -1345,18 +1462,20 @@ function visit(nodes: readonly Node[], cb: (n: Node) => Node): void {
 }
 visit([{ kind: "Id", text: "abc" }], (n: Id): Node => { console.log(n.text.length); return n; });
 `
-	path := writeAgreementSource(t, "main.ts", source)
+	path := writeAgreementSource(test, "main.ts", source)
 	if _, err := load.Load([]string{path}); err == nil {
-		t.Fatal("the original witness unexpectedly passed TypeScript checking")
+		test.Fatal("the original witness unexpectedly passed TypeScript checking")
 	} else {
 		var checked *load.CheckError
 		if !errors.As(err, &checked) || !strings.Contains(checked.Error(), "TS2394") ||
 			!strings.Contains(checked.Error(), "TS2345") {
-			t.Fatalf("expected TS2394 and TS2345, got %v", err)
+			test.Fatalf("expected TS2394 and TS2345, got %v", err)
 		}
 	}
-	node := runAgreementNode(t, path)
-	if node.code != 70 || len(node.stdout) != 0 || !strings.Contains(string(node.stderr), "TypeError: Cannot read properties of undefined (reading 'length')") {
-		t.Fatalf("unexpected Node result: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
+	node := runAgreementNode(test, path)
+	if node.code != 70 ||
+		len(node.stdout) != 0 ||
+		!strings.Contains(string(node.stderr), "TypeError: Cannot read properties of undefined (reading 'length')") {
+		test.Fatalf("unexpected Node result: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 	}
 }

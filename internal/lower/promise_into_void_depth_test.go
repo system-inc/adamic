@@ -22,7 +22,9 @@ func promiseIntoVoidDepthSource(levels int) string {
 			if level+1 < levels {
 				next = "; next: " + prefix + strconv.Itoa(level+1)
 			}
-			source.WriteString("type " + prefix + strconv.Itoa(level) + " = { v: number; f: () => number" + next + " };\n")
+			source.WriteString(
+				"type " + prefix + strconv.Itoa(level) + " = { v: number; f: () => number" + next + " };\n",
+			)
 		}
 	}
 	source.WriteString("function makeA(): A0 {\n\tthrow new Error('made');\n}\n")
@@ -34,27 +36,29 @@ func promiseIntoVoidDepthSource(levels int) string {
 
 const promiseIntoVoidBoundWords = "a structural relation deeper than 256 type pairs while checking promise-returning functions seen as void-returning"
 
-func TestPromiseIntoVoidPassesPastSixtyFour(t *testing.T) {
-	t.Parallel()
+func TestPromiseIntoVoidPassesPastSixtyFour(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, promiseIntoVoidDepthSource(100), extension)
-			if err == nil || strings.Contains(err.Error(), "deeper than") || !strings.Contains(err.Error(), "Promise adoption") {
-				t.Fatalf("want the 100-level return through this rule to Promise adoption's stop, got %v", err)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, promiseIntoVoidDepthSource(100), extension)
+			if err == nil ||
+				strings.Contains(err.Error(), "deeper than") ||
+				!strings.Contains(err.Error(), "Promise adoption") {
+				test.Fatalf("want the 100-level return through this rule to Promise adoption's stop, got %v", err)
 			}
 		})
 	}
 }
 
-func TestPromiseIntoVoidStopsPastItsBound(t *testing.T) {
-	t.Parallel()
+func TestPromiseIntoVoidStopsPastItsBound(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, promiseIntoVoidDepthSource(300), extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, promiseIntoVoidDepthSource(300), extension)
 			if err == nil || !strings.Contains(err.Error(), promiseIntoVoidBoundWords) {
-				t.Fatalf("want the 300-level return stopped in the bound's words, got %v", err)
+				test.Fatalf("want the 300-level return stopped in the bound's words, got %v", err)
 			}
 		})
 	}
@@ -62,15 +66,15 @@ func TestPromiseIntoVoidStopsPastItsBound(t *testing.T) {
 
 // A self-referential type ends by seen, never by the bound: the walk comes back to the pair it started
 // from and answers nil. Mutant: seen dropped, and the walk runs to the bound and stops in its words.
-func TestPromiseIntoVoidEndsACycleWithoutTheBound(t *testing.T) {
-	t.Parallel()
+func TestPromiseIntoVoidEndsACycleWithoutTheBound(test *testing.T) {
+	test.Parallel()
 	const source = "interface ListA {\n\tnext: ListA | undefined;\n\trun: () => void;\n}\ninterface ListB {\n\tnext: ListB | undefined;\n\trun: () => void;\n}\n" +
 		"const a: ListA = { next: undefined, run: (): void => {} };\nconst b: ListB = a;\nb.run();\nconsole.log(String(b.next === undefined));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSourceAs(t, source, extension); err != nil {
-				t.Fatalf("want the self-referential pair lowered, got %v", err)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			if _, err := lowerSourceAs(test, source, extension); err != nil {
+				test.Fatalf("want the self-referential pair lowered, got %v", err)
 			}
 		})
 	}

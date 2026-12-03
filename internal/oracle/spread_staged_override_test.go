@@ -18,38 +18,49 @@ import (
 // nested spread, the spread arm again. Each agrees with Node on release and sanitized native and on JavaScript.
 // Object.assign onto a spread's copy doesn't reach the gap: lowering stops it, since the copy's shape isn't
 // proven by a plain literal.
-func TestSpreadStagedOverride(t *testing.T) {
-	t.Parallel()
+func TestSpreadStagedOverride(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/spread_staged_override"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if len(entries) != 7 {
-		t.Fatalf("found %d programs, want 7", len(entries))
+		test.Fatalf("found %d programs, want 7", len(entries))
 	}
 	for _, entry := range entries {
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			absolute, err := filepath.Abs(filepath.Join(repository, directory, entry.Name()))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Errorf("%s: %s: Node %q, got %q, stderr %q", backend.name, difference, truth.stdout, backend.got.stdout, backend.got.stderr)
+					test.Errorf(
+						"%s: %s: Node %q, got %q, stderr %q",
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.got.stdout,
+						backend.got.stderr,
+					)
 				}
 			}
 		})

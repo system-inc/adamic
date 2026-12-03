@@ -13,30 +13,30 @@ import (
 
 // The golden is main 6a9ed29661b74858c086e4cd3a37ff019066299e's emitter output.
 // Dropping optionalFunctionPresence's program gate reds this byte comparison.
-func TestRegExpUnservedEmissionMatchesMain(t *testing.T) {
-	t.Parallel()
+func TestRegExpUnservedEmissionMatchesMain(test *testing.T) {
+	test.Parallel()
 	checked, err := load.Load([]string{"../oracle/testdata/regexp_served_values/no_relation_presence.a"})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	program, err := lower.Lower(context.Background(), checked)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if program.RegExpServedView {
-		t.Fatal("no relation acquired the served-program flag")
+		test.Fatal("no relation acquired the served-program flag")
 	}
 	want, err := os.ReadFile("testdata/regexp-structural/no-relation.golden")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	got := []byte(native.C(program))
 	if !bytes.Equal(got, want) {
-		path := filepath.Join(t.TempDir(), "actual.c")
+		path := filepath.Join(test.TempDir(), "actual.c")
 		if err := os.WriteFile(path, got, 0600); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		t.Fatalf("emitted bytes differ from main: got %d, want %d; actual %s", len(got), len(want), path)
+		test.Fatalf("emitted bytes differ from main: got %d, want %d; actual %s", len(got), len(want), path)
 	}
-	t.Logf("byte-identical to main: %d bytes", len(got))
+	test.Logf("byte-identical to main: %d bytes", len(got))
 }

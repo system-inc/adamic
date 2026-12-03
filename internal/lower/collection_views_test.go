@@ -22,23 +22,44 @@ const collectionViewForEachKey = "interface ReadonlyCollection<K> { readonly siz
 // since .a refuses `!`, the same members declared optional and called through a non-null assertion,
 // whose Coalesce ir.MethodCallee reads through. The oracle holds
 // what they run to (internal/oracle/testdata/iterable_builtins); this holds that they lower at all.
-func TestCollectionViewsLower(t *testing.T) {
-	t.Parallel()
+func TestCollectionViewsLower(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, extension string }{
-		{"non-null asserted members, in .ts", "function drain(collection: { forEach?(action: (value: number, key: string) => void): void; clear?(): void }): number { let total = 0; collection.forEach!((value: number): void => { total += value; }); collection.clear!(); return total; }\nconsole.log(String(drain(new Map<string, number>([['a', 1], ['b', 2]]))));", ".ts"},
-		{"a Map through { forEach; clear }", collectionViewDrain + "console.log(drain(new Map<string, string>([['k', `v${'w'}`]])));", ""},
-		{"a Set through { forEach; clear }", collectionViewDrain + "console.log(drain(new Set<string>([`a${'b'}`])));", ""},
-		{"a Set through forEachKey", collectionViewForEachKey + "const names = new Set<string>([`a${'b'}`, 'c']);\nconsole.log(String(forEachKey(names, (name: string): string | undefined => name === 'c' ? name : undefined)));", ""},
-		{"size and has", "interface ReadonlyCollection<K> { readonly size: number; has(key: K): boolean; keys(): IterableIterator<K>; }\nfunction both(map: ReadonlyCollection<string>): boolean { return map.size === 2 && map.has(`a${'b'}`); }\nconsole.log(String(both(new Set<string>(['ab', 'c'])) && both(new Map<string, number>([['ab', 1], ['d', 2]]))));", ""},
+		{
+			"non-null asserted members, in .ts",
+			"function drain(collection: { forEach?(action: (value: number, key: string) => void): void; clear?(): void }): number { let total = 0; collection.forEach!((value: number): void => { total += value; }); collection.clear!(); return total; }\nconsole.log(String(drain(new Map<string, number>([['a', 1], ['b', 2]]))));",
+			".ts",
+		},
+		{
+			"a Map through { forEach; clear }",
+			collectionViewDrain + "console.log(drain(new Map<string, string>([['k', `v${'w'}`]])));",
+			"",
+		},
+		{
+			"a Set through { forEach; clear }",
+			collectionViewDrain + "console.log(drain(new Set<string>([`a${'b'}`])));",
+			"",
+		},
+		{
+			"a Set through forEachKey",
+			collectionViewForEachKey +
+				"const names = new Set<string>([`a${'b'}`, 'c']);\nconsole.log(String(forEachKey(names, (name: string): string | undefined => name === 'c' ? name : undefined)));",
+			"",
+		},
+		{
+			"size and has",
+			"interface ReadonlyCollection<K> { readonly size: number; has(key: K): boolean; keys(): IterableIterator<K>; }\nfunction both(map: ReadonlyCollection<string>): boolean { return map.size === 2 && map.has(`a${'b'}`); }\nconsole.log(String(both(new Set<string>(['ab', 'c'])) && both(new Map<string, number>([['ab', 1], ['d', 2]]))));",
+			"",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			extension := probe.extension
 			if extension == "" {
 				extension = ".a"
 			}
-			if _, err := lowerSourceAs(t, probe.source, extension); err != nil {
-				t.Fatalf("want it to lower, got %v", err)
+			if _, err := lowerSourceAs(test, probe.source, extension); err != nil {
+				test.Fatalf("want it to lower, got %v", err)
 			}
 		})
 	}
@@ -51,22 +72,45 @@ func TestCollectionViewsLower(t *testing.T) {
 // forEach calls through one view whose callbacks differ in type, which the rewrite, pairing calls with
 // their records by order alone, won't guess at; and the parameter read other than as a member's
 // receiver.
-func TestCollectionViewsStopOffTheirRoad(t *testing.T) {
-	t.Parallel()
+func TestCollectionViewsStopOffTheirRoad(test *testing.T) {
+	test.Parallel()
 	const both = "a Set and a Map both passed into the parameter"
 	for _, probe := range []struct{ name, source, reason string }{
-		{"a Set and a Map through forEachKey", collectionViewForEachKey + "console.log(String(forEachKey(new Set<string>(['a']), (name: string): string | undefined => name)));\nconsole.log(String(forEachKey(new Map<string, number>([['b', 1]]), (name: string): string | undefined => name)));", both + " map, whose keys() and forEach"},
-		{"a Set and a Map through forEach", collectionViewDrain + "console.log(drain(new Set<string>(['a'])) + drain(new Map<string, string>([['k', 'v']])));", both + " collection, whose keys() and forEach"},
-		{"a program's own object", collectionViewDrain + "const own = { forEach(action: (value: string, key: string) => void): void { action('o', 'p'); }, clear(): void {} };\nconsole.log(drain(new Map<string, string>([['k', 'v']])) + drain(own));", "a Map passed into the parameter collection, a collection view whose other origins its proof can't name"},
-		{"two forEach calls with callbacks of different types", "function both(collection: { forEach(action: (value: string, key: string) => void): void }): string { const seen: string[] = []; collection.forEach((value: string): void => { seen.push(value); }); collection.forEach((value: string, key: string): void => { seen.push(key); }); return seen.join(' '); }\nconsole.log(both(new Map<string, string>([['k', `v${'w'}`]])));", "forEach through a collection view called with callbacks of different types (#8vcnjma)"},
-		{"the parameter read otherwise", "function keep(collection: { clear(): void }, into: { clear(): void }[]): void { into.push(collection); collection.clear(); }\nkeep(new Set<string>(['a']), []);", "a Set passed into the parameter collection, which its function uses other than by size, has, keys, forEach and clear"},
+		{
+			"a Set and a Map through forEachKey",
+			collectionViewForEachKey +
+				"console.log(String(forEachKey(new Set<string>(['a']), (name: string): string | undefined => name)));\nconsole.log(String(forEachKey(new Map<string, number>([['b', 1]]), (name: string): string | undefined => name)));",
+			both + " map, whose keys() and forEach",
+		},
+		{
+			"a Set and a Map through forEach",
+			collectionViewDrain +
+				"console.log(drain(new Set<string>(['a'])) + drain(new Map<string, string>([['k', 'v']])));",
+			both + " collection, whose keys() and forEach",
+		},
+		{
+			"a program's own object",
+			collectionViewDrain +
+				"const own = { forEach(action: (value: string, key: string) => void): void { action('o', 'p'); }, clear(): void {} };\nconsole.log(drain(new Map<string, string>([['k', 'v']])) + drain(own));",
+			"a Map passed into the parameter collection, a collection view whose other origins its proof can't name",
+		},
+		{
+			"two forEach calls with callbacks of different types",
+			"function both(collection: { forEach(action: (value: string, key: string) => void): void }): string { const seen: string[] = []; collection.forEach((value: string): void => { seen.push(value); }); collection.forEach((value: string, key: string): void => { seen.push(key); }); return seen.join(' '); }\nconsole.log(both(new Map<string, string>([['k', `v${'w'}`]])));",
+			"forEach through a collection view called with callbacks of different types (#8vcnjma)",
+		},
+		{
+			"the parameter read otherwise",
+			"function keep(collection: { clear(): void }, into: { clear(): void }[]): void { into.push(collection); collection.clear(); }\nkeep(new Set<string>(['a']), []);",
+			"a Set passed into the parameter collection, which its function uses other than by size, has, keys, forEach and clear",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				t.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
 			}
 		})
 	}
@@ -77,11 +121,11 @@ func TestCollectionViewsStopOffTheirRoad(t *testing.T) {
 // function's entry (#8vcnjma, wave 2). The mutant in
 // internal/oracle/testdata/iterable_builtins/mutants.md, the flag taken from the declared type, is red
 // here as well as in set_through_map_view.a.
-func TestCollectionViewForEachTakesItsOrigins(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSource(t, collectionViewDrain+"console.log(drain(new Set<string>([`a${'b'}`])));")
+func TestCollectionViewForEachTakesItsOrigins(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSource(test, collectionViewDrain+"console.log(drain(new Set<string>([`a${'b'}`])));")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	guards, setVisits, clears, reads := 0, 0, 0, 0
 	inspect := func(node any) bool {
@@ -107,6 +151,12 @@ func TestCollectionViewForEachTakesItsOrigins(t *testing.T) {
 		walk(function.Body, inspect)
 	}
 	if guards != 1 || setVisits != 1 || clears != 1 || reads != 0 {
-		t.Fatalf("%d heap-kind tests, %d Set forEach visits, %d clears and %d member reads left on the view, want 1, 1, 1 and 0", guards, setVisits, clears, reads)
+		test.Fatalf(
+			"%d heap-kind tests, %d Set forEach visits, %d clears and %d member reads left on the view, want 1, 1, 1 and 0",
+			guards,
+			setVisits,
+			clears,
+			reads,
+		)
 	}
 }

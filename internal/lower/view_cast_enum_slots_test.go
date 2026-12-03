@@ -19,8 +19,8 @@ const viewCastEnumPrelude = "enum Kind { Root, Doc, Tag, Param, Prop, Name, Comp
 // member two levels down (declarations 1808's name.expression.kind). Each was refused on main by widened's enum
 // arms; viewCastEnumSlots names the slots and widenedPast walks past exactly those. Mutant M1 in
 // view_cast_enum_slots.mutants.md, the slots dropped from the walk, turns each red.
-func TestViewCastMemberSlotsLower(t *testing.T) {
-	t.Parallel()
+func TestViewCastMemberSlotsLower(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"a nested parent", viewCastEnumPrelude +
 			"interface PropertyLikeTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Doc; readonly name: string; } " +
@@ -42,10 +42,10 @@ func TestViewCastMemberSlotsLower(t *testing.T) {
 			"interface LateBound extends Declaration { readonly name: ComputedName; } " +
 			"function late(node: Declaration): Kind { const declaration = node as LateBound; return declaration.name.expression.kind; }"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := lowerSourceAs(t, probe.source, ".ts"); err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			if _, err := lowerSourceAs(test, probe.source, ".ts"); err != nil {
+				test.Fatal(err)
 			}
 		})
 	}
@@ -57,8 +57,8 @@ func TestViewCastMemberSlotsLower(t *testing.T) {
 // turns it red); a slot typed as a whole object type, the enum's object, rather than a member; a member slot
 // whose holder the view has no contract for, a callable one, so nothing would check it at the read; and a
 // number, no enum's open value, in a member slot, which stops at the target's own kind before its parent's.
-func TestViewCastSlotsStayRefused(t *testing.T) {
-	t.Parallel()
+func TestViewCastSlotsStayRefused(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, want string }{
 		{"a writable parent", "enum Kind { Root, Doc, Name } " +
 			"interface WritableNode { readonly kind: Kind; parent: WritableNode | undefined; } " +
@@ -93,13 +93,15 @@ func TestViewCastSlotsStayRefused(t *testing.T) {
 			"function f(node: Counted): Kind { return (node as CountedTag).parent.kind; }",
 			"enum member slot Kind.Param"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var refused *Refused
 			var notYet *NotYet
-			if err == nil || !errors.As(err, &refused) && !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.want) {
-				t.Fatalf("want a refusal naming %q, got %v", probe.want, err)
+			if err == nil ||
+				!errors.As(err, &refused) && !errors.As(err, &notYet) ||
+				!strings.Contains(err.Error(), probe.want) {
+				test.Fatalf("want a refusal naming %q, got %v", probe.want, err)
 			}
 		})
 	}
@@ -121,15 +123,24 @@ const viewCastUnbuiltPrelude = "enum Kind { Root, Doc, Tag, Param, Prop, Name, C
 // slot out and refused them at the relation. The read of the slot's own holder stops where the field is read,
 // in #rgrtt32's words. Mutant M5 in view_cast_enum_slots.mutants.md, the bit never set past an unbuilt field,
 // refuses the cast again.
-func TestViewCastSlotsBehindAnUnbuiltFieldLower(t *testing.T) {
-	t.Parallel()
-	if _, err := lowerSourceAs(t, viewCastUnbuiltPrelude+"function owner(node: Node): Kind { const tag = node as Tag; return tag.parent.kind; }", ".ts"); err != nil {
-		t.Fatal(err)
+func TestViewCastSlotsBehindAnUnbuiltFieldLower(test *testing.T) {
+	test.Parallel()
+	if _, err := lowerSourceAs(
+		test,
+		viewCastUnbuiltPrelude+"function owner(node: Node): Kind { const tag = node as Tag; return tag.parent.kind; }",
+		".ts",
+	); err != nil {
+		test.Fatal(err)
 	}
-	_, err := lowerSourceAs(t, viewCastUnbuiltPrelude+"function holder(node: Node): number { const tag = node as Tag; const extra = tag.parent.extra; return extra === undefined ? 0 : extra.size; }", ".ts")
+	_, err := lowerSourceAs(
+		test,
+		viewCastUnbuiltPrelude+
+			"function holder(node: Node): number { const tag = node as Tag; const extra = tag.parent.extra; return extra === undefined ? 0 : extra.size; }",
+		".ts",
+	)
 	var notYet *NotYet
 	if err == nil || !errors.As(err, &notYet) || !strings.Contains(err.Error(), "whose contract isn't built") {
-		t.Fatalf("want the unbuilt field's read NotYet, got %v", err)
+		test.Fatalf("want the unbuilt field's read NotYet, got %v", err)
 	}
 }
 
@@ -138,15 +149,17 @@ func TestViewCastSlotsBehindAnUnbuiltFieldLower(t *testing.T) {
 // wouldn't find either way. Deciding the unbuilt arm by a holder's absence from such a lookup would walk past
 // it; the walk decides it on its own path, so it stays refused (Lower's row). Mutant M4, the bit set past every
 // field whatever its contract, lowers it and this one with it.
-func TestViewCastSlotsUnderAnotherIdentityStayRefused(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, viewCastEnumPrelude+
+func TestViewCastSlotsUnderAnotherIdentityStayRefused(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, viewCastEnumPrelude+
 		"interface Callable<K extends Kind> extends Node { readonly kind: K; (value: number): number; } "+
 		"interface GenericTag extends Node { readonly kind: Kind.Param | Kind.Prop; readonly parent: Callable<Kind.Doc>; } "+
 		"function f(node: Node): Kind { return (node as GenericTag).parent.kind; }", ".ts")
 	var refused *Refused
 	var notYet *NotYet
-	if err == nil || !errors.As(err, &refused) && !errors.As(err, &notYet) || !strings.Contains(err.Error(), "enum member slot Kind.Doc") {
-		t.Fatalf("want a refusal naming %q, got %v", "enum member slot Kind.Doc", err)
+	if err == nil ||
+		!errors.As(err, &refused) && !errors.As(err, &notYet) ||
+		!strings.Contains(err.Error(), "enum member slot Kind.Doc") {
+		test.Fatalf("want a refusal naming %q, got %v", "enum member slot Kind.Doc", err)
 	}
 }

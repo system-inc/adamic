@@ -41,25 +41,45 @@ func visitNodesReadsProgram(tail string) string {
 
 // visitNodesReadStops fails t unless source exits 0 on Node printing before and more, and exits 70 on the
 // JavaScript backend and natively alike, printing before and nothing past it, at an element read's check.
-func visitNodesReadStops(t *testing.T, source, before string) {
-	t.Helper()
-	path := writeAgreementSource(t, "main.ts", source)
-	node := runAgreementNode(t, path)
+func visitNodesReadStops(test *testing.T, source, before string) {
+	test.Helper()
+	path := writeAgreementSource(test, "main.ts", source)
+	node := runAgreementNode(test, path)
 	if node.code != 0 || !strings.HasPrefix(string(node.stdout), before) || string(node.stdout) == before {
-		t.Fatalf("source Node: exit %d stdout %q; want exit 0, %q and the lie read after it", node.code, node.stdout, before)
+		test.Fatalf(
+			"source Node: exit %d stdout %q; want exit 0, %q and the lie read after it",
+			node.code,
+			node.stdout,
+			before,
+		)
 	}
-	program := lowerAgreementEntry(t, path)
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
+	program := lowerAgreementEntry(test, path)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
 	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	backend := runAgreementNode(t, generated)
-	if backend.code != 70 || string(backend.stdout) != before || !strings.Contains(string(backend.stderr), "element read failed: ") {
-		t.Fatalf("JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at an element read's check, after %q", backend.code, backend.stdout, backend.stderr, before)
+	backend := runAgreementNode(test, generated)
+	if backend.code != 70 ||
+		string(backend.stdout) != before ||
+		!strings.Contains(string(backend.stderr), "element read failed: ") {
+		test.Fatalf(
+			"JavaScript backend: exit %d stdout %q stderr %q; want exit 70 at an element read's check, after %q",
+			backend.code,
+			backend.stdout,
+			backend.stderr,
+			before,
+		)
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 70 || out != before || errs != string(backend.stderr) {
-		t.Fatalf("native: exit %d stdout %q stderr %q; want exit 70, %q and the JavaScript backend's %q", code, out, errs, before, backend.stderr)
+		test.Fatalf(
+			"native: exit %d stdout %q stderr %q; want exit 70, %q and the JavaScript backend's %q",
+			code,
+			out,
+			errs,
+			before,
+			backend.stderr,
+		)
 	}
 }
 
@@ -67,8 +87,8 @@ func visitNodesReadStops(t *testing.T, source, before string) {
 // the read's field is used. Mutants: ReadHook, the keyed check dropped from viewArrayElementCheck, and every
 // row reads raw; VisitHandout, forEach's and the other visits' check dropped, and their rows read raw;
 // ForOfHandout, the for-of's check dropped, and its row reads raw.
-func TestVisitNodesReadsCheckEveryHandout(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesReadsCheckEveryHandout(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, read string }{
 		{"index", "console.log(checked[0]!.text);\n"},
 		{"at", "console.log(checked.at(0)!.text);\n"},
@@ -82,16 +102,19 @@ func TestVisitNodesReadsCheckEveryHandout(t *testing.T) {
 		{"every", "console.log(String(checked.every((node) => node.text.length > 0)));\n"},
 		{"reduce", "console.log(checked.reduce((joined, node) => joined + node.text, \"\"));\n"},
 		{"values in a for-of", "for (const node of checked.values()) {\n    console.log(node.text);\n}\n"},
-		{"entries in a for-of", "for (const [index, node] of checked.entries()) {\n    console.log(String(index) + node.text);\n}\n"},
+		{
+			"entries in a for-of",
+			"for (const [index, node] of checked.entries()) {\n    console.log(String(index) + node.text);\n}\n",
+		},
 		// main lowers an object pattern in a for-of over a plain array since 2485b9df (#rm22wzv): the element is held
 		// in one local through the loop's own check, then destructured, so the pattern reads a checked element.
 		{"a for-of destructuring an object", "for (const { text } of checked) {\n    console.log(text);\n}\n"},
 		{"forEach destructuring its parameter", "checked.forEach(({ text }) => console.log(text));\n"},
 		{"map destructuring its parameter", "console.log(checked.map(({ text }) => text).join(\",\"));\n"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesReadStops(t, visitNodesReadsProgram("settable.kind = 100;\n"+row.read), "a;b;\n")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesReadStops(test, visitNodesReadsProgram("settable.kind = 100;\n"+row.read), "a;b;\n")
 		})
 	}
 }
@@ -101,9 +124,9 @@ func TestVisitNodesReadsCheckEveryHandout(t *testing.T) {
 // under the instance's mapper (concrete), so the read inside firstOf is at Identifier, keyed by its relation
 // to the claim, and the key's type parameter clause is never asked here (probe J-rs8wcgq, every generic and
 // class reader alike). That clause is held by TestVisitNodesReadsKeyATypeParameter.
-func TestVisitNodesReadsCheckAGenericReader(t *testing.T) {
-	t.Parallel()
-	visitNodesReadStops(t, visitNodesReadsProgram(`function firstOf<T>(nodes: readonly T[]): T {
+func TestVisitNodesReadsCheckAGenericReader(test *testing.T) {
+	test.Parallel()
+	visitNodesReadStops(test, visitNodesReadsProgram(`function firstOf<T>(nodes: readonly T[]): T {
     return nodes[0]!;
 }
 settable.kind = 100;
@@ -115,40 +138,44 @@ console.log(firstOf(checked).text);
 // keyed whatever it relates to. No lowered read reaches the key so (TestVisitNodesReadsCheckAGenericReader),
 // so the clause is asked here directly, of firstOf's own T on a lowering with no instance mapper, where T
 // relates to Identifier neither way and only the clause keys it. Mutant: GenericClause, the clause dropped.
-func TestVisitNodesReadsKeyATypeParameter(t *testing.T) {
-	t.Parallel()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", visitNodesReadsProgram("function firstOf<T>(nodes: readonly T[]): T {\n    return nodes[0]!;\n}\nconsole.log(firstOf(checked).text);\n"))})
+func TestVisitNodesReadsKeyATypeParameter(test *testing.T) {
+	test.Parallel()
+	program, err := load.Load([]string{writeAgreementSource(test, "main.ts", visitNodesReadsProgram(
+		"function firstOf<T>(nodes: readonly T[]): T {\n    return nodes[0]!;\n}\nconsole.log(firstOf(checked).text);\n",
+	))})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
-	t.Cleanup(release)
+	test.Cleanup(release)
 	var parameter *ast.Node
 	var find ast.Visitor
 	find = func(node *ast.Node) bool {
-		if node.Kind == ast.KindTypeParameter && node.Parent.Kind == ast.KindFunctionDeclaration && node.Parent.Name().Text() == "firstOf" {
+		if node.Kind == ast.KindTypeParameter &&
+			node.Parent.Kind == ast.KindFunctionDeclaration &&
+			node.Parent.Name().Text() == "firstOf" {
 			parameter = node
 		}
 		return parameter != nil || node.ForEachChild(find)
 	}
 	program.Files()[0].AsNode().ForEachChild(find)
 	if parameter == nil {
-		t.Fatal("no type parameter on firstOf")
+		test.Fatal("no type parameter on firstOf")
 	}
 	l := &lowering{program: program, checker: checked, result: &ir.Program{}}
 	if claims := len(l.overloadGuardedReadKeyOf().claims); claims != 1 {
-		t.Fatalf("want the key to hold the one call's claim, got %d", claims)
+		test.Fatalf("want the key to hold the one call's claim, got %d", claims)
 	}
 	if !l.overloadGuardedKeyed(checked.GetTypeAtLocation(parameter.Name())) {
-		t.Fatal("want firstOf's own T keyed by the key's type parameter clause, got it unkeyed")
+		test.Fatal("want firstOf's own T keyed by the key's type parameter clause, got it unkeyed")
 	}
 }
 
 // P3, Language's must 1: the reads never call test, so a test that counts its calls counts what Node does,
 // one call per element per check, however many reads follow.
-func TestVisitNodesReadsNeverCallTheTest(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, visitNodesProgram(visitNodesImplementation, `let seen = 0;
+func TestVisitNodesReadsNeverCallTheTest(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, visitNodesProgram(visitNodesImplementation, `let seen = 0;
 function isIdentifierCounting(node: Node): node is Identifier {
     seen++;
     return node.kind === 80;
@@ -168,54 +195,76 @@ read += counted.reduce((joined, node) => joined + node.text, "");
 read += counted[0]!.text + counted.at(1)!.text;
 console.log(read + " " + String(seen));
 `), ".ts")
-	visitNodesNatives(t, program, "ababab1truetrueabab 4\n")
+	visitNodesNatives(test, program, "ababab1truetrueabab 4\n")
 }
 
 // P4, condition 1's program: a writable view of a NodeArray elsewhere, construction (iv-a) kept raw, no longer
 // stops the calls, which lower and agree with Node.
-func TestVisitNodesReadsLowerBesideAWritableView(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, visitNodesProgram(visitNodesImplementation, "const raw = [ident(\"c\")] as MutableNodeArray<Node>;\nconsole.log(String(raw.length));\n"+visitNodesCalls), ".ts")
-	visitNodesNatives(t, program, "1\n"+visitNodesPrinted)
+func TestVisitNodesReadsLowerBesideAWritableView(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, visitNodesProgram(
+		visitNodesImplementation,
+		"const raw = [ident(\"c\")] as MutableNodeArray<Node>;\nconsole.log(String(raw.length));\n"+visitNodesCalls,
+	), ".ts")
+	visitNodesNatives(test, program, "1\n"+visitNodesPrinted)
 }
 
 // P5, condition 8's program: the claim's kind writable through a view the program holds, honest here, no
 // longer stops the call, which lowers and agrees with Node.
-func TestVisitNodesReadsLowerBesideAWritableKind(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, visitNodesReadsProgram(""), ".ts")
-	visitNodesNatives(t, program, "a;b;\n")
+func TestVisitNodesReadsLowerBesideAWritableKind(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, visitNodesReadsProgram(""), ".ts")
+	visitNodesNatives(test, program, "a;b;\n")
 }
 
 // P9: a served call inside a generic, whose claim's TOut is a type parameter, which the read key holds as a
 // claim over Node, so the call is served and its reads checked. Mutant: KeyMiss, the key keeping no such
 // claim, and the call stops in the missed key's words.
-func TestVisitNodesReadsServeAGenericCall(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSourceAs(t, visitNodesProgram(visitNodesImplementation, `function visitAll<T extends Node>(nodes: NodeArray<Node>, test: (node: Node) => node is T): NodeArray<T> {
+func TestVisitNodesReadsServeAGenericCall(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSourceAs(test, visitNodesProgram(
+		visitNodesImplementation,
+		`function visitAll<T extends Node>(nodes: NodeArray<Node>, test: (node: Node) => node is T): NodeArray<T> {
     return visitNodes(nodes, same, test);
 }
 console.log(texts(visitAll(list, isIdentifier)));
-`), ".ts")
+`,
+	), ".ts")
 	if err != nil {
-		t.Fatalf("want the generic call served by its reads, got %v", err)
+		test.Fatalf("want the generic call served by its reads, got %v", err)
 	}
-	visitNodesNatives(t, program, "a;b;\n")
+	visitNodesNatives(test, program, "a;b;\n")
 }
 
 // P8: the roads that hand a keyed element to program code with no read of their own stop, here on filter's
 // copy, an Identifier[]: a NodeArray itself is no iterable stage 0 spreads or builds a Set from yet ("iterating
 // a value"). Mutant: Escape, overloadGuardedEscape answering nothing, and each row lowers.
-func TestVisitNodesReadsEscapesStop(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesReadsEscapesStop(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, tail, words string }{
-		{"a comparator", "copy.sort((left, right) => left.text.length - right.text.length);\nconsole.log(String(copy.length));\n", overloadGuardedReadWords + "handed out through a comparator (not checked yet)"},
-		{"the Set constructor", "const set = new Set(copy);\nfor (const node of set) {\n    console.log(node.text);\n}\n", overloadGuardedReadWords + "handed out through the Set constructor (not checked yet)"},
-		{"flatMap", "console.log(copy.flatMap((node) => [node.text]).join(\",\"));\n", overloadGuardedReadWords + "handed out through flatMap (not checked yet)"},
+		{
+			"a comparator",
+			"copy.sort((left, right) => left.text.length - right.text.length);\nconsole.log(String(copy.length));\n",
+			overloadGuardedReadWords + "handed out through a comparator (not checked yet)",
+		},
+		{
+			"the Set constructor",
+			"const set = new Set(copy);\nfor (const node of set) {\n    console.log(node.text);\n}\n",
+			overloadGuardedReadWords + "handed out through the Set constructor (not checked yet)",
+		},
+		{
+			"flatMap",
+			"console.log(copy.flatMap((node) => [node.text]).join(\",\"));\n",
+			overloadGuardedReadWords + "handed out through flatMap (not checked yet)",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesReadsProgram("const copy = checked.filter((node) => node.text !== \"\");\n"+row.tail), row.words)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(
+				test,
+				visitNodesReadsProgram("const copy = checked.filter((node) => node.text !== \"\");\n"+row.tail),
+				row.words,
+			)
 		})
 	}
 }
@@ -223,19 +272,45 @@ func TestVisitNodesReadsEscapesStop(t *testing.T) {
 // P8, the rest of Language's must 2: the roads that would hand a keyed element out with no check of their
 // own, and that stop on main before road B is asked, each in its own words (probe J-q8cjc1j). The day one
 // lowers, it takes a check or an overloadGuardedEscape.
-func TestVisitNodesReadsUncheckedRoadsStop(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesReadsUncheckedRoadsStop(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, tail, words string }{
-		{"reduceRight", "console.log(copy.reduceRight((joined, node) => joined + node.text, \"\"));\n", "inherited library member reduceRight read as an own field"},
-		{"entries taken as a value", "const iterator = copy.entries();\nfor (const [index, node] of iterator) {\n    console.log(String(index) + node.text);\n}\n", "inherited library member entries read as an own field"},
-		{"values taken as a value", "const iterator = copy.values();\nfor (const node of iterator) {\n    console.log(node.text);\n}\n", "inherited library member values read as an own field"},
-		{"Array.from with a mapper", "console.log(Array.from(copy, (node) => node.text).join(\",\"));\n", "Array.from of anything but { length }"},
-		{"destructuring", "const [head] = copy;\nconsole.log(head!.text);\n", "destructuring anything but a tuple into [names]"},
-		{"destructuring the NodeArray", "const [head] = checked;\nconsole.log(head!.text);\n", "destructuring anything but a tuple into [names]"},
+		{
+			"reduceRight",
+			"console.log(copy.reduceRight((joined, node) => joined + node.text, \"\"));\n",
+			"inherited library member reduceRight read as an own field",
+		},
+		{
+			"entries taken as a value",
+			"const iterator = copy.entries();\nfor (const [index, node] of iterator) {\n    console.log(String(index) + node.text);\n}\n",
+			"inherited library member entries read as an own field",
+		},
+		{
+			"values taken as a value",
+			"const iterator = copy.values();\nfor (const node of iterator) {\n    console.log(node.text);\n}\n",
+			"inherited library member values read as an own field",
+		},
+		{
+			"Array.from with a mapper",
+			"console.log(Array.from(copy, (node) => node.text).join(\",\"));\n",
+			"Array.from of anything but { length }",
+		},
+		{
+			"destructuring",
+			"const [head] = copy;\nconsole.log(head!.text);\n",
+			"destructuring anything but a tuple into [names]",
+		},
+		{
+			"destructuring the NodeArray",
+			"const [head] = checked;\nconsole.log(head!.text);\n",
+			"destructuring anything but a tuple into [names]",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesReadsProgram("const copy = checked.filter((node) => node.text !== \"\");\nsettable.kind = 100;\n"+row.tail), row.words)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(test, visitNodesReadsProgram(
+				"const copy = checked.filter((node) => node.text !== \"\");\nsettable.kind = 100;\n"+row.tail,
+			), row.words)
 		})
 	}
 }
@@ -245,11 +320,13 @@ func TestVisitNodesReadsUncheckedRoadsStop(t *testing.T) {
 // keyed read and lowers, agreeing with Node; when one is, it stops, since one check can't hold two element
 // types. Mutants: MixedUnkeyed, every such union stopping again, and the unkeyed row stops; MixedKeyed, the
 // keyed member passed over, and the keyed row lowers.
-func TestVisitNodesReadsMixedUnion(t *testing.T) {
-	t.Parallel()
-	t.Run("no keyed element", func(t *testing.T) {
-		t.Parallel()
-		program := lowersAndAgreesWithNodeAs(t, visitNodesProgram(visitNodesImplementation, `function countPresent(values: string[][] | readonly (string | readonly string[] | undefined)[]): number {
+func TestVisitNodesReadsMixedUnion(test *testing.T) {
+	test.Parallel()
+	test.Run("no keyed element", func(test *testing.T) {
+		test.Parallel()
+		program := lowersAndAgreesWithNodeAs(test, visitNodesProgram(
+			visitNodesImplementation,
+			`function countPresent(values: string[][] | readonly (string | readonly string[] | undefined)[]): number {
     let count = 0;
     for (let index = 0; index < values.length; index++) {
         const value = values[index];
@@ -261,12 +338,15 @@ func TestVisitNodesReadsMixedUnion(t *testing.T) {
 }
 console.log(texts(visitNodes(list, same, isIdentifier)));
 console.log(String(countPresent([["a"], ["b", "c"]])) + String(countPresent(["a", undefined, ["b"]])));
-`), ".ts")
-		visitNodesNatives(t, program, "a;b;\n22\n")
+`,
+		), ".ts")
+		visitNodesNatives(test, program, "a;b;\n22\n")
 	})
-	t.Run("a keyed element", func(t *testing.T) {
-		t.Parallel()
-		visitNodesStops(t, visitNodesReadsProgram(`function sumKinds(values: readonly Identifier[] | readonly Keyword[]): number {
+	test.Run("a keyed element", func(test *testing.T) {
+		test.Parallel()
+		visitNodesStops(
+			test,
+			visitNodesReadsProgram(`function sumKinds(values: readonly Identifier[] | readonly Keyword[]): number {
     let count = 0;
     for (let index = 0; index < values.length; index++) {
         count += values[index]!.kind;
@@ -274,7 +354,9 @@ console.log(String(countPresent([["a"], ["b", "c"]])) + String(countPresent(["a"
     return count;
 }
 console.log(String(sumKinds(checked)));
-`), overloadGuardedReadWords+"through a union of arrays holding different elements")
+`),
+			overloadGuardedReadWords+"through a union of arrays holding different elements",
+		)
 	})
 }
 
@@ -299,16 +381,16 @@ console.log(String(present));
 // and agrees with Node; with the first element's kind written after the check, so it's neither an Identifier
 // nor a Tagged, it exits 70 at the read on both backends. Mutant: WholeContract, such a read stopping as
 // before the ruling, and the honest row stops.
-func TestVisitNodesReadsCheckAWholeContract(t *testing.T) {
-	t.Parallel()
-	t.Run("honest", func(t *testing.T) {
-		t.Parallel()
-		program := lowersAndAgreesWithNodeAs(t, visitNodesReadsProgram(visitNodesReadsWholeTail), ".ts")
-		visitNodesNatives(t, program, "a;b;\n2\n")
+func TestVisitNodesReadsCheckAWholeContract(test *testing.T) {
+	test.Parallel()
+	test.Run("honest", func(test *testing.T) {
+		test.Parallel()
+		program := lowersAndAgreesWithNodeAs(test, visitNodesReadsProgram(visitNodesReadsWholeTail), ".ts")
+		visitNodesNatives(test, program, "a;b;\n2\n")
 	})
-	t.Run("a lie", func(t *testing.T) {
-		t.Parallel()
-		visitNodesReadStops(t, visitNodesReadsProgram("settable.kind = 100;\n"+visitNodesReadsWholeTail), "a;b;\n")
+	test.Run("a lie", func(test *testing.T) {
+		test.Parallel()
+		visitNodesReadStops(test, visitNodesReadsProgram("settable.kind = 100;\n"+visitNodesReadsWholeTail), "a;b;\n")
 	})
 }
 
@@ -322,18 +404,42 @@ func TestVisitNodesReadsCheckAWholeContract(t *testing.T) {
 // holds the getter, has no checked union member contract on main,
 // so its read stops there. Mutants: GetterDeclared, the declared accessor passed over, and the interface
 // row lowers; GetterNamed, the name passed over, and the literal row lowers.
-func TestVisitNodesReadsWholeContractGetterStops(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesReadsWholeContractGetterStops(test *testing.T) {
+	test.Parallel()
 	read := "const shownFirst = shown[0];\nconsole.log(String(shownFirst !== undefined));\n"
 	for _, row := range []struct{ name, tail, words string }{
-		{"an interface getter", "interface Shown {\n    get text(): string;\n}\nconst shown: readonly (Identifier | Shown)[] = checked;\n" + read, overloadGuardedReadWords + "at Identifier | Shown, whose full contract reads an accessor, Shown.text"},
-		{"an object literal getter", "interface Plain {\n    readonly label: string;\n}\nconst plain = {\n    get label(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.label);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" + read, overloadGuardedReadWords + "at Identifier | Plain, whose full contract reads label, a name an accessor in the program holds"},
-		{"an object literal getter V3 refuses first", "interface Plain {\n    readonly text: string;\n}\nconst plain = {\n    get text(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.text);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" + read, "a getter in a checked field contract"},
-		{"a class getter", "class Labelled {\n    get text(): string {\n        return \"g\";\n    }\n}\nconsole.log(new Labelled().text);\nconst shown: readonly (Identifier | Labelled)[] = checked;\n" + read, "an unavailable checked union member contract for Labelled"},
+		{
+			"an interface getter",
+			"interface Shown {\n    get text(): string;\n}\nconst shown: readonly (Identifier | Shown)[] = checked;\n" +
+				read,
+			overloadGuardedReadWords + "at Identifier | Shown, whose full contract reads an accessor, Shown.text",
+		},
+		{
+			"an object literal getter",
+			"interface Plain {\n    readonly label: string;\n}\nconst plain = {\n    get label(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.label);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" +
+				read,
+			overloadGuardedReadWords +
+				"at Identifier | Plain, whose full contract reads label, a name an accessor in the program holds",
+		},
+		{
+			"an object literal getter V3 refuses first",
+			"interface Plain {\n    readonly text: string;\n}\nconst plain = {\n    get text(): string {\n        return \"g\";\n    },\n};\nconsole.log(plain.text);\nconst shown: readonly (Identifier | Plain)[] = checked;\n" +
+				read,
+			"a getter in a checked field contract",
+		},
+		{
+			"a class getter",
+			"class Labelled {\n    get text(): string {\n        return \"g\";\n    }\n}\nconsole.log(new Labelled().text);\nconst shown: readonly (Identifier | Labelled)[] = checked;\n" +
+				read,
+			"an unavailable checked union member contract for Labelled",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			visitNodesStops(t, visitNodesProgram(visitNodesImplementation, "const checked = visitNodes(list, same, isIdentifier);\n"+row.tail), row.words)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			visitNodesStops(test, visitNodesProgram(
+				visitNodesImplementation,
+				"const checked = visitNodes(list, same, isIdentifier);\n"+row.tail,
+			), row.words)
 		})
 	}
 }
@@ -355,25 +461,25 @@ console.log(String(either.length) + either[0]!.text);
 // rest, kind memberships, check the read: honest, it lowers and agrees with Node; with the kind lie, it exits
 // 70 on both backends. Mutant: NeverMember, the members kept, and the honest row stops at their field-less
 // contracts.
-func TestVisitNodesReadsDropNeverMembers(t *testing.T) {
-	t.Parallel()
-	t.Run("honest", func(t *testing.T) {
-		t.Parallel()
-		program := lowersAndAgreesWithNodeAs(t, visitNodesReadsProgram(visitNodesReadsEitherTail), ".ts")
-		visitNodesNatives(t, program, "a;b;\n2a\n")
+func TestVisitNodesReadsDropNeverMembers(test *testing.T) {
+	test.Parallel()
+	test.Run("honest", func(test *testing.T) {
+		test.Parallel()
+		program := lowersAndAgreesWithNodeAs(test, visitNodesReadsProgram(visitNodesReadsEitherTail), ".ts")
+		visitNodesNatives(test, program, "a;b;\n2a\n")
 	})
-	t.Run("a lie", func(t *testing.T) {
-		t.Parallel()
-		visitNodesReadStops(t, visitNodesReadsProgram("settable.kind = 100;\n"+visitNodesReadsEitherTail), "a;b;\n")
+	test.Run("a lie", func(test *testing.T) {
+		test.Parallel()
+		visitNodesReadStops(test, visitNodesReadsProgram("settable.kind = 100;\n"+visitNodesReadsEitherTail), "a;b;\n")
 	})
 }
 
 // A whole-contract read whose contract holds a union member with no field, here Blank, an empty interface arm
 // of Boxed's box, stops: V3 matches such a member as any object, so the union would pass whatever it's
 // handed. Mutant: FieldlessMatch, the member taken as a match, and the read lowers.
-func TestVisitNodesReadsFieldlessMemberStops(t *testing.T) {
-	t.Parallel()
-	visitNodesStops(t, visitNodesReadsProgram(`interface Blank {}
+func TestVisitNodesReadsFieldlessMemberStops(test *testing.T) {
+	test.Parallel()
+	visitNodesStops(test, visitNodesReadsProgram(`interface Blank {}
 interface Marked {
     readonly mark: number;
 }
@@ -388,8 +494,8 @@ console.log(String(boxedFirst !== undefined));
 
 // A union member that's an intersection tsc doesn't reduce to never, Identifier & Tagged, is inhabited and kept,
 // so the read under the kind lie either stops at lowering or exits 70 at its check, never reading the lie.
-func TestVisitNodesReadsKeepAnInhabitedIntersection(t *testing.T) {
-	t.Parallel()
+func TestVisitNodesReadsKeepAnInhabitedIntersection(test *testing.T) {
+	test.Parallel()
 	source := visitNodesReadsProgram(`settable.kind = 100;
 interface Tagged {
     readonly tag: string;
@@ -397,23 +503,23 @@ interface Tagged {
 const tagged: readonly (Identifier | (Identifier & Tagged))[] = checked;
 console.log(String(tagged.length) + tagged[0]!.text);
 `)
-	if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
+	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
 		var notYet *NotYet
 		var refused *Refused
 		if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-			t.Fatalf("want a stop or a checked read, got %v", err)
+			test.Fatalf("want a stop or a checked read, got %v", err)
 		}
 		return
 	}
-	visitNodesReadStops(t, source, "a;b;\n")
+	visitNodesReadStops(test, source, "a;b;\n")
 }
 
 // P6: a claim the certificate can't name as a membership, an intersection, stops at its call in its own words,
 // never served by reads that couldn't check it. Mutant: Named, the naming answered yes, and the call stops
 // later in other words.
-func TestVisitNodesReadsUnnamedClaimStops(t *testing.T) {
-	t.Parallel()
-	visitNodesStops(t, visitNodesProgram(visitNodesImplementation, `interface Tagged {
+func TestVisitNodesReadsUnnamedClaimStops(test *testing.T) {
+	test.Parallel()
+	visitNodesStops(test, visitNodesProgram(visitNodesImplementation, `interface Tagged {
     readonly tag: string;
 }
 function isTaggedIdentifier(node: Node): node is Identifier & Tagged {

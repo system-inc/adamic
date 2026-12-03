@@ -10,8 +10,8 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-func TestArrayPredicatePreservesDeclaredElementContract(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicatePreservesDeclaredElementContract(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		`function guard(value: string | number[]): value is number[] { return Array.isArray(value); } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
 		`function guard(value: unknown): value is readonly unknown[] { return Array.isArray(value); } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
@@ -20,20 +20,20 @@ func TestArrayPredicatePreservesDeclaredElementContract(t *testing.T) {
 		`const value: unknown = [1, 2]; if (Array.isArray(value)) console.log(String(value.length));`,
 		`function guard(value: string | readonly number[]): value is readonly number[] { if (Array.isArray(value)) { return true; } return false; } console.log(String(guard([1, 2]))); console.log(String(guard('x')));`,
 	} {
-		lowersAndAgreesWithNode(t, source)
+		lowersAndAgreesWithNode(test, source)
 	}
 }
 
-func TestArrayPredicateDoesNotMisclassifyNativeTuples(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateDoesNotMisclassifyNativeTuples(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		`const tuple: [number, string] = [1, 'x']; console.log(String(Array.isArray(tuple)));`,
 		`function test(value: {}): boolean { return Array.isArray(value); }`,
 	} {
-		_, err := lowerSource(t, source)
+		_, err := lowerSource(test, source)
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "tuple or an erased") {
-			t.Fatalf("%s: want an explicit representation refusal, got %v", source, err)
+			test.Fatalf("%s: want an explicit representation refusal, got %v", source, err)
 		}
 	}
 }
@@ -43,19 +43,22 @@ func TestArrayPredicateDoesNotMisclassifyNativeTuples(t *testing.T) {
 // checks, so that member is no builtin. Lower refuses the merge first, as a global augmentation, and
 // this pins the recognizer behind it, on the checked program. Mutant: arrayPredicateMember taking any
 // declaration, which recognizes the merged member as the builtin.
-func TestArrayPredicateIgnoresAProgramsOwnMerge(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateIgnoresAProgramsOwnMerge(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		source  string
 		builtin bool
 	}{
 		{"const value: unknown = ['a'];\nconst result = Array.isArray(value);\n", true},
-		{"const value: unknown = ['a'];\nconst result = Array.isArray(value);\ndeclare global { interface ArrayConstructor { isArray(arg: unknown): arg is string[]; } }\n", false},
+		{
+			"const value: unknown = ['a'];\nconst result = Array.isArray(value);\ndeclare global { interface ArrayConstructor { isArray(arg: unknown): arg is string[]; } }\n",
+			false,
+		},
 	} {
-		path := writeAgreementSource(t, "main.a", probe.source)
+		path := writeAgreementSource(test, "main.a", probe.source)
 		program, err := load.Load([]string{path})
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		file := program.Files()[0]
 		checked, release := program.Checker(context.Background(), file)
@@ -63,31 +66,32 @@ func TestArrayPredicateIgnoresAProgramsOwnMerge(t *testing.T) {
 		builtin := (&lowering{checker: checked}).arrayPredicateMember(call.AsCallExpression().Expression)
 		release()
 		if builtin != probe.builtin {
-			t.Errorf("%q: builtin %v, want %v", probe.source, builtin, probe.builtin)
+			test.Errorf("%q: builtin %v, want %v", probe.source, builtin, probe.builtin)
 		}
 		_, err = Lower(context.Background(), program)
 		var refused *Refused
-		if probe.builtin && err != nil || !probe.builtin && (!errors.As(err, &refused) || refused.Error() != path+":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use Adamic-generated platform bindings for host values") {
-			t.Errorf("%q: Lower: %v", probe.source, err)
+		if probe.builtin && err != nil || !probe.builtin && (!errors.As(err, &refused) || refused.Error() != path+
+			":3:1: Adamic 0.1 refuses a global augmentation; define the values in a module and import them; use Adamic-generated platform bindings for host values") {
+			test.Errorf("%q: Lower: %v", probe.source, err)
 		}
 	}
 }
 
-func TestUnknownArrayPredicateRefusesUnrepresentedObservations(t *testing.T) {
-	t.Parallel()
+func TestUnknownArrayPredicateRefusesUnrepresentedObservations(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		`function test(value: unknown): boolean { return Array.isArray(value); } const pair: [number, string] = [1, 'x']; console.log(String(test(pair)));`,
 	} {
-		_, err := lowerSource(t, source)
+		_, err := lowerSource(test, source)
 		var notYet *NotYet
 		if !errors.As(err, &notYet) {
-			t.Fatalf("%s: want named representation refusal, got %v", source, err)
+			test.Fatalf("%s: want named representation refusal, got %v", source, err)
 		}
 	}
 }
 
-func TestArrayPredicateCoexistsWithUnknownReflection(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateCoexistsWithUnknownReflection(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		`function test(value: unknown): string { return typeof value; } console.log(test(1)); console.log(test('x'));`,
 		`function test(value: unknown): boolean { return value === null; } console.log(String(test(null))); console.log(String(test(1)));`,
@@ -95,7 +99,7 @@ func TestArrayPredicateCoexistsWithUnknownReflection(t *testing.T) {
 		`function errorCode(error: unknown): string | undefined { return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' ? error.code : undefined; } console.log(errorCode({ code: 'ok' }) ?? 'missing'); console.log(errorCode(null) ?? 'missing');`,
 		`function isArray(value: unknown): value is readonly unknown[] { return Array.isArray(value); } function length(value: unknown): number { if (isArray(value)) return value.length; return -1; } console.log(String(length([1, 2]))); console.log(String(length('x')));`,
 	} {
-		lowersAndAgreesWithNode(t, source)
+		lowersAndAgreesWithNode(test, source)
 	}
 }
 
@@ -106,8 +110,8 @@ func TestArrayPredicateCoexistsWithUnknownReflection(t *testing.T) {
 // all, where the checker says Box & readonly unknown[] and the recovery said never. Mutant: the
 // narrowed local read through its declared type in place of the checker's (locals.go:277), which
 // stops the for-of over the array member.
-func TestArrayPredicateReadsTheCheckersNarrowing(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateReadsTheCheckersNarrowing(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		"function scalar(value: string | number | number[]): string { if (!Array.isArray(value)) { return `scalar ${value}`; } return `array ${value.length}`; }\nconsole.log(scalar('x')); console.log(scalar(2)); console.log(scalar([1, 2]));",
 		"function total(value: string | number[]): number { let sum = 0; if (Array.isArray(value)) { for (const item of value) { sum += item; } } return sum; }\nconsole.log(String(total([1, 2, 3]))); console.log(String(total('x')));",
@@ -116,7 +120,7 @@ func TestArrayPredicateReadsTheCheckersNarrowing(t *testing.T) {
 		"class Box { n = 1; }\nfunction never(value: Box): string { if (Array.isArray(value)) { return `array ${value.n}`; } return `box ${value.n}`; }\nconsole.log(never(new Box()));",
 		"function text(value: string): string { if (Array.isArray(value)) { return `array ${value.length}`; } return `string ${value}`; }\nconsole.log(text('x'));",
 	} {
-		lowersAndAgreesWithNode(t, source)
+		lowersAndAgreesWithNode(test, source)
 	}
 }
 
@@ -126,9 +130,9 @@ func TestArrayPredicateReadsTheCheckersNarrowing(t *testing.T) {
 // narrowed-union read, which excludes the array member with !Array.isArray because Tagged is in the domain
 // (locals.go); with that read's old class-only test, it stops there as "a narrowed union member whose object tag
 // cannot be checked with typeof".
-func TestArrayPredicateDecidesAnArrayExcludingInterfaceArm(t *testing.T) {
-	t.Parallel()
-	lowersAndAgreesWithNode(t, `interface Tagged { kind: 't'; name: string }
+func TestArrayPredicateDecidesAnArrayExcludingInterfaceArm(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNode(test, `interface Tagged { kind: 't'; name: string }
 function describe(value: Tagged | readonly string[]): string {
 	if (Array.isArray(value)) return `+"`array ${value.length} ${value.join('+')}`"+`;
 	return `+"`tagged ${value.kind} ${value.name}`"+`;
@@ -155,8 +159,8 @@ console.log(String(isList([])));
 // Mutant: arrayStoredPropertyNames left holding lib's Array and ReadonlyArray members alone, without the closed
 // world. The two TextRange rows and the Named row go red here, each lowering past isArray; symbol-iterator stays
 // green, its name being lib Array's, and so does template-strings, which stops before isArray.
-func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(test *testing.T) {
+	test.Parallel()
 	const tagged = "interface Tagged { kind: 't'; name: string }\n"
 	for _, row := range []struct {
 		name, source, node string
@@ -164,25 +168,86 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(t *testing.T) {
 		// for a Refused, whose fix it is.
 		where, what, fix string
 	}{
-		{"pair", "interface Pair { 0: string; 1: string; length: 2 }\nfunction isList(value: Tagged | Pair): boolean { return Array.isArray(value); }\nconst pair: [string, string] = ['a', 'b'];\nconsole.log(String(isList(pair)));\n", "true\n", "", "", ""},
-		{"string-at", "interface StringAt { at(index: number): string | undefined }\nfunction isList(value: Tagged | StringAt): boolean { return Array.isArray(value); }\nconst list: string[] = ['a'];\nconsole.log(String(isList(list)));\n", "true\n", "", "", ""},
-		{"text-range-node-array", "interface TextRange { pos: number; end: number }\ninterface NodeArray<T> extends ReadonlyArray<T>, TextRange { readonly hasTrailingComma?: boolean }\nfunction isList(value: Tagged | TextRange): boolean { return Array.isArray(value); }\nconsole.log(String(isList({ kind: 't', name: 'x' })));\n", "false\n", "", "", ""},
-		{"text-range-assign", "interface TextRange { pos: number; end: number }\nfunction isList(value: Tagged | TextRange): boolean { return Array.isArray(value); }\nconsole.log(String(isList(Object.assign([1], { pos: 0, end: 1 }))));\n", "true\n", "", "", ""},
-		{"read-only-array-extension", "interface Labeled extends ReadonlyArray<string> { readonly label: string }\ninterface Named { label: string }\nfunction isList(value: Tagged | Named): boolean { return Array.isArray(value); }\nconsole.log(String(isList({ kind: 't', name: 'x' })));\n", "false\n", "", "", ""},
-		{"symbol-iterator", "interface Iterates { [Symbol.iterator](): Iterator<string> }\nfunction isList(value: Tagged | Iterates): boolean { return Array.isArray(value); }\nconst list: string[] = ['a'];\nconsole.log(String(isList(list)));\n", "true\n", "", "", ""},
-		{"template-strings", "interface Raw { raw: readonly string[] }\nfunction tag(parts: TemplateStringsArray): string { return String(isList(parts)); }\nfunction isList(value: Tagged | Raw): boolean { return Array.isArray(value); }\nconsole.log(tag`ab`);\n", "true\n", ":3:74", "a value of type TemplateStringsArray seen as Raw | Tagged, whose readonly field raw becomes writable: a readonly field may hold something narrower than readonly string[], which a write of readonly string[] would replace", "keep raw readonly in the type it's seen as, or copy the value ({ ...value }) (adamic/invariant-mutable)"},
+		{
+			"pair",
+			"interface Pair { 0: string; 1: string; length: 2 }\nfunction isList(value: Tagged | Pair): boolean { return Array.isArray(value); }\nconst pair: [string, string] = ['a', 'b'];\nconsole.log(String(isList(pair)));\n",
+			"true\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"string-at",
+			"interface StringAt { at(index: number): string | undefined }\nfunction isList(value: Tagged | StringAt): boolean { return Array.isArray(value); }\nconst list: string[] = ['a'];\nconsole.log(String(isList(list)));\n",
+			"true\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"text-range-node-array",
+			"interface TextRange { pos: number; end: number }\ninterface NodeArray<T> extends ReadonlyArray<T>, TextRange { readonly hasTrailingComma?: boolean }\nfunction isList(value: Tagged | TextRange): boolean { return Array.isArray(value); }\nconsole.log(String(isList({ kind: 't', name: 'x' })));\n",
+			"false\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"text-range-assign",
+			"interface TextRange { pos: number; end: number }\nfunction isList(value: Tagged | TextRange): boolean { return Array.isArray(value); }\nconsole.log(String(isList(Object.assign([1], { pos: 0, end: 1 }))));\n",
+			"true\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"read-only-array-extension",
+			"interface Labeled extends ReadonlyArray<string> { readonly label: string }\ninterface Named { label: string }\nfunction isList(value: Tagged | Named): boolean { return Array.isArray(value); }\nconsole.log(String(isList({ kind: 't', name: 'x' })));\n",
+			"false\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"symbol-iterator",
+			"interface Iterates { [Symbol.iterator](): Iterator<string> }\nfunction isList(value: Tagged | Iterates): boolean { return Array.isArray(value); }\nconst list: string[] = ['a'];\nconsole.log(String(isList(list)));\n",
+			"true\n",
+			"",
+			"",
+			"",
+		},
+		{
+			"template-strings",
+			"interface Raw { raw: readonly string[] }\nfunction tag(parts: TemplateStringsArray): string { return String(isList(parts)); }\nfunction isList(value: Tagged | Raw): boolean { return Array.isArray(value); }\nconsole.log(tag`ab`);\n",
+			"true\n",
+			":3:74",
+			"a value of type TemplateStringsArray seen as Raw | Tagged, whose readonly field raw becomes writable: a readonly field may hold something narrower than readonly string[], which a write of readonly string[] would replace",
+			"keep raw readonly in the type it's seen as, or copy the value ({ ...value }) (adamic/invariant-mutable)",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			source := tagged + row.source
-			if node := runAgreementNode(t, writeAgreementSource(t, "main.a", source)); string(node.stdout) != row.node || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want %q", node.code, node.stdout, node.stderr, row.node)
+			if node := runAgreementNode(
+				test,
+				writeAgreementSource(test, "main.a", source),
+			); string(node.stdout) != row.node || node.code != 0 {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want %q",
+					node.code,
+					node.stdout,
+					node.stderr,
+					row.node,
+				)
 			}
-			_, err := lowerSource(t, source)
+			_, err := lowerSource(test, source)
 			if row.fix != "" {
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasSuffix(refused.Where, row.where) || refused.What != row.what || refused.Fix != row.fix {
-					t.Fatalf("want Refused at %s, %q; %q, got %v", row.where, row.what, row.fix, err)
+				if !errors.As(err, &refused) ||
+					!strings.HasSuffix(refused.Where, row.where) ||
+					refused.What != row.what ||
+					refused.Fix != row.fix {
+					test.Fatalf("want Refused at %s, %q; %q, got %v", row.where, row.what, row.fix, err)
 				}
 				return
 			}
@@ -198,7 +263,7 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(t *testing.T) {
 				}
 			}
 			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != what {
-				t.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
+				test.Fatalf("want NotYet at %s, %q, got %v", where, what, err)
 			}
 		})
 	}
@@ -206,9 +271,9 @@ func TestArrayPredicateInterfaceArmAnArrayCanSatisfyStaysNotYet(t *testing.T) {
 
 // TextRange beside readonly string[] stays NotYet at the first stop its false branch's read would meet: the
 // isArray call's argument, since pos and end are NodeArray's, so the narrowed read never adds a test of its own.
-func TestArrayPredicateNotYetInterfaceArmStopsAtTheCall(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSource(t, `interface TextRange { pos: number; end: number }
+func TestArrayPredicateNotYetInterfaceArmStopsAtTheCall(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSource(test, `interface TextRange { pos: number; end: number }
 interface NodeArray<T> extends ReadonlyArray<T>, TextRange { readonly hasTrailingComma?: boolean }
 function describe(value: TextRange | readonly string[]): string {
 	if (Array.isArray(value)) return 'array';
@@ -217,8 +282,10 @@ function describe(value: TextRange | readonly string[]): string {
 console.log(describe({ pos: 0, end: 1 }));
 `)
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, ":4:20") || notYet.What != "Array.isArray on a tuple or an erased object/any/unknown view" {
-		t.Fatalf("want NotYet at isArray's argument (:4:20), got %v", err)
+	if !errors.As(err, &notYet) ||
+		!strings.HasSuffix(notYet.Where, ":4:20") ||
+		notYet.What != "Array.isArray on a tuple or an erased object/any/unknown view" {
+		test.Fatalf("want NotYet at isArray's argument (:4:20), got %v", err)
 	}
 }
 
@@ -230,37 +297,75 @@ console.log(describe({ pos: 0, end: 1 }));
 // Named, overlapViewCast) lowered and printed named natively, and now stops at the isArray call by
 // checkArrayArmViews. Each row goes red if its road opens, so the pass and the domain are judged again.
 // Mutant: checkArrayArmViews returning nil at once. overlap-view lowers and goes red.
-func TestArrayPredicateArmViewRoadsStop(t *testing.T) {
-	t.Parallel()
+func TestArrayPredicateArmViewRoadsStop(test *testing.T) {
+	test.Parallel()
 	const named = "interface Named { readonly name: string }\nconst pair: [number, number] = [1, 2];\n"
 	const print = "console.log(Array.isArray(x) ? \"array\" : \"named\");\n"
-	// A road's row asserts where it stops and that it stops, a Refused or a NotYet at that position whose words hold the
-	// phrase such a stop opens with, never a cast stop's whole words: castStop words them by cause (#b5w3ycg), and a
-	// re-wording isn't a road opening. A road that lowers, or stops elsewhere, goes red.
+	// A road's row asserts where it stops and that it stops, a Refused or a NotYet at that position whose words hold
+	// the phrase such a stop opens with, never a cast stop's whole words: castStop words them by cause (#b5w3ycg), and
+	// a re-wording isn't a road opening. A road that lowers, or stops elsewhere, goes red.
 	const castWords = "a cast the runtime can't check"
 	const checkWords = "a checked"
 	for _, row := range []struct {
 		name, source, where string
 		words               []string
 	}{
-		{"unknown-hop", named + "const hidden: unknown = pair;\nconst x: Named | string[] = hidden as Named;\n" + print, ":4:29", []string{castWords, checkWords}},
-		{"json-parse", named + "const x: Named | string[] = JSON.parse(\"[1,2]\") as Named;\n" + print, ":3:29", []string{castWords, checkWords}},
-		{"object-hop", named + "const o: object = pair;\nconst x: Named | string[] = o as Named;\n" + print, ":4:29", []string{castWords, checkWords}},
-		{"union-member-cast", named + "function hold(): Named | [number, number] { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" + print, ":5:29", []string{castWords, checkWords}},
-		{"structural-view", named + "interface Lengthy { readonly length: number; readonly name?: string }\ninterface NamedLength { readonly name: string; readonly length: number }\nconst s: Lengthy = pair;\nconst x: NamedLength | string[] = s as NamedLength;\n" + print, ":5:20", []string{"refuses optional property name in Lengthy absent from structural source [number, number]"}},
-		{"empty-object-view", named + "const e: {} = pair;\nconst x: Named | string[] = e as Named;\n" + print, ":4:29", []string{castWords, checkWords}},
-		{"function-return", named + "function view(value: unknown): Named { return value as Named; }\nconst x: Named | string[] = view(pair);\n" + print, ":3:47", []string{castWords, checkWords}},
-		{"overlap-view", named + "interface Other { readonly name: string; readonly kind: 'o' }\nfunction hold(): [number, number] | Other { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" + print, "", nil},
+		{
+			"unknown-hop",
+			named + "const hidden: unknown = pair;\nconst x: Named | string[] = hidden as Named;\n" + print,
+			":4:29",
+			[]string{castWords, checkWords},
+		},
+		{
+			"json-parse",
+			named + "const x: Named | string[] = JSON.parse(\"[1,2]\") as Named;\n" + print,
+			":3:29",
+			[]string{castWords, checkWords},
+		},
+		{
+			"object-hop",
+			named + "const o: object = pair;\nconst x: Named | string[] = o as Named;\n" + print,
+			":4:29",
+			[]string{castWords, checkWords},
+		},
+		{"union-member-cast", named +
+			"function hold(): Named | [number, number] { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" +
+			print, ":5:29", []string{castWords, checkWords}},
+		{
+			"structural-view",
+			named +
+				"interface Lengthy { readonly length: number; readonly name?: string }\ninterface NamedLength { readonly name: string; readonly length: number }\nconst s: Lengthy = pair;\nconst x: NamedLength | string[] = s as NamedLength;\n" +
+				print,
+			":5:20",
+			[]string{"refuses optional property name in Lengthy absent from structural source [number, number]"},
+		},
+		{
+			"empty-object-view",
+			named + "const e: {} = pair;\nconst x: Named | string[] = e as Named;\n" + print,
+			":4:29",
+			[]string{castWords, checkWords},
+		},
+		{"function-return", named +
+			"function view(value: unknown): Named { return value as Named; }\nconst x: Named | string[] = view(pair);\n" +
+			print, ":3:47", []string{castWords, checkWords}},
+		{"overlap-view", named +
+			"interface Other { readonly name: string; readonly kind: 'o' }\nfunction hold(): [number, number] | Other { return pair; }\nconst u = hold();\nconst x: Named | string[] = u as Named;\n" +
+			print, "", nil},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", row.source)
-			if node := runAgreementNode(t, path); string(node.stdout) != "array\n" || node.code != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q; want array", node.code, node.stdout, node.stderr)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", row.source)
+			if node := runAgreementNode(test, path); string(node.stdout) != "array\n" || node.code != 0 {
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q; want array",
+					node.code,
+					node.stdout,
+					node.stderr,
+				)
 			}
 			program, err := load.Load([]string{path})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			_, err = Lower(context.Background(), program)
 			if row.where != "" {
@@ -273,20 +378,24 @@ func TestArrayPredicateArmViewRoadsStop(t *testing.T) {
 				case errors.As(err, &notYet):
 					where = notYet.Where
 				default:
-					t.Fatalf("want a stop at %s, got %v", row.where, err)
+					test.Fatalf("want a stop at %s, got %v", row.where, err)
 				}
 				held := false
 				for _, words := range row.words {
 					held = held || strings.Contains(err.Error(), words)
 				}
 				if where != path+row.where || !held {
-					t.Fatalf("want a stop at %s whose words hold one of %q, got %v", row.where, row.words, err)
+					test.Fatalf("want a stop at %s whose words hold one of %q, got %v", row.where, row.words, err)
 				}
 				return
 			}
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || notYet.Where != path+":7:27" || notYet.What != "Array.isArray over Named, which the checked view of Named over Other | [number, number] at "+path+":6:29 can hold an array behind, unread" {
-				t.Fatalf("want checkArrayArmViews' NotYet at :7:27, got %v", err)
+			if !errors.As(err, &notYet) ||
+				notYet.Where != path+":7:27" ||
+				notYet.What != "Array.isArray over Named, which the checked view of Named over Other | [number, number] at "+
+					path+
+					":6:29 can hold an array behind, unread" {
+				test.Fatalf("want checkArrayArmViews' NotYet at :7:27, got %v", err)
 			}
 		})
 	}

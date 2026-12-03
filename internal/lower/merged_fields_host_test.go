@@ -14,33 +14,33 @@ import (
 
 // Node itself supplies the methods that fs.d.ts contributes to Stats through
 // its merged interface. Reading one uses the host method lowering.
-func TestMergedNodeStatsUsesHostMethod(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, `import { statSync, type Stats } from "node:fs";
+func TestMergedNodeStatsUsesHostMethod(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, `import { statSync, type Stats } from "node:fs";
 const entry: Stats = statSync("/");
 console.log(String(entry.isDirectory()));`, ".ts")
 	if program.CheckedFields["isDirectory"] {
-		t.Fatal("Stats.isDirectory was treated as a checked program merge")
+		test.Fatal("Stats.isDirectory was treated as a checked program merge")
 	}
 }
 
 // Mutant run and restored: removing the rule 800 check returns the callable-contract
 // Refused here. The module scan visits post before the ordinary rule walk reaches new.
-func TestMergedHostMemberUsesNodeNotYet(t *testing.T) {
-	t.Parallel()
+func TestMergedHostMemberUsesNodeNotYet(test *testing.T) {
+	test.Parallel()
 	source := `import * as inspector from "node:inspector";
 const session = new inspector.Session();
 session.post("Profiler.enable", () => {});`
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
 	want := "main.ts:3:1: stage 0 can't lower node:inspector.Session.post yet"
 	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		t.Fatalf("want %s, got %v", want, err)
+		test.Fatalf("want %s, got %v", want, err)
 	}
 }
 
-func TestMergedHostProgramCallableKeepsContract(t *testing.T) {
-	t.Parallel()
+func TestMergedHostProgramCallableKeepsContract(test *testing.T) {
+	test.Parallel()
 	source := `class Session {}
 interface Session {
  post(method: string): void;
@@ -49,11 +49,11 @@ interface Session {
 function use(session: Session): void {
  session.post("Profiler.enable");
 }`
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var stop *Refused
 	want := "main.ts:7:2: Adamic 0.1 refuses a checked view with a callable contract; prove the callable body rather than asserting its signature"
 	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		t.Fatalf("want %s, got %v", want, err)
+		test.Fatalf("want %s, got %v", want, err)
 	}
 }
 
@@ -63,17 +63,17 @@ function use(session: Session): void {
 // rule 800. Its callable contract remains refused, exactly as before #nv1wemp.
 // Mutant run and restored: returning rule 800's answer unconditionally bypasses
 // that contract and makes this pin red. The ordinary host call still agrees with Node.
-func TestMergedHostImplementedMemberKeepsContract(t *testing.T) {
-	t.Parallel()
+func TestMergedHostImplementedMemberKeepsContract(test *testing.T) {
+	test.Parallel()
 	source := `import { createHash } from "node:crypto";
 declare module "node:crypto" {
  interface Hash { update(data: string): this; }
 }
 console.log(createHash("sha256").update("a").digest("hex"));`
-	path := writeAgreementSource(t, "main.ts", source)
+	path := writeAgreementSource(test, "main.ts", source)
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -89,25 +89,25 @@ console.log(createHash("sha256").update("a").digest("hex"));`
 	}
 	file.AsNode().ForEachChild(visit)
 	if read == nil {
-		t.Fatal("missing Hash.update read")
+		test.Fatal("missing Hash.update read")
 	}
 	field := checked.GetSymbolAtLocation(read.Name())
 	if field == nil || initializedClassMember(field) || !nodeLibraryMemberImplemented(field) {
-		t.Fatal("Hash.update must be implemented and still need the merged-member proof")
+		test.Fatal("Hash.update must be implemented and still need the merged-member proof")
 	}
 	if err := l.nodeLibraryRefusal(read); err != nil {
-		t.Fatalf("implemented host member: %v", err)
+		test.Fatalf("implemented host member: %v", err)
 	}
 	var stop *Refused
 	err = l.mergedFieldRead(read)
 	want := "main.ts:5:13: Adamic 0.1 refuses a checked view with a callable contract; prove the callable body rather than asserting its signature"
 	if !errors.As(err, &stop) || filepath.Base(stop.Where) != "main.ts:5:13" || !strings.HasSuffix(err.Error(), want) {
-		t.Fatalf("want %s, got %v", want, err)
+		test.Fatalf("want %s, got %v", want, err)
 	}
 	_, err = Lower(context.Background(), program)
 	if !errors.As(err, &stop) || !strings.HasSuffix(err.Error(), want) {
-		t.Fatalf("whole lowering: want %s, got %v", want, err)
+		test.Fatalf("whole lowering: want %s, got %v", want, err)
 	}
-	lowersAndAgreesWithNodeAs(t, `import { createHash } from "node:crypto";
+	lowersAndAgreesWithNodeAs(test, `import { createHash } from "node:crypto";
 console.log(createHash("sha256").update("a").digest("hex"));`, ".ts")
 }

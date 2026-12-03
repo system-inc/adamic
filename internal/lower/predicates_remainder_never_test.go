@@ -9,18 +9,18 @@ import (
 //go:embed testdata/ruling12a/*.ts
 var ruling12APrograms embed.FS
 
-func ruling12ASource(t *testing.T, name string) string {
-	t.Helper()
+func ruling12ASource(test *testing.T, name string) string {
+	test.Helper()
 	content, err := ruling12APrograms.ReadFile("testdata/ruling12a/" + name + ".ts")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return string(content)
 }
 
-func TestClosedNeverRemainderAgreesWithNode(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ name, stdout string }{
+func TestClosedNeverRemainderAgreesWithNode(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ name, stdout string }{
 		{"a1", "a\n#b\n"},
 		{"a3", "a\n#b\n1\n"},
 		{"a4", "a\n#b\nlast\n"},
@@ -30,13 +30,22 @@ func TestClosedNeverRemainderAgreesWithNode(t *testing.T) {
 		{"a-property", "a\n#b\n"},
 		{"a-loop", "a\n#b\n"},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, ruling12ASource(t, test.name), ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != test.stdout || stderr != "" {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want exit 0 and %q", code, stdout, stderr, test.stdout)
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, ruling12ASource(test, testCase.name), ".ts")
+			if code, stdout, stderr := brandedNative(
+				test,
+				program,
+			); code != 0 || stdout != testCase.stdout || stderr != "" {
+				test.Fatalf(
+					"native: exit %d, stdout %q, stderr %q; want exit 0 and %q",
+					code,
+					stdout,
+					stderr,
+					testCase.stdout,
+				)
 			}
-			if test.name == "a6" {
+			if testCase.name == "a6" {
 				for _, site := range program.PredicateChecks.Sites {
 					if site.Function == "isPrivateIdentifier" {
 						for _, direction := range site.Directions {
@@ -46,34 +55,52 @@ func TestClosedNeverRemainderAgreesWithNode(t *testing.T) {
 						}
 					}
 				}
-				t.Fatal("the second predicate's false side must be unobservable")
+				test.Fatal("the second predicate's false side must be unobservable")
 			}
 		})
 	}
 }
 
-func TestClosedNeverRemainderWrongFalseStops(t *testing.T) {
-	t.Parallel()
-	overloadCheckStops(t, ruling12ASource(t, "a2"), "", "unreachable read of name at ", ":10:24, never after the check isPrivateIdentifier(name) at ")
+func TestClosedNeverRemainderWrongFalseStops(test *testing.T) {
+	test.Parallel()
+	overloadCheckStops(
+		test,
+		ruling12ASource(test, "a2"),
+		"",
+		"unreachable read of name at ",
+		":10:24, never after the check isPrivateIdentifier(name) at ",
+	)
 }
 
-func TestClosedNeverRemainderRefusesAccessorTag(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, ruling12ASource(t, "a5"), ".ts")
+func TestClosedNeverRemainderRefusesAccessorTag(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, ruling12ASource(test, "a5"), ".ts")
 	if err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		t.Fatalf("want the open tag domain refusal, got %v", err)
+		test.Fatalf("want the open tag domain refusal, got %v", err)
 	}
 }
 
 // Ruling 12 A, Language's reading adopted at 20:44:38Z on #bbssdcy:
 // fallback(name) is the false branch's first read of name and its stop.
 // Node returns normally here, so this is a held stop.
-func TestClosedNeverRemainderNarrowerPredicateStops(t *testing.T) {
-	t.Parallel()
-	source := ruling12ASource(t, "narrower")
-	node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
+func TestClosedNeverRemainderNarrowerPredicateStops(test *testing.T) {
+	test.Parallel()
+	source := ruling12ASource(test, "narrower")
+	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	if node.code != 0 || string(node.stdout) != "a\nfallback\n" || len(node.stderr) != 0 {
-		t.Fatalf("Node: exit %d, stdout %q, stderr %q; want exit 0, a then fallback and empty stderr", node.code, node.stdout, node.stderr)
+		test.Fatalf(
+			"Node: exit %d, stdout %q, stderr %q; want exit 0, a then fallback and empty stderr",
+			node.code,
+			node.stdout,
+			node.stderr,
+		)
 	}
-	overloadCheckStops(t, source, "a\n", "unreachable read of name at ", ":10:21, never after the check isPrivateIdentifier(name) at ", ":9:31")
+	overloadCheckStops(
+		test,
+		source,
+		"a\n",
+		"unreachable read of name at ",
+		":10:21, never after the check isPrivateIdentifier(name) at ",
+		":9:31",
+	)
 }

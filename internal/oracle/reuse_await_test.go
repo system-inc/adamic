@@ -12,14 +12,15 @@ import (
 // with Node natively, sanitized and on the JavaScript backend, and leaks nothing. Natively
 // flow.NormalizeAsync snapshots every operand before a suspension into a frame cell that owns its
 // value, so the program is safe whatever native/reuse.go's reachesGlobal says of an await. Mutant
-// (h3-proof.sh, and testdata/iterable_views' mutants.md), expected to survive by that reading: Await put on reachesGlobal's not-reaching side, main's behavior. A heap-use-after-free under
-// it would mean the snapshot doesn't hold the read, and this program is the witness after all.
-func TestReuseAwaitAgreesWithNode(t *testing.T) {
-	t.Parallel()
+// (h3-proof.sh, and testdata/iterable_views' mutants.md), expected to survive by that reading: Await put on
+// reachesGlobal's not-reaching side, main's behavior. A heap-use-after-free under it would mean the snapshot doesn't
+// hold the read, and this program is the witness after all.
+func TestReuseAwaitAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/reuse_await"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -27,13 +28,17 @@ func TestReuseAwaitAgreesWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, directory+"/"+entry.Name())
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 1 {
-		t.Fatalf("%d programs in %s, want 1: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 1: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

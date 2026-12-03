@@ -19,8 +19,8 @@ import (
 // result), and the prelude's console.log takes one string, so console.log(fails()) is TS2345.
 // Mutants: either rule's registration removed, and its rows lower
 // again; promiseIntoPromise skipped, and the two widenings are refused.
-func TestPromiseIntoVoidIsRefused(t *testing.T) {
-	t.Parallel()
+func TestPromiseIntoVoidIsRefused(test *testing.T) {
+	test.Parallel()
 	fails := "async function fails(): Promise<void> {\n\tawait Promise.resolve();\n\tthrow new Error('rejected');\n}\n"
 	for _, probe := range []struct {
 		name, source string
@@ -33,39 +33,69 @@ func TestPromiseIntoVoidIsRefused(t *testing.T) {
 		{"element", "const runs: (() => void)[] = [fails];\nfor (const run of runs) {\n\trun();\n}\n", ":5:"},
 		{"return", "function view(): () => void {\n\treturn fails;\n}\nview()();\n", ":6:"},
 		{"assertion", "const run = fails as () => void;\nrun();\n", ":5:"},
-		{"union member", "const run: (() => void) | number = fails;\nif (typeof run === 'function') {\n\trun();\n}\n", ":5:"},
-		{"parameter", "function each(f: () => void): void {\n\tf();\n}\nconst take: (f: () => Promise<void>) => void = each;\ntake(fails);\n", ":8:"},
+		{
+			"union member",
+			"const run: (() => void) | number = fails;\nif (typeof run === 'function') {\n\trun();\n}\n",
+			":5:",
+		},
+		{
+			"parameter",
+			"function each(f: () => void): void {\n\tf();\n}\nconst take: (f: () => Promise<void>) => void = each;\ntake(fails);\n",
+			":8:",
+		},
 		{"unknown view", "const run: () => unknown = fails;\nrun();\n", ":5:"},
 		{"unknown value", "const held: unknown = fails();\nconsole.log(typeof held);\n", ":5:"},
 		{"discarded map", "[0].map(fails);\n", ":5:"},
 		{"discarded and", "const ok: boolean = true;\nok && fails();\n", ":6:"},
 		{"discarded comma", "const n: number = (fails(), 0);\nconsole.log(String(n));\n", ":5:"},
-		{"through an identity", "function identity<T>(value: T): T {\n\treturn value;\n}\nconst kept = identity(fails());\nawait kept.catch((): void => {});\n", ""},
-		{"a union that still says Promise", "const p: Promise<void> | undefined = fails();\nif (p !== undefined) {\n\tawait p.catch((): void => {});\n}\n", ""},
+		{
+			"through an identity",
+			"function identity<T>(value: T): T {\n\treturn value;\n}\nconst kept = identity(fails());\nawait kept.catch((): void => {});\n",
+			"",
+		},
+		{
+			"a union that still says Promise",
+			"const p: Promise<void> | undefined = fails();\nif (p !== undefined) {\n\tawait p.catch((): void => {});\n}\n",
+			"",
+		},
 		{"PromiseLike", "const p: PromiseLike<void> = fails();\nawait p;\n", ""},
-		{"stored by an assignment statement", "let held: Promise<void> = Promise.resolve();\nheld = fails();\nawait held.catch((): void => {});\n", ""},
-		{"async return adopts", "async function later(): Promise<void> {\n\treturn fails();\n}\nawait later().catch((): void => {});\n", ""},
+		{
+			"stored by an assignment statement",
+			"let held: Promise<void> = Promise.resolve();\nheld = fails();\nawait held.catch((): void => {});\n",
+			"",
+		},
+		{
+			"async return adopts",
+			"async function later(): Promise<void> {\n\treturn fails();\n}\nawait later().catch((): void => {});\n",
+			"",
+		},
 		{"awaited all", "await Promise.all([0].map(fails)).catch((): void => {});\n", ""},
 		{"kept in a const", "const kept: Promise<void> = fails();\nawait kept.catch((): void => {});\n", ""},
 		{"kept as a promise", "const run: () => Promise<void> = fails;\nawait run().catch((): void => {});\n", ""},
 		{"void into void", "function quiet(): void {}\nconst run: () => void = quiet;\nrun();\n", ""},
 		{"awaited directly", "await fails().catch((): void => {});\n", ""},
-		{"a value discarded", "function count(): number {\n\treturn 1;\n}\nconst run: () => void = count;\nrun();\n", ""},
+		{
+			"a value discarded",
+			"function count(): number {\n\treturn 1;\n}\nconst run: () => void = count;\nrun();\n",
+			"",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, fails+probe.source, extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, fails+probe.source, extension)
 				if probe.line == "" {
 					var refused *Refused
 					if errors.As(err, &refused) && strings.Contains(refused.What, "unawaited async task") {
-						t.Fatalf("want no promise-into-void refusal, got %v", err)
+						test.Fatalf("want no promise-into-void refusal, got %v", err)
 					}
 					return
 				}
 				var refused *Refused
-				if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "an unawaited async task: a ") || !strings.Contains(refused.Where, probe.line) {
-					t.Fatalf("want the promise-into-void refusal at line %s, got %v", probe.line, err)
+				if !errors.As(err, &refused) ||
+					!strings.HasPrefix(refused.What, "an unawaited async task: a ") ||
+					!strings.Contains(refused.Where, probe.line) {
+					test.Fatalf("want the promise-into-void refusal at line %s, got %v", probe.line, err)
 				}
 			})
 		}
@@ -75,18 +105,18 @@ func TestPromiseIntoVoidIsRefused(t *testing.T) {
 // A callback returning a promise handed to setTimeout is :355's floating task in a host's void slot,
 // refused for good (Adamic's ruling on #8j8ecw0). These two rows were TestNodeTimersStayLoud's NotYet for
 // the host, which the refusal now reaches first.
-func TestPromiseIntoVoidRefusesTimerCallbacks(t *testing.T) {
-	t.Parallel()
+func TestPromiseIntoVoidRefusesTimerCallbacks(test *testing.T) {
+	test.Parallel()
 	for _, source := range []string{
 		"setTimeout(async () => { console.log('a'); }, 1);",
 		"setTimeout((flag: boolean): Promise<number> | number => flag ? Promise.resolve(1) : 1, 1, true);",
 	} {
-		t.Run(source, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, "import 'node:timers';\n"+source)
+		test.Run(source, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, "import 'node:timers';\n"+source)
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, "an unawaited async task: a ") {
-				t.Fatalf("want the promise-into-void refusal, got %v", err)
+				test.Fatalf("want the promise-into-void refusal, got %v", err)
 			}
 		})
 	}

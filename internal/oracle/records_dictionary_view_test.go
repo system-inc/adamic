@@ -12,11 +12,11 @@ import (
 // references or an array. These hold the checked view against Node.
 
 // dictionaryViewPath is a fixture of records_dictionary_view, absolute.
-func dictionaryViewPath(t *testing.T, name string) string {
-	t.Helper()
+func dictionaryViewPath(test *testing.T, name string) string {
+	test.Helper()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/records_dictionary_view", name))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return path
 }
@@ -28,8 +28,8 @@ func dictionaryViewPath(t *testing.T, name string) string {
 // pass by printing nothing.
 // M8 (#28ryata, cast_stop.mutants.md): remove the array bypass in native's narrow;
 // array_cast.ts, array_identity.ts and array_walk.ts stop at the cast and go red.
-func TestDictionaryViewAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestDictionaryViewAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	for name, printed := range map[string]string{
 		"array_cast.ts":      "before\nstring\nafter\n",
 		"array_identity.ts":  "true\nfalse\ntruthy\n",
@@ -38,25 +38,35 @@ func TestDictionaryViewAgreesWithNode(t *testing.T) {
 		"string_record.ts":   "main=./index.js\ntypes=./index.d.ts\ndone\n",
 		"optional_record.ts": "a=string x\nb=undefined\ndone\n",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path := dictionaryViewPath(t, name)
-			node := onNode(t, path)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path := dictionaryViewPath(test, name)
+			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != printed {
-				t.Fatalf("Node: %s", optionsBaseShown(node))
+				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("object seen as MapLike<unknown> in .ts must lower: %v", err)
+				test.Fatalf("object seen as MapLike<unknown> in .ts must lower: %v", err)
 			}
-			native, sanitized := natively(t, program)
-			for backend, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			native, sanitized := natively(test, program)
+			for backend, got := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s disagrees with Node (%s): Node %s; %s %s", backend, difference, optionsBaseShown(node), backend, optionsBaseShown(got))
+					test.Fatalf(
+						"%s disagrees with Node (%s): Node %s; %s %s",
+						backend,
+						difference,
+						optionsBaseShown(node),
+						backend,
+						optionsBaseShown(got),
+					)
 				}
 			}
-			if report := leaks(t, program, sanitized); report != "" {
-				t.Fatal(report)
+			if report := leaks(test, program, sanitized); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
@@ -69,31 +79,43 @@ func TestDictionaryViewAgreesWithNode(t *testing.T) {
 // value on as Node does, or crash natively; the references test dropped, and the number and boolean rows read a
 // scalar's bits as a pointer natively; the JavaScript mark always "reference", and the number and boolean rows read
 // through on the JavaScript backend.
-func TestDictionaryViewStops(t *testing.T) {
-	t.Parallel()
+func TestDictionaryViewStops(test *testing.T) {
+	test.Parallel()
 	for name, stop := range map[string]struct{ node, stop string }{
-		"array_proto.ts":    {"before\nobject\nafter\n", "__proto__ isn't read by a run-time key yet (reading '__proto__')"},
+		"array_proto.ts": {
+			"before\nobject\nafter\n",
+			"__proto__ isn't read by a run-time key yet (reading '__proto__')",
+		},
 		"fixed_literal.ts":  {"before\nstring\nafter\n", ir.DictionaryViewRecordStop},
 		"class_instance.ts": {"before\nstring\nafter\n", ir.DictionaryViewRecordStop},
 		"number_record.ts":  {"before\nnumber\nafter\n", ir.DictionaryViewReferencesStop},
 		"boolean_record.ts": {"before\nboolean\nafter\n", ir.DictionaryViewReferencesStop},
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			path := dictionaryViewPath(t, name)
-			node := onNode(t, path)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			path := dictionaryViewPath(test, name)
+			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != stop.node {
-				t.Fatalf("Node: %s", optionsBaseShown(node))
+				test.Fatalf("Node: %s", optionsBaseShown(node))
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("must lower: %v", err)
+				test.Fatalf("must lower: %v", err)
 			}
-			native, _ := natively(t, program)
+			native, _ := natively(test, program)
 			want := run{stdout: []byte("before\n"), stderr: []byte("adamic: panic: " + stop.stop + "\n"), exitCode: 70}
-			for backend, got := range map[string]run{"native": native, "javascript": onJavaScriptBackend(t, program)} {
+			for backend, got := range map[string]run{
+				"native":     native,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(want, got); difference != "" {
-					t.Fatalf("%s: %s: want %s; got %s", backend, difference, optionsBaseShown(want), optionsBaseShown(got))
+					test.Fatalf(
+						"%s: %s: want %s; got %s",
+						backend,
+						difference,
+						optionsBaseShown(want),
+						optionsBaseShown(got),
+					)
 				}
 			}
 		})

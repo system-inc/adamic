@@ -23,11 +23,11 @@ import (
 // The readiness source has no Adamic-program caller yet, so a C harness pins it, as the timer provider was pinned:
 // a non-blocking pipe is each source, written before the loop or left empty. There is no Node oracle for a raw
 // descriptor, so each finishing mode's whole stdout is written here.
-func sourceHarness(t *testing.T) string {
-	t.Helper()
+func sourceHarness(test *testing.T) string {
+	test.Helper()
 	source, err := os.ReadFile("testdata/sources/harness.c")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return string(source)
 }
@@ -71,64 +71,72 @@ func sourceFinishes(binary, mode string) string {
 	return ""
 }
 
-func sourcePin(t *testing.T, mode string) {
-	t.Helper()
-	if failure := sourceFinishes(sourceProduct(t, "release", native_runtime.Options{Release: true}), mode); failure != "" {
-		t.Fatal(failure)
+func sourcePin(test *testing.T, mode string) {
+	test.Helper()
+	if failure := sourceFinishes(
+		sourceProduct(test, "release", native_runtime.Options{Release: true}),
+		mode,
+	); failure != "" {
+		test.Fatal(failure)
 	}
 }
 
 // A lone source that closes itself from its dispatch ends the loop. The wait's old predicate saw no request and no
 // timer, returned without polling, and the loop spun on a source it never read.
-func TestSourceSelfCloseExits(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "self-close")
+func TestSourceSelfCloseExits(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "self-close")
 }
 
 // A lone unreferenced source keeps nothing alive: the loop ends before any wait.
-func TestSourceUnrefExits(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "unref")
+func TestSourceUnrefExits(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "unref")
 }
 
 // A source its dispatch never drains is dispatched once a turn, from the wait's record, so the interval beside it
 // still fires.
-func TestSourceNeverDrainedYieldsToInterval(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "fairness")
+func TestSourceNeverDrainedYieldsToInterval(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "fairness")
 }
 
 // Each dispatch is a macrotask: the first source's job runs before the second source's dispatch.
-func TestSourceDispatchIsAMacrotask(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "checkpoint")
+func TestSourceDispatchIsAMacrotask(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "checkpoint")
 }
 
 // Every finishing mode under the sanitizers, its counts balanced and its leaks checked, then again in release.
-func TestReadinessSourceModesFinish(t *testing.T) {
-	t.Parallel()
-	code := sourceHarness(t)
-	binary := sourceProduct(t, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
-	released := sourceProduct(t, "release", native_runtime.Options{Release: true})
+func TestReadinessSourceModesFinish(test *testing.T) {
+	test.Parallel()
+	code := sourceHarness(test)
+	binary := sourceProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
+	released := sourceProduct(test, "release", native_runtime.Options{Release: true})
 	for _, mode := range slices.Sorted(maps.Keys(sourceOutputs)) {
-		t.Run(mode, func(t *testing.T) {
+		test.Run(mode, func(test *testing.T) {
 			run := timerRun(sourceSanitizers, binary, mode)
 			if run.ExitCode != 0 || string(run.Stdout) != sourceOutputs[mode] {
-				t.Fatalf("native: %+v", run)
+				test.Fatalf("native: %+v", run)
 			}
 			if report := leakcheck.Unbalanced(run); report != "" {
-				t.Fatal(report)
+				test.Fatal(report)
 			}
 			if failure := sourceFinishes(released, mode); failure != "" {
-				t.Fatalf("release: %s", failure)
+				test.Fatalf("release: %s", failure)
 			}
-			report, err := leakcheck.Check(leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(t.TempDir(), "counted"),
-				Arguments: func() []string { return []string{mode} }, Execute: timerRun,
-				BuildCounted: func(_ string, output string) error {
-					return copyTimerProduct(sourceProduct(t, "counted", native_runtime.Options{Count: true}), output)
-				}})
+			report, err := leakcheck.Check(
+				leakcheck.Program{C: code, Sanitized: binary, Counted: filepath.Join(test.TempDir(), "counted"),
+					Arguments: func() []string { return []string{mode} }, Execute: timerRun,
+					BuildCounted: func(_ string, output string) error {
+						return copyTimerProduct(
+							sourceProduct(test, "counted", native_runtime.Options{Count: true}),
+							output,
+						)
+					}},
+			)
 			if err != nil || report != "" {
-				t.Fatalf("leakcheck: %v %s", err, report)
+				test.Fatalf("leakcheck: %v %s", err, report)
 			}
 		})
 	}
@@ -136,69 +144,81 @@ func TestReadinessSourceModesFinish(t *testing.T) {
 
 // A closed source leaves a pending close, as a handle closed through uv_close does (Runtime's ruling on #j71fn59): the
 // loop takes one more turn, so an unreferenced sibling's ready byte is still dispatched.
-func TestSourcePendingCloseDispatchesUnrefSibling(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "pending-close")
+func TestSourcePendingCloseDispatchesUnrefSibling(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "pending-close")
 }
 
-// The pending close keeps exactly one turn. The sibling makes itself readable again from its dispatch, twice, so a second
-// turn, or a loop kept until no source is ready, prints it again.
-func TestSourcePendingCloseKeepsOneTurn(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "pending-close-once")
+// The pending close keeps exactly one turn. The sibling makes itself readable again from its dispatch, twice, so a
+// second turn, or a loop kept until no source is ready, prints it again.
+func TestSourcePendingCloseKeepsOneTurn(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "pending-close-once")
 }
 
-// The pending close's turn never blocks, whatever else is armed: an unreferenced 10 s timer beside it can't hold the wait.
-func TestSourcePendingCloseWaitNeverBlocks(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "pending-close-unref-timer")
+// The pending close's turn never blocks, whatever else is armed: an unreferenced 10 s timer beside it can't hold the
+// wait.
+func TestSourcePendingCloseWaitNeverBlocks(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "pending-close-unref-timer")
 }
 
 // adamic_source_ref is unref's mirror, as uv_ref is uv_unref's, and a flip either way is no close: a source unref'd,
-// ref'd and unref'd again keeps no pending close, so the loop ends before any wait, as Node's does, and the unreferenced
-// sibling's byte is never read.
-func TestSourceRefFlipKeepsNoPendingClose(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "ref-flip")
+// ref'd and unref'd again keeps no pending close, so the loop ends before any wait, as Node's does, and the
+// unreferenced sibling's byte is never read.
+func TestSourceRefFlipKeepsNoPendingClose(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "ref-flip")
 }
 
 // A ref after close is stale: it answers false and leaves liveness as the close left it, one turn.
-func TestSourceRefAfterCloseIsStale(t *testing.T) {
-	t.Parallel()
-	sourcePin(t, "ref-stale")
+func TestSourceRefAfterCloseIsStale(test *testing.T) {
+	test.Parallel()
+	sourcePin(test, "ref-stale")
 }
 
 const sourceThrowMessage = "adamic: panic: Error: source dispatch failed\n"
 
 // A dispatch that leaves adamic_thrown reaches adamic_uncaught, as a timer callback's does.
-func TestSourceThrowIsUncaught(t *testing.T) {
-	t.Parallel()
-	released := timerRun(nil, sourceProduct(t, "release", native_runtime.Options{Release: true}), "throw")
-	if released.ExitCode != 70 || string(released.Stdout) != "prefix\n" || string(released.Stderr) != sourceThrowMessage {
-		t.Fatalf("uncaught dispatch: %+v", released)
+func TestSourceThrowIsUncaught(test *testing.T) {
+	test.Parallel()
+	released := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "throw")
+	if released.ExitCode != 70 ||
+		string(released.Stdout) != "prefix\n" ||
+		string(released.Stderr) != sourceThrowMessage {
+		test.Fatalf("uncaught dispatch: %+v", released)
 	}
-	checked := timerRun(sourceSanitizers, sourceProduct(t, "sanitized", native_runtime.Options{Sanitize: true, Count: true}), "throw")
-	if checked.ExitCode != 70 || !strings.HasPrefix(string(checked.Stderr), sourceThrowMessage) || strings.Contains(string(checked.Stderr), "Sanitizer") || strings.Contains(string(checked.Stderr), "runtime error:") {
-		t.Fatalf("sanitized uncaught dispatch: %+v", checked)
+	checked := timerRun(
+		sourceSanitizers,
+		sourceProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true}),
+		"throw",
+	)
+	if checked.ExitCode != 70 ||
+		!strings.HasPrefix(string(checked.Stderr), sourceThrowMessage) ||
+		strings.Contains(string(checked.Stderr), "Sanitizer") ||
+		strings.Contains(string(checked.Stderr), "runtime error:") {
+		test.Fatalf("sanitized uncaught dispatch: %+v", checked)
 	}
 }
 
 const sourceCustomHooksMessage = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
 
-func TestSourceCustomHooksRefused(t *testing.T) {
-	t.Parallel()
-	run := timerRun(nil, sourceProduct(t, "release", native_runtime.Options{Release: true}), "custom-hooks")
+func TestSourceCustomHooksRefused(test *testing.T) {
+	test.Parallel()
+	run := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "custom-hooks")
 	if run.ExitCode != 70 || string(run.Stderr) != sourceCustomHooksMessage {
-		t.Fatalf("custom hooks must refuse with the exact provider NotYet: %+v", run)
+		test.Fatalf("custom hooks must refuse with the exact provider NotYet: %+v", run)
 	}
 }
 
 // A blocking descriptor would stall the loop in its own dispatch, so registration stops loudly.
-func TestSourceBlockingDescriptorRefused(t *testing.T) {
-	t.Parallel()
-	run := timerRun(nil, sourceProduct(t, "release", native_runtime.Options{Release: true}), "blocking")
-	if run.ExitCode == 0 || string(run.Stdout) != "prefix\n" || !strings.HasPrefix(string(run.Stderr), "adamic: readiness source descriptor must be non-blocking\n") {
-		t.Fatalf("a blocking descriptor must stop registration: %+v", run)
+func TestSourceBlockingDescriptorRefused(test *testing.T) {
+	test.Parallel()
+	run := timerRun(nil, sourceProduct(test, "release", native_runtime.Options{Release: true}), "blocking")
+	if run.ExitCode == 0 ||
+		string(run.Stdout) != "prefix\n" ||
+		!strings.HasPrefix(string(run.Stderr), "adamic: readiness source descriptor must be non-blocking\n") {
+		test.Fatalf("a blocking descriptor must stop registration: %+v", run)
 	}
 }
 
@@ -210,60 +230,107 @@ var sourceMutations = []sourceMutation{
 		"timeout < 0 && source_total == 0);", "timeout < 0);", "deadline"},
 	{"liveness-counts-unref", "TestSourceUnrefExits", "unref", "sources_impl.h",
 		"if (entry->referenced) return true;", "if (entry->active) return true;", "deadline"},
-	{"readiness-read-live", "TestSourceNeverDrainedYieldsToInterval", "fairness", "sources_impl.h",
+	{
+		"readiness-read-live",
+		"TestSourceNeverDrainedYieldsToInterval",
+		"fairness",
+		"sources_impl.h",
 		"    chosen->ready = 0; /* At most once a turn: only the next wait records it again. */",
-		"    struct pollfd live = {.fd = chosen->descriptor, .events = POLLIN};\n    chosen->ready = poll(&live, 1, 0) == 1 ? ready : 0; /* mutant: readiness read live, never a snapshot */", "deadline"},
+		"    struct pollfd live = {.fd = chosen->descriptor, .events = POLLIN};\n    chosen->ready = poll(&live, 1, 0) == 1 ? ready : 0; /* mutant: readiness read live, never a snapshot */",
+		"deadline",
+	},
 	{"dispatch-checkpoint-omitted", "TestSourceDispatchIsAMacrotask", "checkpoint", "async.c",
 		"while (source_dispatch()) drain_jobs();", "while (source_dispatch()) {}", "stdout"},
 	{"close-done-at-once", "TestSourcePendingCloseDispatchesUnrefSibling", "pending-close", "sources_impl.h",
 		"    if (!entry->firing) free(entry);\n    source_pending_closes++;\n",
 		"    if (!entry->firing) free(entry);\n    /* mutant: the close is done at once */\n", "stdout"},
-	{"pending-wait-default-timeout", "TestSourcePendingCloseWaitNeverBlocks", "pending-close-unref-timer", "async_host_impl.h",
+	{
+		"pending-wait-default-timeout",
+		"TestSourcePendingCloseWaitNeverBlocks",
+		"pending-close-unref-timer",
+		"async_host_impl.h",
 		"return source_closes_waiting() ? 0 : timer_wait_ms();",
-		"(void)source_closes_waiting(); return timer_wait_ms(); /* mutant: the default timeout */", "deadline"},
-	{"pending-until-quiet", "TestSourcePendingCloseKeepsOneTurn", "pending-close-once", "sources_impl.h",
+		"(void)source_closes_waiting(); return timer_wait_ms(); /* mutant: the default timeout */",
+		"deadline",
+	},
+	{
+		"pending-until-quiet",
+		"TestSourcePendingCloseKeepsOneTurn",
+		"pending-close-once",
+		"sources_impl.h",
 		"    source_polled_closes = source_pending_closes;\n    source_pending_closes = 0;\n",
-		"    bool quiet = true; /* mutant: pending until a wait finds no source ready */\n    for (source_entry *entry = sources; entry != NULL; entry = entry->next) if (entry->ready != 0) quiet = false;\n    if (quiet) { source_polled_closes = source_pending_closes; source_pending_closes = 0; }\n", "stdout"},
-	{"ref-pends-close", "TestSourceRefFlipKeepsNoPendingClose", "ref-flip", "sources_impl.h",
-		"    entry->referenced = true;\n", "    entry->referenced = true;\n    source_pending_closes++; /* mutant: a refness flip pends a close */\n", "stdout"},
-	{"ref-stale-admitted", "TestSourceRefAfterCloseIsStale", "ref-stale", "sources_impl.h",
+		"    bool quiet = true; /* mutant: pending until a wait finds no source ready */\n    for (source_entry *entry = sources; entry != NULL; entry = entry->next) if (entry->ready != 0) quiet = false;\n    if (quiet) { source_polled_closes = source_pending_closes; source_pending_closes = 0; }\n",
+		"stdout",
+	},
+	{
+		"ref-pends-close",
+		"TestSourceRefFlipKeepsNoPendingClose",
+		"ref-flip",
+		"sources_impl.h",
+		"    entry->referenced = true;\n",
+		"    entry->referenced = true;\n    source_pending_closes++; /* mutant: a refness flip pends a close */\n",
+		"stdout",
+	},
+	{
+		"ref-stale-admitted",
+		"TestSourceRefAfterCloseIsStale",
+		"ref-stale",
+		"sources_impl.h",
 		"    if (entry == NULL) return false;\n    entry->referenced = true;\n",
-		"    if (entry == NULL) return true; /* mutant: a stale ref answers true */\n    entry->referenced = true;\n", "exit"},
+		"    if (entry == NULL) return true; /* mutant: a stale ref answers true */\n    entry->referenced = true;\n",
+		"exit",
+	},
 }
 
-func TestSourceMutants(t *testing.T) {
-	t.Parallel()
+func TestSourceMutants(test *testing.T) {
+	test.Parallel()
 	for _, mutant := range sourceMutations {
-		t.Run(mutant.name, func(t *testing.T) {
-			failure := sourceFinishes(sourceProduct(t, "mutant-"+mutant.name, native_runtime.Options{Release: true}), mutant.mode)
+		test.Run(mutant.name, func(test *testing.T) {
+			failure := sourceFinishes(
+				sourceProduct(test, "mutant-"+mutant.name, native_runtime.Options{Release: true}),
+				mutant.mode,
+			)
 			if failure == "" {
-				t.Fatalf("%s did not catch the mutant", mutant.pin)
+				test.Fatalf("%s did not catch the mutant", mutant.pin)
 			}
 			if !strings.HasPrefix(failure, mutant.caught+":") {
-				t.Fatalf("%s must catch it by %s: %s", mutant.pin, mutant.caught, failure)
+				test.Fatalf("%s must catch it by %s: %s", mutant.pin, mutant.caught, failure)
 			}
-			t.Logf("caught by %s's %s check: %s", mutant.pin, mutant.caught, failure)
+			test.Logf("caught by %s's %s check: %s", mutant.pin, mutant.caught, failure)
 		})
 	}
 }
 
 // Products contain compiled probes only. Every run, comparison and mutant assertion still executes in the ordinary
 // test on the runner. A mutant runtime is the timers' (timerMutant), linked through clangIn.
-func sourceProduct(t *testing.T, variant string, options native_runtime.Options) string {
-	t.Helper()
+func sourceProduct(test *testing.T, variant string, options native_runtime.Options) string {
+	test.Helper()
 	flags := append([]string{fmt.Sprintf("options=%+v", options)}, native_runtime.Flags(options)...)
-	for _, variable := range []string{"ADAMIC_PROGRAM_REGION", "ADAMIC_NATIVE_SPLIT", "ADAMIC_NATIVE_JOBS", "CPATH", "C_INCLUDE_PATH", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET"} {
+	for _, variable := range []string{
+		"ADAMIC_PROGRAM_REGION",
+		"ADAMIC_NATIVE_SPLIT",
+		"ADAMIC_NATIVE_JOBS",
+		"CPATH",
+		"C_INCLUDE_PATH",
+		"SDKROOT",
+		"MACOSX_DEPLOYMENT_TARGET",
+	} {
 		value, set := os.LookupEnv(variable)
 		flags = append(flags, fmt.Sprintf("env:%s:set=%t:value=%s", variable, set, value))
 	}
 	inputs := buildcache.Inputs{Name: "native-sources-" + variant, Files: compilerinputs.Lowering(), Flags: flags,
-		Toolchain: []string{goruntime.Version(), goruntime.GOOS + "/" + goruntime.GOARCH, buildcache.CompilerReport("clang"), buildcache.Tool("ar", "--version")}}
-	directory := buildcache.Product(t, inputs, func(directory string) error {
-		code := sourceHarness(t)
+		Toolchain: []string{
+			goruntime.Version(),
+			goruntime.GOOS + "/" + goruntime.GOARCH,
+			buildcache.CompilerReport("clang"),
+			buildcache.Tool("ar", "--version"),
+		}}
+	directory := buildcache.Product(test, inputs, func(directory string) error {
+		code := sourceHarness(test)
 		output := filepath.Join(directory, "probe")
 		for _, mutation := range sourceMutations {
 			if variant == "mutant-"+mutation.name {
-				runtime := timerMutant(t, mutation.file, mutation.before, mutation.after)
+				runtime := timerMutant(test, mutation.file, mutation.before, mutation.after)
 				return runtime.build(code, output, options)
 			}
 		}
@@ -272,71 +339,71 @@ func sourceProduct(t *testing.T, variant string, options native_runtime.Options)
 		}
 		return native.Build(code, output, options)
 	})
-	buildcache.RequireArtifacts(t, directory, buildcache.Artifact{Name: "probe"})
+	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "probe"})
 	return filepath.Join(directory, "probe")
 }
 
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which
 // sources-product-order.py writes from this file's TestProduct_ names. A product added here without rerunning it
 // reds this test.
-func TestSourceProductOrderIsCurrent(t *testing.T) {
-	t.Parallel()
+func TestSourceProductOrderIsCurrent(test *testing.T) {
+	test.Parallel()
 	script, err := filepath.Abs("../../cloud/fast-gate/sources-product-order.py")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	output, err := exec.CommandContext(ctx, "python3", script, "--check").CombinedOutput()
 	if err != nil {
-		t.Fatalf("readiness-source product generator: %v\n%s", err, output)
+		test.Fatalf("readiness-source product generator: %v\n%s", err, output)
 	}
 }
-func TestProduct_SourcesSanitized(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
+func TestProduct_SourcesSanitized(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
 }
-func TestProduct_SourcesRelease(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "release", native_runtime.Options{Release: true})
+func TestProduct_SourcesRelease(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "release", native_runtime.Options{Release: true})
 }
-func TestProduct_SourcesCounted(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "counted", native_runtime.Options{Count: true})
+func TestProduct_SourcesCounted(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "counted", native_runtime.Options{Count: true})
 }
-func TestProduct_SourceMutantPredicate(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-predicate-ignores-sources", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantPredicate(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-predicate-ignores-sources", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantLiveness(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-liveness-counts-unref", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantLiveness(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-liveness-counts-unref", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantReadinessLive(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-readiness-read-live", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantReadinessLive(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-readiness-read-live", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantCheckpoint(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-dispatch-checkpoint-omitted", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantCheckpoint(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-dispatch-checkpoint-omitted", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantCloseDoneAtOnce(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-close-done-at-once", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantCloseDoneAtOnce(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-close-done-at-once", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantPendingWaitTimeout(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-pending-wait-default-timeout", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantPendingWaitTimeout(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-pending-wait-default-timeout", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantPendingUntilQuiet(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-pending-until-quiet", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantPendingUntilQuiet(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-pending-until-quiet", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantRefPendsClose(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-ref-pends-close", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantRefPendsClose(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-ref-pends-close", native_runtime.Options{Release: true})
 }
-func TestProduct_SourceMutantRefStaleAdmitted(t *testing.T) {
-	t.Parallel()
-	sourceProduct(t, "mutant-ref-stale-admitted", native_runtime.Options{Release: true})
+func TestProduct_SourceMutantRefStaleAdmitted(test *testing.T) {
+	test.Parallel()
+	sourceProduct(test, "mutant-ref-stale-admitted", native_runtime.Options{Release: true})
 }

@@ -21,13 +21,20 @@ import (
 // nestedCalleeFixtures are the oracle's S3c-1 programs: the parent's, a sibling's, an arrow's and the
 // callee's own recursive calls with a Map's values() beside them (Language's roads 2, 3 and 4 where
 // they lower), a grandchild's (road 5), an overload set (road 6) and a generic callee (road 7).
-var nestedCalleeFixtures = []string{"nested_callee_view.a", "nested_callee_grandchild.a", "nested_callee_overloads.a", "nested_callee_generic.a"}
+var nestedCalleeFixtures = []string{
+	"nested_callee_view.a",
+	"nested_callee_grandchild.a",
+	"nested_callee_overloads.a",
+	"nested_callee_generic.a",
+}
 
 // nestedCalleeHost wraps body in a parent function, with a generator of numbers whose TReturn is
 // undefined, so a road the one-read rule or the view proof closes reaches lowering's stop rather than
 // the void rules'.
 func nestedCalleeHost(body string) string {
-	return "function host(): void {\nfunction* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\n" + body + "\n}\nhost();\n"
+	return "function host(): void {\nfunction* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\n" +
+		body +
+		"\n}\nhost();\n"
 }
 
 // nestedCalleeTotal is a nested callee whose one use of its parameter is one for-of over it.
@@ -43,45 +50,67 @@ const nestedCalleeTotal = "function total(items: Iterable<number>): number { let
 // shape of tsc's elaborateElementwise (internal/oracle/testdata/generators_several holds it to Node).
 // Mutant: iterableCallee's nested arm taken out, and every row stops, the plain function* rows
 // refused by the void rules (adamic/no-void).
-func TestNestedIterableCalleeLowers(t *testing.T) {
-	t.Parallel()
+func TestNestedIterableCalleeLowers(test *testing.T) {
+	test.Parallel()
 	for _, name := range nestedCalleeFixtures {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			loaded, err := load.Load([]string{"../oracle/testdata/generators/" + name})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			program, err := Lower(context.Background(), loaded)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			if handed := nestedCalleeHandings(program); handed == 0 {
-				t.Error("no generator handed to a nested callee through a CallClosure")
+				test.Error("no generator handed to a nested callee through a CallClosure")
 			}
 			if err := checkGeneratorRoads(program); err != nil {
-				t.Errorf("the lowered program's roads: %v", err)
+				test.Errorf("the lowered program's roads: %v", err)
 			}
 		})
 	}
 	for _, probe := range []struct{ name, source string }{
-		{"a module generator into a nested callee", "function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\nfunction host(): void {\n" + nestedCalleeTotal + "console.log(String(total(numbers())));\n}\nhost();\n"},
-		{"written in place into a nested callee (S3b's row)", "function host(flag: boolean): void {\nfunction inner(items: Iterable<number>): number { let sum = 0; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(inner((function* (): Generator<number, undefined, undefined> { yield 1; })())));\n}\nhost(true);\n"},
-		{"a plain nested function* into a nested callee", "function host(): void {\nfunction* numbers() { yield 1; yield 2; }\n" + nestedCalleeTotal + "console.log(String(total(numbers())));\n}\nhost();\n"},
-		{"a plain function* written in place into a nested callee", "function host(): void {\n" + nestedCalleeTotal + "console.log(String(total((function* () { yield 3; })())));\n}\nhost();\n"},
-		{"an IterableIterator parameter", nestedCalleeHost("function total(items: IterableIterator<number>): number { let sum = 0; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(total(numbers())));")},
-		{"an Iterable<T> | undefined parameter", nestedCalleeHost("function first(items: Iterable<number> | undefined): number { if (items !== undefined) { for (const value of items) { return value; } } return -1; }\nconsole.log(String(first(numbers())));")},
-		{"a sibling calling the callee", nestedCalleeHost(nestedCalleeTotal + "function run(): number { return total(numbers()); }\nconsole.log(String(run()));")},
-		{"two generator functions into one parameter (S3c-2)", nestedCalleeHost(nestedCalleeTotal + "function* halves(): Generator<number, undefined, undefined> { yield 0.5; }\nconsole.log(String(total(numbers()) + total(halves())));")},
+		{
+			"a module generator into a nested callee",
+			"function* numbers(): Generator<number, undefined, undefined> { yield 1; yield 2; }\nfunction host(): void {\n" +
+				nestedCalleeTotal +
+				"console.log(String(total(numbers())));\n}\nhost();\n",
+		},
+		{
+			"written in place into a nested callee (S3b's row)",
+			"function host(flag: boolean): void {\nfunction inner(items: Iterable<number>): number { let sum = 0; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(inner((function* (): Generator<number, undefined, undefined> { yield 1; })())));\n}\nhost(true);\n",
+		},
+		{
+			"a plain nested function* into a nested callee",
+			"function host(): void {\nfunction* numbers() { yield 1; yield 2; }\n" +
+				nestedCalleeTotal +
+				"console.log(String(total(numbers())));\n}\nhost();\n",
+		},
+		{"a plain function* written in place into a nested callee", "function host(): void {\n" +
+			nestedCalleeTotal +
+			"console.log(String(total((function* () { yield 3; })())));\n}\nhost();\n"},
+		{"an IterableIterator parameter", nestedCalleeHost(
+			"function total(items: IterableIterator<number>): number { let sum = 0; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(total(numbers())));",
+		)},
+		{"an Iterable<T> | undefined parameter", nestedCalleeHost(
+			"function first(items: Iterable<number> | undefined): number { if (items !== undefined) { for (const value of items) { return value; } } return -1; }\nconsole.log(String(first(numbers())));",
+		)},
+		{"a sibling calling the callee", nestedCalleeHost(
+			nestedCalleeTotal + "function run(): number { return total(numbers()); }\nconsole.log(String(run()));",
+		)},
+		{"two generator functions into one parameter (S3c-2)", nestedCalleeHost(nestedCalleeTotal +
+			"function* halves(): Generator<number, undefined, undefined> { yield 0.5; }\nconsole.log(String(total(numbers()) + total(halves())));")},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program, err := lowerSource(test, probe.source)
 			if err != nil {
-				t.Fatalf("want it to lower, got %v", err)
+				test.Fatalf("want it to lower, got %v", err)
 			}
 			if handed := nestedCalleeHandings(program); handed == 0 {
-				t.Error("no generator handed to a nested callee through a CallClosure")
+				test.Error("no generator handed to a nested callee through a CallClosure")
 			}
 		})
 	}
@@ -119,28 +148,50 @@ func nestedCalleeHandings(program *ir.Program) int {
 // a callback, so something the graph doesn't see may call it, and the view proof can't bound its
 // parameter. Road 2: the callee recursing with its own parameter, a second read. Road 3: a local of
 // the callee's name shadowing it, so the call names no function declaration. And a callee held in a
-// local, and one whose parameter a closure captures. Each row's words are a part of its stop, so a row that stops for another reason
-// goes red too. Mutants (internal/oracle/testdata/generators/mutants.md, S3c-1): onlyCalledDirectly
+// local, and one whose parameter a closure captures. Each row's words are a part of its stop, so a row that stops for
+// another reason goes red too. Mutants (internal/oracle/testdata/generators/mutants.md, S3c-1): onlyCalledDirectly
 // answering yes for a closure also passed as a callback, and road 1's first row lowers;
 // checkGeneratorArguments' CallClosure arm taken out, and road 2's row lowers, its second read
 // uncounted.
-func TestNestedIterableCalleeRoadsAreNotYet(t *testing.T) {
-	t.Parallel()
+func TestNestedIterableCalleeRoadsAreNotYet(test *testing.T) {
+	test.Parallel()
 	const other = "a generator function whose generator is used other than by a for-of over its call or a call as a statement (#qk8rztp)"
 	for _, probe := range []struct{ name, source, reason string }{
-		{"road 1: the callee also passed as a callback", "function apply(run: (items: Iterable<number>) => number, items: Iterable<number>): number { return run(items); }\n" + nestedCalleeHost(nestedCalleeTotal+"const sizes = new Map<string, number>([[`a${String(1)}`, 1]]);\nconsole.log(String(total(numbers()) + apply(total, sizes.values())));"), "a view over an iterable of unproven origin"},
-		{"road 1: the callee also held in a local", nestedCalleeHost(nestedCalleeTotal + "const held = total;\nconsole.log(String(total(numbers()) + held(new Set<number>([3]).values())));"), "a view over an iterable of unproven origin"},
-		{"road 2: the callee recursing with its parameter", nestedCalleeHost("function total(items: Iterable<number>, depth: number): number { let sum = 0; for (const value of items) { sum += value; } return depth > 0 ? sum + total(items, depth - 1) : sum; }\nconsole.log(String(total(numbers(), 1)));"), "read 2 times"},
-		{"road 3: a local of the callee's name", nestedCalleeHost(nestedCalleeTotal + "{\nconst total = (items: Iterable<number>): number => { let sum = 0; for (const value of items) { sum += value; } return sum; };\nconsole.log(String(total(numbers())));\n}"), other},
-		{"a call through a local holding the callee", nestedCalleeHost(nestedCalleeTotal + "const held = total;\nconsole.log(String(held(numbers())));"), other},
-		{"a closure capturing the parameter", nestedCalleeHost("function total(items: Iterable<number>): number { let sum = 0; const keep = (): Iterable<number> => items; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(total(numbers())));"), "which a closure captures"},
+		{
+			"road 1: the callee also passed as a callback",
+			"function apply(run: (items: Iterable<number>) => number, items: Iterable<number>): number { return run(items); }\n" +
+				nestedCalleeHost(
+					nestedCalleeTotal+
+						"const sizes = new Map<string, number>([[`a${String(1)}`, 1]]);\nconsole.log(String(total(numbers()) + apply(total, sizes.values())));",
+				),
+			"a view over an iterable of unproven origin",
+		},
+		{"road 1: the callee also held in a local", nestedCalleeHost(
+			nestedCalleeTotal +
+				"const held = total;\nconsole.log(String(total(numbers()) + held(new Set<number>([3]).values())));",
+		), "a view over an iterable of unproven origin"},
+		{"road 2: the callee recursing with its parameter", nestedCalleeHost(
+			"function total(items: Iterable<number>, depth: number): number { let sum = 0; for (const value of items) { sum += value; } return depth > 0 ? sum + total(items, depth - 1) : sum; }\nconsole.log(String(total(numbers(), 1)));",
+		), "read 2 times"},
+		{"road 3: a local of the callee's name", nestedCalleeHost(
+			nestedCalleeTotal +
+				"{\nconst total = (items: Iterable<number>): number => { let sum = 0; for (const value of items) { sum += value; } return sum; };\nconsole.log(String(total(numbers())));\n}",
+		), other},
+		{
+			"a call through a local holding the callee",
+			nestedCalleeHost(nestedCalleeTotal + "const held = total;\nconsole.log(String(held(numbers())));"),
+			other,
+		},
+		{"a closure capturing the parameter", nestedCalleeHost(
+			"function total(items: Iterable<number>): number { let sum = 0; const keep = (): Iterable<number> => items; for (const value of items) { sum += value; } return sum; }\nconsole.log(String(total(numbers())));",
+		), "which a closure captures"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSource(t, probe.source)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSource(test, probe.source)
 			var gap *NotYet
 			if !errors.As(err, &gap) || !strings.Contains(gap.What, probe.reason) {
-				t.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
+				test.Fatalf("got %v, want a NotYet saying %q", err, probe.reason)
 			}
 		})
 	}
@@ -154,11 +205,18 @@ func TestNestedIterableCalleeRoadsAreNotYet(t *testing.T) {
 // a name that resolves to a function declaration, so this holds the second line on its own. Mutant
 // (internal/oracle/testdata/generators/mutants.md, S3c-1): its target test made `if false {`, and the
 // Unknown row answers yes, or panics reading a target an Unknown answer doesn't have.
-func TestNestedIterableCalleeIsExactlyOneBody(t *testing.T) {
-	t.Parallel()
+func TestNestedIterableCalleeIsExactlyOneBody(test *testing.T) {
+	test.Parallel()
 	program := &ir.Program{
-		Locals:    []ir.Local{{Name: "consume", Type: ir.Closure, NestedFunction: 1}, {Name: "run", Type: ir.Closure}, {Name: "items", Type: ir.Object}},
-		Functions: []ir.Function{{Name: "consume", Parameters: []int{2}, Closure: true, NestedParent: 2}, {Name: "host"}},
+		Locals: []ir.Local{
+			{Name: "consume", Type: ir.Closure, NestedFunction: 1},
+			{Name: "run", Type: ir.Closure},
+			{Name: "items", Type: ir.Object},
+		},
+		Functions: []ir.Function{
+			{Name: "consume", Parameters: []int{2}, Closure: true, NestedParent: 2},
+			{Name: "host"},
+		},
 	}
 	for _, row := range []struct {
 		name string
@@ -175,8 +233,8 @@ func TestNestedIterableCalleeIsExactlyOneBody(t *testing.T) {
 		{"a module function's call", ir.Call{Function: 1}, true},
 		{"a virtual call", ir.Call{Function: 1, Virtual: 1}, false},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			answer := func() (one bool, err error) {
 				defer func() {
 					if recovered := recover(); recovered != nil {
@@ -188,7 +246,7 @@ func TestNestedIterableCalleeIsExactlyOneBody(t *testing.T) {
 			}
 			one, err := answer()
 			if err != nil || one != row.one {
-				t.Fatalf("one body %t (%v), want %t", one, err, row.one)
+				test.Fatalf("one body %t (%v), want %t", one, err, row.one)
 			}
 		})
 	}
@@ -201,9 +259,9 @@ func TestNestedIterableCalleeIsExactlyOneBody(t *testing.T) {
 // S3c-1. Mutants (internal/oracle/testdata/generators/mutants.md, S3c-1): onlyCalledDirectly
 // answering yes for a closure also passed as a callback, and the passed row goes red; the exemption
 // read by the shared graph, and the shared rows go red.
-func TestOnlyCalledDirectlyIsTheViewProofsAlone(t *testing.T) {
-	t.Parallel()
-	program, err := lowerSource(t, `function host(seed: number): number {
+func TestOnlyCalledDirectlyIsTheViewProofsAlone(test *testing.T) {
+	test.Parallel()
+	program, err := lowerSource(test, `function host(seed: number): number {
 	function inc(n: number): number {
 		return n + seed;
 	}
@@ -222,7 +280,7 @@ func TestOnlyCalledDirectlyIsTheViewProofsAlone(t *testing.T) {
 console.log(String(host(1)));
 `)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	named := map[string]int{}
 	for index, function := range program.Functions {
@@ -237,17 +295,22 @@ console.log(String(host(1)));
 	}{{"inc", true}, {"twice", true}, {"down", true}, {"passed", false}} {
 		function, found := named[row.name]
 		if !found {
-			t.Fatalf("no function %s", row.name)
+			test.Fatalf("no function %s", row.name)
 		}
 		parameter := program.Functions[function].Parameters[0] + 1
 		if got := calls.onlyCalledDirectly(function); got != row.direct {
-			t.Errorf("%s: onlyCalledDirectly %t, want %t", row.name, got, row.direct)
+			test.Errorf("%s: onlyCalledDirectly %t, want %t", row.name, got, row.direct)
 		}
 		if !shared.unknownParameters[parameter] {
-			t.Errorf("%s: the shared graph's parameter is known, where a MakeClosure leaves it unknown", row.name)
+			test.Errorf("%s: the shared graph's parameter is known, where a MakeClosure leaves it unknown", row.name)
 		}
 		if proof.unknownParameters[parameter] == row.direct {
-			t.Errorf("%s: the view proof's parameter unknown %t, want %t", row.name, proof.unknownParameters[parameter], !row.direct)
+			test.Errorf(
+				"%s: the view proof's parameter unknown %t, want %t",
+				row.name,
+				proof.unknownParameters[parameter],
+				!row.direct,
+			)
 		}
 	}
 }

@@ -14,13 +14,16 @@ import (
 // each: the refusal's Where is whereOf's, a program declaration or the first file, never lib's Array.
 // Mutants: whereOf returning f.where[proven] raw, and slotsOf panics in Program.Where; whereOf taking any
 // declaration, and list is refused at lib.es5.d.ts.
-func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(t *testing.T) {
-	t.Parallel()
+func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"list", "pair"} {
-		f, types := cycleIndexTypes(t, `interface Node { kids: Node[] } declare const list: Node[]; declare const pair: [Node];`)
+		f, types := cycleIndexTypes(
+			test,
+			`interface Node { kids: Node[] } declare const list: Node[]; declare const pair: [Node];`,
+		)
 		holder := types[name]
 		if holder == nil {
-			t.Fatalf("no type for %s", name)
+			test.Fatalf("no type for %s", name)
 		}
 		f.where[holder] = nil
 		f.writes = []fresh.Write{{Kind: fresh.WriteElement, Function: -1, Why: "a write the test plants"}}
@@ -28,22 +31,26 @@ func TestCycleRefusalOfAHolderMetWithNoNodeHasAWhere(t *testing.T) {
 		func() {
 			defer func() {
 				if recovered := recover(); recovered != nil {
-					t.Errorf("slotsOf(%s) panicked with the holder met with no node: %v", name, recovered)
+					test.Errorf("slotsOf(%s) panicked with the holder met with no node: %v", name, recovered)
 				}
 			}()
 			if err := f.slotsOf(holder); !errors.As(err, &refused) {
-				t.Errorf("slotsOf(%s): got %v, want the cycle refusal", name, err)
+				test.Errorf("slotsOf(%s): got %v, want the cycle refusal", name, err)
 			}
 		}()
 		if refused == nil {
 			continue
 		}
 		if !refused.cycle || refused.Where == "" {
-			t.Errorf("slotsOf(%s): got %+v, want a cycle refusal with a Where", name, refused)
+			test.Errorf("slotsOf(%s): got %+v, want a cycle refusal with a Where", name, refused)
 		}
 		if strings.HasPrefix(refused.Where, "bundled:///") {
-			t.Errorf("slotsOf(%s) refused at %s, in the library, where the program can't change anything", name, refused.Where)
+			test.Errorf(
+				"slotsOf(%s) refused at %s, in the library, where the program can't change anything",
+				name,
+				refused.Where,
+			)
 		}
-		t.Logf("%s refused at %s: %s", name, refused.Where, refused.What)
+		test.Logf("%s refused at %s: %s", name, refused.Where, refused.What)
 	}
 }

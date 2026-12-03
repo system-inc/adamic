@@ -16,8 +16,8 @@ import (
 // other library type is: Readonly of a program shape, and Object (Compiler's probe, where Readonly read name as
 // undefined on the JavaScript backend at b27afecc, J-0ae74sb). A Partial of one takes no function at all: tsc's
 // weak-type check (TS2559) doesn't count the members a function has from Function, even one named in the shape.
-func TestFunctionSeenAsObjectStops(t *testing.T) {
-	t.Parallel()
+func TestFunctionSeenAsObjectStops(test *testing.T) {
+	test.Parallel()
 	const stop = "a function value of type () => void seen as Named, an object type without a call signature, whose properties would be read off the function"
 	for _, probe := range []struct {
 		name, stdout, refusal string
@@ -27,52 +27,67 @@ func TestFunctionSeenAsObjectStops(t *testing.T) {
 		{name: "e06.ts", stdout: "named\n", refusal: ":7:31: stage 0 can't lower " + stop + " yet"},
 		{name: "e08.ts", stdout: "named\n", refusal: ":11:19: stage 0 can't lower " + stop + " yet"},
 		{name: "argument.ts", stdout: "named\n", refusal: ":8:3: stage 0 can't lower " + stop + " yet"},
-		{name: "readonly.ts", stdout: "named\n", refusal: ":6:28: stage 0 can't lower a function value of type () => void seen as Readonly<Shape>, an object type without a call signature, whose properties would be read off the function yet"},
-		{name: "object.ts", stdout: "true\n", refusal: ":2:19: stage 0 can't lower a function value of type () => void seen as Object, an object type without a call signature, whose properties would be read off the function yet"},
-		{name: "e06.a", refusal: ":7:31: Adamic 0.1 refuses " + stop + "; give the type the function's call signature, or hand an object holding the members it names (adamic/invariant-mutable)"},
+		{
+			name:    "readonly.ts",
+			stdout:  "named\n",
+			refusal: ":6:28: stage 0 can't lower a function value of type () => void seen as Readonly<Shape>, an object type without a call signature, whose properties would be read off the function yet",
+		},
+		{
+			name:    "object.ts",
+			stdout:  "true\n",
+			refusal: ":2:19: stage 0 can't lower a function value of type () => void seen as Object, an object type without a call signature, whose properties would be read off the function yet",
+		},
+		{name: "e06.a", refusal: ":7:31: Adamic 0.1 refuses " +
+			stop +
+			"; give the type the function's call signature, or hand an object holding the members it names (adamic/invariant-mutable)"},
 		{name: "e07.ts", stdout: "object\nundefined\nliteral named\n"},
 		{name: "control_arrow.ts", stdout: "called\n"},
 		{name: "control_callable.ts", stdout: "called\n"},
 		{name: "control_function.ts", stdout: "function\n", notThisStop: true},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/function_as_object", probe.name))
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/function_as_object", probe.name),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			node := run{stdout: []byte(probe.stdout)}
 			if probe.stdout != "" {
-				if difference := disagreement(node, onNode(t, path)); difference != "" {
-					t.Fatal("source Node: " + difference)
+				if difference := disagreement(node, onNode(test, path)); difference != "" {
+					test.Fatal("source Node: " + difference)
 				}
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if probe.refusal != "" {
 				if err == nil || strings.TrimPrefix(err.Error(), path) != probe.refusal {
-					t.Fatalf("want %q, got %v", probe.refusal, err)
+					test.Fatalf("want %q, got %v", probe.refusal, err)
 				}
 				return
 			}
 			if probe.notThisStop && err != nil {
 				// lib's Function may stop on a road of its own; it's never this one.
 				if strings.Contains(err.Error(), "an object type without a call signature") {
-					t.Fatalf("Function is a library's type, never this stop's: %v", err)
+					test.Fatalf("Function is a library's type, never this stop's: %v", err)
 				}
-				t.Log(err)
+				test.Log(err)
 				return
 			}
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for backend, got := range map[string]run{"sanitized native": sanitized, "JavaScript": onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for backend, got := range map[string]run{
+				"sanitized native": sanitized,
+				"JavaScript":       onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Errorf("%s: %s", backend, difference)
+					test.Errorf("%s: %s", backend, difference)
 				}
 			}
-			if report := leaksUncached(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaksUncached(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

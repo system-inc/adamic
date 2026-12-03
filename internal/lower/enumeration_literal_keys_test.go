@@ -14,8 +14,8 @@ import (
 	"github.com/system-inc/adamic/internal/load"
 )
 
-func TestEnumerationLiteralKeyBoundaries(t *testing.T) {
-	t.Parallel()
+func TestEnumerationLiteralKeyBoundaries(test *testing.T) {
+	test.Parallel()
 	const outside = "const unrelated = { '#': 1 };\n"
 	const reserved = "Object enumeration of a literal with reserved or symbol key storage"
 	var chain strings.Builder
@@ -38,24 +38,55 @@ func TestEnumerationLiteralKeyBoundaries(t *testing.T) {
 		{"method", outside + "Object.values({ key() { return 1; } });", false, true},
 		{"clean spread", outside + "const source = { key: 1 }; Object.values({ ...source });", false, false},
 		{"reserved spread", "const source = { '#': 1 }; Object.values({ ...source });", false, true},
-		{"reserved nested spread", "const source = { '#': 1 }; const copy = { ...source }; Object.values({ ...copy });", false, true},
-		{"prototype spread", outside + "const __proto__ = 1; const source = { __proto__ }; Object.values({ ...source });", false, true},
-		{"written source", outside + "const source = { key: 1 }; Object.values({ ...source }); source.key = 2;", false, true},
-		{"parameter source", outside + "function read(source: { key: number }) { return Object.values({ ...source }); }", false, true},
-		{"call source", outside + "function source() { return { key: 1 }; } Object.values({ ...source() });", false, true},
-		{"escaped source", outside + "function write(target: { [key: string]: number }) { target['#'] = 2; } const source = { key: 1 }; write(source); Object.values({ ...source });", false, true},
+		{
+			"reserved nested spread",
+			"const source = { '#': 1 }; const copy = { ...source }; Object.values({ ...copy });",
+			false,
+			true,
+		},
+		{
+			"prototype spread",
+			outside + "const __proto__ = 1; const source = { __proto__ }; Object.values({ ...source });",
+			false,
+			true,
+		},
+		{
+			"written source",
+			outside + "const source = { key: 1 }; Object.values({ ...source }); source.key = 2;",
+			false,
+			true,
+		},
+		{
+			"parameter source",
+			outside + "function read(source: { key: number }) { return Object.values({ ...source }); }",
+			false,
+			true,
+		},
+		{
+			"call source",
+			outside + "function source() { return { key: 1 }; } Object.values({ ...source() });",
+			false,
+			true,
+		},
+		{
+			"escaped source",
+			outside +
+				"function write(target: { [key: string]: number }) { target['#'] = 2; } const source = { key: 1 }; write(source); Object.values({ ...source });",
+			false,
+			true,
+		},
 		{"depth bound", chain.String(), false, true},
 		{"deep descriptor scan", outside + "Object.values({ key: 1 });", true, true},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.ts")
 			if err := os.WriteFile(path, []byte(row.source), 0o644); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			program, err := load.Load([]string{path})
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			file := program.Files()[0]
 			checked, release := program.Checker(context.Background(), file)
@@ -74,7 +105,7 @@ func TestEnumerationLiteralKeyBoundaries(t *testing.T) {
 			}
 			file.AsNode().ForEachChild(find)
 			if call == nil {
-				t.Fatal("Object.values call not found")
+				test.Fatal("Object.values call not found")
 			}
 			// Ask the guard directly so a later object lowering refusal
 			// (for example object.go's prototype guard) cannot hide its answer.
@@ -82,13 +113,13 @@ func TestEnumerationLiteralKeyBoundaries(t *testing.T) {
 			err = lower.enumerationDescriptors(call, call.AsCallExpression().Arguments.Nodes[0], row.deep, false)
 			if !row.stops {
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				return
 			}
 			var stop *NotYet
 			if !errors.As(err, &stop) || stop.What != reserved {
-				t.Fatalf("want %q, got %v", reserved, err)
+				test.Fatalf("want %q, got %v", reserved, err)
 			}
 		})
 	}

@@ -57,19 +57,19 @@ console.log(String(raw.child.other));
 //
 // Not parallel: viewSiteIndexBuilds counts every build in the package while it's set, and no parallel
 // test runs beside a sequential one.
-func TestViewSiteIndexIsBuiltOncePerLowering(t *testing.T) {
+func TestViewSiteIndexIsBuiltOncePerLowering(test *testing.T) {
 	var builds atomic.Int64
 	viewSiteIndexBuilds.Store(&builds)
 	defer viewSiteIndexBuilds.Store(nil)
-	keyed, err := lowerKeyed(t, writeAgreementSource(t, "main.ts", viewSitesCasts))
+	keyed, err := lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if len(keyed.lowering.viewSources) < 3 {
-		t.Fatalf("the fixture made %d views, not its three casts", len(keyed.lowering.viewSources))
+		test.Fatalf("the fixture made %d views, not its three casts", len(keyed.lowering.viewSources))
 	}
 	if built := builds.Load(); built != 1 {
-		t.Fatalf("%d views built the site index %d times", len(keyed.lowering.viewSources), built)
+		test.Fatalf("%d views built the site index %d times", len(keyed.lowering.viewSources), built)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestViewSiteIndexIsBuiltOncePerLowering(t *testing.T) {
 //
 // Not parallel: it lowers with viewWalkCompare on, so One's walk is held to the whole walk's at that call, which
 // tells the recheck was made at the call that owes it, not only that the key exists by the time lowering ends.
-func TestViewSiteAskedAgainWhenItsNameGainsAKey(t *testing.T) {
+func TestViewSiteAskedAgainWhenItsNameGainsAKey(test *testing.T) {
 	viewWalkCompare.Store(true)
 	defer viewWalkCompare.Store(false)
 	var keyed keyedProgram
@@ -89,13 +89,13 @@ func TestViewSiteAskedAgainWhenItsNameGainsAKey(t *testing.T) {
 	func() {
 		defer func() {
 			if failure := recover(); failure != nil {
-				t.Fatalf("%v", failure)
+				test.Fatalf("%v", failure)
 			}
 		}()
-		keyed, err = lowerKeyed(t, writeAgreementSource(t, "main.ts", viewSitesCasts))
+		keyed, err = lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
 	}()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// The premise: Other's view comes before One's, so x.b was judged before One:b was a key.
 	order := map[string]int{}
@@ -107,12 +107,15 @@ func TestViewSiteAskedAgainWhenItsNameGainsAKey(t *testing.T) {
 	otherAt, otherFound := order["Other"]
 	oneAt, oneFound := order["One"]
 	if !otherFound || !oneFound || otherAt > oneAt {
-		t.Fatalf("the fixture's views aren't Other's before One's: %v", order)
+		test.Fatalf("the fixture's views aren't Other's before One's: %v", order)
 	}
 	var receiver *checker.Type
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if node.Kind == ast.KindPropertyAccessExpression && node.Name().Text() == "b" && ast.IsIdentifier(node.AsPropertyAccessExpression().Expression) && node.AsPropertyAccessExpression().Expression.Text() == "either" {
+		if node.Kind == ast.KindPropertyAccessExpression &&
+			node.Name().Text() == "b" &&
+			ast.IsIdentifier(node.AsPropertyAccessExpression().Expression) &&
+			node.AsPropertyAccessExpression().Expression.Text() == "either" {
 			receiver = keyed.lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression)
 		}
 		node.ForEachChild(visit)
@@ -120,28 +123,32 @@ func TestViewSiteAskedAgainWhenItsNameGainsAKey(t *testing.T) {
 	}
 	keyed.entry.AsNode().ForEachChild(visit)
 	if receiver == nil || receiver.Flags()&checker.TypeFlagsUnion == 0 {
-		t.Fatal("the fixture has no either.b through a union receiver")
+		test.Fatal("the fixture has no either.b through a union receiver")
 	}
 	if !keyed.lowering.result.CheckedFields[ir.CheckedFieldKey(int(receiver.Id()), "b")] {
-		t.Fatalf("either.b through %s isn't checked: One's view registered One:b after Other's walk judged x.b, and nothing asked it again", keyed.lowering.checker.TypeToString(receiver))
+		test.Fatalf(
+			"either.b through %s isn't checked: One's view registered One:b after Other's walk judged x.b, and nothing asked it again",
+			keyed.lowering.checker.TypeToString(receiver),
+		)
 	}
 }
 
 // Of two accesses a view refuses, the error names the first in the modules' preorder, as the whole walk
 // did: the write on line 5, not the one on line 6. Mutant: the indexed walk going on past a refusal and
 // keeping the last.
-func TestViewRefusesItsFirstSiteInPreorder(t *testing.T) {
-	t.Parallel()
+func TestViewRefusesItsFirstSiteInPreorder(test *testing.T) {
+	test.Parallel()
 	// Since #5qx6qv4 the view walk holds a write's stop for the statement nearest it, so in .a the cast's own
 	// refusal answers first, at 4:32. The held stops' order, the first in the walk's preorder, is pinned by
 	// TestSourceSlotPendingViewWriteStopsHeldTheSameWay's "two writes, the first fires".
-	_, err := lowerSource(t, viewSitesTwoWrites)
+	_, err := lowerSource(test, viewSitesTwoWrites)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(refused.What, "a downcast from Base to Box in .a whose checks no proof erases") {
-		t.Fatalf("got %v, want the .a cast refused", err)
+	if !errors.As(err, &refused) ||
+		!strings.Contains(refused.What, "a downcast from Base to Box in .a whose checks no proof erases") {
+		test.Fatalf("got %v, want the .a cast refused", err)
 	}
 	if !strings.Contains(refused.Where, "main.a:4:") {
-		t.Fatalf("refused at %s, not the cast's line 4", refused.Where)
+		test.Fatalf("refused at %s, not the cast's line 4", refused.Where)
 	}
 }
 
@@ -164,7 +171,8 @@ func viewWalkPrograms() ([]string, error) {
 			return err
 		}
 		// A .d.ts is no program, only declarations another file names.
-		if !entry.IsDir() && (filepath.Ext(path) == ".a" || filepath.Ext(path) == ".ts" && !strings.HasSuffix(path, ".d.ts")) {
+		if !entry.IsDir() &&
+			(filepath.Ext(path) == ".a" || filepath.Ext(path) == ".ts" && !strings.HasSuffix(path, ".d.ts")) {
 			names = append(names, strings.TrimPrefix(filepath.ToSlash(path), "../oracle/testdata/"))
 		}
 		return nil
@@ -194,23 +202,23 @@ func viewWalkShardPrograms(names []string, shard uint64) []string {
 // TestViewWalkShardsCoverEveryProgram holds the shards to every program exactly once.
 //
 // Its subtests are parallel with one another, and the switch goes off only once they're done.
-func runViewWalkShard(t *testing.T, shard uint64) {
-	t.Helper()
+func runViewWalkShard(test *testing.T, shard uint64) {
+	test.Helper()
 	viewWalkCompare.Store(true)
-	t.Cleanup(func() { viewWalkCompare.Store(false) })
+	test.Cleanup(func() { viewWalkCompare.Store(false) })
 	names, err := viewWalkPrograms()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := viewWalkShardPrograms(names, shard)
 	var viewed atomic.Int64
-	t.Run("programs", func(t *testing.T) {
+	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
+			test.Run(name, func(test *testing.T) {
+				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
 				if source, pinned := viewWalkPins[name]; pinned {
-					path = writeAgreementSource(t, filepath.Base(name), source)
+					path = writeAgreementSource(test, filepath.Base(name), source)
 				}
 				loaded, err := load.Load([]string{path})
 				if err != nil {
@@ -218,7 +226,7 @@ func runViewWalkShard(t *testing.T, shard uint64) {
 				}
 				defer func() {
 					if failure := recover(); failure != nil {
-						t.Fatalf("%s: %v", path, failure)
+						test.Fatalf("%s: %v", path, failure)
 					}
 				}()
 				if program, err := Lower(context.Background(), loaded); err == nil && len(program.ViewOrigins) != 0 {
@@ -228,7 +236,13 @@ func runViewWalkShard(t *testing.T, shard uint64) {
 		}
 	})
 	if viewed.Load() == 0 {
-		t.Fatalf("no program of shard %d lowered with a view, so nothing was compared", shard)
+		test.Fatalf("no program of shard %d lowered with a view, so nothing was compared", shard)
 	}
-	t.Logf("%d of %d programs lowered with views in shard %d of %d, each walk compared", viewed.Load(), len(programs), shard, viewWalkShardCount)
+	test.Logf(
+		"%d of %d programs lowered with views in shard %d of %d, each walk compared",
+		viewed.Load(),
+		len(programs),
+		shard,
+		viewWalkShardCount,
+	)
 }

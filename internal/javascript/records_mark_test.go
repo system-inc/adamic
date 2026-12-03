@@ -12,20 +12,23 @@ import (
 // each pass a narrow to a record and stop one to a fixed object, and a plain object literal the other way round.
 // Mutant: make either maker without the mark (records.go's recordLiteral, or the ObjectLiteral's Record arm), and its
 // row narrows to a fixed object without stopping.
-func TestRecordMakersCarryTheMark(t *testing.T) {
-	t.Parallel()
+func TestRecordMakersCarryTheMark(test *testing.T) {
+	test.Parallel()
 	value := ir.StringConstant{Index: 0}
 	for _, maker := range []struct {
 		name   string
 		made   ir.Expression
 		record bool
 	}{
-		{"record literal", ir.RecordLiteral{Element: ir.String, Entries: []ir.RecordEntry{{Key: ir.StringConstant{Index: 1}, Value: value}}}, true},
+		{"record literal", ir.RecordLiteral{
+			Element: ir.String,
+			Entries: []ir.RecordEntry{{Key: ir.StringConstant{Index: 1}, Value: value}},
+		}, true},
 		{"entries record", ir.ObjectLiteral{Record: true, Fields: []ir.Field{{Name: "k", Value: value}}}, true},
 		{"fixed object", ir.ObjectLiteral{Fields: []ir.Field{{Name: "k", Value: value}}}, false},
 	} {
-		t.Run(maker.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(maker.name, func(test *testing.T) {
+			test.Parallel()
 			e := emitter{program: &ir.Program{Strings: []string{"a", "k"}}}
 			made := e.valueRaw(maker.made)
 			kept, refused := 14, 4
@@ -42,7 +45,7 @@ func TestRecordMakersCarryTheMark(t *testing.T) {
 			if !maker.record {
 				mark = "false"
 			}
-			runViewNode(t, source, mark+"\ntrue\n", "adamic: panic: refused\n", 70)
+			runViewNode(test, source, mark+"\ntrue\n", "adamic: panic: refused\n", 70)
 		})
 	}
 }

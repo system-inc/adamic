@@ -10,8 +10,8 @@ import (
 
 // An unpublished slot does not supply a callee, even with initialized storage.
 // Publishing that same slot makes it visible through the same lookup cache.
-func TestObjectCalleeAbsentSlot(t *testing.T) {
-	t.Parallel()
+func TestObjectCalleeAbsentSlot(test *testing.T) {
+	test.Parallel()
 	const harness = `#include "adamic.h"
 #include <stdio.h>
 
@@ -48,12 +48,12 @@ int main(void) {
 	return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "object-callee")
+	binary := filepath.Join(test.TempDir(), "object-callee")
 	if err := Build(harness, binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	stdout, stderr, err := recordOutput(exec.CommandContext(t.Context(), binary))
+	stdout, stderr, err := recordOutput(exec.CommandContext(test.Context(), binary))
 	if err != nil || stdout != "" || stderr != "" {
-		t.Fatalf("callee lookup: %v\nstdout %q\nstderr %q", err, stdout, stderr)
+		test.Fatalf("callee lookup: %v\nstdout %q\nstderr %q", err, stdout, stderr)
 	}
 }

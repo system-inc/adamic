@@ -93,7 +93,8 @@ func loweringSettings(source, function string) (map[string]string, error) {
 			return nil, err
 		}
 		setting := text.String()
-		if key == "moduleFormat" && setting == "moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript)" {
+		if key == "moduleFormat" &&
+			setting == "moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript)" {
 			setting = "moduleFormat"
 		}
 		result[key] = setting
@@ -126,55 +127,60 @@ func moduleFormatGap(production, census string) error {
 	return nil
 }
 
-func TestLatentModuleFormatMatchesProduction(t *testing.T) {
-	t.Parallel()
+func TestLatentModuleFormatMatchesProduction(test *testing.T) {
+	test.Parallel()
 	p, err := os.ReadFile("../../../../internal/lower/lower.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	c, err := os.ReadFile("../units.go.txt")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if err := moduleFormatGap(string(p), string(c)); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 }
 
-func TestLatentModuleFormatOmissionMutant(t *testing.T) {
-	t.Parallel()
+func TestLatentModuleFormatOmissionMutant(test *testing.T) {
+	test.Parallel()
 	p, err := os.ReadFile("../../../../internal/lower/lower.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	c, err := os.ReadFile("../units.go.txt")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	mutant := strings.Replace(string(c), "moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), ", "", 1)
+	mutant := strings.Replace(
+		string(c),
+		"moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), ",
+		"",
+		1,
+	)
 	if mutant == string(c) {
-		t.Fatal("mutant did not change literal")
+		test.Fatal("mutant did not change literal")
 	}
 	if err := moduleFormatGap(string(p), mutant); err == nil || !strings.Contains(err.Error(), "moduleFormat") {
-		t.Fatalf("omission mutant survived: %v", err)
+		test.Fatalf("omission mutant survived: %v", err)
 	}
 }
 
-func TestProductionModuleFormatAssignmentOmissionMutant(t *testing.T) {
-	t.Parallel()
+func TestProductionModuleFormatAssignmentOmissionMutant(test *testing.T) {
+	test.Parallel()
 	p, err := os.ReadFile("../../../../internal/lower/lower.go")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	c, err := os.ReadFile("../units.go.txt")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	mutant := strings.Replace(string(p), "\tlowering.moduleFormat = moduleFormat\n", "", 1)
 	if mutant == string(p) {
-		t.Fatal("mutant did not delete production assignment")
+		test.Fatal("mutant did not delete production assignment")
 	}
 	if err := moduleFormatGap(mutant, string(c)); err == nil || !strings.Contains(err.Error(), "moduleFormat") {
-		t.Fatalf("production assignment omission mutant survived: %v", err)
+		test.Fatalf("production assignment omission mutant survived: %v", err)
 	}
 }

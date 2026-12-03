@@ -17,15 +17,20 @@ import (
 // JavaScript backend exited 70. Each stop is lowering's, so it holds both backends. Node's own answer is pinned
 // beside it, so a fixture that stopped hiding its override shows here. Mutant (scratch-jm): the literal related by
 // its fresh type again turns every literal row red.
-func TestPrototypeOverrideFieldsThroughAViewStop(t *testing.T) {
-	t.Parallel()
+func TestPrototypeOverrideFieldsThroughAViewStop(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		file, words, node string
 		nodeExits         bool
 	}{
 		{"has_own_field.ts", "a user-defined hasOwnProperty may be hidden by the view", "false\n", false},
 		{"has_own_number_field.ts", "a user-defined hasOwnProperty may be hidden by the view", "", true},
-		{"property_is_enumerable_field.ts", "a user-defined propertyIsEnumerable may be hidden by the view", "false\n", false},
+		{
+			"property_is_enumerable_field.ts",
+			"a user-defined propertyIsEnumerable may be hidden by the view",
+			"false\n",
+			false,
+		},
 		{"to_string_field.ts", "a user-defined toString may be hidden by the view", "mine\n", false},
 		{"to_locale_string_field.ts", "a user-defined toLocaleString may be hidden by the view", "mine\n", false},
 		// Object.prototype.toString.call reads the tag and never the own toString, so Node prints [object Object];
@@ -35,24 +40,34 @@ func TestPrototypeOverrideFieldsThroughAViewStop(t *testing.T) {
 		// The class method's stop, which main already had.
 		{"has_own_method.ts", "a user-defined hasOwnProperty may be hidden by the view", "false\n", false},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/prototype_override_fields", probe.file))
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/prototype_override_fields", probe.file),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if probe.nodeExits {
 				if truth.exitCode == 0 {
-					t.Fatalf("source Node: exit 0, stdout %q, want the TypeError calling a number", truth.stdout)
+					test.Fatalf("source Node: exit 0, stdout %q, want the TypeError calling a number", truth.stdout)
 				}
 			} else if truth.exitCode != 0 || string(truth.stdout) != probe.node {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q, want %q", truth.exitCode, truth.stdout, truth.stderr, probe.node)
+				test.Fatalf(
+					"source Node: exit %d, stdout %q, stderr %q, want %q",
+					truth.exitCode,
+					truth.stdout,
+					truth.stderr,
+					probe.node,
+				)
 			}
-			_, err = lowered(t, path)
+			_, err = lowered(test, path)
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.file) || !strings.Contains(err.Error(), probe.words) {
-				t.Fatalf("want NotYet with %q, got %v", probe.words, err)
+			if !errors.As(err, &notYet) ||
+				!strings.Contains(err.Error(), probe.file) ||
+				!strings.Contains(err.Error(), probe.words) {
+				test.Fatalf("want NotYet with %q, got %v", probe.words, err)
 			}
 		})
 	}
@@ -61,23 +76,23 @@ func TestPrototypeOverrideFieldsThroughAViewStop(t *testing.T) {
 // A literal the view hides nothing of still lowers and agrees with Node on every backend, sanitized and leaking
 // nothing: one with only the view's field, and one with a field the view lacks that names no Object.prototype
 // method, which the relation by regular type now walks.
-func TestPrototypeOverrideFieldsControlsAgree(t *testing.T) {
-	t.Parallel()
+func TestPrototypeOverrideFieldsControlsAgree(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ file, node string }{
 		{"no_override.ts", "true\n"},
 		{"unrelated_extra_field.ts", "true\n"},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/prototype_override_fields/" + probe.file
 			path, err := filepath.Abs(filepath.Join(repository, relative))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != probe.node {
-				t.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.node)
+			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != probe.node {
+				test.Fatalf("source Node: exit %d, stdout %q, want %q", truth.exitCode, truth.stdout, probe.node)
 			}
-			generatorAgrees(t, relative)
+			generatorAgrees(test, relative)
 		})
 	}
 }

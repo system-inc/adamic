@@ -26,11 +26,11 @@ var latentPrepassTemplates = []string{
 	"stage3/census/predicates/tools/lower.go.txt",
 }
 
-func latentPrepassRead(t *testing.T, path string) string {
-	t.Helper()
+func latentPrepassRead(test *testing.T, path string) string {
+	test.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return string(data)
 }
@@ -101,7 +101,10 @@ func latentProductionPrepasses(source string) ([]string, error) {
 	}
 	visit("Lower")
 	if len(windows) != 1 || len(windows[0]) == 0 {
-		return nil, fmt.Errorf("Lower: expected one reachable moduleOrder-to-refuse prepass window, found %d", len(windows))
+		return nil, fmt.Errorf(
+			"Lower: expected one reachable moduleOrder-to-refuse prepass window, found %d",
+			len(windows),
+		)
 	}
 	return windows[0], nil
 }
@@ -150,7 +153,10 @@ func latentPrepassGaps(production string, templates map[string]string) []string 
 				continue
 			}
 			if cursor >= len(calls) || calls[cursor] != method {
-				gaps = append(gaps, fmt.Sprintf("%s: production prepass %s missing or out of order (calls %v)", path, method, calls))
+				gaps = append(
+					gaps,
+					fmt.Sprintf("%s: production prepass %s missing or out of order (calls %v)", path, method, calls),
+				)
 				continue
 			}
 			cursor++
@@ -162,15 +168,18 @@ func latentPrepassGaps(production string, templates map[string]string) []string 
 	return gaps
 }
 
-func TestLatentCensusPrepassesTrackProductionSygfnmc(t *testing.T) {
-	t.Parallel()
+func TestLatentCensusPrepassesTrackProductionSygfnmc(test *testing.T) {
+	test.Parallel()
 	root := "../../.."
 	templates := map[string]string{}
 	for _, path := range latentPrepassTemplates {
-		templates[path] = latentPrepassRead(t, filepath.Join(root, path))
+		templates[path] = latentPrepassRead(test, filepath.Join(root, path))
 	}
-	for _, gap := range latentPrepassGaps(latentPrepassRead(t, filepath.Join(root, "internal/lower/lower.go")), templates) {
-		t.Error(gap)
+	for _, gap := range latentPrepassGaps(
+		latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")),
+		templates,
+	) {
+		test.Error(gap)
 	}
 }
 
@@ -241,7 +250,12 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 			}
 			method, ok := call.Fun.(*ast.SelectorExpr)
 			if ok && methods[method.Sel.Name] {
-				gaps = append(gaps, fmt.Sprintf("%s: production prepass %s error discarded at %s", path, method.Sel.Name, positions.Position(call.Pos())))
+				gaps = append(gaps, fmt.Sprintf(
+					"%s: production prepass %s error discarded at %s",
+					path,
+					method.Sel.Name,
+					positions.Position(call.Pos()),
+				))
 			}
 			return true
 		})
@@ -249,27 +263,27 @@ func latentDiscardedPrepassErrors(methods map[string]bool, templates map[string]
 	return gaps
 }
 
-func TestLatentPrepassErrorsAreRecorded(t *testing.T) {
-	t.Parallel()
+func TestLatentPrepassErrorsAreRecorded(test *testing.T) {
+	test.Parallel()
 	root := "../../.."
-	methods, err := latentErrorPrepasses(root, latentPrepassRead(t, filepath.Join(root, "internal/lower/lower.go")))
+	methods, err := latentErrorPrepasses(root, latentPrepassRead(test, filepath.Join(root, "internal/lower/lower.go")))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	templates := map[string]string{}
 	for _, pattern := range []string{"stage3/census/latent/*.go.txt", "stage3/census/predicates/tools/*.go.txt"} {
 		paths, err := filepath.Glob(filepath.Join(root, pattern))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if len(paths) == 0 {
-			t.Fatalf("no overlay templates for %s", pattern)
+			test.Fatalf("no overlay templates for %s", pattern)
 		}
 		for _, path := range paths {
-			templates[path] = latentPrepassRead(t, path)
+			templates[path] = latentPrepassRead(test, path)
 		}
 	}
 	for _, gap := range latentDiscardedPrepassErrors(methods, templates) {
-		t.Error(gap)
+		test.Error(gap)
 	}
 }

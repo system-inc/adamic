@@ -21,15 +21,19 @@ interface Target extends Base { value: { a: string } | null }
 function show(x: Base): void { if (claim(x)) console.log("accepted"); }
 `
 
-func TestCheckedPredicateUntaggedTargetAgrees(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedTargetAgrees(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, stdout string }{
-		{"primitive fields", `interface Target extends Base { text: string; count: number; ready: true; optional?: boolean }
+		{
+			"primitive fields",
+			`interface Target extends Base { text: string; count: number; ready: true; optional?: boolean }
 			` + untaggedPredicateCall + `
 			function show(x: Base): void { if (claim(x)) console.log(x.text); }
 			show({ marker: true, text: "ready", count: 3, ready: true } as Base);
 			show({ marker: true, text: "unread primitive fields", count: "bad", ready: false } as Base);
-		`, "ready\nunread primitive fields\n"},
+		`,
+			"ready\nunread primitive fields\n",
+		},
 		{"record", `interface Chain { message: string }
 			interface Target extends Base { messageText: string | Chain }
 			` + untaggedPredicateCall + `
@@ -71,62 +75,62 @@ func TestCheckedPredicateUntaggedTargetAgrees(t *testing.T) {
 			show({ marker: true, names } as Base);
 		`, "accepted\n"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, row.source, ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != row.stdout || stderr != "" {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, row.stdout)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != row.stdout || stderr != "" {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, row.stdout)
 			}
 		})
 	}
 }
 
-func TestCheckedPredicateUntaggedNullableUnionStaysPending(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedNullableUnionStaysPending(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, value string }{
 		{"null", "null"},
 		{"record", `{ a: "x" }`},
 		{"number", "3"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			source := untaggedNullablePredicate + "show({ marker: true, value: " + row.value + " } as Base);"
-			path := writeAgreementSource(t, "main.ts", source)
-			node := runAgreementNode(t, path)
+			path := writeAgreementSource(test, "main.ts", source)
+			node := runAgreementNode(test, path)
 			if node.code != 0 || string(node.stdout) != "accepted\n" || len(node.stderr) != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 			}
-			_, err := lowerSourceAs(t, source, ".ts")
+			_, err := lowerSourceAs(test, source, ".ts")
 			var pending *NotYet
 			const want = "checked predicate overload target Target"
 			if !errors.As(err, &pending) || pending.What != want {
-				t.Fatalf("want NotYet %q, got %v", want, err)
+				test.Fatalf("want NotYet %q, got %v", want, err)
 			}
 		})
 	}
 }
 
-func TestCheckedPredicateUntaggedCallableUnionStaysPending(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedCallableUnionStaysPending(test *testing.T) {
+	test.Parallel()
 	source := `interface Target extends Base { value: { a: string } | (() => void) }` + untaggedPredicateCall + `
 	function show(x: Base): void { if (claim(x)) console.log("accepted"); }
 	show({ marker: true, value: { a: "x" } } as Base);
 	`
-	path := writeAgreementSource(t, "main.ts", source)
-	node := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", source)
+	node := runAgreementNode(test, path)
 	if node.code != 0 || string(node.stdout) != "accepted\n" || len(node.stderr) != 0 {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 	}
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var pending *NotYet
 	const want = "checked predicate overload target Target"
 	if !errors.As(err, &pending) || pending.What != want {
-		t.Fatalf("want NotYet %q, got %v", want, err)
+		test.Fatalf("want NotYet %q, got %v", want, err)
 	}
 }
 
-func TestCheckedPredicateUntaggedTargetStopsAtRead(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedTargetStopsAtRead(test *testing.T) {
+	test.Parallel()
 	const header = `interface Entry { text: string }`
 	const record = `interface Target extends Base { entry: Entry; optional?: boolean }`
 	for _, row := range []struct{ name, source, diagnostic string }{
@@ -145,40 +149,58 @@ func TestCheckedPredicateUntaggedTargetStopsAtRead(t *testing.T) {
 			show({ marker: true, entries } as Base);
 		`, "element read failed: x.entries[0]"},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			path := writeAgreementSource(t, "main.ts", row.source)
-			node := runAgreementNode(t, path)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			path := writeAgreementSource(test, "main.ts", row.source)
+			node := runAgreementNode(test, path)
 			if node.code != 0 || string(node.stdout) != "undefined\n" || len(node.stderr) != 0 {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 			}
-			brandedStopsProgram(t, lowerAgreementEntry(t, path), "adamic: panic: "+row.diagnostic)
+			brandedStopsProgram(test, lowerAgreementEntry(test, path), "adamic: panic: "+row.diagnostic)
 		})
 	}
 }
 
-func TestCheckedPredicateUntaggedTargetKeptStops(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedTargetKeptStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, types, want string }{
-		{"method", `interface WithMethod { act(): void } interface Target extends Base { item: WithMethod }`, "a required field holding an untagged record (Target)"},
-		{"optional undefined-only field", `interface Target extends Base { item?: undefined }`, "checked predicate overload target Target"},
-		{"callable", `type Callable = () => number; interface Target extends Base { item: Callable }`, "checked predicate overload target Target"},
-		{"empty intersection", `type Target = { item: "left" } & { item: "right" };`, "checked predicate overload target"},
+		{
+			"method",
+			`interface WithMethod { act(): void } interface Target extends Base { item: WithMethod }`,
+			"a required field holding an untagged record (Target)",
+		},
+		{
+			"optional undefined-only field",
+			`interface Target extends Base { item?: undefined }`,
+			"checked predicate overload target Target",
+		},
+		{
+			"callable",
+			`type Callable = () => number; interface Target extends Base { item: Callable }`,
+			"checked predicate overload target Target",
+		},
+		{
+			"empty intersection",
+			`type Target = { item: "left" } & { item: "right" };`,
+			"checked predicate overload target",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			source := row.types + untaggedPredicateCall + `function show(x: Base): void { if (claim(x)) console.log("yes"); } show({ marker: true });`
-			_, err := lowerSourceAs(t, source, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			source := row.types +
+				untaggedPredicateCall +
+				`function show(x: Base): void { if (claim(x)) console.log("yes"); } show({ marker: true });`
+			_, err := lowerSourceAs(test, source, ".ts")
 			if err == nil || !strings.Contains(err.Error(), row.want) {
-				t.Fatalf("want %q, got %v", row.want, err)
+				test.Fatalf("want %q, got %v", row.want, err)
 			}
 		})
 	}
 }
 
 // The Map field can be left unread. The shared view engine still refuses a read.
-func TestCheckedPredicateUntaggedMapReadStaysUnsupported(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedMapReadStaysUnsupported(test *testing.T) {
+	test.Parallel()
 	source := `interface Target extends Base { names: Map<string, number> }
 		` + untaggedPredicateCall + `
 		function show(x: Base): void { if (claim(x)) console.log(String(x.names.get("alpha"))); }
@@ -186,36 +208,39 @@ func TestCheckedPredicateUntaggedMapReadStaysUnsupported(t *testing.T) {
 		names.set("alpha", 3);
 		show({ marker: true, names } as Base);
 	`
-	path := writeAgreementSource(t, "main.ts", source)
-	node := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", source)
+	node := runAgreementNode(test, path)
 	if node.code != 0 || string(node.stdout) != "3\n" || len(node.stderr) != 0 {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", node.code, node.stdout, node.stderr)
 	}
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	const want = "refuses checked view read of field names with unsupported collection contract"
 	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Fatalf("want %q, got %v", want, err)
+		test.Fatalf("want %q, got %v", want, err)
 	}
 }
 
-func TestCheckedPredicateUntaggedSetAgrees(t *testing.T) {
-	t.Parallel()
+func TestCheckedPredicateUntaggedSetAgrees(test *testing.T) {
+	test.Parallel()
 	const source = `interface Narrow { value: Set<number> } function claim(value: {value:Set<number>|string}): value is Narrow {return true;} claim({value:"text"});`
-	path := writeAgreementSource(t, "main.ts", source)
-	want := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", source)
+	want := runAgreementNode(test, path)
 	if want.code != 0 || len(want.stdout) != 0 || len(want.stderr) != 0 {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.code, want.stdout, want.stderr)
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", want.code, want.stdout, want.stderr)
 	}
-	program := lowerAgreementEntry(t, path)
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
+	program := lowerAgreementEntry(test, path)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
 	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	got := runAgreementNode(t, generated)
+	got := runAgreementNode(test, generated)
 	if got.code != want.code || string(got.stdout) != string(want.stdout) || string(got.stderr) != string(want.stderr) {
-		t.Fatalf("JavaScript: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+		test.Fatalf("JavaScript: exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
 	}
-	if code, stdout, stderr := brandedNative(t, program); code != want.code || stdout != string(want.stdout) || stderr != string(want.stderr) {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code != want.code || stdout != string(want.stdout) || stderr != string(want.stderr) {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

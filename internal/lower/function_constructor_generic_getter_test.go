@@ -33,68 +33,81 @@ console.log(String(second.kind));
 
 // A generic getter can fill a non-generic cache on both backends.
 // Keeping the getter's old generic-signature guard refuses the cast.
-func TestFunctionConstructorGenericGetterAgrees(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, functionConstructorGenericGetterProgram, ".ts")
-	code, out, errs := brandedNative(t, program)
+func TestFunctionConstructorGenericGetterAgrees(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, functionConstructorGenericGetterProgram, ".ts")
+	code, out, errs := brandedNative(test, program)
 	const want = "7 -1 -1\n9\n"
 	if code != 0 || out != want {
-		t.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and %q", code, out, errs, want)
+		test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and %q", code, out, errs, want)
 	}
 }
 
 // A direct new through the generic signature keeps its NotYet.
 // Removing the new site's generic-signature guard loses that diagnostic.
-func TestFunctionConstructorGenericGetterDirectNewStops(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorGenericGetterDirectNewStops(test *testing.T) {
+	test.Parallel()
 	source := strings.Replace(functionConstructorGenericGetterProgram, functionConstructorGenericGetterCacheNew,
 		"new (objectAllocator.getTokenConstructor())(Kind.A, -1, -1)", 1)
 	// The direct new infers Kind.A, so returning Tok<Kind> would stop at mutable invariance.
-	source = strings.Replace(source, "createBaseTokenNode(kind: Kind): Tok<Kind>", "createBaseTokenNode(kind: Kind): Tok<Kind.A>", 1)
-	_, err := lowerSourceAs(t, source, ".ts")
+	source = strings.Replace(
+		source,
+		"createBaseTokenNode(kind: Kind): Tok<Kind>",
+		"createBaseTokenNode(kind: Kind): Tok<Kind.A>",
+		1,
+	)
+	_, err := lowerSourceAs(test, source, ".ts")
 	const words = "a new through a generic construct signature"
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), words) {
-		t.Fatalf("want a NotYet holding %q, got %v", words, err)
+		test.Fatalf("want a NotYet holding %q, got %v", words, err)
 	}
 }
 
 // The checked view stops at the omitted end on both backends.
 // Dropping the checked view lets the read continue.
-func TestFunctionConstructorGenericGetterLieStopsAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorGenericGetterLieStopsAtTheRead(test *testing.T) {
+	test.Parallel()
 	source := strings.Replace(functionConstructorGenericGetterProgram, "    this.end = end;\n", "", 1)
-	path := writeAgreementSource(t, "main.ts", source)
-	node := runAgreementNode(t, path)
+	path := writeAgreementSource(test, "main.ts", source)
+	node := runAgreementNode(test, path)
 	if node.code != 0 || string(node.stdout) != "7 -1 undefined\n9\n" {
-		t.Fatalf("source Node: exit %d stdout %q, want exit 0 and the lie read", node.code, node.stdout)
+		test.Fatalf("source Node: exit %d stdout %q, want exit 0 and the lie read", node.code, node.stdout)
 	}
 
-	program := lowerAgreementEntry(t, path)
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
+	program := lowerAgreementEntry(test, path)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
 	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	backend := runAgreementNode(t, generated)
+	backend := runAgreementNode(test, generated)
 	if backend.code != 70 || len(backend.stdout) != 0 || !strings.HasPrefix(string(backend.stderr), "adamic: panic: ") {
-		t.Errorf("JavaScript backend: exit %d stdout %q stderr %q, want exit 70 at the checked read of end", backend.code, backend.stdout, backend.stderr)
+		test.Errorf(
+			"JavaScript backend: exit %d stdout %q stderr %q, want exit 70 at the checked read of end",
+			backend.code,
+			backend.stdout,
+			backend.stderr,
+		)
 	}
-	code, out, errs := brandedNative(t, program)
+	code, out, errs := brandedNative(test, program)
 	if code != 70 || out != "" || !strings.HasPrefix(errs, "adamic: panic: ") {
-		t.Errorf("native: exit %d stdout %q stderr %q, want exit 70 at the checked read of end", code, out, errs)
+		test.Errorf("native: exit %d stdout %q stderr %q, want exit 70 at the checked read of end", code, out, errs)
 	}
 }
 
 // The type-parameter guard in functionConstructorEligible leaves the cast on
 // main.ts line 9 refused. Admitting generic functions loses that refusal.
-func TestFunctionConstructorGenericGetterGenericFunctionStops(t *testing.T) {
-	t.Parallel()
+func TestFunctionConstructorGenericGetterGenericFunctionStops(test *testing.T) {
+	test.Parallel()
 	source := strings.Replace(functionConstructorGenericGetterProgram, "TokenObject(this: Tok<Kind>, kind: Kind",
 		"TokenObject<K extends Kind>(this: Tok<K>, kind: K", 1)
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	const words = "a cast the runtime can't check"
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.HasPrefix(refused.What, words) || !strings.Contains(refused.What, "to any, where any has no type to check") || !strings.HasSuffix(refused.Where, "main.ts:9:65") {
-		t.Fatalf("want a Refused holding %q at the getter cast on line 9, got %v", words, err)
+	if !errors.As(err, &refused) ||
+		!strings.HasPrefix(refused.What, words) ||
+		!strings.Contains(refused.What, "to any, where any has no type to check") ||
+		!strings.HasSuffix(refused.Where, "main.ts:9:65") {
+		test.Fatalf("want a Refused holding %q at the getter cast on line 9, got %v", words, err)
 	}
 }

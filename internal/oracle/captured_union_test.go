@@ -15,52 +15,73 @@ import (
 // string literal, undefined), captured by the closures that write and read it. Each is held to Node,
 // and to the pinned output too, so an agreement on the wrong text can't pass.
 var capturedUnionPins = []struct{ name, want string }{
-	{"class", "start undefined false\nstep 0 session first true object\nstep 1 stopping true string\nstep 2 undefined false undefined\nenabled\nenable while profiled\ndisabled profiled during stopping\nnothing to disable\nenable while stopping\nenabled\nafter a write the cell says string\nstopping\n"},
-	{"object", "start undefined false\nstep 0 session first true object\nstep 1 stopping true string\nstep 2 undefined false undefined\nenabled\nenable while profiled\ndisabled profiled during stopping\nnothing to disable\nenable while stopping\nenabled\nafter a write the cell says string\nstopping\n"},
-	{"by_value", "step 0 false false false false true\nstep 1 true true true true false\nstep 2 false false false false true\nstep 3 true true true true false\nthe cell holds the word\nthe cell holds something else\nthe cell holds the word\n"},
-	{"released", "first 0 of 3, stopping, undefined, second 0 of 3, third 0 of 3, stopping, last 0 of 3\nfirst 1 of 3, stopping, undefined, second 1 of 3, third 1 of 3, stopping, last 1 of 3\nfirst 2 of 3, stopping, undefined, second 2 of 3, third 2 of 3, stopping, last 2 of 3\n"},
-	{"nested", "no base\none base ./base.json\n3 bases ./a.json+./b.json+./c.json\n2 bases ./a.json+./b.json\none base ./base.json\nno base\nno base\n"},
+	{
+		"class",
+		"start undefined false\nstep 0 session first true object\nstep 1 stopping true string\nstep 2 undefined false undefined\nenabled\nenable while profiled\ndisabled profiled during stopping\nnothing to disable\nenable while stopping\nenabled\nafter a write the cell says string\nstopping\n",
+	},
+	{
+		"object",
+		"start undefined false\nstep 0 session first true object\nstep 1 stopping true string\nstep 2 undefined false undefined\nenabled\nenable while profiled\ndisabled profiled during stopping\nnothing to disable\nenable while stopping\nenabled\nafter a write the cell says string\nstopping\n",
+	},
+	{
+		"by_value",
+		"step 0 false false false false true\nstep 1 true true true true false\nstep 2 false false false false true\nstep 3 true true true true false\nthe cell holds the word\nthe cell holds something else\nthe cell holds the word\n",
+	},
+	{
+		"released",
+		"first 0 of 3, stopping, undefined, second 0 of 3, third 0 of 3, stopping, last 0 of 3\nfirst 1 of 3, stopping, undefined, second 1 of 3, third 1 of 3, stopping, last 1 of 3\nfirst 2 of 3, stopping, undefined, second 2 of 3, third 2 of 3, stopping, last 2 of 3\n",
+	},
+	{
+		"nested",
+		"no base\none base ./base.json\n3 bases ./a.json+./b.json+./c.json\n2 bases ./a.json+./b.json\none base ./base.json\nno base\nno base\n",
+	},
 	{"alternating", "first\nstopping\nundefined\nlast\nstopping\n"},
-	{"graph", "held undefined, held first, held stopping, held undefined, held again 3, held again 4, held stopping\nheld undefined, held first, held stopping, held undefined, held again 3, held again 4, held stopping\n"},
-	{"cycle", "undefined, session first 0, stopping, session second 0, undefined, session last 0\nundefined, session first 1, stopping, session second 1, undefined, session last 1\n"},
+	{
+		"graph",
+		"held undefined, held first, held stopping, held undefined, held again 3, held again 4, held stopping\nheld undefined, held first, held stopping, held undefined, held again 3, held again 4, held stopping\n",
+	},
+	{
+		"cycle",
+		"undefined, session first 0, stopping, session second 0, undefined, session last 0\nundefined, session first 1, stopping, session second 1, undefined, session last 1\n",
+	},
 }
 
 // Each pin is committed as .ts and run as .a too, from the same text, so both dialects are held to
 // one program. Every build is asked whether it let go of everything: the sanitized one by the shared
 // leak check, and the counted one by its own counts, where an overwritten member never released reads
 // as a value leaked.
-func TestCapturedUnionAgrees(t *testing.T) {
-	t.Parallel()
+func TestCapturedUnionAgrees(test *testing.T) {
+	test.Parallel()
 	for _, pin := range capturedUnionPins {
 		for _, extension := range []string{".ts", ".a"} {
-			t.Run(pin.name+extension, func(t *testing.T) {
-				t.Parallel()
-				path := capturedUnionSource(t, pin.name, extension)
-				program, err := lowered(t, path)
+			test.Run(pin.name+extension, func(test *testing.T) {
+				test.Parallel()
+				path := capturedUnionSource(test, pin.name, extension)
+				program, err := lowered(test, path)
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
 				// graph's cell is captured by methods on a cycle; cycle's is on one itself (Memory's m3:
 				// the Session it holds keeps a closure that keeps it), and the rule holds it.
 				if (pin.name == "graph" || pin.name == "cycle") && !capturedUnionGraphCell(program, "active") {
-					t.Fatalf("active's cell isn't a graph cell, so the %s pin doesn't pin one", pin.name)
+					test.Fatalf("active's cell isn't a graph cell, so the %s pin doesn't pin one", pin.name)
 				}
-				capturedUnionRuns(t, path, program, pin.want)
+				capturedUnionRuns(test, path, program, pin.want)
 			})
 		}
 	}
 }
 
 // capturedUnionSource writes a pin's committed .ts text to a file of the given extension.
-func capturedUnionSource(t *testing.T, name, extension string) string {
-	t.Helper()
+func capturedUnionSource(test *testing.T, name, extension string) string {
+	test.Helper()
 	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/captured_union", name+".ts"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), name+extension)
+	path := filepath.Join(test.TempDir(), name+extension)
 	if err := os.WriteFile(path, source, 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return path
 }
@@ -77,50 +98,50 @@ func capturedUnionGraphCell(program *ir.Program, name string) bool {
 
 // capturedUnionRuns holds a lowered pin to Node and to want, natively, sanitized with the leak check,
 // on the counted build with its counts, and on JavaScript.
-func capturedUnionRuns(t *testing.T, path string, program *ir.Program, want string) {
-	t.Helper()
-	truth := onNode(t, path)
+func capturedUnionRuns(test *testing.T, path string, program *ir.Program, want string) {
+	test.Helper()
+	truth := onNode(test, path)
 	if truth.exitCode != 0 || string(truth.stdout) != want {
-		t.Fatalf("Node: exit %d, stdout %q, want %q, stderr %q", truth.exitCode, truth.stdout, want, truth.stderr)
+		test.Fatalf("Node: exit %d, stdout %q, want %q, stderr %q", truth.exitCode, truth.stdout, want, truth.stderr)
 	}
-	t.Run("native", func(t *testing.T) {
-		got := releasedUncached(t, program)
+	test.Run("native", func(test *testing.T) {
+		got := releasedUncached(test, program)
 		if difference := disagreement(truth, got); difference != "" {
-			t.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
+			test.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
 		}
 	})
-	t.Run("sanitized", func(t *testing.T) {
-		got, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+	test.Run("sanitized", func(test *testing.T) {
+		got, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 		if leaked != "" {
-			t.Errorf("leaks: %s", leaked)
+			test.Errorf("leaks: %s", leaked)
 		}
 		if !comparable {
 			return
 		}
 		if difference := disagreement(truth, got); difference != "" {
-			t.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
+			test.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
 		}
 	})
-	t.Run("counted", func(t *testing.T) {
-		binary := filepath.Join(t.TempDir(), "counted")
+	test.Run("counted", func(test *testing.T) {
+		binary := filepath.Join(test.TempDir(), "counted")
 		if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		got := execute(t, binary)
+		got := execute(test, binary)
 		if report := leakcheck.Unbalanced(leakRun(got)); report != "" {
-			t.Errorf("counts: %s", report)
+			test.Errorf("counts: %s", report)
 		}
 		if string(got.stdout) != want {
-			t.Errorf("got stdout %q", got.stdout)
+			test.Errorf("got stdout %q", got.stdout)
 		}
 		if match := leakcheck.CountsLine.FindSubmatch(got.stderr); match != nil {
-			t.Logf("counts: allocations %s, frees %s, in regions %s", match[1], match[2], match[6])
+			test.Logf("counts: allocations %s, frees %s, in regions %s", match[1], match[2], match[6])
 		}
 	})
-	t.Run("javascript", func(t *testing.T) {
-		got := onJavaScriptBackend(t, program)
+	test.Run("javascript", func(test *testing.T) {
+		got := onJavaScriptBackend(test, program)
 		if difference := disagreement(truth, got); difference != "" {
-			t.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
+			test.Errorf("%s: got stdout %q, stderr %q", difference, got.stdout, got.stderr)
 		}
 	})
 }

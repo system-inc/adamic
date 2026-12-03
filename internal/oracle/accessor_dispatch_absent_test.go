@@ -13,12 +13,12 @@ import (
 // Property, and the `{}` row read past the literal's allocation (ASan heap-buffer-overflow, release
 // printing Node's answer by luck). Mutant (internal/lower/accessor-dispatch-absent.mutants.md): the
 // fallback's Absent dropped, which reds both programs' sanitized runs.
-func TestAccessorDispatchAbsentAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestAccessorDispatchAbsentAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/accessor_dispatch_absent"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -26,12 +26,16 @@ func TestAccessorDispatchAbsentAgreesWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			loomViewsDAgrees(t, directory+"/"+entry.Name())
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			loomViewsDAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 4 {
-		t.Fatalf("%d programs in %s, want 4: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 4: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

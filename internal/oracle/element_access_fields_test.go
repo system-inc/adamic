@@ -21,19 +21,19 @@ func init() {
 // #13p3y0c (finiteElementWrite), so the witness now stops at its next construct: line 26's object literal
 // whose field names are numbers, which methodName doesn't name yet. Without setIndex's fixed-object arm
 // it stops at 12 again, "assigning an element of a value" (finite_keyed_write/mutants.md, (a)).
-func TestComputedFieldsWriteRefusalPin(t *testing.T) {
-	t.Parallel()
+func TestComputedFieldsWriteRefusalPin(test *testing.T) {
+	test.Parallel()
 	path := "internal/oracle/testdata/notyet_element_access/fields.a"
 	absolute, err := filepath.Abs(filepath.Join(repository, path))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	_, err = lowered(t, absolute)
+	_, err = lowered(test, absolute)
 	const reason = "a computed field name"
 	const location = "fields.a:26:"
 	var notYet *lower.NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), reason) || !strings.Contains(notYet.Where, location) {
-		t.Fatalf("want located refusal %q at %s: %v", reason, location, err)
+		test.Fatalf("want located refusal %q at %s: %v", reason, location, err)
 	}
-	t.Logf("%v", err)
+	test.Logf("%v", err)
 }

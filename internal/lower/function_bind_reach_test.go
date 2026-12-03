@@ -23,7 +23,7 @@ import (
 // no function is stored under f and admits the bind; it must not turn this unknown into a known
 // allocation-flow answer. The setter probe also stays unknown: its write must keep the
 // two-parameter function in the conservative bind count.
-func TestBoundValueReach(t *testing.T) {
+func TestBoundValueReach(test *testing.T) {
 	var mutex sync.Mutex
 	heard := []string{}
 	observe := func(where string, functions []string, known bool) {
@@ -39,14 +39,19 @@ func TestBoundValueReach(t *testing.T) {
 	}{
 		{"../oracle/testdata/bind_extra_parameters/narrow_type.a", "narrow.bind(undefined)", "seen", true},
 		{"../oracle/testdata/bind_extra_parameters/known_reach.a", "unary.bind(undefined)", "one", true},
-		{"../oracle/testdata/bind_extra_parameters/absent_property.a", "absentProperty.f?.bind(otherReceiver)", "", false},
+		{
+			"../oracle/testdata/bind_extra_parameters/absent_property.a",
+			"absentProperty.f?.bind(otherReceiver)",
+			"",
+			false,
+		},
 		{"testdata/bind_name_accessors/setter.ts", "host.f.bind(host)", "", false},
 	} {
 		source, err := os.ReadFile(probe.fixture)
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		path := writeAgreementSource(t, "main.ts", string(source))
+		path := writeAgreementSource(test, "main.ts", string(source))
 		site := ""
 		for number, line := range strings.Split(string(source), "\n") {
 			if column := strings.Index(line, probe.bind); column >= 0 && !strings.HasPrefix(line, "//") {
@@ -55,10 +60,10 @@ func TestBoundValueReach(t *testing.T) {
 		}
 		program, err := load.Load([]string{path})
 		if err != nil {
-			t.Fatalf("Load: %v", err)
+			test.Fatalf("Load: %v", err)
 		}
 		_, err = Lower(context.Background(), program)
-		t.Logf("%s lowered: %v", filepath.Base(probe.fixture), err)
+		test.Logf("%s lowered: %v", filepath.Base(probe.fixture), err)
 		mutex.Lock()
 		found := []string{}
 		for _, line := range heard {
@@ -68,19 +73,27 @@ func TestBoundValueReach(t *testing.T) {
 		}
 		mutex.Unlock()
 		for _, line := range found {
-			t.Logf("%s heard %s", filepath.Base(probe.fixture), strings.TrimPrefix(line, filepath.Dir(path)+"/"))
+			test.Logf("%s heard %s", filepath.Base(probe.fixture), strings.TrimPrefix(line, filepath.Dir(path)+"/"))
 		}
 		if len(found) == 0 {
-			t.Fatalf("%s: no reach heard at %s", filepath.Base(probe.fixture), site)
+			test.Fatalf("%s: no reach heard at %s", filepath.Base(probe.fixture), site)
 		}
 		for _, line := range found {
 			if !strings.Contains(line, fmt.Sprintf(" known %t ", probe.known)) {
-				t.Fatalf("%s: want known %t, heard %s", filepath.Base(probe.fixture), probe.known, line)
+				test.Fatalf("%s: want known %t, heard %s", filepath.Base(probe.fixture), probe.known, line)
 			}
 			_, list, _ := strings.Cut(line, " functions [")
 			functions := strings.Fields(strings.TrimSuffix(list, "]"))
-			if probe.known && (len(functions) == 0 || slices.ContainsFunc(functions, func(name string) bool { return !strings.HasPrefix(name, probe.reached) })) {
-				t.Fatalf("%s: want only %s's functions reached, heard %s", filepath.Base(probe.fixture), probe.reached, line)
+			if probe.known && (len(functions) == 0 || slices.ContainsFunc(
+				functions,
+				func(name string) bool { return !strings.HasPrefix(name, probe.reached) },
+			)) {
+				test.Fatalf(
+					"%s: want only %s's functions reached, heard %s",
+					filepath.Base(probe.fixture),
+					probe.reached,
+					line,
+				)
 			}
 		}
 	}

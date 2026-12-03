@@ -33,12 +33,12 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Harness is how a row is built and run beyond what it runs (Measure, pinnedStack): bump it when that changes, and every
-// shard's key moves, with every row's digest internal/oracle makes of it (countDigest). v2: built lean (native.BuildLean)
-// with the archive native.Build would link, here, where v1 built in oracle through native.Build. v3: every Plain and
-// Input row runs with runEnvironment alone, where v2 inherited the process's environment, which no key names. v4: with
-// a TMPDIR the harness makes, of a fixed spelling length and mode (makeTemporary), never the host's, which moved seven
-// rows' counts; they're measured again under it.
+// Harness is how a row is built and run beyond what it runs (Measure, pinnedStack): bump it when that changes, and
+// every shard's key moves, with every row's digest internal/oracle makes of it (countDigest). v2: built lean
+// (native.BuildLean) with the archive native.Build would link, here, where v1 built in oracle through native.Build. v3:
+// every Plain and Input row runs with runEnvironment alone, where v2 inherited the process's environment, which no key
+// names. v4: with a TMPDIR the harness makes, of a fixed spelling length and mode (makeTemporary), never the host's,
+// which moved seven rows' counts; they're measured again under it.
 const Harness = "counts-harness-v4"
 
 // A Run is how a row's counted binary runs.
@@ -47,8 +47,8 @@ type Run string
 const (
 	// Plain runs the binary alone, with an 8 MiB stack (pinnedStack), and one worker when its C calls the pool.
 	Plain Run = "Plain"
-	// Input runs it as internal/oracle's TestInputAgreesWithNode runs an input fixture: from its own directory, with its
-	// arguments, a directory of its own to write in when it writes, and as nobody when the process is root.
+	// Input runs it as internal/oracle's TestInputAgreesWithNode runs an input fixture: from its own directory, with
+	// its arguments, a directory of its own to write in when it writes, and as nobody when the process is root.
 	Input Run = "Input"
 	// Environment runs it with exactly its row's variables beside the sanitizers' settings, nothing inherited.
 	Environment Run = "Environment"
@@ -134,16 +134,29 @@ func Rows(rows []Row, repository string) ([]byte, [][]string, error) {
 			return nil, nil, fmt.Errorf("countproducts: two rows keyed %s", row.Key)
 		}
 		if strings.Contains(row.C, repositoryMark) {
-			return nil, nil, fmt.Errorf("countproducts: %s's C holds a NUL, as the rows file's mark for the repository does", row.Key)
+			return nil, nil, fmt.Errorf(
+				"countproducts: %s's C holds a NUL, as the rows file's mark for the repository does",
+				row.Key,
+			)
 		}
 		features := native_runtime.Features(row.C)
 		if !slices.ContainsFunc(file.Sets, func(set []string) bool { return slices.Equal(set, features) }) {
 			file.Sets = append(file.Sets, features)
 		}
 		file.Rows = append(file.Rows, fileRow{
-			Key: row.Key, C: []byte(strings.ReplaceAll(row.C, repository, repositoryMark)), Run: row.Run, ParallelMap: row.ParallelMap,
-			Directory: row.Directory, Arguments: byteStrings(row.Arguments), Unreadable: row.Unreadable, Writes: row.Writes,
-			FSFile: row.FSFile, Inputs: row.Inputs, Variables: byteStrings(row.Variables), Checked: row.Checked, Exit: row.Exit,
+			Key:         row.Key,
+			C:           []byte(strings.ReplaceAll(row.C, repository, repositoryMark)),
+			Run:         row.Run,
+			ParallelMap: row.ParallelMap,
+			Directory:   row.Directory,
+			Arguments:   byteStrings(row.Arguments),
+			Unreadable:  row.Unreadable,
+			Writes:      row.Writes,
+			FSFile:      row.FSFile,
+			Inputs:      row.Inputs,
+			Variables:   byteStrings(row.Variables),
+			Checked:     row.Checked,
+			Exit:        row.Exit,
 		})
 	}
 	slices.SortFunc(file.Sets, func(first, second []string) int {
@@ -169,9 +182,19 @@ func readRows(contents []byte, repository string) ([]Row, [][]string, error) {
 	rows := make([]Row, len(file.Rows))
 	for index, row := range file.Rows {
 		rows[index] = Row{
-			Key: row.Key, C: strings.ReplaceAll(string(row.C), repositoryMark, repository), Run: row.Run, ParallelMap: row.ParallelMap,
-			Directory: row.Directory, Arguments: textStrings(row.Arguments), Unreadable: row.Unreadable, Writes: row.Writes,
-			FSFile: row.FSFile, Inputs: row.Inputs, Variables: textStrings(row.Variables), Checked: row.Checked, Exit: row.Exit,
+			Key:         row.Key,
+			C:           strings.ReplaceAll(string(row.C), repositoryMark, repository),
+			Run:         row.Run,
+			ParallelMap: row.ParallelMap,
+			Directory:   row.Directory,
+			Arguments:   textStrings(row.Arguments),
+			Unreadable:  row.Unreadable,
+			Writes:      row.Writes,
+			FSFile:      row.FSFile,
+			Inputs:      row.Inputs,
+			Variables:   textStrings(row.Variables),
+			Checked:     row.Checked,
+			Exit:        row.Exit,
 		}
 	}
 	return rows, file.Sets, nil
@@ -203,42 +226,56 @@ func textStrings(held [][]byte) []string {
 
 // Product is the directory holding rows.tsv, the measured row of every row the rows file at rows holds, a line each,
 // "key\t| key | allocations | frees | retains | releases | peak | regions |", in the order the file holds them.
-// repository is the checkout an Input row runs in, an absolute path, and archives the directories of the counted runtime
-// archives of the file's feature sets, in the file's order (Rows), each as native_runtime.RuntimeRequest.Build fills one.
+// repository is the checkout an Input row runs in, an absolute path, and archives the directories of the counted
+// runtime archives of the file's feature sets, in the file's order (Rows), each as native_runtime.RuntimeRequest.Build
+// fills one.
 //
 // clang is found here, outside the build's window, as a counted native.Build finds it, keyed by its report under the
 // counted build's triple (buildcache.Tool, which names what it is and never where) and handed by its absolute path, as
 // agreementproducts hands it: a handed path never keys, so the key is the same on every machine running the same clang.
 // The rows file, the checkout and the archives are handed alike: the window values what it reads there by content, a
 // product by its bytes.
-func Product(t testing.TB, rows string, repository string, archives []string) string {
-	t.Helper()
+func Product(test testing.TB, rows string, repository string, archives []string) string {
+	test.Helper()
 	// A rows file a test wrote outside every product is a read under the temporary directory, which a traced window can
 	// only refuse as temp not made by this run (agreementproducts' C, #egjbcre): refused here first, on every machine.
 	if !strings.HasPrefix(buildcache.Relative(rows), "<build cache>/") {
-		t.Fatalf("countproducts: the rows file %s isn't a product's: hand a shard's rows as internal/oracle's countRowsFile writes them", rows)
+		test.Fatalf(
+			"countproducts: the rows file %s isn't a product's: hand a shard's rows as internal/oracle's countRowsFile writes them",
+			rows,
+		)
 	}
 	contents, err := os.ReadFile(rows)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	_, sets, err := readRows(contents, repository)
 	if err != nil {
-		t.Fatalf("countproducts: %s: %v", rows, err)
+		test.Fatalf("countproducts: %s: %v", rows, err)
 	}
 	if len(archives) != len(sets) {
-		t.Fatalf("countproducts: %s turns on %d feature sets %v, and %d archives are handed", rows, len(sets), sets, len(archives))
+		test.Fatalf(
+			"countproducts: %s turns on %d feature sets %v, and %d archives are handed",
+			rows,
+			len(sets),
+			sets,
+			len(archives),
+		)
 	}
 	compiler, err := toolchain.Path(native_runtime.CompilerName(options()))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	keyed, err := keyingOf(contents, compiler)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	paths := append([]string{rows, compiler, repository}, archives...)
-	return buildcache.LeanProductOf(t, buildcache.Handed{Inputs: keyed.inputs(), Paths: paths}, BuildCountMeasurements)
+	return buildcache.LeanProductOf(
+		test,
+		buildcache.Handed{Inputs: keyed.inputs(), Paths: paths},
+		BuildCountMeasurements,
+	)
 }
 
 // A keying is what a shard's key names besides the code that measures it, each apart, so a test can move one alone and
@@ -285,9 +322,12 @@ func keyingOf(rows []byte, compiler string) (keying, error) {
 func (keyed keying) inputs() buildcache.Inputs {
 	return buildcache.Inputs{
 		// v2: measured lean, here, from a rows file internal/oracle keys (#a4frknq); v1 was oracle's own product.
-		Name:      "count-measurements v2",
-		Files:     append(nativeFiles(), declaredFiles()...),
-		Flags:     append([]string{"rows " + keyed.rows, "harness " + keyed.harness, "runtime " + keyed.runtime}, keyed.flags...),
+		Name:  "count-measurements v2",
+		Files: append(nativeFiles(), declaredFiles()...),
+		Flags: append(
+			[]string{"rows " + keyed.rows, "harness " + keyed.harness, "runtime " + keyed.runtime},
+			keyed.flags...,
+		),
 		Toolchain: append(slices.Clone(keyed.platform), keyed.compiler),
 	}
 }
@@ -297,7 +337,15 @@ func (keyed keying) inputs() buildcache.Inputs {
 // imported, since a count's recipe keys every package this package imports, and agreementproducts' programs move with
 // internal/lower's agreement rows; TestTheNativeFilesAreAgreementProductsOwn holds the two lists to one.
 func nativeFiles() []string {
-	return []string{"internal/native/lean_build.go", "internal/native/native.go", "internal/native/regexp_compiler_library.go", "internal/native_runtime/jobserver.go", "internal/native_runtime/library.go", "internal/native_runtime/options.go", "internal/native_runtime/target.go"}
+	return []string{
+		"internal/native/lean_build.go",
+		"internal/native/native.go",
+		"internal/native/regexp_compiler_library.go",
+		"internal/native_runtime/jobserver.go",
+		"internal/native_runtime/library.go",
+		"internal/native_runtime/options.go",
+		"internal/native_runtime/target.go",
+	}
 }
 
 // declaredFiles are this package's files, which its build reaches and its key reads as files; its tests are apart, so
@@ -306,8 +354,8 @@ func declaredFiles() []string {
 	return []string{"internal/oracle/countproducts/countproducts.go", "internal/oracle/countproducts/run.go"}
 }
 
-// countWorkers is how many rows a shard's build measures at once: the CPUs a product's unit is given, as runtimeproducts'
-// Build compiles four units at once. Each clang holds a token of the process's jobserver as well.
+// countWorkers is how many rows a shard's build measures at once: the CPUs a product's unit is given, as
+// runtimeproducts' Build compiles four units at once. Each clang holds a token of the process's jobserver as well.
 const countWorkers = 4
 
 // BuildCountMeasurements measures every row of the rows file it's handed into directory's rows.tsv (Product). It's
@@ -318,7 +366,10 @@ const countWorkers = 4
 // reads past its window.
 func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) < 3 {
-		return fmt.Errorf("countproducts: handed %q, want the rows file, clang, the repository and an archive for each feature set", handed.Paths)
+		return fmt.Errorf(
+			"countproducts: handed %q, want the rows file, clang, the repository and an archive for each feature set",
+			handed.Paths,
+		)
 	}
 	contents, err := os.ReadFile(handed.Paths[0])
 	if err != nil {
@@ -330,7 +381,12 @@ func BuildCountMeasurements(handed buildcache.Handed, directory string) error {
 	}
 	archives := handed.Paths[3:]
 	if len(archives) != len(sets) {
-		return fmt.Errorf("countproducts: the rows file turns on %d feature sets %v, and %d archives are handed", len(sets), sets, len(archives))
+		return fmt.Errorf(
+			"countproducts: the rows file turns on %d feature sets %v, and %d archives are handed",
+			len(sets),
+			sets,
+			len(archives),
+		)
 	}
 	lines := make([]string, len(rows))
 	failures := make([]error, len(rows))
@@ -394,13 +450,33 @@ func Measure(row Row, compiler string, repository string, archive string) (strin
 		return "", fmt.Errorf("countproducts: %s: %w", row.Key, err)
 	}
 	if row.Checked && result.exitCode != row.Exit {
-		return "", fmt.Errorf("countproducts: %s: want its counted run to exit %d, as it does on Node: exit %d, stderr %q", row.Key, row.Exit, result.exitCode, result.stderr)
+		return "", fmt.Errorf(
+			"countproducts: %s: want its counted run to exit %d, as it does on Node: exit %d, stderr %q",
+			row.Key,
+			row.Exit,
+			result.exitCode,
+			result.stderr,
+		)
 	}
 	match := leakcheck.CountsLine.FindSubmatch(result.stderr)
 	if match == nil {
-		return "", fmt.Errorf("countproducts: %s: no counts at the end of stderr (exit %d): %q", row.Key, result.exitCode, result.stderr)
+		return "", fmt.Errorf(
+			"countproducts: %s: no counts at the end of stderr (exit %d): %q",
+			row.Key,
+			result.exitCode,
+			result.stderr,
+		)
 	}
-	return fmt.Sprintf("| %s | %s | %s | %s | %s | %s | %s |", row.Key, match[1], match[2], match[3], match[4], match[5], match[6]), nil
+	return fmt.Sprintf(
+		"| %s | %s | %s | %s | %s | %s | %s |",
+		row.Key,
+		match[1],
+		match[2],
+		match[3],
+		match[4],
+		match[5],
+		match[6],
+	), nil
 }
 
 // measured builds row's C, written into scratch, a directory of its own, and runs it as its row runs, a Plain or Input
@@ -448,7 +524,14 @@ func measured(row Row, compiler string, repository string, archive string, scrat
 // measuredInput builds an Input row's C at source into a directory shared with whoever it runs as, and runs it there as
 // its row runs. It must finish, as it must on Node, so its row counts the whole program and not where it stopped
 // (Checked, which its row sets).
-func measuredInput(row Row, compiler string, repository string, archive string, source string, environment []string) (result run, err error) {
+func measuredInput(
+	row Row,
+	compiler string,
+	repository string,
+	archive string,
+	source string,
+	environment []string,
+) (result run, err error) {
 	shared, err := sharedDirectory()
 	if err != nil {
 		return run{}, err

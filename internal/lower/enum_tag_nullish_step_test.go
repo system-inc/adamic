@@ -24,24 +24,36 @@ interface Q { n: N | null | undefined }
 // a proof, so codeBetween runs from the early return and sees the call in its test, and the same rows
 // go back; (FalseSide) the false-side arm gone, and every row does, since each continues on a falsy
 // test's false side.
-func TestEnumTagNullishStepLowers(t *testing.T) {
-	t.Parallel()
+func TestEnumTagNullishStepLowers(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, stdout string }{
-		{"early return, then the read re-tested", "function show(o: O): string {\n    if (o.n && missing(o.n)) return 'missing';\n    return o.n && isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\nconsole.log(show({ n: undefined }));\n", "a 1\nother\nother\n"},
-		{"ternary chain", "function show(o: O): string {\n    return o.n && isB(o.n) ? `b ${o.n.b}` : o.n && isA(o.n) ? `a ${o.n.a}` : 'member';\n}\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\nconsole.log(show({ n: undefined }));\n", "a 1\nb x\nmember\n"},
-		{"a resetting call before the re-test", "function show(o: O): string {\n    if (o.n && missing(o.n)) return 'missing';\n    clear(o);\n    return o.n && isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n", "other\n"},
+		{
+			"early return, then the read re-tested",
+			"function show(o: O): string {\n    if (o.n && missing(o.n)) return 'missing';\n    return o.n && isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\nconsole.log(show({ n: undefined }));\n",
+			"a 1\nother\nother\n",
+		},
+		{
+			"ternary chain",
+			"function show(o: O): string {\n    return o.n && isB(o.n) ? `b ${o.n.b}` : o.n && isA(o.n) ? `a ${o.n.a}` : 'member';\n}\nconsole.log(show({ n: a }));\nconsole.log(show({ n: b }));\nconsole.log(show({ n: undefined }));\n",
+			"a 1\nb x\nmember\n",
+		},
+		{
+			"a resetting call before the re-test",
+			"function show(o: O): string {\n    if (o.n && missing(o.n)) return 'missing';\n    clear(o);\n    return o.n && isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n",
+			"other\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := kindPredicateTypes + accessHolder + nullishStepHolder + probe.source
 			for _, extension := range []string{".ts", ".a"} {
-				if _, err := lowerSourceAs(t, source, extension); err != nil {
-					t.Fatalf("%s: want it lowered, got %v", extension, err)
+				if _, err := lowerSourceAs(test, source, extension); err != nil {
+					test.Fatalf("%s: want it lowered, got %v", extension, err)
 				}
 			}
-			program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-			if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != probe.stdout {
-				t.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
+			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+			if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != probe.stdout {
+				test.Fatalf("native: exit %d, stdout %q, stderr %q; want 0 and %q", code, stdout, stderr, probe.stdout)
 			}
 		})
 	}
@@ -53,19 +65,31 @@ func TestEnumTagNullishStepLowers(t *testing.T) {
 // over-refusal Adamic noted and doesn't owe. A step that removes null and keeps undefined is neither
 // shape. Each is refused at the first read after its step, which has no proving step of its own, so
 // these rows hold whatever the two arms do; they pin that the U8 arms admit nothing here.
-func TestEnumTagNullishStepRefusals(t *testing.T) {
-	t.Parallel()
+func TestEnumTagNullishStepRefusals(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"premise, call then predicate", "function show(o: O): string {\n    if (!o.n) return 'none';\n    clear(o);\n    return isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n"},
-		{"premise, call then if", "function show(o: O): string {\n    if (!o.n) return 'none';\n    clear(o);\n    if (isA(o.n)) return `a ${o.n.a}`;\n    return 'other';\n}\nconsole.log(show({ n: a }));\n"},
-		{"premise, nothing between", "function show(o: O): string {\n    if (!o.n) return 'none';\n    return isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n"},
-		{"null removed, undefined kept", "function show(q: Q): string {\n    return q.n !== null && q.n !== undefined && isA(q.n) ? `a ${q.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n"},
+		{
+			"premise, call then predicate",
+			"function show(o: O): string {\n    if (!o.n) return 'none';\n    clear(o);\n    return isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n",
+		},
+		{
+			"premise, call then if",
+			"function show(o: O): string {\n    if (!o.n) return 'none';\n    clear(o);\n    if (isA(o.n)) return `a ${o.n.a}`;\n    return 'other';\n}\nconsole.log(show({ n: a }));\n",
+		},
+		{
+			"premise, nothing between",
+			"function show(o: O): string {\n    if (!o.n) return 'none';\n    return isA(o.n) ? `a ${o.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n",
+		},
+		{
+			"null removed, undefined kept",
+			"function show(q: Q): string {\n    return q.n !== null && q.n !== undefined && isA(q.n) ? `a ${q.n.a}` : 'other';\n}\nconsole.log(show({ n: a }));\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, kindPredicateTypes+accessHolder+nullishStepHolder+probe.source, ".a")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, kindPredicateTypes+accessHolder+nullishStepHolder+probe.source, ".a")
 			if err == nil || !strings.Contains(err.Error(), kindPredicateRefusal) {
-				t.Fatalf("want %q, got %v", kindPredicateRefusal, err)
+				test.Fatalf("want %q, got %v", kindPredicateRefusal, err)
 			}
 		})
 	}
@@ -73,8 +97,8 @@ func TestEnumTagNullishStepRefusals(t *testing.T) {
 
 // Outside the walk, the same hazard lowers and stops loudly: the inserted check names the call that
 // put undefined back, where Node throws a TypeError.
-func TestEnumTagNullishStepHazardStopsAtRunTime(t *testing.T) {
-	t.Parallel()
+func TestEnumTagNullishStepHazardStopsAtRunTime(test *testing.T) {
+	test.Parallel()
 	const source = `enum Kind { Identifier = 80, Body = 90 }
 interface Name { readonly kind: Kind; readonly text: string }
 interface Body extends Name { readonly kind: Kind.Body; readonly body: string }
@@ -89,12 +113,21 @@ function show(node: Holder): string {
 const b: Body = { kind: Kind.Body, text: 'b', body: 'hello' };
 console.log(show({ name: b }));
 `
-	program, err := lowerSourceAs(t, source, ".ts")
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
-		t.Fatalf("want it lowered, got %v", err)
+		test.Fatalf("want it lowered, got %v", err)
 	}
 	const message = "undefined where the checker narrowed it away: a call since the narrowing put it back"
-	if code, stdout, stderr := brandedNative(t, program); code != 70 || stdout != "" || !strings.Contains(stderr, message) {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want 70, nothing printed and %q", code, stdout, stderr, message)
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code != 70 || stdout != "" || !strings.Contains(stderr, message) {
+		test.Fatalf(
+			"native: exit %d, stdout %q, stderr %q; want 70, nothing printed and %q",
+			code,
+			stdout,
+			stderr,
+			message,
+		)
 	}
 }

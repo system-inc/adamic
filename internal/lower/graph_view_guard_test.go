@@ -77,22 +77,24 @@ interface ViewsUntagged { readonly held: UntaggedA }
 // graphViewGuardLowering lowers graphViewGuardDeclarations into a graph program and keeps the
 // lowering, its checker alive until the test ends, with each declared interface's, type alias's and
 // type parameter's type and declaration by name.
-func graphViewGuardLowering(t *testing.T) (*lowering, map[string]*checker.Type, map[string]*ast.Node) {
-	t.Helper()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", graphViewGuardDeclarations+graphReviewCycle+"\n")})
+func graphViewGuardLowering(test *testing.T) (*lowering, map[string]*checker.Type, map[string]*ast.Node) {
+	test.Helper()
+	loaded, err := load.Load(
+		[]string{writeAgreementSource(test, "main.ts", graphViewGuardDeclarations+graphReviewCycle+"\n")},
+	)
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	lowered, err := lowerChecked(loaded, check, entry, nil, false, false)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// The guard runs only where graph types are found, so the views below are judged in a graph program.
 	if len(lowered.result.GraphTypes) == 0 {
-		t.Fatal("the declarations' program found no graph types")
+		test.Fatal("the declarations' program found no graph types")
 	}
 	types, nodes := map[string]*checker.Type{}, map[string]*ast.Node{}
 	var visit ast.Visitor
@@ -116,40 +118,56 @@ type graphViewGuardRow struct {
 
 // judgeGraphViewGuardRows sets each row's view alone on a kept lowering and runs the guard with a
 // new finder, so no row's relation or field caches answer for another's.
-func judgeGraphViewGuardRows(t *testing.T, lowered *lowering, types map[string]*checker.Type, nodes map[string]*ast.Node, rows []graphViewGuardRow) {
-	t.Helper()
+func judgeGraphViewGuardRows(
+	test *testing.T,
+	lowered *lowering,
+	types map[string]*checker.Type,
+	nodes map[string]*ast.Node,
+	rows []graphViewGuardRow,
+) {
+	test.Helper()
 	for _, row := range rows {
 		view := viewSource{target: types[row.target], node: nodes[row.target]}
 		if row.source != "" {
 			view.source = types[row.source]
 		}
 		if view.target == nil || row.source != "" && view.source == nil {
-			t.Fatalf("%s: a type isn't declared", row.name)
+			test.Fatalf("%s: a type isn't declared", row.name)
 		}
 		lowered.viewSources = []viewSource{view}
 		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == "" {
 			if err != nil {
-				t.Errorf("%s: got %v, want the view to pass the guard", row.name, err)
+				test.Errorf("%s: got %v, want the view to pass the guard", row.name, err)
 			}
 			continue
 		}
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || notYet.What != row.want {
-			t.Errorf("%s: got %v, want NotYet %q", row.name, err, row.want)
+			test.Errorf("%s: got %v, want NotYet %q", row.name, err, row.want)
 		}
 	}
 }
 
 // A view between two object types neither assignable to the other is NotYet, and so is a dictionary
 // seen as an interface whose field it can't hold: the cycle finder relates neither pair.
-func TestGraphViewGuardUnrelatedPairIsNotYet(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
+func TestGraphViewGuardUnrelatedPairIsNotYet(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
 	bag := lowered.checker.TypeToString(types["Bag"])
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
-		{"unrelated objects", "Left", "Right", "a view of Left as Right in a graph program, which the cycle finder doesn't relate yet"},
-		{"a dictionary as an interface", "Bag", "Wanted", "a view of " + bag + " as Wanted in a graph program, which the cycle finder doesn't relate yet"},
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
+		{
+			"unrelated objects",
+			"Left",
+			"Right",
+			"a view of Left as Right in a graph program, which the cycle finder doesn't relate yet",
+		},
+		{
+			"a dictionary as an interface",
+			"Bag",
+			"Wanted",
+			"a view of " + bag + " as Wanted in a graph program, which the cycle finder doesn't relate yet",
+		},
 	})
 }
 
@@ -157,22 +175,32 @@ func TestGraphViewGuardUnrelatedPairIsNotYet(t *testing.T) {
 // their inner fields, but inner's writable make takes a function inner's source can't hold.
 // Mutant: removing viewPairFailure's recursion into fields turns this red, since the top pair and
 // its own fields pass alone.
-func TestGraphViewGuardNestedPairIsNotYet(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
-		{"through a field", "HoldsDerived", "HoldsBase", "a view of HoldsDerived as HoldsBase in a graph program, whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its field inner (MakesDerived as MakesBase)"},
+func TestGraphViewGuardNestedPairIsNotYet(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
+		{
+			"through a field",
+			"HoldsDerived",
+			"HoldsBase",
+			"a view of HoldsDerived as HoldsBase in a graph program, whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its field inner (MakesDerived as MakesBase)",
+		},
 	})
 }
 
 // A function-typed field is the closure targets' to judge, so a view differing from its source only
 // there passes, unless the view can write the field with a function its source's field can't hold.
 // The direction matters: a view's field assignable to the source's passes though the reverse isn't.
-func TestGraphViewGuardFunctionFields(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
-		{"writable, the view's function not the source's", "MakesDerived", "MakesBase", "a view of MakesDerived as MakesBase in a graph program, whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder"},
+func TestGraphViewGuardFunctionFields(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
+		{
+			"writable, the view's function not the source's",
+			"MakesDerived",
+			"MakesBase",
+			"a view of MakesDerived as MakesBase in a graph program, whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder",
+		},
 		{"writable, the view's function the source's", "MakesBase", "MakesDerived", ""},
 		{"readonly, the view's function not the source's", "MakesDerived", "ReadsBase", ""},
 	})
@@ -180,23 +208,30 @@ func TestGraphViewGuardFunctionFields(t *testing.T) {
 
 // A declared generic pair is judged as any other: T's constraint Base isn't assignable to Derived, so
 // T as Derived is NotYet rather than skipped as a template.
-func TestGraphViewGuardDeclaredGenericPairIsNotYet(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
-		{"type parameter", "T", "Derived", "a view of T as Derived in a graph program, which the cycle finder doesn't relate yet"},
+func TestGraphViewGuardDeclaredGenericPairIsNotYet(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
+		{
+			"type parameter",
+			"T",
+			"Derived",
+			"a view of T as Derived in a graph program, which the cycle finder doesn't relate yet",
+		},
 	})
 }
 
 // Views the cycle finder relates pass the guard, and a graph program holds them since slice 3
 // (#ef727kr): a source program's Node as Identifier lowers, and the same pair set directly passes.
-func TestGraphViewGuardRelatedPairsPassThrough(t *testing.T) {
-	t.Parallel()
-	if _, err := lowerSourceAs(t, interfaceCastSource+graphReviewCycle+`console.log(identifier({kind:'identifier',pos:0,name:'ok'} as Identifier).name);`, ".ts"); err != nil {
-		t.Fatalf("a related view in a graph program: %v", err)
+func TestGraphViewGuardRelatedPairsPassThrough(test *testing.T) {
+	test.Parallel()
+	if _, err := lowerSourceAs(test, interfaceCastSource+
+		graphReviewCycle+
+		`console.log(identifier({kind:'identifier',pos:0,name:'ok'} as Identifier).name);`, ".ts"); err != nil {
+		test.Fatalf("a related view in a graph program: %v", err)
 	}
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
 		{"a subtype", "Derived", "Base", ""},
 		{"a supertype", "Base", "Derived", ""},
 	})
@@ -205,13 +240,23 @@ func TestGraphViewGuardRelatedPairsPassThrough(t *testing.T) {
 // A view with no source passes when its target holds only plain scalars, and is NotYet when its
 // target holds a reference field, unknown included. Only a speculation's result makes one from
 // source, and its fields are scalars, so these are direct.
-func TestGraphViewGuardNoSource(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
+func TestGraphViewGuardNoSource(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
 		{"scalar target", "", "Scalars", ""},
-		{"reference field", "", "Holding", "a view with no source type of Holding in a graph program, which holds a reference field the cycle finder can't follow yet"},
-		{"unknown field", "", "Opaque", "a view with no source type of Opaque in a graph program, which holds a reference field the cycle finder can't follow yet"},
+		{
+			"reference field",
+			"",
+			"Holding",
+			"a view with no source type of Holding in a graph program, which holds a reference field the cycle finder can't follow yet",
+		},
+		{
+			"unknown field",
+			"",
+			"Opaque",
+			"a view with no source type of Opaque in a graph program, which holds a reference field the cycle finder can't follow yet",
+		},
 	})
 }
 
@@ -228,29 +273,76 @@ func TestGraphViewGuardNoSource(t *testing.T) {
 // a split only where the source arm relates to no arm alone (a split arm beside a related one,
 // Language's should: PartlyWide relates whole to PartlyBase's second arm, and kind === 'a' can still
 // narrow it to the first).
-func TestGraphViewGuardRoads(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
+func TestGraphViewGuardRoads(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
 	for _, row := range []struct{ name, source, target, want string }{
 		// A Map: an array's number index signature would pair its elements through the index road too.
-		{"elements", "DerivedMakers", "BaseMakers", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its elements (MakesDerived as MakesBase)"},
-		{"index values", "BagMakesDerived", "BagMakesBase", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its index values (MakesDerived as MakesBase)"},
-		{"an index source as a named field", "BagMakesDerived", "NamedMakes", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its field a (MakesDerived as "},
-		{"an arm", "MakesDerived", "EitherBase", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through an arm (MakesDerived as MakesBase)"},
-		{"a method", "Speaks", "SpeaksField", "whose writable field speak is its source's method or accessor, which the cycle finder doesn't walk, so a value written through the view escapes it"},
-		{"a source arm", "EitherInner", "ViewsInner", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a source arm (HasInner as ViewsInner) through its field inner"},
-		{"a method through an index source", "BagSpeaks", "NamedSpeaks", "whose writable field speak is its source's method or accessor, which the cycle finder doesn't walk, so a value written through the view escapes it through its field a (Speaks as "},
-		{"a split arm", "DiscriminantWide", "DiscriminatedBase", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a split arm (DiscriminantWide as "},
-		{"a split arm beside a related one", "PartlyWide", "PartlyBase", "whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a split arm (PartlyWide as "},
+		{
+			"elements",
+			"DerivedMakers",
+			"BaseMakers",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its elements (MakesDerived as MakesBase)",
+		},
+		{
+			"index values",
+			"BagMakesDerived",
+			"BagMakesBase",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its index values (MakesDerived as MakesBase)",
+		},
+		{
+			"an index source as a named field",
+			"BagMakesDerived",
+			"NamedMakes",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through its field a (MakesDerived as ",
+		},
+		{
+			"an arm",
+			"MakesDerived",
+			"EitherBase",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through an arm (MakesDerived as MakesBase)",
+		},
+		{
+			"a method",
+			"Speaks",
+			"SpeaksField",
+			"whose writable field speak is its source's method or accessor, which the cycle finder doesn't walk, so a value written through the view escapes it",
+		},
+		{
+			"a source arm",
+			"EitherInner",
+			"ViewsInner",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a source arm (HasInner as ViewsInner) through its field inner",
+		},
+		{
+			"a method through an index source",
+			"BagSpeaks",
+			"NamedSpeaks",
+			"whose writable field speak is its source's method or accessor, which the cycle finder doesn't walk, so a value written through the view escapes it through its field a (Speaks as ",
+		},
+		{
+			"a split arm",
+			"DiscriminantWide",
+			"DiscriminatedBase",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a split arm (DiscriminantWide as ",
+		},
+		{
+			"a split arm beside a related one",
+			"PartlyWide",
+			"PartlyBase",
+			"whose field make takes a function its source's make can't hold, so a closure written through the view escapes the cycle finder through a split arm (PartlyWide as ",
+		},
 	} {
 		if types[row.source] == nil || types[row.target] == nil {
-			t.Fatalf("%s: a type isn't declared", row.name)
+			test.Fatalf("%s: a type isn't declared", row.name)
 		}
-		lowered.viewSources = []viewSource{{source: types[row.source], target: types[row.target], node: nodes[row.target]}}
+		lowered.viewSources = []viewSource{
+			{source: types[row.source], target: types[row.target], node: nodes[row.target]},
+		}
 		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.want) {
-			t.Errorf("%s: got %v, want NotYet holding %q", row.name, err, row.want)
+			test.Errorf("%s: got %v, want NotYet holding %q", row.name, err, row.want)
 		}
 	}
 }
@@ -262,10 +354,10 @@ func TestGraphViewGuardRoads(t *testing.T) {
 // refuses this; identity replaced by assignability lets MakesDerived as MakesBase through, which
 // TestGraphViewGuardFunctionFields reds; the checker's identity in place of one type lets Speaks as
 // SpeaksField through, which TestGraphViewGuardRoads's two method rows red (Language's must).
-func TestGraphViewGuardIdentityAndArms(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
-	judgeGraphViewGuardRows(t, lowered, types, nodes, []graphViewGuardRow{
+func TestGraphViewGuardIdentityAndArms(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
+	judgeGraphViewGuardRows(test, lowered, types, nodes, []graphViewGuardRow{
 		{"one union type on both sides", "HoldsChoice", "AlsoChoice", ""},
 		{"the union itself", "Choice", "Choice", ""},
 		// CrossA relates to Cross through CrossBare, and its kind 'a' shares no value with CrossB's 'b',
@@ -281,15 +373,15 @@ func TestGraphViewGuardIdentityAndArms(t *testing.T) {
 // arm only where it relates to it, and `in` narrowing over a union of object types would break that, so
 // it stays refused. The second, a write to a property only an `in` test added, is #yqbg9vz's NotYet
 // (in_narrowed_write.go), pinned by internal/oracle's TestInNarrowedWritesArePinned.
-func TestGraphViewGuardLeansOnInRefusal(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, `interface A { readonly a: number } interface B { readonly b: number }
+func TestGraphViewGuardLeansOnInRefusal(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, `interface A { readonly a: number } interface B { readonly b: number }
 function read(value: A | B): number { return 'a' in value ? value.a : value.b; }
 console.log(String(read({ a: 1 })));
 `, ".ts")
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(refused.What, "in that narrows a union of object types") {
-		t.Fatalf("got %v, want the refusal of in over a union of object types", err)
+		test.Fatalf("got %v, want the refusal of in over a union of object types", err)
 	}
 }
 
@@ -303,9 +395,9 @@ console.log(String(read({ a: 1 })));
 // a host type, so it fails closed (Runtime's question). Mutants: viewHosted returning nil passes every
 // refused row; its fields, index values or container arguments dropped pass that row; a bare type
 // parameter returned nil passes "an unconstrained type parameter".
-func TestGraphHostViewIsNotYet(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
+func TestGraphHostViewIsNotYet(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
 	for _, row := range []struct{ name, source, target, want string }{
 		{"a host source", "HostCollator", "Base", "a view of "},
 		{"a host element", "Base", "HostCollators", "a view as "},
@@ -316,14 +408,16 @@ func TestGraphHostViewIsNotYet(t *testing.T) {
 		{"an unconstrained type parameter", "U", "Base", "a view of "},
 		{"no host", "Derived", "Base", ""},
 	} {
-		lowered.viewSources = []viewSource{{source: types[row.source], target: types[row.target], node: nodes[row.target]}}
+		lowered.viewSources = []viewSource{
+			{source: types[row.source], target: types[row.target], node: nodes[row.target]},
+		}
 		if types[row.source] == nil || types[row.target] == nil {
-			t.Fatalf("%s: a type isn't declared", row.name)
+			test.Fatalf("%s: a type isn't declared", row.name)
 		}
 		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
 		if row.want == "" {
 			if err != nil {
-				t.Errorf("%s: got %v, want the boundary to pass", row.name, err)
+				test.Errorf("%s: got %v, want the boundary to pass", row.name, err)
 			}
 			continue
 		}
@@ -332,8 +426,10 @@ func TestGraphHostViewIsNotYet(t *testing.T) {
 		if row.source == "U" {
 			held = "U, a type parameter that could be a host object's type, in a graph program"
 		}
-		if !errors.As(err, &notYet) || !strings.HasPrefix(notYet.What, row.want) || !strings.Contains(notYet.What, held) {
-			t.Errorf("%s: got %v, want the host view stop, starting %q", row.name, err, row.want)
+		if !errors.As(err, &notYet) ||
+			!strings.HasPrefix(notYet.What, row.want) ||
+			!strings.Contains(notYet.What, held) {
+			test.Errorf("%s: got %v, want the host view stop, starting %q", row.name, err, row.want)
 		}
 	}
 }
@@ -342,16 +438,21 @@ func TestGraphHostViewIsNotYet(t *testing.T) {
 // program, as the decode stop is, instead of panicking in Where(nil) (#kvzbhqr: Correctness's slice-3
 // census met it on 23 units). The node is set directly on the kept graph program, since every source
 // road records its site. Mutant: the nil guard removed panics here.
-func TestGraphDynamicShapeWithoutSiteIsRefused(t *testing.T) {
-	t.Parallel()
-	lowered, _, _ := graphViewGuardLowering(t)
+func TestGraphDynamicShapeWithoutSiteIsRefused(test *testing.T) {
+	test.Parallel()
+	lowered, _, _ := graphViewGuardLowering(test)
 	lowered.viewSources = nil
 	lowered.graphDynamicSite = nil
-	lowered.result.Main = append(lowered.result.Main, ir.Evaluate{Value: ir.DynamicProperty{Object: ir.Undefined{}, Name: "late"}})
+	lowered.result.Main = append(
+		lowered.result.Main,
+		ir.Evaluate{Value: ir.DynamicProperty{Object: ir.Undefined{}, Name: "late"}},
+	)
 	err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).graphAdoptionBoundary()
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != "a dynamic-shape object in a graph program" || refused.Where != lowered.result.Source {
-		t.Fatalf("got %v, want the dynamic-shape refusal at the program %q", err, lowered.result.Source)
+	if !errors.As(err, &refused) ||
+		refused.What != "a dynamic-shape object in a graph program" ||
+		refused.Where != lowered.result.Source {
+		test.Fatalf("got %v, want the dynamic-shape refusal at the program %q", err, lowered.result.Source)
 	}
 }
 
@@ -364,38 +465,45 @@ func TestGraphDynamicShapeWithoutSiteIsRefused(t *testing.T) {
 // leans on. An arm disjoint from the target by a literal stays skipped, since a checked read of the tag stops
 // it. Mutants: untagged ignored in the arm loop reds "an untagged arm"; untagged not passed to follow reds
 // "an untagged arm beneath a field"; the disjoint test dropped under untagged reds "a disjoint arm".
-func TestGraphViewGuardUntaggedArms(t *testing.T) {
-	t.Parallel()
-	lowered, types, nodes := graphViewGuardLowering(t)
+func TestGraphViewGuardUntaggedArms(test *testing.T) {
+	test.Parallel()
+	lowered, types, nodes := graphViewGuardLowering(test)
 	for _, row := range []struct {
 		name, source, target string
 		untagged             bool
 		want                 []string
 	}{
-		{"an untagged arm", "UntaggedABC", "UntaggedA", true, []string{"through an arm no test tells (UntaggedB as UntaggedA) through its field inner (MakesDerived as MakesBase)"}},
-		{"an untagged arm beneath a field", "HoldsUntagged", "ViewsUntagged", true, []string{"through its field held (", "through an arm no test tells (UntaggedB as UntaggedA) through its field inner (MakesDerived as MakesBase)"}},
+		{"an untagged arm", "UntaggedABC", "UntaggedA", true, []string{
+			"through an arm no test tells (UntaggedB as UntaggedA) through its field inner (MakesDerived as MakesBase)",
+		}},
+		{"an untagged arm beneath a field", "HoldsUntagged", "ViewsUntagged", true, []string{
+			"through its field held (",
+			"through an arm no test tells (UntaggedB as UntaggedA) through its field inner (MakesDerived as MakesBase)",
+		}},
 		{"a tested arm", "UntaggedABC", "UntaggedA", false, nil},
 		{"a disjoint arm", "CrossA", "Cross", true, nil},
 	} {
 		if types[row.source] == nil || types[row.target] == nil {
-			t.Fatalf("%s: a type isn't declared", row.name)
+			test.Fatalf("%s: a type isn't declared", row.name)
 		}
-		lowered.viewSources = []viewSource{{source: types[row.source], target: types[row.target], node: nodes[row.target], untagged: row.untagged}}
+		lowered.viewSources = []viewSource{
+			{source: types[row.source], target: types[row.target], node: nodes[row.target], untagged: row.untagged},
+		}
 		err := (&cycleFinder{l: lowered, where: map[*checker.Type]*ast.Node{}}).viewPairGuard()
 		if row.want == nil {
 			if err != nil {
-				t.Errorf("%s: got %v, want the guard to pass", row.name, err)
+				test.Errorf("%s: got %v, want the guard to pass", row.name, err)
 			}
 			continue
 		}
 		var notYet *NotYet
 		if !errors.As(err, &notYet) {
-			t.Errorf("%s: got %v, want NotYet", row.name, err)
+			test.Errorf("%s: got %v, want NotYet", row.name, err)
 			continue
 		}
 		for _, want := range row.want {
 			if !strings.Contains(notYet.What, want) {
-				t.Errorf("%s: got %q, want it to hold %q", row.name, notYet.What, want)
+				test.Errorf("%s: got %q, want it to hold %q", row.name, notYet.What, want)
 			}
 		}
 	}

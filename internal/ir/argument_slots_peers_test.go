@@ -40,7 +40,9 @@ func (p *Program) packedCountNeededByPairs(function int) bool {
 				compared = compared[1:]
 			}
 			for index, parameter := range parameters {
-				if index >= len(compared) || f.RestElement != 0 && index == len(parameters)-1 || other.RestElement != 0 && index == len(compared)-1 {
+				if index >= len(compared) ||
+					f.RestElement != 0 && index == len(parameters)-1 ||
+					other.RestElement != 0 && index == len(compared)-1 {
 					continue
 				}
 				of, against := p.Locals[parameter].Type, p.Locals[compared[index]].Type
@@ -65,7 +67,12 @@ func randomArgumentProgram(random *rand.Rand) Program {
 	}
 	names := []string{"", "visit", "close"}
 	for range 3 + random.Intn(10) {
-		function := Function{Closure: random.Intn(2) == 0, Receiver: random.Intn(3) == 0, MethodName: names[random.Intn(len(names))], ReadsArguments: random.Intn(12) == 0}
+		function := Function{
+			Closure:        random.Intn(2) == 0,
+			Receiver:       random.Intn(3) == 0,
+			MethodName:     names[random.Intn(len(names))],
+			ReadsArguments: random.Intn(12) == 0,
+		}
 		count := random.Intn(4)
 		if function.Receiver {
 			count++
@@ -95,15 +102,22 @@ func randomArgumentProgram(random *rand.Rand) Program {
 // from every shape the walk tells apart. Mutants: closures and methods read from one class's table (a
 // closure needs the count for a method's parameter); a member's own representation counted against it (the
 // mask's own bit kept); a peer's rest slot gathered into the table.
-func TestPackedPeersAnswerAsThePairWalkDoes(t *testing.T) {
-	t.Parallel()
+func TestPackedPeersAnswerAsThePairWalkDoes(test *testing.T) {
+	test.Parallel()
 	random := rand.New(rand.NewSource(67))
 	for round := range 20000 {
 		program := randomArgumentProgram(random)
 		facts, _ := program.deriveArgumentFacts()
 		for function := range program.Functions {
 			if want := program.packedCountNeededByPairs(function); facts.packed[function] != want {
-				t.Fatalf("program %d, function %d: per-set tables say %t, the pair walk %t\n%+v", round, function, facts.packed[function], want, program)
+				test.Fatalf(
+					"program %d, function %d: per-set tables say %t, the pair walk %t\n%+v",
+					round,
+					function,
+					facts.packed[function],
+					want,
+					program,
+				)
 			}
 		}
 	}
@@ -113,8 +127,8 @@ func TestPackedPeersAnswerAsThePairWalkDoes(t *testing.T) {
 // pair, and a set held under many function types is read once: 200 copies of one set of 400 closures cost
 // 800 visits, where the pair walk made 200·400² = 32,000,000 (#67w3g0x). Mutant: the copies read each time (160,000
 // visits).
-func TestPackedPeersVisitEachSetOnceAndLinearly(t *testing.T) {
-	t.Parallel()
+func TestPackedPeersVisitEachSetOnceAndLinearly(test *testing.T) {
+	test.Parallel()
 	const width, copies = 400, 200
 	program := Program{Locals: []Local{{Type: Number}, {Type: MaybeNumber}}, FunctionTypeTargets: map[int][]int{}}
 	var targets []int
@@ -127,23 +141,29 @@ func TestPackedPeersVisitEachSetOnceAndLinearly(t *testing.T) {
 	}
 	facts, visits := program.deriveArgumentFacts()
 	if visits != 2*width {
-		t.Fatalf("%d copies of a set of %d made %d visits, want %d: each distinct set once, each member twice", copies, width, visits, 2*width)
+		test.Fatalf(
+			"%d copies of a set of %d made %d visits, want %d: each distinct set once, each member twice",
+			copies,
+			width,
+			visits,
+			2*width,
+		)
 	}
 	// A MaybeNumber beside a Number at the same index: every MaybeNumber needs the count, and no Number does.
 	for index, packed := range facts.packed {
 		if want := index%2 == 1; packed != want {
-			t.Fatalf("function %d: packed %t, want %t", index, packed, want)
+			test.Fatalf("function %d: packed %t, want %t", index, packed, want)
 		}
 	}
-	t.Logf("%d copies of a set of %d: %d visits", copies, width, visits)
+	test.Logf("%d copies of a set of %d: %d visits", copies, width, visits)
 }
 
 // A set is read once whatever order its copies list their functions in and however often they repeat one, and a
 // different set is read on its own: three orderings of {1, 2, 3}, one with a repeat, and {1, 2} make two sets'
 // visits, each member twice. Mutant: the key taken from the list as written (an order or a repeat reads as a new set,
 // 22 visits).
-func TestPackedPeersReadASetOnceInAnyOrder(t *testing.T) {
-	t.Parallel()
+func TestPackedPeersReadASetOnceInAnyOrder(test *testing.T) {
+	test.Parallel()
 	program := Program{Locals: []Local{{Type: Number}, {Type: MaybeNumber}}, FunctionTypeTargets: map[int][]int{
 		0: {3, 1, 2},
 		1: {2, 3, 1, 1},
@@ -154,14 +174,14 @@ func TestPackedPeersReadASetOnceInAnyOrder(t *testing.T) {
 		program.Functions = append(program.Functions, Function{Closure: true, Parameters: []int{index % 2}})
 	}
 	if _, visits := program.deriveArgumentFacts(); visits != 2*3+2*2 {
-		t.Fatalf("made %d visits, want %d: {1, 2, 3} once in any order, {1, 2} once", visits, 2*3+2*2)
+		test.Fatalf("made %d visits, want %d: {1, 2, 3} once in any order, {1, 2} once", visits, 2*3+2*2)
 	}
 }
 
 // A set's key gives back its functions sorted and each once, as sorting and compacting the list does, over lists of
 // every length up to 300 with repeats, function indexes past one word, and the empty list.
-func TestTargetSetKeyGivesTheSortedDistinctMembers(t *testing.T) {
-	t.Parallel()
+func TestTargetSetKeyGivesTheSortedDistinctMembers(test *testing.T) {
+	test.Parallel()
 	random := rand.New(rand.NewSource(97))
 	var words []uint64
 	var key []byte
@@ -173,7 +193,7 @@ func TestTargetSetKeyGivesTheSortedDistinctMembers(t *testing.T) {
 		want := slices.Compact(slices.Sorted(slices.Values(targets)))
 		words, key = targetSetKey(targets, words, key)
 		if got := setMembers(words); !slices.Equal(got, want) {
-			t.Fatalf("round %d: %v gave %v, want %v", round, targets, got, want)
+			test.Fatalf("round %d: %v gave %v, want %v", round, targets, got, want)
 		}
 	}
 }

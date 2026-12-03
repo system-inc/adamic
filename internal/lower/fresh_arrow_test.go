@@ -28,13 +28,15 @@ const arrowShapes = "interface Animal { name: string }\n" +
 
 // arrowRefusedAt fails t unless source, lowered as main plus extension, is refused first at site
 // (line:column) in the invariant rule's words.
-func arrowRefusedAt(t *testing.T, source, extension, site string) {
-	t.Helper()
-	_, err := lowerSourceAs(t, source, extension)
+func arrowRefusedAt(test *testing.T, source, extension, site string) {
+	test.Helper()
+	_, err := lowerSourceAs(test, source, extension)
 	where := "main" + extension + ":" + site + ": Adamic 0.1 refuses a value of type "
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), where) || !strings.HasSuffix(err.Error(), arrowInvariant) {
-		t.Fatalf("got %v, want a refusal at %q ending %q", err, where, arrowInvariant)
+	if !errors.As(err, &refused) ||
+		!strings.Contains(err.Error(), where) ||
+		!strings.HasSuffix(err.Error(), arrowInvariant) {
+		test.Fatalf("got %v, want a refusal at %q ending %q", err, where, arrowInvariant)
 	}
 }
 
@@ -42,8 +44,8 @@ func arrowRefusedAt(t *testing.T, source, extension, site string) {
 // () => { tag: string | undefined }, makes a new object at every call, so the write of undefined through the
 // wide view reaches nothing else. On main the arrow's inferred () => { tag: string } was walked as a view
 // and refused. Mutant M4: freshOrWidened's arrow arm disabled, and this refuses again.
-func TestFreshArrowExpressionBodyLowers(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowExpressionBodyLowers(test *testing.T) {
+	test.Parallel()
 	source := "interface Walker {\n" +
 		"\twalk: () => { tag: string | undefined };\n" +
 		"}\n" +
@@ -53,9 +55,9 @@ func TestFreshArrowExpressionBodyLowers(t *testing.T) {
 		"console.log(String(step.tag));\n" +
 		"console.log(String(walker.walk().tag));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
@@ -63,8 +65,8 @@ func TestFreshArrowExpressionBodyLowers(t *testing.T) {
 // P2, symbolWalker.ts's own shape: a block body returns a literal inside try, and the finally mutates a
 // captured record. The finally can't name the value the return built, so it's still new at every call.
 // Refused on main as P1 was. Mutant M4 refuses it again.
-func TestFreshArrowTryFinallyLowers(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowTryFinallyLowers(test *testing.T) {
+	test.Parallel()
 	source := "interface Walker {\n" +
 		"\twalk: () => { tag: string | undefined };\n" +
 		"}\n" +
@@ -84,9 +86,9 @@ func TestFreshArrowTryFinallyLowers(t *testing.T) {
 		"console.log(String(walker.walk().tag));\n" +
 		"console.log(String(record.calls));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
@@ -95,8 +97,8 @@ func TestFreshArrowTryFinallyLowers(t *testing.T) {
 // Animal. The result's own node slot is new, so writing a cat into it reaches no Dog, and the Dog itself is
 // walked as a view of Animal, which can't write what a Dog can't hold. Refused on main, since node was a
 // writable Dog slot seen as an Animal one. Mutant M4 refuses it again.
-func TestFreshArrowAssignedHoldingAHeldValueLowers(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowAssignedHoldingAHeldValueLowers(test *testing.T) {
+	test.Parallel()
 	source := arrowShapes +
 		"const dog: Dog = { name: \"Rex\", bark: \"woof\" };\n" +
 		"const cat: Animal = { name: \"Tom\" };\n" +
@@ -107,9 +109,9 @@ func TestFreshArrowAssignedHoldingAHeldValueLowers(t *testing.T) {
 		"console.log(dog.name);\n" +
 		"console.log(get().node.name);\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
@@ -118,17 +120,17 @@ func TestFreshArrowAssignedHoldingAHeldValueLowers(t *testing.T) {
 // { tag: string | undefined }[]. Each element is a new object, so writing undefined into one reaches
 // nothing else. On main the copy's element type, { tag: string }, was walked as a view and refused. Mutant
 // M5: freshOrWidened passes no callback to freshContainerWidened, and this refuses again.
-func TestFreshMapLiteralElementsLower(t *testing.T) {
-	t.Parallel()
+func TestFreshMapLiteralElementsLower(test *testing.T) {
+	test.Parallel()
 	source := "const names: string[] = [\"a\", \"b\"];\n" +
 		"const rows: { tag: string | undefined }[] = names.map(n => ({ tag: n }));\n" +
 		"const first = rows[0];\n" +
 		"if (first !== undefined) first.tag = undefined;\n" +
 		"for (const row of rows) console.log(String(row.tag));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
@@ -136,17 +138,17 @@ func TestFreshMapLiteralElementsLower(t *testing.T) {
 // P5, utilities.ts's shape: names.map(() => []) into string[][]. Each element is a new empty array, so a
 // string pushed into one reaches no other. On main the copy's never[] elements were walked as writable
 // views of string[] and refused. Mutant M5 refuses it again.
-func TestFreshMapEmptyArrayElementsLower(t *testing.T) {
-	t.Parallel()
+func TestFreshMapEmptyArrayElementsLower(test *testing.T) {
+	test.Parallel()
 	source := "const names: string[] = [\"a\", \"b\"];\n" +
 		"const results: string[][] = names.map(() => []);\n" +
 		"const first = results[0];\n" +
 		"if (first !== undefined) first.push(\"x\");\n" +
 		"for (const result of results) console.log(String(result.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, source, extension)
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, source, extension)
 		})
 	}
 }
@@ -156,16 +158,16 @@ func TestFreshMapEmptyArrayElementsLower(t *testing.T) {
 // (4:38, the arrow's open parenthesis), since a name isn't made at the site and the arrow takes widened's
 // path. Mutant M1 (condition 1 dropped) still refuses it at the same site in the same words, because
 // madeAtSiteWidened judges a name by its type (freshOrWidened), so R1 is no witness for M1 (R11 is).
-func TestFreshArrowReturningAHeldValueStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowReturningAHeldValueStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := arrowPets +
 		"const held: { inner: Dog[] } = { inner: [new Dog(\"Rex\", \"woof\")] };\n" +
 		"let get: () => { inner: Animal[] } = () => held;\n" +
 		"console.log(String(get().inner.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "4:38")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "4:38")
 		})
 	}
 }
@@ -173,17 +175,17 @@ func TestFreshArrowReturningAHeldValueStaysRefused(t *testing.T) {
 // R2, Language's attack: captured ?? { inner: [] } gives back the captured { inner: Dog[] } whenever it's
 // there, the same object at every call. ?? is no value made at the site, so the arrow takes widened's path,
 // refused on main and after at the arrow (5:38, its open parenthesis).
-func TestFreshArrowNullishOfACapturedValueStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowNullishOfACapturedValueStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := arrowPets +
 		"function pick(n: number): { inner: Dog[] } | undefined { return n > 0 ? { inner: [new Dog(\"Rex\", \"woof\")] } : undefined; }\n" +
 		"const captured = pick(1);\n" +
 		"let get: () => { inner: Animal[] } = () => captured ?? { inner: [] };\n" +
 		"console.log(String(get().inner.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "5:38")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "5:38")
 		})
 	}
 }
@@ -191,17 +193,17 @@ func TestFreshArrowNullishOfACapturedValueStaysRefused(t *testing.T) {
 // R3: x => x gives back its own argument, so f(kept).tag = undefined writes undefined where kept.tag reads
 // a string. A parameter isn't made at the site, so it's refused on main and after at the arrow (1:64, the
 // parameter x that starts it).
-func TestFreshArrowReturningItsParameterStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowReturningItsParameterStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const f: (x: { tag: string }) => { tag: string | undefined } = x => x;\n" +
 		"const kept = { tag: \"a\" };\n" +
 		"const seen = f(kept);\n" +
 		"seen.tag = undefined;\n" +
 		"console.log(String(kept.tag.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "1:64")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "1:64")
 		})
 	}
 }
@@ -209,8 +211,8 @@ func TestFreshArrowReturningItsParameterStaysRefused(t *testing.T) {
 // R4: the arrow pushes the object it returns into a closed-over { tag: string }[] before returning it, so
 // a write of undefined through the wide result reaches stash's string. It returns a name, not a value made
 // in the return, so it's refused on main and after at the arrow (2:49, its open parenthesis).
-func TestFreshArrowStashingItsResultStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowStashingItsResultStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const stash: { tag: string }[] = [];\n" +
 		"const make: () => { tag: string | undefined } = () => {\n" +
 		"\tconst o = { tag: \"a\" };\n" +
@@ -221,9 +223,9 @@ func TestFreshArrowStashingItsResultStaysRefused(t *testing.T) {
 		"seen.tag = undefined;\n" +
 		"console.log(String(stash.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:49")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:49")
 		})
 	}
 }
@@ -232,8 +234,8 @@ func TestFreshArrowStashingItsResultStaysRefused(t *testing.T) {
 // condition reads across. It fails condition 1 (a call) and condition 3 (its own name) both, so it's
 // refused on main and after at the function expression (1:59, its function keyword), and neither M1 nor M6
 // alone lets it through.
-func TestFreshFunctionRecursingThroughItsNameStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshFunctionRecursingThroughItsNameStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const count: (n: number) => { tag: string | undefined } = function self(n: number): { tag: string } {\n" +
 		"\treturn n > 0 ? self(n - 1) : { tag: \"a\" };\n" +
 		"};\n" +
@@ -241,9 +243,9 @@ func TestFreshFunctionRecursingThroughItsNameStaysRefused(t *testing.T) {
 		"seen.tag = undefined;\n" +
 		"console.log(String(seen.tag));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "1:59")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "1:59")
 		})
 	}
 }
@@ -254,8 +256,8 @@ func TestFreshFunctionRecursingThroughItsNameStaysRefused(t *testing.T) {
 // the literal's contextual type, the wide view, and stash.push(this) into { tag: string }[] doesn't check.
 // Refused on main and after at the arrow (2:63, its open parenthesis), since a literal with a method lends
 // itself. Mutant M2 (lendsItself dropped): the arm judges the literal fresh, and this lowers.
-func TestFreshArrowLiteralLendingItselfStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowLiteralLendingItselfStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const stash: { tag: string }[] = [];\n" +
 		"const make: () => { tag: string | undefined; keep(): void } = () => ({ tag: \"a\", keep(this: { tag: string }) { stash.push(this); } });\n" +
 		"const seen = make();\n" +
@@ -263,9 +265,9 @@ func TestFreshArrowLiteralLendingItselfStaysRefused(t *testing.T) {
 		"seen.tag = undefined;\n" +
 		"console.log(String(stash.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:63")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:63")
 		})
 	}
 }
@@ -276,16 +278,16 @@ func TestFreshArrowLiteralLendingItselfStaysRefused(t *testing.T) {
 // holder's dogs. madeAtSiteWidened judges the literal against the slot's element instead, and h.dogs as a
 // view of Animal[] is refused. On main the copy's element type was walked as a view and refused. Both
 // refuse at the map call (4:37, holders). Mutant M3 (the literal case judges nothing): the call lowers.
-func TestFreshMapLiteralHoldingAHeldArrayStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshMapLiteralHoldingAHeldArrayStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := arrowPets +
 		"const holders: { dogs: Dog[] }[] = [{ dogs: [new Dog(\"Rex\", \"woof\")] }];\n" +
 		"const tags: { inner: Animal[] }[] = holders.map(h => ({ inner: h.dogs }));\n" +
 		"console.log(String(tags.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "4:37")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "4:37")
 		})
 	}
 }
@@ -293,17 +295,17 @@ func TestFreshMapLiteralHoldingAHeldArrayStaysRefused(t *testing.T) {
 // R8: kennels.map(k => k) holds the kennels' own objects, so out's undefined lands where a kennel reads a
 // string. k isn't made at the site, so the copy is walked as a view of its elements, refused on main and
 // after at the map call (2:44, kennels).
-func TestFreshMapOfHeldElementsStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshMapOfHeldElementsStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const kennels: { tag: string }[] = [{ tag: \"a\" }];\n" +
 		"const out: { tag: string | undefined }[] = kennels.map(k => k);\n" +
 		"const first = out[0];\n" +
 		"if (first !== undefined) first.tag = undefined;\n" +
 		"console.log(String(kennels.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:44")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:44")
 		})
 	}
 }
@@ -312,16 +314,16 @@ func TestFreshMapOfHeldElementsStaysRefused(t *testing.T) {
 // Refused on main and after at the arrow (4:38, its open parenthesis): madeAtSiteWidened walks dogs as a
 // view of Animal[]. Mutant M3: the arrow passes, and the refusal moves in to the literal's own site for
 // dogs (4:54), which isn't the arrow's.
-func TestFreshArrowLiteralHoldingAHeldArrayStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshArrowLiteralHoldingAHeldArrayStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := arrowPets +
 		"const dogs: Dog[] = [new Dog(\"Rex\", \"woof\")];\n" +
 		"let get: () => { inner: Animal[] } = () => ({ inner: dogs });\n" +
 		"console.log(String(get().inner.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "4:38")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "4:38")
 		})
 	}
 }
@@ -330,8 +332,8 @@ func TestFreshArrowLiteralHoldingAHeldArrayStaysRefused(t *testing.T) {
 // a literal with no member of its own. Only its name keeps it from being fresh, so it's refused on main and
 // after at the function expression (2:49, its function keyword), by widened's path. Mutant M6 (namesItself
 // dropped): the arm judges it fresh, and this lowers. R5 can't witness M6, since its call fails condition 1.
-func TestFreshFunctionStoringItselfStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshFunctionStoringItselfStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := "const stash: (() => { tag: string })[] = [];\n" +
 		"const make: () => { tag: string | undefined } = function self(): { tag: string } {\n" +
 		"\tstash.push(self);\n" +
@@ -340,9 +342,9 @@ func TestFreshFunctionStoringItselfStaysRefused(t *testing.T) {
 		"console.log(String(make().tag));\n" +
 		"console.log(String(stash.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "2:49")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "2:49")
 		})
 	}
 }
@@ -353,16 +355,16 @@ func TestFreshFunctionStoringItselfStaysRefused(t *testing.T) {
 // 1, sending this copy down widened's path, refuses it. Refused on main and after at the map call (4:37,
 // holders). Mutant M1 (condition 1 dropped): the literal operand is judged nowhere against the slot, and
 // this lowers.
-func TestFreshMapNullishOfALiteralStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestFreshMapNullishOfALiteralStaysRefused(test *testing.T) {
+	test.Parallel()
 	source := arrowPets +
 		"const holders: { dogs: Dog[]; spare: undefined }[] = [{ dogs: [new Dog(\"Rex\", \"woof\")], spare: undefined }];\n" +
 		"const tags: { inner: Animal[] }[] = holders.map(h => h.spare ?? { inner: h.dogs });\n" +
 		"console.log(String(tags.length));\n"
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
-			arrowRefusedAt(t, source, extension, "4:37")
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
+			arrowRefusedAt(test, source, extension, "4:37")
 		})
 	}
 }

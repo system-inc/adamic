@@ -3,31 +3,59 @@ package worker
 import "testing"
 
 var panicCatchMutants = []workerMutation{
-	{"panic-catch-identity", "internal/javascript/javascript.go", `e.line("if (adamicIsPanic(%s)) throw %s;", caught, caught)`, `_ = caught`, "TestWorkerPanicIsNeverCaught/catch", "a panic reached the program catch"},
-	{"panic-finally-guard", "internal/javascript/javascript.go", `e.line("if (!adamicProcessExiting() && !%s) {", panicking)`, `e.line("if (!adamicProcessExiting()) {"); _ = panicking`, "TestWorkerPanicIsNeverCaught/finally", "a finally ran while a panic unwound"},
-	{"panic-finally-unset", "internal/javascript/javascript.go", `e.line("\tif (adamicIsPanic(%s)) %s = true;", unwinding, panicking)`, `e.line("\tif (adamicIsPanic(%s)) %s;", unwinding, panicking)`, "TestWorkerPanicIsNeverCaught/finally_return", "a finally return swallowed a panic"},
-	{"panic-wasm-trap", "internal/worker/wasm.go", `if (error instanceof WebAssembly.RuntimeError) throw new AdamicPanic('Wasm trap: ' + error.message); `, ``, "TestWorkerPanicIsNeverCaught/wasm_trap", "a Wasm trap reached the program catch"},
+	{
+		"panic-catch-identity",
+		"internal/javascript/javascript.go",
+		`e.line("if (adamicIsPanic(%s)) throw %s;", caught, caught)`,
+		`_ = caught`,
+		"TestWorkerPanicIsNeverCaught/catch",
+		"a panic reached the program catch",
+	},
+	{
+		"panic-finally-guard",
+		"internal/javascript/javascript.go",
+		`e.line("if (!adamicProcessExiting() && !%s) {", panicking)`,
+		`e.line("if (!adamicProcessExiting()) {"); _ = panicking`,
+		"TestWorkerPanicIsNeverCaught/finally",
+		"a finally ran while a panic unwound",
+	},
+	{
+		"panic-finally-unset",
+		"internal/javascript/javascript.go",
+		`e.line("\tif (adamicIsPanic(%s)) %s = true;", unwinding, panicking)`,
+		`e.line("\tif (adamicIsPanic(%s)) %s;", unwinding, panicking)`,
+		"TestWorkerPanicIsNeverCaught/finally_return",
+		"a finally return swallowed a panic",
+	},
+	{
+		"panic-wasm-trap",
+		"internal/worker/wasm.go",
+		`if (error instanceof WebAssembly.RuntimeError) throw new AdamicPanic('Wasm trap: ' + error.message); `,
+		``,
+		"TestWorkerPanicIsNeverCaught/wasm_trap",
+		"a Wasm trap reached the program catch",
+	},
 }
 
-func TestProduct_WorkerPanicCatchMutant(t *testing.T) {
-	t.Parallel()
-	buildWorkerMutant(t, panicCatchMutants[0], false)
+func TestProduct_WorkerPanicCatchMutant(test *testing.T) {
+	test.Parallel()
+	buildWorkerMutant(test, panicCatchMutants[0], false)
 }
-func TestProduct_WorkerPanicFinallyMutant(t *testing.T) {
-	t.Parallel()
-	buildWorkerMutant(t, panicCatchMutants[1], false)
+func TestProduct_WorkerPanicFinallyMutant(test *testing.T) {
+	test.Parallel()
+	buildWorkerMutant(test, panicCatchMutants[1], false)
 }
-func TestProduct_WorkerPanicUnsetMutant(t *testing.T) {
-	t.Parallel()
-	buildWorkerMutant(t, panicCatchMutants[2], false)
+func TestProduct_WorkerPanicUnsetMutant(test *testing.T) {
+	test.Parallel()
+	buildWorkerMutant(test, panicCatchMutants[2], false)
 }
-func TestProduct_WorkerPanicTrapMutant(t *testing.T) {
-	t.Parallel()
-	buildWorkerMutant(t, panicCatchMutants[3], false)
+func TestProduct_WorkerPanicTrapMutant(test *testing.T) {
+	test.Parallel()
+	buildWorkerMutant(test, panicCatchMutants[3], false)
 }
-func TestWorkerPanicCatchMutantsAreCaught(t *testing.T) {
-	t.Parallel()
+func TestWorkerPanicCatchMutantsAreCaught(test *testing.T) {
+	test.Parallel()
 	for _, mutant := range panicCatchMutants {
-		t.Run(mutant.name, func(t *testing.T) { t.Parallel(); runWorkerMutant(t, mutant) })
+		test.Run(mutant.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, mutant) })
 	}
 }

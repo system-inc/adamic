@@ -67,12 +67,21 @@ const oneMemberSlotRefusal = "an unproven value assigned to a numeric literal or
 
 // Every road Language built stops at the write, in .a and .ts: the write alone (q00), the predicate beside
 // one-member enums (q02) and beside a multi-member enum (q05), and the comparison then cast (q01).
-func TestOneMemberEnumSlotRefusesANumber(t *testing.T) {
-	t.Parallel()
+func TestOneMemberEnumSlotRefusesANumber(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"write alone", oneMemberTwo + "interface First extends Base {\n  readonly kind: One.A;\n  readonly a: string;\n}\nconst n: number = [1, 2].length - 1;\nconst f: First = { kind: n, a: \"x\" };\nconsole.log(String(f.kind) + \" \" + f.a);\n"},
-		{"predicate", oneMemberProgram(oneMemberTwo, "function isSecond(s: Base): s is Second {\n  return s.kind === Two.B;\n}\n", `isSecond(s) ? s.b.toFixed(1) : "other"`)},
-		{"beside a multi-member enum", oneMemberProgram(oneMemberMany, "function isSecond(s: Base): s is Second {\n  return s.kind === Many.B;\n}\n", `isSecond(s) ? s.b.toFixed(1) : "other"`)},
+		{"write alone", oneMemberTwo +
+			"interface First extends Base {\n  readonly kind: One.A;\n  readonly a: string;\n}\nconst n: number = [1, 2].length - 1;\nconst f: First = { kind: n, a: \"x\" };\nconsole.log(String(f.kind) + \" \" + f.a);\n"},
+		{"predicate", oneMemberProgram(
+			oneMemberTwo,
+			"function isSecond(s: Base): s is Second {\n  return s.kind === Two.B;\n}\n",
+			`isSecond(s) ? s.b.toFixed(1) : "other"`,
+		)},
+		{"beside a multi-member enum", oneMemberProgram(
+			oneMemberMany,
+			"function isSecond(s: Base): s is Second {\n  return s.kind === Many.B;\n}\n",
+			`isSecond(s) ? s.b.toFixed(1) : "other"`,
+		)},
 		{"cast", oneMemberProgram(oneMemberTwo, "", `s.kind === Two.B ? (s as Second).b.toFixed(1) : "other"`)},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
@@ -87,10 +96,14 @@ func TestOneMemberEnumSlotRefusesANumber(t *testing.T) {
 			if extension == ".a" && probe.name != "write alone" {
 				want = "over Base, whose kind can hold any number"
 			}
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				if _, err := lowerSourceAs(t, probe.source, extension); err == nil || !strings.Contains(err.Error(), want) {
-					t.Fatalf("want %q, got %v", want, err)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				if _, err := lowerSourceAs(
+					test,
+					probe.source,
+					extension,
+				); err == nil || !strings.Contains(err.Error(), want) {
+					test.Fatalf("want %q, got %v", want, err)
 				}
 			})
 		}
@@ -99,8 +112,8 @@ func TestOneMemberEnumSlotRefusesANumber(t *testing.T) {
 
 // The honest program, every First built with One.A, agrees with Node on every backend, the predicate and
 // its read included: refusing the number takes nothing from a program that keeps the slot's promise.
-func TestOneMemberEnumHonestAgrees(t *testing.T) {
-	t.Parallel()
+func TestOneMemberEnumHonestAgrees(test *testing.T) {
+	test.Parallel()
 	source := oneMemberTwo + `interface First extends Base {
   readonly kind: One.A;
   readonly a: string;
@@ -114,8 +127,8 @@ function read(s: Base): string {
 const f: First = { kind: One.A, a: "x" };
 console.log(read(honest) + " " + read(f));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "2.0 other\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "2.0 other\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

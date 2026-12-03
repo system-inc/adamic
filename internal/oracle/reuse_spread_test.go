@@ -24,12 +24,12 @@ import (
 // Mutants (h3-proof.sh, and testdata/iterable_views' mutants.md): the spread's case dropped from
 // reachesGlobal, and spreadGetters' call made nil; each lets reuse lend or move the global across
 // the getter's write, which only the object literal's row runs.
-func TestReuseSpreadAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestReuseSpreadAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/reuse_spread"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -37,13 +37,17 @@ func TestReuseSpreadAgreesWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, directory+"/"+entry.Name())
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 7 {
-		t.Fatalf("%d programs in %s, want 7: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 7: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

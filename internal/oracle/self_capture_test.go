@@ -20,15 +20,15 @@ import (
 // (statements_small_stopped's capture.a until this lowered it). Mutants (internal/lower/self-capture.mutants.md):
 // the stop put back stops every one; the readiness cell starting ready lets number_during_initializer read
 // total's zero storage and print 1; declaring a switch binding's cell again stops switch_case.
-func TestSelfCaptureAgrees(t *testing.T) {
-	t.Parallel()
+func TestSelfCaptureAgrees(test *testing.T) {
+	test.Parallel()
 	directory, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/self_capture"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	entries, err := os.ReadDir(directory)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -38,26 +38,26 @@ func TestSelfCaptureAgrees(t *testing.T) {
 		}
 		programs++
 		path := filepath.Join(directory, entry.Name())
-		t.Run(strings.TrimSuffix(entry.Name(), extension), func(t *testing.T) {
-			t.Parallel()
-			truth := onNode(t, path)
+		test.Run(strings.TrimSuffix(entry.Name(), extension), func(test *testing.T) {
+			test.Parallel()
+			truth := onNode(test, path)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 || len(truth.stdout) == 0 {
-				t.Fatalf("Node: %+v", truth)
+				test.Fatalf("Node: %+v", truth)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			sanitized, _ := nativelyUncached(t, program)
-			for _, got := range []run{sanitized, onJavaScriptBackend(t, program)} {
+			sanitized, _ := nativelyUncached(test, program)
+			for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
 				if difference := disagreement(truth, got); difference != "" {
-					t.Fatal(difference)
+					test.Fatal(difference)
 				}
 			}
 		})
 	}
 	if programs != 9 {
-		t.Fatalf("%d programs in %s, want 9", programs, directory)
+		test.Fatalf("%d programs in %s, want 9", programs, directory)
 	}
 }
 
@@ -83,19 +83,20 @@ console.log(early());
 
 // A self-capturing var stops at its declaration, with the words it had before #dv99xzy, where Node prints NaN.
 // Mutant D (self-capture.mutants.md): the block-scoped test dropped, and it lowers, printing caught and 5.
-func TestSelfCaptureVarStops(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "var.ts")
+func TestSelfCaptureVarStops(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "var.ts")
 	if err := os.WriteFile(path, []byte(selfCaptureVar), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != "NaN\n" {
-		t.Fatalf("Node: %+v", truth)
+	if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != "NaN\n" {
+		test.Fatalf("Node: %+v", truth)
 	}
-	_, err := lowered(t, path)
+	_, err := lowered(test, path)
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || notYet.What != "a function value that captures the variable its own initializer declares" {
-		t.Fatalf("want the var stopped at its declaration, got %v", err)
+	if !errors.As(err, &notYet) ||
+		notYet.What != "a function value that captures the variable its own initializer declares" {
+		test.Fatalf("want the var stopped at its declaration, got %v", err)
 	}
 }
 
@@ -116,24 +117,24 @@ console.log(early());
 
 // The dead zone's error is Node's own, word for word, natively and on the JavaScript backend: ReferenceError:
 // Cannot access 'counter' before initialization.
-func TestSelfCaptureDeadZoneIsNodes(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "uncaught.ts")
+func TestSelfCaptureDeadZoneIsNodes(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "uncaught.ts")
 	if err := os.WriteFile(path, []byte(selfCaptureUncaught), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if truth.exitCode == 0 || !strings.Contains(string(truth.stderr), "Cannot access 'counter' before initialization") {
-		t.Fatalf("Node: %+v", truth)
+		test.Fatalf("Node: %+v", truth)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	sanitized, _ := nativelyUncached(t, program)
-	for _, got := range []run{sanitized, onJavaScriptBackend(t, program)} {
+	sanitized, _ := nativelyUncached(test, program)
+	for _, got := range []run{sanitized, onJavaScriptBackend(test, program)} {
 		if difference := disagreement(truth, got); difference != "" {
-			t.Fatal(difference)
+			test.Fatal(difference)
 		}
 	}
 }

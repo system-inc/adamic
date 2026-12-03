@@ -19,12 +19,12 @@ import (
 // lowered: its .refused holds the refusal whole, as ambient_refused's do. value_read.ts reads isNaN as a value, not
 // a call, and keeps the stop it had before, pinned in its .stop by kind, place and words, with its .pending naming
 // the task that lifts it. numbers.a's .stop says "lowers". bare_is_finite_nan.mutants.md has the mutant.
-func TestBareIsFiniteAndIsNaN(t *testing.T) {
-	t.Parallel()
+func TestBareIsFiniteAndIsNaN(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/bare_is_finite_nan"
 	entries, err := os.ReadDir(filepath.Join(repository, directory))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -32,60 +32,78 @@ func TestBareIsFiniteAndIsNaN(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(directory, entry.Name())
 			absolute, err := filepath.Abs(filepath.Join(repository, path))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			root := strings.TrimSuffix(absolute, path)
-			if refusal, err := os.ReadFile(strings.TrimSuffix(absolute, filepath.Ext(absolute)) + ".refused"); err == nil {
-				_, err = lowered(t, absolute)
+			if refusal, err := os.ReadFile(
+				strings.TrimSuffix(absolute, filepath.Ext(absolute)) + ".refused",
+			); err == nil {
+				_, err = lowered(test, absolute)
 				var refused *lower.Refused
 				if !errors.As(err, &refused) {
-					t.Fatalf("%s: got %v, want the refusal %q", entry.Name(), err, refusal)
+					test.Fatalf("%s: got %v, want the refusal %q", entry.Name(), err, refusal)
 				}
-				if got, want := strings.ReplaceAll(refused.Error(), root, ""), strings.TrimSpace(string(refusal)); got != want {
-					t.Fatalf("refusal: got %q, want %q", got, want)
+				if got, want := strings.ReplaceAll(
+					refused.Error(),
+					root,
+					"",
+				), strings.TrimSpace(string(refusal)); got != want {
+					test.Fatalf("refusal: got %q, want %q", got, want)
 				}
 				return
 			}
 			expected, err := os.ReadFile(absolute + ".stop")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, absolute)
+			program, err := lowered(test, absolute)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				var notYet *lower.NotYet
 				if !errors.As(err, &notYet) {
-					t.Fatalf("%s: got %v, want %q", entry.Name(), err, stop)
+					test.Fatalf("%s: got %v, want %q", entry.Name(), err, stop)
 				}
 				if got := "NotYet " + strings.TrimPrefix(notYet.Where, root) + ": " + notYet.What; got != stop {
-					t.Fatalf("stop: got %q, want %q", got, stop)
+					test.Fatalf("stop: got %q, want %q", got, stop)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Lower: %s", pinnedStop(err, root))
+				test.Fatalf("Lower: %s", pinnedStop(err, root))
 			}
-			truth := onNode(t, absolute)
+			truth := onNode(test, absolute)
 			if truth.exitCode != 0 || len(truth.stderr) != 0 {
-				t.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
+				test.Fatalf("%s source Node: exit %d stderr %q", entry.Name(), truth.exitCode, truth.stderr)
 			}
-			sanitized, _ := natively(t, program)
+			sanitized, _ := natively(test, program)
 			for _, backend := range []struct {
 				name string
 				got  run
-			}{{"release", released(t, program)}, {"sanitized", sanitized}, {"JavaScript", onJavaScriptBackend(t, program)}} {
+			}{
+				{"release", released(test, program)},
+				{"sanitized", sanitized},
+				{"JavaScript", onJavaScriptBackend(test, program)},
+			} {
 				if difference := disagreement(truth, backend.got); difference != "" {
-					t.Fatalf("%s %s: %s: Node %q, %s %q", entry.Name(), backend.name, difference, truth.stdout, backend.name, backend.got.stdout)
+					test.Fatalf(
+						"%s %s: %s: Node %q, %s %q",
+						entry.Name(),
+						backend.name,
+						difference,
+						truth.stdout,
+						backend.name,
+						backend.got.stdout,
+					)
 				}
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 3 {
-		t.Fatalf("found %d programs, want 3", programs)
+		test.Fatalf("found %d programs, want 3", programs)
 	}
 }

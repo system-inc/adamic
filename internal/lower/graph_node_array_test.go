@@ -21,8 +21,8 @@ import (
 // nothing selected, doesn't.
 //
 // Mutant: unplannedNodeArray returns nil, and "a graph type" and "held as one" go red.
-func TestGraphNodeArrayBoundary(t *testing.T) {
-	t.Parallel()
+func TestGraphNodeArrayBoundary(test *testing.T) {
+	test.Parallel()
 	source := `interface TextRange { pos: number; end: number }
 interface Node { kind: number; parent: Node | undefined }
 interface NodeArray<T extends Node> extends Array<T>, TextRange { hasTrailingComma: boolean }
@@ -31,16 +31,16 @@ declare const plain: Node[];
 declare const counts: number[];
 console.log(String(nodes.length + plain.length + counts.length));
 `
-	path := filepath.Join(t.TempDir(), "main.ts")
+	path := filepath.Join(test.TempDir(), "main.ts")
 	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
-	t.Cleanup(release)
+	test.Cleanup(release)
 	declared := map[string]*ast.Node{}
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -50,7 +50,9 @@ console.log(String(nodes.length + plain.length + counts.length));
 		return node.ForEachChild(visit)
 	}
 	program.Files()[0].AsNode().ForEachChild(visit)
-	nodesType, plainType, countsType := checked.GetTypeAtLocation(declared["nodes"]), checked.GetTypeAtLocation(declared["plain"]), checked.GetTypeAtLocation(declared["counts"])
+	nodesType, plainType, countsType := checked.GetTypeAtLocation(
+		declared["nodes"],
+	), checked.GetTypeAtLocation(declared["plain"]), checked.GetTypeAtLocation(declared["counts"])
 	boundary := func(selected []*checker.Type) error {
 		l := &lowering{program: program, checker: checked, result: &ir.Program{GraphTypes: map[int]bool{}}}
 		l.graphNodeArrays = []graphNodeArraySite{{node: declared["nodes"], array: nodesType}}
@@ -62,15 +64,15 @@ console.log(String(nodes.length + plain.length + counts.length));
 	stops := func(name string, err error) {
 		var notYet *NotYet
 		if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "a NodeArray on a cycle in a graph program") {
-			t.Errorf("%s: got %v, want the NodeArray stop", name, err)
+			test.Errorf("%s: got %v, want the NodeArray stop", name, err)
 		}
 	}
 	stops("a graph type", boundary([]*checker.Type{nodesType}))
 	stops("held as one", boundary([]*checker.Type{plainType}))
 	if err := boundary([]*checker.Type{countsType}); err != nil {
-		t.Errorf("not assignable: got %v, want nil", err)
+		test.Errorf("not assignable: got %v, want nil", err)
 	}
 	if err := boundary(nil); err != nil {
-		t.Errorf("nothing selected: got %v, want nil", err)
+		test.Errorf("nothing selected: got %v, want nil", err)
 	}
 }

@@ -12,8 +12,8 @@ import (
 // main 3a5c070f and at -3 alike). That stop is what keeps this read off the dispatcher, whose guard
 // refuses only a read CheckedField holds: if this stop ever moves, the read would reach the dispatcher's
 // plain load, and this test going red is the sign to give that road a guard of its own (#4gpbn7w).
-func TestAPredicateCheckedKindReadWithAGetterStopsAtItsContract(t *testing.T) {
-	t.Parallel()
+func TestAPredicateCheckedKindReadWithAGetterStopsAtItsContract(test *testing.T) {
+	test.Parallel()
 	source := `interface A { readonly kind: number }
 interface B extends A { readonly kind: 1; readonly text: string }
 class G implements A { get kind(): number { return 2; } }
@@ -27,8 +27,8 @@ for (const item of items) {
 	}
 }
 `
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	if err == nil || !strings.Contains(err.Error(), "a getter in a checked field contract") {
-		t.Fatalf("want the contract getter stop, got %v", err)
+		test.Fatalf("want the contract getter stop, got %v", err)
 	}
 }

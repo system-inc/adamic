@@ -28,8 +28,8 @@ const num: NumericLiteral = { kind: SyntaxKind.NumericLiteral, pos: 5, text: "7"
 // is checked against the argument's own remainder, so the call lowers where it was "checked predicate
 // membership over an open tag domain" (#w3e1vr8). Mutant: checkedPredicateClosedRemainder answering nil, and
 // this stops there again.
-func TestClosedRemainderServesTscsShape(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderServesTscsShape(test *testing.T) {
+	test.Parallel()
 	source := closedRemainderPrelude + `function textOf(node: Identifier | StringLiteral | NumericLiteral): string {
     return isIdentifier(node) ? node.escapedText : node.text;
 }
@@ -37,9 +37,9 @@ console.log(textOf(id));
 console.log(textOf(str));
 console.log(textOf(num));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "a\ns\n7\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want a, s and 7, as Node prints", code, stdout, stderr)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "a\ns\n7\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want a, s and 7, as Node prints", code, stdout, stderr)
 	}
 }
 
@@ -48,20 +48,20 @@ console.log(textOf(num));
 // predicates' own bodies included. That held tsc's getEscapedTextOfJsxAttributeName (utilities.ts:11129) fail
 // closed until #zpzm9ta made such reads checked where they're made, so it lowers now and agrees with Node,
 // natively too. Mutant: readiness stripping a marked read's view anyway, and widenedReadsOf fails it.
-func TestClosedRemainderWithNodeFieldsIsChecked(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderWithNodeFieldsIsChecked(test *testing.T) {
+	test.Parallel()
 	source := closedRemainderPrelude + `function textOf(node: Identifier | JsxNamespacedName): string {
     return isIdentifier(node) ? node.escapedText : node.namespace.escapedText + ":" + node.name.escapedText;
 }
 console.log(textOf(id));
 console.log(textOf(ns));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if checked, _ := widenedReadsOf(t, program, "kind"); checked == 0 {
-		t.Fatal("no Node.kind read is a widened read checked where it's made")
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if checked, _ := widenedReadsOf(test, program, "kind"); checked == 0 {
+		test.Fatal("no Node.kind read is a widened read checked where it's made")
 	}
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "a\nns:b\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want a and ns:b, as Node prints", code, stdout, stderr)
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "a\nns:b\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want a and ns:b, as Node prints", code, stdout, stderr)
 	}
 }
 
@@ -69,23 +69,25 @@ console.log(textOf(ns));
 // native and the JavaScript backend, before the false side reads the value as the remainder. Mutant: the
 // false check left out (no statement appended for the remainder), and the program reads an Identifier as
 // a StringLiteral.
-func TestClosedRemainderLieStopsAtTheFalseCheck(t *testing.T) {
-	t.Parallel()
-	source := closedRemainderPrelude + `function isIdentifierLie(node: Node): node is Identifier { return node.kind === SyntaxKind.StringLiteral; }
+func TestClosedRemainderLieStopsAtTheFalseCheck(test *testing.T) {
+	test.Parallel()
+	source := closedRemainderPrelude +
+		`function isIdentifierLie(node: Node): node is Identifier { return node.kind === SyntaxKind.StringLiteral; }
 function textOf(node: Identifier | StringLiteral): string {
     return isIdentifierLie(node) ? node.escapedText : node.text;
 }
 console.log(textOf(id));
 `
-	overloadCheckStops(t, source, "", "predicate isIdentifierLie", "false branch")
+	overloadCheckStops(test, source, "", "predicate isIdentifierLie", "false branch")
 }
 
 // Compiler's seam: the second call's argument is the first call's false-narrowed type, and the first call's
 // own false check holds, since this call reads its argument on the false path (#39wtqdj). A lie in the first
 // predicate stops there, not at the second.
-func TestClosedRemainderFirstLieStopsFirst(t *testing.T) {
-	t.Parallel()
-	source := closedRemainderPrelude + `function isIdentifierLie(node: Node): node is Identifier { return node.kind === SyntaxKind.StringLiteral; }
+func TestClosedRemainderFirstLieStopsFirst(test *testing.T) {
+	test.Parallel()
+	source := closedRemainderPrelude +
+		`function isIdentifierLie(node: Node): node is Identifier { return node.kind === SyntaxKind.StringLiteral; }
 function textOf(node: Identifier | StringLiteral | NumericLiteral): string {
     if (!isIdentifierLie(node)) {
         if (isStringLiteral(node)) {
@@ -97,14 +99,14 @@ function textOf(node: Identifier | StringLiteral | NumericLiteral): string {
 }
 console.log(textOf(id));
 `
-	overloadCheckStops(t, source, "", "predicate isIdentifierLie", "false branch")
+	overloadCheckStops(test, source, "", "predicate isIdentifierLie", "false branch")
 }
 
 // Language's phantom-brand target: tsc keeps Identifier on the false side, since Identifier isn't assignable
 // to TaggedNode, so the check is against the checker's own remainder, and an honest untagged Identifier passes
 // it. Judged by "the members whose kind the target names", it would fail an honest program.
-func TestClosedRemainderUsesTheCheckersNarrowing(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderUsesTheCheckersNarrowing(test *testing.T) {
+	test.Parallel()
 	source := closedRemainderPrelude + `interface TaggedNode extends Identifier { readonly __tagged: undefined }
 function isTagged(node: Node): node is TaggedNode { return false; }
 function textOf(node: Identifier | StringLiteral): string {
@@ -116,42 +118,52 @@ function textOf(node: Identifier | StringLiteral): string {
 console.log(textOf(id));
 console.log(textOf(str));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
-	if code, stdout, stderr := brandedNative(t, program); code != 0 || stdout != "a\ns\n" {
-		t.Fatalf("native: exit %d, stdout %q, stderr %q; want a and s, as Node prints", code, stdout, stderr)
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
+	if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "a\ns\n" {
+		test.Fatalf("native: exit %d, stdout %q, stderr %q; want a and s, as Node prints", code, stdout, stderr)
 	}
 }
 
 // What the rule can't tell apart by tag stays "over an open tag domain".
-func TestClosedRemainderKeepsRefusing(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderKeepsRefusing(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		// Two members whose kinds are an alias pair, one value (Lower's condition). Mutant: the distinctness
 		// test dropped, and this lowers past it. The checker gives both members one literal type, so comparing
 		// by member and by value agree here.
-		{"a SyntaxKind alias pair", `interface FirstName extends Node { readonly kind: SyntaxKind.FirstName; readonly first: string }
+		{
+			"a SyntaxKind alias pair",
+			`interface FirstName extends Node { readonly kind: SyntaxKind.FirstName; readonly first: string }
 function textOf(node: Identifier | FirstName | StringLiteral): string { return isIdentifier(node) ? node.escapedText : (node.kind === SyntaxKind.StringLiteral ? node.text : String(node.pos)); }
 console.log(textOf(id));
-`},
+`,
+		},
 		// A member whose kind is a getter (Adamic's pin): the test and a later read could disagree.
-		{"a getter kind", `class Getter { get kind(): SyntaxKind.StringLiteral { return SyntaxKind.StringLiteral; } readonly pos = 0; readonly text = "g"; }
+		{
+			"a getter kind",
+			`class Getter { get kind(): SyntaxKind.StringLiteral { return SyntaxKind.StringLiteral; } readonly pos = 0; readonly text = "g"; }
 function textOf(node: Identifier | Getter): string { return isIdentifier(node) ? node.escapedText : node.text; }
 console.log(textOf(id));
-`},
+`,
+		},
 		// A remainder tag a member the false side excludes also holds: the check would pass for the excluded
 		// member.
-		{"a remainder tag the excluded member holds", `interface Twin extends Node { readonly kind: SyntaxKind.Identifier; readonly twin: number }
+		{
+			"a remainder tag the excluded member holds",
+			`interface Twin extends Node { readonly kind: SyntaxKind.Identifier; readonly twin: number }
 function isTwin(node: Node): node is Twin { return false; }
 function textOf(node: Identifier | Twin): string { return isTwin(node) ? String(node.twin) : node.escapedText; }
 console.log(textOf(id));
-`},
+`,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, closedRemainderPrelude+probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, closedRemainderPrelude+probe.source, ".ts")
 			var pending *NotYet
-			if !errors.As(err, &pending) || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-				t.Fatalf("want NotYet over an open tag domain, got %v", err)
+			if !errors.As(err, &pending) ||
+				!strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
+				test.Fatalf("want NotYet over an open tag domain, got %v", err)
 			}
 		})
 	}
@@ -160,8 +172,8 @@ console.log(textOf(id));
 // Language's property path: tsc keeps the false narrowing of holder.name across a call that may write it.
 // Whether the remainder is read by tag or at a fixed layout decides whether this is a stop or a hole, so the
 // pin asks only that it never reads memory wrongly: NotYet at compile time, or a loud stop natively.
-func TestClosedRemainderPropertyPathNeverMisreads(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderPropertyPathNeverMisreads(test *testing.T) {
+	test.Parallel()
 	source := closedRemainderPrelude + `interface Holder { name: Identifier | JsxNamespacedName }
 function touch(holder: Holder): void { holder.name = id; }
 function textOf(holder: Holder): string {
@@ -173,28 +185,33 @@ function textOf(holder: Holder): string {
 }
 console.log(textOf({ name: ns }));
 `
-	program, err := lowerSourceAs(t, source, ".ts")
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
 		var pending *NotYet
 		var refused *Refused
 		if !errors.As(err, &pending) && !errors.As(err, &refused) {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		t.Logf("stops at compile time: %v", err)
+		test.Logf("stops at compile time: %v", err)
 		return
 	}
-	code, stdout, stderr := brandedNative(t, program)
+	code, stdout, stderr := brandedNative(test, program)
 	if code != 70 || strings.Contains(stderr, "AddressSanitizer") {
-		t.Fatalf("native: exit %d, stdout %q, stderr %.600q; want a loud stop at exit 70, never a misread", code, stdout, stderr)
+		test.Fatalf(
+			"native: exit %d, stdout %q, stderr %.600q; want a loud stop at exit 70, never a misread",
+			code,
+			stdout,
+			stderr,
+		)
 	}
-	t.Logf("stops natively: %.300q", stderr)
+	test.Logf("stops natively: %.300q", stderr)
 }
 
 // An open remainder (Expression's kind is the whole SyntaxKind) never reaches this rule: the refinement is
 // family 1's first, held fail closed there, and in .ts read through the swing's checked view. wide, an
 // Expression whose kind is chosen at run time, keeps Expression open (closedKinds, enum_tag_closed_kind.go).
-func TestClosedRemainderOpenRemainderRefusedFirst(t *testing.T) {
-	t.Parallel()
+func TestClosedRemainderOpenRemainderRefusedFirst(test *testing.T) {
+	test.Parallel()
 	source := closedRemainderPrelude + `interface Expression extends Node { readonly _expressionBrand: undefined }
 function numeric(): number { return 1; }
 const wide: Expression = { kind: numeric(), pos: 9, _expressionBrand: undefined };
@@ -204,8 +221,14 @@ console.log(textOf(id));
 	// .a stops earlier at isIdentifier under rulings.md:142, so it's judged in .ts, where the open refinement takes
 	// the swing's checked view (enumTagSwingSites) before this rule could see it. The program then stops at
 	// isIdentifier's call, R-T80's false side over the open domain, never at the closed remainder's rule.
-	_, sites, err := lowerSourceSwung(t, source)
-	if len(sites) == 0 || err == nil || !strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
-		t.Fatalf("want the open refinement taken by the swing and the stop at R-T80's open domain, got sites %v and %v", sites, err)
+	_, sites, err := lowerSourceSwung(test, source)
+	if len(sites) == 0 ||
+		err == nil ||
+		!strings.Contains(err.Error(), "checked predicate membership over an open tag domain") {
+		test.Fatalf(
+			"want the open refinement taken by the swing and the stop at R-T80's open domain, got sites %v and %v",
+			sites,
+			err,
+		)
 	}
 }

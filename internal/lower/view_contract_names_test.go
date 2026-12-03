@@ -22,7 +22,13 @@ import (
 // referenceViewContractNames is the walk viewContractNames replaced (#3znvza1), kept here alone as the reference:
 // it adds every field name a contract checks, through its fields and members, crossing every contract it reaches
 // again for each root. Visits, when it isn't nil, counts the contracts it enters.
-func referenceViewContractNames(contracts []ir.ViewContract, id ir.ViewContractID, names map[string]bool, seen map[ir.ViewContractID]bool, visits *int64) {
+func referenceViewContractNames(
+	contracts []ir.ViewContract,
+	id ir.ViewContractID,
+	names map[string]bool,
+	seen map[ir.ViewContractID]bool,
+	visits *int64,
+) {
 	if id == 0 || int(id) > len(contracts) || seen[id] {
 		return
 	}
@@ -43,7 +49,12 @@ func referenceViewContractNames(contracts []ir.ViewContract, id ir.ViewContractI
 // referenceViewLie is viewLie as it was before the names were kept by component, walking each property's contract
 // afresh.
 func referenceViewLie(l *lowering, view viewSource, visits *int64) viewLie {
-	lie := viewLie{liedTop: map[string]bool{}, liedInside: map[string]bool{}, honest: map[string]bool{}, held: map[string]*checker.Type{}}
+	lie := viewLie{
+		liedTop:    map[string]bool{},
+		liedInside: map[string]bool{},
+		honest:     map[string]bool{},
+		held:       map[string]*checker.Type{},
+	}
 	var source *checker.Type
 	if view.source != nil {
 		source = l.checker.GetNonNullableType(l.concrete(view.source))
@@ -64,10 +75,23 @@ func referenceViewLie(l *lowering, view viewSource, visits *int64) viewLie {
 		} else {
 			lie.held[property.Name] = l.checker.GetTypeOfSymbol(held)
 		}
-		if held == nil || !l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
-			referenceViewContractNames(l.result.ViewContracts, contracts[property.Name], lie.liedInside, map[ir.ViewContractID]bool{}, visits)
+		if held == nil ||
+			!l.checker.IsTypeAssignableTo(l.checker.GetTypeOfSymbol(held), l.checker.GetTypeOfSymbol(property)) {
+			referenceViewContractNames(
+				l.result.ViewContracts,
+				contracts[property.Name],
+				lie.liedInside,
+				map[ir.ViewContractID]bool{},
+				visits,
+			)
 		} else {
-			referenceViewContractNames(l.result.ViewContracts, contracts[property.Name], lie.honest, map[ir.ViewContractID]bool{}, visits)
+			referenceViewContractNames(
+				l.result.ViewContracts,
+				contracts[property.Name],
+				lie.honest,
+				map[ir.ViewContractID]bool{},
+				visits,
+			)
 		}
 	}
 	return lie
@@ -94,7 +118,11 @@ func viewLieDifference(got, want viewLie) string {
 		}
 	}
 	if !maps.EqualFunc(got.held, want.held, func(one, other *checker.Type) bool { return one.Id() == other.Id() }) {
-		differences = append(differences, fmt.Sprintf("held: got %v, the walk's %v", slices.Sorted(maps.Keys(got.held)), slices.Sorted(maps.Keys(want.held))))
+		differences = append(differences, fmt.Sprintf(
+			"held: got %v, the walk's %v",
+			slices.Sorted(maps.Keys(got.held)),
+			slices.Sorted(maps.Keys(want.held)),
+		))
 	}
 	return strings.Join(differences, "; ")
 }
@@ -118,7 +146,11 @@ func viewContractNamesDifference(contracts []ir.ViewContract, contractNames *vie
 	for id := ir.ViewContractID(0); int(id) <= len(contracts)+2; id++ {
 		want := map[string]bool{}
 		referenceViewContractNames(contracts, id, want, map[ir.ViewContractID]bool{}, nil)
-		if difference := viewNamesDifference(fmt.Sprintf("contract %d of %d", id, len(contracts)), memoizedViewContractNames(contractNames, id), want); difference != "" {
+		if difference := viewNamesDifference(
+			fmt.Sprintf("contract %d of %d", id, len(contracts)),
+			memoizedViewContractNames(contractNames, id),
+			want,
+		); difference != "" {
 			return difference
 		}
 	}
@@ -143,8 +175,8 @@ type viewContractNamesComparison struct {
 
 // install sets viewLieCompared to the comparison until t ends. Its caller isn't parallel, as viewLieCompared changes
 // every lowering in the package.
-func (comparison *viewContractNamesComparison) install(t *testing.T) {
-	t.Helper()
+func (comparison *viewContractNamesComparison) install(test *testing.T) {
+	test.Helper()
 	compare := func(l *lowering, contractNames *viewContractNames, view viewSource, lie viewLie) {
 		var visits int64
 		reference := referenceViewLie(l, view, &visits)
@@ -154,7 +186,10 @@ func (comparison *viewContractNamesComparison) install(t *testing.T) {
 		record.views++
 		record.contracts = l.result.ViewContracts
 		if difference := viewLieDifference(lie, reference); difference != "" {
-			panic("view contract names (#3znvza1): the lie of the view of " + l.checker.TypeToString(view.target) + " isn't the walk's; " + difference)
+			panic("view contract names (#3znvza1): the lie of the view of " +
+				l.checker.TypeToString(view.target) +
+				" isn't the walk's; " +
+				difference)
 		}
 		if _, done := comparison.checked.LoadOrStore(contractNames, true); !done {
 			if difference := viewContractNamesDifference(l.result.ViewContracts, contractNames); difference != "" {
@@ -163,17 +198,21 @@ func (comparison *viewContractNamesComparison) install(t *testing.T) {
 		}
 	}
 	viewLieCompared.Store(&compare)
-	t.Cleanup(func() { viewLieCompared.Store(nil) })
+	test.Cleanup(func() { viewLieCompared.Store(nil) })
 }
 
 // lower lowers loaded with the comparison installed, and gives what it saw of it. Whether the program lowers is
 // beside the point; a panic, a difference the comparison found, fails t.
-func (comparison *viewContractNamesComparison) lower(t *testing.T, path string, loaded *load.Program) *viewContractNamesRecord {
-	t.Helper()
+func (comparison *viewContractNamesComparison) lower(
+	test *testing.T,
+	path string,
+	loaded *load.Program,
+) *viewContractNamesRecord {
+	test.Helper()
 	func() {
 		defer func() {
 			if failure := recover(); failure != nil {
-				t.Fatalf("%s: %v", path, failure)
+				test.Fatalf("%s: %v", path, failure)
 			}
 		}()
 		_, _ = Lower(context.Background(), loaded)
@@ -186,14 +225,14 @@ func (comparison *viewContractNamesComparison) lower(t *testing.T, path string, 
 }
 
 // lowerSource lowers source, written to a .ts file of its own, with the comparison installed.
-func (comparison *viewContractNamesComparison) lowerSource(t *testing.T, source string) *viewContractNamesRecord {
-	t.Helper()
-	path := writeAgreementSource(t, "main.ts", source)
+func (comparison *viewContractNamesComparison) lowerSource(test *testing.T, source string) *viewContractNamesRecord {
+	test.Helper()
+	path := writeAgreementSource(test, "main.ts", source)
 	loaded, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatalf("Load: %v", err)
+		test.Fatalf("Load: %v", err)
 	}
-	return comparison.lower(t, path, loaded)
+	return comparison.lower(test, path, loaded)
 }
 
 // viewContractNamesHolder is the contract of contracts holding a field named field, or 0.
@@ -213,8 +252,8 @@ func viewContractNamesHolder(contracts []ir.ViewContract, field string) ir.ViewC
 // the contracts, which add nothing. Mutant: each contract its own component as it finishes, with no merge (the
 // condition that only a component's root pops it dropped), so a contract on a cycle keeps the partial set it had
 // when it was first finished, and the cycle row goes red: B, finished inside A's search, misses aName and toB.
-func TestViewContractNamesAgreeWithTheWalk(t *testing.T) {
-	t.Parallel()
+func TestViewContractNamesAgreeWithTheWalk(test *testing.T) {
+	test.Parallel()
 	field := func(name string, contract ir.ViewContractID) ir.ViewFieldContract {
 		return ir.ViewFieldContract{Name: name, Contract: contract}
 	}
@@ -253,10 +292,13 @@ func TestViewContractNamesAgreeWithTheWalk(t *testing.T) {
 		}},
 		{"empty", nil},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			if difference := viewContractNamesDifference(row.contracts, newViewContractNames(row.contracts)); difference != "" {
-				t.Fatal(difference)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			if difference := viewContractNamesDifference(
+				row.contracts,
+				newViewContractNames(row.contracts),
+			); difference != "" {
+				test.Fatal(difference)
 			}
 		})
 	}
@@ -296,30 +338,42 @@ show(v);
 //
 // Not parallel: viewLieCompared changes every lowering in the package while it's set, and no parallel test runs
 // beside a sequential one.
-func TestViewContractNamesKeepEveryLieOfWrittenPrograms(t *testing.T) {
+func TestViewContractNamesKeepEveryLieOfWrittenPrograms(test *testing.T) {
 	comparison := &viewContractNamesComparison{}
-	comparison.install(t)
-	t.Run("cycle", func(t *testing.T) {
-		record := comparison.lowerSource(t, viewContractNamesCycle)
+	comparison.install(test)
+	test.Run("cycle", func(test *testing.T) {
+		record := comparison.lowerSource(test, viewContractNamesCycle)
 		if record.views < 2 {
-			t.Fatalf("%d views compared, want the casts to A and B", record.views)
+			test.Fatalf("%d views compared, want the casts to A and B", record.views)
 		}
-		holdsB, holdsA := viewContractNamesHolder(record.contracts, "toB"), viewContractNamesHolder(record.contracts, "toA")
+		holdsB, holdsA := viewContractNamesHolder(
+			record.contracts,
+			"toB",
+		), viewContractNamesHolder(record.contracts, "toA")
 		reachedFromA, reachedFromB := map[string]bool{}, map[string]bool{}
 		referenceViewContractNames(record.contracts, holdsB, reachedFromA, map[ir.ViewContractID]bool{}, nil)
 		referenceViewContractNames(record.contracts, holdsA, reachedFromB, map[ir.ViewContractID]bool{}, nil)
 		if holdsA == 0 || holdsB == 0 || !reachedFromA["toA"] || !reachedFromB["toB"] {
-			t.Fatalf("A's contract %d reaches %v and B's %d reaches %v, not a cycle through both", holdsB, slices.Sorted(maps.Keys(reachedFromA)), holdsA, slices.Sorted(maps.Keys(reachedFromB)))
+			test.Fatalf(
+				"A's contract %d reaches %v and B's %d reaches %v, not a cycle through both",
+				holdsB,
+				slices.Sorted(maps.Keys(reachedFromA)),
+				holdsA,
+				slices.Sorted(maps.Keys(reachedFromB)),
+			)
 		}
 	})
-	t.Run("diamond", func(t *testing.T) {
-		record := comparison.lowerSource(t, viewContractNamesDiamond)
+	test.Run("diamond", func(test *testing.T) {
+		record := comparison.lowerSource(test, viewContractNamesDiamond)
 		if record.views < 1 {
-			t.Fatal("no view compared, want the cast to Top")
+			test.Fatal("no view compared, want the cast to Top")
 		}
-		left, right := viewContractNamesHolder(record.contracts, "leftName"), viewContractNamesHolder(record.contracts, "rightName")
+		left, right := viewContractNamesHolder(
+			record.contracts,
+			"leftName",
+		), viewContractNamesHolder(record.contracts, "rightName")
 		if left == 0 || right == 0 {
-			t.Fatalf("Left's contract %d and Right's %d, want both", left, right)
+			test.Fatalf("Left's contract %d and Right's %d, want both", left, right)
 		}
 		bottom := func(id ir.ViewContractID) ir.ViewContractID {
 			for _, held := range record.contracts[id-1].Fields {
@@ -330,7 +384,11 @@ func TestViewContractNamesKeepEveryLieOfWrittenPrograms(t *testing.T) {
 			return 0
 		}
 		if bottom(left) == 0 || bottom(left) != bottom(right) {
-			t.Fatalf("Left's bottom is contract %d and Right's %d, not one Bottom both reach", bottom(left), bottom(right))
+			test.Fatalf(
+				"Left's bottom is contract %d and Right's %d, not one Bottom both reach",
+				bottom(left),
+				bottom(right),
+			)
 		}
 	})
 }
@@ -345,12 +403,12 @@ var viewContractNamesProgramShape = regexp.MustCompile(`\bas [A-Z]|\): [a-z]+ is
 // Not parallel: viewLieCompared changes every lowering in the package while it's set, and no parallel test runs
 // beside a sequential one. Its subtests are parallel with one another, and the comparison goes off only once they're
 // done.
-func TestViewContractNamesKeepEveryLieOfTheCorpus(t *testing.T) {
+func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 	comparison := &viewContractNamesComparison{}
-	comparison.install(t)
+	comparison.install(test)
 	names, err := viewWalkPrograms()
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var programs []string
 	for _, name := range names {
@@ -360,23 +418,23 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(t *testing.T) {
 		// Reads: internal/oracle/testdata/*
 		source, err := os.ReadFile(filepath.Join("../oracle/testdata", filepath.FromSlash(name)))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if strings.Contains(strings.ToLower(name), "view") || viewContractNamesProgramShape.Match(source) {
 			programs = append(programs, name)
 		}
 	}
 	var viewed, views atomic.Int64
-	t.Run("programs", func(t *testing.T) {
+	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
+			test.Run(name, func(test *testing.T) {
+				test.Parallel()
 				path := filepath.Join("../oracle/testdata", filepath.FromSlash(name))
 				loaded, err := load.Load([]string{path})
 				if err != nil {
 					return // A program that doesn't load makes no view.
 				}
-				if record := comparison.lower(t, path, loaded); record.views != 0 {
+				if record := comparison.lower(test, path, loaded); record.views != 0 {
 					viewed.Add(1)
 					views.Add(int64(record.views))
 				}
@@ -384,9 +442,13 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(t *testing.T) {
 		}
 	})
 	if viewed.Load() < 100 {
-		t.Fatalf("%d of %d programs compared a view, too few to stand for the corpus's views", viewed.Load(), len(programs))
+		test.Fatalf(
+			"%d of %d programs compared a view, too few to stand for the corpus's views",
+			viewed.Load(),
+			len(programs),
+		)
 	}
-	t.Logf("%d views of %d of %d programs compared", views.Load(), viewed.Load(), len(programs))
+	test.Logf("%d views of %d of %d programs compared", views.Load(), viewed.Load(), len(programs))
 }
 
 // viewContractNamesChain is a program whose contracts are a chain of size, each C holding the next, seen through
@@ -405,7 +467,12 @@ func viewContractNamesChain(size int) string {
 	}
 	source.WriteString("function show(n: Node): void {\n")
 	for index := range size {
-		fmt.Fprintf(&source, "\tif (n.kind === %d) { const v = n as V%d; console.log(String(v.head.value)); }\n", index, index)
+		fmt.Fprintf(
+			&source,
+			"\tif (n.kind === %d) { const v = n as V%d; console.log(String(v.head.value)); }\n",
+			index,
+			index,
+		)
 	}
 	source.WriteString("}\nconst v = { kind: 0, pos: 0, head: ")
 	for range size - 1 {
@@ -424,18 +491,18 @@ func viewContractNamesChain(size int) string {
 //
 // Not parallel: viewContractNameSteps and viewLieCompared count and change every lowering in the package while
 // they're set, and no parallel test runs beside a sequential one.
-func TestViewContractNamesTakeLinearSteps(t *testing.T) {
+func TestViewContractNamesTakeLinearSteps(test *testing.T) {
 	comparison := &viewContractNamesComparison{}
-	comparison.install(t)
+	comparison.install(test)
 	var steps atomic.Int64
 	viewContractNameSteps.Store(&steps)
-	t.Cleanup(func() { viewContractNameSteps.Store(nil) })
+	test.Cleanup(func() { viewContractNameSteps.Store(nil) })
 	measure := func(size int) (taken, visited int64) {
 		steps.Store(0)
 		comparison.visits.Store(0)
-		record := comparison.lowerSource(t, viewContractNamesChain(size))
+		record := comparison.lowerSource(test, viewContractNamesChain(size))
 		if record.views < size {
-			t.Fatalf("a chain of %d compared %d views, want one for each V", size, record.views)
+			test.Fatalf("a chain of %d compared %d views, want one for each V", size, record.views)
 		}
 		return steps.Load(), comparison.visits.Load()
 	}
@@ -443,11 +510,33 @@ func TestViewContractNamesTakeLinearSteps(t *testing.T) {
 	const size = 16
 	smallSteps, smallVisits := measure(size)
 	largeSteps, largeVisits := measure(2 * size)
-	t.Logf("a chain of %d: %d steps, the walk's %d visits; of %d: %d steps, the walk's %d visits", size, smallSteps, smallVisits, 2*size, largeSteps, largeVisits)
+	test.Logf(
+		"a chain of %d: %d steps, the walk's %d visits; of %d: %d steps, the walk's %d visits",
+		size,
+		smallSteps,
+		smallVisits,
+		2*size,
+		largeSteps,
+		largeVisits,
+	)
 	if 2*smallVisits < size*size || 2*largeVisits < 7*smallVisits {
-		t.Fatalf("the walk visited %d contracts at %d and %d at %d, not the quadratic walk this program was written to make", smallVisits, size, largeVisits, 2*size)
+		test.Fatalf(
+			"the walk visited %d contracts at %d and %d at %d, not the quadratic walk this program was written to make",
+			smallVisits,
+			size,
+			largeVisits,
+			2*size,
+		)
 	}
 	if 2*largeSteps > 5*smallSteps {
-		t.Fatalf("the names took %d steps at %d and %d at %d, against the walk's %d and %d visits: not linear", smallSteps, size, largeSteps, 2*size, smallVisits, largeVisits)
+		test.Fatalf(
+			"the names took %d steps at %d and %d at %d, against the walk's %d and %d visits: not linear",
+			smallSteps,
+			size,
+			largeSteps,
+			2*size,
+			smallVisits,
+			largeVisits,
+		)
 	}
 }

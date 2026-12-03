@@ -32,7 +32,9 @@ const (
 // noJavaScriptPlugins is the message native's computed require throws for a path, in Diagnostics'
 // words (#redxes2).
 func noJavaScriptPlugins(path string) string {
-	return "Cannot load JavaScript module '" + path + "': a native Adamic program can't run JavaScript; run it on Node to load modules at run time"
+	return "Cannot load JavaScript module '" +
+		path +
+		"': a native Adamic program can't run JavaScript; run it on Node to load modules at run time"
 }
 
 // requireInESModule is what Node gives the source of a fixture that calls require: it runs every
@@ -57,10 +59,10 @@ var backendDivergencesJSON []byte
 // pins the source on Node too, for fixtures where native and the JavaScript backend agree with each
 // other and differ from the source, or where a test holds them apart on purpose (a Weak read native
 // frees, #d358hc1), each of the three then pinned whole; a row's {root} is the admission delta's
-// checkout, written so for a stop that names its program's file, and no fixture of the oracle's has one; name is the ruled row's, which may hold more than one fixture. A
-// row whose format is lower.ModuleFormatCommonJSBundle is built only as one bundled image, so its
-// fixture is never among the oracle's, which lower every program as an ES module: the installed-layout
-// harness runs it (TestInstalledLayoutPathDivergences), with each leg's lib directory made <lib>.
+// checkout, written so for a stop that names its program's file, and no fixture of the oracle's has one; name is the
+// ruled row's, which may hold more than one fixture. A row whose format is lower.ModuleFormatCommonJSBundle is built
+// only as one bundled image, so its fixture is never among the oracle's, which lower every program as an ES module: the
+// installed-layout harness runs it (TestInstalledLayoutPathDivergences), with each leg's lib directory made <lib>.
 // The rows are read once, as the package loads: a list that can't be read panics there, failing every
 // test in the package rather than comparing against no rows.
 var ruledBackendDivergences = func() []ruledBackendDivergence {
@@ -123,7 +125,8 @@ func parseRuledBackendDivergences(path string, data []byte) ([]ruledBackendDiver
 	if err := decoder.Decode(&list); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if !strings.Contains(list.Comment, "Adding a row is a ruling") || !strings.Contains(list.Comment, "@system_adamic") {
+	if !strings.Contains(list.Comment, "Adding a row is a ruling") ||
+		!strings.Contains(list.Comment, "@system_adamic") {
 		return nil, fmt.Errorf("%s needs its ruling header", path)
 	}
 	var rows []ruledBackendDivergence
@@ -134,7 +137,15 @@ func parseRuledBackendDivergences(path string, data []byte) ([]ruledBackendDiver
 		if row.Format != lower.ModuleFormatEcmaScript && row.Format != lower.ModuleFormatCommonJSBundle {
 			return nil, fmt.Errorf("%s: row %d declares format %q, which no build declares", path, index+1, row.Format)
 		}
-		divergence := ruledBackendDivergence{fixture: row.Fixture, name: row.Name, ruling: row.Ruling, reason: row.Reason, format: row.Format, native: row.Native.run(), javascript: row.JavaScript.run()}
+		divergence := ruledBackendDivergence{
+			fixture:    row.Fixture,
+			name:       row.Name,
+			ruling:     row.Ruling,
+			reason:     row.Reason,
+			format:     row.Format,
+			native:     row.Native.run(),
+			javascript: row.JavaScript.run(),
+		}
 		if row.Node != nil {
 			node := row.Node.run()
 			divergence.node = &node
@@ -226,8 +237,8 @@ func init() {
 // (TestInstalledLayoutIsNodes, the inspector measurement): each family's rows give its reason where the
 // family shares one, both backends' outcomes say one of its measured errors, and Node's says require
 // isn't defined in its ES module. A remeasured error can't leave a row saying the old one.
-func TestRuledBackendDivergencesSayTheMeasuredErrors(t *testing.T) {
-	t.Parallel()
+func TestRuledBackendDivergencesSayTheMeasuredErrors(test *testing.T) {
+	test.Parallel()
 	families := map[string]struct {
 		reason string
 		says   []string
@@ -236,7 +247,10 @@ func TestRuledBackendDivergencesSayTheMeasuredErrors(t *testing.T) {
 			installedLayoutName + " " + installedLayoutCode + " " + installedLayoutMessage + "\n",
 			"adamic: panic: " + installedLayoutName + ": " + installedLayoutMessage + "\n",
 		}},
-		"no-javascript-plugins":  {noJavaScriptPluginsReason, []string{noJavaScriptPlugins("./plugin-1.js"), noJavaScriptPlugins("./plugin.js")}},
+		"no-javascript-plugins": {
+			noJavaScriptPluginsReason,
+			[]string{noJavaScriptPlugins("./plugin-1.js"), noJavaScriptPlugins("./plugin.js")},
+		},
 		"node-without-inspector": {"", []string{inspectorUnavailableString + "\n"}},
 	}
 	rows := map[string]int{}
@@ -244,8 +258,12 @@ func TestRuledBackendDivergencesSayTheMeasuredErrors(t *testing.T) {
 		if row.fixture == "internal/oracle/testdata/node_inspector_doomed.a" {
 			native := run{stdout: []byte(inspectorUnavailableCode + "\n")}
 			node := run{stdout: []byte("none\n")}
-			if row.name != "node-without-inspector" || row.node == nil || disagreement(node, *row.node) != "" || disagreement(native, row.native) != "" || disagreement(native, row.javascript) != "" {
-				t.Errorf("doomed inspector row differs from its measured code-only outcomes")
+			if row.name != "node-without-inspector" ||
+				row.node == nil ||
+				disagreement(node, *row.node) != "" ||
+				disagreement(native, row.native) != "" ||
+				disagreement(native, row.javascript) != "" {
+				test.Errorf("doomed inspector row differs from its measured code-only outcomes")
 			}
 			continue
 		}
@@ -255,7 +273,7 @@ func TestRuledBackendDivergencesSayTheMeasuredErrors(t *testing.T) {
 		}
 		rows[row.name]++
 		if family.reason != "" && row.reason != family.reason {
-			t.Errorf("%s: the reason isn't %s's", row.fixture, row.name)
+			test.Errorf("%s: the reason isn't %s's", row.fixture, row.name)
 		}
 		for side, outcome := range map[string]run{"native": row.native, "JavaScript": row.javascript} {
 			said := false
@@ -263,40 +281,56 @@ func TestRuledBackendDivergencesSayTheMeasuredErrors(t *testing.T) {
 				said = said || strings.Contains(string(outcome.stdout)+string(outcome.stderr), measured)
 			}
 			if !said {
-				t.Errorf("%s: the %s outcome says none of %s's measured errors %q", row.fixture, side, row.name, family.says)
+				test.Errorf(
+					"%s: the %s outcome says none of %s's measured errors %q",
+					row.fixture,
+					side,
+					row.name,
+					family.says,
+				)
 			}
 		}
-		if row.node == nil || !strings.Contains(string(row.node.stdout)+string(row.node.stderr), strings.TrimPrefix(requireInESModule, "ReferenceError: ")) {
-			t.Errorf("%s: Node's outcome doesn't say %q", row.fixture, requireInESModule)
+		if row.node == nil || !strings.Contains(
+			string(row.node.stdout)+string(row.node.stderr),
+			strings.TrimPrefix(requireInESModule, "ReferenceError: "),
+		) {
+			test.Errorf("%s: Node's outcome doesn't say %q", row.fixture, requireInESModule)
 		}
 	}
 	for name := range families {
 		if rows[name] == 0 {
-			t.Errorf("no row is %s", name)
+			test.Errorf("no row is %s", name)
 		}
 	}
 }
 
 // The loader refuses a row whose ruling is empty or only spaces, and reads one that names its ruling.
 // Mutant: readRuledBackendDivergences without its ruling check reads both.
-func TestRuledBackendDivergencesRefuseAnEmptyRuling(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "divergences.json")
+func TestRuledBackendDivergencesRefuseAnEmptyRuling(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "divergences.json")
 	read := func(ruling string) error {
-		t.Helper()
-		row := fmt.Sprintf(`{"fixture": "internal/oracle/testdata/d96d304_try_stack.a", "ruling": %q, "reason": "a reason", "native": {"stdout": "", "stderr": "", "exit_code": 70}, "javascript": {"stdout": "", "stderr": "", "exit_code": 70}}`, ruling)
-		if err := os.WriteFile(path, []byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`), 0600); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		row := fmt.Sprintf(
+			`{"fixture": "internal/oracle/testdata/d96d304_try_stack.a", "ruling": %q, "reason": "a reason", "native": {"stdout": "", "stderr": "", "exit_code": 70}, "javascript": {"stdout": "", "stderr": "", "exit_code": 70}}`,
+			ruling,
+		)
+		if err := os.WriteFile(
+			path,
+			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
+			0600,
+		); err != nil {
+			test.Fatal(err)
 		}
 		_, err := readRuledBackendDivergences(path)
 		return err
 	}
 	if err := read("@system_adamic, task #z1vjxxd, chain step 24"); err != nil {
-		t.Fatal("a ruled row refused:", err)
+		test.Fatal("a ruled row refused:", err)
 	}
 	for _, ruling := range []string{"", "   "} {
 		if read(ruling) == nil {
-			t.Errorf("a row whose ruling is %q read", ruling)
+			test.Errorf("a row whose ruling is %q read", ruling)
 		}
 	}
 }
@@ -306,41 +340,48 @@ func TestRuledBackendDivergencesRefuseAnEmptyRuling(t *testing.T) {
 // (Emit's red on #tqm95v6). Mutant: read the rows from filepath.Join(repository, backendDivergencesPath)
 // again, and the rerun panics as the package loads. The embedded bytes are the file's, so the delta,
 // which reads the file by path, reads the same rows.
-func TestRuledBackendDivergencesLoadFromAnyWorkingDirectory(t *testing.T) {
-	t.Parallel()
+func TestRuledBackendDivergencesLoadFromAnyWorkingDirectory(test *testing.T) {
+	test.Parallel()
 	file, err := os.ReadFile(filepath.Join(repository, backendDivergencesPath))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if !bytes.Equal(file, backendDivergencesJSON) {
-		t.Fatalf("the embedded rows aren't %s's bytes", backendDivergencesPath)
+		test.Fatalf("the embedded rows aren't %s's bytes", backendDivergencesPath)
 	}
 	command := exec.Command(os.Args[0], "-test.run=^TestRuledBackendDivergencesRefuseAnEmptyRuling$", "-test.count=1")
-	command.Dir = t.TempDir()
+	command.Dir = test.TempDir()
 	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("the test binary from another working directory: %v\n%s", err, output)
+		test.Fatalf("the test binary from another working directory: %v\n%s", err, output)
 	}
 }
 
 // The loader reads a row declared one bundled image and refuses a format no build declares, which would otherwise
 // leave its fixture among neither the oracle's nor the installed-layout harness's. Mutant: readRuledBackendDivergences
 // without its format check reads "CommonJS".
-func TestRuledBackendDivergencesRefuseAnUnknownFormat(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "divergences.json")
+func TestRuledBackendDivergencesRefuseAnUnknownFormat(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "divergences.json")
 	read := func(format string) ([]ruledBackendDivergence, error) {
-		t.Helper()
-		row := fmt.Sprintf(`{"fixture": "internal/oracle/testdata/installed_layout/filename.ts", "ruling": "@system_adamic, task #redxes2", "reason": "a reason", "format": %q, "native": {"stdout": "", "stderr": "", "exit_code": 0}, "javascript": {"stdout": "", "stderr": "", "exit_code": 0}}`, format)
-		if err := os.WriteFile(path, []byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`), 0600); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		row := fmt.Sprintf(
+			`{"fixture": "internal/oracle/testdata/installed_layout/filename.ts", "ruling": "@system_adamic, task #redxes2", "reason": "a reason", "format": %q, "native": {"stdout": "", "stderr": "", "exit_code": 0}, "javascript": {"stdout": "", "stderr": "", "exit_code": 0}}`,
+			format,
+		)
+		if err := os.WriteFile(
+			path,
+			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
+			0600,
+		); err != nil {
+			test.Fatal(err)
 		}
 		return readRuledBackendDivergences(path)
 	}
 	rows, err := read(string(lower.ModuleFormatCommonJSBundle))
 	if err != nil || len(rows) != 1 || rows[0].format != lower.ModuleFormatCommonJSBundle {
-		t.Fatalf("a bundled row read as %+v, %v", rows, err)
+		test.Fatalf("a bundled row read as %+v, %v", rows, err)
 	}
 	if _, err := read("CommonJS"); err == nil {
-		t.Error("a row declaring format CommonJS read")
+		test.Error("a row declaring format CommonJS read")
 	}
 }

@@ -8,48 +8,48 @@ import (
 	"github.com/system-inc/adamic/internal/boundedrun"
 )
 
-func scanAllControl(t *testing.T, name string) {
-	t.Helper()
-	binary, production := scanAllProduct(t, true), scanAllProduct(t, false)
+func scanAllControl(test *testing.T, name string) {
+	test.Helper()
+	binary, production := scanAllProduct(test, true), scanAllProduct(test, false)
 	command, release := boundedrun.Command(55*time.Second, "python3", "controls.py", name)
 	defer release()
 	command.Env = append(os.Environ(), "SCAN_ALL_BINARY="+binary, "SCAN_ALL_PRODUCTION="+production)
 	output, err := command.CombinedOutput()
 	if err != nil {
-		t.Fatalf("%s: %v\n%s", name, err, output)
+		test.Fatalf("%s: %v\n%s", name, err, output)
 	}
-	t.Logf("%s", output)
+	test.Logf("%s", output)
 }
 
-func TestScanAllCountStopAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "count-stop")
+func TestScanAllCountStopAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "count-stop")
 }
-func TestScanAllCountCleanAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "count-clean")
+func TestScanAllCountCleanAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "count-clean")
 }
-func TestScanAllRestStopAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "rest-stop")
+func TestScanAllRestStopAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "rest-stop")
 }
-func TestScanAllRestCleanAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "rest-clean")
+func TestScanAllRestCleanAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "rest-clean")
 }
-func TestScanAllRecordStopAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "record-stop")
+func TestScanAllRecordStopAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "record-stop")
 }
-func TestScanAllRecordCleanAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "record-clean")
+func TestScanAllRecordCleanAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "record-clean")
 }
-func TestScanAllCycleStopAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "cycle-stop")
+func TestScanAllCycleStopAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "cycle-stop")
 }
-func TestScanAllCycleCleanAfterEarlierScanStop(t *testing.T) {
-	t.Parallel()
-	scanAllControl(t, "cycle-clean")
+func TestScanAllCycleCleanAfterEarlierScanStop(test *testing.T) {
+	test.Parallel()
+	scanAllControl(test, "cycle-clean")
 }

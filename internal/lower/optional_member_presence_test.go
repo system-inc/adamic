@@ -32,7 +32,10 @@ const optionalPresenceCalls = "console.log(probe({ n: 1, m: (): number => 1 }));
 func optionalPresenceSlotReads(program *ir.Program, name string) int {
 	count := 0
 	visit := func(node any) bool {
-		if read, isProperty := node.(ir.Property); isProperty && read.Absent && read.Of == ir.Closure && read.Name == name {
+		if read, isProperty := node.(ir.Property); isProperty &&
+			read.Absent &&
+			read.Of == ir.Closure &&
+			read.Name == name {
 			count++
 		}
 		return true
@@ -56,8 +59,8 @@ func optionalPresenceSlotReads(program *ir.Program, name string) int {
 // optional_method_call_test.go's presence test, whose places now hold an alias, which stays refused. The
 // oracle holds what these run to (internal/oracle/optional_member_presence_test.go). Mutants are in
 // optional_member_presence.mutants.md.
-func TestOptionalMemberPresenceLowers(t *testing.T) {
-	t.Parallel()
+func TestOptionalMemberPresenceLowers(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		// only is the one form a row runs in, "" for both; an alone row's source declares its own
 		// interface.
@@ -66,15 +69,68 @@ func TestOptionalMemberPresenceLowers(t *testing.T) {
 	}{
 		{"typeof", "", "function probe(h: H): string {\n\treturn typeof h.m;\n}\n" + optionalPresenceCalls, "m", false},
 		{"!", "", "function probe(h: H): string {\n\treturn String(!h.m);\n}\n" + optionalPresenceCalls, "m", false},
-		{"a condition", "", "function probe(h: H): string {\n\tif (h.m) {\n\t\treturn 'has';\n\t}\n\treturn 'none';\n}\n" + optionalPresenceCalls, "m", false},
+		{
+			"a condition",
+			"",
+			"function probe(h: H): string {\n\tif (h.m) {\n\t\treturn 'has';\n\t}\n\treturn 'none';\n}\n" +
+				optionalPresenceCalls,
+			"m",
+			false,
+		},
 		{"the test of ?:", "", optionalPresenceProbe + optionalPresenceCalls, "m", false},
-		{"the left of &&", "", "function probe(h: H): string {\n\tconst said = h.m && 'has';\n\treturn said ?? 'none';\n}\n" + optionalPresenceCalls, "m", false},
-		{"a literal's method shorthand", "", optionalPresenceProbe + "console.log(probe({ n: 1, m() { return 1; } }));\nconsole.log(probe({ n: 2 }));\n", "m", false},
-		{"the call the test guards keeps its receiver", "", "function probe(h: H): string {\n\tif (h.m) {\n\t\treturn String(h.m());\n\t}\n\treturn 'none';\n}\nconsole.log(probe({ n: 3, m() { return this.n; } }));\nconsole.log(probe({ n: 4 }));\n", "m", false},
-		{"through ?.", "", "function probe(h: H | undefined): string {\n\treturn h?.m ? 'has' : 'none';\n}\nconsole.log(probe(undefined));\n" + optionalPresenceCalls, "m", false},
-		{"a slot written after the literal is built", "field", optionalPresenceDeclared("m?: (() => number) | undefined;") + optionalPresenceProbe + "const h: H = { n: 1, m: undefined };\nconsole.log(probe(h));\nh.m = (): number => 2;\nconsole.log(probe(h));\nh.m = undefined;\nconsole.log(probe(h));\n", "m", true},
-		{"typeof an optional method of a const literal", "method", "interface Maybe {\n\tm?(): number;\n}\nconst maybe: Maybe = { m() { return 1; } };\nconsole.log(typeof maybe.m);\n", "m", true},
-		{"a presence test of an optional method on {}", "method", "interface Sized {\n\tsize?(): number;\n}\nfunction size(sized: Sized): string {\n\tif (sized.size) {\n\t\treturn 'sized';\n\t}\n\treturn 'unsized';\n}\nconsole.log(size({}));\n", "size", true},
+		{
+			"the left of &&",
+			"",
+			"function probe(h: H): string {\n\tconst said = h.m && 'has';\n\treturn said ?? 'none';\n}\n" +
+				optionalPresenceCalls,
+			"m",
+			false,
+		},
+		{
+			"a literal's method shorthand",
+			"",
+			optionalPresenceProbe + "console.log(probe({ n: 1, m() { return 1; } }));\nconsole.log(probe({ n: 2 }));\n",
+			"m",
+			false,
+		},
+		{
+			"the call the test guards keeps its receiver",
+			"",
+			"function probe(h: H): string {\n\tif (h.m) {\n\t\treturn String(h.m());\n\t}\n\treturn 'none';\n}\nconsole.log(probe({ n: 3, m() { return this.n; } }));\nconsole.log(probe({ n: 4 }));\n",
+			"m",
+			false,
+		},
+		{
+			"through ?.",
+			"",
+			"function probe(h: H | undefined): string {\n\treturn h?.m ? 'has' : 'none';\n}\nconsole.log(probe(undefined));\n" +
+				optionalPresenceCalls,
+			"m",
+			false,
+		},
+		{
+			"a slot written after the literal is built",
+			"field",
+			optionalPresenceDeclared("m?: (() => number) | undefined;") +
+				optionalPresenceProbe +
+				"const h: H = { n: 1, m: undefined };\nconsole.log(probe(h));\nh.m = (): number => 2;\nconsole.log(probe(h));\nh.m = undefined;\nconsole.log(probe(h));\n",
+			"m",
+			true,
+		},
+		{
+			"typeof an optional method of a const literal",
+			"method",
+			"interface Maybe {\n\tm?(): number;\n}\nconst maybe: Maybe = { m() { return 1; } };\nconsole.log(typeof maybe.m);\n",
+			"m",
+			true,
+		},
+		{
+			"a presence test of an optional method on {}",
+			"method",
+			"interface Sized {\n\tsize?(): number;\n}\nfunction size(sized: Sized): string {\n\tif (sized.size) {\n\t\treturn 'sized';\n\t}\n\treturn 'unsized';\n}\nconsole.log(size({}));\n",
+			"size",
+			true,
+		},
 	} {
 		for _, form := range optionalPresenceForms {
 			if probe.only != "" && probe.only != form.name {
@@ -85,14 +141,17 @@ func TestOptionalMemberPresenceLowers(t *testing.T) {
 				source = probe.source
 			}
 			for _, extension := range []string{".a", ".ts"} {
-				t.Run(probe.name+" "+form.name+extension, func(t *testing.T) {
-					t.Parallel()
-					program, err := lowerSourceAs(t, source, extension)
+				test.Run(probe.name+" "+form.name+extension, func(test *testing.T) {
+					test.Parallel()
+					program, err := lowerSourceAs(test, source, extension)
 					if err != nil {
-						t.Fatalf("want it to lower, got %v", err)
+						test.Fatalf("want it to lower, got %v", err)
 					}
 					if optionalPresenceSlotReads(program, probe.read) == 0 {
-						t.Errorf("no read of %s off its slot, want the test read as it runs, never folded", probe.read)
+						test.Errorf(
+							"no read of %s off its slot, want the test read as it runs, never folded",
+							probe.read,
+						)
 					}
 				})
 			}
@@ -110,10 +169,10 @@ func TestOptionalMemberPresenceLowers(t *testing.T) {
 // erasedMethodField's stop, so the scan's bypass is the presence test's alone. A literal can't set its
 // prototype (Lower's must): a __proto__ key, Object.setPrototypeOf and Object.create are each refused by
 // another rule, held here. The __proto__ literal gives its own m, since one without it is
-// adamic/no-optional-widening's refusal first, which says nothing of the key. No record row: a record literal reaching an H receiver needs a cast, so
-// checkOptionalMemberPresence's record stop is pinned by no program yet (mutants M8).
-func TestOptionalMemberPresenceStops(t *testing.T) {
-	t.Parallel()
+// adamic/no-optional-widening's refusal first, which says nothing of the key. No record row: a record literal reaching
+// an H receiver needs a cast, so checkOptionalMemberPresence's record stop is pinned by no program yet (mutants M8).
+func TestOptionalMemberPresenceStops(test *testing.T) {
+	test.Parallel()
 	const notLeft = "a presence test of optional member m that lowering didn't leave as one field read"
 	const unknown = "a presence test of optional member m whose receiver may hold a value the program didn't build as a plain object literal"
 	const getter = "a method sharing its name with a getter"
@@ -128,19 +187,133 @@ func TestOptionalMemberPresenceStops(t *testing.T) {
 		// refusal, which runs before lowering and would stop the row before the check it pins could.
 		readonly bool
 	}{
-		{"a class's getter", ".a", "class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 1;\n\t}\n}\n" + optionalPresenceProbe + "console.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\n", getter, "", false, true},
-		{"a literal's getter", ".a", optionalPresenceProbe + "console.log(probe({ n: 1, get m(): () => number { return (): number => 1; } }));\nconsole.log(probe({ n: 2 }));\n", getter, "", false, false},
-		{"a class instance", ".a", "class C {\n\treadonly n = 1;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\n" + optionalPresenceProbe + "console.log(probe(new C()));\nconsole.log(probe({ n: 2 }));\n", "a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot", "a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot", false, true},
-		{"a spread", ".a", optionalPresenceProbe + "const base: H = { n: 1, m: (): number => 1 };\nconsole.log(probe({ ...base }));\n", "a presence test of optional member m whose receiver may be an object a spread made", "a presence test of optional member m whose receiver may be an object a spread made", false, false},
-		{"an arrow's parameter", ".a", "const probe = (h: H): string => (h.m ? 'has' : 'none');\n" + optionalPresenceCalls, unknown, unknown, false, false},
-		{"an exported entry function's parameter", ".ts", "export " + optionalPresenceProbe + optionalPresenceCalls, unknown, unknown, false, false},
-		{"a Map's value", ".ts", optionalPresenceProbe + "const held = new Map<string, H>();\nheld.set('a', { n: 1, m: (): number => 1 });\nconsole.log(probe(held.get('a')!));\n", unknown, unknown, false, false},
-		{"an alias", ".a", "const h: H = { n: 1, m() { return 1; } };\nconst held = h.m;\nconsole.log(typeof held);\n", detached, "", true, false},
-		{"a write to an optional method", ".a", optionalPresenceProbe + "const h: H = { n: 1, m: (): number => 1 };\nh.m = (): number => 2;\nconsole.log(probe(h));\n", detached, "", true, false},
-		{"a field's literal method read as a value", ".a", "const h: H = { n: 1, m() { return 1; } };\nconst held = h.m;\nconsole.log(String(held ? held() : 0));\n", "", "a literal method through a view that erases its receiver", false, false},
-		{"a __proto__ key", ".a", optionalPresenceProbe + "const proto: H = { n: 0, m: (): number => 1 };\nconst made = { n: 1, m: (): number => 2, __proto__: proto };\nconsole.log(probe(made));\n", "__proto__ in an object literal", "__proto__ in an object literal", true, true},
-		{"Object.setPrototypeOf", ".a", optionalPresenceProbe + "const proto: H = { n: 0, m: (): number => 1 };\nconst made: H = { n: 1 };\nObject.setPrototypeOf(made, proto);\nconsole.log(probe(made));\n", "Object.setPrototypeOf", "Object.setPrototypeOf", true, false},
-		{"Object.create", ".a", optionalPresenceProbe + "const proto: H = { n: 0, m: (): number => 1 };\nconst made: H = Object.create(proto);\nconsole.log(probe(made));\n", "Object.create", "Object.create", true, false},
+		{
+			"a class's getter",
+			".a",
+			"class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 1;\n\t}\n}\n" +
+				optionalPresenceProbe +
+				"console.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\n",
+			getter,
+			"",
+			false,
+			true,
+		},
+		{
+			"a literal's getter",
+			".a",
+			optionalPresenceProbe +
+				"console.log(probe({ n: 1, get m(): () => number { return (): number => 1; } }));\nconsole.log(probe({ n: 2 }));\n",
+			getter,
+			"",
+			false,
+			false,
+		},
+		{
+			"a class instance",
+			".a",
+			"class C {\n\treadonly n = 1;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\n" +
+				optionalPresenceProbe +
+				"console.log(probe(new C()));\nconsole.log(probe({ n: 2 }));\n",
+			"a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot",
+			"a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot",
+			false,
+			true,
+		},
+		{
+			"a spread",
+			".a",
+			optionalPresenceProbe + "const base: H = { n: 1, m: (): number => 1 };\nconsole.log(probe({ ...base }));\n",
+			"a presence test of optional member m whose receiver may be an object a spread made",
+			"a presence test of optional member m whose receiver may be an object a spread made",
+			false,
+			false,
+		},
+		{
+			"an arrow's parameter",
+			".a",
+			"const probe = (h: H): string => (h.m ? 'has' : 'none');\n" + optionalPresenceCalls,
+			unknown,
+			unknown,
+			false,
+			false,
+		},
+		{
+			"an exported entry function's parameter",
+			".ts",
+			"export " + optionalPresenceProbe + optionalPresenceCalls,
+			unknown,
+			unknown,
+			false,
+			false,
+		},
+		{
+			"a Map's value",
+			".ts",
+			optionalPresenceProbe +
+				"const held = new Map<string, H>();\nheld.set('a', { n: 1, m: (): number => 1 });\nconsole.log(probe(held.get('a')!));\n",
+			unknown,
+			unknown,
+			false,
+			false,
+		},
+		{
+			"an alias",
+			".a",
+			"const h: H = { n: 1, m() { return 1; } };\nconst held = h.m;\nconsole.log(typeof held);\n",
+			detached,
+			"",
+			true,
+			false,
+		},
+		{
+			"a write to an optional method",
+			".a",
+			optionalPresenceProbe +
+				"const h: H = { n: 1, m: (): number => 1 };\nh.m = (): number => 2;\nconsole.log(probe(h));\n",
+			detached,
+			"",
+			true,
+			false,
+		},
+		{
+			"a field's literal method read as a value",
+			".a",
+			"const h: H = { n: 1, m() { return 1; } };\nconst held = h.m;\nconsole.log(String(held ? held() : 0));\n",
+			"",
+			"a literal method through a view that erases its receiver",
+			false,
+			false,
+		},
+		{
+			"a __proto__ key",
+			".a",
+			optionalPresenceProbe +
+				"const proto: H = { n: 0, m: (): number => 1 };\nconst made = { n: 1, m: (): number => 2, __proto__: proto };\nconsole.log(probe(made));\n",
+			"__proto__ in an object literal",
+			"__proto__ in an object literal",
+			true,
+			true,
+		},
+		{
+			"Object.setPrototypeOf",
+			".a",
+			optionalPresenceProbe +
+				"const proto: H = { n: 0, m: (): number => 1 };\nconst made: H = { n: 1 };\nObject.setPrototypeOf(made, proto);\nconsole.log(probe(made));\n",
+			"Object.setPrototypeOf",
+			"Object.setPrototypeOf",
+			true,
+			false,
+		},
+		{
+			"Object.create",
+			".a",
+			optionalPresenceProbe +
+				"const proto: H = { n: 0, m: (): number => 1 };\nconst made: H = Object.create(proto);\nconsole.log(probe(made));\n",
+			"Object.create",
+			"Object.create",
+			true,
+			false,
+		},
 	} {
 		for _, form := range optionalPresenceForms {
 			want := probe.method
@@ -155,17 +328,19 @@ func TestOptionalMemberPresenceStops(t *testing.T) {
 				member = "readonly " + member
 			}
 			source := optionalPresenceDeclared(member) + probe.source
-			t.Run(probe.name+" "+form.name+probe.extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, source, probe.extension)
+			test.Run(probe.name+" "+form.name+probe.extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, source, probe.extension)
 				var notYet *NotYet
 				var refused *Refused
-				if probe.refused && !errors.As(err, &refused) || !probe.refused && !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
+				if probe.refused && !errors.As(err, &refused) ||
+					!probe.refused && !errors.As(err, &notYet) ||
+					!strings.Contains(err.Error(), want) {
 					kind := "a not yet"
 					if probe.refused {
 						kind = "a refusal"
 					}
-					t.Errorf("got %v, want %s saying %q", err, kind, want)
+					test.Errorf("got %v, want %s saying %q", err, kind, want)
 				}
 			})
 		}
@@ -179,18 +354,21 @@ func TestOptionalMemberPresenceStops(t *testing.T) {
 // underscores. H holds a required n beside the name, as a host's interface does: an H of optional members
 // alone, one of them toString, takes a string too, so representation holds it as a union, and its read is
 // dynamicProperty's not yet for a prototype name before this check is reached. Mutants M9 and M10.
-func TestOptionalMemberPresenceOfAnObjectPrototypeNameStops(t *testing.T) {
-	t.Parallel()
+func TestOptionalMemberPresenceOfAnObjectPrototypeNameStops(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"toString", "__lookupGetter__"} {
 		for _, member := range []string{name + "?(): string;", name + "?: () => string;"} {
-			source := optionalPresenceDeclared(member) + "function probe(h: H): string {\n\treturn h." + name + " ? 'has' : 'none';\n}\nconsole.log(probe({ n: 1 }));\n"
+			source := optionalPresenceDeclared(member) +
+				"function probe(h: H): string {\n\treturn h." +
+				name +
+				" ? 'has' : 'none';\n}\nconsole.log(probe({ n: 1 }));\n"
 			want := "a presence test of optional member " + name + ", a name Object.prototype holds too"
-			t.Run(member, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSource(t, source)
+			test.Run(member, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSource(test, source)
 				var notYet *NotYet
 				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-					t.Errorf("got %v, want a not yet saying %q", err, want)
+					test.Errorf("got %v, want a not yet saying %q", err, want)
 				}
 			})
 		}
@@ -200,22 +378,24 @@ func TestOptionalMemberPresenceOfAnObjectPrototypeNameStops(t *testing.T) {
 // A .ts cast's checked view keeps its own stop for an optional callable read (unemittableCheckedViewRead's
 // or the view's contract's, both before this check), never this check's words: the view's real object
 // may hold anything in m, which no reach of literals speaks to.
-func TestOptionalMemberPresenceThroughACastKeepsItsOwnStop(t *testing.T) {
-	t.Parallel()
+func TestOptionalMemberPresenceThroughACastKeepsItsOwnStop(test *testing.T) {
+	test.Parallel()
 	for _, form := range optionalPresenceForms {
-		source := "interface H {\n\treadonly kind: 'h';\n\t" + form.member + "\n}\nfunction probe(raw: { readonly kind: string }): string {\n\tconst viewed = raw as H;\n\treturn viewed.m ? 'has' : 'none';\n}\nconsole.log(probe({ kind: ['', 'h'].join('') }));\n"
-		t.Run(form.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, source, ".ts")
+		source := "interface H {\n\treadonly kind: 'h';\n\t" +
+			form.member +
+			"\n}\nfunction probe(raw: { readonly kind: string }): string {\n\tconst viewed = raw as H;\n\treturn viewed.m ? 'has' : 'none';\n}\nconsole.log(probe({ kind: ['', 'h'].join('') }));\n"
+		test.Run(form.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
 			var refused *Refused
 			if !errors.As(err, &notYet) && !errors.As(err, &refused) {
-				t.Fatalf("got %v, want the checked view's own stop", err)
+				test.Fatalf("got %v, want the checked view's own stop", err)
 			}
 			if strings.Contains(err.Error(), "a presence test of optional member") {
-				t.Errorf("got %v, want the checked view's own stop, not the presence check's", err)
+				test.Errorf("got %v, want the checked view's own stop, not the presence check's", err)
 			}
-			t.Logf("stopped: %v", err)
+			test.Logf("stopped: %v", err)
 		})
 	}
 }
@@ -229,25 +409,41 @@ func TestOptionalMemberPresenceThroughACastKeepsItsOwnStop(t *testing.T) {
 // is what the rows pin: M14 (the record moved back into erasedLiteralMethod alone) leaves every row green
 // on Home (J-6e61jk0), so the record at the exemption is a defense for a road that may come, as
 // #4gpbn7w's fix was, and a row that starts stopping elsewhere says so here.
-func TestOptionalMemberPresenceRoadsStopOverAClassInstance(t *testing.T) {
-	t.Parallel()
+func TestOptionalMemberPresenceRoadsStopOverAClassInstance(test *testing.T) {
+	test.Parallel()
 	const class = "class C implements H {\n\treadonly n = 1;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\n"
 	for _, probe := range []struct{ name, source string }{
-		{"typeof through ?.", optionalPresenceDeclared("m?(): number;") + class + "function probe(h: H | undefined): string {\n\treturn typeof h?.m;\n}\nconsole.log(probe(new C()));\n"},
-		{"a condition through ?.", optionalPresenceDeclared("m?(): number;") + class + "function probe(h: H | undefined): string {\n\tif (h?.m) {\n\t\treturn 'has';\n\t}\n\treturn 'none';\n}\nconsole.log(probe(new C()));\n"},
-		{"a parenthesized receiver", optionalPresenceDeclared("m?(): number;") + class + "function probe(h: H): string {\n\treturn (h).m ? 'has' : 'none';\n}\nconsole.log(probe(new C()));\n"},
-		{"a !", optionalPresenceDeclared("m?(): number;") + class + "function probe(h: H): string {\n\treturn !h.m ? 'none' : 'has';\n}\nconsole.log(probe(new C()));\n"},
-		{"a union of two function types", optionalPresenceDeclared("readonly m?: (() => number) | ((x: number) => number);") + "class D {\n\treadonly n = 1;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\nfunction probe(h: H): string {\n\treturn h.m ? 'has' : 'none';\n}\nconsole.log(probe(new D()));\n"},
+		{"typeof through ?.", optionalPresenceDeclared("m?(): number;") +
+			class +
+			"function probe(h: H | undefined): string {\n\treturn typeof h?.m;\n}\nconsole.log(probe(new C()));\n"},
+		{"a condition through ?.", optionalPresenceDeclared("m?(): number;") +
+			class +
+			"function probe(h: H | undefined): string {\n\tif (h?.m) {\n\t\treturn 'has';\n\t}\n\treturn 'none';\n}\nconsole.log(probe(new C()));\n"},
+		{"a parenthesized receiver", optionalPresenceDeclared("m?(): number;") +
+			class +
+			"function probe(h: H): string {\n\treturn (h).m ? 'has' : 'none';\n}\nconsole.log(probe(new C()));\n"},
+		{"a !", optionalPresenceDeclared("m?(): number;") +
+			class +
+			"function probe(h: H): string {\n\treturn !h.m ? 'none' : 'has';\n}\nconsole.log(probe(new C()));\n"},
+		{
+			"a union of two function types",
+			optionalPresenceDeclared("readonly m?: (() => number) | ((x: number) => number);") +
+				"class D {\n\treadonly n = 1;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\nfunction probe(h: H): string {\n\treturn h.m ? 'has' : 'none';\n}\nconsole.log(probe(new D()));\n",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, probe.source, extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, probe.source, extension)
 				var notYet *NotYet
 				var refused *Refused
 				const classArm = "a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot"
 				if !errors.As(err, &notYet) && !errors.As(err, &refused) || !strings.Contains(err.Error(), classArm) {
-					t.Fatalf("got %v, want it stopped saying %q: Node finds a class's prototype method where native reads own slots", err, classArm)
+					test.Fatalf(
+						"got %v, want it stopped saying %q: Node finds a class's prototype method where native reads own slots",
+						err,
+						classArm,
+					)
 				}
 			})
 		}
@@ -259,36 +455,74 @@ func TestOptionalMemberPresenceRoadsStopOverAClassInstance(t *testing.T) {
 // class instance whose getter of the name the dispatcher calls reads the same on both backends, as a plain
 // literal does through the fallback, so each of these lowers, a subclass of the getter's owner too, whose
 // getter adamic_accessor_find finds up the base chain as newAccessorReach's owners marks it, while a
-// spread's copy, an arrow's parameter and a class whose method of the name lives on its prototype still stop (Compiler's and Lower's ruling on
-// shape 1's red against internal/oracle's accessor_dispatch_absent). The method form never dispatches: a
-// getter of its name stops it first (eepPropertyPresence). Mutant M15 drops the note finishAccessors
-// takes, and every lowering row stops as a read lowering didn't leave as one field read.
-func TestOptionalMemberPresenceThroughAGetterDispatcher(t *testing.T) {
-	t.Parallel()
+// spread's copy, an arrow's parameter and a class whose method of the name lives on its prototype still stop
+// (Compiler's and Lower's ruling on shape 1's red against internal/oracle's accessor_dispatch_absent). The method form
+// never dispatches: a getter of its name stops it first (eepPropertyPresence). Mutant M15 drops the note
+// finishAccessors takes, and every lowering row stops as a read lowering didn't leave as one field read.
+func TestOptionalMemberPresenceThroughAGetterDispatcher(test *testing.T) {
+	test.Parallel()
 	const getterClass = "class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\n"
 	const methodClass = "class C {\n\treadonly n = 2;\n\tm(): number {\n\t\treturn this.n;\n\t}\n}\n"
 	declared := optionalPresenceDeclared("readonly m?: () => number;")
 	for _, probe := range []struct{ name, source, want string }{
-		{"a class's getter and a literal", declared + getterClass + optionalPresenceProbe + "console.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\nconsole.log(probe({ n: 3, m: (): number => 1 }));\n", ""},
-		{"a subclass of the getter's owner, reached alone", declared + getterClass + "class S extends G {\n\treadonly k = 4;\n}\n" + optionalPresenceProbe + "console.log(probe(new S()));\n", ""},
-		{"a literal's getter and a literal", declared + optionalPresenceProbe + "console.log(probe({ n: 1, get m(): () => number { return (): number => 1; } }));\nconsole.log(probe({ n: 2 }));\n", ""},
-		{"a class's getter and a spread", declared + getterClass + optionalPresenceProbe + "const base: H = { n: 1 };\nconsole.log(probe(new G()));\nconsole.log(probe({ ...base }));\n", "a presence test of optional member m whose receiver may be an object a spread made"},
-		{"a class's getter through an arrow's parameter", declared + getterClass + "const probe = (h: H): string => (h.m ? 'has' : 'none');\nconsole.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\n", "a presence test of optional member m whose receiver may hold a value the program didn't build as a plain object literal"},
-		{"a class's getter and a class's method", declared + getterClass + methodClass + optionalPresenceProbe + "console.log(probe(new G()));\nconsole.log(probe(new C()));\n", "a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot"},
+		{
+			"a class's getter and a literal",
+			declared +
+				getterClass +
+				optionalPresenceProbe +
+				"console.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\nconsole.log(probe({ n: 3, m: (): number => 1 }));\n",
+			"",
+		},
+		{"a subclass of the getter's owner, reached alone", declared +
+			getterClass +
+			"class S extends G {\n\treadonly k = 4;\n}\n" +
+			optionalPresenceProbe +
+			"console.log(probe(new S()));\n", ""},
+		{
+			"a literal's getter and a literal",
+			declared +
+				optionalPresenceProbe +
+				"console.log(probe({ n: 1, get m(): () => number { return (): number => 1; } }));\nconsole.log(probe({ n: 2 }));\n",
+			"",
+		},
+		{
+			"a class's getter and a spread",
+			declared +
+				getterClass +
+				optionalPresenceProbe +
+				"const base: H = { n: 1 };\nconsole.log(probe(new G()));\nconsole.log(probe({ ...base }));\n",
+			"a presence test of optional member m whose receiver may be an object a spread made",
+		},
+		{
+			"a class's getter through an arrow's parameter",
+			declared +
+				getterClass +
+				"const probe = (h: H): string => (h.m ? 'has' : 'none');\nconsole.log(probe(new G()));\nconsole.log(probe({ n: 2 }));\n",
+			"a presence test of optional member m whose receiver may hold a value the program didn't build as a plain object literal",
+		},
+		{
+			"a class's getter and a class's method",
+			declared +
+				getterClass +
+				methodClass +
+				optionalPresenceProbe +
+				"console.log(probe(new G()));\nconsole.log(probe(new C()));\n",
+			"a presence test of optional member m whose receiver may be a class instance, whose method lives on its prototype, not an own slot",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(probe.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, probe.source, extension)
+			test.Run(probe.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, err := lowerSourceAs(test, probe.source, extension)
 				if probe.want == "" {
 					if err != nil {
-						t.Fatalf("want it to lower through the dispatcher, got %v", err)
+						test.Fatalf("want it to lower through the dispatcher, got %v", err)
 					}
 					return
 				}
 				var notYet *NotYet
 				if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.want) {
-					t.Fatalf("got %v, want a not yet saying %q", err, probe.want)
+					test.Fatalf("got %v, want a not yet saying %q", err, probe.want)
 				}
 			})
 		}
@@ -299,11 +533,14 @@ func TestOptionalMemberPresenceThroughAGetterDispatcher(t *testing.T) {
 // program (TS2423/TS2425), so no presence read of it is ever judged, and classChainHasMethod's arm for a
 // getter beside a method on the chain guards a program the checker would have to let through first
 // (Lower's condition on 8057dfc4).
-func TestOptionalMemberPresenceMethodOverAGetterIsTheCheckersRefusal(t *testing.T) {
-	t.Parallel()
-	source := optionalPresenceDeclared("readonly m?: () => number;") + "class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\nclass B extends G {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\n" + optionalPresenceProbe + "console.log(probe(new B()));\n"
-	_, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
+func TestOptionalMemberPresenceMethodOverAGetterIsTheCheckersRefusal(test *testing.T) {
+	test.Parallel()
+	source := optionalPresenceDeclared("readonly m?: () => number;") +
+		"class G {\n\treadonly n = 1;\n\tget m(): () => number {\n\t\treturn (): number => 7;\n\t}\n}\nclass B extends G {\n\tm(): number {\n\t\treturn 1;\n\t}\n}\n" +
+		optionalPresenceProbe +
+		"console.log(probe(new B()));\n"
+	_, err := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
 	if err == nil || !strings.Contains(err.Error(), "TS242") {
-		t.Fatalf("got %v, want the checker to refuse a method over a getter (TS2423 or TS2425)", err)
+		test.Fatalf("got %v, want the checker to refuse a method over a getter (TS2423 or TS2425)", err)
 	}
 }

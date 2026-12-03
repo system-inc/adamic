@@ -22,29 +22,55 @@ const held: Node = built;
 
 // A named write through a kind-checked cast's union (#b5w3ycg head 2, Adamic's ruling of Nov 17) lowers when every
 // declared type carrying one of the cast's kinds declares the field with one type: the probe's w1, through the cast,
-// through a local and through an alias, of a number and of an object. A compound or logical assignment, an increment and a decrement are named writes too,
-// reading and writing the one slot the ruling's fourth condition holds. Each agrees with Node, and every write of
-// the field is a checked SetProperty, main's checked-write road, never a raw store.
-func TestKindUnionWriteLowers(t *testing.T) {
-	t.Parallel()
+// through a local and through an alias, of a number and of an object. A compound or logical assignment, an increment
+// and a decrement are named writes too, reading and writing the one slot the ruling's fourth condition holds. Each
+// agrees with Node, and every write of the field is a checked SetProperty, main's checked-write road, never a raw
+// store.
+func TestKindUnionWriteLowers(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, write string }{
-		{"object field", "function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).operand = held; }\nmark(held);\nconsole.log(String(built.operand.pos));\n"},
-		{"through the cast", "function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n"},
-		{"through a local", "function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags = 5; }\nmark(held);\n"},
-		{"through an alias", "type AccessExpression = PropertyAccessExpression | ElementAccessExpression;\nfunction mark(node: Node): void { const access = node as AccessExpression; access.flags = 5; }\nmark(held);\n"},
-		{"compound", "function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags += 3; access.flags *= 2; }\nmark(held);\n"},
-		{"increment and decrement", "function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags++; ++access.flags; access.flags--; }\nmark(held);\n"},
-		{"logical", "function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags ||= 3; access.flags &&= 4; }\nmark(held);\n"},
+		{
+			"object field",
+			"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).operand = held; }\nmark(held);\nconsole.log(String(built.operand.pos));\n",
+		},
+		{
+			"through the cast",
+			"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n",
+		},
+		{
+			"through a local",
+			"function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags = 5; }\nmark(held);\n",
+		},
+		{
+			"through an alias",
+			"type AccessExpression = PropertyAccessExpression | ElementAccessExpression;\nfunction mark(node: Node): void { const access = node as AccessExpression; access.flags = 5; }\nmark(held);\n",
+		},
+		{
+			"compound",
+			"function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags += 3; access.flags *= 2; }\nmark(held);\n",
+		},
+		{
+			"increment and decrement",
+			"function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags++; ++access.flags; access.flags--; }\nmark(held);\n",
+		},
+		{
+			"logical",
+			"function mark(node: Node): void { const access = node as PropertyAccessExpression | ElementAccessExpression; access.flags ||= 3; access.flags &&= 4; }\nmark(held);\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, kindUnionWritesModel+probe.write+"console.log(String(built.flags));\n", ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(
+				test,
+				kindUnionWritesModel+probe.write+"console.log(String(built.flags));\n",
+				".ts",
+			)
 			writes := 0
 			inspect := func(node any) bool {
 				if write, ok := node.(ir.SetProperty); ok && (write.Name == "flags" || write.Name == "operand") {
 					writes++
 					if !program.CheckedField(write.ViewReceiverTypeID, write.Name) {
-						t.Errorf("the write of %s through the union isn't a checked write", write.Name)
+						test.Errorf("the write of %s through the union isn't a checked write", write.Name)
 					}
 				}
 				return true
@@ -54,7 +80,7 @@ func TestKindUnionWriteLowers(t *testing.T) {
 				walk(function.Body, inspect)
 			}
 			if writes == 0 {
-				t.Fatal("found no write through the union")
+				test.Fatal("found no write through the union")
 			}
 		})
 	}
@@ -66,22 +92,26 @@ func TestKindUnionWriteLowers(t *testing.T) {
 // representation isn't the number's (slot_writes_test.go pins a union whose members all hold it optional); one
 // declaring the field readonly (Frozen) promised it never changes; two declared types sharing a kind
 // and declaring the field with different types (the probe's w3, StringLiteral and NumericText, a valid program
-// Node runs, an interface or an intersection alias, or one declaring it unknown, whose storage isn't the number's) can't take the write at all. An element write stays as head 1 left it, since head 2 ruled a named
-// write alone; a delete is refused before it's judged, as any delete is.
-func TestKindUnionWriteStaysNotYet(t *testing.T) {
-	t.Parallel()
+// Node runs, an interface or an intersection alias, or one declaring it unknown, whose storage isn't the number's)
+// can't take the write at all. An element write stays as head 1 left it, since head 2 ruled a named write alone; a
+// delete is refused before it's judged, as any delete is.
+func TestKindUnionWriteStaysNotYet(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"holds no", kindUnionWritesModel + `interface BareElement extends Node { readonly kind: SyntaxKind.ElementAccessExpression }
+		{"holds no", kindUnionWritesModel +
+			`interface BareElement extends Node { readonly kind: SyntaxKind.ElementAccessExpression }
 const bare: BareElement = { kind: SyntaxKind.ElementAccessExpression, pos: 0 };
 function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }
 mark(bare);
 `},
-		{"holds it optional", kindUnionWritesModel + `interface LooseElement extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags?: number }
+		{"holds it optional", kindUnionWritesModel +
+			`interface LooseElement extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags?: number }
 const loose: LooseElement = { kind: SyntaxKind.ElementAccessExpression, pos: 0 };
 function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }
 mark(loose);
 `},
-		{"declares it readonly", kindUnionWritesModel + `interface Frozen extends Node { readonly kind: SyntaxKind.ElementAccessExpression; readonly flags: number; operand: Node }
+		{"declares it readonly", kindUnionWritesModel +
+			`interface Frozen extends Node { readonly kind: SyntaxKind.ElementAccessExpression; readonly flags: number; operand: Node }
 const frozen: Frozen = { kind: SyntaxKind.ElementAccessExpression, pos: 0, flags: 3, operand: id };
 function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }
 mark(frozen);
@@ -96,7 +126,9 @@ function retext(node: Node): void { (node as StringLiteral | NumericLiteral).tex
 retext(odd);
 console.log(String(odd.text + 1));
 `},
-		{"declared apart by an intersection", `enum SyntaxKind { Identifier = 80, StringLiteral = 11, NumericLiteral = 9 }
+		{
+			"declared apart by an intersection",
+			`enum SyntaxKind { Identifier = 80, StringLiteral = 11, NumericLiteral = 9 }
 interface Node { readonly kind: SyntaxKind; readonly pos: number }
 interface StringLiteral extends Node { readonly kind: SyntaxKind.StringLiteral; text: string }
 interface NumericLiteral extends Node { readonly kind: SyntaxKind.NumericLiteral; text: string }
@@ -105,29 +137,54 @@ const odd: NumericText = { kind: SyntaxKind.StringLiteral, pos: 0, text: 7 };
 function retext(node: Node): void { (node as StringLiteral | NumericLiteral).text = 'x'; }
 retext(odd);
 console.log(String(odd.text + 1));
-`},
-		{"declared unknown", kindUnionWritesModel + "interface Loose extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: unknown; operand: Node }\nfunction mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n"},
-		{"element write", kindUnionWritesModel + "function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression)['flags'] = 1; }\nmark(held);\n"},
+`,
+		},
+		{"declared unknown", kindUnionWritesModel +
+			"interface Loose extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: unknown; operand: Node }\nfunction mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n"},
+		{"element write", kindUnionWritesModel +
+			"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression)['flags'] = 1; }\nmark(held);\n"},
 	} {
 		want := map[string][]string{
-			"holds no":                          {"a write of flags through a kind-checked cast's union, where BareElement carries kind SyntaxKind.ElementAccessExpression but its layout holds no flags"},
-			"holds it optional":                 {"a write of flags through a kind-checked cast's union, where ", " share kind SyntaxKind.ElementAccessExpression but declare flags as ", "LooseElement", "number | undefined"},
-			"declares it readonly":              {"a write of flags through a kind-checked cast's union, where Frozen carries kind SyntaxKind.ElementAccessExpression but declares flags readonly"},
-			"declared apart":                    {"a write of text through a kind-checked cast's union, where ", " share kind SyntaxKind.StringLiteral but declare text as ", "StringLiteral", "NumericText"},
-			"declared apart by an intersection": {"a write of text through a kind-checked cast's union, where StringLiteral and NumericText share kind SyntaxKind.StringLiteral but declare text as string and number"},
-			"declared unknown":                  {"a write of flags through a kind-checked cast's union, where ", " share kind SyntaxKind.ElementAccessExpression but declare flags as ", "unknown"},
-			"element write":                     {"other than a named assignment, increment or decrement, which #b5w3ycg head 2 leaves waiting"},
+			"holds no": {
+				"a write of flags through a kind-checked cast's union, where BareElement carries kind SyntaxKind.ElementAccessExpression but its layout holds no flags",
+			},
+			"holds it optional": {
+				"a write of flags through a kind-checked cast's union, where ",
+				" share kind SyntaxKind.ElementAccessExpression but declare flags as ",
+				"LooseElement",
+				"number | undefined",
+			},
+			"declares it readonly": {
+				"a write of flags through a kind-checked cast's union, where Frozen carries kind SyntaxKind.ElementAccessExpression but declares flags readonly",
+			},
+			"declared apart": {
+				"a write of text through a kind-checked cast's union, where ",
+				" share kind SyntaxKind.StringLiteral but declare text as ",
+				"StringLiteral",
+				"NumericText",
+			},
+			"declared apart by an intersection": {
+				"a write of text through a kind-checked cast's union, where StringLiteral and NumericText share kind SyntaxKind.StringLiteral but declare text as string and number",
+			},
+			"declared unknown": {
+				"a write of flags through a kind-checked cast's union, where ",
+				" share kind SyntaxKind.ElementAccessExpression but declare flags as ",
+				"unknown",
+			},
+			"element write": {
+				"other than a named assignment, increment or decrement, which #b5w3ycg head 2 leaves waiting",
+			},
 		}[probe.name]
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet at the write, got %v", err)
+				test.Fatalf("want NotYet at the write, got %v", err)
 			}
 			for _, words := range want {
 				if !strings.Contains(err.Error(), words) {
-					t.Fatalf("want NotYet containing %q, got %v", words, err)
+					test.Fatalf("want NotYet containing %q, got %v", words, err)
 				}
 			}
 		})
@@ -135,9 +192,9 @@ console.log(String(odd.text + 1));
 }
 
 // The native leg is the plain probe table because native agreement uses registered .a products.
-func TestKindUnionWriteDistinctTagBaseLowers(t *testing.T) {
-	t.Parallel()
-	lowersAndAgreesWithNodeAs(t, kindUnionSignatureHonest, ".ts")
+func TestKindUnionWriteDistinctTagBaseLowers(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNodeAs(test, kindUnionSignatureHonest, ".ts")
 }
 
 const kindUnionSignatureTags = `enum SyntaxKind { ArrowFunction = 1, FunctionExpression = 2, Other = 3, ArrowAlias = 1 }
@@ -159,7 +216,9 @@ function mark(node: Node): void {
 }
 `
 
-const kindUnionSignatureHonest = kindUnionSignatureTags + kindUnionSignatureBase + `interface ArrowFunction extends SignatureBase { readonly kind: SyntaxKind.ArrowFunction; flowNode: Node }
+const kindUnionSignatureHonest = kindUnionSignatureTags +
+	kindUnionSignatureBase +
+	`interface ArrowFunction extends SignatureBase { readonly kind: SyntaxKind.ArrowFunction; flowNode: Node }
 interface FunctionExpression extends SignatureBase { readonly kind: SyntaxKind.FunctionExpression; flowNode: Node }
 const flow: Node = { kind: SyntaxKind.Other, pos: 7 };
 function mark(node: Node): void {
@@ -173,59 +232,88 @@ const expression: FunctionExpression = { kind: SyntaxKind.FunctionExpression, po
 mark(arrow);
 mark(expression);
 `
-const kindUnionSignatureBare = kindUnionSignatureTags + kindUnionSignatureBase + kindUnionSignatureMembers + kindUnionSignatureWrite + `const bare: SignatureBase = { kind: SyntaxKind.ArrowFunction, pos: 0 };
+const kindUnionSignatureBare = kindUnionSignatureTags +
+	kindUnionSignatureBase +
+	kindUnionSignatureMembers +
+	kindUnionSignatureWrite +
+	`const bare: SignatureBase = { kind: SyntaxKind.ArrowFunction, pos: 0 };
 mark(bare);
 `
-const kindUnionSignatureWrongSlot = kindUnionSignatureTags + kindUnionSignatureBase + `interface NumericSignature extends Node { readonly kind: SyntaxKind.ArrowFunction | SyntaxKind.FunctionExpression; flowNode: number }
-` + kindUnionSignatureMembers + kindUnionSignatureWrite + `const numeric: NumericSignature = { kind: SyntaxKind.ArrowFunction, pos: 0, flowNode: 3 };
+const kindUnionSignatureWrongSlot = kindUnionSignatureTags +
+	kindUnionSignatureBase +
+	`interface NumericSignature extends Node { readonly kind: SyntaxKind.ArrowFunction | SyntaxKind.FunctionExpression; flowNode: number }
+` +
+	kindUnionSignatureMembers +
+	kindUnionSignatureWrite +
+	`const numeric: NumericSignature = { kind: SyntaxKind.ArrowFunction, pos: 0, flowNode: 3 };
 mark(numeric);
 `
-const kindUnionSignatureAlias = kindUnionSignatureTags + kindUnionSignatureBase + `interface AliasSignature extends Node { readonly kind: SyntaxKind.ArrowFunction | SyntaxKind.ArrowAlias }
-` + kindUnionSignatureMembers + kindUnionSignatureWrite + `const alias: AliasSignature = { kind: SyntaxKind.ArrowAlias, pos: 0 };
+const kindUnionSignatureAlias = kindUnionSignatureTags +
+	kindUnionSignatureBase +
+	`interface AliasSignature extends Node { readonly kind: SyntaxKind.ArrowFunction | SyntaxKind.ArrowAlias }
+` +
+	kindUnionSignatureMembers +
+	kindUnionSignatureWrite +
+	`const alias: AliasSignature = { kind: SyntaxKind.ArrowAlias, pos: 0 };
 mark(alias);
 `
 
 // The native leg is the plain probe table because native agreement uses registered .a products.
-func TestKindUnionWriteDistinctTagBaseStillMeetsReach(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteDistinctTagBaseStillMeetsReach(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, want string }{
 		{"missing slot", kindUnionSignatureBare, "a value reaching it is built as SignatureBase without flowNode"},
-		{"different slot type", kindUnionSignatureWrongSlot, "a value reaching it is built as NumericSignature, whose flowNode is number, not Node | undefined"},
-		{"enum alias", kindUnionSignatureAlias, "AliasSignature carries kind SyntaxKind.ArrowFunction but its layout holds no flowNode"},
+		{
+			"different slot type",
+			kindUnionSignatureWrongSlot,
+			"a value reaching it is built as NumericSignature, whose flowNode is number, not Node | undefined",
+		},
+		{
+			"enum alias",
+			kindUnionSignatureAlias,
+			"AliasSignature carries kind SyntaxKind.ArrowFunction but its layout holds no flowNode",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, row.source, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(notYet.What, row.want) {
-				t.Fatalf("want NotYet containing %q, got %v", row.want, err)
+				test.Fatalf("want NotYet containing %q, got %v", row.want, err)
 			}
 		})
 	}
 }
 
 // The native leg of the runnable rows is the plain probe table because native agreement uses registered .a products.
-func TestKindUnionWriteJudgesInlineProofMembers(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteJudgesInlineProofMembers(test *testing.T) {
+	test.Parallel()
 	source := kindUnionWritesModel + `function mark(node: Node): void {
     (node as { readonly kind: SyntaxKind.NumericLiteral; readonly pos: number; flags: number } | { readonly kind: SyntaxKind.StringLiteral; readonly pos: number; flags: number | undefined }).flags = 5;
 }
 `
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var notYet *NotYet
 	if !errors.As(err, &notYet) || !strings.Contains(notYet.What, "but they declare flags as ") {
-		t.Fatalf("want the inline proof members to disagree on the slot, got %v", err)
+		test.Fatalf("want the inline proof members to disagree on the slot, got %v", err)
 	}
 }
 
 // In .a the cast is refused before any write is judged: its tag test is a check no proof erases, and the fix
 // narrows by the tag (head 1's refusal), so a named write through the union never reaches head 2's judgment there.
-func TestKindUnionWriteInAStopsAtTheCast(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, kindUnionWritesModel+"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n", ".a")
+func TestKindUnionWriteInAStopsAtTheCast(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(
+		test,
+		kindUnionWritesModel+
+			"function mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n",
+		".a",
+	)
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "node.kind !== SyntaxKind.") || strings.Contains(err.Error(), "a write of flags") {
-		t.Fatalf("want the cast's refusal, narrowing by the tag, got %v", err)
+	if !errors.As(err, &refused) ||
+		!strings.Contains(err.Error(), "node.kind !== SyntaxKind.") ||
+		strings.Contains(err.Error(), "a write of flags") {
+		test.Fatalf("want the cast's refusal, narrowing by the tag, got %v", err)
 	}
 }
 
@@ -234,8 +322,8 @@ func TestKindUnionWriteInAStopsAtTheCast(t *testing.T) {
 // condition four would never see Odd's string beside the members' number (Lower's must on head 2, J-zpw3w0m showed
 // it lowering on c6159983). The index reads every file the program holds (load.Program.SourceFiles). Mutant: the
 // index walks moduleOrder again, and this program lowers.
-func TestKindUnionWriteJudgesTypeOnlyImports(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteJudgesTypeOnlyImports(test *testing.T) {
+	test.Parallel()
 	kinds := `export enum SyntaxKind { Identifier = 80, PropertyAccessExpression = 211, ElementAccessExpression = 212 }
 export interface Node { readonly kind: SyntaxKind; readonly pos: number }
 export interface PropertyAccessExpression extends Node { readonly kind: SyntaxKind.PropertyAccessExpression; flags: number }
@@ -252,21 +340,27 @@ function mark(node: Node): void { (node as PropertyAccessExpression | ElementAcc
 mark(odd);
 console.log(typeof odd.flags);
 `
-	_, err := lowerModules(t, map[string]string{"kinds.ts": kinds, "types.ts": types, "main.ts": main})
+	_, err := lowerModules(test, map[string]string{"kinds.ts": kinds, "types.ts": types, "main.ts": main})
 	var notYet *NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "Odd share kind SyntaxKind.PropertyAccessExpression but declare flags as") {
-		t.Fatalf("want NotYet naming Odd beside PropertyAccessExpression, got %v", err)
+	if !errors.As(err, &notYet) ||
+		!strings.Contains(err.Error(), "Odd share kind SyntaxKind.PropertyAccessExpression but declare flags as") {
+		test.Fatalf("want NotYet naming Odd beside PropertyAccessExpression, got %v", err)
 	}
 }
 
 // A carrier whose field is any is refused before the write is judged, by the rule that every read of an any member
 // through a typed view is unchecked, so "one written type" never meets an any (Lower's should on head 2).
-func TestKindUnionWriteAnyCarrierIsRefused(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, kindUnionWritesModel+"interface Loose extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: any; operand: Node }\nfunction mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n", ".ts")
+func TestKindUnionWriteAnyCarrierIsRefused(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(
+		test,
+		kindUnionWritesModel+
+			"interface Loose extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: any; operand: Node }\nfunction mark(node: Node): void { (node as PropertyAccessExpression | ElementAccessExpression).flags = 5; }\nmark(held);\n",
+		".ts",
+	)
 	var refused *Refused
 	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "a member typed any (flags, declared)") {
-		t.Fatalf("want the any member's refusal, got %v", err)
+		test.Fatalf("want the any member's refusal, got %v", err)
 	}
 }
 
@@ -286,23 +380,23 @@ const kindUnionReachBuiltAs = "a write of flags through a kind-checked cast's un
 type kindUnionReachRow struct{ name, source, want string }
 
 // judgeKindUnionReach runs each row as its own parallel subtest.
-func judgeKindUnionReach(t *testing.T, rows []kindUnionReachRow) {
-	t.Helper()
+func judgeKindUnionReach(test *testing.T, rows []kindUnionReachRow) {
+	test.Helper()
 	for _, row := range rows {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			source := kindUnionWritesModel + kindUnionReachMark + row.source
 			if row.want == "" {
-				lowersAndAgreesWithNodeAs(t, source, ".ts")
+				lowersAndAgreesWithNodeAs(test, source, ".ts")
 				return
 			}
-			_, err := lowerSourceAs(t, source, ".ts")
+			_, err := lowerSourceAs(test, source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet at the write, got %v", err)
+				test.Fatalf("want NotYet at the write, got %v", err)
 			}
 			if notYet.What != row.want {
-				t.Fatalf("want NotYet %q, got %q", row.want, notYet.What)
+				test.Fatalf("want NotYet %q, got %q", row.want, notYet.What)
 			}
 		})
 	}
@@ -314,28 +408,92 @@ func judgeKindUnionReach(t *testing.T, rows []kindUnionReachRow) {
 // SyntaxKind, and one cast `as Node`, whose layout holds no flags at all. Their controls, a literal declared as
 // ElementAccessExpression and one built with a number, lower and agree. Mutant: checkSlotWrites returns at once,
 // and widened kind lowers.
-func TestKindUnionWriteReachesTypesNoDeclarationNames(t *testing.T) {
-	t.Parallel()
-	annotated := kindUnionReachBuiltAs + "{ readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string; }, whose flags is string, not number"
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"annotated literal", "const odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string } = " + kindUnionReachLie + ";\nmark(odd);\n" + kindUnionReachRead, annotated},
-		{"as const kind", "const odd = { kind: SyntaxKind.ElementAccessExpression as const, pos: 0, flags: 'x' };\nmark(odd);\n" + kindUnionReachRead, kindUnionReachBuiltAs + "{ kind: SyntaxKind.ElementAccessExpression; pos: number; flags: string; }, whose flags is string, not number"},
-		{"inline intersection", "const odd: Node & { readonly kind: SyntaxKind.ElementAccessExpression; flags: string } = " + kindUnionReachLie + ";\nmark(odd);\n" + kindUnionReachRead, kindUnionReachBuiltAs + "Node & { readonly kind: SyntaxKind.ElementAccessExpression; flags: string; }, whose flags is string, not number"},
-		{"return type", "function build(): { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string } { return " + kindUnionReachLie + "; }\nconst odd = build();\nmark(odd);\n" + kindUnionReachRead, annotated},
-		{"parameter type", "function take(odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string }): void { mark(odd); " + kindUnionReachRead + "}\ntake(" + kindUnionReachLie + ");\n", annotated},
-		{"widened kind", "const odd = " + kindUnionReachLie + ";\nmark(odd);\n" + kindUnionReachRead, kindUnionReachBuiltAs + "{ kind: SyntaxKind; pos: number; flags: string; }, whose flags is string, not number"},
-		{"as Node", "const odd = " + kindUnionReachLie + " as Node;\nmark(odd);\nconsole.log(String((odd as ElementAccessExpression).flags));\n", kindUnionReachBuiltAs + "Node, whose layout holds no flags"},
-		{"declared control", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\nmark(odd);\n" + kindUnionReachRead, ""},
-		{"unannotated control", "const odd = { kind: SyntaxKind.ElementAccessExpression as const, pos: 0, flags: 1 };\nmark(odd);\n" + kindUnionReachRead, ""},
+func TestKindUnionWriteReachesTypesNoDeclarationNames(test *testing.T) {
+	test.Parallel()
+	annotated := kindUnionReachBuiltAs +
+		"{ readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string; }, whose flags is string, not number"
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{
+			"annotated literal",
+			"const odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string } = " +
+				kindUnionReachLie +
+				";\nmark(odd);\n" +
+				kindUnionReachRead,
+			annotated,
+		},
+		{
+			"as const kind",
+			"const odd = { kind: SyntaxKind.ElementAccessExpression as const, pos: 0, flags: 'x' };\nmark(odd);\n" +
+				kindUnionReachRead,
+			kindUnionReachBuiltAs +
+				"{ kind: SyntaxKind.ElementAccessExpression; pos: number; flags: string; }, whose flags is string, not number",
+		},
+		{
+			"inline intersection",
+			"const odd: Node & { readonly kind: SyntaxKind.ElementAccessExpression; flags: string } = " +
+				kindUnionReachLie +
+				";\nmark(odd);\n" +
+				kindUnionReachRead,
+			kindUnionReachBuiltAs +
+				"Node & { readonly kind: SyntaxKind.ElementAccessExpression; flags: string; }, whose flags is string, not number",
+		},
+		{
+			"return type",
+			"function build(): { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string } { return " +
+				kindUnionReachLie +
+				"; }\nconst odd = build();\nmark(odd);\n" +
+				kindUnionReachRead,
+			annotated,
+		},
+		{
+			"parameter type",
+			"function take(odd: { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string }): void { mark(odd); " +
+				kindUnionReachRead +
+				"}\ntake(" +
+				kindUnionReachLie +
+				");\n",
+			annotated,
+		},
+		{
+			"widened kind",
+			"const odd = " + kindUnionReachLie + ";\nmark(odd);\n" + kindUnionReachRead,
+			kindUnionReachBuiltAs +
+				"{ kind: SyntaxKind; pos: number; flags: string; }, whose flags is string, not number",
+		},
+		{
+			"as Node",
+			"const odd = " +
+				kindUnionReachLie +
+				" as Node;\nmark(odd);\nconsole.log(String((odd as ElementAccessExpression).flags));\n",
+			kindUnionReachBuiltAs + "Node, whose layout holds no flags",
+		},
+		{
+			"declared control",
+			"const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\nmark(odd);\n" + kindUnionReachRead,
+			"",
+		},
+		{
+			"unannotated control",
+			"const odd = { kind: SyntaxKind.ElementAccessExpression as const, pos: 0, flags: 1 };\nmark(odd);\n" +
+				kindUnionReachRead,
+			"",
+		},
 	})
 }
 
 // A generic interface's instance at a string, Kinded<string>, is declared, so the declared index meets Kinded<F>
 // beside ElementAccessExpression and refuses first: its flags is F, which no number relates to both ways.
-func TestKindUnionWriteReachesAGenericInstance(t *testing.T) {
-	t.Parallel()
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"generic instance", "interface Kinded<F> extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: F }\nconst odd: Kinded<string> = " + kindUnionReachLie + ";\nmark(odd);\n" + kindUnionReachRead, "a write of flags through a kind-checked cast's union, where ElementAccessExpression and Kinded<F> share kind SyntaxKind.ElementAccessExpression but declare flags as number and F"},
+func TestKindUnionWriteReachesAGenericInstance(test *testing.T) {
+	test.Parallel()
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{
+			"generic instance",
+			"interface Kinded<F> extends Node { readonly kind: SyntaxKind.ElementAccessExpression; flags: F }\nconst odd: Kinded<string> = " +
+				kindUnionReachLie +
+				";\nmark(odd);\n" +
+				kindUnionReachRead,
+			"a write of flags through a kind-checked cast's union, where ElementAccessExpression and Kinded<F> share kind SyntaxKind.ElementAccessExpression but declare flags as number and F",
+		},
 	})
 }
 
@@ -344,47 +502,85 @@ func TestKindUnionWriteReachesAGenericInstance(t *testing.T) {
 // captured literal, or one the closure builds; a spread of a reaching allocation; and a generic factory called at a
 // string, beside one called at a number alone or at both. The spread's honest twin stops earlier, at main's own
 // whole-object copy of a value of checked view type, so it isn't pinned here.
-func TestKindUnionWriteReachOnLanguagesRoads(t *testing.T) {
-	t.Parallel()
-	widened := kindUnionReachBuiltAs + "{ kind: SyntaxKind; pos: number; flags: string; }, whose flags is string, not number"
+func TestKindUnionWriteReachOnLanguagesRoads(test *testing.T) {
+	test.Parallel()
+	widened := kindUnionReachBuiltAs +
+		"{ kind: SyntaxKind; pos: number; flags: string; }, whose flags is string, not number"
 	factory := "function make<F>(flags: F): { readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: F } { return { kind: SyntaxKind.ElementAccessExpression, pos: 0, flags }; }\n"
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"view lie", "const odd = " + kindUnionReachLie + ";\nconst seen: Node = odd;\nmark(seen as ElementAccessExpression);\n" + kindUnionReachRead, widened},
-		{"view spread lie", "const lie = " + kindUnionReachLie + ";\nconst seen: Node = lie;\nconst odd = { ...(seen as ElementAccessExpression) };\nmark(odd);\n" + kindUnionReachRead, widened},
-		{"view honest", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\nconst seen: Node = odd;\nmark(seen as ElementAccessExpression);\n" + kindUnionReachRead, ""},
-		{"closure lie", "const odd = " + kindUnionReachLie + ";\nconst run = (): void => mark(odd);\nrun();\n" + kindUnionReachRead, widened},
-		{"closure literal", "const run = (): void => { const odd = " + kindUnionReachLie + "; mark(odd); " + kindUnionReachRead + "};\nrun();\n", widened},
-		{"closure honest", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\nconst run = (): void => mark(odd);\nrun();\n" + kindUnionReachRead, ""},
-		{"spread lie", "const lie = " + kindUnionReachLie + ";\nconst odd = { ...lie };\nmark(odd);\n" + kindUnionReachRead, widened},
-		{"factory lie", factory + "const odd = make('x');\nmark(odd);\n" + kindUnionReachRead, kindUnionReachBuiltAs + "{ readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string; }, whose flags is string, not number"},
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{"view lie", "const odd = " +
+			kindUnionReachLie +
+			";\nconst seen: Node = odd;\nmark(seen as ElementAccessExpression);\n" +
+			kindUnionReachRead, widened},
+		{"view spread lie", "const lie = " +
+			kindUnionReachLie +
+			";\nconst seen: Node = lie;\nconst odd = { ...(seen as ElementAccessExpression) };\nmark(odd);\n" +
+			kindUnionReachRead, widened},
+		{"view honest", "const odd: ElementAccessExpression = " +
+			kindUnionReachHonest +
+			";\nconst seen: Node = odd;\nmark(seen as ElementAccessExpression);\n" +
+			kindUnionReachRead, ""},
+		{
+			"closure lie",
+			"const odd = " + kindUnionReachLie + ";\nconst run = (): void => mark(odd);\nrun();\n" + kindUnionReachRead,
+			widened,
+		},
+		{"closure literal", "const run = (): void => { const odd = " +
+			kindUnionReachLie +
+			"; mark(odd); " +
+			kindUnionReachRead +
+			"};\nrun();\n", widened},
+		{"closure honest", "const odd: ElementAccessExpression = " +
+			kindUnionReachHonest +
+			";\nconst run = (): void => mark(odd);\nrun();\n" +
+			kindUnionReachRead, ""},
+		{
+			"spread lie",
+			"const lie = " + kindUnionReachLie + ";\nconst odd = { ...lie };\nmark(odd);\n" + kindUnionReachRead,
+			widened,
+		},
+		{"factory lie", factory + "const odd = make('x');\nmark(odd);\n" + kindUnionReachRead, kindUnionReachBuiltAs +
+			"{ readonly kind: SyntaxKind.ElementAccessExpression; readonly pos: number; flags: string; }, whose flags is string, not number"},
 		{"factory honest", factory + "const odd = make(1);\nmark(odd);\n" + kindUnionReachRead, ""},
-		{"factory both", factory + "const odd = make(1);\nmark(odd);\nconst other = make('x');\nconsole.log(other.flags);\n" + kindUnionReachRead, ""},
+		{"factory both", factory +
+			"const odd = make(1);\nmark(odd);\nconst other = make('x');\nconsole.log(other.flags);\n" +
+			kindUnionReachRead, ""},
 	})
 }
 
 // Two more of Language's roads, each NotYet at the write, each held by the words' opening and a fragment the
 // stop is sure to say, since which judgment names it first isn't what they pin.
-func TestKindUnionWriteReachOnLanguagesAttack(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteReachOnLanguagesAttack(test *testing.T) {
+	test.Parallel()
 	opening := "a write of flags through a kind-checked cast's union, where "
 	for _, probe := range []struct{ name, source, fragment string }{
 		// s01: Lazy is shaped like ElementAccessExpression's carrier, but its flags is a get and set pair, so a test of
 		// the field's shape alone would miss it. On Node the setter runs; natively a raw slot store there would write
 		// past a layout that holds no flags field.
-		{"accessor class", "class Lazy { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; operand: Node = id; readonly index = 2; stored = 1; get flags(): number { return this.stored; } set flags(value: number) { console.log('set ' + String(value)); this.stored = value; } }\nconst odd = new Lazy();\nmark(odd);\n" + kindUnionReachRead, "holds no flags"},
+		{
+			"accessor class",
+			"class Lazy { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; operand: Node = id; readonly index = 2; stored = 1; get flags(): number { return this.stored; } set flags(value: number) { console.log('set ' + String(value)); this.stored = value; } }\nconst odd = new Lazy();\nmark(odd);\n" +
+				kindUnionReachRead,
+			"holds no flags",
+		},
 		// s05: an honest ElementAccessExpression and a lie built with flags a string, both in one array and each passed
 		// to mark, so reach has to see every site that reaches the write, not only the first.
-		{"array of both", "const honest: ElementAccessExpression = " + kindUnionReachHonest + ";\nconst odd = " + kindUnionReachLie + ";\nconst nodes: Node[] = [honest, odd];\nfor (const node of nodes) mark(node);\n" + kindUnionReachRead, ""},
+		{"array of both", "const honest: ElementAccessExpression = " +
+			kindUnionReachHonest +
+			";\nconst odd = " +
+			kindUnionReachLie +
+			";\nconst nodes: Node[] = [honest, odd];\nfor (const node of nodes) mark(node);\n" +
+			kindUnionReachRead, ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, kindUnionWritesModel+kindUnionReachMark+probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, kindUnionWritesModel+kindUnionReachMark+probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet at the write, got %v", err)
+				test.Fatalf("want NotYet at the write, got %v", err)
 			}
 			if !strings.HasPrefix(notYet.What, opening) || !strings.Contains(notYet.What, probe.fragment) {
-				t.Fatalf("want NotYet opening %q and holding %q, got %q", opening, probe.fragment, notYet.What)
+				test.Fatalf("want NotYet opening %q and holding %q, got %q", opening, probe.fragment, notYet.What)
 			}
 		})
 	}
@@ -393,23 +589,43 @@ func TestKindUnionWriteReachOnLanguagesAttack(t *testing.T) {
 // A receiver whose reach isn't known is NotYet, never admitted: a write in a callback handed to forEach, in one
 // passed to a function that calls it, and in a function nothing calls. Mutant: the unknown reach admits, and a
 // row here lowers.
-func TestKindUnionWriteUnknownReachStaysNotYet(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteUnknownReachStaysNotYet(test *testing.T) {
+	test.Parallel()
 	unknown := "a write of flags through a kind-checked cast's union, where what reaches its receiver isn't known"
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"forEach", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\n[odd].forEach(mark);\n" + kindUnionReachRead, unknown},
-		{"apply", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\nconst apply = (f: (node: Node) => void): void => f(odd);\napply(mark);\n" + kindUnionReachRead, unknown},
-		{"uncalled", "const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\n" + kindUnionReachRead, unknown},
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{"forEach", "const odd: ElementAccessExpression = " +
+			kindUnionReachHonest +
+			";\n[odd].forEach(mark);\n" +
+			kindUnionReachRead, unknown},
+		{"apply", "const odd: ElementAccessExpression = " +
+			kindUnionReachHonest +
+			";\nconst apply = (f: (node: Node) => void): void => f(odd);\napply(mark);\n" +
+			kindUnionReachRead, unknown},
+		{
+			"uncalled",
+			"const odd: ElementAccessExpression = " + kindUnionReachHonest + ";\n" + kindUnionReachRead,
+			unknown,
+		},
 	})
 }
 
 // A class instance is built at its instance type: one implementing ElementAccessExpression lowers and agrees, and
 // a class declaring flags a string under the members' kind is a declared carrier the index refuses first.
-func TestKindUnionWriteReachesAClass(t *testing.T) {
-	t.Parallel()
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"honest", "class Access implements ElementAccessExpression { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 1; operand: Node = id; readonly index = 2; }\nconst odd = new Access();\nmark(odd);\n" + kindUnionReachRead, ""},
-		{"lie", "class Odd { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 'x'; }\nconst odd = new Odd();\nmark(odd);\n" + kindUnionReachRead, "a write of flags through a kind-checked cast's union, where ElementAccessExpression and Odd share kind SyntaxKind.ElementAccessExpression but declare flags as number and string"},
+func TestKindUnionWriteReachesAClass(test *testing.T) {
+	test.Parallel()
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{
+			"honest",
+			"class Access implements ElementAccessExpression { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 1; operand: Node = id; readonly index = 2; }\nconst odd = new Access();\nmark(odd);\n" +
+				kindUnionReachRead,
+			"",
+		},
+		{
+			"lie",
+			"class Odd { readonly kind = SyntaxKind.ElementAccessExpression as const; readonly pos = 0; flags = 'x'; }\nconst odd = new Odd();\nmark(odd);\n" +
+				kindUnionReachRead,
+			"a write of flags through a kind-checked cast's union, where ElementAccessExpression and Odd share kind SyntaxKind.ElementAccessExpression but declare flags as number and string",
+		},
 	})
 }
 
@@ -418,10 +634,14 @@ func TestKindUnionWriteReachesAClass(t *testing.T) {
 // the literal itself ("built as Node without flags"). An `as` claiming the field is no road to this branch, since
 // Adamic refuses the unchecked cast first, and an annotation claiming it is none either, since tsc refuses the
 // missing required field.
-func TestKindUnionWriteReachesALiteralWithoutTheField(t *testing.T) {
-	t.Parallel()
-	judgeKindUnionReach(t, []kindUnionReachRow{
-		{"built at Node", "const odd: Node = { kind: SyntaxKind.ElementAccessExpression, pos: 0 };\nmark(odd);\n", kindUnionReachBuiltAs + "Node without flags"},
+func TestKindUnionWriteReachesALiteralWithoutTheField(test *testing.T) {
+	test.Parallel()
+	judgeKindUnionReach(test, []kindUnionReachRow{
+		{
+			"built at Node",
+			"const odd: Node = { kind: SyntaxKind.ElementAccessExpression, pos: 0 };\nmark(odd);\n",
+			kindUnionReachBuiltAs + "Node without flags",
+		},
 	})
 }
 
@@ -460,10 +680,12 @@ const kindUnionOwnWhole = `a write of f through a kind-checked cast's union, whe
 // `const expr = node as PropertyAccessExpression | ElementAccessExpression`, beside another cast's proof that holds
 // AsExpression, whose layout holds no flowNode. The others narrow a const or a parameter by its kind, in an if or a
 // switch. Mutant: kindUnionWriteLiterals returns proof.literals at once, and every row is NotYet at the index.
-func TestKindUnionWriteJudgesTheReceiversOwnUnion(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteJudgesTheReceiversOwnUnion(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"binder.ts:2884's form", `enum SyntaxKind { PropertyAccessExpression = 1, ElementAccessExpression = 2, AsExpression = 3, Identifier = 4 }
+		{
+			"binder.ts:2884's form",
+			`enum SyntaxKind { PropertyAccessExpression = 1, ElementAccessExpression = 2, AsExpression = 3, Identifier = 4 }
 interface Expr { readonly kind: SyntaxKind; readonly pos: number }
 interface PropertyAccessExpression extends Expr { readonly kind: SyntaxKind.PropertyAccessExpression; readonly expression: Expr; flowNode: number }
 interface ElementAccessExpression extends Expr { readonly kind: SyntaxKind.ElementAccessExpression; readonly expression: Expr; flowNode: number }
@@ -480,7 +702,8 @@ const access: PropertyAccessExpression = { kind: SyntaxKind.PropertyAccessExpres
 console.log(String(getLeftmostExpression(access).pos));
 bindAccess(access);
 console.log(String(access.flowNode));
-`},
+`,
+		},
 		{"a const tested by its kind", kindUnionOwnModel + kindUnionOwnHonest + `const n = make(0) as A | B | C;
 if (n.kind !== "c") {
   n.f = 5;
@@ -504,9 +727,9 @@ switch (n.kind) {
 work(make(0) as A | B | C);
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			lowersAndAgreesWithNodeAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
 		})
 	}
 }
@@ -525,10 +748,12 @@ work(make(0) as A | B | C);
 // one-member road kindUnionWrites leaves to main), and a parameter declared at the union and never tested.
 // Mutant: kindUnionWriteLiterals trusts the receiver's union on any reference (its kindUnionReceiverHolds gate
 // dropped), and k06 turns red, stopping at reach's words instead, as the honest rows lower.
-func TestKindUnionWriteKeepsTheWholeProofWhereTheUnionCanGoStale(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteKeepsTheWholeProofWhereTheUnionCanGoStale(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"k06 field stale", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+		{
+			"k06 field stale",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -537,7 +762,8 @@ if (holder.n.kind !== "c") {
   holder.n.f = 5;
   console.log(String(holder.n.f + 1));
 }
-`},
+`,
+		},
 		{"k07 parameter field stale", kindUnionOwnModel + kindUnionOwnMake + `interface Holder { n: A | B | C }
 function swap(h: Holder): void {
   h.n = make(1) as A | B | C;
@@ -551,7 +777,9 @@ function work(h: Holder): void {
 }
 work({ n: make(0) as A | B | C });
 `},
-		{"k10 const from a stale path", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+		{
+			"k10 const from a stale path",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -561,8 +789,11 @@ if (holder.n.kind !== "c") {
   e.f = 5;
   console.log(String(e.f + 1));
 }
-`},
-		{"k11 const from a return", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+`,
+		},
+		{
+			"k11 const from a return",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -576,8 +807,11 @@ function pick(): A | B {
 const e = pick();
 e.f = 5;
 console.log(String(e.f + 1));
-`},
-		{"k12 parameter handed a stale path", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+`,
+		},
+		{
+			"k12 parameter handed a stale path",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -589,8 +823,11 @@ if (holder.n.kind !== "c") {
   swap();
   write(holder.n);
 }
-`},
-		{"k13 const annotated", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+`,
+		},
+		{
+			"k13 const annotated",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -600,8 +837,11 @@ if (holder.n.kind !== "c") {
   e.f = 5;
   console.log(String(e.f + 1));
 }
-`},
-		{"k14 const from a predicate narrowed", kindUnionOwnModel + kindUnionOwnMake + `function isAB(x: A | B | C): x is A | B {
+`,
+		},
+		{
+			"k14 const from a predicate narrowed",
+			kindUnionOwnModel + kindUnionOwnMake + `function isAB(x: A | B | C): x is A | B {
   return x.kind.length === 1;
 }
 const n = make(1) as A | B | C;
@@ -610,15 +850,19 @@ if (isAB(n)) {
   e.f = 5;
   console.log(String(e.f + 1));
 }
-`},
-		{"k08 field stale through an alias", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+`,
+		},
+		{
+			"k08 field stale through an alias",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 const alias = holder;
 if (holder.n.kind !== "c") {
   alias.n = make(1) as A | B | C;
   holder.n.f = 5;
   console.log(String(holder.n.f + 1));
 }
-`},
+`,
+		},
 		{"k04b predicate lie", kindUnionOwnModel + kindUnionOwnMake + `function isAB(x: A | B | C): x is A | B {
   return x.kind.length === 1;
 }
@@ -652,7 +896,9 @@ if (isAB(n)) {
   console.log(String(n.f));
 }
 `},
-		{"a predicate after a tag test", kindUnionOwnModel + kindUnionOwnHonest + `function isAB(x: A | B | C): x is A | B {
+		{
+			"a predicate after a tag test",
+			kindUnionOwnModel + kindUnionOwnHonest + `function isAB(x: A | B | C): x is A | B {
   return x.kind !== "c";
 }
 const n = make(0) as A | B | C;
@@ -660,7 +906,8 @@ if (n.kind !== "c" && isAB(n)) {
   n.f = 5;
   console.log(String(n.f));
 }
-`},
+`,
+		},
 		{"a parameter declared at the union", kindUnionOwnModel + kindUnionOwnHonest + `function bump(n: A | B): void {
   n.f = 5;
 }
@@ -671,17 +918,20 @@ if (n.kind !== "c") {
 }
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet at the write, got %v", err)
+				test.Fatalf("want NotYet at the write, got %v", err)
 			}
 			// The stale rows' holder.n is read narrowed across swap's write, so narrowedArmPropertyReadGap's stale
 			// arm (#8nj5pn4) answers first at that read, in the refusal pass, before the write's own judgment.
-			if notYet.What != kindUnionOwnWhole && !strings.HasPrefix(notYet.What, "a read of property n narrowed to A | B where a call may have rewritten it") {
-				t.Fatalf("want NotYet %q, got %q", kindUnionOwnWhole, notYet.What)
+			if notYet.What != kindUnionOwnWhole && !strings.HasPrefix(
+				notYet.What,
+				"a read of property n narrowed to A | B where a call may have rewritten it",
+			) {
+				test.Fatalf("want NotYet %q, got %q", kindUnionOwnWhole, notYet.What)
 			}
 		})
 	}
@@ -690,9 +940,9 @@ if (n.kind !== "c") {
 // k04, Language's first predicate lie (`return x.f !== 0`, true for a C), never lowers. Its stop isn't pinned to the
 // write, since its words on main weren't measured and another rule may meet the predicate first; where the write is
 // its stop, the words are the whole proof's.
-func TestKindUnionWritePredicateLieNeverLowers(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, kindUnionOwnModel+kindUnionOwnMake+`function isAB(x: A | B | C): x is A | B {
+func TestKindUnionWritePredicateLieNeverLowers(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function isAB(x: A | B | C): x is A | B {
   return x.f !== 0;
 }
 const n = make(1) as A | B | C;
@@ -702,11 +952,11 @@ if (isAB(n)) {
 }
 `, ".ts")
 	if err == nil {
-		t.Fatal("k04 lowered: a lying predicate's narrowing was trusted")
+		test.Fatal("k04 lowered: a lying predicate's narrowing was trusted")
 	}
 	var notYet *NotYet
 	if errors.As(err, &notYet) && strings.HasPrefix(notYet.What, "a write of f ") && notYet.What != kindUnionOwnWhole {
-		t.Fatalf("want the write judged by the whole proof, %q, got %q", kindUnionOwnWhole, notYet.What)
+		test.Fatalf("want the write judged by the whole proof, %q, got %q", kindUnionOwnWhole, notYet.What)
 	}
 }
 
@@ -715,8 +965,8 @@ if (isAB(n)) {
 // receiver's own union is A | B, and both declare f as a number. But make builds a C too, and reach is asked after
 // the index, untouched by #t2p4wyv, so a C reaching the write's receiver stops it there. The pin is that each stops
 // past the index, never in its words.
-func TestKindUnionWriteOwnUnionStillMeetsReach(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteOwnUnionStillMeetsReach(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"k01 honest", kindUnionOwnModel + kindUnionOwnMake + `const n = make(0) as A | B | C;
 if (n.kind !== "c") {
@@ -724,7 +974,9 @@ if (n.kind !== "c") {
   console.log(String(n.f));
 }
 `},
-		{"k05 parameter stale", kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
+		{
+			"k05 parameter stale",
+			kindUnionOwnModel + kindUnionOwnMake + `const holder: { n: A | B | C } = { n: make(0) as A | B | C };
 function swap(): void {
   holder.n = make(1) as A | B | C;
 }
@@ -738,8 +990,11 @@ if (seen.kind !== "c") {
   seen.f = 6;
   console.log(String(seen.f + 1));
 }
-`},
-		{"k09 element stale", kindUnionOwnModel + kindUnionOwnMake + `const list: (A | B | C)[] = [make(0) as A | B | C];
+`,
+		},
+		{
+			"k09 element stale",
+			kindUnionOwnModel + kindUnionOwnMake + `const list: (A | B | C)[] = [make(0) as A | B | C];
 function swap(): void {
   list[0] = make(1) as A | B | C;
 }
@@ -749,17 +1004,19 @@ if (at !== undefined && at.kind !== "c") {
   at.f = 5;
   console.log(String(at.f + 1));
 }
-`},
+`,
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) {
-				t.Fatalf("want NotYet at the write, got %v", err)
+				test.Fatalf("want NotYet at the write, got %v", err)
 			}
-			if !strings.HasPrefix(notYet.What, "a write of f through a kind-checked cast's union, where ") || strings.Contains(notYet.What, "but they declare f as") {
-				t.Fatalf("want NotYet past the index, at reach, got %q", notYet.What)
+			if !strings.HasPrefix(notYet.What, "a write of f through a kind-checked cast's union, where ") ||
+				strings.Contains(notYet.What, "but they declare f as") {
+				test.Fatalf("want NotYet past the index, at reach, got %q", notYet.What)
 			}
 		})
 	}
@@ -773,25 +1030,35 @@ if (at !== undefined && at.kind !== "c") {
 // no plain literal proves (k16), and Object.defineProperty is refused (k17), between the test and the write and
 // before the test. So each row stops at the rewrite, never at the write. Each is pinned by its position and a
 // short fragment of its stop, so a rewording of another rule's words doesn't turn this guard red.
-func TestKindUnionWriteTagRewriteStops(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteTagRewriteStops(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source, at, words string }{
-		{"retag before the test", kindUnionOwnModel + kindUnionOwnMake + `function retag(w: { kind: string }): void { w.kind = "a"; }
+		{
+			"retag before the test",
+			kindUnionOwnModel + kindUnionOwnMake + `function retag(w: { kind: string }): void { w.kind = "a"; }
 const n = make(1) as A | B | C;
 retag(n);
 if (n.kind !== "c") {
   n.f = 5;
   console.log(String(n.f));
 }
-`, "main.ts:12:7: ", "becomes writable"},
-		{"retag between test and write", kindUnionOwnModel + kindUnionOwnMake + `function retag(w: { kind: string }): void { w.kind = "a"; }
+`,
+			"main.ts:12:7: ",
+			"becomes writable",
+		},
+		{
+			"retag between test and write",
+			kindUnionOwnModel + kindUnionOwnMake + `function retag(w: { kind: string }): void { w.kind = "a"; }
 const n = make(1) as A | B | C;
 if (n.kind !== "a") {
   retag(n);
   n.f = 5;
   console.log(String(n.f));
 }
-`, "main.ts:13:9: ", "becomes writable"},
+`,
+			"main.ts:13:9: ",
+			"becomes writable",
+		},
 		{"retag through an alias, no call", kindUnionOwnModel + kindUnionOwnMake + `const n = make(1) as A | B | C;
 const w: { kind: string } = n;
 if (n.kind !== "a") {
@@ -829,14 +1096,14 @@ if (n.kind !== "c") {
 }
 `, "main.ts:11:1: ", "defineProperty"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			if err == nil {
-				t.Fatalf("lowered, want the rewrite stopped at %s", probe.at)
+				test.Fatalf("lowered, want the rewrite stopped at %s", probe.at)
 			}
 			if message := err.Error(); !strings.Contains(message, probe.at) || !strings.Contains(message, probe.words) {
-				t.Fatalf("want %q at %s, got %v", probe.words, probe.at, err)
+				test.Fatalf("want %q at %s, got %v", probe.words, probe.at, err)
 			}
 		})
 	}
@@ -845,9 +1112,9 @@ if (n.kind !== "c") {
 // Compiler's read of #t2p4wyv: a var redeclaring a parameter would assign it without naming it as a target, so
 // kindUnionFixedBinding counts that declaration by its symbol. The shape never reaches the write's judgment,
 // though: Adamic refuses var outright, which this pins, so the count is a guard the program can't exercise.
-func TestKindUnionWriteVarRedeclarationIsRefused(t *testing.T) {
-	t.Parallel()
-	_, err := lowerSourceAs(t, kindUnionOwnModel+kindUnionOwnMake+`function bump(p: A | B | C): void {
+func TestKindUnionWriteVarRedeclarationIsRefused(test *testing.T) {
+	test.Parallel()
+	_, err := lowerSourceAs(test, kindUnionOwnModel+kindUnionOwnMake+`function bump(p: A | B | C): void {
   var p = make(1) as A | B | C;
   if (p.kind !== "c") {
     p.f = 5;
@@ -857,7 +1124,9 @@ func TestKindUnionWriteVarRedeclarationIsRefused(t *testing.T) {
 bump(make(0) as A | B | C);
 `, ".ts")
 	var refused *Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "main.ts:11:3: ") || !strings.Contains(err.Error(), "refuses var") {
-		t.Fatalf("want var refused at 11:3, got %v", err)
+	if !errors.As(err, &refused) ||
+		!strings.Contains(err.Error(), "main.ts:11:3: ") ||
+		!strings.Contains(err.Error(), "refuses var") {
+		test.Fatalf("want var refused at 11:3, got %v", err)
 	}
 }

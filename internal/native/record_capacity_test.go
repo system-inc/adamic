@@ -12,8 +12,8 @@ import (
 // Nonempty tables are fitted before the first store; an empty literal stays lazy.
 // An eight-entry floor in map.c reds 0, 1 and 4; leaving sized maps lazy reds those
 // and 16. The literal-0 row stays green for both mutants.
-func TestRecordInitialCapacity(t *testing.T) {
-	t.Parallel()
+func TestRecordInitialCapacity(test *testing.T) {
+	test.Parallel()
 	const source = `#include "adamic.h"
 #include <stdio.h>
 int main(int argc, char **argv) {
@@ -30,24 +30,24 @@ int main(int argc, char **argv) {
 	return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "capacity")
+	binary := filepath.Join(test.TempDir(), "capacity")
 	if err := Build(source, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	for _, row := range []struct {
 		name                                string
 		keys, entries, buckets, defaultSize int
 	}{{"0", 0, 4, 8, 1}, {"literal-0", 0, 0, 0, 0}, {"1", 1, 1, 2, 0}, {"4", 4, 4, 8, 0}, {"16", 16, 16, 32, 0}} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
 			stdout, stderr, err := recordRun(binary, fmt.Sprint(row.keys), fmt.Sprint(row.defaultSize))
 			want := fmt.Sprintf("%d %d\n0 0\n", row.entries, row.buckets)
 			if err != nil || stdout != want {
-				t.Fatalf("initial table: want %q, got %q: %v\n%s", want, stdout, err, stderr)
+				test.Fatalf("initial table: want %q, got %q: %v\n%s", want, stdout, err, stderr)
 			}
-			recordCheckCounts(t, stderr)
+			recordCheckCounts(test, stderr)
 			if strings.Contains(stderr, "Sanitizer") {
-				t.Fatal(stderr)
+				test.Fatal(stderr)
 			}
 		})
 	}

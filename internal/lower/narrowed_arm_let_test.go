@@ -49,58 +49,63 @@ import (
 //
 // Each row whose view .ts asks for records a site at its read (narrowedArmViewSites) and each it doesn't, the class
 // arm, those three arms, the closure and a read with nothing between, records none.
-func TestNarrowedArmLetRead(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmLetRead(test *testing.T) {
+	test.Parallel()
 	for _, row := range narrowedArmLetRows {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			at := narrowedArmLetAt(t, row.source, row.read, ".ts")
-			sites := narrowedArmViewedAt(t, row.source)
-			if row.viewed != (len(sites) > 0) || len(sites) > 0 && (len(sites) != 1 || !strings.HasSuffix(sites[0], at)) {
-				t.Fatalf("want a view taken %v at %s, got sites %v", row.viewed, at, sites)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			at := narrowedArmLetAt(test, row.source, row.read, ".ts")
+			sites := narrowedArmViewedAt(test, row.source)
+			if row.viewed != (len(sites) > 0) ||
+				len(sites) > 0 && (len(sites) != 1 || !strings.HasSuffix(sites[0], at)) {
+				test.Fatalf("want a view taken %v at %s, got sites %v", row.viewed, at, sites)
 			}
 			switch row.ts {
 			case "STOP", "AGREE":
-				classes, observed := narrowedArmLetClasses(t, row.source)
+				classes, observed := narrowedArmLetClasses(test, row.source)
 				for backend, class := range classes {
 					if class != row.ts {
-						t.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)
+						test.Fatalf("want %s on every backend, got %s on %s; %s", row.ts, class, backend, observed)
 					}
 				}
 			case "NotYet":
-				_, err := lowerSourceAs(t, row.source, ".ts")
+				_, err := lowerSourceAs(test, row.source, ".ts")
 				where, words := at, row.what
 				if row.tsAt != "" {
-					where, words = narrowedArmLetAt(t, row.source, row.tsAt, ".ts"), row.tsWords
+					where, words = narrowedArmLetAt(test, row.source, row.tsAt, ".ts"), row.tsWords
 				}
 				var notYet *NotYet
 				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != words {
-					t.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, err)
+					test.Fatalf("in .ts want a not yet at %s, %q, got %v", where, words, err)
 				}
 			case "LOWERS":
-				program := lowersAndAgreesWithNodeAs(t, row.source, ".ts")
-				narrowedArmLetNativesPrint(t, program, row.tsWords)
+				program := lowersAndAgreesWithNodeAs(test, row.source, ".ts")
+				narrowedArmLetNativesPrint(test, program, row.tsWords)
 			default:
-				t.Fatalf("row %s wants %q in .ts", row.name, row.ts)
+				test.Fatalf("row %s wants %q in .ts", row.name, row.ts)
 			}
-			where := narrowedArmLetAt(t, row.source, row.read, ".a")
+			where := narrowedArmLetAt(test, row.source, row.read, ".a")
 			switch {
 			case row.floor:
-				_, err := lowerSourceAs(t, row.source, ".a")
-				want := where + ": Adamic 0.1 refuses " + row.what + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+				_, err := lowerSourceAs(test, row.source, ".a")
+				want := where +
+					": Adamic 0.1 refuses " +
+					row.what +
+					": the narrowing is kept across the call, which nothing proves leaves it holding; " +
+					narrowedArmBindingFix
 				var refused *Refused
 				if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-					t.Fatalf("in .a want a refusal ending %q, got %v", want, err)
+					test.Fatalf("in .a want a refusal ending %q, got %v", want, err)
 				}
 			case row.ts == "NotYet":
-				_, err := lowerSourceAs(t, row.source, ".a")
+				_, err := lowerSourceAs(test, row.source, ".a")
 				var notYet *NotYet
 				if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, where) || notYet.What != row.what {
-					t.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, err)
+					test.Fatalf("in .a want a not yet at %s, %q, got %v", where, row.what, err)
 				}
 			default:
-				program := lowersAndAgreesWithNodeAs(t, row.source, ".a")
-				narrowedArmLetNativesPrint(t, program, row.tsWords)
+				program := lowersAndAgreesWithNodeAs(test, row.source, ".a")
+				narrowedArmLetNativesPrint(test, program, row.tsWords)
 			}
 		})
 	}
@@ -196,58 +201,220 @@ const narrowedArmLetFlowWhat = "a read of currentFlow narrowed to FlowLabel wher
 const narrowedArmLetCircleWhat = "a read of shape narrowed to Circle where a call may have rewritten it (shape is assigned inside swap)"
 
 var narrowedArmLetRows = []narrowedArmLetRow{
-	{name: "h9tz4xe program 1 stale", source: narrowedArmLetH9 + "function replace(): void { flow = makeU(); }\nreplace();\nconsole.log(String(flow.v.length));\n", read: "flow.v.length", viewed: true, floor: true, ts: "STOP", what: narrowedArmLetH9What},
-	{name: "h9tz4xe program 1 honest", source: narrowedArmLetH9 + "function replace(): void { flow = makeL(); }\nreplace();\nconsole.log(String(flow.v.length));\n", read: "flow.v.length", viewed: true, floor: true, ts: "AGREE", what: narrowedArmLetH9What},
-	{name: "h9tz4xe program 2 stale", source: narrowedArmLetH9Map + "function replace(): void { flow = makeU(); }\nreplace();\nconsole.log(String(flow.v.length));\n", read: "flow.v.length", viewed: true, floor: true, ts: "NotYet", tsAt: "flow.v.length", tsWords: "a checked view of mutable array field v", what: narrowedArmLetH9What},
-	{name: "h9tz4xe program 2 honest", source: narrowedArmLetH9Map + "function replace(): void { flow = makeL(); }\nreplace();\nconsole.log(String(flow.v.length));\n", read: "flow.v.length", viewed: true, floor: true, ts: "NotYet", tsAt: "flow.v.length", tsWords: "a checked view of mutable array field v", what: narrowedArmLetH9What},
-	{name: "FlowLabel antecedents", source: narrowedArmLetFlowAntecedents, read: "currentFlow.antecedents", viewed: true, floor: true, ts: "NotYet", tsAt: "currentFlow.antecedents", tsWords: "a checked view of mutable array field antecedents", what: narrowedArmLetFlowWhat},
-	{name: "FlowLabel stale", source: narrowedArmLetFlow + "function bindChildren(): void { currentFlow = createStart(); }\n" + narrowedArmLetFlowRead, read: "currentFlow.id", viewed: true, floor: true, ts: "STOP", what: narrowedArmLetFlowWhat},
-	{name: "FlowLabel honest", source: narrowedArmLetFlow + "function bindChildren(): void { currentFlow = createLabel(); }\n" + narrowedArmLetFlowRead, read: "currentFlow.id", viewed: true, floor: true, ts: "AGREE", what: narrowedArmLetFlowWhat},
-	{name: "instanceof field stale", source: narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { swap(); return String(shape.radius + 1); } return \"square\"; }\nconsole.log(show());\n", read: "shape.radius", floor: true, ts: "NotYet", what: narrowedArmLetCircleWhat},
-	{name: "instanceof field honest", source: narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { keep(); return String(shape.radius + 1); } return \"square\"; }\nconsole.log(show());\n", read: "shape.radius", floor: true, ts: "NotYet", what: narrowedArmLetCircleWhat},
-	{name: "instanceof method stale", source: narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { swap(); return String(shape.area()); } return \"square\"; }\nconsole.log(show());\n", read: "shape.area", floor: true, ts: "NotYet", what: narrowedArmLetCircleWhat},
-	{name: "callable field", source: "interface A { readonly kind: \"a\"; readonly f: () => number }\ninterface B { readonly kind: \"b\"; readonly v: number }\ntype N = A | B;\nfunction makeA(): A { return { kind: \"a\", f: (): number => 1 }; }\nconst b: B = { kind: \"b\", v: 2 };\nlet node: N = makeA();\nfunction swap(): void { node = b; }\nswap();\nconsole.log(String(node.f()));\n", read: "node.f()", viewed: true, floor: true, ts: "NotYet", tsAt: "node.f()", tsWords: "a callable field f read through a checked view, which needs a check at the call (rulings.md:27)", what: "a read of node narrowed to A where a call may have rewritten it (node is assigned inside swap)"},
-	{name: "element read elsewhere", source: narrowedArmLetH9 + "function replace(): void { flow = makeU(); }\nconst other: L = makeL();\nconsole.log(other[\"v\"]);\nreplace();\nconsole.log(String(flow.v.length));\n", read: "flow.v.length", viewed: true, floor: true, ts: "NotYet", what: narrowedArmLetH9What},
-	{name: "closure at the declared union", source: narrowedArmLetShapes + "function show(): string { if (shape instanceof Circle) { const describe = (): string => shape instanceof Circle ? \"circle\" : \"square\"; swap(); return describe(); } return \"none\"; }\nconsole.log(show());\n", read: "shape instanceof Circle ?", ts: "LOWERS", tsWords: "square\n"},
-	{name: "tuple arm", source: "let pair: [\"s\", string] | [\"n\", number] = [\"s\", \"x\"];\nfunction swap(): void { pair = [\"n\", 1]; }\nfunction show(): string { if (pair[0] === \"s\") { swap(); return pair[1].toUpperCase(); } return \"n\"; }\nconsole.log(show());\n", read: "pair[1]", ts: "NotYet", what: "a read of pair narrowed to [\"s\", string] where a call may have rewritten it (pair is assigned inside swap)"},
-	{name: "array arm", source: "let list: string[] | number[] = [\"a\", \"b\"];\nfunction swap(): void { list = [1]; }\nswap();\nconsole.log(String(list.length));\n", read: "list.length", ts: "NotYet", what: "a read of list narrowed to string[] where a call may have rewritten it (list is assigned inside swap)"},
-	{name: "scalar arm", source: "type Mode = \"project\" | \"build\" | \"server\";\nlet mode: Mode = \"project\";\nlet traces = 0;\nfunction count(): number { traces++; return traces; }\nfunction startTracing(next: Mode): string {\n\tmode = next;\n\tconst first = count();\n\treturn mode === \"build\" ? \"build \" + String(first) : mode === \"server\" ? \"server\" : \"project\";\n}\nconsole.log(startTracing(\"server\"));\n", read: "mode === \"server\"", ts: "NotYet", what: "a read of mode narrowed to \"project\" | \"server\" where a call may have rewritten it (mode is assigned inside startTracing)"},
-	{name: "nothing between", source: narrowedArmLetH9 + "function replace(): void { flow = makeU(); }\nconsole.log(String(flow.v.length));\nreplace();\n", read: "flow.v.length", ts: "LOWERS", tsWords: "3\n"},
+	{
+		name: "h9tz4xe program 1 stale",
+		source: narrowedArmLetH9 +
+			"function replace(): void { flow = makeU(); }\nreplace();\nconsole.log(String(flow.v.length));\n",
+		read:   "flow.v.length",
+		viewed: true,
+		floor:  true,
+		ts:     "STOP",
+		what:   narrowedArmLetH9What,
+	},
+	{
+		name: "h9tz4xe program 1 honest",
+		source: narrowedArmLetH9 +
+			"function replace(): void { flow = makeL(); }\nreplace();\nconsole.log(String(flow.v.length));\n",
+		read:   "flow.v.length",
+		viewed: true,
+		floor:  true,
+		ts:     "AGREE",
+		what:   narrowedArmLetH9What,
+	},
+	{
+		name: "h9tz4xe program 2 stale",
+		source: narrowedArmLetH9Map +
+			"function replace(): void { flow = makeU(); }\nreplace();\nconsole.log(String(flow.v.length));\n",
+		read:    "flow.v.length",
+		viewed:  true,
+		floor:   true,
+		ts:      "NotYet",
+		tsAt:    "flow.v.length",
+		tsWords: "a checked view of mutable array field v",
+		what:    narrowedArmLetH9What,
+	},
+	{
+		name: "h9tz4xe program 2 honest",
+		source: narrowedArmLetH9Map +
+			"function replace(): void { flow = makeL(); }\nreplace();\nconsole.log(String(flow.v.length));\n",
+		read:    "flow.v.length",
+		viewed:  true,
+		floor:   true,
+		ts:      "NotYet",
+		tsAt:    "flow.v.length",
+		tsWords: "a checked view of mutable array field v",
+		what:    narrowedArmLetH9What,
+	},
+	{
+		name:    "FlowLabel antecedents",
+		source:  narrowedArmLetFlowAntecedents,
+		read:    "currentFlow.antecedents",
+		viewed:  true,
+		floor:   true,
+		ts:      "NotYet",
+		tsAt:    "currentFlow.antecedents",
+		tsWords: "a checked view of mutable array field antecedents",
+		what:    narrowedArmLetFlowWhat,
+	},
+	{
+		name: "FlowLabel stale",
+		source: narrowedArmLetFlow +
+			"function bindChildren(): void { currentFlow = createStart(); }\n" +
+			narrowedArmLetFlowRead,
+		read:   "currentFlow.id",
+		viewed: true,
+		floor:  true,
+		ts:     "STOP",
+		what:   narrowedArmLetFlowWhat,
+	},
+	{
+		name: "FlowLabel honest",
+		source: narrowedArmLetFlow +
+			"function bindChildren(): void { currentFlow = createLabel(); }\n" +
+			narrowedArmLetFlowRead,
+		read:   "currentFlow.id",
+		viewed: true,
+		floor:  true,
+		ts:     "AGREE",
+		what:   narrowedArmLetFlowWhat,
+	},
+	{
+		name: "instanceof field stale",
+		source: narrowedArmLetShapes +
+			"function show(): string { if (shape instanceof Circle) { swap(); return String(shape.radius + 1); } return \"square\"; }\nconsole.log(show());\n",
+		read:  "shape.radius",
+		floor: true,
+		ts:    "NotYet",
+		what:  narrowedArmLetCircleWhat,
+	},
+	{
+		name: "instanceof field honest",
+		source: narrowedArmLetShapes +
+			"function show(): string { if (shape instanceof Circle) { keep(); return String(shape.radius + 1); } return \"square\"; }\nconsole.log(show());\n",
+		read:  "shape.radius",
+		floor: true,
+		ts:    "NotYet",
+		what:  narrowedArmLetCircleWhat,
+	},
+	{
+		name: "instanceof method stale",
+		source: narrowedArmLetShapes +
+			"function show(): string { if (shape instanceof Circle) { swap(); return String(shape.area()); } return \"square\"; }\nconsole.log(show());\n",
+		read:  "shape.area",
+		floor: true,
+		ts:    "NotYet",
+		what:  narrowedArmLetCircleWhat,
+	},
+	{
+		name:    "callable field",
+		source:  "interface A { readonly kind: \"a\"; readonly f: () => number }\ninterface B { readonly kind: \"b\"; readonly v: number }\ntype N = A | B;\nfunction makeA(): A { return { kind: \"a\", f: (): number => 1 }; }\nconst b: B = { kind: \"b\", v: 2 };\nlet node: N = makeA();\nfunction swap(): void { node = b; }\nswap();\nconsole.log(String(node.f()));\n",
+		read:    "node.f()",
+		viewed:  true,
+		floor:   true,
+		ts:      "NotYet",
+		tsAt:    "node.f()",
+		tsWords: "a callable field f read through a checked view, which needs a check at the call (rulings.md:27)",
+		what:    "a read of node narrowed to A where a call may have rewritten it (node is assigned inside swap)",
+	},
+	{
+		name: "element read elsewhere",
+		source: narrowedArmLetH9 +
+			"function replace(): void { flow = makeU(); }\nconst other: L = makeL();\nconsole.log(other[\"v\"]);\nreplace();\nconsole.log(String(flow.v.length));\n",
+		read:   "flow.v.length",
+		viewed: true,
+		floor:  true,
+		ts:     "NotYet",
+		what:   narrowedArmLetH9What,
+	},
+	{
+		name: "closure at the declared union",
+		source: narrowedArmLetShapes +
+			"function show(): string { if (shape instanceof Circle) { const describe = (): string => shape instanceof Circle ? \"circle\" : \"square\"; swap(); return describe(); } return \"none\"; }\nconsole.log(show());\n",
+		read:    "shape instanceof Circle ?",
+		ts:      "LOWERS",
+		tsWords: "square\n",
+	},
+	{
+		name:   "tuple arm",
+		source: "let pair: [\"s\", string] | [\"n\", number] = [\"s\", \"x\"];\nfunction swap(): void { pair = [\"n\", 1]; }\nfunction show(): string { if (pair[0] === \"s\") { swap(); return pair[1].toUpperCase(); } return \"n\"; }\nconsole.log(show());\n",
+		read:   "pair[1]",
+		ts:     "NotYet",
+		what:   "a read of pair narrowed to [\"s\", string] where a call may have rewritten it (pair is assigned inside swap)",
+	},
+	{
+		name:   "array arm",
+		source: "let list: string[] | number[] = [\"a\", \"b\"];\nfunction swap(): void { list = [1]; }\nswap();\nconsole.log(String(list.length));\n",
+		read:   "list.length",
+		ts:     "NotYet",
+		what:   "a read of list narrowed to string[] where a call may have rewritten it (list is assigned inside swap)",
+	},
+	{
+		name:   "scalar arm",
+		source: "type Mode = \"project\" | \"build\" | \"server\";\nlet mode: Mode = \"project\";\nlet traces = 0;\nfunction count(): number { traces++; return traces; }\nfunction startTracing(next: Mode): string {\n\tmode = next;\n\tconst first = count();\n\treturn mode === \"build\" ? \"build \" + String(first) : mode === \"server\" ? \"server\" : \"project\";\n}\nconsole.log(startTracing(\"server\"));\n",
+		read:   "mode === \"server\"",
+		ts:     "NotYet",
+		what:   "a read of mode narrowed to \"project\" | \"server\" where a call may have rewritten it (mode is assigned inside startTracing)",
+	},
+	{
+		name: "nothing between",
+		source: narrowedArmLetH9 +
+			"function replace(): void { flow = makeU(); }\nconsole.log(String(flow.v.length));\nreplace();\n",
+		read:    "flow.v.length",
+		ts:      "LOWERS",
+		tsWords: "3\n",
+	},
 }
 
 // narrowedArmLetAt is where the last occurrence of read starts in source, as main<extension>:line:column.
-func narrowedArmLetAt(t *testing.T, source, read, extension string) string {
-	t.Helper()
+func narrowedArmLetAt(test *testing.T, source, read, extension string) string {
+	test.Helper()
 	index := strings.LastIndex(source, read)
 	if index < 0 {
-		t.Fatalf("%q is not in the source", read)
+		test.Fatalf("%q is not in the source", read)
 	}
-	return "main" + extension + ":" + strconv.Itoa(strings.Count(source[:index], "\n")+1) + ":" + strconv.Itoa(index-strings.LastIndex(source[:index], "\n"))
+	return "main" +
+		extension +
+		":" +
+		strconv.Itoa(strings.Count(source[:index], "\n")+1) +
+		":" +
+		strconv.Itoa(index-strings.LastIndex(source[:index], "\n"))
 }
 
 // narrowedArmLetClasses lowers source as .ts and names each run against Node's (enumTagSwingClass): release native,
 // sanitized native and the JavaScript backend, with what each printed for a failure's words.
-func narrowedArmLetClasses(t *testing.T, source string) (map[string]string, string) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
+func narrowedArmLetClasses(test *testing.T, source string) (map[string]string, string) {
+	test.Helper()
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
-		t.Fatalf("want the checked view to lower it, got %v", err)
+		test.Fatalf("want the checked view to lower it, got %v", err)
 	}
-	node := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
+	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	classes := map[string]string{}
 	observed := "Node exit " + strconv.Itoa(node.code) + " stdout " + strconv.Quote(string(node.stdout))
 	for _, sanitize := range []bool{false, true} {
-		code, stdout, stderr := narrowedArmLetNative(t, program, sanitize)
+		code, stdout, stderr := narrowedArmLetNative(test, program, sanitize)
 		backend := "release native"
 		if sanitize {
 			backend = "sanitized native"
 		}
 		classes[backend] = enumTagSwingClass(code, stdout, stderr, node)
-		observed += ", " + backend + " exit " + strconv.Itoa(code) + " stdout " + strconv.Quote(stdout) + " stderr " + strconv.Quote(narrowedArmLetClip(stderr))
+		observed += ", " +
+			backend +
+			" exit " +
+			strconv.Itoa(code) +
+			" stdout " +
+			strconv.Quote(stdout) +
+			" stderr " +
+			strconv.Quote(narrowedArmLetClip(stderr))
 	}
-	generated := runAgreementNode(t, writeAgreementSource(t, "generated.mjs", javascript.JavaScript(program)))
+	generated := runAgreementNode(test, writeAgreementSource(test, "generated.mjs", javascript.JavaScript(program)))
 	classes["JavaScript"] = enumTagSwingClass(generated.code, string(generated.stdout), string(generated.stderr), node)
-	observed += ", JavaScript exit " + strconv.Itoa(generated.code) + " stdout " + strconv.Quote(string(generated.stdout)) + " stderr " + strconv.Quote(narrowedArmLetClip(string(generated.stderr)))
+	observed += ", JavaScript exit " +
+		strconv.Itoa(generated.code) +
+		" stdout " +
+		strconv.Quote(string(generated.stdout)) +
+		" stderr " +
+		strconv.Quote(narrowedArmLetClip(string(generated.stderr)))
 	return classes, observed
 }
 
@@ -259,25 +426,32 @@ func narrowedArmLetClip(text string) string {
 }
 
 // narrowedArmLetNativesPrint fails t unless program, built release and sanitized, exits 0 printing want.
-func narrowedArmLetNativesPrint(t *testing.T, program *ir.Program, want string) {
-	t.Helper()
+func narrowedArmLetNativesPrint(test *testing.T, program *ir.Program, want string) {
+	test.Helper()
 	for _, sanitize := range []bool{false, true} {
-		if code, stdout, stderr := narrowedArmLetNative(t, program, sanitize); code != 0 || stdout != want {
-			t.Fatalf("native (sanitized %v): exit %d stdout %q stderr %.300q; want 0 and %q", sanitize, code, stdout, stderr, want)
+		if code, stdout, stderr := narrowedArmLetNative(test, program, sanitize); code != 0 || stdout != want {
+			test.Fatalf(
+				"native (sanitized %v): exit %d stdout %q stderr %.300q; want 0 and %q",
+				sanitize,
+				code,
+				stdout,
+				stderr,
+				want,
+			)
 		}
 	}
 }
 
 // narrowedArmLetNative builds program natively, sanitized (ASan and UBSan, as brandedNative builds it) or not, and
 // runs it.
-func narrowedArmLetNative(t *testing.T, program *ir.Program, sanitize bool) (int, string, string) {
-	t.Helper()
+func narrowedArmLetNative(test *testing.T, program *ir.Program, sanitize bool) (int, string, string) {
+	test.Helper()
 	if sanitize {
-		return brandedNative(t, program)
+		return brandedNative(test, program)
 	}
-	binary := filepath.Join(t.TempDir(), "native")
+	binary := filepath.Join(test.TempDir(), "native")
 	if err := native.Build(native.C(program), binary, native_runtime.Options{}); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	command := exec.Command(binary)
 	command.Env = os.Environ()
@@ -287,7 +461,7 @@ func narrowedArmLetNative(t *testing.T, program *ir.Program, sanitize bool) (int
 	if err := command.Run(); err != nil {
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		code = exit.ExitCode()
 	}
@@ -300,8 +474,8 @@ func narrowedArmLetNative(t *testing.T, program *ir.Program, sanitize bool) (int
 // a TypeError at nv9's other.kind.toUpperCase(). The arm read node.kind is the floor's now, so it records a site:
 // in .ts it reads through NodeB's checked view, where a NodeA's kind is held at the same representation, and each
 // program goes on to its never read, which rule 3340 stops as not yet; in .a the arm read is refused.
-func TestNarrowedArmLetNeverBetween(t *testing.T) {
-	t.Parallel()
+func TestNarrowedArmLetNeverBetween(test *testing.T) {
+	test.Parallel()
 	const prefix = `enum K { A = 1, B = 2 }
 interface NodeA { readonly kind: K.A; readonly a: number }
 interface NodeB { readonly kind: K.B; readonly b: number }
@@ -320,25 +494,33 @@ function describe(start: N): string {
 	for _, probe := range []struct{ name, source string }{
 		{"nv2", prefix + "\t{ const seen: unknown = node; return stray(seen); }" + end},
 		{"nv6", prefix + "\t{ const count: number = node; return \"count \" + String(count + 1); }" + end},
-		{"nv8", prefix + "\t{ const other: { readonly label: string } = node; return \"label \" + String(other.label === undefined); }" + end},
+		{"nv8", prefix +
+			"\t{ const other: { readonly label: string } = node; return \"label \" + String(other.label === undefined); }" +
+			end},
 		{"nv9", prefix + "\t{ const other: { readonly kind: string } = node; return other.kind.toUpperCase(); }" + end},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			at := narrowedArmLetAt(t, probe.source, armRead, ".ts")
-			if sites := narrowedArmViewedAt(t, probe.source); len(sites) != 1 || !strings.HasSuffix(sites[0], at) {
-				t.Fatalf("want the one site at %s, got %v", at, sites)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			at := narrowedArmLetAt(test, probe.source, armRead, ".ts")
+			if sites := narrowedArmViewedAt(test, probe.source); len(sites) != 1 || !strings.HasSuffix(sites[0], at) {
+				test.Fatalf("want the one site at %s, got %v", at, sites)
 			}
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if want := narrowedArmLetAt(t, probe.source, "node; return", ".ts"); !errors.As(err, &notYet) || !strings.HasSuffix(notYet.Where, want) || notYet.What != neverReadCallWrittenWhat {
-				t.Fatalf("in .ts want a not yet at %s, %q, got %v", want, neverReadCallWrittenWhat, err)
+			if want := narrowedArmLetAt(test, probe.source, "node; return", ".ts"); !errors.As(err, &notYet) ||
+				!strings.HasSuffix(notYet.Where, want) ||
+				notYet.What != neverReadCallWrittenWhat {
+				test.Fatalf("in .ts want a not yet at %s, %q, got %v", want, neverReadCallWrittenWhat, err)
 			}
-			_, err = lowerSourceAs(t, probe.source, ".a")
-			want := narrowedArmLetAt(t, probe.source, armRead, ".a") + ": Adamic 0.1 refuses " + armWhat + ": the narrowing is kept across the call, which nothing proves leaves it holding; " + narrowedArmBindingFix
+			_, err = lowerSourceAs(test, probe.source, ".a")
+			want := narrowedArmLetAt(test, probe.source, armRead, ".a") +
+				": Adamic 0.1 refuses " +
+				armWhat +
+				": the narrowing is kept across the call, which nothing proves leaves it holding; " +
+				narrowedArmBindingFix
 			var refused *Refused
 			if !errors.As(err, &refused) || !strings.HasSuffix(err.Error(), want) {
-				t.Fatalf("in .a want a refusal ending %q, got %v", want, err)
+				test.Fatalf("in .a want a refusal ending %q, got %v", want, err)
 			}
 		})
 	}

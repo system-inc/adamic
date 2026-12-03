@@ -27,11 +27,11 @@ console.log(kept.tag);
 
 // exportedKeptReach lowers source as main.ts and asks the flow graph which allocations the
 // module-level kept can hold, and returns that with the allocation site of the literal tagged inside.
-func exportedKeptReach(t *testing.T, source string) (ir.AllocationSet, int) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
+func exportedKeptReach(test *testing.T, source string) (ir.AllocationSet, int) {
+	test.Helper()
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
-		t.Fatalf("lowering: %v", err)
+		test.Fatalf("lowering: %v", err)
 	}
 	assignAllocationSites(program)
 	kept := -1
@@ -41,7 +41,7 @@ func exportedKeptReach(t *testing.T, source string) (ir.AllocationSet, int) {
 		}
 	}
 	if kept < 0 {
-		t.Fatal("no module-level variable is named kept")
+		test.Fatal("no module-level variable is named kept")
 	}
 	sites := []int{}
 	visit := func(node any) bool {
@@ -51,7 +51,8 @@ func exportedKeptReach(t *testing.T, source string) (ir.AllocationSet, int) {
 					continue
 				}
 				walk(field.Value, func(inner any) bool {
-					if constant, isString := inner.(ir.StringConstant); isString && program.Strings[constant.Index] == "inside" {
+					if constant, isString := inner.(ir.StringConstant); isString &&
+						program.Strings[constant.Index] == "inside" {
 						sites = append(sites, literal.GraphTypes[len(literal.GraphTypes)-1])
 					}
 					return true
@@ -65,27 +66,29 @@ func exportedKeptReach(t *testing.T, source string) (ir.AllocationSet, int) {
 		walk(function.Body, visit)
 	}
 	if len(sites) != 1 || sites[0] >= 0 {
-		t.Fatalf("the literal tagged inside has sites %v, want one numbered site", sites)
+		test.Fatalf("the literal tagged inside has sites %v, want one numbered site", sites)
 	}
-	return newAllocationFlowGraph(program).ReachingAllocations(ir.Read{Local: kept, Of: program.Locals[kept].Type}), sites[0]
+	return newAllocationFlowGraph(program).ReachingAllocations(
+		ir.Read{Local: kept, Of: program.Locals[kept].Type},
+	), sites[0]
 }
 
 // Not exported, keep's parameter is the one literal the program passes it; exported from the entry
 // module, it's unknown, though the program's own call is the same. Mutant 1.
-func TestExportedEntryFunctionParameterIsUnknown(t *testing.T) {
-	t.Parallel()
-	t.Run("not exported", func(t *testing.T) {
-		t.Parallel()
-		reach, inside := exportedKeptReach(t, exportedKeep(""))
+func TestExportedEntryFunctionParameterIsUnknown(test *testing.T) {
+	test.Parallel()
+	test.Run("not exported", func(test *testing.T) {
+		test.Parallel()
+		reach, inside := exportedKeptReach(test, exportedKeep(""))
 		if reach.Unknown || !slices.Equal(reach.Sites, []int{inside}) {
-			t.Fatalf("reach is %+v, want exactly the site %d", reach, inside)
+			test.Fatalf("reach is %+v, want exactly the site %d", reach, inside)
 		}
 	})
-	t.Run("exported from the entry module", func(t *testing.T) {
-		t.Parallel()
-		reach, _ := exportedKeptReach(t, exportedKeep("export "))
+	test.Run("exported from the entry module", func(test *testing.T) {
+		test.Parallel()
+		reach, _ := exportedKeptReach(test, exportedKeep("export "))
 		if !reach.Unknown || !slices.Contains(reach.Reasons, "parameter may receive untracked or omitted arguments") {
-			t.Fatalf("reach is %+v, want Unknown for a parameter that may receive untracked arguments", reach)
+			test.Fatalf("reach is %+v, want Unknown for a parameter that may receive untracked arguments", reach)
 		}
 	})
 }
@@ -96,8 +99,8 @@ func TestExportedEntryFunctionParameterIsUnknown(t *testing.T) {
 // same way, since the program's one call was all the graph saw; outside code calling largest([1, 2, 3])
 // on the JavaScript backend's ModuleExports would have had items.next called on an array, a TypeError
 // where Node prints 3. It is NotYet now, and the same function not exported still lowers. Mutant 1.
-func TestExportedIterableViewParameterIsNotProven(t *testing.T) {
-	t.Parallel()
+func TestExportedIterableViewParameterIsNotProven(test *testing.T) {
+	test.Parallel()
 	const program = `function largest(items: Iterable<number>): number {
     let best = -1;
     for(const value of items) {
@@ -112,18 +115,20 @@ sizes.add(3);
 sizes.add(9);
 console.log(String(largest(sizes.values())));
 `
-	t.Run("not exported", func(t *testing.T) {
-		t.Parallel()
-		if _, err := lowerSource(t, program); err != nil {
-			t.Fatalf("a view handed only a Set's values(): %v", err)
+	test.Run("not exported", func(test *testing.T) {
+		test.Parallel()
+		if _, err := lowerSource(test, program); err != nil {
+			test.Fatalf("a view handed only a Set's values(): %v", err)
 		}
 	})
-	t.Run("exported from the entry module", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerSource(t, "export "+program)
+	test.Run("exported from the entry module", func(test *testing.T) {
+		test.Parallel()
+		_, err := lowerSource(test, "export "+program)
 		var gap *NotYet
-		if !errors.As(err, &gap) || !strings.Contains(gap.What, "a view over an iterable of unproven origin") || !strings.Contains(gap.What, "parameter may receive untracked or omitted arguments") {
-			t.Fatalf("got %v, want a NotYet saying the exported parameter's origin is unproven", err)
+		if !errors.As(err, &gap) ||
+			!strings.Contains(gap.What, "a view over an iterable of unproven origin") ||
+			!strings.Contains(gap.What, "parameter may receive untracked or omitted arguments") {
+			test.Fatalf("got %v, want a NotYet saying the exported parameter's origin is unproven", err)
 		}
 	})
 }

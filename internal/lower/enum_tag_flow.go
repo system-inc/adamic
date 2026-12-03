@@ -67,7 +67,9 @@ func (l *lowering) enumTagWalkHazardOf(union *checker.Type, field string) enumTa
 				continue
 			}
 			tag := l.checker.GetTypeOfSymbol(property)
-			if l.tagHoldsAnyNumber(tag) && !sharedByEveryMember(l.checker, union, property.Name, tag) && l.enumTagClosedTag(union, member, property.Name, tag) == nil {
+			if l.tagHoldsAnyNumber(tag) &&
+				!sharedByEveryMember(l.checker, union, property.Name, tag) &&
+				l.enumTagClosedTag(union, member, property.Name, tag) == nil {
 				return enumTagOpenHazard
 			}
 		}
@@ -82,7 +84,9 @@ func (l *lowering) enumTagWalkHazardOf(union *checker.Type, field string) enumTa
 // for S the member, when tag, the field's type there, is an open numeric enum that makes union a hazard
 // and closedKinds calls the member closed for the field. nil otherwise.
 func (l *lowering) enumTagClosedTag(union, member *checker.Type, field string, tag *checker.Type) *checker.Type {
-	if union.Flags()&checker.TypeFlagsUnion == 0 || !l.openNumericEnumType(tag) || sharedByEveryMember(l.checker, union, field, tag) {
+	if union.Flags()&checker.TypeFlagsUnion == 0 ||
+		!l.openNumericEnumType(tag) ||
+		sharedByEveryMember(l.checker, union, field, tag) {
 		return nil
 	}
 	kinds, closed, _ := l.closedKinds(member, field)
@@ -126,7 +130,14 @@ func (l *lowering) enumTagRefinementProven(reference *ast.Node, declared *checke
 	if data == nil || data.FlowNode == nil {
 		return false
 	}
-	walk := &enumTagWalk{l: l, reference: reference, declared: declared, seen: map[*ast.FlowNode]bool{}, firstProof: -1, exempt: map[*ast.Node]bool{}}
+	walk := &enumTagWalk{
+		l:          l,
+		reference:  reference,
+		declared:   declared,
+		seen:       map[*ast.FlowNode]bool{},
+		firstProof: -1,
+		exempt:     map[*ast.Node]bool{},
+	}
 	if reference.Kind == ast.KindPropertyAccessExpression {
 		tests, local := l.accessLocalTests(reference)
 		if !local {
@@ -177,8 +188,8 @@ func (w *enumTagWalk) inLocalTests(node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
-	for _, test := range w.tests {
-		if node.Pos() >= test.Pos() && node.End() <= test.End() {
+	for _, testCase := range w.tests {
+		if node.Pos() >= testCase.Pos() && node.End() <= testCase.End() {
 			return true
 		}
 	}
@@ -197,7 +208,8 @@ func (w *enumTagWalk) visit(flow *ast.FlowNode) bool {
 		case flow.Flags&ast.FlowFlagsStart != 0:
 			// As the checker does, only a plain name, or this inside an arrow, carries narrowing in
 			// from the function around it.
-			if flow.Node != nil && (w.reference.Kind == ast.KindIdentifier || (w.reference.Kind == ast.KindThisKeyword && ast.IsArrowFunction(flow.Node))) {
+			if flow.Node != nil && (w.reference.Kind == ast.KindIdentifier ||
+				(w.reference.Kind == ast.KindThisKeyword && ast.IsArrowFunction(flow.Node))) {
 				if outer := flow.Node.FlowNodeData(); outer != nil && outer.FlowNode != nil {
 					flow = outer.FlowNode
 					continue
@@ -326,7 +338,8 @@ func (w *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
 	negated := false
 	unwrap := func() {
 		node = ast.SkipParentheses(node)
-		for node.Kind == ast.KindPrefixUnaryExpression && node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
+		for node.Kind == ast.KindPrefixUnaryExpression &&
+			node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 			negated = !negated
 			node = ast.SkipParentheses(node.AsPrefixUnaryExpression().Operand)
 		}
@@ -369,7 +382,10 @@ func (w *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
 	function := symbol.Declarations[0]
 	if function.Kind == ast.KindVariableDeclaration {
 		variable := function.AsVariableDeclaration()
-		if function.Parent == nil || function.Parent.Flags&ast.NodeFlagsConst == 0 || variable.Type != nil || variable.Initializer == nil {
+		if function.Parent == nil ||
+			function.Parent.Flags&ast.NodeFlagsConst == 0 ||
+			variable.Type != nil ||
+			variable.Initializer == nil {
 			return kindCall{}, false
 		}
 		function = ast.SkipParentheses(variable.Initializer)
@@ -389,7 +405,9 @@ func (w *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
 	if len(parameters) == 0 || !ast.IsIdentifier(parameters[0].Name()) || len(call.Arguments.Nodes) == 0 {
 		return kindCall{}, false
 	}
-	if declaration := parameters[0].AsParameterDeclaration(); declaration.DotDotDotToken != nil || declaration.QuestionToken != nil || declaration.Initializer != nil {
+	if declaration := parameters[0].AsParameterDeclaration(); declaration.DotDotDotToken != nil ||
+		declaration.QuestionToken != nil ||
+		declaration.Initializer != nil {
 		return kindCall{}, false
 	}
 	argument := call.Arguments.Nodes[0]
@@ -402,7 +420,10 @@ func (w *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
 		return kindCall{}, false
 	}
 	predicate := annotation.AsTypePredicateNode()
-	if predicate.AssertsModifier != nil || predicate.Type == nil || predicate.ParameterName.Kind != ast.KindIdentifier || predicate.ParameterName.Text() != parameter.Text() {
+	if predicate.AssertsModifier != nil ||
+		predicate.Type == nil ||
+		predicate.ParameterName.Kind != ast.KindIdentifier ||
+		predicate.ParameterName.Text() != parameter.Text() {
 		return kindCall{}, false
 	}
 	body := function.Body()
@@ -430,7 +451,10 @@ func (w *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
 // drops it, so the identity check refuses, failing closed. R-T80's check at the call is kept; only the
 // refusal of the read moves.
 func (w *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bool {
-	before := enumTagReducedType(w.l.checker, predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow.Antecedent))
+	before := enumTagReducedType(
+		w.l.checker,
+		predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow.Antecedent),
+	)
 	members := []*checker.Type{before}
 	if before.Flags()&checker.TypeFlagsUnion != 0 {
 		members = before.Types()
@@ -440,7 +464,8 @@ func (w *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bool 
 			continue
 		}
 		property := w.l.checker.GetPropertyOfType(member, call.field)
-		if property == nil || property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+		if property == nil ||
+			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return false
 		}
 	}
@@ -502,8 +527,15 @@ func (w *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bool 
 	if len(kept) == 0 {
 		return false
 	}
-	after := enumTagReducedType(w.l.checker, predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow))
-	if !checker.Checker_isTypeIdenticalTo(w.l.checker, after, enumTagReducedType(w.l.checker, w.l.checker.GetUnionType(kept))) {
+	after := enumTagReducedType(
+		w.l.checker,
+		predicateFlowType(w.l.checker, w.reference, w.declared, w.declared, nil, flow),
+	)
+	if !checker.Checker_isTypeIdenticalTo(
+		w.l.checker,
+		after,
+		enumTagReducedType(w.l.checker, w.l.checker.GetUnionType(kept)),
+	) {
 		return false
 	}
 	return w.predicateProves(flow.Node, call)
@@ -514,7 +546,8 @@ func (w *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bool 
 // An optional chain, an element access, and an accessor are not a field read directly.
 func (w *enumTagWalk) directField(node *ast.Node) string {
 	node = ast.SkipParentheses(node)
-	for node.Kind == ast.KindPrefixUnaryExpression && node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
+	for node.Kind == ast.KindPrefixUnaryExpression &&
+		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 		node = ast.SkipParentheses(node.AsPrefixUnaryExpression().Operand)
 	}
 	if node.Kind == ast.KindBinaryExpression {
@@ -553,7 +586,8 @@ func (w *enumTagWalk) fieldRead(node *ast.Node) string {
 			continue
 		}
 		property := w.l.checker.GetPropertyOfType(member, name)
-		if property == nil || property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+		if property == nil ||
+			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return ""
 		}
 	}
@@ -569,7 +603,10 @@ func (w *enumTagWalk) fieldRead(node *ast.Node) string {
 func (l *lowering) accessLocalTests(read *ast.Node) ([]*ast.Node, bool) {
 	for node := read; ; {
 		access := node.AsPropertyAccessExpression()
-		if access.QuestionDotToken != nil || node.Flags&ast.NodeFlagsOptionalChain != 0 || l.accessorName(access.Name().Text()) || !l.plainDataLink(node) {
+		if access.QuestionDotToken != nil ||
+			node.Flags&ast.NodeFlagsOptionalChain != 0 ||
+			l.accessorName(access.Name().Text()) ||
+			!l.plainDataLink(node) {
 			return nil, false
 		}
 		if access.Expression.Kind == ast.KindIdentifier {
@@ -623,7 +660,8 @@ func (l *lowering) plainDataLink(link *ast.Node) bool {
 			continue
 		}
 		property := l.checker.GetPropertyOfType(member, access.Name().Text())
-		if property == nil || property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
+		if property == nil ||
+			property.Flags&(ast.SymbolFlagsGetAccessor|ast.SymbolFlagsSetAccessor|ast.SymbolFlagsMethod) != 0 {
 			return false
 		}
 	}
@@ -640,7 +678,9 @@ func (l *lowering) accessorName(name string) bool {
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindGetAccessor || node.Kind == ast.KindSetAccessor {
-				if key := node.Name(); key != nil && (key.Kind == ast.KindIdentifier || key.Kind == ast.KindStringLiteral || key.Kind == ast.KindPrivateIdentifier) {
+				if key := node.Name(); key != nil && (key.Kind == ast.KindIdentifier ||
+					key.Kind == ast.KindStringLiteral ||
+					key.Kind == ast.KindPrivateIdentifier) {
 					l.writtenAccessorNames[key.Text()] = true
 				} else {
 					l.writtenAccessorNames[""] = true
@@ -712,7 +752,9 @@ func (l *lowering) mayRunCode(node *ast.Node) bool {
 		if unary.Operator == ast.KindPlusPlusToken || unary.Operator == ast.KindMinusMinusToken {
 			return writesStorage(unary.Operand)
 		}
-		return (unary.Operator == ast.KindPlusToken || unary.Operator == ast.KindMinusToken || unary.Operator == ast.KindTildeToken) && !l.primitiveTyped(unary.Operand)
+		return (unary.Operator == ast.KindPlusToken ||
+			unary.Operator == ast.KindMinusToken ||
+			unary.Operator == ast.KindTildeToken) && !l.primitiveTyped(unary.Operand)
 	case ast.KindPostfixUnaryExpression:
 		return writesStorage(node.AsPostfixUnaryExpression().Operand)
 	case ast.KindBinaryExpression:
@@ -727,7 +769,8 @@ func (l *lowering) mayRunCode(node *ast.Node) bool {
 			ast.KindQuestionQuestionToken, ast.KindCommaToken, ast.KindInKeyword, ast.KindEqualsToken, ast.KindBarBarEqualsToken,
 			ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken:
 			// A write's target is a property access or element access judged on its own, or a name.
-			return binary.Left.Kind == ast.KindObjectLiteralExpression || binary.Left.Kind == ast.KindArrayLiteralExpression
+			return binary.Left.Kind == ast.KindObjectLiteralExpression ||
+				binary.Left.Kind == ast.KindArrayLiteralExpression
 		}
 		return !l.primitiveTyped(binary.Left) || !l.primitiveTyped(binary.Right)
 	}

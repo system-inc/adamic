@@ -20,8 +20,8 @@ import (
 //
 // Mutants, each red on its own row by the counted build: members without its MapNew arm (s1); collect
 // without its ArrayFill arm (s2), its ArraySplice arm (s3), or its ForOf arm (s5).
-func TestGraphFlowWriters(t *testing.T) {
-	t.Parallel()
+func TestGraphFlowWriters(test *testing.T) {
+	test.Parallel()
 	for _, c := range []struct{ name, source string }{
 		{"s1, new Map's entries", `// s1: a copy stored through new Map's entries
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
@@ -86,7 +86,9 @@ const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
 for (const c of [a.next.toSorted(byName)]) { a.kids.push(c); }
 console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
 `},
-		{"s5 control", `// s5: a copy bound by for-of, then pushed into a graph slot (control: slice, planned by graphAllocation)
+		{
+			"s5 control",
+			`// s5: a copy bound by for-of, then pushed into a graph slot (control: slice, planned by graphAllocation)
 interface Node { name: string; next: Node[]; kids: Node[][]; m: Map<string, Node[]>; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], kids: [], m: new Map<string, Node[]>(), r: {} };
 const b: Node = { name: 'b' + '', next: [a], kids: [], m: new Map<string, Node[]>(), r: {} };
@@ -94,30 +96,39 @@ a.next.push(b); // a cycle: the program is a graph program
 const byName = (x: Node, y: Node): number => (x.name < y.name ? -1 : 1);
 for (const c of [a.next.slice()]) { a.kids.push(c); }
 console.log(` + "`" + `${a.kids.length} ${a.kids[0] === undefined ? -1 : a.kids[0].length}` + "`" + `);
-`},
+`,
+		},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
+		test.Run(c.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
 			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
+			counted := filepath.Join(test.TempDir(), "counted")
 			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

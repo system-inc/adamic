@@ -21,22 +21,22 @@ var asyncUnhandledCases = []struct{ name, stdout, message string }{
 	{"first-only", "", "first"},
 }
 
-func asyncUnhandledBuild(t *testing.T, variant string, options native_runtime.Options) string {
-	t.Helper()
+func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime.Options) string {
+	test.Helper()
 	data, err := os.ReadFile("testdata/unhandled_rejection/harness.c")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	code := string(data)
-	binary := filepath.Join(t.TempDir(), "unhandled-rejection")
+	binary := filepath.Join(test.TempDir(), "unhandled-rejection")
 	if variant == "control" {
 		err = native.Build(code, binary, options)
 	} else {
-		directory := t.TempDir()
+		directory := test.TempDir()
 		// Reads: internal/native_runtime/c/*
 		entries, readErr := os.ReadDir("../native_runtime/c")
 		if readErr != nil {
-			t.Fatal(readErr)
+			test.Fatal(readErr)
 		}
 		for _, entry := range entries {
 			if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".c") && !strings.HasSuffix(entry.Name(), ".h")) {
@@ -44,7 +44,7 @@ func asyncUnhandledBuild(t *testing.T, variant string, options native_runtime.Op
 			}
 			contents, readErr := os.ReadFile(filepath.Join("../native_runtime/c", entry.Name()))
 			if readErr != nil {
-				t.Fatal(readErr)
+				test.Fatal(readErr)
 			}
 			if entry.Name() == "async.c" {
 				var before, after string
@@ -57,34 +57,39 @@ func asyncUnhandledBuild(t *testing.T, variant string, options native_runtime.Op
 				case "no-handled":
 					before, after = "    promise->handled = true;", "    /* mutant: leave an awaited promise unhandled */"
 				default:
-					t.Fatal("unknown variant", variant)
+					test.Fatal("unknown variant", variant)
 				}
 				if strings.Count(string(contents), before) != count {
-					t.Fatal("mutant seam changed", variant)
+					test.Fatal("mutant seam changed", variant)
 				}
 				contents = []byte(strings.ReplaceAll(string(contents), before, after))
 			}
 			if err := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0600); err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 		}
 		library, buildErr := native_runtime.RuntimeLibraryForSource(directory, code, options)
 		if buildErr != nil {
-			t.Fatal(buildErr)
+			test.Fatal(buildErr)
 		}
 		err = native.BuildWithRuntime(code, binary, options, library)
 	}
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return binary
 }
 
-func asyncUnhandledRun(t *testing.T, binary, mode string) leakcheck.Run {
-	t.Helper()
-	got, expired := timerRunWithin(5*time.Second, []string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"}, binary, mode)
+func asyncUnhandledRun(test *testing.T, binary, mode string) leakcheck.Run {
+	test.Helper()
+	got, expired := timerRunWithin(
+		5*time.Second,
+		[]string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1"},
+		binary,
+		mode,
+	)
 	if expired {
-		t.Fatal("rejection harness missed its deadline")
+		test.Fatal("rejection harness missed its deadline")
 	}
 	return got
 }
@@ -119,8 +124,8 @@ func asyncUnhandledDifference(mode string, counted bool, got leakcheck.Run) stri
 
 // Lowering now refuses the original void views. These runtime cases keep the
 // queue-only owner, an awaited inner and dropped outer, and the timer checkpoint.
-func TestAsyncUnhandledRejections(t *testing.T) {
-	t.Parallel()
+func TestAsyncUnhandledRejections(test *testing.T) {
+	test.Parallel()
 	for _, variant := range []struct {
 		name    string
 		options native_runtime.Options
@@ -128,38 +133,38 @@ func TestAsyncUnhandledRejections(t *testing.T) {
 		{"sanitized", native_runtime.Options{Sanitize: true}},
 		{"release", native_runtime.Options{Release: true}},
 	} {
-		binary := asyncUnhandledBuild(t, "control", variant.options)
+		binary := asyncUnhandledBuild(test, "control", variant.options)
 		for _, each := range asyncUnhandledCases {
 			if each.message == "" {
 				continue
 			}
-			t.Run(each.name+"/"+variant.name, func(t *testing.T) {
-				got := asyncUnhandledRun(t, binary, each.name)
+			test.Run(each.name+"/"+variant.name, func(test *testing.T) {
+				got := asyncUnhandledRun(test, binary, each.name)
 				if difference := asyncUnhandledDifference(each.name, false, got); difference != "" {
-					t.Fatalf("%s: %+v", difference, got)
+					test.Fatalf("%s: %+v", difference, got)
 				}
 			})
 		}
 	}
-	t.Run("handled-later/sanitized", func(t *testing.T) {
-		binary := asyncUnhandledBuild(t, "control", native_runtime.Options{Sanitize: true, Count: true})
-		got := asyncUnhandledRun(t, binary, "handled-later")
+	test.Run("handled-later/sanitized", func(test *testing.T) {
+		binary := asyncUnhandledBuild(test, "control", native_runtime.Options{Sanitize: true, Count: true})
+		got := asyncUnhandledRun(test, binary, "handled-later")
 		if difference := asyncUnhandledDifference("handled-later", true, got); difference != "" {
-			t.Fatalf("%s: %+v", difference, got)
+			test.Fatalf("%s: %+v", difference, got)
 		}
-		t.Log(strings.TrimSpace(string(got.Stderr)))
+		test.Log(strings.TrimSpace(string(got.Stderr)))
 	})
 }
 
 // The checkpoint mutant reds TestAsyncUnhandledRejections/unhandled/sanitized
 // and /chained/sanitized. The retain mutant reds /unhandled/sanitized with a
 // sanitizer use-after-free. The handled-bit mutant reds /handled-later/sanitized.
-func TestAsyncUnhandledRejectionMutants(t *testing.T) {
-	t.Parallel()
+func TestAsyncUnhandledRejectionMutants(test *testing.T) {
+	test.Parallel()
 	for _, variant := range []string{"skip-check", "no-retain", "no-handled"} {
-		t.Run(variant, func(t *testing.T) {
+		test.Run(variant, func(test *testing.T) {
 			counted := variant == "no-handled"
-			binary := asyncUnhandledBuild(t, variant, native_runtime.Options{Sanitize: true, Count: counted})
+			binary := asyncUnhandledBuild(test, variant, native_runtime.Options{Sanitize: true, Count: counted})
 			modes := []string{"unhandled"}
 			if variant == "skip-check" {
 				modes = append(modes, "chained")
@@ -168,20 +173,21 @@ func TestAsyncUnhandledRejectionMutants(t *testing.T) {
 				modes = []string{"handled-later"}
 			}
 			for _, mode := range modes {
-				got := asyncUnhandledRun(t, binary, mode)
+				got := asyncUnhandledRun(test, binary, mode)
 				if asyncUnhandledDifference(mode, counted, got) == "" {
-					t.Fatalf("%s survived %s: %+v", variant, mode, got)
+					test.Fatalf("%s survived %s: %+v", variant, mode, got)
 				}
 				if variant == "no-retain" && !strings.Contains(string(got.Stderr), "heap-use-after-free") {
-					t.Fatalf("retain mutant must use a freed promise: %+v", got)
+					test.Fatalf("retain mutant must use a freed promise: %+v", got)
 				}
 				if variant == "skip-check" && got.ExitCode != 0 {
-					t.Fatalf("checkpoint mutant must return silently: %+v", got)
+					test.Fatalf("checkpoint mutant must return silently: %+v", got)
 				}
-				if variant == "no-handled" && (got.ExitCode != 70 || !strings.Contains(string(got.Stderr), "adamic: panic: Error: handled\n")) {
-					t.Fatalf("handled mutant must falsely report: %+v", got)
+				if variant == "no-handled" &&
+					(got.ExitCode != 70 || !strings.Contains(string(got.Stderr), "adamic: panic: Error: handled\n")) {
+					test.Fatalf("handled mutant must falsely report: %+v", got)
 				}
-				t.Logf("TestAsyncUnhandledRejections/%s/sanitized reds with %s", mode, variant)
+				test.Logf("TestAsyncUnhandledRejections/%s/sanitized reds with %s", mode, variant)
 			}
 		})
 	}

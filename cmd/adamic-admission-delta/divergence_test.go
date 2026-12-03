@@ -10,11 +10,11 @@ import (
 )
 
 // landedBackendDivergences is the oracle's own list, the file the command reads by default, as landed.
-func landedBackendDivergences(t *testing.T) []byte {
-	t.Helper()
+func landedBackendDivergences(test *testing.T) []byte {
+	test.Helper()
 	data, err := os.ReadFile(filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return data
 }
@@ -28,16 +28,20 @@ var requireMissing = struct {
 	node, backend observation
 }{
 	"internal/oracle/testdata/node_commonjs_require_missing.a",
-	observation{Stdout: "ReferenceError none require is not defined\nReferenceError none require is not defined\nafter\n"},
-	observation{Stdout: "Error MODULE_NOT_FOUND Cannot find module 'source-map-support'\nError MODULE_NOT_FOUND Cannot find module 'source-map-support'\nafter\n"},
+	observation{
+		Stdout: "ReferenceError none require is not defined\nReferenceError none require is not defined\nafter\n",
+	},
+	observation{
+		Stdout: "Error MODULE_NOT_FOUND Cannot find module 'source-map-support'\nError MODULE_NOT_FOUND Cannot find module 'source-map-support'\nafter\n",
+	},
 }
 
 // rewriteLandedBackendDivergences is the landed list with change made to the row at fixture.
-func rewriteLandedBackendDivergences(t *testing.T, fixture string, change func(*ruledBackendDivergence)) []byte {
-	t.Helper()
+func rewriteLandedBackendDivergences(test *testing.T, fixture string, change func(*ruledBackendDivergence)) []byte {
+	test.Helper()
 	var list ruledBackendDivergenceList
-	if err := json.Unmarshal(landedBackendDivergences(t), &list); err != nil {
-		t.Fatal(err)
+	if err := json.Unmarshal(landedBackendDivergences(test), &list); err != nil {
+		test.Fatal(err)
 	}
 	changed := false
 	for index := range list.Divergences {
@@ -47,11 +51,11 @@ func rewriteLandedBackendDivergences(t *testing.T, fixture string, change func(*
 		}
 	}
 	if !changed {
-		t.Fatalf("the landed list has no row at %s", fixture)
+		test.Fatalf("the landed list has no row at %s", fixture)
 	}
 	data, err := json.Marshal(list)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return data
 }
@@ -59,57 +63,100 @@ func rewriteLandedBackendDivergences(t *testing.T, fixture string, change func(*
 // backendDivergenceCommand runs the command on one newly admitted program at path, under the divergence list
 // divergences, written where the command reads it by default. The source runs on Node as node, the JavaScript
 // backend's output (marked BACKEND) as javascript, and the native build as native.
-func backendDivergenceCommand(t *testing.T, path string, divergences []byte, node, javascript, native observation) (observation, report) {
-	t.Helper()
-	dir, _, base, head := commandFixture(t)
-	outputs := t.TempDir()
+func backendDivergenceCommand(
+	test *testing.T,
+	path string,
+	divergences []byte,
+	node, javascript, native observation,
+) (observation, report) {
+	test.Helper()
+	dir, _, base, head := commandFixture(test)
+	outputs := test.TempDir()
 	runs, err := json.Marshal(map[string]observation{"node": node, "javascript": javascript})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	runsPath := filepath.Join(outputs, "runs.json")
 	runsName, err := json.Marshal(runsPath)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	for file, data := range map[string]string{"runs.json": string(runs), "native.stdout": native.Stdout, "native.stderr": native.Stderr} {
+	for file, data := range map[string]string{
+		"runs.json":     string(runs),
+		"native.stdout": native.Stdout,
+		"native.stderr": native.Stderr,
+	} {
 		if err := os.WriteFile(filepath.Join(outputs, file), []byte(data), 0600); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 	}
 	nativeBinary := filepath.Join(outputs, "native")
-	writeExecutable(t, nativeBinary, "#!/bin/sh\ncat '"+filepath.Join(outputs, "native.stdout")+"'\ncat '"+filepath.Join(outputs, "native.stderr")+"' >&2\nexit "+strconv.Itoa(native.Exit)+"\n")
-	writeExecutable(t, head, "#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\njs) echo '// BACKEND';;\nbuild) cp '"+nativeBinary+"' \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n")
+	writeExecutable(test, nativeBinary, "#!/bin/sh\ncat '"+
+		filepath.Join(outputs, "native.stdout")+
+		"'\ncat '"+
+		filepath.Join(outputs, "native.stderr")+
+		"' >&2\nexit "+
+		strconv.Itoa(native.Exit)+
+		"\n")
+	writeExecutable(
+		test,
+		head,
+		"#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\njs) echo '// BACKEND';;\nbuild) cp '"+
+			nativeBinary+
+			"' \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
+	)
 	for file, data := range map[string]string{
-		path:              "console.log('before');\n",
-		"oracle/node.mjs": "import {readFileSync} from 'node:fs';const runs=JSON.parse(readFileSync(" + string(runsName) + ",'utf8'));const run=readFileSync(process.argv[2],'utf8').includes('BACKEND')?runs.javascript:runs.node;process.stdout.write(run.stdout);process.stderr.write(run.stderr);process.exitCode=run.exit;\n",
+		path: "console.log('before');\n",
+		"oracle/node.mjs": "import {readFileSync} from 'node:fs';const runs=JSON.parse(readFileSync(" +
+			string(runsName) +
+			",'utf8'));const run=readFileSync(process.argv[2],'utf8').includes('BACKEND')?runs.javascript:runs.node;process.stdout.write(run.stdout);process.stderr.write(run.stderr);process.exitCode=run.exit;\n",
 		"internal/oracle/testdata/backend_divergences.json": string(divergences),
 	} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, file)), 0755); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(data), 0644); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 	}
-	if _, err := git(dir, "add", path, "oracle/node.mjs", "internal/oracle/testdata/backend_divergences.json"); err != nil {
-		t.Fatal(err)
+	if _, err := git(
+		dir,
+		"add",
+		path,
+		"oracle/node.mjs",
+		"internal/oracle/testdata/backend_divergences.json",
+	); err != nil {
+		test.Fatal(err)
 	}
 	if _, err := git(dir, "commit", "-qm", "ruled backend divergence input"); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	sha, err := git(dir, "rev-parse", "HEAD")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--corpus", filepath.Dir(path), "--json")
-	return o, runtimeNotYetReport(t, o)
+	o := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		base,
+		"--head-binary",
+		head,
+		"--corpus",
+		filepath.Dir(path),
+		"--json",
+	)
+	return o, runtimeNotYetReport(test, o)
 }
-func mustJSON(t *testing.T, value any) []byte {
-	t.Helper()
+func mustJSON(test *testing.T, value any) []byte {
+	test.Helper()
 	data, err := json.Marshal(value)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	return data
 }
@@ -119,18 +166,38 @@ func mustJSON(t *testing.T, value any) []byte {
 // with its path, and said as ruled backend divergences: N, and the verdict passes. Mutant: drop
 // node_commonjs_require_missing.a's row from internal/oracle/testdata/backend_divergences.json, and the verdict
 // reads fail, so this goes red.
-func TestBackendDivergenceCommandAccepted(t *testing.T) {
-	t.Parallel()
-	o, r := backendDivergenceCommand(t, requireMissing.path, landedBackendDivergences(t), requireMissing.node, requireMissing.backend, requireMissing.backend)
-	if o.Exit != 0 || r.Verdict != "pass" || r.RuledBackendDivergences != 1 || len(r.RuledBackendDivergencePaths) != 1 || r.RuledBackendDivergencePaths[0] != requireMissing.path || r.BackendDivergenceCount == 0 {
-		t.Fatal("ruled backend divergence not counted", o, r)
+func TestBackendDivergenceCommandAccepted(test *testing.T) {
+	test.Parallel()
+	o, r := backendDivergenceCommand(
+		test,
+		requireMissing.path,
+		landedBackendDivergences(test),
+		requireMissing.node,
+		requireMissing.backend,
+		requireMissing.backend,
+	)
+	if o.Exit != 0 ||
+		r.Verdict != "pass" ||
+		r.RuledBackendDivergences != 1 ||
+		len(r.RuledBackendDivergencePaths) != 1 ||
+		r.RuledBackendDivergencePaths[0] != requireMissing.path ||
+		r.BackendDivergenceCount == 0 {
+		test.Fatal("ruled backend divergence not counted", o, r)
 	}
 	p := r.Programs[0]
-	if p.Class != "newly-accepted" || !p.RuledBackendDivergence || p.Agree == nil || *p.Agree || p.NegativeWitness || p.RuledRuntimeStop || r.NodeAgreements != 0 || r.RuledRuntimeStops != 0 {
-		t.Fatal("ruled backend divergence not distinguished from agreement, a witness or a run-time stop", o, r)
+	if p.Class != "newly-accepted" ||
+		!p.RuledBackendDivergence ||
+		p.Agree == nil ||
+		*p.Agree ||
+		p.NegativeWitness ||
+		p.RuledRuntimeStop ||
+		r.NodeAgreements != 0 ||
+		r.RuledRuntimeStops != 0 {
+		test.Fatal("ruled backend divergence not distinguished from agreement, a witness or a run-time stop", o, r)
 	}
-	if !strings.Contains(o.Stdout, `"ruled_backend_divergences":1,`) || !strings.Contains("\n"+o.Stderr, "\nruled backend divergences: 1\n") {
-		t.Fatal("count not said", o)
+	if !strings.Contains(o.Stdout, `"ruled_backend_divergences":1,`) ||
+		!strings.Contains("\n"+o.Stderr, "\nruled backend divergences: 1\n") {
+		test.Fatal("count not said", o)
 	}
 }
 
@@ -139,32 +206,71 @@ func TestBackendDivergenceCommandAccepted(t *testing.T) {
 // acceptsRuledBackendDivergence matching the outcomes on any row's, without its path, accepts "a path on no row";
 // without its Node comparison accepts "the row's Node outcome differs"; without its backends' agreement accepts
 // "native and JavaScript disagree".
-func TestBackendDivergenceCommandRefusals(t *testing.T) {
-	t.Parallel()
+func TestBackendDivergenceCommandRefusals(test *testing.T) {
+	test.Parallel()
 	ruled := requireMissing
-	for _, test := range []struct {
+	for _, testCase := range []struct {
 		name                     string
 		path                     string
 		divergences              []byte
 		node, javascript, native observation
 	}{
-		{"a path on no row", "corpus/input.a", landedBackendDivergences(t), ruled.node, ruled.backend, ruled.backend},
-		{"the row's Node outcome differs", ruled.path, rewriteLandedBackendDivergences(t, ruled.path, func(row *ruledBackendDivergence) {
-			row.Node.Stdout = "before\nafter\n"
-		}), ruled.node, ruled.backend, ruled.backend},
-		{"the row's native outcome differs", ruled.path, rewriteLandedBackendDivergences(t, ruled.path, func(row *ruledBackendDivergence) {
-			row.Native.Stdout = strings.ReplaceAll(row.Native.Stdout, "source-map-support", "typescript")
-		}), ruled.node, ruled.backend, ruled.backend},
-		{"native and JavaScript disagree", ruled.path, landedBackendDivergences(t), ruled.node, observation{Stdout: strings.TrimSuffix(ruled.backend.Stdout, "after\n")}, ruled.backend},
+		{
+			"a path on no row",
+			"corpus/input.a",
+			landedBackendDivergences(test),
+			ruled.node,
+			ruled.backend,
+			ruled.backend,
+		},
+		{
+			"the row's Node outcome differs",
+			ruled.path,
+			rewriteLandedBackendDivergences(test, ruled.path, func(row *ruledBackendDivergence) {
+				row.Node.Stdout = "before\nafter\n"
+			}),
+			ruled.node,
+			ruled.backend,
+			ruled.backend,
+		},
+		{
+			"the row's native outcome differs",
+			ruled.path,
+			rewriteLandedBackendDivergences(test, ruled.path, func(row *ruledBackendDivergence) {
+				row.Native.Stdout = strings.ReplaceAll(row.Native.Stdout, "source-map-support", "typescript")
+			}),
+			ruled.node,
+			ruled.backend,
+			ruled.backend,
+		},
+		{
+			"native and JavaScript disagree",
+			ruled.path,
+			landedBackendDivergences(test),
+			ruled.node,
+			observation{Stdout: strings.TrimSuffix(ruled.backend.Stdout, "after\n")},
+			ruled.backend,
+		},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			o, r := backendDivergenceCommand(t, test.path, test.divergences, test.node, test.javascript, test.native)
-			if o.Exit != 1 || r.Verdict != "fail" || r.RuledBackendDivergences != 0 || len(r.RuledBackendDivergencePaths) != 0 || r.Programs[0].RuledBackendDivergence {
-				t.Fatal("not a ruled divergence, yet passed as one", o, r)
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			o, r := backendDivergenceCommand(
+				test,
+				testCase.path,
+				testCase.divergences,
+				testCase.node,
+				testCase.javascript,
+				testCase.native,
+			)
+			if o.Exit != 1 ||
+				r.Verdict != "fail" ||
+				r.RuledBackendDivergences != 0 ||
+				len(r.RuledBackendDivergencePaths) != 0 ||
+				r.Programs[0].RuledBackendDivergence {
+				test.Fatal("not a ruled divergence, yet passed as one", o, r)
 			}
 			if !strings.Contains("\n"+o.Stderr, "\nruled backend divergences: 0\n") {
-				t.Fatal("zero not said", o)
+				test.Fatal("zero not said", o)
 			}
 		})
 	}
@@ -174,20 +280,20 @@ func TestBackendDivergenceCommandRefusals(t *testing.T) {
 // Node run that errs, is never a ruled divergence. Nor is a row declaring a format, even run exactly as it says, since
 // its runs are a bundled image's in the installed layout. Mutant: acceptsRuledBackendDivergence without its format
 // test accepts every CommonJSBundle row.
-func TestBackendDivergenceExactRun(t *testing.T) {
-	t.Parallel()
+func TestBackendDivergenceExactRun(test *testing.T) {
+	test.Parallel()
 	var list ruledBackendDivergenceList
-	if err := json.Unmarshal(landedBackendDivergences(t), &list); err != nil {
-		t.Fatal(err)
+	if err := json.Unmarshal(landedBackendDivergences(test), &list); err != nil {
+		test.Fatal(err)
 	}
 	ruled := requireMissing
 	if !acceptsRuledBackendDivergence(ruled.path, "", list, ruled.node, ruled.backend, ruled.backend) {
-		t.Fatal("the ruled run refused")
+		test.Fatal("the ruled run refused")
 	}
 	timedOut := ruled.node
 	timedOut.Error = "timeout"
 	if acceptsRuledBackendDivergence(ruled.path, "", list, timedOut, ruled.backend, ruled.backend) {
-		t.Error("a Node run that timed out accepted")
+		test.Error("a Node run that timed out accepted")
 	}
 	for _, row := range list.Divergences {
 		if row.Node != nil {
@@ -195,7 +301,7 @@ func TestBackendDivergenceExactRun(t *testing.T) {
 		}
 		backend := observation{Exit: row.Native.ExitCode, Stdout: row.Native.Stdout, Stderr: row.Native.Stderr}
 		if acceptsRuledBackendDivergence(row.Fixture, "", list, observation{}, backend, backend) {
-			t.Errorf("%s: a row that rules no Node outcome accepted", row.Fixture)
+			test.Errorf("%s: a row that rules no Node outcome accepted", row.Fixture)
 		}
 	}
 	bundled := 0
@@ -207,39 +313,44 @@ func TestBackendDivergenceExactRun(t *testing.T) {
 		node := observation{Exit: row.Node.ExitCode, Stdout: row.Node.Stdout, Stderr: row.Node.Stderr}
 		backend := observation{Exit: row.Native.ExitCode, Stdout: row.Native.Stdout, Stderr: row.Native.Stderr}
 		if acceptsRuledBackendDivergence(row.Fixture, "", list, node, backend, backend) {
-			t.Errorf("%s: a row declaring format %s accepted", row.Fixture, row.Format)
+			test.Errorf("%s: a row declaring format %s accepted", row.Fixture, row.Format)
 		}
 	}
 	if bundled == 0 {
-		t.Error("no landed row declares a format, so nothing here tests one")
+		test.Error("no landed row declares a format, so nothing here tests one")
 	}
 }
 
 // The list as landed reads: every row names its fixture once, a ruling naming its task, and its reason.
-func TestBackendDivergenceListReads(t *testing.T) {
-	t.Parallel()
-	list, err := readRuledBackendDivergences(filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"))
+func TestBackendDivergenceListReads(test *testing.T) {
+	test.Parallel()
+	list, err := readRuledBackendDivergences(
+		filepath.Join("..", "..", "internal/oracle/testdata/backend_divergences.json"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	if len(list.Divergences) == 0 {
-		t.Fatal("the landed list holds no rows")
+		test.Fatal("the landed list holds no rows")
 	}
 }
 
 // Each row names its fixture's repository path once, a ruling naming its task, and its reason: the tool refuses
 // the list otherwise. Mutant: readRuledBackendDivergences without its ruling check reads "no ruling".
-func TestBackendDivergenceRulingMetadata(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "divergences.json")
+func TestBackendDivergenceRulingMetadata(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "divergences.json")
 	write := func(list ruledBackendDivergenceList) {
-		t.Helper()
-		if err := os.WriteFile(path, mustJSON(t, list), 0600); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		if err := os.WriteFile(path, mustJSON(test, list), 0600); err != nil {
+			test.Fatal(err)
 		}
 	}
 	row := ruledBackendDivergence{
-		Fixture: requireMissing.path, Name: "installed-layout", Ruling: "@system_adamic, task #redxes2, Nov 3", Reason: "The source on Node, an ES module, has no require.",
+		Fixture:    requireMissing.path,
+		Name:       "installed-layout",
+		Ruling:     "@system_adamic, task #redxes2, Nov 3",
+		Reason:     "The source on Node, an ES module, has no require.",
 		Node:       &backendOutcome{Stdout: requireMissing.node.Stdout},
 		Native:     backendOutcome{Stdout: requireMissing.backend.Stdout},
 		JavaScript: backendOutcome{Stdout: requireMissing.backend.Stdout},
@@ -247,7 +358,7 @@ func TestBackendDivergenceRulingMetadata(t *testing.T) {
 	header := "Adding a row is a ruling routed to @system_adamic"
 	write(ruledBackendDivergenceList{Comment: header, Divergences: []ruledBackendDivergence{row}})
 	if _, err := readRuledBackendDivergences(path); err != nil {
-		t.Fatal("ruled row refused:", err)
+		test.Fatal("ruled row refused:", err)
 	}
 	for name, change := range map[string]func(*ruledBackendDivergenceList){
 		"no ruling":          func(l *ruledBackendDivergenceList) { l.Divergences[0].Ruling = "" },
@@ -257,15 +368,19 @@ func TestBackendDivergenceRulingMetadata(t *testing.T) {
 		"no fixture":         func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "" },
 		"fixture outside":    func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "../input.a" },
 		"fixture absolute":   func(l *ruledBackendDivergenceList) { l.Divergences[0].Fixture = "/input.a" },
-		"fixture twice":      func(l *ruledBackendDivergenceList) { l.Divergences = append(l.Divergences, l.Divergences[0]) },
-		"header":             func(l *ruledBackendDivergenceList) { l.Comment = "" },
-		"no divergences":     func(l *ruledBackendDivergenceList) { l.Divergences = nil },
+		"fixture twice": func(
+			l *ruledBackendDivergenceList,
+		) {
+			l.Divergences = append(l.Divergences, l.Divergences[0])
+		},
+		"header":         func(l *ruledBackendDivergenceList) { l.Comment = "" },
+		"no divergences": func(l *ruledBackendDivergenceList) { l.Divergences = nil },
 	} {
 		changed := ruledBackendDivergenceList{Comment: header, Divergences: []ruledBackendDivergence{row}}
 		change(&changed)
 		write(changed)
 		if _, err := readRuledBackendDivergences(path); err == nil {
-			t.Errorf("%s accepted", name)
+			test.Errorf("%s accepted", name)
 		}
 	}
 }
@@ -276,23 +391,34 @@ func TestBackendDivergenceRulingMetadata(t *testing.T) {
 // a stop naming its program's file there is ruled at that checkout and at no other. Mutants (agreement.mutants.md):
 // the JavaScript column unread for backends apart, so a JavaScript run a byte off is ruled; {root} unexpanded, so the
 // rooted stop isn't.
-func TestRuledBackendsApart(t *testing.T) {
-	t.Parallel()
+func TestRuledBackendsApart(test *testing.T) {
+	test.Parallel()
 	const root = "/tmp/admission-agreement-1/head"
 	row := ruledBackendDivergence{
-		Fixture:    "corpus/weak.a",
-		Ruling:     "@system_adamic, task #k1avvp1",
-		Reason:     "native frees what Node's collector hasn't yet",
-		Node:       &backendOutcome{Stdout: "while held: b\nafter: b false\n"},
-		Native:     backendOutcome{Stdout: "while held: b\n", Stderr: "adamic: panic: at {root}/corpus/weak.a:4:1\n", ExitCode: 70},
+		Fixture: "corpus/weak.a",
+		Ruling:  "@system_adamic, task #k1avvp1",
+		Reason:  "native frees what Node's collector hasn't yet",
+		Node:    &backendOutcome{Stdout: "while held: b\nafter: b false\n"},
+		Native: backendOutcome{
+			Stdout:   "while held: b\n",
+			Stderr:   "adamic: panic: at {root}/corpus/weak.a:4:1\n",
+			ExitCode: 70,
+		},
 		JavaScript: backendOutcome{Stdout: "while held: b\nafter: b false\n"},
 	}
-	list := ruledBackendDivergenceList{Comment: "Adding a row is a ruling routed to @system_adamic", Divergences: []ruledBackendDivergence{row}}
+	list := ruledBackendDivergenceList{
+		Comment:     "Adding a row is a ruling routed to @system_adamic",
+		Divergences: []ruledBackendDivergence{row},
+	}
 	node := observation{Stdout: "while held: b\nafter: b false\n"}
 	javascript := observation{Stdout: "while held: b\nafter: b false\n"}
-	native := observation{Stdout: "while held: b\n", Stderr: "adamic: panic: at " + root + "/corpus/weak.a:4:1\n", Exit: 70}
+	native := observation{
+		Stdout: "while held: b\n",
+		Stderr: "adamic: panic: at " + root + "/corpus/weak.a:4:1\n",
+		Exit:   70,
+	}
 	if !acceptsRuledBackendDivergence("corpus/weak.a", root, list, node, javascript, native) {
-		t.Fatal("the runs the row pins, backends apart, aren't ruled")
+		test.Fatal("the runs the row pins, backends apart, aren't ruled")
 	}
 	off := func(o observation) observation {
 		o.Stdout += "x"
@@ -304,13 +430,20 @@ func TestRuledBackendsApart(t *testing.T) {
 		"Node a byte off":       {off(node), javascript, native},
 	} {
 		if acceptsRuledBackendDivergence("corpus/weak.a", root, list, runs[0], runs[1], runs[2]) {
-			t.Errorf("%s: ruled, want it disagreeing", name)
+			test.Errorf("%s: ruled, want it disagreeing", name)
 		}
 	}
-	if acceptsRuledBackendDivergence("corpus/weak.a", "/tmp/admission-agreement-2/head", list, node, javascript, native) {
-		t.Error("a stop naming another checkout is ruled, want it disagreeing")
+	if acceptsRuledBackendDivergence(
+		"corpus/weak.a",
+		"/tmp/admission-agreement-2/head",
+		list,
+		node,
+		javascript,
+		native,
+	) {
+		test.Error("a stop naming another checkout is ruled, want it disagreeing")
 	}
 	if acceptsRuledBackendDivergence("corpus/other.a", root, list, node, javascript, native) {
-		t.Error("a path on no row is ruled")
+		test.Error("a path on no row is ruled")
 	}
 }

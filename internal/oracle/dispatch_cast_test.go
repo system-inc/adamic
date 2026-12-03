@@ -16,7 +16,15 @@ import (
 // entry as Node's table[-0] does; optional-call.ts is t00.ts with its line 13 `return fn?.(node) ?? "none";`, the
 // optional call with no presence test.
 func init() {
-	for _, name := range []string{"t00.ts", "t05.ts", "t06.ts", "t22.ts", "t24.ts", "minus-zero.ts", "optional-call.ts"} {
+	for _, name := range []string{
+		"t00.ts",
+		"t05.ts",
+		"t06.ts",
+		"t22.ts",
+		"t24.ts",
+		"minus-zero.ts",
+		"optional-call.ts",
+	} {
 		fixtures = append(fixtures, struct {
 			path    string
 			lowers  bool
@@ -34,12 +42,13 @@ const dispatchAnyWords = "a member typed any (0(0)) related to NodeA at the asse
 // `const fn = (`), or, for a program a stronger refusal stops first, that refusal where it stands (r03.ts's
 // primitive cast and g01.ts's and g02.ts's `as unknown as` pairs, as t03.ts's is; c13-prototype.ts's Object.assign
 // at :16, which reaches no dispatch). g03.ts, as Language wrote it, is a tsc refusal (TS2322 at :6:7: its Partial
-// annotation over constructor and toString), so it pins nothing here and has no row. The twins are t00.ts with one line changed or inserted, as internal/lower/dispatch_cast_test.go writes
-// them; t21.ts is g04.ts in the ruled shape, t25.ts is t24.ts with its view and call cut to one parameter, and the
-// escapes are t00.ts with fn called through .call, .apply or .bind, stored and called later, or returned.
-// Mutant, red: any condition of dispatch_cast.go answering "" for its own pin, which then lowers or stops elsewhere.
-func TestDispatchCastKeepsTodaysStops(t *testing.T) {
-	t.Parallel()
+// annotation over constructor and toString), so it pins nothing here and has no row. The twins are t00.ts with one line
+// changed or inserted, as internal/lower/dispatch_cast_test.go writes them; t21.ts is g04.ts in the ruled shape, t25.ts
+// is t24.ts with its view and call cut to one parameter, and the escapes are t00.ts with fn called through .call,
+// .apply or .bind, stored and called later, or returned. Mutant, red: any condition of dispatch_cast.go answering ""
+// for its own pin, which then lowers or stops elsewhere.
+func TestDispatchCastKeepsTodaysStops(test *testing.T) {
+	test.Parallel()
 	union := strings.Replace(dispatchAnyWords, "NodeA", "NodeA | NodeC", 1)
 	for _, probe := range []struct {
 		file, words, location string
@@ -81,22 +90,34 @@ func TestDispatchCastKeepsTodaysStops(t *testing.T) {
 		{"escape-bind.ts", dispatchAnyWords, "escape-bind.ts:12:14", false},
 		{"escape-stored.ts", dispatchAnyWords, "escape-stored.ts:12:14", false},
 		{"escape-returned.ts", dispatchAnyWords, "escape-returned.ts:12:14", false},
-		// Language's three from her read of the head (#f0553d0's dispatch-probes.tgz, J-0ys5p7v, J-jyf9y9b), each tsc-clean
-		// with Node throwing: e01, a distributive Fn under a shared key whose entry takes one member, kept by the
-		// single-signature condition; d03, a let repointed between the lookup and the call, kept by condition 1; and
-		// d06, the method-signature twin with a narrower entry, refused at its initializer before any dispatch.
-		{"language-e01.ts", "a member typed any (1(0)) related to NodeA at the assertion site", "language-e01.ts:13:14", false},
+		// Language's three from her read of the head (#f0553d0's dispatch-probes.tgz, J-0ys5p7v, J-jyf9y9b), each
+		// tsc-clean with Node throwing: e01, a distributive Fn under a shared key whose entry takes one member, kept by
+		// the single-signature condition; d03, a let repointed between the lookup and the call, kept by condition 1;
+		// and d06, the method-signature twin with a narrower entry, refused at its initializer before any dispatch.
+		{
+			"language-e01.ts",
+			"a member typed any (1(0)) related to NodeA at the assertion site",
+			"language-e01.ts:13:14",
+			false,
+		},
 		{"language-d03.ts", dispatchAnyWords, "language-d03.ts:13:14", false},
 		{"language-d06.ts", "a function taking Special seen as one taking NodeA", "language-d06.ts:9:12", true},
-		{"c13-prototype.ts", "Object.assign on a shape not proven by a plain literal or its const binding", "c13-prototype.ts:16:15", false},
+		{
+			"c13-prototype.ts",
+			"Object.assign on a shape not proven by a plain literal or its const binding",
+			"c13-prototype.ts:16:15",
+			false,
+		},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			absolute, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/dispatch_cast", probe.file))
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			absolute, err := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/dispatch_cast", probe.file),
+			)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			_, err = lowered(t, absolute)
+			_, err = lowered(test, absolute)
 			where, what := "", ""
 			var notYet *lower.NotYet
 			var refused *lower.Refused
@@ -107,9 +128,9 @@ func TestDispatchCastKeepsTodaysStops(t *testing.T) {
 				where, what = refused.Where, refused.What
 			}
 			if !strings.Contains(what, probe.words) || !strings.Contains(where, probe.location) {
-				t.Fatalf("want located stop %q at %s: %v", probe.words, probe.location, err)
+				test.Fatalf("want located stop %q at %s: %v", probe.words, probe.location, err)
 			}
-			t.Logf("%v", err)
+			test.Logf("%v", err)
 		})
 	}
 }

@@ -22,22 +22,27 @@ console.log(nameOf(Kind.A) + " " + nameOf(Kind.B) + " " + names[7]);
 
 // A const table whose numeric computed keys nothing can enumerate lowers as an object whose fields are named by
 // the keys' canonical number strings, Adamic's ruling (A) on #d1chbm7 (numeric_keys.go), and its reads name the
-// same fields (finiteElementRead). A name in a type, keyof typeof table, is no reference. Mutants, red: numericFieldName
-// returning false first, so every row stops at its first key; inTypeQuery dropped from numericKeyReferencesKeyed's
-// walk, so the type query row does.
-func TestNumericKeyTablesLower(t *testing.T) {
-	t.Parallel()
+// same fields (finiteElementRead). A name in a type, keyof typeof table, is no reference. Mutants, red:
+// numericFieldName returning false first, so every row stops at its first key; inTypeQuery dropped from
+// numericKeyReferencesKeyed's walk, so the type query row does.
+func TestNumericKeyTablesLower(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		name, source, fields, read string
 	}{
 		{"keyed by enum members and a literal", numericKeyProgram, "0,1,7", "7"},
-		{"read through a type query", "enum Kind { A, B }\nconst table = { [Kind.A]: \"a\", [(Kind.B)]: \"b\" };\nfunction nameOf(key: keyof typeof table): string { return table[key]; }\nconsole.log(nameOf(0) + nameOf(1));\n", "0,1", "1"},
+		{
+			"read through a type query",
+			"enum Kind { A, B }\nconst table = { [Kind.A]: \"a\", [(Kind.B)]: \"b\" };\nfunction nameOf(key: keyof typeof table): string { return table[key]; }\nconsole.log(nameOf(0) + nameOf(1));\n",
+			"0,1",
+			"1",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			lowered, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			lowered, err := lowerSourceAs(test, probe.source, ".ts")
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
 			literals, reads := []string{}, map[string]bool{}
 			visit := func(node any) bool {
@@ -65,10 +70,10 @@ func TestNumericKeyTablesLower(t *testing.T) {
 				found = found || fields == probe.fields
 			}
 			if !found {
-				t.Fatalf("no object literal with fields %s, only %q", probe.fields, literals)
+				test.Fatalf("no object literal with fields %s, only %q", probe.fields, literals)
 			}
 			if !reads[probe.read] {
-				t.Fatalf("no read of field %q", probe.read)
+				test.Fatalf("no read of field %q", probe.read)
 			}
 		})
 	}
@@ -79,8 +84,8 @@ func TestNumericKeyTablesLower(t *testing.T) {
 // the method arm's own stop. A write through delete isn't a row, since tsc refuses deleting a required field
 // (TS2790), and duplicate keys aren't either: TestNumericKeyDuplicatesStopAtTheChecker holds them. Mutants:
 // numeric_keys.mutants.md.
-func TestNumericKeysKeepTheirStop(t *testing.T) {
-	t.Parallel()
+func TestNumericKeysKeepTheirStop(test *testing.T) {
+	test.Parallel()
 	const kinds = "enum Kind { A, B, C }\n"
 	for _, probe := range []struct {
 		name, source, at, want string
@@ -89,45 +94,121 @@ func TestNumericKeysKeepTheirStop(t *testing.T) {
 		// The checker gives -1 the number literal type -1, a minus applied to the literal 1.
 		{"a negative key", "const table = { [-1]: \"x\" };\nconsole.log(table[-1]);\n", "[-1]", ""},
 		{"minus zero", "const table = { [-0]: \"x\" };\nconsole.log(table[0]);\n", "[-0]", ""},
-		{"a constant that isn't an enum member", "const zero = 0;\nconst table = { [zero]: \"x\" };\nconsole.log(table[zero]);\n", "[zero]", ""},
-		{"an exported table", kinds + "export const table = { [Kind.A]: \"a\" };\nconsole.log(table[Kind.A]);\n", "[Kind.A]", ""},
-		{"exported by a declaration", kinds + "const table = { [Kind.A]: \"a\" };\nexport { table };\nconsole.log(table[Kind.A]);\n", "[Kind.A]", ""},
+		{
+			"a constant that isn't an enum member",
+			"const zero = 0;\nconst table = { [zero]: \"x\" };\nconsole.log(table[zero]);\n",
+			"[zero]",
+			"",
+		},
+		{
+			"an exported table",
+			kinds + "export const table = { [Kind.A]: \"a\" };\nconsole.log(table[Kind.A]);\n",
+			"[Kind.A]",
+			"",
+		},
+		{
+			"exported by a declaration",
+			kinds + "const table = { [Kind.A]: \"a\" };\nexport { table };\nconsole.log(table[Kind.A]);\n",
+			"[Kind.A]",
+			"",
+		},
 		{"a let table", kinds + "let table = { [Kind.A]: \"a\" };\nconsole.log(table[Kind.A]);\n", "[Kind.A]", ""},
-		{"passed to Object.keys", kinds + "const table = { [Kind.A]: \"a\" };\nconsole.log(table[Kind.A] + String(Object.keys(table).length));\n", "[Kind.A]", ""},
-		{"spread", kinds + "const table = { [Kind.A]: \"a\" };\nconst copy = { ...table };\nconsole.log(copy[Kind.A]);\n", "[Kind.A]", ""},
-		{"written", kinds + "const table = { [Kind.A]: \"a\", [Kind.B]: \"b\" };\ntable[Kind.A] = \"z\";\nconsole.log(table[Kind.B]);\n", "[Kind.A]", ""},
+		{
+			"passed to Object.keys",
+			kinds +
+				"const table = { [Kind.A]: \"a\" };\nconsole.log(table[Kind.A] + String(Object.keys(table).length));\n",
+			"[Kind.A]",
+			"",
+		},
+		{
+			"spread",
+			kinds + "const table = { [Kind.A]: \"a\" };\nconst copy = { ...table };\nconsole.log(copy[Kind.A]);\n",
+			"[Kind.A]",
+			"",
+		},
+		{
+			"written",
+			kinds +
+				"const table = { [Kind.A]: \"a\", [Kind.B]: \"b\" };\ntable[Kind.A] = \"z\";\nconsole.log(table[Kind.B]);\n",
+			"[Kind.A]",
+			"",
+		},
 		{"printed", kinds + "const table = { [Kind.A]: \"a\" };\nconsole.log(String(table));\n", "[Kind.A]", ""},
-		{"aliased", kinds + "const table = { [Kind.A]: \"a\" };\nconst alias = table;\nconsole.log(alias[Kind.A]);\n", "[Kind.A]", ""},
-		{"read by a string key", kinds + "const table = { [Kind.A]: \"a\" };\nconsole.log(table[\"0\"]);\n", "[Kind.A]", ""},
+		{
+			"aliased",
+			kinds + "const table = { [Kind.A]: \"a\" };\nconst alias = table;\nconsole.log(alias[Kind.A]);\n",
+			"[Kind.A]",
+			"",
+		},
+		{
+			"read by a string key",
+			kinds + "const table = { [Kind.A]: \"a\" };\nconsole.log(table[\"0\"]);\n",
+			"[Kind.A]",
+			"",
+		},
 		// A call through table[k] hands the function the table as its this, which could enumerate it.
-		{"called through", kinds + "const table = { [Kind.A]: () => \"a\" };\nconsole.log(table[Kind.A]());\n", "[Kind.A]", ""},
-		{"past the last array index", "const table = { [4294967295]: \"x\" };\nconsole.log(table[4294967295]);\n", "[4294967295]", ""},
-		// Language's n01 and n02 (#d1chbm7): an entry handed the table as this by a call through the lookup, and a getter
-		// whose body names the table, each of which could enumerate it. n02's getter joins the keys, as n01's entry does,
-		// where hers returned JSON.stringify's string | undefined, which this harness's types refuse.
-		{"Language's n01, an entry called through the lookup", "enum Kind { A = 1, B = 2, C = 10 }\nconst table = {\n\t[Kind.C]: function (this: object): string {\n\t\treturn Object.keys(this).join(\",\");\n\t},\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => \"a\",\n};\nfunction visit(kind: Kind.C): string {\n\treturn table[kind]();\n}\nconsole.log(visit(Kind.C));\n", "[Kind.C]", ""},
-		{"Language's n02, a getter naming the table, stopped as an accessor first", "enum Kind { A = 1, B = 2 }\nconst table = {\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => \"a\",\n\tget [3](): string {\n\t\treturn Object.keys(table).join(\",\");\n\t},\n};\nconsole.log(table[3]);\n", "[Kind.B]", "a computed accessor literal name"},
+		{
+			"called through",
+			kinds + "const table = { [Kind.A]: () => \"a\" };\nconsole.log(table[Kind.A]());\n",
+			"[Kind.A]",
+			"",
+		},
+		{
+			"past the last array index",
+			"const table = { [4294967295]: \"x\" };\nconsole.log(table[4294967295]);\n",
+			"[4294967295]",
+			"",
+		},
+		// Language's n01 and n02 (#d1chbm7): an entry handed the table as this by a call through the lookup, and a
+		// getter whose body names the table, each of which could enumerate it. n02's getter joins the keys, as n01's
+		// entry does, where hers returned JSON.stringify's string | undefined, which this harness's types refuse.
+		{
+			"Language's n01, an entry called through the lookup",
+			"enum Kind { A = 1, B = 2, C = 10 }\nconst table = {\n\t[Kind.C]: function (this: object): string {\n\t\treturn Object.keys(this).join(\",\");\n\t},\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => \"a\",\n};\nfunction visit(kind: Kind.C): string {\n\treturn table[kind]();\n}\nconsole.log(visit(Kind.C));\n",
+			"[Kind.C]",
+			"",
+		},
+		{
+			"Language's n02, a getter naming the table, stopped as an accessor first",
+			"enum Kind { A = 1, B = 2 }\nconst table = {\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => \"a\",\n\tget [3](): string {\n\t\treturn Object.keys(table).join(\",\");\n\t},\n};\nconsole.log(table[3]);\n",
+			"[Kind.B]",
+			"a computed accessor literal name",
+		},
 		// n02's point reached by the proof itself: an arrow entry whose body names the table, so the table can reach
 		// Object.keys through it, and the walk finds a reference that is no keyed lookup.
-		{"an entry naming the table", "enum Kind { A = 1, B = 2 }\nconst table = {\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => Object.keys(table).join(\",\"),\n};\nconst pick = table[Kind.A];\nconsole.log(pick());\n", "[Kind.B]", ""},
-		{"a method entry", kinds + "const table = { [Kind.A]() { return \"a\"; } };\nconsole.log(table[Kind.A]());\n", "[Kind.A]", "an unsupported computed method"},
+		{
+			"an entry naming the table",
+			"enum Kind { A = 1, B = 2 }\nconst table = {\n\t[Kind.B]: (): string => \"b\",\n\t[Kind.A]: (): string => Object.keys(table).join(\",\"),\n};\nconst pick = table[Kind.A];\nconsole.log(pick());\n",
+			"[Kind.B]",
+			"",
+		},
+		{
+			"a method entry",
+			kinds + "const table = { [Kind.A]() { return \"a\"; } };\nconsole.log(table[Kind.A]());\n",
+			"[Kind.A]",
+			"an unsupported computed method",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			want := probe.want
 			if want == "" {
 				want = "a computed field name"
 			}
 			index := strings.Index(probe.source, probe.at)
 			if index < 0 {
-				t.Fatalf("%q isn't in the source", probe.at)
+				test.Fatalf("%q isn't in the source", probe.at)
 			}
 			// Where is one-based, by line and column, and every source here is ASCII.
-			at := fmt.Sprintf(":%d:%d", strings.Count(probe.source[:index], "\n")+1, index-strings.LastIndex(probe.source[:index], "\n"))
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+			at := fmt.Sprintf(
+				":%d:%d",
+				strings.Count(probe.source[:index], "\n")+1,
+				index-strings.LastIndex(probe.source[:index], "\n"),
+			)
+			_, err := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || notYet.What != want || !strings.HasSuffix(notYet.Where, at) {
-				t.Fatalf("want NotYet %q at %s, got %v", want, at, err)
+				test.Fatalf("want NotYet %q at %s, got %v", want, at, err)
 			}
 		})
 	}
@@ -137,17 +218,23 @@ func TestNumericKeysKeepTheirStop(t *testing.T) {
 // name its type gives a computed key, an enum alias's included (grammarchecks.go's checkGrammarObjectLiteralExpression,
 // through getEffectivePropertyNameForPropertyNameNode). So the ruling's (1) is held by tsc first and by
 // distinctFieldKeys after it (TestDistinctFieldKeys).
-func TestNumericKeyDuplicatesStopAtTheChecker(t *testing.T) {
-	t.Parallel()
+func TestNumericKeyDuplicatesStopAtTheChecker(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"an enum alias", "enum Kind { A, B, C = A }\nconst table = { [Kind.A]: \"a\", [Kind.C]: \"c\" };\nconsole.log(table[Kind.A]);\n"},
-		{"a named field beside its number", "const table = { \"0\": \"named\", [0]: \"keyed\" };\nconsole.log(table[0]);\n"},
+		{
+			"an enum alias",
+			"enum Kind { A, B, C = A }\nconst table = { [Kind.A]: \"a\", [Kind.C]: \"c\" };\nconsole.log(table[Kind.A]);\n",
+		},
+		{
+			"a named field beside its number",
+			"const table = { \"0\": \"named\", [0]: \"keyed\" };\nconsole.log(table[0]);\n",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := load.Load([]string{writeAgreementSource(t, "main.ts", probe.source)})
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := load.Load([]string{writeAgreementSource(test, "main.ts", probe.source)})
 			if err == nil || !strings.Contains(err.Error(), "multiple properties with the same name") {
-				t.Fatalf("want tsc to refuse the duplicate key, got %v", err)
+				test.Fatalf("want tsc to refuse the duplicate key, got %v", err)
 			}
 		})
 	}
@@ -155,8 +242,8 @@ func TestNumericKeyDuplicatesStopAtTheChecker(t *testing.T) {
 
 // distinctFieldKeys is the ruling's (1) where lowering stands: a key spelled twice keeps the stop. Mutant, red:
 // its seen test dropped, so it answers true for every list.
-func TestDistinctFieldKeys(t *testing.T) {
-	t.Parallel()
+func TestDistinctFieldKeys(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct {
 		keys     []string
 		distinct bool
@@ -166,7 +253,7 @@ func TestDistinctFieldKeys(t *testing.T) {
 		{[]string{}, true},
 	} {
 		if got := distinctFieldKeys(probe.keys); got != probe.distinct {
-			t.Errorf("distinctFieldKeys(%q) = %t, want %t", probe.keys, got, probe.distinct)
+			test.Errorf("distinctFieldKeys(%q) = %t, want %t", probe.keys, got, probe.distinct)
 		}
 	}
 }
@@ -174,9 +261,9 @@ func TestDistinctFieldKeys(t *testing.T) {
 // A literal with three numeric keys walks the program once for its binding, however many keys ask, and each key
 // is named by its canonical number string. A fresh lowering's answer is the held one. Mutant, red: the held answer
 // dropped in numericKeyTableClosed, so each key walks again.
-func TestNumericKeyTableIsWalkedOncePerBinding(t *testing.T) {
-	t.Parallel()
-	finder, _ := cycleIndexTypes(t, numericKeyProgram)
+func TestNumericKeyTableIsWalkedOncePerBinding(test *testing.T) {
+	test.Parallel()
+	finder, _ := cycleIndexTypes(test, numericKeyProgram)
 	held := finder.l
 	var literal *ast.Node
 	var visit ast.Visitor
@@ -189,30 +276,33 @@ func TestNumericKeyTableIsWalkedOncePerBinding(t *testing.T) {
 	}
 	held.program.Files()[0].AsNode().ForEachChild(visit)
 	if literal == nil {
-		t.Fatal("no names declaration")
+		test.Fatal("no names declaration")
 	}
 	names := []string{}
 	for index, property := range literal.AsObjectLiteralExpression().Properties.Nodes {
 		name, named := held.numericFieldName(literal, property)
 		if !named {
-			t.Fatalf("key %d not named", index)
+			test.Fatalf("key %d not named", index)
 		}
 		names = append(names, name)
 	}
 	if strings.Join(names, ",") != "0,1,7" {
-		t.Fatalf("names %q, want 0, 1 and 7", names)
+		test.Fatalf("names %q, want 0, 1 and 7", names)
 	}
 	if held.numericKeyTableWalks != 1 {
-		t.Fatalf("the program walked %d times for one binding asked by three keys", held.numericKeyTableWalks)
+		test.Fatalf("the program walked %d times for one binding asked by three keys", held.numericKeyTableWalks)
 	}
 	fresh := &lowering{program: held.program, checker: held.checker, result: &ir.Program{}, this: -1, functionIndex: -1}
-	if name, named := fresh.numericFieldName(literal, literal.AsObjectLiteralExpression().Properties.Nodes[0]); !named || name != "0" {
-		t.Fatalf("a fresh lowering named the first key %q, %t", name, named)
+	if name, named := fresh.numericFieldName(
+		literal,
+		literal.AsObjectLiteralExpression().Properties.Nodes[0],
+	); !named || name != "0" {
+		test.Fatalf("a fresh lowering named the first key %q, %t", name, named)
 	}
 }
 
-func TestNumericKeyEnumerationOrder(t *testing.T) {
-	t.Parallel()
+func TestNumericKeyEnumerationOrder(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		keys []string
 		want bool
@@ -231,17 +321,17 @@ func TestNumericKeyEnumerationOrder(t *testing.T) {
 		{[]string{"8", "8"}, false},
 	} {
 		if got := keysInEnumerationOrder(row.keys); got != row.want {
-			t.Errorf("keysInEnumerationOrder(%q) = %t, want %t", row.keys, got, row.want)
+			test.Errorf("keysInEnumerationOrder(%q) = %t, want %t", row.keys, got, row.want)
 		}
 	}
 }
 
-func TestNumericKeyOrderedEnumPolling(t *testing.T) {
-	t.Parallel()
-	source := readEnumInitFixture(t, "../oracle/testdata/numeric_keys_enumeration_order.ts")
-	program, err := lowerSourceAs(t, source, ".ts")
+func TestNumericKeyOrderedEnumPolling(test *testing.T) {
+	test.Parallel()
+	source := readEnumInitFixture(test, "../oracle/testdata/numeric_keys_enumeration_order.ts")
+	program, err := lowerSourceAs(test, source, ".ts")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	found := false
 	for _, function := range program.Functions {
@@ -254,12 +344,12 @@ func TestNumericKeyOrderedEnumPolling(t *testing.T) {
 		})
 	}
 	if !found {
-		t.Fatal("no returned literal with field order 250,500,2000")
+		test.Fatal("no returned literal with field order 250,500,2000")
 	}
 }
 
-func TestNumericKeyOrderedEnumStops(t *testing.T) {
-	t.Parallel()
+func TestNumericKeyOrderedEnumStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		name, source string
 	}{
@@ -300,19 +390,21 @@ function make() {
 console.log(Object.keys(make()).join(","));
 `},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, row.source, ".ts")
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			_, err := lowerSourceAs(test, row.source, ".ts")
 			var stop *NotYet
-			if !errors.As(err, &stop) || stop.What != "a computed field name" || !strings.HasSuffix(stop.Where, ":3:14") {
-				t.Fatalf("want NotYet a computed field name at :3:14, got %v", err)
+			if !errors.As(err, &stop) ||
+				stop.What != "a computed field name" ||
+				!strings.HasSuffix(stop.Where, ":3:14") {
+				test.Fatalf("want NotYet a computed field name at :3:14, got %v", err)
 			}
 		})
 	}
 }
 
-func TestNumericKeyOrderedEnumReadiness(t *testing.T) {
-	t.Parallel()
+func TestNumericKeyOrderedEnumReadiness(test *testing.T) {
+	test.Parallel()
 	const early = `function make() {
     return { [Pending.Low]: 1 };
 }
@@ -339,16 +431,16 @@ console.log(String(invoke(action)));
 enum Pending { Low = 250 }
 `
 
-	_, err := lowerSourceAs(t, early, ".ts")
+	_, err := lowerSourceAs(test, early, ".ts")
 	var stop *NotYet
 	const reason = "reading an enum before its runtime initialization; move the call after the enum declaration"
 	if !errors.As(err, &stop) || stop.What != reason || !strings.HasSuffix(stop.Where, ":2:15") {
-		t.Fatalf("want known early enum read stopped at :2:15, got %v", err)
+		test.Fatalf("want known early enum read stopped at :2:15, got %v", err)
 	}
 
-	program, err := lowerSourceAs(t, unknown, ".ts")
+	program, err := lowerSourceAs(test, unknown, ".ts")
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	checkedKey := false
 	for _, function := range program.Functions {
@@ -371,6 +463,6 @@ enum Pending { Low = 250 }
 		})
 	}
 	if !checkedKey {
-		t.Fatal("returned literal must check the Pending enum at its key before the initializer")
+		test.Fatal("returned literal must check the Pending enum at its key before the initializer")
 	}
 }

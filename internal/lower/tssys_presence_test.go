@@ -14,7 +14,14 @@ import (
 // executeCommandLine.ts does. writeOutputIsTTY, tryEnableSourceMapsForHost and setBlocking are methods
 // getNodeSystem's literal gives, getMemoryUsage one it omits, base64encode a field it gives an arrow and
 // clearScreen a field it omits.
-var tsSysPresenceMembers = []string{"tryEnableSourceMapsForHost", "setBlocking", "writeOutputIsTTY", "getMemoryUsage", "base64encode", "clearScreen"}
+var tsSysPresenceMembers = []string{
+	"tryEnableSourceMapsForHost",
+	"setBlocking",
+	"writeOutputIsTTY",
+	"getMemoryUsage",
+	"base64encode",
+	"clearScreen",
+}
 
 // tsc's ts.sys as tsc builds it (#p2n17c4 T1), oracle/testdata/tssys_presence: an exported let made by an
 // arrow called where it's written, which nests getNodeSystem and fills its own let from it and hands it
@@ -23,22 +30,22 @@ var tsSysPresenceMembers = []string{"tryEnableSourceMapsForHost", "setBlocking",
 // the literal itself (sys.ts:1546). That read stopped lowering at the literal's declaration until #dv99xzy
 // gave the literal's const its storage and readiness cell before its initializer runs; now tsc's shape
 // lowers as its twin does (TestTsSysPresenceLowers), with every presence test read off its slot.
-func TestTsSysSelfReadingLiteralLowers(t *testing.T) {
-	t.Parallel()
+func TestTsSysSelfReadingLiteralLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			loaded, err := load.Load([]string{"../oracle/testdata/tssys_presence/main" + extension})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			program, err := Lower(context.Background(), loaded)
 			if err != nil {
-				t.Fatalf("want tsc's shape to lower, every presence test admitted, got %v", err)
+				test.Fatalf("want tsc's shape to lower, every presence test admitted, got %v", err)
 			}
 			for _, member := range tsSysPresenceMembers {
 				if optionalPresenceSlotReads(program, member) == 0 {
-					t.Errorf("no read of %s off its slot, want the test read as it runs, never folded", member)
+					test.Errorf("no read of %s off its slot, want the test read as it runs, never folded", member)
 				}
 			}
 		})
@@ -56,27 +63,27 @@ func TestTsSysSelfReadingLiteralLowers(t *testing.T) {
 // 15th site (tsc.ts:20), judged by the check as the others are, since its receiver is ts.sys, not
 // stdout's handle. The oracle holds what it runs to (internal/oracle/tssys_presence_test.go). Mutants are
 // in tssys_presence.mutants.md.
-func TestTsSysPresenceLowers(t *testing.T) {
-	t.Parallel()
+func TestTsSysPresenceLowers(test *testing.T) {
+	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
-		t.Run(extension, func(t *testing.T) {
-			t.Parallel()
+		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			loaded, err := load.Load([]string{"../oracle/testdata/tssys_presence_twin/main" + extension})
 			if err != nil {
-				t.Fatalf("Load: %v", err)
+				test.Fatalf("Load: %v", err)
 			}
 			program, err := Lower(context.Background(), loaded)
 			if err != nil {
-				t.Fatalf("want it to lower, every presence test admitted, got %v", err)
+				test.Fatalf("want it to lower, every presence test admitted, got %v", err)
 			}
 			for _, member := range tsSysPresenceMembers {
 				reads := optionalPresenceSlotReads(program, member)
 				if reads == 0 {
-					t.Errorf("no read of %s off its slot, want the test read as it runs, never folded", member)
+					test.Errorf("no read of %s off its slot, want the test read as it runs, never folded", member)
 				}
-				t.Logf("%s: %d reads off its slot", member, reads)
+				test.Logf("%s: %d reads off its slot", member, reads)
 			}
-			wantNestedGetNodeSystemCall(t, program)
+			wantNestedGetNodeSystemCall(test, program)
 		})
 	}
 }
@@ -86,8 +93,8 @@ func TestTsSysPresenceLowers(t *testing.T) {
 // whether ClosureTargets still bounds the call with its Direct taken away, which says whether Direct is
 // the only thing that bounds it (M-b). It asks ClosureTargets of a copy rather than reading the call's
 // Closure, which only internal/ir's allow list may read.
-func wantNestedGetNodeSystemCall(t *testing.T, program *ir.Program) {
-	t.Helper()
+func wantNestedGetNodeSystemCall(test *testing.T, program *ir.Program) {
+	test.Helper()
 	calls := 0
 	visit := func(node any) bool {
 		call, isCall := node.(ir.CallClosure)
@@ -95,13 +102,19 @@ func wantNestedGetNodeSystemCall(t *testing.T, program *ir.Program) {
 			return true
 		}
 		targets := program.ClosureTargets(call)
-		if targets.Unknown || len(targets.Functions) != 1 || program.Functions[targets.Functions[0]].Name != "getNodeSystem" {
+		if targets.Unknown ||
+			len(targets.Functions) != 1 ||
+			program.Functions[targets.Functions[0]].Name != "getNodeSystem" {
 			return true
 		}
 		calls++
 		undirected := call
 		undirected.Direct = 0
-		t.Logf("getNodeSystem is called with Direct %d, bounded without it: %t", call.Direct, !program.ClosureTargets(undirected).Unknown)
+		test.Logf(
+			"getNodeSystem is called with Direct %d, bounded without it: %t",
+			call.Direct,
+			!program.ClosureTargets(undirected).Unknown,
+		)
 		return true
 	}
 	walk(program.Main, visit)
@@ -109,6 +122,9 @@ func wantNestedGetNodeSystemCall(t *testing.T, program *ir.Program) {
 		walk(function.Body, visit)
 	}
 	if calls != 1 {
-		t.Errorf("getNodeSystem is called through a bounded function value %d times, want once: the nested call lowered some other way", calls)
+		test.Errorf(
+			"getNodeSystem is called through a bounded function value %d times, want once: the nested call lowered some other way",
+			calls,
+		)
 	}
 }

@@ -11,7 +11,16 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-var methodBindFixtures = []string{"method_bind.a", "method_bind_lifetime.a", "bind_cycle_fixed_arrow.a", "bind_cycle_fixed_bound.a", "bind_cycle_host_arrow.a", "bind_cycle_host_bound.a", "bind_cycle_cache_arrow.a", "bind_cycle_cache_bound.a"}
+var methodBindFixtures = []string{
+	"method_bind.a",
+	"method_bind_lifetime.a",
+	"bind_cycle_fixed_arrow.a",
+	"bind_cycle_fixed_bound.a",
+	"bind_cycle_host_arrow.a",
+	"bind_cycle_host_bound.a",
+	"bind_cycle_cache_arrow.a",
+	"bind_cycle_cache_bound.a",
+}
 
 func init() {
 	for _, name := range methodBindFixtures {
@@ -29,34 +38,43 @@ func init() {
 }
 
 // Runs the new witness only; the family registration also holds it in every ordinary lane.
-func TestFunctionBind(t *testing.T) {
-	t.Parallel()
+func TestFunctionBind(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/function_bind.a"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
-	backend := onJavaScriptBackend(t, program)
+	truth := onNode(test, path)
+	backend := onJavaScriptBackend(test, program)
 	if diff := disagreement(truth, backend); diff != "" {
-		t.Fatalf("javascript: %s; Node stdout %q stderr %q exit %d; backend stdout %q stderr %q exit %d", diff, truth.stdout, truth.stderr, truth.exitCode, backend.stdout, backend.stderr, backend.exitCode)
+		test.Fatalf(
+			"javascript: %s; Node stdout %q stderr %q exit %d; backend stdout %q stderr %q exit %d",
+			diff,
+			truth.stdout,
+			truth.stderr,
+			truth.exitCode,
+			backend.stdout,
+			backend.stderr,
+			backend.exitCode,
+		)
 	}
-	actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+	actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 	if leaked != "" {
-		t.Fatalf("leaks: %s", leaked)
+		test.Fatalf("leaks: %s", leaked)
 	}
 	if comparable {
 		if diff := disagreement(truth, actual); diff != "" {
-			t.Fatalf("native: %s", diff)
+			test.Fatalf("native: %s", diff)
 		}
 	}
 }
 
-func TestFunctionBindRefusals(t *testing.T) {
-	t.Parallel()
+func TestFunctionBindRefusals(test *testing.T) {
+	test.Parallel()
 	for name, reason := range map[string]string{
 		"this_widening":     "this outside a method",
 		"inherited_library": "bind of an inherited library function",
@@ -67,77 +85,86 @@ func TestFunctionBindRefusals(t *testing.T) {
 		"dynamic_name":      "dynamic function descriptors",
 		"dynamic_bind":      "dynamic function descriptors",
 	} {
-		t.Run(name, func(t *testing.T) {
+		test.Run(name, func(test *testing.T) {
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			_, err = lowered(t, path)
+			_, err = lowered(test, path)
 			if err == nil || !strings.Contains(err.Error(), reason) {
-				t.Fatalf("want %q, got %v", reason, err)
+				test.Fatalf("want %q, got %v", reason, err)
 			}
 		})
 	}
-	t.Run("opaque_metadata", func(t *testing.T) {
-		t.Parallel()
+	test.Run("opaque_metadata", func(test *testing.T) {
+		test.Parallel()
 		path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/opaque_metadata.ts"))
 		if err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
-		_, err = lowered(t, path)
-		if err == nil || !strings.Contains(err.Error(), "a dynamic-shape object in a graph program") || !strings.Contains(err.Error(), "opaque_metadata.ts:4:") {
-			t.Fatalf("want the existing graph/dynamic refusal at its source read, got %v", err)
+		_, err = lowered(test, path)
+		if err == nil ||
+			!strings.Contains(err.Error(), "a dynamic-shape object in a graph program") ||
+			!strings.Contains(err.Error(), "opaque_metadata.ts:4:") {
+			test.Fatalf("want the existing graph/dynamic refusal at its source read, got %v", err)
 		}
 	})
 }
 
-func TestFunctionBindWASI(t *testing.T) {
-	t.Parallel()
+func TestFunctionBindWASI(test *testing.T) {
+	test.Parallel()
 	for index, fixture := range fixtures {
 		if fixture.path == "internal/oracle/testdata/function_bind.a" {
-			runWASIFixtures(t, []int{index}, nil)
+			runWASIFixtures(test, []int{index}, nil)
 			return
 		}
 	}
-	t.Fatal("bind witness missing from oracle fixtures")
+	test.Fatal("bind witness missing from oracle fixtures")
 }
 
-func TestMethodBind(t *testing.T) {
-	t.Parallel()
+func TestMethodBind(test *testing.T) {
+	test.Parallel()
 	for _, name := range methodBindFixtures {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/"+name))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
-			backend := onJavaScriptBackend(t, program)
+			truth := onNode(test, path)
+			backend := onJavaScriptBackend(test, program)
 			if diff := disagreement(truth, backend); diff != "" {
-				t.Fatalf("javascript %s: Node %q (%s), backend %q (%s)", diff, truth.stdout, truth.stderr, backend.stdout, backend.stderr)
+				test.Fatalf(
+					"javascript %s: Node %q (%s), backend %q (%s)",
+					diff,
+					truth.stdout,
+					truth.stderr,
+					backend.stdout,
+					backend.stderr,
+				)
 			}
-			actual, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+			actual, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 			if leaked != "" {
-				t.Fatalf("leaks: %s", leaked)
+				test.Fatalf("leaks: %s", leaked)
 			}
 			if comparable {
 				if diff := disagreement(truth, actual); diff != "" {
-					t.Fatalf("native %s: Node %q, native %q (%s)", diff, truth.stdout, actual.stdout, actual.stderr)
+					test.Fatalf("native %s: Node %q, native %q (%s)", diff, truth.stdout, actual.stdout, actual.stderr)
 				}
 			}
-			if actual := released(t, program); disagreement(truth, actual) != "" {
-				t.Fatalf("release native differs: %q (%s)", actual.stdout, actual.stderr)
+			if actual := released(test, program); disagreement(truth, actual) != "" {
+				test.Fatalf("release native differs: %q (%s)", actual.stdout, actual.stderr)
 			}
 		})
 	}
 }
 
-func TestMethodBindWASI(t *testing.T) {
-	t.Parallel()
+func TestMethodBindWASI(test *testing.T) {
+	test.Parallel()
 	rows := []int{}
 	for index, fixture := range fixtures {
 		for _, name := range methodBindFixtures {
@@ -146,11 +173,11 @@ func TestMethodBindWASI(t *testing.T) {
 			}
 		}
 	}
-	runWASIFixtures(t, rows, nil)
+	runWASIFixtures(test, rows, nil)
 }
 
-func TestMethodBindRefusals(t *testing.T) {
-	t.Parallel()
+func TestMethodBindRefusals(test *testing.T) {
+	test.Parallel()
 	for name, reason := range map[string]string{
 		"different_receiver": "method bind with a different receiver",
 		"call_receiver":      "bind with a call as its method receiver",
@@ -164,68 +191,71 @@ func TestMethodBindRefusals(t *testing.T) {
 		"optional_tail":      "a call through ?.",
 		"async_fixed":        "suspension inside method binding operands",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/"+name+".a"))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			_, err = lowered(t, path)
+			_, err = lowered(test, path)
 			if err == nil || !strings.Contains(err.Error(), reason) {
-				t.Fatalf("want %q, got %v", reason, err)
+				test.Fatalf("want %q, got %v", reason, err)
 			}
 		})
 	}
 }
 
-func TestMethodBindCheckedReceiver(t *testing.T) {
-	t.Parallel()
+func TestMethodBindCheckedReceiver(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_refused/checked_receiver.ts"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	_, err = lowered(t, path)
+	_, err = lowered(test, path)
 	if err == nil || !strings.Contains(err.Error(), "a cast the runtime can't check") {
-		t.Fatalf("want the existing checked receiver cast refusal, got %v", err)
+		test.Fatalf("want the existing checked receiver cast refusal, got %v", err)
 	}
 }
 
-func TestMethodBindRecordBivarianceRefusal(t *testing.T) {
-	t.Parallel()
+func TestMethodBindRecordBivarianceRefusal(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction.ts"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	_, err = lowered(t, path)
-	want := path + ":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, string | (() => void)> " +
+	_, err = lowered(test, path)
+	want := path +
+		":4:3: Adamic 0.1 refuses a function taking Dictionary seen as one taking Record<string, string | (() => void)> " +
 		"(tsc relates a method's parameters both ways), so it can be handed what it can't take; " +
 		"write the method as a property holding a function (handle: (animal: Animal) => void), which tsc checks one way, " +
 		"or take the wider type in the method (method-signature-style)"
 	if err == nil || err.Error() != want {
-		t.Fatalf("want %q, got %v", want, err)
+		test.Fatalf("want %q, got %v", want, err)
 	}
 }
 
 // Expected native failures use run/disagreement, separately from Node's TypeError.
-func TestMethodBindRecordNonfunction(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction_after_call.ts"))
+func TestMethodBindRecordNonfunction(test *testing.T) {
+	test.Parallel()
+	path, err := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/bind_runtime/record_nonfunction_after_call.ts"),
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if truth.exitCode == 0 || !strings.Contains(string(truth.stderr), "TypeError") {
-		t.Fatalf("source Node must throw TypeError: %+v", truth)
+		test.Fatalf("source Node must throw TypeError: %+v", truth)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	want := run{exitCode: 70, stderr: []byte("adamic: panic: TypeError: record key 'm' is not a function\n")}
-	sanitized, _ := nativelyUncached(t, program)
-	for _, got := range []run{sanitized, releasedUncached(t, program)} {
+	sanitized, _ := nativelyUncached(test, program)
+	for _, got := range []run{sanitized, releasedUncached(test, program)} {
 		if diff := disagreement(want, got); diff != "" {
-			t.Fatalf("%s: %+v", diff, got)
+			test.Fatalf("%s: %+v", diff, got)
 		}
 	}
 }
@@ -244,8 +274,8 @@ func TestMethodBindRecordNonfunction(t *testing.T) {
 // allocation reach, but the name scan reads every initialization and write of f, so all four now
 // lower and agree. known_reach binds only one beside two, another Unary with two parameters; the
 // known allocation reach still takes precedence. Mutants are recorded beside Lower's tests.
-func TestFunctionBindExtraParameters(t *testing.T) {
-	t.Parallel()
+func TestFunctionBindExtraParameters(test *testing.T) {
+	test.Parallel()
 	const seen = "seen at 0\nseen at 1\ncircle\n"
 	const narrowCount = "bind of a function that declares 2 parameters where the type it's bound as names 1"
 	for _, probe := range []struct{ name, nodeOut, site, what string }{
@@ -259,34 +289,51 @@ func TestFunctionBindExtraParameters(t *testing.T) {
 		{"absent_fixed_property", "10\nundefined\n", "", ""},
 		{"null_property", "10\nundefined\n", "", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			witness, checked := predicateInputFrom(t, "internal/oracle/testdata/bind_extra_parameters", probe.name)
-			node := onNode(t, witness)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			witness, checked := predicateInputFrom(test, "internal/oracle/testdata/bind_extra_parameters", probe.name)
+			node := onNode(test, witness)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
-				t.Fatalf("source Node: %s, stdout %q", difference, node.stdout)
+				test.Fatalf("source Node: %s, stdout %q", difference, node.stdout)
 			}
-			program, err := lowered(t, checked)
+			program, err := lowered(test, checked)
 			if probe.what == "" {
 				if err != nil {
-					t.Fatal(err)
+					test.Fatal(err)
 				}
-				sanitized, _ := nativelyUncached(t, program)
-				for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+				sanitized, _ := nativelyUncached(test, program)
+				for index, got := range []run{
+					sanitized,
+					releasedUncached(test, program),
+					onJavaScriptBackend(test, program),
+				} {
 					if difference := disagreement(node, got); difference != "" {
-						t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+						test.Fatalf(
+							"%s on %s: exit %d, stdout %q, stderr %q",
+							difference,
+							[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+							got.exitCode,
+							got.stdout,
+							got.stderr,
+						)
 					}
 				}
 				return
 			}
 			if err == nil {
-				sanitized, _ := nativelyUncached(t, program)
-				javaScript := onJavaScriptBackend(t, program)
-				t.Fatalf("lowered: sanitized native stdout %q (%s), the JavaScript backend stdout %q (%s)", sanitized.stdout, disagreement(node, sanitized), javaScript.stdout, disagreement(node, javaScript))
+				sanitized, _ := nativelyUncached(test, program)
+				javaScript := onJavaScriptBackend(test, program)
+				test.Fatalf(
+					"lowered: sanitized native stdout %q (%s), the JavaScript backend stdout %q (%s)",
+					sanitized.stdout,
+					disagreement(node, sanitized),
+					javaScript.stdout,
+					disagreement(node, javaScript),
+				)
 			}
 			source, readErr := os.ReadFile(checked)
 			if readErr != nil {
-				t.Fatal(readErr)
+				test.Fatal(readErr)
 			}
 			site := ""
 			for number, line := range strings.Split(string(source), "\n") {
@@ -296,7 +343,7 @@ func TestFunctionBindExtraParameters(t *testing.T) {
 			}
 			var notYet *lower.NotYet
 			if !errors.As(err, &notYet) || notYet.What != probe.what || notYet.Where != site {
-				t.Fatalf("want NotYet %q at %s, got %v", probe.what, site, err)
+				test.Fatalf("want NotYet %q at %s, got %v", probe.what, site, err)
 			}
 		})
 	}
@@ -304,27 +351,31 @@ func TestFunctionBindExtraParameters(t *testing.T) {
 
 // The name fallback admits a readable f beside unrelated copies and computed writes, even
 // though two is held as Unary elsewhere and the allocation-flow projection is unknown.
-func TestFunctionBindNameReach(t *testing.T) {
-	t.Parallel()
+func TestFunctionBindNameReach(test *testing.T) {
+	test.Parallel()
 	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/bind_name_reach.a"))
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	truth := onNode(t, path)
+	truth := onNode(test, path)
 	if difference := disagreement(run{stdout: []byte("2\n3\n4\n")}, truth); difference != "" {
-		t.Fatalf("source Node: %s", difference)
+		test.Fatalf("source Node: %s", difference)
 	}
-	program, err := lowered(t, path)
+	program, err := lowered(test, path)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
-	sanitized, leaked, comparable := nativelyCheckingLeaks(t, program, true)
+	sanitized, leaked, comparable := nativelyCheckingLeaks(test, program, true)
 	if leaked != "" || !comparable {
-		t.Fatalf("sanitized native: leaked %q, comparable %t", leaked, comparable)
+		test.Fatalf("sanitized native: leaked %q, comparable %t", leaked, comparable)
 	}
-	for index, actual := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+	for index, actual := range []run{sanitized, releasedUncached(test, program), onJavaScriptBackend(test, program)} {
 		if difference := disagreement(truth, actual); difference != "" {
-			t.Fatalf("%s: %s", []string{"sanitized native", "release native", "JavaScript backend"}[index], difference)
+			test.Fatalf(
+				"%s: %s",
+				[]string{"sanitized native", "release native", "JavaScript backend"}[index],
+				difference,
+			)
 		}
 	}
 }

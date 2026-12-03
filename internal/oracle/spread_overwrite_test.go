@@ -19,27 +19,41 @@ import (
 // source's slot holds alike over a source that may be undefined (its fallback object is laid out by the
 // literal), one over a present source beside a field the spread carries through, and Seats' string row,
 // undefined over a string slot, where both are references, so native releases the string and stores undefined.
-func TestSpreadOverwriteNeighborsAgree(t *testing.T) {
-	t.Parallel()
-	for file, node := range map[string]string{"neighbors.ts": "1\nundefined\n2\n2\none 2\n", "string_source.ts": "undefined\nundefined\n"} {
-		t.Run(file, func(t *testing.T) {
-			t.Parallel()
+func TestSpreadOverwriteNeighborsAgree(test *testing.T) {
+	test.Parallel()
+	for file, node := range map[string]string{
+		"neighbors.ts":     "1\nundefined\n2\n2\none 2\n",
+		"string_source.ts": "undefined\nundefined\n",
+	} {
+		test.Run(file, func(test *testing.T) {
+			test.Parallel()
 			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_overwrite", file))
 			if err != nil {
-				t.Fatal(err)
+				test.Fatal(err)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if disagreement(run{stdout: []byte(node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
+			program, err := lowered(test, path)
 			if err != nil {
-				t.Fatalf("Lower: %v", err)
+				test.Fatalf("Lower: %v", err)
 			}
-			native, _ := natively(t, program)
-			for name, got := range map[string]run{"native": native, "release": released(t, program), "javascript": onJavaScriptBackend(t, program)} {
+			native, _ := natively(test, program)
+			for name, got := range map[string]run{
+				"native":     native,
+				"release":    released(test, program),
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if problem := disagreement(truth, got); problem != "" {
-					t.Errorf("%s: %s: exit %d, stdout %q, stderr %q", name, problem, got.exitCode, got.stdout, got.stderr)
+					test.Errorf(
+						"%s: %s: exit %d, stdout %q, stderr %q",
+						name,
+						problem,
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 		})

@@ -12,8 +12,8 @@ import (
 
 // FunctionLength is an inert numeric metadata read like Length. Keep explicit
 // Length cases in compiler proofs and emitters from overlooking the new node.
-func TestEverySwitchOverLengthNamesFunctionLength(t *testing.T) {
-	t.Parallel()
+func TestEverySwitchOverLengthNamesFunctionLength(test *testing.T) {
+	test.Parallel()
 	// Test files and testdata aside, every Go file of the compiler.
 	// Reads: internal/**/*.go
 	root := ".."
@@ -60,7 +60,10 @@ func TestEverySwitchOverLengthNamesFunctionLength(t *testing.T) {
 			if length {
 				switches++
 				if !functionLength {
-					t.Errorf("%s: a switch with a case for Length has none for FunctionLength", files.Position(node.Pos()))
+					test.Errorf(
+						"%s: a switch with a case for Length has none for FunctionLength",
+						files.Position(node.Pos()),
+					)
 				}
 			}
 			return true
@@ -68,11 +71,11 @@ func TestEverySwitchOverLengthNamesFunctionLength(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	// At least the emitters, freshness analysis, and explicit read proofs.
 	if switches < 8 {
-		t.Fatalf("found %d switches with a case for Length: the walk no longer finds the compiler's", switches)
+		test.Fatalf("found %d switches with a case for Length: the walk no longer finds the compiler's", switches)
 	}
 }
 

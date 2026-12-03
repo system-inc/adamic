@@ -24,10 +24,10 @@ import (
 // T = Base installs. f's overload promises its caller's own T back, the implementation returns a fresh
 // Base, so rigid it refuses, and at T = Base it would pass. Mutant: censusOverload's l.typeMapper = nil
 // dropped, and the instance's judgment passes.
-func TestCensusOverloadJudgesRigidUnderAnInstanceMapper(t *testing.T) {
-	t.Parallel()
+func TestCensusOverloadJudgesRigidUnderAnInstanceMapper(test *testing.T) {
+	test.Parallel()
 	const refusal = "overload 1 of f result T cannot be served by implementation result Base"
-	path := filepath.Join(t.TempDir(), "main.ts")
+	path := filepath.Join(test.TempDir(), "main.ts")
 	source := `interface Base { readonly n: number }
 function f<T extends Base>(x: T): T;
 function f(x: Base): Base {
@@ -37,11 +37,11 @@ const b: Base = { n: 1 };
 console.log(String(f(b).n));
 `
 	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	program, err := load.Load([]string{path})
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
@@ -58,13 +58,15 @@ console.log(String(f(b).n));
 		}
 	}
 	if overload == nil || implementation == nil || base == nil {
-		t.Fatal("missing the overload, the implementation or Base")
+		test.Fatal("missing the overload, the implementation or Base")
 	}
 	refuses := func(l *lowering, when string) {
-		t.Helper()
+		test.Helper()
 		var refused *Refused
-		if err := l.overloadSetVerdict(implementation); !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
-			t.Fatalf("%s: want %q, got %v", when, refusal, err)
+		if err := l.overloadSetVerdict(
+			implementation,
+		); !errors.As(err, &refused) || !strings.Contains(refused.What, refusal) {
+			test.Fatalf("%s: want %q, got %v", when, refusal, err)
 		}
 	}
 
@@ -78,11 +80,11 @@ console.log(String(f(b).n));
 	baseType := checked.GetDeclaredTypeOfSymbol(checked.GetSymbolAtLocation(base.Name()))
 	installed := l.instanceMapper(overload, map[*checker.Type]*checker.Type{parameter: baseType})
 	if installed == nil {
-		t.Fatal("instanceMapper read nothing back for T")
+		test.Fatal("instanceMapper read nothing back for T")
 	}
 	l.typeMapper = installed
 	refuses(l, "under the instance mapper")
 	if l.typeMapper != installed {
-		t.Fatal("the census didn't restore the instance's mapper")
+		test.Fatal("the census didn't restore the instance's mapper")
 	}
 }

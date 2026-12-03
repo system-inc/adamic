@@ -24,21 +24,47 @@ const nodeFSRowlessKey = 1 << 30
 // call nodeFSDirectoryClosureABI looks for, with a closure record for it, and function 1, which calls its parameter, a
 // function value ClosureTargets can't bound, keyed by nodeFSRowlessKey with two arguments. rows is FunctionTypeTargets.
 // It gives the lowering and the host record's node.
-func nodeFSRowlessLowering(t *testing.T, rows map[int][]int) (*lowering, *ast.Node) {
-	t.Helper()
-	program, check, _ := viewedElementsProgram(t, writeAgreementSource(t, "main.ts", nodeFSRowlessHostSource))
+func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast.Node) {
+	test.Helper()
+	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", nodeFSRowlessHostSource))
 	host := countTypeClassesFind(program.Files()[0], func(node *ast.Node) bool {
-		return ast.IsIdentifier(node) && node.Text() == "realpathSync" && node.Parent != nil && node.Parent.Kind == ast.KindVariableDeclaration
+		return ast.IsIdentifier(node) &&
+			node.Text() == "realpathSync" &&
+			node.Parent != nil &&
+			node.Parent.Kind == ast.KindVariableDeclaration
 	})
 	if host == nil {
-		t.Fatal("the fixture holds no const initialized with realpathSync")
+		test.Fatal("the fixture holds no const initialized with realpathSync")
 	}
 	result := &ir.Program{
 		Strings: []string{"."},
 		Locals:  []ir.Local{{Name: "path", Type: ir.String, Function: 0}, {Name: "f", Type: ir.Closure, Function: 1}},
 		Functions: []ir.Function{
-			{Name: "node_realpath", Parameters: []int{0}, Returns: ir.String, Closure: true, MayThrow: true, Body: []ir.Statement{ir.Return{Value: ir.NodeHostCall{Module: "node:fs", Member: "realpathSync", Arguments: []ir.Expression{ir.Read{Local: 0, Of: ir.String}}, Returns: ir.String, Throws: true}}}},
-			{Name: "callTwo", Parameters: []int{1}, Returns: ir.String, Body: []ir.Statement{ir.Return{Value: ir.CallClosure{Closure: ir.Read{Local: 1, Of: ir.Closure}, Arguments: []ir.Expression{ir.StringConstant{Index: 0}, ir.StringConstant{Index: 0}}, FunctionType: nodeFSRowlessKey, Returns: ir.String}}}},
+			{
+				Name:       "node_realpath",
+				Parameters: []int{0},
+				Returns:    ir.String,
+				Closure:    true,
+				MayThrow:   true,
+				Body: []ir.Statement{ir.Return{Value: ir.NodeHostCall{
+					Module:    "node:fs",
+					Member:    "realpathSync",
+					Arguments: []ir.Expression{ir.Read{Local: 0, Of: ir.String}},
+					Returns:   ir.String,
+					Throws:    true,
+				}}},
+			},
+			{
+				Name:       "callTwo",
+				Parameters: []int{1},
+				Returns:    ir.String,
+				Body: []ir.Statement{ir.Return{Value: ir.CallClosure{
+					Closure:      ir.Read{Local: 1, Of: ir.Closure},
+					Arguments:    []ir.Expression{ir.StringConstant{Index: 0}, ir.StringConstant{Index: 0}},
+					FunctionType: nodeFSRowlessKey,
+					Returns:      ir.String,
+				}}},
+			},
 		},
 		FunctionTypeTargets: rows,
 	}
@@ -46,7 +72,7 @@ func nodeFSRowlessLowering(t *testing.T, rows map[int][]int) (*lowering, *ast.No
 	lowering.closureRecords = []closureRecord{{proven: check.GetTypeAtLocation(host), function: 0, node: host}}
 	// A parameter's read is a value ClosureTargets can't bound, so the guard reads the call's key (#wavembw).
 	if !result.ClosureTargets(result.Functions[1].Body[0].(ir.Return).Value).Unknown {
-		t.Fatal("ClosureTargets bounds the call through a parameter, so the guard never reads its key")
+		test.Fatal("ClosureTargets bounds the call through a parameter, so the guard never reads its key")
 	}
 	return lowering, host
 }
@@ -56,58 +82,62 @@ func nodeFSRowlessLowering(t *testing.T, rows map[int][]int) (*lowering, *ast.No
 // target there, so the call's two arguments stop it with the guard's words, at the host (#wavembw, J-b15tndj). No
 // source reaches this today (J-755r2pj: every road realpathSync is passed by stops earlier, at
 // nodeRealpathReferenceRefusal), so the lowering is built by hand.
-func TestNodeFSRealpathRowlessCallStopsAtTheGuard(t *testing.T) {
-	t.Parallel()
-	lowering, host := nodeFSRowlessLowering(t, nil)
+func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
+	test.Parallel()
+	lowering, host := nodeFSRowlessLowering(test, nil)
 	err := lowering.nodeFSDirectoryClosureABI()
 	var gap *NotYet
 	if !errors.As(err, &gap) || gap.What != nodeFSRealpathClosureGuard {
-		t.Fatalf("want nodeFSDirectoryClosureABI's stop, %q, got %v", nodeFSRealpathClosureGuard, err)
+		test.Fatalf("want nodeFSDirectoryClosureABI's stop, %q, got %v", nodeFSRealpathClosureGuard, err)
 	}
 	if where := lowering.program.Where(host); gap.Where != where {
-		t.Fatalf("stop at %s, want the host's %s", gap.Where, where)
+		test.Fatalf("stop at %s, want the host's %s", gap.Where, where)
 	}
 }
 
 // A present row stays what the guard reads: one that excludes the host gives the call no host to judge, so the same
 // call doesn't stop, and one that holds it stops it as the rowless call does (#wavembw).
-func TestNodeFSRealpathRowedCallReadsItsRow(t *testing.T) {
-	t.Parallel()
-	excluded, _ := nodeFSRowlessLowering(t, map[int][]int{nodeFSRowlessKey: {1}})
+func TestNodeFSRealpathRowedCallReadsItsRow(test *testing.T) {
+	test.Parallel()
+	excluded, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {1}})
 	if err := excluded.nodeFSDirectoryClosureABI(); err != nil {
-		t.Fatalf("a row without the host stopped the call: %v", err)
+		test.Fatalf("a row without the host stopped the call: %v", err)
 	}
-	held, _ := nodeFSRowlessLowering(t, map[int][]int{nodeFSRowlessKey: {0}})
+	held, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {0}})
 	var gap *NotYet
 	if err := held.nodeFSDirectoryClosureABI(); !errors.As(err, &gap) || gap.What != nodeFSRealpathClosureGuard {
-		t.Fatalf("a row holding the host: want nodeFSDirectoryClosureABI's stop, %q, got %v", nodeFSRealpathClosureGuard, err)
+		test.Fatalf(
+			"a row holding the host: want nodeFSDirectoryClosureABI's stop, %q, got %v",
+			nodeFSRealpathClosureGuard,
+			err,
+		)
 	}
 }
 
 // What protects a rowless call from source today: realpathSync passed through a generic parameter stops where it's
 // passed, at nodeRealpathReferenceRefusal, before any call through the parameter is judged (J-755r2pj measured the
 // words and the position). A loosening of that rule shows here, and the guard's rowless arm is what's left.
-func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(t *testing.T) {
-	t.Parallel()
+func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testing.T) {
+	test.Parallel()
 	const source = "import { realpathSync } from 'node:fs';\ntype Two<T> = (path: string, extra?: T) => string;\nfunction callTwo<T>(f: Two<T>, extra: T): string {\n\treturn f('.', extra);\n}\nconsole.log(callTwo<'hex'>(realpathSync, 'hex'));\n"
 	const words = "can't lower node:fs.realpathSync.native as a value is admitted only as a const called with one path; this use is passed as an argument"
-	_, err := lowerSourceAs(t, source, ".ts")
+	_, err := lowerSourceAs(test, source, ".ts")
 	var gap *NotYet
 	if !errors.As(err, &gap) || !strings.Contains(err.Error(), words) {
-		t.Fatalf("want nodeRealpathReferenceRefusal's stop, %q, got %v", words, err)
+		test.Fatalf("want nodeRealpathReferenceRefusal's stop, %q, got %v", words, err)
 	}
 	if !strings.HasSuffix(gap.Where, "main.ts:6:28") {
-		t.Fatalf("stop at %s, want main.ts:6:28, where realpathSync is passed", gap.Where)
+		test.Fatalf("stop at %s, want main.ts:6:28, where realpathSync is passed", gap.Where)
 	}
 }
 
 // A program with no realpathSync host, a user closure called through a generic parameter with a spread, still
 // lowers: a rowless call refuses only where a host closure exists to be its target (#wavembw, J-755r2pj, where it
 // lowered and agreed with Node).
-func TestNodeFSRowlessCallWithoutAHostLowers(t *testing.T) {
-	t.Parallel()
+func TestNodeFSRowlessCallWithoutAHostLowers(test *testing.T) {
+	test.Parallel()
 	const source = "const own = (path: string, ...rest: unknown[]): string => `${path}:${rest.length}`;\ntype Spread<T> = (path: string, ...rest: T[]) => string;\nfunction callSpread<T>(f: Spread<T>, rest: T[]): string {\n\treturn f('.', ...rest);\n}\nconsole.log(callSpread<'hex'>(own, ['hex']));\n"
-	if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
-		t.Fatal(err)
+	if _, err := lowerSourceAs(test, source, ".ts"); err != nil {
+		test.Fatal(err)
 	}
 }

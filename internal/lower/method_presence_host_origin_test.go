@@ -46,7 +46,11 @@ const hostOriginOwn = "const own: Performance = { timeOrigin: 0, now: (): number
 
 // hostOriginGetter is tscPerformanceGetter with its literal's performance property written as value.
 func hostOriginGetter(value string) string {
-	return "function tryGetPerformance(): " + hostOriginReturnType + " {\n    if (typeof performance === \"object\") {\n        return {\n            shouldWriteNativeEvents: true,\n            performance: " + value + ",\n        };\n    }\n\n    return undefined;\n}\n"
+	return "function tryGetPerformance(): " +
+		hostOriginReturnType +
+		" {\n    if (typeof performance === \"object\") {\n        return {\n            shouldWriteNativeEvents: true,\n            performance: " +
+		value +
+		",\n        };\n    }\n\n    return undefined;\n}\n"
 }
 
 // hostOriginTested is how every row ends: the presence test on what it destructured.
@@ -55,13 +59,18 @@ const hostOriginTested = "    return typeof performance.now === \"function\" ? \
 // hostOriginPresent is a present() that takes call's result apart as tryGetPerformanceHooks takes
 // tryGetPerformance's, with between written after the test that it's there.
 func hostOriginPresent(call, between string) string {
-	return "export function present(): string {\n    const p = " + call + ";\n    if (!p) return \"absent\";\n" + between + "    const { performance } = p;\n" + hostOriginTested
+	return "export function present(): string {\n    const p = " +
+		call +
+		";\n    if (!p) return \"absent\";\n" +
+		between +
+		"    const { performance } = p;\n" +
+		hostOriginTested
 }
 
 // hostOriginCore is a performanceCore.ts: tsc's declarations, own, then body.
-func hostOriginCore(t *testing.T, body string) string {
-	t.Helper()
-	return tscPerformanceDeclarations(t) + "\n" + hostOriginOwn + body
+func hostOriginCore(test *testing.T, body string) string {
+	test.Helper()
+	return tscPerformanceDeclarations(test) + "\n" + hostOriginOwn + body
 }
 
 // hostOriginAt is where a stop at source's one `typeof performance.<member>` points: the member read,
@@ -79,14 +88,14 @@ func hostOriginAt(t *testing.T, source, member string) string {
 }
 
 // hostOriginLineOf is the line in source holding text, as a stop's position starts.
-func hostOriginLineOf(t *testing.T, source, text string) string {
-	t.Helper()
+func hostOriginLineOf(test *testing.T, source, text string) string {
+	test.Helper()
 	for index, line := range strings.Split(source, "\n") {
 		if strings.Contains(line, text) {
 			return fmt.Sprintf("performanceCore.ts:%d:", index+1)
 		}
 	}
-	t.Fatalf("no %s in the source", text)
+	test.Fatalf("no %s in the source", text)
 	return ""
 }
 
@@ -94,17 +103,22 @@ func hostOriginLineOf(t *testing.T, source, text string) string {
 // and gives a lowering over performanceCore.ts's checker, as the registration pin in
 // host_binding_route_test.go does, so a probe can ask the walk itself about a road tsc lets through but
 // no lowering reaches.
-func hostOriginWalk(t *testing.T, core string) (*lowering, *ast.SourceFile) {
-	t.Helper()
-	directory := t.TempDir()
-	for name, source := range map[string]string{"performanceCore.ts": core, "main.ts": routedPerformanceMain("present", "console.log(present());")} {
+func hostOriginWalk(test *testing.T, core string) (*lowering, *ast.SourceFile) {
+	test.Helper()
+	directory := test.TempDir()
+	for name, source := range map[string]string{
+		"performanceCore.ts": core,
+		"main.ts":            routedPerformanceMain("present", "console.log(present());"),
+	} {
 		if err := os.WriteFile(filepath.Join(directory, name), []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+			test.Fatal(err)
 		}
 	}
-	program, err := load.Load([]string{filepath.Join(directory, "main.ts"), filepath.Join(directory, "performanceCore.ts")})
+	program, err := load.Load(
+		[]string{filepath.Join(directory, "main.ts"), filepath.Join(directory, "performanceCore.ts")},
+	)
 	if err != nil {
-		t.Fatal(err)
+		test.Fatal(err)
 	}
 	var file *ast.SourceFile
 	for _, candidate := range program.Files() {
@@ -114,42 +128,49 @@ func hostOriginWalk(t *testing.T, core string) (*lowering, *ast.SourceFile) {
 		}
 	}
 	if file == nil {
-		t.Fatal("no performanceCore.ts in the program")
+		test.Fatal("no performanceCore.ts in the program")
 	}
-	checked, release := program.Checker(t.Context(), file)
-	t.Cleanup(release)
+	checked, release := program.Checker(test.Context(), file)
+	test.Cleanup(release)
 	return &lowering{program: program, checker: checked}, file
 }
 
 // hostOriginNode is the first node in file of kind whose source text is text.
-func hostOriginNode(t *testing.T, file *ast.SourceFile, kind ast.Kind, text string) *ast.Node {
-	t.Helper()
+func hostOriginNode(test *testing.T, file *ast.SourceFile, kind ast.Kind, text string) *ast.Node {
+	test.Helper()
 	var found *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if found == nil && node.Kind == kind && file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()] == text {
+		if found == nil &&
+			node.Kind == kind &&
+			file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()] == text {
 			found = node
 		}
 		return found != nil || node.ForEachChild(visit)
 	}
 	file.AsNode().ForEachChild(visit)
 	if found == nil {
-		t.Fatalf("no %s in performanceCore.ts", text)
+		test.Fatalf("no %s in performanceCore.ts", text)
 	}
 	return found
 }
 
 // These lower against the real table, where performance's row is Provided on every target through
 // node:perf_hooks (#m36zjrk), so they swap nothing and run in parallel.
-func TestMethodPresenceThroughHostOrigin(t *testing.T) {
-	t.Parallel()
+func TestMethodPresenceThroughHostOrigin(test *testing.T) {
+	test.Parallel()
 	// (a3, moved here from host_binding_route_test.go, where it pinned this task's wall) tsc's own body:
 	// tryGetPerformance's literal holding the routed binding, destructured back out of its const, then
 	// tested for now, mark, measure, clearMarks and clearMeasures. Every one of those tests gets past the
 	// presence rule, and it lowers whole (measured on Codex 01a1bcd8 at 40af54a1). Node prints number.
-	t.Run("performanceCore.ts's hooks", func(t *testing.T) {
-		source := tscPerformanceDeclarations(t) + "\n" + tscPerformanceGetter + "\n" + tscPerformanceHooks(t) + "\nexport function hookedNow(): string {\n\tconst hooks = tryGetPerformanceHooks();\n\treturn hooks?.performanceTime ? typeof hooks.performanceTime.now() : \"absent\";\n}\n"
-		_, err := lowerModules(t, map[string]string{
+	test.Run("performanceCore.ts's hooks", func(test *testing.T) {
+		source := tscPerformanceDeclarations(test) +
+			"\n" +
+			tscPerformanceGetter +
+			"\n" +
+			tscPerformanceHooks(test) +
+			"\nexport function hookedNow(): string {\n\tconst hooks = tryGetPerformanceHooks();\n\treturn hooks?.performanceTime ? typeof hooks.performanceTime.now() : \"absent\";\n}\n"
+		_, err := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
 			"main.ts":            routedPerformanceMain("hookedNow", "console.log(hookedNow());"),
 		})
@@ -157,37 +178,45 @@ func TestMethodPresenceThroughHostOrigin(t *testing.T) {
 			return
 		}
 		for _, member := range []string{"now", "mark", "measure", "clearMarks", "clearMeasures"} {
-			if stop := hostOriginAt(t, source, member) + ": stage 0 can't lower " + methodPresenceUnproven + " yet"; strings.Contains(err.Error(), stop) {
-				t.Errorf("the presence test of %s still stops: %v", member, err)
+			if stop := hostOriginAt(test, source, member) +
+				": stage 0 can't lower " +
+				methodPresenceUnproven +
+				" yet"; strings.Contains(err.Error(), stop) {
+				test.Errorf("the presence test of %s still stops: %v", member, err)
 			}
 		}
-		t.Errorf("want it to lower, got %v", err)
+		test.Errorf("want it to lower, got %v", err)
 	})
 
 	// The Node branch alone, adaptation 99's road with nothing between: performance here is
 	// node:perf_hooks' own Performance, whose now the existing observation admits
 	// (nodeProcessMethodObservation), so this holds the road beside the walk.
-	t.Run("the Node branch alone", func(t *testing.T) {
-		_, err := lowerModules(t, map[string]string{
+	test.Run("the Node branch alone", func(test *testing.T) {
+		_, err := lowerModules(test, map[string]string{
 			"performanceCore.ts": "import * as perfHooks from \"node:perf_hooks\";\nconst { performance } = perfHooks;\nexport function present(): string {\n\treturn typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n",
 			"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 		})
 		if err != nil {
-			t.Errorf("want it to lower, got %v", err)
+			test.Errorf("want it to lower, got %v", err)
 		}
 	})
 
 	// The Node branch as tsc's getter writes it: node:perf_hooks' export destructured from the namespace
 	// import into tsc's literal, then out again as tsc's Performance. This is the walk's second road,
 	// under its third, fourth and fifth, and it lowers whole (measured on Codex 01a1bcd8 at 40af54a1).
-	t.Run("the Node branch through tsc's getter", func(t *testing.T) {
-		source := "import * as perfHooks from \"node:perf_hooks\";\n" + tscPerformanceDeclarations(t) + "\nfunction tryGetPerformance(): " + hostOriginReturnType + " {\n    const { performance } = perfHooks;\n    return { shouldWriteNativeEvents: false, performance };\n}\n" + hostOriginPresent("tryGetPerformance()", "")
-		_, err := lowerModules(t, map[string]string{
+	test.Run("the Node branch through tsc's getter", func(test *testing.T) {
+		source := "import * as perfHooks from \"node:perf_hooks\";\n" +
+			tscPerformanceDeclarations(test) +
+			"\nfunction tryGetPerformance(): " +
+			hostOriginReturnType +
+			" {\n    const { performance } = perfHooks;\n    return { shouldWriteNativeEvents: false, performance };\n}\n" +
+			hostOriginPresent("tryGetPerformance()", "")
+		_, err := lowerModules(test, map[string]string{
 			"performanceCore.ts": source,
 			"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 		})
 		if err != nil {
-			t.Errorf("want it to lower, got %v", err)
+			test.Errorf("want it to lower, got %v", err)
 		}
 	})
 
@@ -199,33 +228,55 @@ func TestMethodPresenceThroughHostOrigin(t *testing.T) {
 		{"a program's own Performance", hostOriginGetter("own") + hostOriginPresent("tryGetPerformance()", "")},
 		// Language's: a default, which hands over own wherever the property is undefined. It reached the
 		// walk once destructuring defaults lowered (#smqr4vn), and hostOriginBinding's default check holds it.
-		{"a destructuring with a default", hostOriginGetter("performance") + "export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance = own } = p;\n" + hostOriginTested},
+		{"a destructuring with a default", hostOriginGetter("performance") +
+			"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance = own } = p;\n" +
+			hostOriginTested},
 		// Lower's: a parameter, whatever it's handed.
-		{"a parameter", "function tryGetPerformance(given: Performance): " + hostOriginReturnType + " {\n    return { shouldWriteNativeEvents: true, performance: given };\n}\n" + hostOriginPresent("tryGetPerformance(own)", "")},
+		{"a parameter", "function tryGetPerformance(given: Performance): " +
+			hostOriginReturnType +
+			" {\n    return { shouldWriteNativeEvents: true, performance: given };\n}\n" +
+			hostOriginPresent("tryGetPerformance(own)", "")},
 		// Lower's: a let, which a write can change.
-		{"a let reassigned", hostOriginGetter("performance") + "export function present(): string {\n    let p = tryGetPerformance();\n    p = { shouldWriteNativeEvents: false, performance: own };\n    const { performance } = p;\n" + hostOriginTested},
+		{"a let reassigned", hostOriginGetter("performance") +
+			"export function present(): string {\n    let p = tryGetPerformance();\n    p = { shouldWriteNativeEvents: false, performance: own };\n    const { performance } = p;\n" +
+			hostOriginTested},
 		// Compiler's must: a write to the literal's property between the call and the destructuring.
-		{"a write between the call and the destructuring", hostOriginGetter("performance") + hostOriginPresent("tryGetPerformance()", "    p.performance = own;\n")},
+		{
+			"a write between the call and the destructuring",
+			hostOriginGetter("performance") + hostOriginPresent("tryGetPerformance()", "    p.performance = own;\n"),
+		},
 		// Compiler's: the same write through an alias.
-		{"a write through an alias", hostOriginGetter("performance") + hostOriginPresent("tryGetPerformance()", "    const q = p;\n    q.performance = own;\n")},
+		{"a write through an alias", hostOriginGetter("performance") +
+			hostOriginPresent("tryGetPerformance()", "    const q = p;\n    q.performance = own;\n")},
 		// Compiler's: the result handed to a function, which writes it.
-		{"the result passed to a function", hostOriginGetter("performance") + "function replace(hooks: { performance: Performance }): void {\n    hooks.performance = own;\n}\n" + hostOriginPresent("tryGetPerformance()", "    replace(p);\n")},
+		{"the result passed to a function", hostOriginGetter("performance") +
+			"function replace(hooks: { performance: Performance }): void {\n    hooks.performance = own;\n}\n" +
+			hostOriginPresent("tryGetPerformance()", "    replace(p);\n")},
 		// Language's must: a getter on another property, which the destructuring runs first and which
 		// writes performance through this. Node prints "no" for it (Language, run on Node v24.14.1).
-		{"a getter on another property", "function tryGetPerformance(): { readonly first: number; performance: Performance; } | undefined {\n    if (typeof performance === \"object\") {\n        return {\n            get first(): number {\n                this.performance = own;\n                return 1;\n            },\n            performance,\n        };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { first, performance } = p;\n    if (first < 0) return \"negative\";\n" + hostOriginTested},
+		{
+			"a getter on another property",
+			"function tryGetPerformance(): { readonly first: number; performance: Performance; } | undefined {\n    if (typeof performance === \"object\") {\n        return {\n            get first(): number {\n                this.performance = own;\n                return 1;\n            },\n            performance,\n        };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { first, performance } = p;\n    if (first < 0) return \"negative\";\n" +
+				hostOriginTested,
+		},
 		// Language's: a return only inside a nested arrow, which is the arrow's, never the function's.
-		{"a return only in a nested arrow", "function tryGetPerformance(): " + hostOriginReturnType + " {\n    const make = (): " + hostOriginReturnType + " => {\n        if (typeof performance === \"object\") {\n            return { shouldWriteNativeEvents: true, performance };\n        }\n        return undefined;\n    };\n    make();\n    return undefined;\n}\n" + hostOriginPresent("tryGetPerformance()", "")},
+		{"a return only in a nested arrow", "function tryGetPerformance(): " +
+			hostOriginReturnType +
+			" {\n    const make = (): " +
+			hostOriginReturnType +
+			" => {\n        if (typeof performance === \"object\") {\n            return { shouldWriteNativeEvents: true, performance };\n        }\n        return undefined;\n    };\n    make();\n    return undefined;\n}\n" +
+			hostOriginPresent("tryGetPerformance()", "")},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			source := hostOriginCore(t, probe.body)
-			_, err := lowerModules(t, map[string]string{
+		test.Run(probe.name, func(test *testing.T) {
+			source := hostOriginCore(test, probe.body)
+			_, err := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
-			want := hostOriginAt(t, source, "now") + ": stage 0 can't lower " + methodPresenceUnproven + " yet"
+			want := hostOriginAt(test, source, "now") + ": stage 0 can't lower " + methodPresenceUnproven + " yet"
 			var notYet *NotYet
 			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), want) {
-				t.Errorf("got %v, want %s", err, want)
+				test.Errorf("got %v, want %s", err, want)
 			}
 		})
 	}
@@ -237,16 +288,23 @@ func TestMethodPresenceThroughHostOrigin(t *testing.T) {
 		// A spread after the host field, which overrides it: a spread anywhere but first is refused
 		// (adamic/single-spread), so the override can't be written. Its performance is optional so tsc
 		// doesn't refuse the field before it as always overwritten.
-		{"a spread after the host field", "const override: { performance?: Performance } = { performance: own };\nfunction tryGetPerformance(): " + hostOriginReturnType + " {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance, ...override };\n    }\n\n    return undefined;\n}\n" + hostOriginPresent("tryGetPerformance()", ""), "performanceCore.ts:29:62: Adamic 0.1 refuses a spread after the first field; spread once, first: { ...source, field: value } (adamic/single-spread)"},
+		{
+			"a spread after the host field",
+			"const override: { performance?: Performance } = { performance: own };\nfunction tryGetPerformance(): " +
+				hostOriginReturnType +
+				" {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance, ...override };\n    }\n\n    return undefined;\n}\n" +
+				hostOriginPresent("tryGetPerformance()", ""),
+			"performanceCore.ts:29:62: Adamic 0.1 refuses a spread after the first field; spread once, first: { ...source, field: value } (adamic/single-spread)",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			source := hostOriginCore(t, probe.body)
-			_, err := lowerModules(t, map[string]string{
+		test.Run(probe.name, func(test *testing.T) {
+			source := hostOriginCore(test, probe.body)
+			_, err := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
 			if err == nil || !strings.Contains(err.Error(), probe.want) {
-				t.Errorf("got %v, want %s", err, probe.want)
+				test.Errorf("got %v, want %s", err, probe.want)
 			}
 		})
 	}
@@ -257,17 +315,32 @@ func TestMethodPresenceThroughHostOrigin(t *testing.T) {
 	// handed to its type parameter stops first. Either way the stop is on the write's line, in these
 	// words (measured on Codex 01a1bcd8 at 40af54a1).
 	for _, probe := range []struct{ name, write, words string }{
-		{"a write to now through the local", "    performance.now = (): number => 0;\n", "Adamic 0.1 refuses a method read as a value (now would lose its object, and this with it)"},
-		{"Object.defineProperty of now through the local", "    Object.defineProperty(performance, \"now\", { value: undefined });\n", "Adamic 0.1 refuses Object.defineProperty"},
+		{
+			"a write to now through the local",
+			"    performance.now = (): number => 0;\n",
+			"Adamic 0.1 refuses a method read as a value (now would lose its object, and this with it)",
+		},
+		{
+			"Object.defineProperty of now through the local",
+			"    Object.defineProperty(performance, \"now\", { value: undefined });\n",
+			"Adamic 0.1 refuses Object.defineProperty",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			source := hostOriginCore(t, hostOriginGetter("performance")+"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n"+probe.write+hostOriginTested)
-			_, err := lowerModules(t, map[string]string{
+		test.Run(probe.name, func(test *testing.T) {
+			source := hostOriginCore(test, hostOriginGetter("performance")+
+				"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n"+
+				probe.write+
+				hostOriginTested)
+			_, err := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
 				"main.ts":            routedPerformanceMain("present", "console.log(present());"),
 			})
-			if want := hostOriginLineOf(t, source, strings.TrimSpace(probe.write)); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), probe.words) {
-				t.Errorf("got %v, want a stop on the write's line, %s, saying %s", err, want, probe.words)
+			if want := hostOriginLineOf(
+				test,
+				source,
+				strings.TrimSpace(probe.write),
+			); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), probe.words) {
+				test.Errorf("got %v, want a stop on the write's line, %s, saying %s", err, want, probe.words)
 			}
 		})
 	}
@@ -277,31 +350,43 @@ func TestMethodPresenceThroughHostOrigin(t *testing.T) {
 	// typeof Node answers "number", so it never folds to "function". A field read is no presence test
 	// (alwaysPresentMethod), so methodPresence doesn't meet it today; this holds the check that would
 	// answer if it did.
-	t.Run("timeOrigin is not a method", func(t *testing.T) {
-		l, file := hostOriginWalk(t, hostOriginCore(t, hostOriginGetter("performance")+"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n    return typeof performance.timeOrigin === \"function\" || typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n"))
-		timeOrigin := hostOriginNode(t, file, ast.KindPropertyAccessExpression, "performance.timeOrigin")
+	test.Run("timeOrigin is not a method", func(test *testing.T) {
+		l, file := hostOriginWalk(test, hostOriginCore(test, hostOriginGetter("performance")+
+			"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n    return typeof performance.timeOrigin === \"function\" || typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n"))
+		timeOrigin := hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.timeOrigin")
 		if l.hostOrigin(timeOrigin.AsPropertyAccessExpression().Expression, nil, map[*ast.Node]bool{}) == nil {
-			t.Fatal("the walk doesn't prove the destructured local the host object, so this row proves nothing")
+			test.Fatal("the walk doesn't prove the destructured local the host object, so this row proves nothing")
 		}
 		if l.hostOriginMethod(timeOrigin) {
-			t.Error("timeOrigin, a field, answers as a method")
+			test.Error("timeOrigin, a field, answers as a method")
 		}
-		if !l.hostOriginMethod(hostOriginNode(t, file, ast.KindPropertyAccessExpression, "performance.now")) {
-			t.Error("now doesn't answer as a method")
+		if !l.hostOriginMethod(hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.now")) {
+			test.Error("now doesn't answer as a method")
 		}
 	})
 
 	// Language's generator: its result is an iterator, never its return value, so a call to one is
 	// unknown. tsc refuses reading performance off a Generator, so this asks the walk itself, beside the
 	// same literal from a plain function, which it follows.
-	t.Run("a generator's result", func(t *testing.T) {
-		l, file := hostOriginWalk(t, hostOriginCore(t, tscPerformanceGetter+"function* tryGetGenerated(): Generator<never, "+hostOriginReturnType+", unknown> {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    const g = tryGetGenerated();\n    return !p ? \"absent\" : !g ? \"never\" : \"present\";\n}\n"))
+	test.Run("a generator's result", func(test *testing.T) {
+		l, file := hostOriginWalk(test, hostOriginCore(test, tscPerformanceGetter+
+			"function* tryGetGenerated(): Generator<never, "+
+			hostOriginReturnType+
+			", unknown> {\n    if (typeof performance === \"object\") {\n        return { shouldWriteNativeEvents: true, performance };\n    }\n\n    return undefined;\n}\nexport function present(): string {\n    const p = tryGetPerformance();\n    const g = tryGetGenerated();\n    return !p ? \"absent\" : !g ? \"never\" : \"present\";\n}\n"))
 		read := []string{"performance"}
-		if l.hostOrigin(hostOriginNode(t, file, ast.KindPrefixUnaryExpression, "!p").AsPrefixUnaryExpression().Operand, read, map[*ast.Node]bool{}) == nil {
-			t.Fatal("the plain function's literal isn't followed, so this row proves nothing")
+		if l.hostOrigin(
+			hostOriginNode(test, file, ast.KindPrefixUnaryExpression, "!p").AsPrefixUnaryExpression().Operand,
+			read,
+			map[*ast.Node]bool{},
+		) == nil {
+			test.Fatal("the plain function's literal isn't followed, so this row proves nothing")
 		}
-		if l.hostOrigin(hostOriginNode(t, file, ast.KindPrefixUnaryExpression, "!g").AsPrefixUnaryExpression().Operand, read, map[*ast.Node]bool{}) != nil {
-			t.Error("a generator's result answers as its return value's")
+		if l.hostOrigin(
+			hostOriginNode(test, file, ast.KindPrefixUnaryExpression, "!g").AsPrefixUnaryExpression().Operand,
+			read,
+			map[*ast.Node]bool{},
+		) != nil {
+			test.Error("a generator's result answers as its return value's")
 		}
 	})
 }
