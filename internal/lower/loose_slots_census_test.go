@@ -29,50 +29,50 @@ var looseCensusWaiting = map[string]bool{
 // Not parallel: a measurement that lowers the oracle corpus one program at a time, read as one log.
 // TestLooseSlotStopCensus measures which of the oracle's fixtures naming
 // unknown or object the loose-slot stop walls. A program reaches the stop only once everything before the
-// cycle finder lowered it, so each one listed is newly walled. ENTRY-ONLY lines are walled programs not
-// known to wait on Adamic, and should be none; WAITING lines are looseCensusWaiting's. It's a measurement,
+// cycle finder lowered it, so each one listed is newly walled. `ENTRY-ONLY` lines are walled programs not
+// known to wait on Adamic, and should be none; `WAITING` lines are looseCensusWaiting's. It's a measurement,
 // not a pin.
-func TestLooseSlotStopCensus(t *testing.T) {
-	root, err := filepath.Abs("../oracle/testdata")
-	if err != nil {
-		t.Fatal(err)
+func TestLooseSlotStopCensus(test *testing.T) {
+	root, absolutePathError := filepath.Abs("../oracle/testdata")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	paths := []string{}
-	err = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || strings.Contains(path, "loose_slot_cycles") {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || entry.IsDir() || strings.Contains(path, "loose_slot_cycles") {
+			return pathError
 		}
 		if extension := filepath.Ext(path); extension != ".a" && extension != ".ts" {
 			return nil
 		}
-		text, err := os.ReadFile(path)
-		if err == nil && looseCensusText.Match(text) {
+		text, readError := os.ReadFile(path)
+		if readError == nil && looseCensusText.Match(text) {
 			paths = append(paths, path)
 		}
-		return err
+		return readError
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	counts := map[string]int{}
 	for _, path := range paths {
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			t.Fatal(err)
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
-		err = looseLowered(path)
+		lowerError := looseLowered(path)
 		switch {
-		case err == nil:
+		case lowerError == nil:
 			counts["lowered"]++
-		case !strings.Contains(err.Error(), looseStopWords):
+		case !strings.Contains(lowerError.Error(), looseStopWords):
 			counts["stopped otherwise"]++
 		case looseCensusWaiting[filepath.ToSlash(relative)]:
 			counts["waiting"]++
-			t.Logf("WAITING %s: %v", relative, err)
+			test.Logf("WAITING %s: %v", relative, lowerError)
 		default:
 			counts["entry"]++
-			t.Logf("ENTRY-ONLY %s: %v", relative, err)
+			test.Logf("ENTRY-ONLY %s: %v", relative, lowerError)
 		}
 	}
-	t.Logf("CENSUS fixtures %d lowered %d entry-only %d waiting %d stopped-otherwise %d", len(paths), counts["lowered"], counts["entry"], counts["waiting"], counts["stopped otherwise"])
+	test.Logf("CENSUS fixtures %d lowered %d entry-only %d waiting %d stopped-otherwise %d", len(paths), counts["lowered"], counts["entry"], counts["waiting"], counts["stopped otherwise"])
 }

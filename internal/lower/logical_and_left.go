@@ -59,6 +59,9 @@ func (lowering *lowering) falsyArms(own *checker.Type) *checker.Type {
 // signatures alone and a structural type whose required members a primitive has, such as `{ length: number }`, are
 // kept. A union is proved when each member is; a type parameter when its base constraint is. An intersection is kept, a
 // brand among them, and so is anything else: `unknown`, `any`, a primitive, an unconstrained type parameter.
+//
+// Mutates: visiting is the walk's set of types already asked, shared with every call it makes so a recursive type
+// is asked once.
 func (lowering *lowering) onlyObject(subjectType *checker.Type, visiting map[*checker.Type]bool) bool {
 	if visiting[subjectType] {
 		return false

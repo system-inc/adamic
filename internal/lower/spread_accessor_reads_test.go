@@ -83,40 +83,40 @@ func TestSpreadAccessorNames(test *testing.T) {
 // written and the kind it wants, then the kind it found, typeof's word or null, which only the run time knows:
 // "field read failed: copy.weight is not a number; expected number, found string". Mutant
 // (spread_accessor_reads.mutants.md): the check dropped reds this test.
-func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
-	t.Parallel()
+func TestSpreadAccessorReadChecksTheKind(test *testing.T) {
+	test.Parallel()
 	program, lowerSourceAsError := lowerSourceAs(
-		t,
+		test,
 		spreadAccessorPrelude+
 			"class Sized { readonly label = \"t\"; get weight(): number { return 20; } }\nconst built: Source = new Sized();\nconst copy: Source = { ...built };\nconsole.log(typeof copy.weight);\n",
 		".ts",
 	)
 	if lowerSourceAsError != nil {
-		t.Fatal(lowerSourceAsError)
+		test.Fatal(lowerSourceAsError)
 	}
 	helper := slices.IndexFunc(
 		program.Functions,
 		func(function ir.Function) bool { return function.Name == "spread_accessor_read" },
 	)
 	if helper < 0 {
-		t.Fatal("no spread_accessor_read helper: the read wasn't read by name")
+		test.Fatal("no spread_accessor_read helper: the read wasn't read by name")
 	}
 	function := program.Functions[helper]
 	if !function.CheckedUnionNarrow || function.Returns != ir.MaybeNumber || len(function.Body) != 2 {
-		t.Fatalf("the helper is %+v, want a checked narrow to number | undefined after one test", function)
+		test.Fatalf("the helper is %+v, want a checked narrow to number | undefined after one test", function)
 	}
 	test, tested := function.Body[0].(ir.If)
 	if !tested || len(test.Then) != 1 {
-		t.Fatalf("the helper's first statement is %#v, want the tag's test", function.Body[0])
+		test.Fatalf("the helper's first statement is %#v, want the tag's test", function.Body[0])
 	}
 	stop, stops := test.Then[0].(ir.Panic)
 	message, joined := stop.Message.(ir.Concat)
 	if !stops || !joined || len(message.Parts) != 2 {
-		t.Fatalf("the test's arm is %#v, want a panic with the read's words and the kind it found", test.Then[0])
+		test.Fatalf("the test's arm is %#v, want a panic with the read's words and the kind it found", test.Then[0])
 	}
 	const words = "field read failed: copy.weight is not a number; expected number, found "
 	if start, constant := message.Parts[0].(ir.StringConstant); !constant || program.Strings[start.Index] != words {
-		t.Fatalf("the panic's words start %#v, want %q", message.Parts[0], words)
+		test.Fatalf("the panic's words start %#v, want %q", message.Parts[0], words)
 	}
 	foundWord, conditional := message.Parts[1].(ir.Conditional)
 	_, nullTested := foundWord.Condition.(ir.IsNull)
@@ -128,7 +128,7 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 		program.Strings[null.Index] != "null" ||
 		!otherwise ||
 		foundWord.Of != ir.String {
-		t.Fatalf("the panic's found word is %#v, want null for null and typeof's word otherwise", message.Parts[1])
+		test.Fatalf("the panic's found word is %#v, want null for null and typeof's word otherwise", message.Parts[1])
 	}
 	negated, not := test.Condition.(ir.Unary)
 	either, or := negated.Operand.(ir.Binary)
@@ -145,7 +145,7 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 		!constant ||
 		program.Strings[named.Index] != "number" ||
 		!undefined {
-		t.Fatalf("the test is %#v, want typeof against number or undefined", test.Condition)
+		test.Fatalf("the test is %#v, want typeof against number or undefined", test.Condition)
 	}
 	found := false
 	walk(program.Main, func(node any) bool {
@@ -157,7 +157,7 @@ func TestSpreadAccessorReadChecksTheKind(t *testing.T) {
 		return true
 	})
 	if !found {
-		t.Fatal("the helper isn't called with Reflect's run-time key read of weight")
+		test.Fatal("the helper isn't called with Reflect's run-time key read of weight")
 	}
 }
 

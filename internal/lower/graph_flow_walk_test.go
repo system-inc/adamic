@@ -72,6 +72,7 @@ func TestGraphAllocationSiteContainers(test *testing.T) {
 			test.Errorf("stale allocation traversal probe %s", kind.Name())
 		}
 		test.Run(kind.Name(), func(test *testing.T) {
+			test.Parallel()
 			value := reflect.New(kind).Elem()
 			value.Set(reflect.ValueOf(allocation))
 			value.FieldByName("GraphTypes").Set(reflect.ValueOf([]int{17}))
@@ -86,6 +87,7 @@ func TestGraphAllocationSiteContainers(test *testing.T) {
 			}
 			for name, input := range inputs {
 				test.Run(name, func(test *testing.T) {
+					test.Parallel()
 					next := 0
 					output := graphAllocationSites(reflect.ValueOf(input), &next)
 					if next != -1 {
@@ -106,7 +108,14 @@ func TestGraphAllocationSiteContainers(test *testing.T) {
 					for output.Kind() == reflect.Ptr || output.Kind() == reflect.Interface {
 						output = output.Elem()
 					}
-					ids := output.FieldByName("GraphTypes").Interface().([]int)
+					ids, isIds := output.FieldByName("GraphTypes").Interface().([]int)
+					if !isIds {
+						test.Fatalf(
+							"GraphTypes behind %s is %T, want []int",
+							name,
+							output.FieldByName("GraphTypes").Interface(),
+						)
+					}
 					if !reflect.DeepEqual(ids, []int{17, -1}) {
 						test.Fatalf("allocation IDs = %v, want checker ID and site ID", ids)
 					}
@@ -137,10 +146,15 @@ func TestGraphMetadataKeepsViewAllocationsUnknown(test *testing.T) {
 		ir.RecordCall{}, ir.RecordLiteral{},
 	} {
 		next := 0
-		value := graphAllocationSites(reflect.ValueOf(expression), &next).Interface().(ir.Expression)
+		value, isExpression := graphAllocationSites(reflect.ValueOf(expression), &next).Interface().(ir.Expression)
+		if !isExpression {
+			test.Fatalf("the site walk turned %T into something other than an expression", expression)
+		}
 		known, unknown := false, false
 		graph := newAllocationFlowGraph(&ir.Program{})
-		graph.follow(value, func(int) { known = true }, func(int) {}, func(string) { unknown = true })
+		graph.follow(value, func(int) { known = true }, func(int) {
+			// A demand on a site is no allocation the view proof could know; only the other two answers count.
+		}, func(string) { unknown = true })
 		if known || !unknown {
 			test.Fatalf("graph metadata certified a view allocation: %T", expression)
 		}

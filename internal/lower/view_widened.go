@@ -45,6 +45,15 @@ const (
 	viewedFieldSite = 2
 )
 
+// viewWidenedReadRuns, when a test sets it, counts checkViewWidenedReads' runs, so a test can hold a
+// first-link lowering to one run however many findings it traps. It's nil outside that test.
+var viewWidenedReadRuns atomic.Pointer[atomic.Int64]
+
+// viewLieCompared, set only by tests, is shown every view's lie as checkViewWidenedReads weighs it,
+// with the names it was taken from, so a test can hold both to the walk they replaced. Tests that
+// set it aren't parallel, and no parallel test runs beside a sequential one.
+var viewLieCompared atomic.Pointer[func(*lowering, *viewContractNames, viewSource, viewLie)]
+
 // A checked view's fields are checked where they're read, under the view's receiver type
 // (CheckedFieldKey). The value the view admitted can be seen as another type after: widened by an
 // assignment, an argument, a return, a field or element store, a capture or a conditional's arm.
@@ -399,6 +408,8 @@ func deepReach(graph *allocationFlowGraph, value ir.Expression, hit func(int) bo
 // narrowedEntries adds to locals each local a read of was narrowed to a type holding target, the
 // value a predicate's true result admits at its caller. It says false when a field read was
 // narrowed to one too, a value with no local to name.
+//
+// Mutates: locals is the caller's set of the locals a read narrowed, which this adds each one found to.
 func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]bool) bool {
 	for _, narrowed := range lowering.narrowedFields {
 		if lowering.typeHolds(narrowed, target) {
@@ -416,10 +427,14 @@ func (lowering *lowering) narrowedEntries(target *checker.Type, locals map[int]b
 // typeHolds says whether a type is target, or a union or intersection holding it. A member is
 // taken as it is: GetNonNullableType of a type parameter is an intersection holding it again.
 func (lowering *lowering) typeHolds(held, target *checker.Type) bool {
-	held = lowering.checker.GetNonNullableType(lowering.concrete(held))
-	return held.Id() == target.Id() || lowering.membersHold(held, target, map[*checker.Type]bool{})
+	nonNullable := lowering.checker.GetNonNullableType(lowering.concrete(held))
+	return nonNullable.Id() == target.Id() || lowering.membersHold(nonNullable, target, map[*checker.Type]bool{})
 }
 
+// membersHold says whether held is target, or a union or intersection whose members, at any depth, hold it.
+//
+// Mutates: seen is the walk's set of types already asked, shared with every call it makes so a recursive type is
+// asked once.
 func (lowering *lowering) membersHold(held, target *checker.Type, seen map[*checker.Type]bool) bool {
 	if held.Id() == target.Id() {
 		return true
@@ -524,15 +539,6 @@ type viewContractNames struct {
 // edge the components cross, and each name a component or a lie takes in. It's nil outside that
 // test.
 var viewContractNameSteps atomic.Pointer[atomic.Int64]
-
-// viewWidenedReadRuns, when a test sets it, counts checkViewWidenedReads' runs, so a test can hold a
-// first-link lowering to one run however many findings it traps. It's nil outside that test.
-var viewWidenedReadRuns atomic.Pointer[atomic.Int64]
-
-// viewLieCompared, set only by tests, is shown every view's lie as checkViewWidenedReads weighs it,
-// with the names it was taken from, so a test can hold both to the walk they replaced. Tests that
-// set it aren't parallel, and no parallel test runs beside a sequential one.
-var viewLieCompared atomic.Pointer[func(*lowering, *viewContractNames, viewSource, viewLie)]
 
 // newViewContractNames finds the contracts' components with Tarjan's algorithm, on a stack of its
 // own, since tsc's contract graph is deep. A component comes out after every component it reaches,
@@ -646,6 +652,8 @@ func viewContractEdge(edges []int, id ir.ViewContractID, count int) []int {
 
 // take adds the component of contract id to components, unless id names none: 0, or past the
 // contracts, which add no name.
+//
+// Mutates: components is the caller's set of components, which this adds the contract's to.
 func (contractNames *viewContractNames) take(id ir.ViewContractID, components map[int]bool) {
 	if id == 0 || int(id) > len(contractNames.component) {
 		return
@@ -654,6 +662,8 @@ func (contractNames *viewContractNames) take(id ir.ViewContractID, components ma
 }
 
 // add adds every name of each of components to names.
+//
+// Mutates: names is the caller's set of names, which this adds each component's to.
 func (contractNames *viewContractNames) add(components map[int]bool, names map[string]bool) {
 	steps := int64(len(components))
 	for component := range components {

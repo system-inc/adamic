@@ -10,11 +10,11 @@ import (
 // A binding freezes its origin only when no write in the closed program replaces it.
 // Indexed shape mutations select record storage and invalidate this allocation proof.
 // Follow imported symbols and annotated aliases, but do not infer origins for parameters or calls.
-func (lowering *lowering) enumerationProven(node *ast.Node, element *checker.Type, depth int) bool {
-	if node == nil || depth > 32 {
+func (lowering *lowering) enumerationProven(written *ast.Node, element *checker.Type, depth int) bool {
+	if written == nil || depth > 32 {
 		return false
 	}
-	node = ast.SkipParentheses(node)
+	node := ast.SkipParentheses(written)
 	if lowering.enumObject(node) != nil {
 		return true
 	}

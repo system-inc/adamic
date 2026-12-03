@@ -140,6 +140,8 @@ console.log(String(checked.flag));
 `)
 }
 
+const functionConstructorRuleCStop = "writing undefined or null into a checked field, whose checked write can't change the representation its slot holds"
+
 // Ordinary function bodies stop at this during lowering. At Rule C itself, exempting every this write
 // loses the scalar stop for the same target.
 func TestFunctionConstructorRuleCOrdinaryFunctionWriteStops(test *testing.T) {
@@ -162,8 +164,6 @@ function G(this: S): void { this.flag = undefined; }
 	lowering.loweredStatements = map[*ast.Node]bool{statement: true}
 	requireFunctionConstructorRuleCNotYet(test, lowering.checkSourceSlotPending(), functionConstructorRuleCStop)
 }
-
-const functionConstructorRuleCStop = "writing undefined or null into a checked field, whose checked write can't change the representation its slot holds"
 
 func requireFunctionConstructorRuleCStop(test *testing.T, source string) {
 	test.Helper()

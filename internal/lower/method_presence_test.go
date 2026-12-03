@@ -210,6 +210,7 @@ func TestMethodPresenceCallChecksItsOwnRead(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, probe.source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -373,7 +374,11 @@ func TestMethodPresenceRestsOnTheseStops(test *testing.T) {
 				}
 				// The presence test is the program's last line, so a stop on an earlier one comes first.
 				stopped, _, _ := strings.Cut(probe.at, ":")
-				if line, _ := strconv.Atoi(stopped); line >= strings.Count(probe.source, "\n") {
+				line, atoiError := strconv.Atoi(stopped)
+				if atoiError != nil {
+					test.Fatalf("the stop's position %q starts with no line: %v", probe.at, atoiError)
+				}
+				if line >= strings.Count(probe.source, "\n") {
 					test.Errorf(
 						"stopped on line %d, not before the presence test on line %d",
 						line,

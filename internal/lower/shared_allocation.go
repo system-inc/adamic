@@ -337,8 +337,11 @@ func (finder *cycleFinder) allocationShapesSeenAs(proven *checker.Type) []*check
 
 // requiredBy adds to groups, once each, every group whose required names shape holds, counting, for each name shape
 // holds, the groups requiring it: a group is reached when the count meets its required names.
+//
+// Mutates: finder is the cycle finder asking, whose count of allocation tests this adds each test to.
 func (index *allocationIndex) requiredBy(finder *cycleFinder, shape *allocationShape, groups []int) []int {
 	index.query++
+	reached := groups
 	touched := []int{}
 	for name := range shape.held {
 		for _, at := range index.requiring[name] {
@@ -349,7 +352,7 @@ func (index *allocationIndex) requiredBy(finder *cycleFinder, shape *allocationS
 			index.counts[at]++
 			if index.counts[at] == len(index.groups[at].shape.required) && index.marks[at] != index.query {
 				index.marks[at] = index.query
-				groups = append(groups, at)
+				reached = append(reached, at)
 			}
 		}
 	}
@@ -359,30 +362,33 @@ func (index *allocationIndex) requiredBy(finder *cycleFinder, shape *allocationS
 	for _, at := range index.unrequired {
 		if index.marks[at] != index.query {
 			index.marks[at] = index.query
-			groups = append(groups, at)
+			reached = append(reached, at)
 		}
 	}
-	return groups
+	return reached
 }
 
 // holdersOf adds to groups every group holding all of shape's required names, not already among them, read from
 // the fewest groups holding one of those names.
+//
+// Mutates: finder is the cycle finder asking, whose count of allocation tests this adds each test to.
 func (index *allocationIndex) holdersOf(finder *cycleFinder, shape *allocationShape, groups []int) []int {
 	index.query++
 	for _, at := range groups {
 		index.marks[at] = index.query
 	}
+	holders := groups
 	add := func(at int) {
 		if index.marks[at] != index.query {
 			index.marks[at] = index.query
-			groups = append(groups, at)
+			holders = append(holders, at)
 		}
 	}
 	if len(shape.required) == 0 {
 		for at := range index.groups {
 			add(at)
 		}
-		return groups
+		return holders
 	}
 	fewest := index.holding[shape.required[0]]
 	for _, name := range shape.required[1:] {
@@ -396,5 +402,5 @@ func (index *allocationIndex) holdersOf(finder *cycleFinder, shape *allocationSh
 			add(at)
 		}
 	}
-	return groups
+	return holders
 }

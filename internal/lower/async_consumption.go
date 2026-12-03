@@ -8,6 +8,11 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
+// stringLengthConsumption is the NotYet of a promise the consumption proof can't see awaited only
+// because a string past V8's longest could throw first (#c3bk0fp). It lifts once the runtime reports
+// an unobserved rejection as Node does, so the proof no longer needs every promise fulfilled.
+const stringLengthConsumption = "an await in an async function whose completion may throw at the string-length limit before every pending promise is awaited"
+
 // A rejecting promise needs a consumer before control can leave its scope. A
 // direct synchronous return transfers that obligation to the caller. Aliases
 // remain the same obligation; a fulfilled library promise needs no rejection
@@ -39,11 +44,6 @@ func (lowering *lowering) checkPromiseConsumption() error {
 	return lowering.notYet(node, stringLengthConsumption)
 }
 
-// stringLengthConsumption is the NotYet of a promise the consumption proof can't see awaited only
-// because a string past V8's longest could throw first (#c3bk0fp). It lifts once the runtime reports
-// an unobserved rejection as Node does, so the proof no longer needs every promise fulfilled.
-const stringLengthConsumption = "an await in an async function whose completion may throw at the string-length limit before every pending promise is awaited"
-
 // consumptionStop is where the consumption proof stopped: the node it reports at, and the first
 // template or concatenation (an ir.Concat Site, 0 for none) whose string-length edge it leaned on.
 type consumptionStop struct {
@@ -59,10 +59,11 @@ func firstSite(left, right int) int {
 	return left
 }
 
-// lengthSite is the first site of a concatenation in value that can throw past V8's longest, or 0.
-func lengthSite(value any) int {
+// lengthSite is the first site of a concatenation in statement that can throw past V8's longest, or 0.
+// An expression is read as the statement that evaluates it, ir.Evaluate.
+func lengthSite(statement ir.Statement) int {
 	site := 0
-	walk(value, func(node any) bool {
+	walk(statement, func(node any) bool {
 		if concat, ok := node.(ir.Concat); ok && ir.StringLengthMayThrow(concat) {
 			site = firstSite(site, concat.Site)
 		}
@@ -101,7 +102,7 @@ func (lowering *lowering) asyncCompletion(graph *flow.Function) asyncCompletion 
 			if flow.CanThrowBeyondStringLength(lowering.result, instruction) {
 				completion.lengthOnly = false
 			} else {
-				completion.site = firstSite(completion.site, lengthSite(instruction.Expression))
+				completion.site = firstSite(completion.site, lengthSite(ir.Evaluate{Value: instruction.Expression}))
 			}
 		case *flow.Goto:
 			completion.lengthOnly = completion.lengthOnly && terminal.Block != thrown
@@ -115,6 +116,10 @@ func (lowering *lowering) asyncCompletion(graph *flow.Function) asyncCompletion 
 			completion.lengthOnly = completion.lengthOnly &&
 				terminal.Consequent != thrown &&
 				terminal.Alternate != thrown
+		case *flow.Return, *flow.Throw, *flow.Unreachable, *flow.Yield:
+			// None of these is a way into thrown the completion weighs: a return, a throw and an
+			// unreachable end their block, and an async function's graph holds no yield, since an
+			// async generator is refused before lowering.
 		}
 	}
 	return completion
@@ -127,14 +132,14 @@ func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, leng
 	mutable := map[int]bool{}
 	collect := func(statements []ir.Statement) {
 		walk(statements, func(node any) bool {
-			switch value := node.(type) {
+			switch statement := node.(type) {
 			case ir.Declare:
-				if value.Value != nil && value.Value.Type() == ir.Promise {
-					initializers[value.Local] = value.Value
+				if statement.Value != nil && statement.Value.Type() == ir.Promise {
+					initializers[statement.Local] = statement.Value
 				}
 			case ir.Assign:
-				if value.Value.Type() == ir.Promise {
-					mutable[value.Local] = true
+				if statement.Value.Type() == ir.Promise {
+					mutable[statement.Local] = true
 				}
 			}
 			return true
@@ -201,28 +206,31 @@ func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, leng
 	consumedAfter = func(statements []ir.Statement, local int) bool {
 		for _, statement := range statements {
 			var expression ir.Expression
-			switch value := statement.(type) {
+			switch typed := statement.(type) {
 			case ir.Declare:
-				expression = value.Value
+				expression = typed.Value
 			case ir.Evaluate:
-				expression = value.Value
+				expression = typed.Value
 			case ir.Return:
-				read, ok := value.Value.(ir.Read)
+				read, ok := typed.Value.(ir.Read)
 				return ok &&
 					read.Of == ir.Promise &&
 					origin(read.Local, map[int]bool{}) == origin(local, map[int]bool{})
 			case ir.Block:
-				if consumedAfter(value.Body, local) {
+				if consumedAfter(typed.Body, local) {
 					return true
 				}
 			case ir.If:
-				if consumedAfter(value.Then, local) && consumedAfter(value.Else, local) {
+				if consumedAfter(typed.Then, local) && consumedAfter(typed.Else, local) {
 					return true
 				}
 			case ir.Try:
-				if consumedAfter(value.Body, local) {
+				if consumedAfter(typed.Body, local) {
 					return true
 				}
+			default:
+				// Any other statement holds no expression of its own here and doesn't consume the
+				// promise by itself; the barrier and throw checks below still read it whole.
 			}
 			// NormalizeAsync (run before this proof) gives every await its own declaration, after one for
 			// each operand evaluated before it, so an await is only ever a declaration's whole value or a
@@ -236,11 +244,11 @@ func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, leng
 			// A prior rejection or abrupt completion could bypass the later consumer.
 			barrier := false
 			walk(statement, func(node any) bool {
-				switch value := node.(type) {
+				switch walked := node.(type) {
 				case ir.Return, ir.Throw, ir.Panic, ir.Break, ir.Continue:
 					barrier = true
 				case ir.Await:
-					barrier = barrier || !fulfilled(value.Value, map[int]bool{})
+					barrier = barrier || !fulfilled(walked.Value, map[int]bool{})
 				}
 				return !barrier
 			})
@@ -252,7 +260,7 @@ func (lowering *lowering) promiseConsumption(graphs map[int]*flow.Function, leng
 			}
 			if flow.CanThrow(lowering.result, instruction) {
 				if !flow.CanThrowBeyondStringLength(lowering.result, instruction) {
-					near = firstSite(near, lengthSite(expression))
+					near = firstSite(near, lengthSite(ir.Evaluate{Value: expression}))
 					if !lengths {
 						continue
 					}

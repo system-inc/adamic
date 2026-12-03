@@ -227,8 +227,8 @@ func (lowering *lowering) enumIdentity(proven *checker.Type) *ast.Symbol {
 	return nil
 }
 
-func (lowering *lowering) enumMember(node *ast.Node) *ast.Node {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) enumMember(written *ast.Node) *ast.Node {
+	node := ast.SkipParentheses(written)
 	if node.Kind != ast.KindPropertyAccessExpression &&
 		node.Kind != ast.KindElementAccessExpression &&
 		node.Kind != ast.KindIdentifier {
@@ -620,6 +620,12 @@ func (lowering *lowering) enumTagUnproven(
 	return declared, observed, hazard, true
 }
 
+// enumTagSwingSites, when a test sets it, records each .ts refinement that took the swing's checked view in
+// place of family 1's refusal, at the site the refusal names, keyed by its file's directory. A refusal in .ts
+// can't be seen once the swing lowers it, so a .ts test pins the same site the .a refusal names here, and a
+// mutant that proves a refinement it shouldn't leaves no site and goes red. Production leaves it nil.
+var enumTagSwingSites *enumTagSwingRecord
+
 func (lowering *lowering) enumRefusal(node *ast.Node) error {
 	if declared, observed, hazard, unproven := lowering.enumTagUnproven(node); unproven {
 		// The swing (rulings.md:258 as amended for .ts, Adamic's ruling of Nov 25 on #x2cjvy9): in .ts,
@@ -816,8 +822,8 @@ func refinedToObject(refined *checker.Type) bool {
 // enums are open, so writes back into a whole one stay admitted; a slot that is one member, or a
 // numeric literal, is refused. A field is judged in every member of its receiver's type, since the
 // union's own property for kind: Kind.Text | kind: Kind.Count is the whole open enum.
-func (lowering *lowering) literalUpdateSlot(updated *ast.Node) *checker.Type {
-	updated = ast.SkipParentheses(updated)
+func (lowering *lowering) literalUpdateSlot(written *ast.Node) *checker.Type {
+	updated := ast.SkipParentheses(written)
 	slots := []*checker.Type{}
 	if updated.Kind == ast.KindPropertyAccessExpression || updated.Kind == ast.KindElementAccessExpression {
 		var receiver *ast.Node
@@ -978,12 +984,6 @@ func (lowering *lowering) narrowedCheckedViews(node *ast.Node, declared, observe
 	}
 	return nil
 }
-
-// enumTagSwingSites, when a test sets it, records each .ts refinement that took the swing's checked view in
-// place of family 1's refusal, at the site the refusal names, keyed by its file's directory. A refusal in .ts
-// can't be seen once the swing lowers it, so a .ts test pins the same site the .a refusal names here, and a
-// mutant that proves a refinement it shouldn't leaves no site and goes red. Production leaves it nil.
-var enumTagSwingSites *enumTagSwingRecord
 
 type enumTagSwingRecord struct {
 	mutex sync.Mutex

@@ -230,8 +230,8 @@ func TestProgramRegionAcyclicLayoutsStayCounted(test *testing.T) {
 	}
 	marked := 0
 	for _, function := range program.Functions {
-		walk(function.Body, func(n any) bool {
-			if literal, ok := n.(ir.ObjectLiteral); ok {
+		walk(function.Body, func(node any) bool {
+			if literal, ok := node.(ir.ObjectLiteral); ok {
 				for _, field := range literal.Fields {
 					if field.Name == "next" {
 						if !literal.ProgramRegion {
@@ -314,8 +314,8 @@ func TestProgramRegionAcyclicContainerLayouts(test *testing.T) {
 	}
 	counted := 0
 	for _, function := range program.Functions {
-		walk(function.Body, func(n any) bool {
-			if object, ok := n.(ir.ObjectLiteral); ok {
+		walk(function.Body, func(node any) bool {
+			if object, ok := node.(ir.ObjectLiteral); ok {
 				recursive := false
 				for _, field := range object.Fields {
 					recursive = recursive || field.Name == "next"
@@ -324,7 +324,7 @@ func TestProgramRegionAcyclicContainerLayouts(test *testing.T) {
 					test.Fatal("acyclic container element was selected")
 				}
 			}
-			if literal, ok := n.(ir.ArrayLiteral); ok {
+			if literal, ok := node.(ir.ArrayLiteral); ok {
 				if literal.ProgramRegion {
 					test.Fatal("acyclic container joined Program region")
 				}

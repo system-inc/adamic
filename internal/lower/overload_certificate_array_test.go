@@ -367,7 +367,8 @@ func overloadCertificateProbe(
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
 	lowering := &lowering{program: program, checker: checked, result: &ir.Program{}}
-	var found, overload *ast.Node
+	var found *ast.Node
+	var overload *ast.Node
 	var visit func(node *ast.Node) bool
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindCallExpression ||

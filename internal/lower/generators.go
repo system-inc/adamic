@@ -217,6 +217,9 @@ func generatorForm(node *ast.Node) string {
 // generatorSignature writes a generator's result: a Generator, which yields one slot per value.
 // Its parameters are written by signature, as any function's are, and must be plain names, since a
 // default, a pattern or a rest would run or bind at the call, which isn't built yet.
+//
+// Mutates: function is the function lowering.signature is filling in, which this marks a generator and gives
+// its result.
 func (lowering *lowering) generatorSignature(function *ir.Function, declaration *ast.Node) error {
 	for _, parameter := range declaration.Parameters() {
 		declared := parameter.AsParameterDeclaration()
@@ -413,8 +416,8 @@ func (lowering *lowering) yieldStatement(node *ast.Node) ([]ir.Statement, error)
 // nested generator is found by its binding in its parent's scope (nestedGeneratorCallee), and one
 // written in place is the callee itself, lowered the first time any consumer asks
 // (inPlaceGenerator).
-func (lowering *lowering) generatorCallee(node *ast.Node) (int, bool, error) {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) generatorCallee(written *ast.Node) (int, bool, error) {
+	node := ast.SkipParentheses(written)
 	if node.Kind != ast.KindCallExpression {
 		return 0, false, nil
 	}
@@ -1118,7 +1121,13 @@ func (lowering *lowering) collectGenerator(node *ast.Node, function int) (ir.Exp
 	if generatorCallError != nil {
 		return nil, 0, generatorCallError
 	}
-	call := made.(ir.Call)
+	call, isCall := made.(ir.Call)
+	if !isCall {
+		return nil, 0, lowering.generatorNotYet(
+			node,
+			"consumed by spread or Array.from through a call that isn't a direct one",
+		)
+	}
 	yields := lowering.result.Functions[function].Yields
 	helper := len(lowering.result.Functions)
 	lowering.result.Functions = append(

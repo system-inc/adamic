@@ -19,8 +19,8 @@ MUTANTS = [
      'if ast.SkipParentheses(call.Expression).Kind == ast.KindPropertyAccessExpression { return ir.Call{Function: function, Arguments: arguments, Spread: spread, Returns: lowering.result.Functions[function].Returns}, nil }\n\treturn lowering.censusOverloadResult(call, ir.Call{\n\t\tFunction:  function,\n\t\tArguments: arguments,\n\t\tSpread:    spread,\n\t\tReturns:   lowering.result.Functions[function].Returns,\n\t})',
      './internal/oracle', '^TestQualifiedPredicate(NamespaceAssertions|ReexportAssertions|ModuleAssertions)$'),
     ('identifier-only-false-walk', 'internal/lower/predicate_false_flow.go',
-     'if falseFlow.l.directPredicateCallee(callee, declaration) {',
-     'if ast.IsIdentifier(callee) && falseFlow.l.directPredicateCallee(callee, declaration) {',
+     'if falseFlow.lowering.directPredicateCallee(callee, declaration) {',
+     'if ast.IsIdentifier(callee) && falseFlow.lowering.directPredicateCallee(callee, declaration) {',
      './internal/lower', '^TestQualifiedPredicateFalseSideReadLowers$'),
 ]
 

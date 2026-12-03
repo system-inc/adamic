@@ -78,7 +78,8 @@ func TestAssertDefinedPredicate(test *testing.T) {
 			}
 			run := func(command *exec.Cmd, stdout, stderr string, code int) {
 				test.Helper()
-				var out, diagnostic bytes.Buffer
+				var out bytes.Buffer
+				var diagnostic bytes.Buffer
 				command.Stdout, command.Stderr = &out, &diagnostic
 				status := 0
 				if runError := command.Run(); runError != nil {

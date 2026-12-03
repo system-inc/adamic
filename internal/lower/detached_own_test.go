@@ -22,6 +22,7 @@ func TestDetachedOwnRefusals(test *testing.T) {
 		"const own=Object.prototype.hasOwnProperty; own?.call({}, 'x');",
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, source)
 			var refused *Refused
 			if !errors.As(lowerSourceError, &refused) || !strings.Contains(lowerSourceError.Error(), "hasOwnProperty") {
@@ -42,6 +43,7 @@ func TestDetachedOwnRepresentation(test *testing.T) {
 		"function own(map: object, key: string): boolean {const other=map; return Object.prototype.hasOwnProperty.call(map,key);}",
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			if _, lowerSourceError := lowerSource(test, source); lowerSourceError == nil {
 				test.Fatal("an erased or unsupported storage representation must not compile")
 			}
@@ -58,6 +60,7 @@ func TestDetachedOwnAreaAdapters(test *testing.T) {
 		`const values=Object.values; const fixed={x:1}; console.log(values(fixed).join(','));`,
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			if _, lowerSourceError := lowerSource(test, source); lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
 			}

@@ -25,6 +25,7 @@ function show(r: Reason | undefined): void {
 func TestCheckedPredicateKindSet(test *testing.T) {
 	test.Parallel()
 	test.Run("ReferencedFile", func(test *testing.T) {
+		test.Parallel()
 		path := writeAgreementSource(test, "main.ts", predicateKindSetTypes+`
 function isRef(r: Reason | undefined): r is Ref {
     switch (r?.kind) {
@@ -59,6 +60,7 @@ show(undefined);
 	})
 
 	test.Run("wrong_kind", func(test *testing.T) {
+		test.Parallel()
 		checkPredicateKindSetFailure(test, predicateKindSetTypes+`
 function isRef(r: Reason | undefined): r is Ref { return r !== undefined; }
 `+predicateKindSetShow+`
@@ -68,6 +70,7 @@ console.log("unreachable");
 	})
 
 	test.Run("wrong_layout", func(test *testing.T) {
+		test.Parallel()
 		checkPredicateKindSetFailure(test, predicateKindSetTypes+`
 interface Wide { kind: K; file: string; index?: number }
 function isRef(r: Wide): r is Ref { return r.file !== ""; }
@@ -131,6 +134,7 @@ func TestCheckedPredicateKindSetRefusals(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := probe.declarations + `
 interface Wide { kind: number | string }
 interface Target { ` + probe.kind + `; index: number }
@@ -165,6 +169,7 @@ function show(reason: Reason): void {
 func TestCheckedPredicateKindSetFalse(test *testing.T) {
 	test.Parallel()
 	test.Run("overlap", func(test *testing.T) {
+		test.Parallel()
 		source := strings.Replace(predicateKindSetFalse, "kind: 3", "kind: 1", 1) +
 			`show({ kind: 1, marked: false, name: "other" });`
 		_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, source)
@@ -186,6 +191,7 @@ func TestCheckedPredicateKindSetFalse(test *testing.T) {
 show({ kind: 2, marked: true, file: "ref" });`, "ref\n"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			program := lowersAndAgreesWithNodeAs(test, probe.source, ".ts")
 			code, stdout, stderr := brandedNative(test, program)
 			if code != 0 || stdout != probe.stdout || stderr != "" {
@@ -195,6 +201,7 @@ show({ kind: 2, marked: true, file: "ref" });`, "ref\n"},
 	}
 
 	test.Run("lying_false", func(test *testing.T) {
+		test.Parallel()
 		checkPredicateKindSetFailure(test, predicateKindSetFalse+`
 show({ kind: 1, marked: false, file: "ref" });
 console.log("unreachable");

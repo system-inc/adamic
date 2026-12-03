@@ -72,6 +72,379 @@ func dispatchFreshCandidate(test *testing.T, lowering *lowering) *dispatchSite {
 	return site
 }
 
+// dispatchGenericSlot is a dispatch whose slot is generic in its own R, as upstream's ForEachChildFunction is in its
+// T: the call's trailing arguments are related to the slot's parameters once the checker infers R from the call
+// (number, from 5), so a show taking a number fits. Erased to its constraint, R would be unknown, and a function
+// taking a number isn't assignable to one taking unknown.
+const dispatchGenericSlot = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = <R>(node: T, seed: R, show: (seed: R) => string) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: <R>(node: NodeA, seed: R, show: (seed: R) => string) => "a:" + node.a.toUpperCase() + show(seed),
+	[Kind.B]: <R>(node: NodeB, seed: R, show: (seed: R) => string) => "b:" + String(node.b + 1) + show(seed),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node, 5, (seed: number) => seed.toFixed(1));
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+console.log(visit({ kind: Kind.B, b: 1 }));
+`
+
+// dispatchT00 is t00.ts, the honest dispatch: the house's model of forEachChild's lookup.
+const dispatchT00 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+console.log(visit({ kind: Kind.B, b: 1 }));
+`
+
+// dispatchT01 is t01.ts, condition 1's pin: a let repointed between the lookup and the call (Language's r01.ts in the
+// ruled shape).
+const dispatchT01 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(start: Node, next: Node): string {
+	let node = start;
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	node = next;
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }, { kind: Kind.B, b: 1 }));
+`
+
+// dispatchT02 is t02.ts, the proof's pin: the table bound by a separate assertion and written through it (Language's
+// r02.ts in the ruled shape).
+const dispatchT02 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+const view = table as Record<Kind, Fn<any>>;
+view[Kind.A] = table[Kind.B];
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+`
+
+// dispatchT05 is t05.ts, a function declaration shared by two keys and declared for their sub-union.
+const dispatchT05 = `enum Kind { A, B, C }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly b: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+function visitBOrC(node: NodeB | NodeC): string {
+	return (node.kind === Kind.B ? "b:" : "c:") + String(node.b + 1);
+}
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: visitBOrC,
+	[Kind.C]: visitBOrC,
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+console.log(visit({ kind: Kind.B, b: 1 }));
+console.log(visit({ kind: Kind.C, b: 2 }));
+`
+
+// dispatchT19 is t19.ts, the numeric-keys pin: string keys, and a kind, "constructor", no entry names (Language's
+// g03.ts in the ruled shape).
+const dispatchT19 = `enum Kind { A = "a", B = "b", C = "constructor" }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in NodeA | NodeB as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+console.log(visit({ kind: Kind.C }));
+`
+
+// dispatchT22 is t22.ts, the two-member pin: ImportAttributes and AssertClause under one key, as upstream's 301.
+const dispatchT22 = `enum Kind { Name, ImportAttributes, AssertClause = ImportAttributes }
+interface Name { readonly kind: Kind.Name; readonly text: string }
+interface ImportAttributes { readonly kind: Kind.ImportAttributes; readonly elements: string }
+interface AssertClause extends ImportAttributes {}
+type Node = Name | ImportAttributes | AssertClause;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.Name]: (node: Name) => "name:" + node.text.toUpperCase(),
+	[Kind.ImportAttributes]: (node: ImportAttributes) => "attributes:" + node.elements,
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+const clause: AssertClause = { kind: Kind.AssertClause, elements: "type" };
+console.log(visit({ kind: Kind.Name, text: "x" }));
+console.log(visit({ kind: Kind.ImportAttributes, elements: "a" }));
+console.log(visit(clause));
+`
+
+// dispatchT24 is t24.ts, the honest call with the slot's trailing argument.
+const dispatchT24 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T, tag: string) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: NodeA, tag: string) => tag + "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB, tag: string) => tag + "b:" + String(node.b + 1),
+};
+function visit(node: Node, tag: string): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node, tag);
+}
+console.log(visit({ kind: Kind.A, a: "x" }, ">"));
+console.log(visit({ kind: Kind.B, b: 1 }, ">"));
+`
+
+// dispatchC06 is c06.ts, an entry whose parameter is typed any.
+const dispatchC06 = `enum Kind { A, B, C = A }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly c: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (node: any) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.C, c: 1 }));
+`
+
+// dispatchC08 is c08.ts, an identifier entry bound to an unconstrained <T> overload over an implementation for NodeA.
+const dispatchC08 = `enum Kind { A, B, C = A }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly c: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+function visitA<T>(node: T): string;
+function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
+const table: Table = {
+	[Kind.A]: visitA,
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.C, c: 1 }));
+`
+
+// dispatchC09 is c09.ts, an identifier entry bound to a <T extends NodeA | NodeC> overload over an implementation for
+// NodeA.
+const dispatchC09 = `enum Kind { A, B, C = A }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly c: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+function visitA<T extends NodeA | NodeC>(node: T): string;
+function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
+const table: Table = {
+	[Kind.A]: visitA,
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.C, c: 1 }));
+`
+
+// dispatchC10 is c10.ts, an identifier entry bound to an any overload over an implementation for NodeA.
+const dispatchC10 = `enum Kind { A, B, C = A }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly c: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+function visitA(node: any): string;
+function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
+const table: Table = {
+	[Kind.A]: visitA,
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.C, c: 1 }));
+`
+
+// dispatchC11 is c11.ts, the one-member-key twin: a <T extends Node> overload over an implementation for NodeB, at key
+// A.
+const dispatchC11 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+function visitB<T extends Node>(node: T): string;
+function visitB(node: NodeB): string { return "b:" + node.b.toFixed(1); }
+const table: Table = {
+	[Kind.A]: visitB,
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.B, b: 1 }));
+console.log(visit({ kind: Kind.A, a: "x" }));
+`
+
+// dispatchC12Trailing is c12-trailing.ts, an entry with an extra optional parameter, called with two arguments through
+// the erased view.
+const dispatchC12Trailing = `enum Kind { A, B, C = A }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+interface NodeC { readonly kind: Kind.C; readonly c: number }
+type Node = NodeA | NodeB | NodeC;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (_node: NodeA | NodeC, other?: NodeA) => other === undefined ? "none" : "a:" + other.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, (node: any, other?: Node) => string>)[node.kind];
+	return fn === undefined ? "none" : fn(node, node);
+}
+console.log(visit({ kind: Kind.C, c: 1 }));
+`
+
+// dispatchC14TrailingOneMember is c14-trailing-one-member.ts, c12-trailing.ts's one-member-key twin.
+const dispatchC14TrailingOneMember = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type Table = { [N in Node as N["kind"]]: Fn<N> };
+const table: Table = {
+	[Kind.A]: (_node: NodeA, other?: NodeB) => other === undefined ? "none" : "b:" + other.b.toFixed(1),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, (node: any, other?: Node) => string>)[node.kind];
+	return fn === undefined ? "none" : fn(node, node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+`
+
+// dispatchG04 is g04.ts, Language's spread entry over an enum-keyed table, the source of t21.ts.
+const dispatchG04 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+const shared = { [Kind.B]: (node: NodeB) => "b:" + String(node.b + 1) };
+const table: { [K in Kind]: Fn<Extract<Node, { kind: K }>> } = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a,
+	...shared,
+};
+shared[Kind.B] = (node: NodeB) => "late " + String(node.b);
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.B, b: 1 }));
+`
+
+// dispatchG05 is g05.ts, Language's union of function types: a distributive Fn gives key 301 one function type per
+// member.
+const dispatchG05 = `enum Kind { A = 1, Shared = 301 }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface Assert { readonly kind: Kind.Shared; readonly assertOnly: string }
+interface Attributes { readonly kind: Kind.Shared; readonly count: number }
+type Node = NodeA | Assert | Attributes;
+type Fn<T> = T extends unknown ? (node: T) => string : never;
+type Table = { [TNode in Node as TNode["kind"]]: Fn<TNode> };
+const table: Table = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a,
+	[Kind.Shared]: (node: Assert) => "assert:" + node.assertOnly.toUpperCase(),
+};
+type Probe = Table[Kind.Shared];
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, (node: any) => string>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.Shared, assertOnly: "x" }));
+console.log(visit({ kind: Kind.Shared, count: 2 }));
+`
+
+// dispatchR00 is r00.ts, Language's honest dispatch over a table mapped over an enum's keys.
+const dispatchR00 = `enum Kind { A, B }
+interface NodeA { readonly kind: Kind.A; readonly a: string }
+interface NodeB { readonly kind: Kind.B; readonly b: number }
+type Node = NodeA | NodeB;
+type Fn<T> = (node: T) => string;
+type NodeOf<K extends Kind> = Extract<Node, { kind: K }>;
+const table: { [K in Kind]: Fn<NodeOf<K>> } = {
+	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
+	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
+};
+function visit(node: Node): string {
+	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
+	return fn === undefined ? "none" : fn(node);
+}
+console.log(visit({ kind: Kind.A, a: "x" }));
+console.log(visit({ kind: Kind.B, b: 1 }));
+`
+
 // Every program the rulings pin is judged by the scan: admitted, or declined with the reason of the first condition
 // in dispatch_cast.go's order that fails, so a decline is pinned to its own condition and not to an earlier one that
 // happens to fail too (t03.ts's lesson). Each program has one candidate lookup, the brief's site. The twins are
@@ -479,390 +852,28 @@ func TestDispatchCastLeavesItsAssertionToTheProof(test *testing.T) {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			lowering, _ := dispatchScan(test, probe.source)
-			_ = lowering.refuse(lowering.program.Files()[0])
+			// What this judges is the stop the walk defers, not the refusal it returns; that refusal is
+			// named beside a failure, so a walk that ended early reads as one.
+			refuseError := lowering.refuse(lowering.program.Files()[0])
 			if probe.want == "" {
 				if lowering.refusal.deferred != nil {
-					test.Fatalf("want no deferred stop, got %v", lowering.refusal.deferred)
+					test.Fatalf(
+						"want no deferred stop, got %v (the walk returned %v)",
+						lowering.refusal.deferred,
+						refuseError,
+					)
 				}
 				return
 			}
 			var pending *NotYet
 			if !errors.As(lowering.refusal.deferred, &pending) || !strings.Contains(pending.What, probe.want) {
-				test.Fatalf("want the deferred stop %q, got %v", probe.want, lowering.refusal.deferred)
+				test.Fatalf(
+					"want the deferred stop %q, got %v (the walk returned %v)",
+					probe.want,
+					lowering.refusal.deferred,
+					refuseError,
+				)
 			}
 		})
 	}
 }
-
-// dispatchGenericSlot is a dispatch whose slot is generic in its own R, as upstream's ForEachChildFunction is in its
-// T: the call's trailing arguments are related to the slot's parameters once the checker infers R from the call
-// (number, from 5), so a show taking a number fits. Erased to its constraint, R would be unknown, and a function
-// taking a number isn't assignable to one taking unknown.
-const dispatchGenericSlot = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = <R>(node: T, seed: R, show: (seed: R) => string) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: <R>(node: NodeA, seed: R, show: (seed: R) => string) => "a:" + node.a.toUpperCase() + show(seed),
-	[Kind.B]: <R>(node: NodeB, seed: R, show: (seed: R) => string) => "b:" + String(node.b + 1) + show(seed),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node, 5, (seed: number) => seed.toFixed(1));
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-console.log(visit({ kind: Kind.B, b: 1 }));
-`
-
-// dispatchT00 is t00.ts, the honest dispatch: the house's model of forEachChild's lookup.
-const dispatchT00 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-console.log(visit({ kind: Kind.B, b: 1 }));
-`
-
-// dispatchT01 is t01.ts, condition 1's pin: a let repointed between the lookup and the call (Language's r01.ts in the
-// ruled shape).
-const dispatchT01 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(start: Node, next: Node): string {
-	let node = start;
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	node = next;
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }, { kind: Kind.B, b: 1 }));
-`
-
-// dispatchT02 is t02.ts, the proof's pin: the table bound by a separate assertion and written through it (Language's
-// r02.ts in the ruled shape).
-const dispatchT02 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-const view = table as Record<Kind, Fn<any>>;
-view[Kind.A] = table[Kind.B];
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-`
-
-// dispatchT05 is t05.ts, a function declaration shared by two keys and declared for their sub-union.
-const dispatchT05 = `enum Kind { A, B, C }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly b: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-function visitBOrC(node: NodeB | NodeC): string {
-	return (node.kind === Kind.B ? "b:" : "c:") + String(node.b + 1);
-}
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: visitBOrC,
-	[Kind.C]: visitBOrC,
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-console.log(visit({ kind: Kind.B, b: 1 }));
-console.log(visit({ kind: Kind.C, b: 2 }));
-`
-
-// dispatchT19 is t19.ts, the numeric-keys pin: string keys, and a kind, "constructor", no entry names (Language's
-// g03.ts in the ruled shape).
-const dispatchT19 = `enum Kind { A = "a", B = "b", C = "constructor" }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in NodeA | NodeB as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-console.log(visit({ kind: Kind.C }));
-`
-
-// dispatchT22 is t22.ts, the two-member pin: ImportAttributes and AssertClause under one key, as upstream's 301.
-const dispatchT22 = `enum Kind { Name, ImportAttributes, AssertClause = ImportAttributes }
-interface Name { readonly kind: Kind.Name; readonly text: string }
-interface ImportAttributes { readonly kind: Kind.ImportAttributes; readonly elements: string }
-interface AssertClause extends ImportAttributes {}
-type Node = Name | ImportAttributes | AssertClause;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.Name]: (node: Name) => "name:" + node.text.toUpperCase(),
-	[Kind.ImportAttributes]: (node: ImportAttributes) => "attributes:" + node.elements,
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-const clause: AssertClause = { kind: Kind.AssertClause, elements: "type" };
-console.log(visit({ kind: Kind.Name, text: "x" }));
-console.log(visit({ kind: Kind.ImportAttributes, elements: "a" }));
-console.log(visit(clause));
-`
-
-// dispatchT24 is t24.ts, the honest call with the slot's trailing argument.
-const dispatchT24 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T, tag: string) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: NodeA, tag: string) => tag + "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB, tag: string) => tag + "b:" + String(node.b + 1),
-};
-function visit(node: Node, tag: string): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node, tag);
-}
-console.log(visit({ kind: Kind.A, a: "x" }, ">"));
-console.log(visit({ kind: Kind.B, b: 1 }, ">"));
-`
-
-// dispatchC06 is c06.ts, an entry whose parameter is typed any.
-const dispatchC06 = `enum Kind { A, B, C = A }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly c: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (node: any) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.C, c: 1 }));
-`
-
-// dispatchC08 is c08.ts, an identifier entry bound to an unconstrained <T> overload over an implementation for NodeA.
-const dispatchC08 = `enum Kind { A, B, C = A }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly c: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-function visitA<T>(node: T): string;
-function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
-const table: Table = {
-	[Kind.A]: visitA,
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.C, c: 1 }));
-`
-
-// dispatchC09 is c09.ts, an identifier entry bound to a <T extends NodeA | NodeC> overload over an implementation for
-// NodeA.
-const dispatchC09 = `enum Kind { A, B, C = A }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly c: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-function visitA<T extends NodeA | NodeC>(node: T): string;
-function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
-const table: Table = {
-	[Kind.A]: visitA,
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.C, c: 1 }));
-`
-
-// dispatchC10 is c10.ts, an identifier entry bound to an any overload over an implementation for NodeA.
-const dispatchC10 = `enum Kind { A, B, C = A }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly c: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-function visitA(node: any): string;
-function visitA(node: NodeA): string { return "a:" + node.a.toUpperCase(); }
-const table: Table = {
-	[Kind.A]: visitA,
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.C, c: 1 }));
-`
-
-// dispatchC11 is c11.ts, the one-member-key twin: a <T extends Node> overload over an implementation for NodeB, at key
-// A.
-const dispatchC11 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-function visitB<T extends Node>(node: T): string;
-function visitB(node: NodeB): string { return "b:" + node.b.toFixed(1); }
-const table: Table = {
-	[Kind.A]: visitB,
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.B, b: 1 }));
-console.log(visit({ kind: Kind.A, a: "x" }));
-`
-
-// dispatchC12Trailing is c12-trailing.ts, an entry with an extra optional parameter, called with two arguments through
-// the erased view.
-const dispatchC12Trailing = `enum Kind { A, B, C = A }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-interface NodeC { readonly kind: Kind.C; readonly c: number }
-type Node = NodeA | NodeB | NodeC;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (_node: NodeA | NodeC, other?: NodeA) => other === undefined ? "none" : "a:" + other.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, (node: any, other?: Node) => string>)[node.kind];
-	return fn === undefined ? "none" : fn(node, node);
-}
-console.log(visit({ kind: Kind.C, c: 1 }));
-`
-
-// dispatchC14TrailingOneMember is c14-trailing-one-member.ts, c12-trailing.ts's one-member-key twin.
-const dispatchC14TrailingOneMember = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type Table = { [N in Node as N["kind"]]: Fn<N> };
-const table: Table = {
-	[Kind.A]: (_node: NodeA, other?: NodeB) => other === undefined ? "none" : "b:" + other.b.toFixed(1),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, (node: any, other?: Node) => string>)[node.kind];
-	return fn === undefined ? "none" : fn(node, node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-`
-
-// dispatchG04 is g04.ts, Language's spread entry over an enum-keyed table, the source of t21.ts.
-const dispatchG04 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-const shared = { [Kind.B]: (node: NodeB) => "b:" + String(node.b + 1) };
-const table: { [K in Kind]: Fn<Extract<Node, { kind: K }>> } = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a,
-	...shared,
-};
-shared[Kind.B] = (node: NodeB) => "late " + String(node.b);
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.B, b: 1 }));
-`
-
-// dispatchG05 is g05.ts, Language's union of function types: a distributive Fn gives key 301 one function type per
-// member.
-const dispatchG05 = `enum Kind { A = 1, Shared = 301 }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface Assert { readonly kind: Kind.Shared; readonly assertOnly: string }
-interface Attributes { readonly kind: Kind.Shared; readonly count: number }
-type Node = NodeA | Assert | Attributes;
-type Fn<T> = T extends unknown ? (node: T) => string : never;
-type Table = { [TNode in Node as TNode["kind"]]: Fn<TNode> };
-const table: Table = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a,
-	[Kind.Shared]: (node: Assert) => "assert:" + node.assertOnly.toUpperCase(),
-};
-type Probe = Table[Kind.Shared];
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, (node: any) => string>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.Shared, assertOnly: "x" }));
-console.log(visit({ kind: Kind.Shared, count: 2 }));
-`
-
-// dispatchR00 is r00.ts, Language's honest dispatch over a table mapped over an enum's keys.
-const dispatchR00 = `enum Kind { A, B }
-interface NodeA { readonly kind: Kind.A; readonly a: string }
-interface NodeB { readonly kind: Kind.B; readonly b: number }
-type Node = NodeA | NodeB;
-type Fn<T> = (node: T) => string;
-type NodeOf<K extends Kind> = Extract<Node, { kind: K }>;
-const table: { [K in Kind]: Fn<NodeOf<K>> } = {
-	[Kind.A]: (node: NodeA) => "a:" + node.a.toUpperCase(),
-	[Kind.B]: (node: NodeB) => "b:" + String(node.b + 1),
-};
-function visit(node: Node): string {
-	const fn = (table as Record<Kind, Fn<any>>)[node.kind];
-	return fn === undefined ? "none" : fn(node);
-}
-console.log(visit({ kind: Kind.A, a: "x" }));
-console.log(visit({ kind: Kind.B, b: 1 }));
-`

@@ -18,7 +18,7 @@ func TestVoidPromiseAwaitStaysLegal(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, voidContainerMark+"\n"+`async function done(): Promise<void> {}
 const pending: Promise<void> = done();
-await pending; const got = await done(); console.log(`+"`${all.length}`"+`);`)
+await pending; const got = await done(); console.log(`+"`${all.length}`);")
 }
 
 // Stage 0 doesn't lower then, catch or the combinators over these yet, so their moves are held where

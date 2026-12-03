@@ -34,6 +34,9 @@ type optionalMethod struct {
 	call ir.CallClosure
 }
 
+// optionalCallNotYet is what a call through ?. that isn't lowered stops as.
+const optionalCallNotYet = "a call through ?. (an optional call)"
+
 // optionalMethodCall lowers node when it's object?.method?.(...) or object.method?.(...) on an optional
 // method the program declares, or callback?.(...) on a function value (optionalValueSignature); handled
 // is false for any other call, which lowers as it always has.
@@ -199,9 +202,6 @@ func optionalMethodResult(of ir.Type) bool {
 	}
 	return false
 }
-
-// optionalCallNotYet is what a call through ?. that isn't lowered stops as.
-const optionalCallNotYet = "a call through ?. (an optional call)"
 
 // value is the call as a value, undefined where it stops; a void call is undefined after it's made,
 // as expression lowers every void call.

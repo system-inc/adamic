@@ -8,15 +8,15 @@ import (
 )
 
 // Fold only effect-free strings; a runtime computed key is not a shape proof.
-func constantStringKey(node *ast.Node) (string, bool) {
-	node = ast.SkipParentheses(node)
+func constantStringKey(written *ast.Node) (string, bool) {
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindStringLiteral {
 		return node.Text(), true
 	}
 	if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindPlusToken {
-		left, a := constantStringKey(node.AsBinaryExpression().Left)
-		right, b := constantStringKey(node.AsBinaryExpression().Right)
-		return left + right, a && b
+		left, leftConstant := constantStringKey(node.AsBinaryExpression().Left)
+		right, rightConstant := constantStringKey(node.AsBinaryExpression().Right)
+		return left + right, leftConstant && rightConstant
 	}
 	return "", false
 }
@@ -57,11 +57,11 @@ func (lowering *lowering) enumerationIndexSignature(node *ast.Node) bool {
 
 // Reassigned origins are never guessed. Const aliases can still mutate their
 // object: those writes select record storage and invalidate unchecked enumeration.
-func (lowering *lowering) entriesLiteralOrigin(node *ast.Node, depth int) *ast.Node {
-	if node == nil || depth > 32 {
+func (lowering *lowering) entriesLiteralOrigin(written *ast.Node, depth int) *ast.Node {
+	if written == nil || depth > 32 {
 		return nil
 	}
-	node = ast.SkipParentheses(node)
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindObjectLiteralExpression {
 		return node
 	}
@@ -147,7 +147,8 @@ func (lowering *lowering) entriesRecordLiteralWalk(literal *ast.Node) bool {
 }
 
 func (lowering *lowering) entriesRecordWrite(target, valueNode *ast.Node) ([]ir.Statement, bool, error) {
-	var receiver, keyNode *ast.Node
+	var receiver *ast.Node
+	var keyNode *ast.Node
 	key, known := "", false
 	if target.Kind == ast.KindElementAccessExpression {
 		access := target.AsElementAccessExpression()
@@ -651,15 +652,15 @@ func (lowering *lowering) checkRecordGuardedReads() error {
 // recordReachedField is ir.Program.CheckedField's question, less the keys only record-free views
 // registered (markCheckedField's checkedFieldRecordFree): a key added any other way, or by any one view
 // a record may reach, still answers yes.
-func (lowering *lowering) recordReachedField(receiverTypeID int, name string) bool {
+func (lowering *lowering) recordReachedField(receiverTypeId int, name string) bool {
 	if key := ir.CheckedFieldKey(
-		receiverTypeID,
+		receiverTypeId,
 		name,
 	); lowering.result.CheckedFields[key] && !lowering.checkedFieldRecordFree[key] {
 		return true
 	}
 	return lowering.result.CheckedFields[name] &&
-		!lowering.result.PlainReceivers[receiverTypeID] &&
+		!lowering.result.PlainReceivers[receiverTypeId] &&
 		!lowering.checkedFieldRecordFree[name]
 }
 
@@ -866,17 +867,17 @@ func weakUnionMembersTestable(members []*checker.Type) bool {
 
 // weakUnionRecordRead returns nil if any member lacks a runtime membership test.
 func (lowering *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expression, here *checker.Type) ir.Expression {
-	here = lowering.concrete(here)
+	concrete := lowering.concrete(here)
 	field := lowering.checker.GetSymbolAtLocation(node.Name())
 	if field == nil {
 		return nil
 	}
 	var members []*checker.Type
 	switch {
-	case here.Flags()&checker.TypeFlagsUnion != 0:
-		members = here.Types()
-	case here.Flags()&checker.TypeFlagsNonPrimitive != 0:
-		members = []*checker.Type{here}
+	case concrete.Flags()&checker.TypeFlagsUnion != 0:
+		members = concrete.Types()
+	case concrete.Flags()&checker.TypeFlagsNonPrimitive != 0:
+		members = []*checker.Type{concrete}
 	default:
 		return nil
 	}
@@ -889,7 +890,7 @@ func (lowering *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expressi
 	tag := builder.local("tag", ir.String)
 	builder.body = append(builder.body, ir.Declare{Local: tag, Value: ir.TypeOf{Value: value}})
 	matches := ir.Expression(ir.BooleanConstant{Value: false})
-	openNumber := lowering.tagHoldsAnyNumber(here)
+	openNumber := lowering.tagHoldsAnyNumber(concrete)
 	isTag := func(name string) ir.Expression {
 		return ir.Binary{
 			Operator: ir.Equal,

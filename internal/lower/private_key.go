@@ -15,8 +15,8 @@ import (
 // spell one only with a leading # and an @, so '#ordinary' and '#hidden' still lower (#a1b746w's corpus). A
 // key the lowering can't read can spell anything, so it is held back on a receiver whose storage can hold a
 // private slot. Object.hasOwn already refuses any # key (library_object.go).
-func (lowering *lowering) privateKeyHazard(receiver, key *ast.Node) string {
-	key = ast.SkipParentheses(key)
+func (lowering *lowering) privateKeyHazard(receiver, written *ast.Node) string {
+	key := ast.SkipParentheses(written)
 	if key.Kind == ast.KindStringLiteral || key.Kind == ast.KindNoSubstitutionTemplateLiteral {
 		if strings.HasPrefix(key.Text(), "#") && strings.Contains(key.Text(), "@") {
 			return "the key " + key.Text() + " spells a private slot's native name"

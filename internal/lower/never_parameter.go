@@ -114,7 +114,11 @@ func (roads neverFrameRoads) reachEnd() bool {
 // replacement (c02) and prepareStackTrace writes. Strict module frames reveal
 // no function through getFunction (c03). TestArgumentsLengthRefusalFixtures'
 // indexing row and f_arguments hold access to arguments beyond .length.
-func (lowering *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roads neverFrameRoads) bool {
+//
+// Mutates: roads is the proof's record of the carriers that pass the mark on, which this adds the road it
+// finds to.
+func (lowering *lowering) neverFrameMarker(written *ast.Node, from *ast.Symbol, roads neverFrameRoads) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -155,6 +159,11 @@ func (lowering *lowering) neverFrameMarker(node *ast.Node, from *ast.Symbol, roa
 	return false
 }
 
+// neverFrameParameter follows the mark from into the parameter at position of the function call calls, and
+// reports whether every use of that parameter is a frame marker in turn.
+//
+// Mutates: roads is the proof's record of the carriers that pass the mark on, which this adds the parameter's
+// road to.
 func (lowering *lowering) neverFrameParameter(
 	call *ast.CallExpression,
 	position int,

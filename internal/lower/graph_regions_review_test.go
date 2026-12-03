@@ -45,7 +45,8 @@ func graphAccepted(test *testing.T, source string) *ir.Program {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var out, diagnostic bytes.Buffer
+	var out bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout = &out
 	command.Stderr = &diagnostic
 	if runError := command.Run(); runError != nil || !bytes.Equal(out.Bytes(), truth.stdout) {

@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"slices"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
 )
@@ -67,6 +69,7 @@ func (lowering *lowering) arrayPackedValues(
 	arguments []ir.Expression,
 	spread []bool,
 ) (ir.ArrayLiteral, error) {
+	elements := slices.Clone(arguments)
 	for index, value := range arguments {
 		if len(spread) > index && spread[index] {
 			source := written[index].AsSpreadElement().Expression
@@ -74,7 +77,7 @@ func (lowering *lowering) arrayPackedValues(
 			if literal, ok := value.(ir.ArrayLiteral); ok {
 				if len(literal.Elements) == 0 {
 					literal.Element = element
-					arguments[index] = literal
+					elements[index] = literal
 					continue
 				}
 				from = literal.Element
@@ -99,11 +102,11 @@ func (lowering *lowering) arrayPackedValues(
 				if spreadConvertedError != nil {
 					return ir.ArrayLiteral{}, spreadConvertedError
 				}
-				arguments[index] = converted
+				elements[index] = converted
 			}
 		} else {
-			arguments[index] = fit(value, element)
-			if arguments[index].Type() != element {
+			elements[index] = fit(value, element)
+			if elements[index].Type() != element {
 				return ir.ArrayLiteral{}, lowering.notYet(
 					written[index],
 					name+" with an incompatible element representation (convert the value explicitly first)",
@@ -111,7 +114,7 @@ func (lowering *lowering) arrayPackedValues(
 			}
 		}
 	}
-	return ir.ArrayLiteral{Element: element, Elements: arguments, Spread: spread}, nil
+	return ir.ArrayLiteral{Element: element, Elements: elements, Spread: spread}, nil
 }
 
 // spreadConverted is a spread's elements, held as from, made a new array of element, each fitted on the

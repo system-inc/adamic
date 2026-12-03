@@ -153,7 +153,8 @@ func accessorReachNative(test *testing.T, program *ir.Program, want string) {
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var out, errs bytes.Buffer
+	var out bytes.Buffer
+	var errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
 	if runError := command.Run(); runError != nil {
 		test.Fatalf("native: %v, stdout %q stderr %q", runError, out.String(), errs.String())

@@ -99,7 +99,7 @@ func (lowering *lowering) checkMemberOverrides(
 	classType, base *checker.Type,
 	static bool,
 ) error {
-	checkABI := static ||
+	checkAbi := static ||
 		len(declaration.TypeParameters()) == 0 ||
 		classType != lowering.checker.GetTypeAtLocation(declaration.Name())
 	for _, member := range classMembersWithParameters(declaration) {
@@ -221,7 +221,7 @@ func (lowering *lowering) checkMemberOverrides(
 			}
 			from, okFrom := lowering.representation(previous)
 			to, okTo := lowering.representation(own)
-			if checkABI && (!okFrom || !okTo || from != to) {
+			if checkAbi && (!okFrom || !okTo || from != to) {
 				return lowering.notYet(member, "an inherited field override with a different native representation")
 			}
 		}
@@ -243,9 +243,9 @@ func (lowering *lowering) checkMemberOverrides(
 		for index, parameter := range old.Parameters() {
 			accepts := lowering.checker.GetTypeOfSymbol(parameter)
 			override := lowering.checker.GetTypeOfSymbol(next.Parameters()[index])
-			a, knownA := lowering.overrideParameterRepresentation(parameter)
-			b, knownB := lowering.overrideParameterRepresentation(next.Parameters()[index])
-			if checkABI && (!knownA || !knownB || a != b) {
+			baseForm, knownBase := lowering.overrideParameterRepresentation(parameter)
+			overrideForm, knownOverride := lowering.overrideParameterRepresentation(next.Parameters()[index])
+			if checkAbi && (!knownBase || !knownOverride || baseForm != overrideForm) {
 				return lowering.notYet(member, "an override with a different native representation for parameter "+
 					strconv.Quote(next.Parameters()[index].Name)+
 					"; keep the base method's parameter form")
@@ -260,9 +260,9 @@ func (lowering *lowering) checkMemberOverrides(
 		}
 		oldResult := lowering.checker.GetReturnTypeOfSignature(old)
 		newResult := lowering.checker.GetReturnTypeOfSignature(next)
-		a, knownA := lowering.overrideResultRepresentation(oldResult)
-		b, knownB := lowering.overrideResultRepresentation(newResult)
-		if checkABI && (!knownA || !knownB || a != b) {
+		baseForm, knownBase := lowering.overrideResultRepresentation(oldResult)
+		overrideForm, knownOverride := lowering.overrideResultRepresentation(newResult)
+		if checkAbi && (!knownBase || !knownOverride || baseForm != overrideForm) {
 			return lowering.notYet(
 				member,
 				"an override with a different native result representation; keep the base method's result form",
@@ -635,15 +635,15 @@ func (lowering *lowering) fieldInitializers(declaration *ast.Node, this int) ([]
 	return statements, nil
 }
 
-func (lowering *lowering) superCall(node *ast.Node) (ir.Expression, error) {
+func (lowering *lowering) superCall(node *ast.Node) (ir.Call, error) {
 	if lowering.instance == nil || lowering.instance.base == nil || lowering.this < 0 {
-		return nil, lowering.notYet(node, "super outside a derived constructor")
+		return ir.Call{}, lowering.notYet(node, "super outside a derived constructor")
 	}
 	arguments := []ir.Expression{ir.Read{Local: lowering.this, Of: ir.Object}}
 	for _, argument := range nodesOf(node.AsCallExpression().Arguments) {
 		value, expressionError := lowering.expression(argument)
 		if expressionError != nil {
-			return nil, expressionError
+			return ir.Call{}, expressionError
 		}
 		arguments = append(arguments, value)
 	}
@@ -659,10 +659,9 @@ func (lowering *lowering) superStatement(node *ast.Node) ([]ir.Statement, error)
 	if lowering.instance.superStates[node]&superInitialized != 0 {
 		// JavaScript constructs another base object before rejecting a second binding.
 		// Do not overwrite the already initialized object's fields on this path.
-		base := call.(ir.Call)
 		second := ir.Call{
 			Function:  lowering.instance.base.constructor,
-			Arguments: base.Arguments[1:],
+			Arguments: call.Arguments[1:],
 			Returns:   ir.Object,
 		}
 		statements = append(statements, ir.If{
@@ -754,8 +753,8 @@ func (lowering *lowering) walkInheritance(modules []*ast.SourceFile) {
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindClassDeclaration && node.Name() != nil {
-				typ := lowering.checker.GetTypeAtLocation(node.Name())
-				for _, base := range lowering.checker.GetBaseTypes(typ) {
+				classType := lowering.checker.GetTypeAtLocation(node.Name())
+				for _, base := range lowering.checker.GetBaseTypes(classType) {
 					lowering.derivedAncestors[base.Symbol()] = true
 				}
 			}
@@ -814,19 +813,20 @@ func (lowering *lowering) nominalViewRefusal(node *ast.Node, target *checker.Typ
 func init() { refusalRules.register(3400, "classViewRefusal", (*lowering).classViewRefusal) }
 
 func (lowering *lowering) nominalAncestor(source, target *checker.Type, seen map[[2]*checker.Type]bool) bool {
+	resolvedSource := source
 	if source.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		if constraint := lowering.checker.GetBaseConstraintOfType(source); constraint != nil {
-			source = constraint
+			resolvedSource = constraint
 		}
 	}
-	if weak := lowering.weakTarget(source); weak != nil {
-		source = weak
+	if weak := lowering.weakTarget(resolvedSource); weak != nil {
+		resolvedSource = weak
 	}
-	if !isClassInstance(source) {
+	if !isClassInstance(resolvedSource) {
 		return false
 	}
-	if source.Symbol() == target.Symbol() {
-		from, to := lowering.checker.GetTypeArguments(source), lowering.checker.GetTypeArguments(target)
+	if resolvedSource.Symbol() == target.Symbol() {
+		from, to := lowering.checker.GetTypeArguments(resolvedSource), lowering.checker.GetTypeArguments(target)
 		if !lowering.sameClassArguments(from, to) {
 			return false
 		}
@@ -840,7 +840,7 @@ func (lowering *lowering) nominalAncestor(source, target *checker.Type, seen map
 		}
 		return true
 	}
-	for _, base := range lowering.classBases(source) {
+	for _, base := range lowering.classBases(resolvedSource) {
 		if lowering.nominalAncestor(base, target, seen) {
 			return true
 		}
@@ -938,6 +938,9 @@ func (lowering *lowering) classAssignable(from, to *checker.Type) bool {
 
 // Follow nominal class slots inside structural containers too. A plain object inside A[] lacks
 // the same method table as a plain object assigned directly to A. Mutable slots need both views.
+//
+// Mutates: seen is the walk's set of type pairs already compared, shared with every call it makes so a
+// recursive type is compared once.
 func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*checker.Type]bool) *checker.Type {
 	if from == nil ||
 		to == nil ||
@@ -969,45 +972,46 @@ func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*c
 		}
 		return failure
 	}
+	resolvedFrom, resolvedTo := from, to
 	if weak := lowering.weakTarget(from); weak != nil {
-		from = weak
+		resolvedFrom = weak
 	}
 	if weak := lowering.weakTarget(to); weak != nil {
-		to = weak
+		resolvedTo = weak
 	}
-	if from.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := lowering.checker.GetBaseConstraintOfType(from); constraint != nil {
-			return lowering.nominalMismatch(constraint, to, seen)
+	if resolvedFrom.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		if constraint := lowering.checker.GetBaseConstraintOfType(resolvedFrom); constraint != nil {
+			return lowering.nominalMismatch(constraint, resolvedTo, seen)
 		}
 		return nil
 	}
-	if lowering.isStaticType(to) {
-		wanted := lowering.staticClass(to, nil)
-		actual := lowering.staticClass(from, nil)
+	if lowering.isStaticType(resolvedTo) {
+		wanted := lowering.staticClass(resolvedTo, nil)
+		actual := lowering.staticClass(resolvedFrom, nil)
 		for actual != nil {
 			if actual == wanted {
 				return nil
 			}
 			actual = lowering.staticBase(actual)
 		}
-		return to
+		return resolvedTo
 	}
-	if isClassInstance(to) {
-		if symbol := to.Symbol(); symbol != nil &&
+	if isClassInstance(resolvedTo) {
+		if symbol := resolvedTo.Symbol(); symbol != nil &&
 			len(symbol.Declarations) > 0 &&
 			load.IsPrelude(ast.GetSourceFileOfNode(symbol.Declarations[0])) {
 			return nil
 		}
-		if !lowering.nominalAncestor(from, to, seen) {
-			return to
+		if !lowering.nominalAncestor(resolvedFrom, resolvedTo, seen) {
+			return resolvedTo
 		}
 		return nil
 	}
-	if !lowering.structured(from) || !lowering.structured(to) {
+	if !lowering.structured(resolvedFrom) || !lowering.structured(resolvedTo) {
 		return nil
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(resolvedFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(resolvedTo, checker.SignatureKindCall)
 	if len(fromSignatures) > 0 && len(toSignatures) > 0 {
 		parameters := toSignatures[0].Parameters()
 		if lowering.censusNeverRestSignature(toSignatures[0]) {
@@ -1031,8 +1035,8 @@ func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*c
 			seen,
 		)
 	}
-	for _, target := range lowering.containers(to) {
-		for _, source := range lowering.containers(from) {
+	for _, target := range lowering.containers(resolvedTo) {
+		for _, source := range lowering.containers(resolvedFrom) {
 			if !lowering.sameContainer(source, target) {
 				continue
 			}
@@ -1053,14 +1057,14 @@ func (lowering *lowering) nominalMismatch(from, to *checker.Type, seen map[[2]*c
 			}
 		}
 	}
-	if len(lowering.containers(to)) > 0 {
+	if len(lowering.containers(resolvedTo)) > 0 {
 		return nil
 	}
-	for _, property := range lowering.checker.GetPropertiesOfType(to) {
+	for _, property := range lowering.checker.GetPropertiesOfType(resolvedTo) {
 		if property.Flags&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
-		inside := lowering.checker.GetPropertyOfType(from, property.Name)
+		inside := lowering.checker.GetPropertyOfType(resolvedFrom, property.Name)
 		if inside == nil {
 			continue
 		}
@@ -1195,18 +1199,19 @@ func (lowering *lowering) classIdentity(declaration *ast.Node) int {
 // An inherited method's receiver can be a descendant with different type arguments.
 // Find the declaration's actual instantiated view instead of substituting by position.
 func (lowering *lowering) classView(proven *checker.Type, declaration *ast.Node) *checker.Type {
+	resolved := proven
 	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		if constraint := lowering.checker.GetBaseConstraintOfType(proven); constraint != nil {
-			proven = constraint
+			resolved = constraint
 		}
 	}
-	if weak := lowering.weakTarget(proven); weak != nil {
-		proven = weak
+	if weak := lowering.weakTarget(resolved); weak != nil {
+		resolved = weak
 	}
-	if proven.Symbol() == lowering.symbol(declaration.Name()) {
-		return proven
+	if resolved.Symbol() == lowering.symbol(declaration.Name()) {
+		return resolved
 	}
-	for _, base := range lowering.classBases(proven) {
+	for _, base := range lowering.classBases(resolved) {
 		if found := lowering.classView(base, declaration); found != nil {
 			return found
 		}
@@ -1245,14 +1250,15 @@ func literalParts(node *ast.Node) []*ast.Node {
 }
 
 func (lowering *lowering) nominalLiteralTarget(proven *checker.Type) bool {
+	resolved := proven
 	if weak := lowering.weakTarget(proven); weak != nil {
-		proven = weak
+		resolved = weak
 	}
-	if isClassInstance(proven) {
+	if isClassInstance(resolved) {
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	if resolved.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range resolved.Types() {
 			if lowering.nominalLiteralTarget(member) {
 				return true
 			}

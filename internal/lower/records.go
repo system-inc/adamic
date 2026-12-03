@@ -14,23 +14,23 @@ func (lowering *lowering) recordElement(subjectType *checker.Type) *checker.Type
 	if subjectType == nil {
 		return nil
 	}
-	subjectType = lowering.concrete(subjectType)
-	if subjectType.Flags()&checker.TypeFlagsObject == 0 ||
-		lowering.isArrayType(subjectType) ||
-		checker.IsTupleType(subjectType) ||
-		isClassInstance(subjectType) {
+	concrete := lowering.concrete(subjectType)
+	if concrete.Flags()&checker.TypeFlagsObject == 0 ||
+		lowering.isArrayType(concrete) ||
+		checker.IsTupleType(concrete) ||
+		isClassInstance(concrete) {
 		return nil
 	}
-	if element := lowering.finitePartialRecordElement(subjectType); element != nil {
+	if element := lowering.finitePartialRecordElement(concrete); element != nil {
 		return element
 	}
-	if base := lowering.pickedRecordBase(subjectType); base != nil {
+	if base := lowering.pickedRecordBase(concrete); base != nil {
 		return lowering.recordElement(base)
 	}
-	if lowering.enumerationRecordStorageType(subjectType) {
+	if lowering.enumerationRecordStorageType(concrete) {
 		return nil
 	}
-	infos := lowering.checker.GetIndexInfosOfType(subjectType)
+	infos := lowering.checker.GetIndexInfosOfType(concrete)
 	for _, info := range infos {
 		if declaration := info.Declaration(); declaration != nil {
 			file := ast.GetSourceFileOfNode(declaration)
@@ -41,24 +41,24 @@ func (lowering *lowering) recordElement(subjectType *checker.Type) *checker.Type
 	}
 	if len(infos) != 1 ||
 		infos[0].KeyType().Flags() != checker.TypeFlagsString ||
-		infos[0].IsReadonly() && !lowering.readonlyRecordType(subjectType) ||
-		len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 ||
-		len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindConstruct)) != 0 {
+		infos[0].IsReadonly() && !lowering.readonlyRecordType(concrete) ||
+		len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindCall)) != 0 ||
+		len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindConstruct)) != 0 {
 		return nil
 	}
 	return infos[0].ValueType()
 }
 func (lowering *lowering) recordLiteralElement(node *ast.Node) *checker.Type {
-	if t := lowering.slotType(node); t != nil {
-		if e := lowering.recordElement(lowering.checker.GetNonNullableType(t)); e != nil {
-			return e
+	if slot := lowering.slotType(node); slot != nil {
+		if element := lowering.recordElement(lowering.checker.GetNonNullableType(slot)); element != nil {
+			return element
 		}
 		// A literal going into a union of records is built as the record its parameter reads.
-		if e := lowering.recordUnionElement(lowering.checker.GetNonNullableType(t), ""); e != nil {
-			return e
+		if element := lowering.recordUnionElement(lowering.checker.GetNonNullableType(slot), ""); element != nil {
+			return element
 		}
-		if e := lowering.recordUnionDictionaryMember(node, lowering.checker.GetNonNullableType(t)); e != nil {
-			return e
+		if element := lowering.recordUnionDictionaryMember(node, lowering.checker.GetNonNullableType(slot)); element != nil {
+			return element
 		}
 	}
 	return lowering.recordElement(lowering.checker.GetTypeAtLocation(node))
@@ -110,19 +110,19 @@ func (lowering *lowering) recordSlot(node *ast.Node) (ir.Type, error) {
 	return of, nil
 }
 func (lowering *lowering) recordTarget(node *ast.Node) bool {
-	n := ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	// The host owns environment entries; their reads use the host slice, not record storage.
-	if _, environment := lowering.nodeEnvironmentAccess(n); environment {
+	if _, environment := lowering.nodeEnvironmentAccess(unwrapped); environment {
 		return false
 	}
-	if n.Kind == ast.KindElementAccessExpression {
+	if unwrapped.Kind == ast.KindElementAccessExpression {
 		return lowering.recordElement(
-			lowering.checker.GetTypeAtLocation(n.AsElementAccessExpression().Expression),
+			lowering.checker.GetTypeAtLocation(unwrapped.AsElementAccessExpression().Expression),
 		) != nil
 	}
-	if n.Kind == ast.KindPropertyAccessExpression {
+	if unwrapped.Kind == ast.KindPropertyAccessExpression {
 		return lowering.recordElement(
-			lowering.checker.GetTypeAtLocation(n.AsPropertyAccessExpression().Expression),
+			lowering.checker.GetTypeAtLocation(unwrapped.AsPropertyAccessExpression().Expression),
 		) != nil
 	}
 	return false
@@ -136,7 +136,8 @@ func (lowering *lowering) recordUnionElement(subjectType *checker.Type, name str
 		return nil
 	}
 	var first *checker.Type
-	var shared, named ir.Type
+	var shared ir.Type
+	var named ir.Type
 	for index, member := range lowering.definedMembers(subjectType) {
 		element := lowering.recordElement(member)
 		if element == nil {
@@ -170,11 +171,11 @@ func (lowering *lowering) recordReadTarget(node *ast.Node) bool {
 	if lowering.recordTarget(node) {
 		return true
 	}
-	n := ast.SkipParentheses(node)
-	if n.Kind == ast.KindPropertyAccessExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindPropertyAccessExpression {
 		return lowering.recordUnionElement(
-			lowering.checker.GetTypeAtLocation(n.AsPropertyAccessExpression().Expression),
-			n.Name().Text(),
+			lowering.checker.GetTypeAtLocation(unwrapped.AsPropertyAccessExpression().Expression),
+			unwrapped.Name().Text(),
 		) != nil
 	}
 	return false
@@ -231,13 +232,13 @@ const (
 )
 
 func (lowering *lowering) recordKey(node *ast.Node, mode recordKeyMode) (ir.Expression, error) {
-	n := ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	if mode != recordKeyUnchecked &&
-		(n.Kind == ast.KindStringLiteral || n.Kind == ast.KindNoSubstitutionTemplateLiteral) &&
-		recordPrototypeName(n.Text()) {
+		(unwrapped.Kind == ast.KindStringLiteral || unwrapped.Kind == ast.KindNoSubstitutionTemplateLiteral) &&
+		recordPrototypeName(unwrapped.Text()) {
 		return nil, &Refused{
 			Where: lowering.program.Where(node),
-			What:  "record key " + n.Text() + " names an Object.prototype member",
+			What:  "record key " + unwrapped.Text() + " names an Object.prototype member",
 			Fix:   "use an own-property test and a supported own-key operation; inherited values are outside the record's value type",
 		}
 	}
@@ -309,17 +310,18 @@ func (lowering *lowering) recordAccess(
 	optionalElement *checker.Type,
 ) (ir.Expression, ir.Expression, ir.Type, error) {
 	read := mode != recordKeyUnchecked
-	n := ast.SkipParentheses(node)
-	var receiver, keyNode *ast.Node
+	unwrapped := ast.SkipParentheses(node)
+	var receiver *ast.Node
+	var keyNode *ast.Node
 	var name string
-	if n.Kind == ast.KindElementAccessExpression {
-		expression := n.AsElementAccessExpression()
+	if unwrapped.Kind == ast.KindElementAccessExpression {
+		expression := unwrapped.AsElementAccessExpression()
 		if expression.QuestionDotToken != nil {
 			return nil, nil, 0, lowering.notYet(node, "optional record indexing")
 		}
 		receiver, keyNode = expression.Expression, expression.ArgumentExpression
 	} else {
-		expression := n.AsPropertyAccessExpression()
+		expression := unwrapped.AsPropertyAccessExpression()
 		if expression.QuestionDotToken != nil && optionalElement == nil {
 			return nil, nil, 0, lowering.notYet(node, "optional record property access")
 		}
@@ -327,7 +329,7 @@ func (lowering *lowering) recordAccess(
 		name = expression.Name().Text()
 	}
 	var of ir.Type
-	var err error
+	var accessError error
 	if optionalElement != nil {
 		var known bool
 		of, known = lowering.recordStorageType(optionalElement)
@@ -338,26 +340,26 @@ func (lowering *lowering) recordAccess(
 			)
 		}
 	} else {
-		of, err = lowering.recordSlot(receiver)
+		of, accessError = lowering.recordSlot(receiver)
 		if element := lowering.recordUnionElement(
 			lowering.checker.GetTypeAtLocation(receiver),
 			name,
-		); err != nil && element != nil && read {
+		); accessError != nil && element != nil && read {
 			// Only recordReadTarget's reads reach here with a union; writes and deletes ask recordTarget.
 			of, _ = lowering.recordStorageType(element)
-			err = nil
+			accessError = nil
 		}
 	}
-	if err != nil {
-		return nil, nil, 0, err
+	if accessError != nil {
+		return nil, nil, 0, accessError
 	}
-	expression, err := lowering.expression(receiver)
-	if err != nil {
-		return nil, nil, 0, err
+	expression, accessError := lowering.expression(receiver)
+	if accessError != nil {
+		return nil, nil, 0, accessError
 	}
 	var key ir.Expression
 	if keyNode != nil {
-		key, err = lowering.recordKey(keyNode, mode)
+		key, accessError = lowering.recordKey(keyNode, mode)
 	} else {
 		if read && recordPrototypeName(name) {
 			return nil, nil, 0, &Refused{
@@ -368,14 +370,14 @@ func (lowering *lowering) recordAccess(
 		}
 		key = ir.StringConstant{Index: lowering.constant(name)}
 	}
-	return expression, key, of, err
+	return expression, key, of, accessError
 }
 func (lowering *lowering) recordReadValue(
 	node *ast.Node,
-	read ir.Expression,
+	stored ir.Expression,
 	here *checker.Type,
 ) (ir.Expression, error) {
-	read, recordReadTypeError := lowering.recordReadType(node, read, here)
+	read, recordReadTypeError := lowering.recordReadType(node, stored, here)
 	if recordReadTypeError != nil {
 		return nil, recordReadTypeError
 	}
@@ -514,34 +516,34 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 		if !discarded && !guarded {
 			mode = recordKeyValueRead
 		}
-		r, k, of, recordAccessError := lowering.recordAccess(node, mode, nil)
+		record, key, of, recordAccessError := lowering.recordAccess(node, mode, nil)
 		if recordAccessError != nil {
 			return nil, true, recordAccessError
 		}
 		var read ir.Expression = ir.RecordCall{
 			Method:    "get",
-			Arguments: []ir.Expression{r, k},
+			Arguments: []ir.Expression{record, key},
 			Element:   of,
 			Returns:   ir.Maybe(of),
 		}
 		if discarded {
-			return lowering.recordOwnRead(r, k, of), true, nil
+			return lowering.recordOwnRead(record, key, of), true, nil
 		}
 		if guarded {
-			read = lowering.recordOwnRead(r, k, of)
+			read = lowering.recordOwnRead(record, key, of)
 		}
 		read, recordReadValueError := lowering.recordReadValue(node, read, lowering.checker.GetTypeAtLocation(node))
 		return read, true, recordReadValueError
 	}
 	if node.Kind == ast.KindDeleteExpression && lowering.recordTarget(node.AsDeleteExpression().Expression) {
-		r, k, of, recordAccessError := lowering.recordAccess(
+		record, key, of, recordAccessError := lowering.recordAccess(
 			node.AsDeleteExpression().Expression,
 			recordKeyUnchecked,
 			nil,
 		)
 		return ir.RecordCall{
 			Method:    "delete",
-			Arguments: []ir.Expression{r, k},
+			Arguments: []ir.Expression{record, key},
 			Element:   of,
 			Returns:   ir.Boolean,
 		}, true, recordAccessError
@@ -555,14 +557,14 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 	binaryExpression := node.AsBinaryExpression()
 	if binaryExpression.OperatorToken.Kind == ast.KindInKeyword &&
 		lowering.recordElement(lowering.checker.GetTypeAtLocation(binaryExpression.Right)) != nil {
-		k, recordKeyError := lowering.recordKey(binaryExpression.Left, recordKeyPrototypeCheck)
+		key, recordKeyError := lowering.recordKey(binaryExpression.Left, recordKeyPrototypeCheck)
 		if recordKeyError != nil {
 			return nil, true, recordKeyError
 		}
-		r, expressionError := lowering.expression(binaryExpression.Right)
+		record, expressionError := lowering.expression(binaryExpression.Right)
 		return ir.RecordCall{
 			Method:    "has",
-			Arguments: []ir.Expression{k, r},
+			Arguments: []ir.Expression{key, record},
 			Returns:   ir.Boolean,
 		}, true, expressionError
 	}
@@ -573,11 +575,11 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 		if binaryExpression.OperatorToken.Kind == ast.KindQuestionQuestionEqualsToken {
 			mode = recordKeyPrototypeCheck
 		}
-		r, k, of, recordAccessError := lowering.recordAccess(binaryExpression.Left, mode, nil)
+		record, key, of, recordAccessError := lowering.recordAccess(binaryExpression.Left, mode, nil)
 		if recordAccessError != nil {
 			return nil, true, recordAccessError
 		}
-		v, expressionError := lowering.expression(binaryExpression.Right)
+		value, expressionError := lowering.expression(binaryExpression.Right)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
@@ -587,9 +589,9 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 		); recordNamedWriteError != nil {
 			return nil, true, recordNamedWriteError
 		}
-		returns := v.Type()
-		v = fit(v, of)
-		if v.Type() != of {
+		returns := value.Type()
+		value = fit(value, of)
+		if value.Type() != of {
 			return nil, true, lowering.notYet(node, "a record write with a different slot representation")
 		}
 		if binaryExpression.OperatorToken.Kind == ast.KindQuestionQuestionEqualsToken {
@@ -597,16 +599,16 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 				return nil, true, lowering.notYet(node, "record ??= with a tagged optional value")
 			}
 			return ir.RecordCoalesce{
-				Record:  r,
-				Key:     k,
-				Value:   v,
+				Record:  record,
+				Key:     key,
+				Value:   value,
 				Element: of,
 				Site:    lowering.writeSite(recordReceiver(binaryExpression.Left)),
 			}, true, nil
 		}
 		write := ir.Expression(ir.RecordCall{
 			Method:    "set",
-			Arguments: []ir.Expression{r, k, v},
+			Arguments: []ir.Expression{record, key, value},
 			Element:   of,
 			Returns:   of,
 			Site:      lowering.writeSite(recordReceiver(binaryExpression.Left)),
@@ -621,11 +623,11 @@ func (lowering *lowering) recordExpression(node *ast.Node) (ir.Expression, bool,
 	return nil, false, nil
 }
 func recordReceiver(node *ast.Node) *ast.Node {
-	n := ast.SkipParentheses(node)
-	if n.Kind == ast.KindElementAccessExpression {
-		return n.AsElementAccessExpression().Expression
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindElementAccessExpression {
+		return unwrapped.AsElementAccessExpression().Expression
 	}
-	return n.AsPropertyAccessExpression().Expression
+	return unwrapped.AsPropertyAccessExpression().Expression
 }
 func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Type) (ir.Expression, error) {
 	of, known := lowering.recordStorageType(subjectType)
@@ -647,16 +649,16 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 		lowering.graphRecords,
 		graphRecordSite{node: node, record: record, empty: len(node.AsObjectLiteralExpression().Properties.Nodes) == 0},
 	)
-	for index, p := range node.AsObjectLiteralExpression().Properties.Nodes {
-		if p.Kind == ast.KindSpreadAssignment {
+	for index, property := range node.AsObjectLiteralExpression().Properties.Nodes {
+		if property.Kind == ast.KindSpreadAssignment {
 			if index != 0 {
 				return nil, &Refused{
-					Where: lowering.program.Where(p),
+					Where: lowering.program.Where(property),
 					What:  "a spread after the first field",
 					Fix:   "spread once, first (adamic/single-spread)",
 				}
 			}
-			source := p.AsSpreadAssignment().Expression
+			source := property.AsSpreadAssignment().Expression
 			// A source that may be undefined or null (tracing.ts's args: Args | undefined) is judged as
 			// the record it holds when present, since JavaScript's { ...undefined } and { ...null } copy
 			// nothing. Only this site strips them: recordElement's other callers read, write, delete or
@@ -669,38 +671,38 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 			mayBeMissing := present != own
 			element := lowering.recordElement(present)
 			if element == nil {
-				return nil, lowering.notYet(p, "a spread into record storage from a fixed object")
+				return nil, lowering.notYet(property, "a spread into record storage from a fixed object")
 			}
 			if walk := newRecordStorageWalk(); !lowering.sameRecordStorage(element, subjectType, walk) ||
 				!lowering.sameKeeping(element, subjectType, map[[2]*checker.Type]bool{}) {
 				if walk.bounded {
-					return nil, lowering.recordStorageBounded(p, element, subjectType)
+					return nil, lowering.recordStorageBounded(property, element, subjectType)
 				}
-				return nil, lowering.notYet(p, "record spread values seen through different storage")
+				return nil, lowering.notYet(property, "record spread values seen through different storage")
 			}
 			if widened := lowering.widened(element, subjectType, map[[2]*checker.Type]bool{}); widened != nil {
 				return nil, &Refused{
-					Where: lowering.program.Where(p),
+					Where: lowering.program.Where(property),
 					What:  "record spread shares values with an invariant-mutable slot that the target can widen",
 					Fix:   "keep the value's mutable fields invariant or copy the values too (adamic/invariant-mutable)",
 				}
 			}
-			var e ir.Type
+			var spreadOf ir.Type
 			var recordSlotError error
 			if mayBeMissing {
 				// recordSlot asks the source's own type, which the missing arm keeps from being a record.
 				var known bool
-				if e, known = lowering.recordStorageType(element); !known {
+				if spreadOf, known = lowering.recordStorageType(element); !known {
 					return nil, lowering.notYet(
 						source,
 						"a record value of type "+lowering.checker.TypeToString(element),
 					)
 				}
-			} else if e, recordSlotError = lowering.recordSlot(source); recordSlotError != nil {
+			} else if spreadOf, recordSlotError = lowering.recordSlot(source); recordSlotError != nil {
 				return nil, recordSlotError
 			}
-			if e != of {
-				return nil, lowering.notYet(p, "record spread with a different value representation")
+			if spreadOf != of {
+				return nil, lowering.notYet(property, "record spread with a different value representation")
 			}
 			var expressionError error
 			result.Spread, expressionError = lowering.expression(source)
@@ -714,7 +716,7 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 				// is, and nothing is copied. The source is evaluated once, as Coalesce's Value.
 				if result.Spread.Type() != ir.Record && result.Spread.Type() != ir.Union {
 					return nil, lowering.notYet(
-						p,
+						property,
 						"a spread into record storage from a record that may be missing, held as other than a record or a union",
 					)
 				}
@@ -726,20 +728,20 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 			}
 			continue
 		}
-		if p.Kind != ast.KindPropertyAssignment && p.Kind != ast.KindShorthandPropertyAssignment {
-			return nil, lowering.notYet(p, "a record literal member other than a data entry")
+		if property.Kind != ast.KindPropertyAssignment && property.Kind != ast.KindShorthandPropertyAssignment {
+			return nil, lowering.notYet(property, "a record literal member other than a data entry")
 		}
-		name := p.Name()
+		name := property.Name()
 		var key ir.Expression
-		var err error
+		var entryError error
 		if name.Kind == ast.KindComputedPropertyName {
-			if recordComputedEntryError := lowering.recordComputedEntry(node, p, of); recordComputedEntryError != nil {
+			if recordComputedEntryError := lowering.recordComputedEntry(node, property, of); recordComputedEntryError != nil {
 				return nil, recordComputedEntryError
 			}
-			key, err = lowering.recordKey(name.AsComputedPropertyName().Expression, recordKeyUnchecked)
+			key, entryError = lowering.recordKey(name.AsComputedPropertyName().Expression, recordKeyUnchecked)
 		} else {
-			if p.Kind == ast.KindPropertyAssignment && name.Text() == "__proto__" {
-				return nil, lowering.notYet(p, "a prototype-setting record literal")
+			if property.Kind == ast.KindPropertyAssignment && name.Text() == "__proto__" {
+				return nil, lowering.notYet(property, "a prototype-setting record literal")
 			}
 			// A numeric name is the key its number's canonical string is, as JavaScript's ToPropertyKey
 			// makes it: the scanner keeps a numeric literal's text as that string already (jsnum's
@@ -747,21 +749,21 @@ func (lowering *lowering) recordLiteral(node *ast.Node, subjectType *checker.Typ
 			// l.expression, where the checker reads a property name as its property's type, not a number.
 			key = ir.StringConstant{Index: lowering.constant(name.Text())}
 		}
-		if err != nil {
-			return nil, err
+		if entryError != nil {
+			return nil, entryError
 		}
 		var expression ir.Expression
-		if p.Kind == ast.KindPropertyAssignment {
-			expression, err = lowering.expression(p.AsPropertyAssignment().Initializer)
+		if property.Kind == ast.KindPropertyAssignment {
+			expression, entryError = lowering.expression(property.AsPropertyAssignment().Initializer)
 		} else {
-			expression, err = lowering.shorthand(p)
+			expression, entryError = lowering.shorthand(property)
 		}
-		if err != nil {
-			return nil, err
+		if entryError != nil {
+			return nil, entryError
 		}
 		expression = fit(expression, of)
 		if expression.Type() != of {
-			return nil, lowering.notYet(p, "a record literal value with a different representation")
+			return nil, lowering.notYet(property, "a record literal value with a different representation")
 		}
 		result.Entries = append(result.Entries, ir.RecordEntry{Key: key, Value: expression})
 	}
@@ -774,9 +776,9 @@ func (lowering *lowering) recordObjectCall(node *ast.Node, name string) (ir.Expr
 func (lowering *lowering) recordObjectCallArguments(
 	node *ast.Node,
 	name string,
-	args []*ast.Node,
+	arguments []*ast.Node,
 ) (ir.Expression, bool, error) {
-	if len(args) == 0 || lowering.recordElement(lowering.checker.GetTypeAtLocation(args[0])) == nil {
+	if len(arguments) == 0 || lowering.recordElement(lowering.checker.GetTypeAtLocation(arguments[0])) == nil {
 		return nil, false, nil
 	}
 	if name != "keys" && name != "values" && name != "entries" && name != "hasOwn" {
@@ -795,7 +797,7 @@ func (lowering *lowering) recordObjectCallArguments(
 	}
 	// A Pick holds the whole record, so its values include fields it doesn't name, held otherwise.
 	if (name == "values" || name == "entries") &&
-		lowering.pickedRecordBase(lowering.checker.GetTypeAtLocation(args[0])) != nil {
+		lowering.pickedRecordBase(lowering.checker.GetTypeAtLocation(arguments[0])) != nil {
 		return nil, true, lowering.notYet(
 			node,
 			"Object."+name+" on a Pick of a record, which holds fields the Pick doesn't name",
@@ -805,31 +807,31 @@ func (lowering *lowering) recordObjectCallArguments(
 	if name == "hasOwn" {
 		count = 2
 	}
-	if len(args) != count {
+	if len(arguments) != count {
 		return nil, true, lowering.notYet(node, "record Object operation argument count")
 	}
-	of, recordSlotError := lowering.recordSlot(args[0])
+	of, recordSlotError := lowering.recordSlot(arguments[0])
 	if recordSlotError != nil {
 		return nil, true, recordSlotError
 	}
-	expression, expressionError := lowering.expression(args[0])
+	expression, expressionError := lowering.expression(arguments[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
 	result := ir.RecordCall{Method: name, Arguments: []ir.Expression{expression}, Element: of, Returns: ir.Array}
 	if name == "entries" {
 		result.ElementNullish = lowering.slotNullish(
-			lowering.recordElement(lowering.checker.GetTypeAtLocation(args[0])),
+			lowering.recordElement(lowering.checker.GetTypeAtLocation(arguments[0])),
 			of,
 		)
 		lowering.unplannedAllocation(
 			node,
-			lowering.recordElement(lowering.checker.GetTypeAtLocation(args[0])),
+			lowering.recordElement(lowering.checker.GetTypeAtLocation(arguments[0])),
 			"a record's entries",
 		)
 	}
 	if name == "hasOwn" {
-		expression, recordKeyError := lowering.recordKey(args[1], recordKeyUnchecked)
+		expression, recordKeyError := lowering.recordKey(arguments[1], recordKeyUnchecked)
 		if recordKeyError != nil {
 			return nil, true, recordKeyError
 		}
@@ -1028,7 +1030,11 @@ func (lowering *lowering) recordStorageBounded(node *ast.Node, from, to *checker
 }
 
 // Structural views must preserve dictionary storage at every depth, including callbacks.
-func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *recordStorageWalk) bool {
+//
+// Mutates: walk is the comparison's own state, its visited pairs, its nesting bounds and whether a bound was
+// met, which every call of the one comparison adds to.
+func (lowering *lowering) sameRecordStorage(source, target *checker.Type, walk *recordStorageWalk) bool {
+	from, to := source, target
 	if from == nil || to == nil || from == to || walk.visited[[2]*checker.Type{from, to}] {
 		return true
 	}
@@ -1059,7 +1065,6 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 		}
 		return true
 	}
-	source, target := from, to
 	from, to = lowering.present(from), lowering.present(to)
 	// An intersection of plain object shapes is held as a fixed object (objectIntersection), so on either
 	// side it's judged as one: present has no single object type for it, and answering same storage let a
@@ -1092,11 +1097,11 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 	// its bound on either side, the walk stops and answers false with bounded set, failing closed as not
 	// yet at the caller. The pair is entered here, before any arm walks inside it, since a record's
 	// element and a signature's parameters recur through their own arms without reaching the members.
-	fromOK, leaveFrom := walk.from.enter(from)
+	fromOk, leaveFrom := walk.from.enter(from)
 	defer leaveFrom()
-	toOK, leaveTo := walk.to.enter(to)
+	toOk, leaveTo := walk.to.enter(to)
 	defer leaveTo()
-	if !fromOK || !toOK {
+	if !fromOk || !toOk {
 		walk.bounded = true
 		return false
 	}
@@ -1107,12 +1112,12 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 			lowering.sameRecordNamedContracts(from, to, inside, viewed, walk) &&
 			lowering.sameRecordStorage(inside, viewed, walk)
 	}
-	a, b := lowering.checker.GetSignaturesOfType(
+	fromSignatures, toSignatures := lowering.checker.GetSignaturesOfType(
 		from,
 		checker.SignatureKindCall,
 	), lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
-	if len(a) > 0 && len(b) > 0 {
-		ap, bp := a[0].Parameters(), b[0].Parameters()
+	if len(fromSignatures) > 0 && len(toSignatures) > 0 {
+		ap, bp := fromSignatures[0].Parameters(), toSignatures[0].Parameters()
 		parameters := lowering.parameterStorage(func() bool {
 			for index := 0; index < len(ap) && index < len(bp); index++ {
 				if !lowering.sameRecordStorage(
@@ -1126,17 +1131,17 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 			return true
 		})
 		return parameters && lowering.sameRecordStorage(
-			lowering.checker.GetReturnTypeOfSignature(a[0]),
-			lowering.checker.GetReturnTypeOfSignature(b[0]),
+			lowering.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			lowering.checker.GetReturnTypeOfSignature(toSignatures[0]),
 			walk,
 		)
 	}
 	if lowering.isArrayType(from) ||
 		checker.IsTupleType(from) ||
 		lowering.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
-		a, b := lowering.typeArguments(from), lowering.typeArguments(to)
-		for index := 0; index < len(a) && index < len(b); index++ {
-			if !lowering.sameRecordStorage(a[index], b[index], walk) {
+		fromArguments, toArguments := lowering.typeArguments(from), lowering.typeArguments(to)
+		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
+			if !lowering.sameRecordStorage(fromArguments[index], toArguments[index], walk) {
 				return false
 			}
 		}
@@ -1147,8 +1152,9 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 	// meets a fresh instantiation at every level, past typeNesting's bound: Promise<number> seen as
 	// PromiseLike<number> stopped at the bound on oracle's async adoption and callback pins (J-vsqgd66).
 	if lowering.isLibraryType(from, "Promise", "PromiseLike") && lowering.isLibraryType(to, "Promise", "PromiseLike") {
-		a, b := lowering.typeArguments(from), lowering.typeArguments(to)
-		return len(a) == 1 && len(b) == 1 && lowering.sameRecordStorage(a[0], b[0], walk)
+		fromArguments, toArguments := lowering.typeArguments(from), lowering.typeArguments(to)
+		return len(fromArguments) == 1 && len(toArguments) == 1 &&
+			lowering.sameRecordStorage(fromArguments[0], toArguments[0], walk)
 	}
 	// Two instances of one generic type store alike when their arguments do. Walking their members
 	// instead expands Promise's then and catch into fresh instantiations at every level, which no
@@ -1158,12 +1164,12 @@ func (lowering *lowering) sameRecordStorage(from, to *checker.Type, walk *record
 	if from.ObjectFlags()&to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
 		from.Target() != nil &&
 		from.Target() == to.Target() {
-		a, b := lowering.checker.GetTypeArguments(from), lowering.checker.GetTypeArguments(to)
-		if len(a) != len(b) {
+		fromArguments, toArguments := lowering.checker.GetTypeArguments(from), lowering.checker.GetTypeArguments(to)
+		if len(fromArguments) != len(toArguments) {
 			return false
 		}
-		for index := range a {
-			if !lowering.sameRecordStorage(a[index], b[index], walk) {
+		for index := range fromArguments {
+			if !lowering.sameRecordStorage(fromArguments[index], toArguments[index], walk) {
 				return false
 			}
 		}
@@ -1264,7 +1270,8 @@ func init() { refusalRules.register(1100, "recordLiteralRead", (*lowering).recor
 
 // optionalChainOperand reports whether node, through any parentheses, is what a ?. reads: the object of
 // r["k"]?.name or r["k"]?.[i], or the callee of r["k"]?.(...).
-func optionalChainOperand(node *ast.Node) bool {
+func optionalChainOperand(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}

@@ -6,7 +6,7 @@ import (
 )
 
 // Checker assignability does not adapt packed native arguments. Membership
-// certification is sound only if the implementation and view use the same ABI.
+// certification is sound only if the implementation and view use the same calling convention.
 func (lowering *lowering) untaggedCallableABI(index int, contract ir.ViewContract) bool {
 	function := lowering.result.Functions[index]
 	if !function.Closure ||
@@ -39,8 +39,7 @@ func reachingCallableProducers(graph *allocationFlowGraph, expression ir.Express
 	producers := []int{}
 	seenFunctions, seenNodes := map[int]bool{}, map[int]bool{}
 	var follow func(ir.Expression, int)
-	var demand func(int)
-	demand = func(node int) {
+	demand := func(node int) {
 		// Every record's values are one node (recordValuesNode), so a closure any record holds isn't a
 		// producer of this read's: a record entry's read stays the unknown frontier it was before the node.
 		if seenNodes[node] || node == graph.recordValuesNode() {
@@ -86,13 +85,17 @@ func reachingCallableProducers(graph *allocationFlowGraph, expression ir.Express
 			follow(wrapper.Value, depth+1)
 			return
 		}
-		graph.follow(value, func(int) {}, demand, func(string) {})
+		graph.follow(value, func(int) {
+			// An allocation the graph meets is no closure, so it produces nothing a call could reach.
+		}, demand, func(string) {
+			// An unknown frontier is no producer: the read keeps its runtime check there.
+		})
 	}
 	follow(expression, 0)
 	return producers
 }
 
-// A known assignable producer with an incompatible ABI is valid TypeScript but
+// A known assignable producer with an incompatible calling convention is valid TypeScript but
 // cannot satisfy this adapter. Diagnose that at the demanded read, before C or JS.
 func (lowering *lowering) callableProducerViewRefusal(graph *allocationFlowGraph, read ir.Property) error {
 	root := lowering.result.ViewContractTypes[read.ViewTypeID]

@@ -8,6 +8,22 @@ import (
 	"strconv"
 )
 
+var compoundAssignments = map[ast.Kind]ast.Kind{
+	ast.KindPlusEqualsToken:             ast.KindPlusToken,
+	ast.KindMinusEqualsToken:            ast.KindMinusToken,
+	ast.KindAsteriskEqualsToken:         ast.KindAsteriskToken,
+	ast.KindSlashEqualsToken:            ast.KindSlashToken,
+	ast.KindPercentEqualsToken:          ast.KindPercentToken,
+	ast.KindAsteriskAsteriskEqualsToken: ast.KindAsteriskAsteriskToken,
+
+	ast.KindAmpersandEqualsToken:                         ast.KindAmpersandToken,
+	ast.KindBarEqualsToken:                               ast.KindBarToken,
+	ast.KindCaretEqualsToken:                             ast.KindCaretToken,
+	ast.KindLessThanLessThanEqualsToken:                  ast.KindLessThanLessThanToken,
+	ast.KindGreaterThanGreaterThanEqualsToken:            ast.KindGreaterThanGreaterThanToken,
+	ast.KindGreaterThanGreaterThanGreaterThanEqualsToken: ast.KindGreaterThanGreaterThanGreaterThanToken,
+}
+
 // assignment lowers =, and the compound assignments, to a local.
 func (lowering *lowering) assignment(node *ast.Node) ([]ir.Statement, error) {
 	if value, known, processValueError := lowering.processValue(node); known {
@@ -400,22 +416,6 @@ func (lowering *lowering) objectDestructuringAssignment(
 	}
 	// The held value is the block's, released when it ends.
 	return []ir.Statement{ir.Block{Body: statements}}, nil
-}
-
-var compoundAssignments = map[ast.Kind]ast.Kind{
-	ast.KindPlusEqualsToken:             ast.KindPlusToken,
-	ast.KindMinusEqualsToken:            ast.KindMinusToken,
-	ast.KindAsteriskEqualsToken:         ast.KindAsteriskToken,
-	ast.KindSlashEqualsToken:            ast.KindSlashToken,
-	ast.KindPercentEqualsToken:          ast.KindPercentToken,
-	ast.KindAsteriskAsteriskEqualsToken: ast.KindAsteriskAsteriskToken,
-
-	ast.KindAmpersandEqualsToken:                         ast.KindAmpersandToken,
-	ast.KindBarEqualsToken:                               ast.KindBarToken,
-	ast.KindCaretEqualsToken:                             ast.KindCaretToken,
-	ast.KindLessThanLessThanEqualsToken:                  ast.KindLessThanLessThanToken,
-	ast.KindGreaterThanGreaterThanEqualsToken:            ast.KindGreaterThanGreaterThanToken,
-	ast.KindGreaterThanGreaterThanGreaterThanEqualsToken: ast.KindGreaterThanGreaterThanGreaterThanToken,
 }
 
 // increment lowers ++ and -- on a number local or field, as a statement, where prefix and postfix

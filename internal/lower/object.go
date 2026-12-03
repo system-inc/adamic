@@ -180,11 +180,7 @@ func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
 				) {
 					return nil, lowering.notYet(property, spreadAddsField)
 				}
-				value := ir.Expression(zeroValue(declared))
-				if declared.IsReference() {
-					value = ir.Undefined{Of: declared}
-				}
-				value = lowering.placeholderInitialValue(property.AsPropertyAssignment().Initializer, declared)
+				value := lowering.placeholderInitialValue(property.AsPropertyAssignment().Initializer, declared)
 				if keyRead != nil {
 					value = ir.Comma{Left: keyRead, Right: value}
 				}
@@ -209,14 +205,14 @@ func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
 				continue
 			}
 			var value ir.Expression
-			var err error
+			var valueError error
 			if property.Kind == ast.KindPropertyAssignment {
-				value, err = lowering.expression(property.AsPropertyAssignment().Initializer)
+				value, valueError = lowering.expression(property.AsPropertyAssignment().Initializer)
 			} else {
-				value, err = lowering.shorthand(property)
+				value, valueError = lowering.shorthand(property)
 			}
-			if err != nil {
-				return nil, err
+			if valueError != nil {
+				return nil, valueError
 			}
 			if literal.Spread != nil && !lowering.hasProperty(
 				node.AsObjectLiteralExpression().Properties.Nodes[0].AsSpreadAssignment().Expression,
@@ -286,6 +282,8 @@ func (lowering *lowering) objectLiteral(node *ast.Node) (ir.Expression, error) {
 // whose shape is the actual source's own keys plus every field the literal writes, so it's never the source
 // taken over (NoReuse). A source that may be undefined needs no Empty layout, since the primitive makes an
 // undefined source an empty one, as Node's { ...undefined } is. An empty reason changes nothing.
+//
+// Mutates: literal is the object literal being lowered, which this marks SpreadWith in place.
 func (lowering *lowering) spreadWith(literal *ir.ObjectLiteral, reason string) {
 	if reason == "" {
 		return
@@ -383,7 +381,15 @@ func (lowering *lowering) declaredField(literal *ast.Node, name string) ir.Type 
 			if field == nil {
 				continue
 			}
-			declared, _ := lowering.typeOfSymbol(literal, field)
+			declared, typeOfSymbolError := lowering.typeOfSymbol(literal, field)
+			if typeOfSymbolError != nil {
+				// A member field whose type has no representation declares none: it disagrees with a member
+				// that does, and leaves the others to say.
+				if shared != 0 {
+					return 0
+				}
+				continue
+			}
 			if shared != 0 && shared != declared {
 				return 0
 			}
@@ -395,7 +401,12 @@ func (lowering *lowering) declaredField(literal *ast.Node, name string) ir.Type 
 	if field == nil {
 		return 0
 	}
-	declared, _ := lowering.typeOfSymbol(literal, field)
+	declared, typeOfSymbolError := lowering.typeOfSymbol(literal, field)
+	if typeOfSymbolError != nil {
+		// A field whose type has no representation declares none to say; the literal's own lowering of the
+		// field meets that stop where it reads the value.
+		return 0
+	}
 	return declared
 }
 
@@ -474,14 +485,14 @@ func (lowering *lowering) arrayLiteral(node *ast.Node) (ir.Expression, error) {
 			item = item.AsSpreadElement().Expression
 		}
 		var value ir.Expression
-		var err error
+		var valueError error
 		if spread {
-			value, _, err = lowering.iterated(item)
+			value, _, valueError = lowering.iterated(item)
 		} else {
-			value, err = lowering.expression(item)
+			value, valueError = lowering.expression(item)
 		}
-		if err != nil {
-			return nil, err
+		if valueError != nil {
+			return nil, valueError
 		}
 		if spread {
 			if value.Type() != ir.Array {
@@ -647,6 +658,13 @@ func (lowering *lowering) readElementType(node *ast.Node) (ir.Type, error) {
 	return result, nil
 }
 
+// numberConstants are Number's constants, and the globals NaN and Infinity.
+var numberConstants = map[string]float64{
+	"MAX_SAFE_INTEGER": 9007199254740991, "MIN_SAFE_INTEGER": -9007199254740991,
+	"EPSILON": 2.220446049250313e-16, "MAX_VALUE": math.MaxFloat64, "MIN_VALUE": math.SmallestNonzeroFloat64,
+	"POSITIVE_INFINITY": math.Inf(1), "NEGATIVE_INFINITY": math.Inf(-1), "NaN": math.NaN(), "Infinity": math.Inf(1),
+}
+
 // property lowers object.name, array.length, and Math's constants.
 func (lowering *lowering) property(node *ast.Node) (ir.Expression, error) {
 	lowering.inspectorRecordBuiltUse(node)
@@ -802,7 +820,8 @@ func (lowering *lowering) property(node *ast.Node) (ir.Expression, error) {
 // propertyRead is property's read of a field once its receiver is lowered, object: whatever the receiver is held
 // as, each road below. A range type's dispatch lowers its object arm through it again, with the receiver narrowed
 // to an object, so that arm is the read an object-held receiver of its type gets (range_fields.go).
-func (lowering *lowering) propertyRead(node *ast.Node, object ir.Expression, name string) (ir.Expression, error) {
+func (lowering *lowering) propertyRead(node *ast.Node, lowered ir.Expression, name string) (ir.Expression, error) {
+	object := lowered
 	// A spread copy's accessor name, read where undefined is observed, is lowered as below and recorded, and read by
 	// name where a stop would meet it (#vjvcnnj head 3, spreadAccessorReads).
 	if read, handled, spreadAccessorReadError := lowering.spreadAccessorRead(node, object, name); handled {
@@ -1027,15 +1046,15 @@ func (lowering *lowering) propertyRead(node *ast.Node, object ir.Expression, nam
 		); differs != "" && !lowering.iteratorResultField(access.Expression, lowering.memberSymbol(node)) {
 			return lowering.lowerUnionReferenceRead(node, object, name, differs)
 		}
-		of, err := lowering.typeOf(node)
-		if err != nil && lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 {
+		of, fieldTypeError := lowering.typeOf(node)
+		if fieldTypeError != nil && lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsUndefined != 0 {
 			// Narrowed to undefined (just assigned it): read as the field is declared.
 			if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
-				of, err = lowering.typeOfSymbol(node, field)
+				of, fieldTypeError = lowering.typeOfSymbol(node, field)
 			}
 		}
-		if err != nil {
-			return nil, err
+		if fieldTypeError != nil {
+			return nil, fieldTypeError
 		}
 		optional := questionDot
 		if field := lowering.checker.GetSymbolAtLocation(node.Name()); field != nil {
@@ -1197,9 +1216,9 @@ func (lowering *lowering) fixedFieldRead(
 // readObjectField keeps an optional own field distinct from optional chaining of its receiver.
 // Absence is a read result, never a synthetic own field: hasOwnProperty and object spread still see
 // the shape that was actually made. A narrowed number checks the declared optional representation.
-func (lowering *lowering) readObjectField(node *ast.Node, property ir.Property) ir.Expression {
-	property.Readiness = sourceExpression(node)
-	property = lowering.viewedField(node, property)
+func (lowering *lowering) readObjectField(node *ast.Node, written ir.Property) ir.Expression {
+	written.Readiness = sourceExpression(node)
+	property := lowering.viewedField(node, written)
 	field := lowering.checker.GetSymbolAtLocation(node.Name())
 	if field != nil {
 		for _, declaration := range field.Declarations {
@@ -1255,14 +1274,10 @@ func (lowering *lowering) viewedField(node *ast.Node, property ir.Property) ir.P
 	return property
 }
 
-// hasOwnProperty lowers object.hasOwnProperty(key) when the method is the library's, not a field the
-// object declares. The checker puts Object's prototype methods on every object's type. The shape
-// holds only the object's own fields, and reading hasOwnProperty as one of them panics: the field
-// the checker proved is not there.
-func (lowering *lowering) hasOwnProperty(node *ast.Node, receiver *ast.Node) (ir.Expression, bool, error) {
-	return lowering.hasOwnPropertyArguments(node, receiver, node.AsCallExpression().Arguments.Nodes)
-}
-
+// hasOwnPropertyArguments lowers receiver.hasOwnProperty(key), its key the one of arguments, when the method
+// is the library's, not a field the object declares. The checker puts Object's prototype methods on every
+// object's type. The shape holds only the object's own fields, and reading hasOwnProperty as one of them
+// panics: the field the checker proved is not there.
 func (lowering *lowering) hasOwnPropertyArguments(
 	node *ast.Node,
 	receiver *ast.Node,
@@ -1298,8 +1313,8 @@ func (lowering *lowering) hasOwnPropertyArguments(
 
 // isLibraryGlobal reports whether a node names one of the library's globals, rather than something
 // of the program's that happens to share its name.
-func (lowering *lowering) isLibraryGlobal(node *ast.Node, name string) bool {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) isLibraryGlobal(written *ast.Node, name string) bool {
+	node := ast.SkipParentheses(written)
 	if !ast.IsIdentifier(node) || node.Text() != name {
 		return false
 	}
@@ -1326,6 +1341,45 @@ var mathFunctions = map[string]int{
 // refusal (docs/0.1.md).
 func refusedRandom(lowering *lowering, node *ast.Node) error {
 	return lowering.notYet(node, "Math.random")
+}
+
+// arrayMethods are the array methods arrayMethod lowers, beside the visits.
+var arrayMethods = map[string]bool{
+	"push": true, "join": true, "slice": true, "sort": true, "map": true, "reduce": true,
+	"includes": true, "indexOf": true, "at": true, "reverse": true, "concat": true, "splice": true,
+	"fill": true,
+}
+
+// visits are the array methods that call a function per element and look at what it returns.
+var visits = map[string]struct{}{"forEach": {}, "filter": {}, "some": {}, "every": {}, "find": {}, "findIndex": {}}
+
+// stringMethods are the string methods stringCall lowers: the types of their arguments, and how many
+// may be left out, each filled in with JavaScript's default.
+var stringMethods = map[string]struct {
+	arguments []ir.Type
+	optional  int
+}{
+	"slice":       {[]ir.Type{ir.Number, ir.Number}, 2},
+	"codePointAt": {[]ir.Type{ir.Number}, 1},
+	"padStart":    {[]ir.Type{ir.Number, ir.String}, 1},
+	"padEnd":      {[]ir.Type{ir.Number, ir.String}, 1},
+	"repeat":      {[]ir.Type{ir.Number}, 0},
+	"indexOf":     {[]ir.Type{ir.String, ir.Number}, 1},
+	"includes":    {[]ir.Type{ir.String, ir.Number}, 1},
+	"startsWith":  {[]ir.Type{ir.String}, 0},
+	"endsWith":    {[]ir.Type{ir.String}, 0},
+	"split":       {[]ir.Type{ir.String}, 0},
+	"lastIndexOf": {[]ir.Type{ir.String}, 0},
+	"trimStart":   {nil, 0},
+	"trimEnd":     {nil, 0},
+	"toUpperCase": {nil, 0},
+	"toLowerCase": {nil, 0},
+	"normalize":   {[]ir.Type{ir.String}, 1},
+	"at":          {[]ir.Type{ir.Number}, 0},
+	// A pattern that's a string, and a replacement that's a string: a regular expression or a
+	// function there isn't a string, and stays not yet.
+	"replace":    {[]ir.Type{ir.String, ir.String}, 0},
+	"replaceAll": {[]ir.Type{ir.String, ir.String}, 0},
 }
 
 // builtin lowers a call that a lowering of its own takes ahead of an ordinary call: a host value's
@@ -1617,13 +1671,6 @@ func (lowering *lowering) numberCallArguments(
 	return ir.NumberCall{Function: name, Arguments: arguments}, true, nil
 }
 
-// numberConstants are Number's constants, and the globals NaN and Infinity.
-var numberConstants = map[string]float64{
-	"MAX_SAFE_INTEGER": 9007199254740991, "MIN_SAFE_INTEGER": -9007199254740991,
-	"EPSILON": 2.220446049250313e-16, "MAX_VALUE": math.MaxFloat64, "MIN_VALUE": math.SmallestNonzeroFloat64,
-	"POSITIVE_INFINITY": math.Inf(1), "NEGATIVE_INFINITY": math.Inf(-1), "NaN": math.NaN(), "Infinity": math.Inf(1),
-}
-
 // forOf lowers for (const element of array).
 func (lowering *lowering) forOf(node *ast.Node) ([]ir.Statement, error) {
 	if statements, known, libraryArrayForOfError := lowering.libraryArrayForOf(node); known {
@@ -1735,16 +1782,17 @@ func (lowering *lowering) forOf(node *ast.Node) ([]ir.Statement, error) {
 		element = ir.String
 	case ir.Map:
 		if ast.IsIdentifier(name) && (mapPart == "entries" || (mapPart == "" && !lowering.isSet(iterated))) {
-			var key, value ir.Type
-			var err error
+			var key ir.Type
+			var value ir.Type
+			var typesError error
 			if lowering.isSet(iterated) {
-				key, err = lowering.setElement(iterated)
+				key, typesError = lowering.setElement(iterated)
 				value = key
 			} else {
-				key, value, err = lowering.mapTypes(iterated)
+				key, value, typesError = lowering.mapTypes(iterated)
 			}
-			if err != nil {
-				return nil, err
+			if typesError != nil {
+				return nil, typesError
 			}
 			iterator := lowering.collectionIterator(
 				iterated,
@@ -1904,12 +1952,13 @@ func (lowering *lowering) forOfMap(
 	if mapTypesError != nil {
 		return nil, mapTypesError
 	}
+	iteratedPart := part
 	if part == "" {
-		part = "entries"
+		iteratedPart = "entries"
 	}
-	lowered := ir.ForOf{Iterable: iterable, MapPart: part, Key: key, Value: value}
+	lowered := ir.ForOf{Iterable: iterable, MapPart: iteratedPart, Key: key, Value: value}
 	switch {
-	case part == "entries" && name.Kind == ast.KindArrayBindingPattern:
+	case iteratedPart == "entries" && name.Kind == ast.KindArrayBindingPattern:
 		elements := name.AsBindingPattern().Elements.Nodes
 		if len(elements) > 2 {
 			return nil, lowering.notYet(name, "destructuring more than a key and a value")
@@ -1928,7 +1977,7 @@ func (lowering *lowering) forOfMap(
 			}
 			lowered.Pattern = append(lowered.Pattern, ir.Binding{Local: local, Field: strconv.Itoa(index)})
 		}
-	case part != "entries" && ast.IsIdentifier(name):
+	case iteratedPart != "entries" && ast.IsIdentifier(name):
 		var declareLocalError error
 		if lowered.Local, declareLocalError = lowering.declareLocal(name); declareLocalError != nil {
 			return nil, declareLocalError
@@ -1936,7 +1985,7 @@ func (lowering *lowering) forOfMap(
 	default:
 		return nil, lowering.notYet(
 			name,
-			"for...of over a map's "+part+" into this name (write [key, value], or iterate keys() or values())",
+			"for...of over a map's "+iteratedPart+" into this name (write [key, value], or iterate keys() or values())",
 		)
 	}
 	var statementError error
@@ -2127,12 +2176,12 @@ func (lowering *lowering) arrayMethodArguments(
 		if len(arguments) != 1 {
 			return nil, true, lowering.notYet(node, "map with other than one callback")
 		}
-		callback, known, err := lowering.libraryMapCallback(arguments[0], receiver, element)
+		callback, known, callbackError := lowering.libraryMapCallback(arguments[0], receiver, element)
 		if !known {
-			callback, err = lowering.expression(arguments[0])
+			callback, callbackError = lowering.expression(arguments[0])
 		}
-		if err != nil {
-			return nil, true, err
+		if callbackError != nil {
+			return nil, true, callbackError
 		}
 		if callback.Type() != ir.Closure {
 			return nil, true, lowering.notYet(arguments[0], "map with a callback that isn't a function")
@@ -2332,13 +2381,6 @@ func (lowering *lowering) arrayMethodArguments(
 	return ir.ArrayJoin{Array: array, Separator: separator, Element: element}, true, nil
 }
 
-// arrayMethods are the array methods arrayMethod lowers, beside the visits.
-var arrayMethods = map[string]bool{
-	"push": true, "join": true, "slice": true, "sort": true, "map": true, "reduce": true,
-	"includes": true, "indexOf": true, "at": true, "reverse": true, "concat": true, "splice": true,
-	"fill": true,
-}
-
 // newArrayFilled lowers new Array(length).fill(value). new Array(length) alone is an array of holes,
 // which 0.1 can't hold, so it lowers only filled, and filled whole.
 func (lowering *lowering) newArrayFilled(node *ast.Node, created *ast.Node) (ir.Expression, bool, error) {
@@ -2370,9 +2412,6 @@ func (lowering *lowering) newArrayFilled(node *ast.Node, created *ast.Node) (ir.
 	}
 	return ir.ArrayFill{Length: length, Value: value, Element: element}, true, nil
 }
-
-// visits are the array methods that call a function per element and look at what it returns.
-var visits = map[string]struct{}{"forEach": {}, "filter": {}, "some": {}, "every": {}, "find": {}, "findIndex": {}}
 
 // arrayVisit lowers forEach, filter, some, every, find, findIndex, findLast and findLastIndex.
 // All but forEach decide by what the callback returns, which 0.1 requires to be a boolean:
@@ -2466,7 +2505,12 @@ func (lowering *lowering) arrayVisit(
 	if arraySearchContractError != nil {
 		return nil, true, arraySearchContractError
 	}
-	visit := contract.(ir.ArrayVisit)
+	visit, isVisit := contract.(ir.ArrayVisit)
+	if !isVisit {
+		// Invariant: arraySearchContract hands back the ir.ArrayVisit it was given on every road that returns
+		// no error.
+		panic(fmt.Sprintf("lower: arraySearchContract gave back %T for an ir.ArrayVisit", contract))
+	}
 	first := element
 	if visit.SearchFirst != 0 {
 		first = visit.SearchFirst
@@ -2551,8 +2595,8 @@ func (lowering *lowering) arrayReduce(
 	}
 	// What the callback is handed, for graphFlows to judge when its targets are Unknown: Initial as the
 	// accumulator, the reduce's own type, and the array (#x490w4a).
-	initialTypeID := lowering.argumentTypeID(arguments[1], lowering.checker.GetTypeAtLocation(node))
-	arrayTypeID := lowering.argumentTypeID(receiver)
+	initialTypeId := lowering.argumentTypeID(arguments[1], lowering.checker.GetTypeAtLocation(node))
+	arrayTypeId := lowering.argumentTypeID(receiver)
 	return ir.ArrayReduce{
 		Array:         array,
 		Callback:      callback,
@@ -2561,8 +2605,8 @@ func (lowering *lowering) arrayReduce(
 		Result:        result,
 		CallbackType:  callbackType,
 		ElementCheck:  check,
-		InitialTypeID: initialTypeID,
-		ArrayTypeID:   arrayTypeID,
+		InitialTypeID: initialTypeId,
+		ArrayTypeID:   arrayTypeId,
 	}, true, viewArrayElementCheckError
 }
 
@@ -2858,35 +2902,6 @@ func (lowering *lowering) shorthand(property *ast.Node) (ir.Expression, error) {
 	return read, nil
 }
 
-// stringMethods are the string methods stringCall lowers: the types of their arguments, and how many
-// may be left out, each filled in with JavaScript's default.
-var stringMethods = map[string]struct {
-	arguments []ir.Type
-	optional  int
-}{
-	"slice":       {[]ir.Type{ir.Number, ir.Number}, 2},
-	"codePointAt": {[]ir.Type{ir.Number}, 1},
-	"padStart":    {[]ir.Type{ir.Number, ir.String}, 1},
-	"padEnd":      {[]ir.Type{ir.Number, ir.String}, 1},
-	"repeat":      {[]ir.Type{ir.Number}, 0},
-	"indexOf":     {[]ir.Type{ir.String, ir.Number}, 1},
-	"includes":    {[]ir.Type{ir.String, ir.Number}, 1},
-	"startsWith":  {[]ir.Type{ir.String}, 0},
-	"endsWith":    {[]ir.Type{ir.String}, 0},
-	"split":       {[]ir.Type{ir.String}, 0},
-	"lastIndexOf": {[]ir.Type{ir.String}, 0},
-	"trimStart":   {nil, 0},
-	"trimEnd":     {nil, 0},
-	"toUpperCase": {nil, 0},
-	"toLowerCase": {nil, 0},
-	"normalize":   {[]ir.Type{ir.String}, 1},
-	"at":          {[]ir.Type{ir.Number}, 0},
-	// A pattern that's a string, and a replacement that's a string: a regular expression or a
-	// function there isn't a string, and stays not yet.
-	"replace":    {[]ir.Type{ir.String, ir.String}, 0},
-	"replaceAll": {[]ir.Type{ir.String, ir.String}, 0},
-}
-
 func (lowering *lowering) stringCall(node *ast.Node, receiver *ast.Node, name string) (ir.Expression, bool, error) {
 	shape := stringMethods[name]
 	value, expressionError := lowering.expression(receiver)
@@ -2985,6 +3000,8 @@ func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element
 		); returns != ir.Number {
 			return nil, true, lowering.notYet(comparator, "a comparator that doesn't return a number")
 		}
+		// sorted is the array the sort reads: the receiver, or the local an optional comparator's stop saves it in.
+		sorted := array
 		var body []ir.Statement
 		if optional {
 			// Keep receiver evaluation before the comparator, even on the stop path.
@@ -2997,7 +3014,7 @@ func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element
 					ir.Panic{Message: ir.StringConstant{Index: lowering.constant(ir.SortWithoutComparatorStop)}},
 				}},
 			}
-			array, callback = receiver, read
+			sorted, callback = receiver, read
 		}
 		callback, callbackType, adaptArrayCallbackForTypeError := lowering.adaptArrayCallbackForType(
 			comparator,
@@ -3008,7 +3025,7 @@ func (lowering *lowering) arraySort(node *ast.Node, array ir.Expression, element
 		if adaptArrayCallbackForTypeError != nil {
 			return nil, true, adaptArrayCallbackForTypeError
 		}
-		result := ir.ArraySort{Array: array, Callback: callback, Element: element, CallbackType: callbackType}
+		result := ir.ArraySort{Array: sorted, Callback: callback, Element: element, CallbackType: callbackType}
 		if optional {
 			return ir.Effects{Body: body, Result: result}, true, nil
 		}
@@ -3608,7 +3625,8 @@ func (lowering *lowering) updateIndex(
 
 // isCallee reports whether a property read is the expression a call calls, parentheses aside, or the
 // operand of a non-null assertion that is (assertedCallee).
-func isCallee(node *ast.Node) bool {
+func isCallee(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}

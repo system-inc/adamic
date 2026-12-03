@@ -64,7 +64,7 @@ func TestLibraryMethodValueBoundaries(test *testing.T) {
 }
 
 // Pin the intended refusal as well as admission: an unrelated failure is not evidence
-// that the method value kept its receiver and callable ABI.
+// that the method value kept its receiver and its calling convention.
 func TestLibraryMethodValueSafety(test *testing.T) {
 	test.Parallel()
 	cases := map[string]struct {

@@ -21,11 +21,17 @@ import (
 
 // The checker's own choice of the signature a condition's call narrows by.
 //
+// Unsafe: this declaration is getEffectsSignature's own signature in the checker go.work pins, its receiver
+// first, and the checker answers from the signature it resolves and caches for the call.
+//
 //go:linkname predicateEffectsSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getEffectsSignature
 func predicateEffectsSignature(receiver *checker.Checker, node *ast.Node) *checker.Signature
 
 // The checker's type for a reference before flow narrows it, in that reference's position: a T
 // extends Node read as n.e narrows from Node.
+//
+// Unsafe: this declaration is getNarrowableTypeForReference's own signature in the checker go.work pins, its
+// receiver first, and the checker answers by reading the type and the reference it's given.
 //
 //go:linkname predicateNarrowableType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getNarrowableTypeForReference
 func predicateNarrowableType(
@@ -39,8 +45,8 @@ func predicateNarrowableType(
 // and what each flow node, condition and reference has been found to reach, so no read walks
 // further than the first read that reached the same node.
 type predicateFalseFlow struct {
-	l    *lowering
-	live bool
+	lowering *lowering
+	live     bool
 	// steps holds each finished node's answer: the first false step through a predicate value on a
 	// path back from it, or nil when there is none. The reference is "" for the reading that asks
 	// whether any reference could meet one, which most reads stop at.
@@ -69,10 +75,10 @@ type predicateFalseStep struct {
 func (lowering *lowering) predicateFalseReads(module *ast.SourceFile) error {
 	if lowering.predicateFalse == nil {
 		lowering.predicateFalse = &predicateFalseFlow{
-			l:       lowering,
-			steps:   map[predicateFalseKey]*predicateFalseStep{},
-			calls:   map[*ast.FlowNode]*ast.Node{},
-			checked: map[*ast.Node]bool{},
+			lowering: lowering,
+			steps:    map[predicateFalseKey]*predicateFalseStep{},
+			calls:    map[*ast.FlowNode]*ast.Node{},
+			checked:  map[*ast.Node]bool{},
 		}
 		lowering.predicateFalse.live = lowering.predicateFalse.escapes()
 	}
@@ -119,19 +125,19 @@ func (falseFlow *predicateFalseFlow) escapes() bool {
 		case ast.IsFunctionExpressionOrArrowFunction(node):
 			escaped = node.Type() != nil &&
 				node.Type().Kind == ast.KindTypePredicate &&
-				falseFlow.l.checkedAssertionSource(node) &&
-				!falseFlow.l.checkedPredicateBodyProven(node.Type())
+				falseFlow.lowering.checkedAssertionSource(node) &&
+				!falseFlow.lowering.checkedPredicateBodyProven(node.Type())
 		case node.Kind == ast.KindIdentifier && falseFlow.escapingReference(node):
 			escaped = true
 		case falseFlow.carrier(node):
-			escaped = falseFlow.carries(falseFlow.l.checker.GetTypeAtLocation(node), map[*checker.Type]bool{})
+			escaped = falseFlow.carries(falseFlow.lowering.checker.GetTypeAtLocation(node), map[*checker.Type]bool{})
 		}
 		if !escaped {
 			node.ForEachChild(visit)
 		}
 		return escaped
 	}
-	for _, file := range falseFlow.l.program.Files() {
+	for _, file := range falseFlow.lowering.program.Files() {
 		if file.AsNode().ForEachChild(visit) {
 			return true
 		}
@@ -147,9 +153,9 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 	var symbol *ast.Symbol
 	switch {
 	case parent.Kind == ast.KindShorthandPropertyAssignment:
-		symbol = falseFlow.l.checker.GetShorthandAssignmentValueSymbol(parent)
+		symbol = falseFlow.lowering.checker.GetShorthandAssignmentValueSymbol(parent)
 		if symbol != nil && symbol.Flags&ast.SymbolFlagsAlias != 0 {
-			symbol = falseFlow.l.checker.GetAliasedSymbol(symbol)
+			symbol = falseFlow.lowering.checker.GetAliasedSymbol(symbol)
 		}
 	case ast.IsPartOfTypeNode(identifier) || ast.IsDeclarationName(identifier):
 		return false
@@ -159,7 +165,7 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 		parent.Kind == ast.KindNamespaceImport:
 		return false
 	default:
-		symbol = falseFlow.l.symbol(identifier)
+		symbol = falseFlow.lowering.symbol(identifier)
 	}
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsFunction == 0 {
 		return false
@@ -184,7 +190,7 @@ func (falseFlow *predicateFalseFlow) escapingReference(identifier *ast.Node) boo
 		callee.Parent.Kind == ast.KindCallExpression &&
 		callee.Parent.AsCallExpression().Expression == callee {
 		for _, declaration := range symbol.Declarations {
-			direct = direct || falseFlow.l.directPredicateCallee(reference, declaration)
+			direct = direct || falseFlow.lowering.directPredicateCallee(reference, declaration)
 		}
 	}
 	return parent.Kind == ast.KindShorthandPropertyAssignment || !direct
@@ -200,14 +206,14 @@ func (falseFlow *predicateFalseFlow) anyChecked() bool {
 	visit = func(node *ast.Node) bool {
 		found = found ||
 			(node.Kind == ast.KindFunctionDeclaration && falseFlow.checkedDeclaration(node)) ||
-			falseFlow.l.checkedPredicateClosure(node) ||
-			falseFlow.l.checkedFunctionTypeClaim(node)
+			falseFlow.lowering.checkedPredicateClosure(node) ||
+			falseFlow.lowering.checkedFunctionTypeClaim(node)
 		if !found {
 			node.ForEachChild(visit)
 		}
 		return found
 	}
-	for _, file := range falseFlow.l.program.Files() {
+	for _, file := range falseFlow.lowering.program.Files() {
 		if file.AsNode().ForEachChild(visit) {
 			return true
 		}
@@ -244,9 +250,9 @@ func (falseFlow *predicateFalseFlow) carrier(node *ast.Node) bool {
 		callee = callee.Parent
 	}
 	if call := callee.Parent; call != nil && call.Kind == ast.KindCallExpression && call.Expression() == callee {
-		if signature := falseFlow.l.checker.GetResolvedSignature(
+		if signature := falseFlow.lowering.checker.GetResolvedSignature(
 			call,
-		); signature != nil && falseFlow.l.directPredicateCallee(node, signature.Declaration()) {
+		); signature != nil && falseFlow.lowering.directPredicateCallee(node, signature.Declaration()) {
 			return false
 		}
 	}
@@ -255,6 +261,9 @@ func (falseFlow *predicateFalseFlow) carrier(node *ast.Node) bool {
 
 // carries is whether a value of type `subjectType` can be a checked predicate: one of its call signatures, or a
 // union or intersection member's, is declared by one.
+//
+// Mutates: seen is the walk's set of types already asked, shared with every call it makes so a recursive type is
+// asked once.
 func (falseFlow *predicateFalseFlow) carries(subjectType *checker.Type, seen map[*checker.Type]bool) bool {
 	if subjectType == nil || seen[subjectType] {
 		return false
@@ -267,7 +276,7 @@ func (falseFlow *predicateFalseFlow) carries(subjectType *checker.Type, seen map
 			}
 		}
 	}
-	for _, signature := range falseFlow.l.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall) {
+	for _, signature := range falseFlow.lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall) {
 		if falseFlow.checkedDeclaration(signature.Declaration()) {
 			return true
 		}
@@ -279,7 +288,7 @@ func (falseFlow *predicateFalseFlow) carries(subjectType *checker.Type, seen map
 func (falseFlow *predicateFalseFlow) checkedDeclaration(declaration *ast.Node) bool {
 	checked, seen := falseFlow.checked[declaration]
 	if !seen {
-		checked = falseFlow.l.checkedPredicateDeclaration(declaration)
+		checked = falseFlow.lowering.checkedPredicateDeclaration(declaration)
 		falseFlow.checked[declaration] = checked
 	}
 	return checked
@@ -303,14 +312,14 @@ func (falseFlow *predicateFalseFlow) read(node *ast.Node) error {
 		// A read whose type is the one it was declared with believes no narrowing, whatever steps
 		// lie behind it, as after an if whose branches join.
 		if declared == nil || checker.Checker_isTypeIdenticalTo(
-			falseFlow.l.checker,
-			falseFlow.l.checker.GetTypeAtLocation(node),
+			falseFlow.lowering.checker,
+			falseFlow.lowering.checker.GetTypeAtLocation(node),
 			declared,
 		) {
 			return nil
 		}
 	}
-	key, keyed := predicateFalseReferenceKey(falseFlow.l, node)
+	key, keyed := predicateFalseReferenceKey(falseFlow.lowering, node)
 	if !keyed {
 		key = fmt.Sprintf("%p", node)
 	}
@@ -319,17 +328,17 @@ func (falseFlow *predicateFalseFlow) read(node *ast.Node) error {
 		return nil
 	}
 	if step.call == nil {
-		return falseFlow.l.notYet(node, fmt.Sprintf(
+		return falseFlow.lowering.notYet(node, fmt.Sprintf(
 			"a read of %s behind a flow node the false-direction walk doesn't know (flags %d)",
 			predicateFalseText(node),
 			step.unknown.Flags,
 		))
 	}
-	return falseFlow.l.notYet(node, fmt.Sprintf(
+	return falseFlow.lowering.notYet(node, fmt.Sprintf(
 		"a read of %s narrowed on the false side of %s at %s, a call through a predicate value whose false answer isn't checked",
 		predicateFalseText(node),
 		predicateFalseText(step.call),
-		falseFlow.l.program.Where(step.call),
+		falseFlow.lowering.program.Where(step.call),
 	))
 }
 
@@ -346,21 +355,21 @@ func (falseFlow *predicateFalseFlow) declared(reference *ast.Node) *checker.Type
 				parent.AsPropertyAccessExpression().Name() == reference) {
 			return nil
 		}
-		symbol = falseFlow.l.symbol(reference)
+		symbol = falseFlow.lowering.symbol(reference)
 		if symbol == nil || symbol.Flags&ast.SymbolFlagsVariable == 0 {
 			return nil
 		}
 	case ast.KindPropertyAccessExpression:
-		symbol = falseFlow.l.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
+		symbol = falseFlow.lowering.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
 	case ast.KindElementAccessExpression:
-		symbol = falseFlow.l.checker.GetSymbolAtLocation(reference.AsElementAccessExpression().ArgumentExpression)
+		symbol = falseFlow.lowering.checker.GetSymbolAtLocation(reference.AsElementAccessExpression().ArgumentExpression)
 	}
 	if symbol == nil || symbol.Flags&(ast.SymbolFlagsVariable|ast.SymbolFlagsProperty|ast.SymbolFlagsAccessor) == 0 {
 		return nil
 	}
 	return predicateNarrowableType(
-		falseFlow.l.checker,
-		falseFlow.l.checker.GetTypeOfSymbol(symbol),
+		falseFlow.lowering.checker,
+		falseFlow.lowering.checker.GetTypeOfSymbol(symbol),
 		reference,
 		checker.CheckModeNormal,
 	)
@@ -472,9 +481,9 @@ func (search *predicateFalseSearch) step(flow *ast.FlowNode) (*predicateFalseSte
 	case flow.Flags&ast.FlowFlagsAssignment != 0:
 		// An assignment to the reference, or to what it's read off, ends what narrowed it before.
 		// A compound one reads what came before it.
-		if search.reference != nil && (predicateMatchingReference(search.flow.l.checker, search.reference, flow.Node) &&
+		if search.reference != nil && (predicateMatchingReference(search.flow.lowering.checker, search.reference, flow.Node) &&
 			!predicateCompoundAssignment(flow.Node) ||
-			enumTagContainsReference(search.flow.l.checker, search.reference, flow.Node)) {
+			enumTagContainsReference(search.flow.lowering.checker, search.reference, flow.Node)) {
 			return nil, nil
 		}
 		return nil, []*ast.FlowNode{flow.Antecedent}
@@ -510,15 +519,15 @@ func (search *predicateFalseSearch) narrows(flow *ast.FlowNode, call *ast.Node) 
 		return predicateFalseReadsThis(call)
 	}
 	before := predicateFlowType(
-		search.flow.l.checker,
+		search.flow.lowering.checker,
 		search.reference,
 		search.declared,
 		search.declared,
 		nil,
 		flow.Antecedent,
 	)
-	after := predicateFlowType(search.flow.l.checker, search.reference, search.declared, search.declared, nil, flow)
-	return !checker.Checker_isTypeIdenticalTo(search.flow.l.checker, before, after)
+	after := predicateFlowType(search.flow.lowering.checker, search.reference, search.declared, search.declared, nil, flow)
+	return !checker.Checker_isTypeIdenticalTo(search.flow.lowering.checker, before, after)
 }
 
 // condition is the call through a predicate value that flow's false side narrows by, or nil. A
@@ -576,7 +585,7 @@ func (falseFlow *predicateFalseFlow) conditionCall(expression *ast.Node, truth p
 	case ast.KindIdentifier:
 		// The checker reads a condition alias through its initializer, up to five levels:
 		// const ok = test(n); if (!ok).
-		symbol := falseFlow.l.symbol(expression)
+		symbol := falseFlow.lowering.symbol(expression)
 		if depth < 5 &&
 			symbol != nil &&
 			symbol.ValueDeclaration != nil &&
@@ -629,11 +638,11 @@ func (falseFlow *predicateFalseFlow) valueCall(call *ast.Node, truth predicateTr
 		(call.Kind == ast.KindCallExpression && call.Flags&ast.NodeFlagsOptionalChain != 0) {
 		return nil
 	}
-	signature := predicateEffectsSignature(falseFlow.l.checker, call)
+	signature := predicateEffectsSignature(falseFlow.lowering.checker, call)
 	if signature == nil {
 		return nil
 	}
-	predicate := predicateOfSignature(falseFlow.l.checker, signature)
+	predicate := predicateOfSignature(falseFlow.lowering.checker, signature)
 	if predicate == nil ||
 		(predicate.Kind() != checker.TypePredicateKindIdentifier && predicate.Kind() != checker.TypePredicateKindThis) {
 		return nil
@@ -641,7 +650,7 @@ func (falseFlow *predicateFalseFlow) valueCall(call *ast.Node, truth predicateTr
 	if call.Kind == ast.KindCallExpression {
 		declaration := signature.Declaration()
 		callee := ast.SkipParentheses(call.AsCallExpression().Expression)
-		if falseFlow.l.directPredicateCallee(callee, declaration) {
+		if falseFlow.lowering.directPredicateCallee(callee, declaration) {
 			return nil
 		}
 		if falseFlow.libraryCall(call, callee, declaration) {
@@ -671,14 +680,14 @@ func (falseFlow *predicateFalseFlow) libraryCall(call *ast.Node, callee *ast.Nod
 	default:
 		return false
 	}
-	symbol := falseFlow.l.checker.GetSymbolAtLocation(name)
-	if symbol == nil || falseFlow.l.checker.GetMergedSymbol(
-		falseFlow.l.checker.GetTargetSymbol(symbol),
-	) != falseFlow.l.checker.GetSymbolOfDeclaration(declaration) {
+	symbol := falseFlow.lowering.checker.GetSymbolAtLocation(name)
+	if symbol == nil || falseFlow.lowering.checker.GetMergedSymbol(
+		falseFlow.lowering.checker.GetTargetSymbol(symbol),
+	) != falseFlow.lowering.checker.GetSymbolOfDeclaration(declaration) {
 		return false
 	}
 	for _, argument := range call.Arguments() {
-		if falseFlow.l.predicateValued(falseFlow.l.checker.GetTypeAtLocation(argument)) {
+		if falseFlow.lowering.predicateValued(falseFlow.lowering.checker.GetTypeAtLocation(argument)) {
 			return false
 		}
 	}
@@ -735,8 +744,8 @@ func predicateFalseReferenceKey(lowering *lowering, reference *ast.Node) (string
 		suffix = "!"
 	}
 	var key func(node *ast.Node) (string, bool)
-	key = func(node *ast.Node) (string, bool) {
-		node = ast.SkipParentheses(node)
+	key = func(written *ast.Node) (string, bool) {
+		node := ast.SkipParentheses(written)
 		switch node.Kind {
 		case ast.KindIdentifier:
 			symbol := lowering.symbol(node)

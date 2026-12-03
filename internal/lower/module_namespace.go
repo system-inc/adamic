@@ -187,8 +187,9 @@ func (lowering *lowering) resolvedExport(exported *ast.Symbol) *ast.Symbol {
 	if lowering.checker.GetTypeOnlyAliasDeclaration(exported) != nil {
 		return nil
 	}
+	resolved := exported
 	if exported.Flags&ast.SymbolFlagsAlias != 0 {
-		exported = lowering.checker.GetAliasedSymbol(exported)
+		resolved = lowering.checker.GetAliasedSymbol(exported)
 	}
-	return lowering.checker.GetExportSymbolOfSymbol(exported)
+	return lowering.checker.GetExportSymbolOfSymbol(resolved)
 }

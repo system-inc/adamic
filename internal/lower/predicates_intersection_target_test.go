@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-const intersectionExpr = "interface Expr { readonly kind: number; readonly pos: number; readonly operator: { readonly kind: number } }\n"
+const intersectionExpression = "interface Expr { readonly kind: number; readonly pos: number; readonly operator: { readonly kind: number } }\n"
 
 // A checked predicate whose target is an intersection of plain object types with one literal kind takes its
 // interface twin's road (#c7w6j0y's compound-node cause, tsc's Expr & { kind: 9; operator: { kind: 1 } } and
@@ -19,13 +19,13 @@ func TestCheckedPredicateIntersectionTargetAgrees(test *testing.T) {
 	for _, probe := range []struct{ name, source, stdout string }{
 		{
 			"compound",
-			intersectionExpr +
+			intersectionExpression +
 				"type Comma = Expr & { readonly kind: 9; readonly operator: { readonly kind: 1 } };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9 && n.operator.kind === 1; }\n" +
 				show +
 				"const e: Comma = { kind: 9, pos: 0, operator: { kind: 1 } };\nconst other: Expr = { kind: 3, pos: 0, operator: { kind: 1 } };\nshow(e);\nshow(other);\n",
 			"1\nno\n",
 		},
-		{"flat", intersectionExpr +
+		{"flat", intersectionExpression +
 			"type Comma = Expr & { readonly kind: 9 };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9; }\n" +
 			show +
 			"const e: Comma = { kind: 9, pos: 0, operator: { kind: 4 } };\nshow(e);\n", "4\n"},
@@ -54,7 +54,7 @@ func TestCheckedPredicateIntersectionTargetNestedLiesStop(test *testing.T) {
 	for _, probe := range []struct{ name, source, stderr string }{
 		{
 			"nested value",
-			intersectionExpr +
+			intersectionExpression +
 				"type Comma = Expr & { readonly kind: 9; readonly operator: { readonly kind: 1 } };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9; }\nfunction show(n: Expr): void { if (isComma(n)) console.log(String(n.operator.kind)); }\nconst e: Expr = { kind: 9, pos: 0, operator: { kind: 2 } };\nshow(e);\n",
 			"adamic: panic: field read failed: n.operator.kind expected 1, found number 2",
 		},
@@ -87,7 +87,7 @@ func TestCheckedPredicateIntersectionTargetNestedLiesStop(test *testing.T) {
 func TestCheckedPredicateIntersectionTargetOutsideStays(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
-		{"two kinds", intersectionExpr +
+		{"two kinds", intersectionExpression +
 			"type Comma = Expr & { readonly kind: 9 | 10 };\nfunction isComma(n: Expr): n is Comma { return n.kind === 9 || n.kind === 10; }\nfunction show(n: Expr): void { if (isComma(n)) console.log(String(n.pos)); }\nshow({ kind: 9, pos: 0, operator: { kind: 1 } });\n"},
 		{
 			"class part",
@@ -155,13 +155,13 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 	test.Parallel()
 	const value = "const e: Expr = { kind: 9, pos: 2, operator: { kind: 1 } };\n"
 	const guard = "function isT(n: Expr): n is T { return n.kind === 9; }\n"
-	const showPos = "function show(n: Expr): void { if (isT(n)) console.log(String(n.pos)); else console.log('no'); }\n"
+	const showPosition = "function show(n: Expr): void { if (isT(n)) console.log(String(n.pos)); else console.log('no'); }\n"
 	test.Run("phantom brand part", func(test *testing.T) {
 		test.Parallel()
-		program := lowersAndAgreesWithNodeAs(test, intersectionExpr+
+		program := lowersAndAgreesWithNodeAs(test, intersectionExpression+
 			"type T = Expr & { readonly kind: 9; readonly __tagged: undefined };\n"+
 			guard+
-			showPos+
+			showPosition+
 			value+
 			"show(e);\n", ".ts")
 		if code, stdout, stderr := brandedNative(test, program); code != 0 || stdout != "2\n" {
@@ -171,7 +171,7 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 	for _, probe := range []struct{ name, source, stop string }{
 		{
 			"callable part",
-			intersectionExpr + "type T = Expr & ((x: number) => number);\n" + guard + showPos + value + "show(e);\n",
+			intersectionExpression + "type T = Expr & ((x: number) => number);\n" + guard + showPosition + value + "show(e);\n",
 			"checked predicate overload target T",
 		},
 		{
@@ -179,13 +179,13 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 			"interface Expr { readonly kind: number; readonly pos: number }\ntype T = readonly Expr[] & { readonly kind: 9 };\nfunction isT(n: { readonly kind: number }): n is T { return n.kind === 9; }\nfunction show(n: { readonly kind: number }): void { if (isT(n)) console.log(String(n.length)); else console.log('no'); }\nconst e: Expr = { kind: 9, pos: 2 };\nshow(e);\n",
 			"checked predicate overload target T",
 		},
-		{"record part", intersectionExpr +
+		{"record part", intersectionExpression +
 			"type T = Expr & Record<string, unknown> & { readonly kind: 9 };\n" +
 			guard +
-			showPos +
+			showPosition +
 			value +
 			"show(e);\n", "checked predicate overload target T"},
-		{"nested getter part", intersectionExpr +
+		{"nested getter part", intersectionExpression +
 			"type T = Expr & { readonly kind: 9; readonly operator: { get kind(): 1 } };\n" +
 			guard +
 			"function show(n: Expr): void { if (isT(n)) console.log(String(n.operator.kind)); else console.log('no'); }\n" +
@@ -193,13 +193,13 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 			"show(e);\n", "a checked field alias of an accessor"},
 		{
 			"method part",
-			intersectionExpr +
+			intersectionExpression +
 				"type T = Expr & { readonly kind: 9; describe(): string };\n" +
 				guard +
 				"function show(n: Expr): void { if (isT(n)) console.log(n.describe()); else console.log('no'); }\nconst v = { kind: 9, pos: 2, operator: { kind: 1 }, describe(): string { return 'described'; } };\nshow(v);\n",
 			"a callable field describe read through a checked view",
 		},
-		{"symbol keyed part", intersectionExpr +
+		{"symbol keyed part", intersectionExpression +
 			"const sym: unique symbol = Symbol('s');\ntype T = Expr & { readonly kind: 9; readonly [sym]: number };\n" +
 			guard +
 			"function show(n: Expr): void { if (isT(n)) console.log(String(n[sym])); else console.log('no'); }\n" +
@@ -207,7 +207,7 @@ func TestCheckedPredicateIntersectionTargetStorageParts(test *testing.T) {
 			"show(e);\n", "a value of type unique symbol"},
 		{
 			"generic part",
-			intersectionExpr +
+			intersectionExpression +
 				"function isK<T>(n: Expr): n is Expr & T & { readonly kind: 9 } { return n.kind === 9; }\nfunction show<T>(n: Expr): void { if (isK<T>(n)) console.log(String(n.pos)); else console.log('no'); }\n" +
 				value +
 				"show<{ readonly pos: number }>(e);\nshow<{ readonly kind: 8 }>(e);\n",

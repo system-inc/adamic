@@ -72,8 +72,9 @@ func nodeHostScalarOption(proven *checker.Type) bool {
 // consuming host argument. Captures obey the same rule as direct references.
 // Exports and all non-consuming references fail, regardless of execution order.
 // Structural casts are not const assertions and cannot hide fields.
-func (lowering *lowering) nodeHostExactOptions(argument, call *ast.Node) bool {
-	unwrap := func(node *ast.Node) *ast.Node {
+func (lowering *lowering) nodeHostExactOptions(written, call *ast.Node) bool {
+	unwrap := func(wrapped *ast.Node) *ast.Node {
+		node := wrapped
 		for {
 			node = ast.SkipParentheses(node)
 			if node.Kind == ast.KindAsExpression && ast.IsConstAssertion(node) {
@@ -83,7 +84,7 @@ func (lowering *lowering) nodeHostExactOptions(argument, call *ast.Node) bool {
 			return node
 		}
 	}
-	argument = unwrap(argument)
+	argument := unwrap(written)
 	if argument.Kind == ast.KindObjectLiteralExpression {
 		return lowering.exactObject(argument, 0)
 	}

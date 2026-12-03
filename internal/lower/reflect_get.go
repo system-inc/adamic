@@ -186,7 +186,7 @@ func (lowering *lowering) dynamicKeyedGetterReason(site, declaration *ast.Node, 
 // checkDynamicKeyedGetters runs once every function is lowered, over every getter the program's
 // classes hold, those checkDynamicKeyedGetterSyntax couldn't reach among them. Each getter's result
 // must be one the runtime boxes, and null only as a union, since a reference held bare says null and
-// undefined alike as NULL.
+// undefined alike as `NULL`.
 func (lowering *lowering) checkDynamicKeyedGetters() error {
 	site := lowering.dynamicKeyedSite
 	if site == nil {

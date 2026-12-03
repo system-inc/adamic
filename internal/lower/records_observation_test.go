@@ -16,6 +16,7 @@ func TestRecordDiscardedReadProof(test *testing.T) {
 		`function show(r:Record<string,number>,k:string):void {const value=r[k]; if(Object.hasOwn(r,k)){console.log(String(value));}}`,
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -43,6 +44,7 @@ func TestRecordObservationMustNotEscapeGuard(test *testing.T) {
 		`const r:Record<string,number>={}; console.log(String(r['toString'] === undefined));`,
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, source)
 			if strings.Contains(source, "r['toString']") {
 				var refusal *Refused

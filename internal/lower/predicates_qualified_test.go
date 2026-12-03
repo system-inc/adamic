@@ -26,6 +26,7 @@ func TestQualifiedPredicateCallsLower(test *testing.T) {
 	} {
 		for _, suffix := range []string{"_truth", "_lie"} {
 			test.Run(shape+suffix, func(test *testing.T) {
+				test.Parallel()
 				path := filepath.Join("..", "oracle", "testdata", "predicate_qualified", shape+suffix, "main.ts")
 				program, loadError := load.Load([]string{path})
 				if loadError != nil {
@@ -51,12 +52,14 @@ func TestQualifiedPredicateValueAndWriteRefusals(test *testing.T) {
 		{"named_import/main.a", "TS2632: Cannot assign to 'f' because it is an import"},
 	} {
 		test.Run(probe.path, func(test *testing.T) {
-			program, err := load.Load([]string{filepath.Join("testdata/predicate_qualified_refused", probe.path)})
-			if err == nil {
-				_, err = Lower(context.Background(), program)
+			test.Parallel()
+			program, loadError := load.Load([]string{filepath.Join("testdata/predicate_qualified_refused", probe.path)})
+			refusalError := loadError
+			if loadError == nil {
+				_, refusalError = Lower(context.Background(), program)
 			}
-			if err == nil || !strings.Contains(err.Error(), probe.reason) {
-				test.Fatalf("want %q, got %v", probe.reason, err)
+			if refusalError == nil || !strings.Contains(refusalError.Error(), probe.reason) {
+				test.Fatalf("want %q, got %v", probe.reason, refusalError)
 			}
 		})
 	}
@@ -96,7 +99,7 @@ func TestQualifiedPredicateCallsAreNotValueEscapes(test *testing.T) {
 	checker, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
 	lowering := &lowering{program: program, checker: checker, result: &ir.Program{}}
-	walk := predicateFalseFlow{l: lowering, checked: map[*ast.Node]bool{}}
+	walk := predicateFalseFlow{lowering: lowering, checked: map[*ast.Node]bool{}}
 	if walk.escapes() {
 		test.Fatal("a direct qualified call was counted as an escaped predicate value")
 	}

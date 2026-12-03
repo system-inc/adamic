@@ -161,7 +161,7 @@ func (lowering *lowering) nodeWatchLiteral(node *ast.Node) (bool, ir.Expression,
 // an arrow or a declaration. The runtime hands it Node's own arguments, handed of them (the event
 // and the file name for a change, the Error for 'error'), and undefined past them, so each
 // parameter must hold what it's handed as a reference: a string or union where a string goes, an
-// object or union where the Error goes, and undefined as NULL past Node's count.
+// object or union where the Error goes, and undefined as `NULL` past Node's count.
 func (lowering *lowering) nodeWatchCallback(node *ast.Node, member string, handed int) (ir.Expression, error) {
 	signatures := lowering.checker.GetSignaturesOfType(
 		lowering.checker.GetTypeAtLocation(node),

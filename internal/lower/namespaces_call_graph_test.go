@@ -36,6 +36,7 @@ func TestNamespaceCallGraphLinearWork(test *testing.T) {
 	test.Parallel()
 	for _, depth := range []int{12, 24} {
 		test.Run(fmt.Sprint(depth), func(test *testing.T) {
+			test.Parallel()
 			source := "function f0():void {}\n"
 			for level := 1; level <= depth; level++ {
 				source += fmt.Sprintf("function f%d():void {if(false){f%d();f%d();}}\n", level, level-1, level-1)

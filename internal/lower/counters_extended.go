@@ -32,9 +32,9 @@ func extendedCounter(program *ir.Program, block ir.Block, known facts) {
 		if !ok || product.Operator != ir.Multiply {
 			return
 		}
-		left, a := product.Left.(ir.Read)
-		right, b := product.Right.(ir.Read)
-		if !a || !b || left.Local != right.Local {
+		left, leftIsRead := product.Left.(ir.Read)
+		right, rightIsRead := product.Right.(ir.Read)
+		if !leftIsRead || !rightIsRead || left.Local != right.Local {
 			return
 		}
 		read, square = left, true
@@ -195,14 +195,14 @@ func counterStartHasPositiveZero(value ir.Expression, known facts) bool {
 	if !ok || product.Operator != ir.Multiply {
 		return false
 	}
-	left, a := product.Left.(ir.Read)
-	right, b := product.Right.(ir.Read)
-	if !a || !b {
+	left, leftIsRead := product.Left.(ir.Read)
+	right, rightIsRead := product.Right.(ir.Read)
+	if !leftIsRead || !rightIsRead {
 		return false
 	}
-	x, a := known.counters[left.Local]
-	y, b := known.counters[right.Local]
-	return a && b && x.low >= 0 && y.low >= 0 && x.low <= x.high && y.low <= y.high
+	x, leftCounted := known.counters[left.Local]
+	y, rightCounted := known.counters[right.Local]
+	return leftCounted && rightCounted && x.low >= 0 && y.low >= 0 && x.low <= x.high && y.low <= y.high
 }
 
 // Only numeric values whose dependencies cannot change during this loop may

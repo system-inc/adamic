@@ -46,8 +46,8 @@ func (lowering *lowering) nullishNumericSwitch(statement *ast.SwitchStatement, s
 	return hasLabel
 }
 
-func (lowering *lowering) nullishNumericCase(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) nullishNumericCase(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindNumericLiteral ||
 		(ast.IsIdentifier(node) && lowering.valueSymbol(node) == lowering.checker.GetUndefinedSymbol()) {
 		return true

@@ -38,6 +38,9 @@ func (lowering *lowering) classGenericCall(node *ast.Node) (ir.Expression, bool,
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
 		return nil, true, lowering.notYet(node, "a generic call whose checker type mapper isn't exposed")
 	}
+	// Unsafe: field is the resolved signature's mapper, a non-nil *TypeMapper by the check above, and typeMapper
+	// stands in for that type only by pointer: nothing here reads through it, and instantiateType hands it back
+	// to the checker that made it.
 	resolvedMapper := (*typeMapper)(field.UnsafePointer())
 	sources, targets := []*checker.Type{}, []*checker.Type{}
 	key := lowering.program.Where(declaration)
@@ -75,6 +78,11 @@ func (lowering *lowering) classGenericCall(node *ast.Node) (ir.Expression, bool,
 	return value, true, callError
 }
 
+// genericUsesClasses reports whether declaration names a generic class, itself or through a generic
+// function it calls.
+//
+// Mutates: seen is the walk's set of declarations already asked, shared with every call it makes so a
+// declaration that calls itself, directly or around a cycle, is asked once.
 func (lowering *lowering) genericUsesClasses(declaration *ast.Node, seen map[*ast.Node]bool) bool {
 	if seen[declaration] {
 		return false

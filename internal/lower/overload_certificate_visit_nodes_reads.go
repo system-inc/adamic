@@ -82,6 +82,9 @@ func (lowering *lowering) overloadGuardedReadKeyOf() *overloadGuardedReadKey {
 
 // overloadGuardedReadClaimAt is the claim at node, a call, when its resolved overload has the certificate's
 // shape and its test claims a membership the certificate can name. shapes caches each overload's shape.
+//
+// Mutates: shapes is the walk's cache of each overload's shape, shared by every call it judges so an
+// overload is judged once.
 func (lowering *lowering) overloadGuardedReadClaimAt(
 	node *ast.Node,
 	shapes map[*ast.Node]*overloadGuardedArray,
@@ -202,6 +205,9 @@ func (lowering *lowering) overloadGuardedReadElement(target *checker.Type) (elem
 	return held[0], false
 }
 
+// overloadGuardedReadWords opens every stop a keyed read says.
+const overloadGuardedReadWords = "an element read, in a program with a NodeArray result certified by its reads, "
+
 // overloadGuardedElementCheck is the check a keyed element read hands out through, or nil when the read
 // isn't keyed: the contract of the read's element type. A membership-only contract reads the kind or the
 // representation alone. Any other checkable contract is checked whole, as V3 checks it (Adamic's ruling on
@@ -279,9 +285,6 @@ func (lowering *lowering) overloadGuardedElementCheck(node, source *ast.Node) (*
 	}, nil
 }
 
-// overloadGuardedReadWords opens every stop a keyed read says.
-const overloadGuardedReadWords = "an element read, in a program with a NodeArray result certified by its reads, "
-
 // overloadGuardedFullRead is a keyed read checked by its element's whole contract, which
 // refuseOverloadGuardedGetters judges once every accessor in the program is known.
 type overloadGuardedFullRead struct {
@@ -309,8 +312,8 @@ func (lowering *lowering) overloadGuardedInhabited(
 		return id, nil
 	}
 	types := map[ir.ViewContractID][]*checker.Type{}
-	for typeID, contract := range lowering.result.ViewContractTypes {
-		if target := lowering.viewContractTargets[typeID]; target != nil {
+	for typeId, contract := range lowering.result.ViewContractTypes {
+		if target := lowering.viewContractTargets[typeId]; target != nil {
 			types[contract] = append(types[contract], target)
 		}
 	}
@@ -344,6 +347,9 @@ func (lowering *lowering) overloadGuardedInhabited(
 // whatever it's handed, a member tsc reduced to never that overloadGuardedInhabited couldn't drop, or a {} or
 // empty interface arm. A field typed object or {} on its own admits any object as its type does, so it isn't
 // named; a class's or a fixed tuple's contract is checked otherwise and isn't either.
+//
+// Mutates: seen is the walk's set of contracts already asked, shared with every call it makes so a recursive
+// contract is asked once.
 func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) string {
 	fieldless := func(id ir.ViewContractID) bool {
 		if id <= 0 || int(id) > len(program.ViewContracts) {
@@ -385,8 +391,8 @@ func overloadGuardedFieldless(program *ir.Program, id ir.ViewContractID, seen ma
 // members', each mapped back to the types viewContract built it for.
 func (lowering *lowering) overloadGuardedAccessor(id ir.ViewContractID) string {
 	types := map[ir.ViewContractID][]int{}
-	for typeID, contract := range lowering.result.ViewContractTypes {
-		types[contract] = append(types[contract], typeID)
+	for typeId, contract := range lowering.result.ViewContractTypes {
+		types[contract] = append(types[contract], typeId)
 	}
 	seen := map[ir.ViewContractID]bool{}
 	var walk func(id ir.ViewContractID) string
@@ -395,8 +401,8 @@ func (lowering *lowering) overloadGuardedAccessor(id ir.ViewContractID) string {
 			return ""
 		}
 		seen[id] = true
-		for _, typeID := range types[id] {
-			target := lowering.viewContractTargets[typeID]
+		for _, typeId := range types[id] {
+			target := lowering.viewContractTargets[typeId]
 			if target == nil || target.Flags()&checker.TypeFlagsObject == 0 {
 				continue
 			}
@@ -448,6 +454,9 @@ func (lowering *lowering) refuseOverloadGuardedGetters(owned map[string]bool) er
 }
 
 // overloadGuardedContractReads is the first field contract id's graph reads whose name owned holds, or "".
+//
+// Mutates: seen is the walk's set of contracts already asked, shared with every call it makes so a recursive
+// contract is asked once.
 func overloadGuardedContractReads(
 	program *ir.Program,
 	id ir.ViewContractID,
@@ -521,6 +530,9 @@ func (lowering *lowering) overloadGuardedReadsServe(node *ast.Node, target *chec
 // reads alone as the open kind selector, a tag compare for a literal kind, as predicateMembership's; or a union
 // of those. An object held as a union, which the match reads as any nonprimitive, a fixed tuple, an
 // intersection, a class's statics or a contract of any other kind answers false.
+//
+// Mutates: seen is the walk's set of contracts already asked, shared with every call it makes so a recursive
+// contract is asked once.
 func overloadGuardedMembershipOnly(program *ir.Program, id ir.ViewContractID, seen map[ir.ViewContractID]bool) bool {
 	if id <= 0 || int(id) > len(program.ViewContracts) || seen[id] {
 		return false

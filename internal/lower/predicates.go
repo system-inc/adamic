@@ -15,6 +15,9 @@ import (
 // exports it. The annotation is a claimed postcondition, never a flow fact. The flow nodes below contain
 // only checks independently trusted by Adamic, not assertion calls or assignments.
 //
+// Unsafe: this declaration is getFlowTypeOfReferenceEx's own signature in the checker go.work pins, its receiver
+// first, and the checker answers by walking the flow nodes it's handed back from flow.
+//
 //go:linkname predicateFlowType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getFlowTypeOfReferenceEx
 func predicateFlowType(
 	receiver *checker.Checker,
@@ -112,14 +115,14 @@ func (proof *predicateFlowProof) proveBody(node *ast.Node) error {
 	function := proof.function
 	paths := []predicateFlowPath{{flow: &ast.FlowNode{Flags: ast.FlowFlagsStart}}}
 	var remaining []predicateFlowPath
-	var err error
+	var bodyError error
 	if function.Body().Kind == ast.KindBlock {
-		remaining, err = proof.statement(function.Body(), paths)
+		remaining, bodyError = proof.statement(function.Body(), paths)
 	} else {
-		err = proof.returned(function.Body(), function.Body(), paths)
+		bodyError = proof.returned(function.Body(), function.Body(), paths)
 	}
-	if err != nil {
-		return err
+	if bodyError != nil {
+		return bodyError
 	}
 	for _, path := range remaining {
 		if !proof.assertion {
@@ -152,11 +155,12 @@ func (proof *predicateFlowProof) narrowed(path predicateFlowPath, initial *check
 		) {
 		return proof.l.arrayPredicateMembers(initial, path.flow.Flags&ast.FlowFlagsTrueCondition != 0)
 	}
+	initialType := initial
 	if proof.admitted != nil && initial == proof.declared {
-		initial = proof.admitted
+		initialType = proof.admitted
 	}
 	return proof.l.concrete(
-		predicateFlowType(proof.l.checker, proof.parameter.Name(), proof.declared, initial, proof.function, path.flow),
+		predicateFlowType(proof.l.checker, proof.parameter.Name(), proof.declared, initialType, proof.function, path.flow),
 	)
 }
 
@@ -191,10 +195,10 @@ func (proof *predicateFlowProof) normalReturn(node *ast.Node, path predicateFlow
 	return nil
 }
 
-func (proof *predicateFlowProof) returned(node, expression *ast.Node, paths []predicateFlowPath) error {
+func (proof *predicateFlowProof) returned(node, written *ast.Node, paths []predicateFlowPath) error {
 	proof.lastReturn = node
 	if proof.assertion {
-		if expression != nil {
+		if written != nil {
 			return proof.refused(node, "an assertion must return without a value")
 		}
 		for _, path := range paths {
@@ -204,10 +208,10 @@ func (proof *predicateFlowProof) returned(node, expression *ast.Node, paths []pr
 		}
 		return nil
 	}
-	if expression == nil {
+	if written == nil {
 		return proof.refused(node, "return has no boolean check")
 	}
-	expression = ast.SkipParentheses(expression)
+	expression := ast.SkipParentheses(written)
 	literal := expression.Kind == ast.KindTrueKeyword || expression.Kind == ast.KindFalseKeyword
 	if !literal && !proof.check(expression) {
 		return proof.untrusted(node, "return expression is not a trusted check on "+proof.parameter.Name().Text())
@@ -252,20 +256,22 @@ func (proof *predicateFlowProof) statement(node *ast.Node, paths []predicateFlow
 	}
 	switch node.Kind {
 	case ast.KindBlock:
+		remaining := paths
 		for _, statement := range node.AsBlock().Statements.Nodes {
 			var statementError error
-			paths, statementError = proof.statement(statement, paths)
+			remaining, statementError = proof.statement(statement, remaining)
 			if statementError != nil {
 				return nil, statementError
 			}
 		}
-		return paths, nil
+		return remaining, nil
 	case ast.KindIfStatement:
 		statement := node.AsIfStatement()
 		if !proof.check(statement.Expression) {
 			return nil, proof.untrusted(node, "branch is not a trusted parameter check")
 		}
-		var then, otherwise []predicateFlowPath
+		var then []predicateFlowPath
+		var otherwise []predicateFlowPath
 		for _, path := range paths {
 			then = append(then, predicateBranch(path, statement.Expression, true))
 			otherwise = append(otherwise, predicateBranch(path, statement.Expression, false))
@@ -312,8 +318,8 @@ func (proof *predicateFlowProof) statement(node *ast.Node, paths []predicateFlow
 // casts or computed property accesses. The checker still decides what each branch proves.
 // censusTrustedTest (census_overload_proof.go) walks the same tree for an overload's body proof over
 // its own leaves.
-func (proof *predicateFlowProof) check(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (proof *predicateFlowProof) check(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindPrefixUnaryExpression &&
 		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 		return proof.check(node.AsPrefixUnaryExpression().Operand)
@@ -351,11 +357,11 @@ func (proof *predicateFlowProof) check(node *ast.Node) bool {
 	return false
 }
 
-// tagCanLie reports whether value reads a field off the parameter whose tags can lie in the union
-// that reaches the body: a comparison on it proves no layout, whatever it's compared with
+// tagCanLie reports whether written, past parentheses, reads a field off the parameter whose tags can lie
+// in the union that reaches the body: a comparison on it proves no layout, whatever it's compared with
 // (#drwm5pj). The checker would still narrow by it, so it's refused before the checker is asked.
-func (proof *predicateFlowProof) tagCanLie(value *ast.Node) bool {
-	value = ast.SkipParentheses(value)
+func (proof *predicateFlowProof) tagCanLie(written *ast.Node) bool {
+	value := ast.SkipParentheses(written)
 	if value.Kind != ast.KindPropertyAccessExpression || !proof.checkedValue(value) {
 		return false
 	}
@@ -387,8 +393,8 @@ func (proof *predicateFlowProof) reference(node *ast.Node) bool {
 		proof.l.checker.GetSymbolAtLocation(node) == proof.l.checker.GetSymbolAtLocation(proof.parameter.Name())
 }
 
-func (proof *predicateFlowProof) checkedValue(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (proof *predicateFlowProof) checkedValue(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if proof.reference(node) {
 		return true
 	}
@@ -400,8 +406,8 @@ func (proof *predicateFlowProof) checkedValue(node *ast.Node) bool {
 		node.Flags&ast.NodeFlagsOptionalChain == 0
 }
 
-func (proof *predicateFlowProof) literal(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (proof *predicateFlowProof) literal(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	switch node.Kind {
 	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNullKeyword, ast.KindTrueKeyword, ast.KindFalseKeyword:
 		return true
@@ -433,12 +439,13 @@ func predicateEffects(node *ast.Node) bool {
 	return node.ForEachChild(predicateEffects)
 }
 
-func predicateTrueType(c *checker.Checker) *checker.Type {
-	for _, member := range c.GetBooleanType().Types() {
+func predicateTrueType(typeChecker *checker.Checker) *checker.Type {
+	for _, member := range typeChecker.GetBooleanType().Types() {
 		if member.AsLiteralType().Value() == true {
 			return member
 		}
 	}
+	// Invariant: the checker builds boolean as the union of its true and false literals when it's made.
 	panic("checker boolean type has no true member")
 }
 
@@ -492,7 +499,8 @@ func (lowering *lowering) predicateRefusal(node *ast.Node) error {
 		// so its reason is the finer one there, and it names the fix the ruling owes (#tvw1zkp). A target
 		// with an optional field is refused in .a over any parameter, closed or not, so that reason comes
 		// first: :142's fix, a closed union, would meet it next.
-		var flow, body *Refused
+		var flow *Refused
+		var body *Refused
 		if errors.As(provePredicateError, &body) && body.lyingTag != "" && (!errors.As(original, &flow) ||
 			flow.lyingTag == "" ||
 			strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".a")) {
@@ -690,17 +698,17 @@ func overloadRestElement(rest *ast.Node, offset int) *ast.Node {
 	if rest == nil {
 		return nil
 	}
-	rest = ast.SkipTypeParentheses(rest)
-	switch rest.Kind {
+	unwrapped := ast.SkipTypeParentheses(rest)
+	switch unwrapped.Kind {
 	case ast.KindArrayType:
 		// Every argument from the rest on is an element of X[], whatever its position. An array of function
 		// types is written in parentheses, ((x: N) => boolean)[], so the element is read through them, as
 		// checkedFunctionTypeClaim's test for a function type needs.
-		return ast.SkipTypeParentheses(rest.AsArrayTypeNode().ElementType)
+		return ast.SkipTypeParentheses(unwrapped.AsArrayTypeNode().ElementType)
 	case ast.KindTupleType:
 		// A tuple holds each argument at its own position, so the type is that position's, never one
 		// merged across the tuple. Past the tuple's end no argument lands.
-		elements := rest.AsTupleTypeNode().Elements
+		elements := unwrapped.AsTupleTypeNode().Elements
 		if elements == nil || offset >= len(elements.Nodes) {
 			return nil
 		}
@@ -741,10 +749,10 @@ func plainCallbackType(written *ast.Node) bool {
 	if written == nil {
 		return false
 	}
-	written = ast.SkipTypeParentheses(written)
-	if written.Kind == ast.KindUnionType {
+	callbackType := ast.SkipTypeParentheses(written)
+	if callbackType.Kind == ast.KindUnionType {
 		var defined *ast.Node
-		for _, member := range written.AsUnionTypeNode().Types.Nodes {
+		for _, member := range callbackType.AsUnionTypeNode().Types.Nodes {
 			member = ast.SkipTypeParentheses(member)
 			if member.Kind == ast.KindUndefinedKeyword {
 				continue
@@ -757,9 +765,9 @@ func plainCallbackType(written *ast.Node) bool {
 		if defined == nil {
 			return false
 		}
-		written = defined
+		callbackType = defined
 	}
-	return written.Kind == ast.KindFunctionType && written.Type() != nil && written.Type().Kind != ast.KindTypePredicate
+	return callbackType.Kind == ast.KindFunctionType && callbackType.Type() != nil && callbackType.Type().Kind != ast.KindTypePredicate
 }
 
 // Every producer is checked by predicateArguments before annotations are admitted.
@@ -1032,11 +1040,17 @@ func (lowering *lowering) predicateArgumentProof(parameter *ast.Symbol, contract
 // The pinned checker resolves a predicate's target under overload type arguments.
 // This recovers the claim to validate; it never supplies a body-proof fact.
 //
+// Unsafe: this declaration is getTypePredicateOfSignature's own signature in the checker go.work pins, its
+// receiver first, and the checker answers from the predicate it resolves and caches on the signature.
+//
 //go:linkname predicateOfSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypePredicateOfSignature
 func predicateOfSignature(receiver *checker.Checker, signature *checker.Signature) *checker.TypePredicate
 
 // Keep reference identity aligned with the pinned checker's flow analysis,
 // including dotted/indexed spellings and stable computed indices.
+//
+// Unsafe: this declaration is isMatchingReference's own signature in the checker go.work pins, its receiver
+// first, and the checker answers by reading the two nodes alone.
 //
 //go:linkname predicateMatchingReference github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isMatchingReference
 func predicateMatchingReference(receiver *checker.Checker, source, target *ast.Node) bool

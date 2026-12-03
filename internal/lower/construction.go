@@ -75,7 +75,13 @@ func (lowering *lowering) constructLiteral(node *ast.Node) (ir.Expression, error
 	if objectLiteralError != nil {
 		return nil, objectLiteralError
 	}
-	literal := value.(ir.ObjectLiteral)
+	literal, isObject := value.(ir.ObjectLiteral)
+	if !isObject {
+		return nil, lowering.notYet(
+			source,
+			"a constructed literal that lowers to something other than an object literal",
+		)
+	}
 	present := map[string]bool{}
 	for _, field := range literal.Fields {
 		present[field.Name] = true
@@ -245,20 +251,20 @@ func (lowering *lowering) reserveFactoryFields(node *ast.Node, literal ir.Object
 	}
 	var failure error
 	var visit ast.Visitor
-	visit = func(n *ast.Node) bool {
+	visit = func(candidate *ast.Node) bool {
 		if failure != nil {
 			return true
 		}
-		if n.Kind == ast.KindAsExpression &&
-			lowering.factoryConstructionSource(n) == node &&
-			lowering.constructionCast(n) {
+		if candidate.Kind == ast.KindAsExpression &&
+			lowering.factoryConstructionSource(candidate) == node &&
+			lowering.constructionCast(candidate) {
 			for _, field := range lowering.checker.GetPropertiesOfType(
-				lowering.concrete(lowering.checker.GetTypeAtLocation(n)),
+				lowering.concrete(lowering.checker.GetTypeAtLocation(candidate)),
 			) {
 				held, _ := lowering.representation(lowering.checker.GetTypeOfSymbol(field))
 				if old, found := present[field.Name]; found {
 					if old != held {
-						failure = lowering.notYet(n, "factory target layouts with incompatible field storage")
+						failure = lowering.notYet(candidate, "factory target layouts with incompatible field storage")
 					}
 					continue
 				}
@@ -273,7 +279,7 @@ func (lowering *lowering) reserveFactoryFields(node *ast.Node, literal ir.Object
 				present[field.Name] = held
 			}
 		}
-		return n.ForEachChild(visit)
+		return candidate.ForEachChild(visit)
 	}
 	for _, file := range lowering.program.Files() {
 		file.AsNode().ForEachChild(visit)

@@ -146,17 +146,20 @@ func (lowering *lowering) phantomStripped(subjectType *checker.Type) *checker.Ty
 	if subjectType == nil {
 		return nil
 	}
-	subjectType = lowering.concrete(subjectType)
-	if primitive := lowering.phantomBase(subjectType); primitive != nil {
+	concrete := lowering.concrete(subjectType)
+	if primitive := lowering.phantomBase(concrete); primitive != nil {
 		return primitive
 	}
-	return subjectType
+	return concrete
 }
 
 // overloadReturnsFreshArray says whether every array function returns is one nothing else holds: an
 // array literal, a freshValue copy, or the result of a direct call by name to a function declaration
 // nothing can replace (directPredicateCallee, as neverCall trusts one) whose own returns all pass. A
 // cycle, a nested function's return, or any other return fails closed.
+//
+// Mutates: visiting is the chain of functions being followed, each marked on the way in and cleared on the way
+// out, so a cycle fails closed.
 func (lowering *lowering) overloadReturnsFreshArray(function *ast.Node, visiting map[*ast.Node]bool) bool {
 	if function == nil || function.Body() == nil || visiting[function] {
 		return false
@@ -189,8 +192,8 @@ func (lowering *lowering) overloadReturnsFreshArray(function *ast.Node, visiting
 	return fresh && returned
 }
 
-func (lowering *lowering) overloadFreshArrayValue(expression *ast.Node, visiting map[*ast.Node]bool) bool {
-	expression = ast.SkipParentheses(expression)
+func (lowering *lowering) overloadFreshArrayValue(written *ast.Node, visiting map[*ast.Node]bool) bool {
+	expression := ast.SkipParentheses(written)
 	switch expression.Kind {
 	case ast.KindArrayLiteralExpression:
 		return true

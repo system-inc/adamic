@@ -9,24 +9,24 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// nodeFSRealpathClosureGuard is nodeFSDirectoryClosureABI's own words.
-const nodeFSRealpathClosureGuard = "node:fs.realpathSync function value outside one string argument and string result"
+// nodeFsRealpathClosureGuard is nodeFSDirectoryClosureABI's own words.
+const nodeFsRealpathClosureGuard = "node:fs.realpathSync function value outside one string argument and string result"
 
-// nodeFSRowlessHostSource holds realpathSync as a const, the one road a realpathSync host closure is admitted by. Its
+// nodeFsRowlessHostSource holds realpathSync as a const, the one road a realpathSync host closure is admitted by. Its
 // declaration's initializer is where the hand-built host record below points.
-const nodeFSRowlessHostSource = "import { realpathSync } from 'node:fs';\nconst resolve = realpathSync;\nconsole.log(resolve('.'));\n"
+const nodeFsRowlessHostSource = "import { realpathSync } from 'node:fs';\nconst resolve = realpathSync;\nconsole.log(resolve('.'));\n"
 
-// nodeFSRowlessKey is a function type id no count target has, a key FunctionTypeTargets holds no row for unless a
+// nodeFsRowlessKey is a function type id no count target has, a key FunctionTypeTargets holds no row for unless a
 // test gives it one.
-const nodeFSRowlessKey = 1 << 30
+const nodeFsRowlessKey = 1 << 30
 
-// nodeFSRowlessLowering is a lowering holding a realpathSync host wrapper, function 0, whose body is exactly the host
+// nodeFsRowlessLowering is a lowering holding a realpathSync host wrapper, function 0, whose body is exactly the host
 // call nodeFSDirectoryClosureABI looks for, with a closure record for it, and function 1, which calls its parameter, a
-// function value ClosureTargets can't bound, keyed by nodeFSRowlessKey with two arguments. rows is FunctionTypeTargets.
+// function value ClosureTargets can't bound, keyed by nodeFsRowlessKey with two arguments. rows is FunctionTypeTargets.
 // It gives the lowering and the host record's node.
-func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast.Node) {
+func nodeFsRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast.Node) {
 	test.Helper()
-	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", nodeFSRowlessHostSource))
+	program, check, _ := viewedElementsProgram(test, writeAgreementSource(test, "main.ts", nodeFsRowlessHostSource))
 	host := countTypeClassesFind(program.Files()[0], func(node *ast.Node) bool {
 		return ast.IsIdentifier(node) &&
 			node.Text() == "realpathSync" &&
@@ -61,7 +61,7 @@ func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast
 				Body: []ir.Statement{ir.Return{Value: ir.CallClosure{
 					Closure:      ir.Read{Local: 1, Of: ir.Closure},
 					Arguments:    []ir.Expression{ir.StringConstant{Index: 0}, ir.StringConstant{Index: 0}},
-					FunctionType: nodeFSRowlessKey,
+					FunctionType: nodeFsRowlessKey,
 					Returns:      ir.String,
 				}}},
 			},
@@ -71,7 +71,11 @@ func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast
 	lowering := &lowering{program: program, checker: check, result: result, this: -1, functionIndex: -1}
 	lowering.closureRecords = []closureRecord{{proven: check.GetTypeAtLocation(host), function: 0, node: host}}
 	// A parameter's read is a value ClosureTargets can't bound, so the guard reads the call's key (#wavembw).
-	if !result.ClosureTargets(result.Functions[1].Body[0].(ir.Return).Value).Unknown {
+	returned, isReturn := result.Functions[1].Body[0].(ir.Return)
+	if !isReturn {
+		test.Fatal("callTwo's body doesn't start with its return")
+	}
+	if !result.ClosureTargets(returned.Value).Unknown {
 		test.Fatal("ClosureTargets bounds the call through a parameter, so the guard never reads its key")
 	}
 	return lowering, host
@@ -84,13 +88,13 @@ func nodeFSRowlessLowering(test *testing.T, rows map[int][]int) (*lowering, *ast
 // nodeRealpathReferenceRefusal), so the lowering is built by hand.
 func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 	test.Parallel()
-	lowering, host := nodeFSRowlessLowering(test, nil)
+	lowering, host := nodeFsRowlessLowering(test, nil)
 	nodeFsDirectoryClosureAbiError := lowering.nodeFSDirectoryClosureABI()
 	var gap *NotYet
-	if !errors.As(nodeFsDirectoryClosureAbiError, &gap) || gap.What != nodeFSRealpathClosureGuard {
+	if !errors.As(nodeFsDirectoryClosureAbiError, &gap) || gap.What != nodeFsRealpathClosureGuard {
 		test.Fatalf(
 			"want nodeFSDirectoryClosureABI's stop, %q, got %v",
-			nodeFSRealpathClosureGuard,
+			nodeFsRealpathClosureGuard,
 			nodeFsDirectoryClosureAbiError,
 		)
 	}
@@ -103,19 +107,19 @@ func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 // call doesn't stop, and one that holds it stops it as the rowless call does (#wavembw).
 func TestNodeFSRealpathRowedCallReadsItsRow(test *testing.T) {
 	test.Parallel()
-	excluded, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {1}})
+	excluded, _ := nodeFsRowlessLowering(test, map[int][]int{nodeFsRowlessKey: {1}})
 	if nodeFsDirectoryClosureAbiError := excluded.nodeFSDirectoryClosureABI(); nodeFsDirectoryClosureAbiError != nil {
 		test.Fatalf("a row without the host stopped the call: %v", nodeFsDirectoryClosureAbiError)
 	}
-	held, _ := nodeFSRowlessLowering(test, map[int][]int{nodeFSRowlessKey: {0}})
+	held, _ := nodeFsRowlessLowering(test, map[int][]int{nodeFsRowlessKey: {0}})
 	var gap *NotYet
 	if nodeFsDirectoryClosureAbiError := held.nodeFSDirectoryClosureABI(); !errors.As(
 		nodeFsDirectoryClosureAbiError,
 		&gap,
-	) || gap.What != nodeFSRealpathClosureGuard {
+	) || gap.What != nodeFsRealpathClosureGuard {
 		test.Fatalf(
 			"a row holding the host: want nodeFSDirectoryClosureABI's stop, %q, got %v",
-			nodeFSRealpathClosureGuard,
+			nodeFsRealpathClosureGuard,
 			nodeFsDirectoryClosureAbiError,
 		)
 	}

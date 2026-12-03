@@ -183,8 +183,9 @@ func (lowering *lowering) reserveMergedFields(declaration *ast.Node, fields []ir
 	if lowering.mergedClass(declaration) == nil {
 		return fields
 	}
+	reserved := fields
 	for _, field := range lowering.checker.GetPropertiesOfType(lowering.classType) {
-		if slices.ContainsFunc(fields, func(slot ir.Field) bool { return slot.Name == field.Name }) {
+		if slices.ContainsFunc(reserved, func(slot ir.Field) bool { return slot.Name == field.Name }) {
 			continue
 		}
 		slot := lowering.classSlot(lowering.classType, field.Name)
@@ -206,9 +207,9 @@ func (lowering *lowering) reserveMergedFields(declaration *ast.Node, fields []ir
 		if slot.of.IsReference() {
 			value = ir.Undefined{Of: slot.of}
 		}
-		fields = append(fields, ir.Field{Name: field.Name, Value: value, Absent: true, Uninitialized: true})
+		reserved = append(reserved, ir.Field{Name: field.Name, Value: value, Absent: true, Uninitialized: true})
 	}
-	return fields
+	return reserved
 }
 
 // missingMergedSlot is the stop for a merged member the class's layout holds no slot for: one whose storage
@@ -288,11 +289,11 @@ func (lowering *lowering) mergedFieldRead(node *ast.Node) error {
 		}
 		return nil
 	}
-	if err := lowering.mergedRequiredContract(node, field); err != nil || !slot.holds {
-		if err == nil {
-			err = lowering.notYet(node, missingMergedSlot(slot.merge, field.Name, true))
+	if contractError := lowering.mergedRequiredContract(node, field); contractError != nil || !slot.holds {
+		if contractError == nil {
+			contractError = lowering.notYet(node, missingMergedSlot(slot.merge, field.Name, true))
 		}
-		return err
+		return contractError
 	}
 	return nil
 }

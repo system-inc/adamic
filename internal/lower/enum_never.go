@@ -7,8 +7,8 @@ import (
 )
 
 // Array reads have no field symbol. Recover their stored element type before flow narrowing.
-func (lowering *lowering) enumStoredType(node *ast.Node) *checker.Type {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) enumStoredType(written *ast.Node) *checker.Type {
+	node := ast.SkipParentheses(written)
 	if symbol := lowering.flagValueSymbol(node); symbol != nil {
 		return lowering.checker.GetTypeOfSymbol(symbol)
 	}
@@ -25,8 +25,11 @@ func (lowering *lowering) enumStoredType(node *ast.Node) *checker.Type {
 
 // Follow the declared type, not the flow type that has already become never. A never alias
 // keeps its initializer's enum identity, but never acquires a runtime member proof.
-func (lowering *lowering) enumNeverIdentity(node *ast.Node, seen map[*ast.Node]bool) *ast.Symbol {
-	node = ast.SkipParentheses(node)
+//
+// Mutates: seen is the walk's set of nodes already followed, shared with the call it makes on an
+// initializer so an alias cycle is followed once.
+func (lowering *lowering) enumNeverIdentity(written *ast.Node, seen map[*ast.Node]bool) *ast.Symbol {
+	node := ast.SkipParentheses(written)
 	if lowering.checker.GetTypeAtLocation(node).Flags()&checker.TypeFlagsNever == 0 || seen[node] {
 		return nil
 	}
@@ -60,8 +63,11 @@ func (lowering *lowering) enumNeverIdentity(node *ast.Node, seen map[*ast.Node]b
 
 // Only immutable aliases of actual members prove membership. Parameters, mutable slots,
 // numeric literals, casts, arithmetic and flag-domain proofs do not prove a declared member.
-func (lowering *lowering) enumMemberOrigin(node *ast.Node, identity *ast.Symbol, seen map[*ast.Node]bool) bool {
-	node = ast.SkipParentheses(node)
+//
+// Mutates: seen is the walk's set of identifiers already followed, shared with the call it makes on an
+// initializer so an alias cycle is followed once.
+func (lowering *lowering) enumMemberOrigin(written *ast.Node, identity *ast.Symbol, seen map[*ast.Node]bool) bool {
+	node := ast.SkipParentheses(written)
 	if member := lowering.enumMember(node); member != nil {
 		return lowering.symbol(member.Parent.Name()) == identity
 	}

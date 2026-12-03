@@ -40,7 +40,8 @@ func TestEnumTagSwingSitesStopInTheirOwnUnits(test *testing.T) {
 	if lowerWithOptionsError != nil {
 		test.Fatalf("want a first-link lowering, got %v", lowerWithOptionsError)
 	}
-	var one, two bool
+	var one bool
+	var two bool
 	for _, trap := range program.Traps {
 		switch {
 		case strings.HasSuffix(trap.Unit, " one") && strings.Contains(trap.Site, "main.ts:8:"):

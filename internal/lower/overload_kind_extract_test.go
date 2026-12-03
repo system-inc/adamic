@@ -9,7 +9,7 @@ import (
 // tsc's injectClassNamedEvaluationHelperBlockIfMissing (transformers/namedEvaluation.ts:173 at the stage 3
 // pin), its three callers tsc's own (esDecorators.ts:1062, :676 and namedEvaluation.ts:250): a generic overload
 // promising Extract<ClassLikeDeclaration, Pick<T, "kind">> over a non-generic implementation that returns its
-// parameter, tests a member and reassigns the parameter by its kind. UPDATE is that reassignment.
+// parameter, tests a member and reassigns the parameter by its kind. `UPDATE` is that reassignment.
 const overloadKindExtractShape = `enum SyntaxKind {
     Unknown = 0,
     ClassExpression = 231,

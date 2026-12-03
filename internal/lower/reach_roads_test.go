@@ -318,11 +318,13 @@ console.log(named.tag);
 	wantSites(test, reachOfGlobal(test, program, "named"), literalSite(test, program, "labeled"))
 }
 
-// irHolds reports whether any statement of the program holds a node matching is.
-func irHolds(program *ir.Program, is func(any) bool) bool {
+// irHolds reports whether any statement of the program holds a Node matching is.
+func irHolds[Node ir.Defined | ir.Declare](program *ir.Program, is func(Node) bool) bool {
 	found := false
 	visit := func(node any) bool {
-		found = found || is(node)
+		if held, isNode := node.(Node); isNode {
+			found = found || is(held)
+		}
 		return !found
 	}
 	walk(program.Main, visit)
@@ -358,7 +360,7 @@ console.log(held.tag);
 				test.Fatalf("lowering: %v", lowerSourceAsError)
 			}
 			assignAllocationSites(program)
-			if !irHolds(program, func(node any) bool { _, defined := node.(ir.Defined); return defined }) {
+			if !irHolds(program, func(ir.Defined) bool { return true }) {
 				test.Fatalf("the narrowed return lowered to no ir.Defined, so this pins nothing about road 6")
 			}
 			wantSites(test, reachOfGlobal(test, program, "held"), literalSite(test, program, "narrowed"))
@@ -389,10 +391,8 @@ func TestReachEarlyCellIsWhatItsDeclarationAssigns(test *testing.T) {
 const made = make();
 console.log(made.tag);
 `)
-			if !irHolds(program, func(node any) bool {
-				declared, isDeclare := node.(ir.Declare)
-				return isDeclare &&
-					declared.Uninitialized &&
+			if !irHolds(program, func(declared ir.Declare) bool {
+				return declared.Uninitialized &&
 					declared.Value == nil &&
 					program.Locals[declared.Local].Name == "box"
 			}) {
@@ -732,15 +732,13 @@ func TestReachSystemSetOnceIsBothLiterals(test *testing.T) {
 // counted in functionReferenceFields or listed here with why it names no function. Mutant 10.
 func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 	test.Parallel()
-	const (
-		irType     = "an IR type"
-		contractID = "a view contract's ID"
-		typeID     = "a checker type ID"
-		counted    = "a count"
-	)
+	const irType = "an IR type"
+	const contractId = "a view contract's ID"
+	const typeId = "a checker type ID"
+	const counted = "a count"
 	notFunctions := map[string]string{
 		// Fields statements and expressions hold whose names say they may hold a function.
-		"CallClosure.FunctionType":  typeID,
+		"CallClosure.FunctionType":  typeId,
 		"FunctionTargets.Functions": "ClosureTargets' answer, which no program holds",
 		// Every integer field of the structs a program holds outside its statements and expressions.
 		"DispatchCheck.Keys":                "how many keys a ruling 17 dispatch's table has, for --explain-checks (#d1chbm7)",
@@ -795,22 +793,22 @@ func TestFunctionReferenceFieldsAreEveryFunctionField(test *testing.T) {
 		"TrapRepeatPassedOver.Count":        "how many times a first link's gathered pass met a recorded stop again and passed it over (#wavembw wall 12 A)",
 		"ViewArrayCast.OriginStart":         "the start of a range of Program.ViewOrigins",
 		"ViewArrayCast.OriginEnd":           "the end of a range of Program.ViewOrigins",
-		"ViewContract.ObjectPresent":        contractID,
+		"ViewContract.ObjectPresent":        contractId,
 		"ViewContract.RepresentationMask":   "a mask of a callable union's members",
-		"ViewContract.Payload":              contractID,
-		"ViewContract.PayloadTypeID":        typeID,
+		"ViewContract.Payload":              contractId,
+		"ViewContract.PayloadTypeID":        typeId,
 		"ViewContract.NominalClass":         "a class's erased identity, as Class.Definition",
 		"ViewContract.Kind":                 "a view's kind",
 		"ViewContract.Of":                   irType,
-		"ViewContract.Members":              contractID,
-		"ViewContract.Key":                  contractID,
-		"ViewContract.Element":              contractID,
+		"ViewContract.Members":              contractId,
+		"ViewContract.Key":                  contractId,
+		"ViewContract.Element":              contractId,
 		"ViewContract.TupleMinimum":         "a tuple's least arity",
-		"ViewContract.TupleRest":            contractID,
-		"ViewContract.Tuple":                contractID,
-		"ViewContract.Parameters":           contractID,
-		"ViewContract.Result":               contractID,
-		"ViewFieldContract.Contract":        contractID,
+		"ViewContract.TupleRest":            contractId,
+		"ViewContract.Tuple":                contractId,
+		"ViewContract.Parameters":           contractId,
+		"ViewContract.Result":               contractId,
+		"ViewFieldContract.Contract":        contractId,
 		"ViewLiteral.Of":                    irType,
 	}
 	named := regexp.MustCompile(

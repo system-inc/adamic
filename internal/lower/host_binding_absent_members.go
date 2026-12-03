@@ -15,38 +15,38 @@ func hostBindingProcessSyntax(node *ast.Node) *ast.Node {
 	if node == nil {
 		return nil
 	}
-	node = ast.SkipOuterExpressions(node, ast.OEKAll)
-	if ast.IsIdentifier(node) {
-		return node
+	unwrapped := ast.SkipOuterExpressions(node, ast.OEKAll)
+	if ast.IsIdentifier(unwrapped) {
+		return unwrapped
 	}
 	var global *ast.Node
-	switch node.Kind {
+	switch unwrapped.Kind {
 	case ast.KindPropertyAccessExpression:
-		if node.Name().Text() != "process" {
+		if unwrapped.Name().Text() != "process" {
 			return nil
 		}
-		global = node.AsPropertyAccessExpression().Expression
+		global = unwrapped.AsPropertyAccessExpression().Expression
 	case ast.KindElementAccessExpression:
-		key := ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression)
+		key := ast.SkipParentheses(unwrapped.AsElementAccessExpression().ArgumentExpression)
 		if (key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNoSubstitutionTemplateLiteral) ||
 			key.Text() != "process" {
 			return nil
 		}
-		global = node.AsElementAccessExpression().Expression
+		global = unwrapped.AsElementAccessExpression().Expression
 	default:
 		return nil
 	}
 	global = ast.SkipParentheses(global)
 	if ast.IsIdentifier(global) && global.Text() == "globalThis" {
-		return node
+		return unwrapped
 	}
 	return nil
 }
 
 // hostBindingProcessReceiver proves the binding after the syntactic gate. globalThis's process is
 // the host's too; keep these writes closed independently of the namespace-value refusal (#zqz01vh).
-func (lowering *lowering) hostBindingProcessReceiver(node *ast.Node) bool {
-	node = hostBindingProcessSyntax(node)
+func (lowering *lowering) hostBindingProcessReceiver(written *ast.Node) bool {
+	node := hostBindingProcessSyntax(written)
 	if node == nil {
 		return false
 	}
@@ -83,8 +83,8 @@ func (lowering *lowering) hostBindingProcessAbsentViewed(view *checker.Type) boo
 }
 
 // hostBindingAbsentKey says which absent member a key names, or whether it could name one at run time.
-func hostBindingAbsentKey(node *ast.Node) (member string, runtime bool) {
-	node = ast.SkipParentheses(node)
+func hostBindingAbsentKey(written *ast.Node) (member string, runtime bool) {
+	node := ast.SkipParentheses(written)
 	switch node.Kind {
 	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
 		if hostBindingProcessAbsent(node.Text()) {
@@ -98,8 +98,8 @@ func hostBindingAbsentKey(node *ast.Node) (member string, runtime bool) {
 }
 
 // hostBindingAbsentAccess extracts only an access that names an absent member or has a run-time key.
-func hostBindingAbsentAccess(node *ast.Node) (receiver *ast.Node, member string, runtime bool) {
-	node = ast.SkipParentheses(node)
+func hostBindingAbsentAccess(written *ast.Node) (receiver *ast.Node, member string, runtime bool) {
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindPropertyAccessExpression && hostBindingProcessAbsent(node.Name().Text()) {
 		return node.AsPropertyAccessExpression().Expression, node.Name().Text(), false
 	}

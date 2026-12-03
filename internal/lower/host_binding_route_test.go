@@ -116,6 +116,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// (a) performanceCore.ts's own declarations, as adapted, lower, and its now() is the host's:
 	// performance.now() is the model's now, the call Node's own global's lowers to.
 	test.Run("performanceCore.ts's shape", func(test *testing.T) {
+		test.Parallel()
 		program, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": tscPerformanceDeclarations(test) +
 				"\nexport function now(): number {\n\treturn typeof performance === \"object\" ? performance.now() : 0;\n}\n",
@@ -143,6 +144,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// (a2) tsc's text before the adaptation, timeOrigin writable, stops at the declaration: the refusal
 	// the adaptation exists to clear. Correctness's mutant (the writable field restored) lands here.
 	test.Run("performanceCore.ts's shape before the adaptation", func(test *testing.T) {
+		test.Parallel()
 		declarations := tscPerformanceDeclarations(test)
 		unadapted := strings.Replace(declarations, "readonly timeOrigin: number;", "timeOrigin: number;", 1)
 		if unadapted == declarations {
@@ -184,6 +186,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 			"the host binding performance, declared as Performance, which reaches node:perf_hooks.Performance.eventLoopUtilization of its model export node:perf_hooks.performance, a member no host registration names,"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": routedPerformanceCore(probe.members, routedPerformancePresent),
 				"main.ts": routedPerformanceMain(
@@ -206,6 +209,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// can't be found and the declaration stops, failing closed (measured on Cloud at 45a05281, where every
 	// pin stopped here before main imported node:perf_hooks).
 	test.Run("no Node module in the program", func(test *testing.T) {
+		test.Parallel()
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(routedPerformanceMembers, routedPerformancePresent),
 			"main.ts":            "import { present } from './performanceCore.ts';\nconsole.log(present() ? \"present\" : \"absent\");\n",
@@ -217,6 +221,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		}
 	})
 	test.Run("a later view writing now", func(test *testing.T) {
+		test.Parallel()
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
@@ -234,6 +239,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// legal read-only hop, then that seen as a writable view and now written. nodeHostObject's arm never
 	// sees Clock; what stops it is the whole-program storage check, and this pins that it does.
 	test.Run("a two-hop view writing now", func(test *testing.T) {
+		test.Parallel()
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
@@ -252,6 +258,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// never the host's. The registration feeds the view walk only; routing goes by the binding's symbol.
 	// Node prints own. Mutant m4 routes by the registered type, and this lowers a host now call.
 	test.Run("a program's own Performance literal", func(test *testing.T) {
+		test.Parallel()
 		program, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,
@@ -284,6 +291,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// so. It reports, too, whether a later read of a local typed Performance meets the same key, which
 	// routing must never read (h07).
 	test.Run("the registration holds the declared type", func(test *testing.T) {
+		test.Parallel()
 		directory := test.TempDir()
 		for name, source := range map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
@@ -316,7 +324,8 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 		checked, release := program.Checker(test.Context(), core)
 		defer release()
 		lowering := &lowering{program: program, checker: checked}
-		var declared, own *ast.Node
+		var declared *ast.Node
+		var own *ast.Node
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindVariableDeclaration && node.Name().Text() == "performance" {
@@ -359,6 +368,7 @@ func TestHostBindingProvidedRoutesThroughItsModel(test *testing.T) {
 	// names and types, so no road reaches nodeHostObject's arm today, and m1 is an equivalent mutant (see
 	// the top of this file). The arm stays as defense for the day a rule ahead of it changes.
 	test.Run("a later view reaching an unregistered member", func(test *testing.T) {
+		test.Parallel()
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": routedPerformanceCore(
 				routedPerformanceMembers,

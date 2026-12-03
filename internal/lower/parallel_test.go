@@ -36,9 +36,9 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 	if loadError != nil {
 		test.Fatal(loadError)
 	}
-	c, release := program.Checker(context.Background(), program.Files()[0])
+	typeChecker, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	lowering := &lowering{program: program, checker: c}
+	lowering := &lowering{program: program, checker: typeChecker}
 	variables := map[string]*ast.Node{}
 	program.Files()[0].AsNode().ForEachChild(func(node *ast.Node) bool {
 		if node.Kind == ast.KindVariableStatement {
@@ -49,20 +49,20 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 		return false
 	})
 	for _, name := range []string{"explicit", "mapped", "asserted", "mutable"} {
-		properties := c.GetPropertiesOfType(c.GetTypeAtLocation(variables[name]))
+		properties := typeChecker.GetPropertiesOfType(typeChecker.GetTypeAtLocation(variables[name]))
 		if len(properties) != 1 {
 			test.Fatalf("%s: properties %v", name, properties)
 		}
-		if readonly := c.IsReadonlySymbol(properties[0]); readonly != (name != "mutable") {
+		if readonly := typeChecker.IsReadonlySymbol(properties[0]); readonly != (name != "mutable") {
 			test.Errorf("%s readonly=%v", name, readonly)
 		}
 	}
 	for _, name := range []string{"array", "namedArray"} {
-		if !lowering.isLibraryType(c.GetTypeAtLocation(variables[name]), "ReadonlyArray") {
+		if !lowering.isLibraryType(typeChecker.GetTypeAtLocation(variables[name]), "ReadonlyArray") {
 			test.Errorf("%s is not represented by ReadonlyArray", name)
 		}
 	}
-	tuple := c.GetTypeAtLocation(variables["tuple"])
+	tuple := typeChecker.GetTypeAtLocation(variables["tuple"])
 	if !checker.IsTupleType(tuple) || !tuple.TargetTupleType().IsReadonly() {
 		test.Fatal("as const tuple lost readonly target")
 	}
@@ -77,7 +77,7 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 		"nested",
 	} {
 		if why := lowering.shareable(
-			c.GetTypeOfSymbol(lowering.symbol(variables[name])),
+			typeChecker.GetTypeOfSymbol(lowering.symbol(variables[name])),
 			name,
 			variables[name],
 		); why != "" {
@@ -85,7 +85,7 @@ const bad: Readonly<{ field: Readonly<{ values: string[] }> }> = { field: { valu
 		}
 	}
 	if why := lowering.shareable(
-		c.GetTypeAtLocation(variables["bad"]),
+		typeChecker.GetTypeAtLocation(variables["bad"]),
 		"bad",
 		variables["bad"],
 	); why != "bad.field.values is a mutable string[]" {

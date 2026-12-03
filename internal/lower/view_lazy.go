@@ -248,8 +248,10 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 			return true
 		}
 		var receiver ir.Expression
-		var typeID, receiverTypeID int
-		var field, where string
+		var typeId int
+		var receiverTypeId int
+		var field string
+		var where string
 
 		switch read := node.(type) {
 		case ir.Property:
@@ -263,19 +265,19 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 				refused = callableProducerViewRefusalError
 				return false
 			}
-			receiver, typeID, field, where = read.Object, read.ViewTypeID, read.Name, read.ViewWhere
-			receiverTypeID = read.ViewReceiverTypeID
+			receiver, typeId, field, where = read.Object, read.ViewTypeID, read.Name, read.ViewWhere
+			receiverTypeId = read.ViewReceiverTypeID
 
 		default:
 			return true
 		}
-		contract := program.ViewContractTypes[typeID]
+		contract := program.ViewContractTypes[typeId]
 		family, ownFamily := "", ""
 		if contract != 0 {
 			family = program.ViewContracts[contract-1].Unsupported
 			ownFamily = family
 		}
-		if receiverContract := program.ViewContractTypes[receiverTypeID]; family == "" && receiverContract != 0 {
+		if receiverContract := program.ViewContractTypes[receiverTypeId]; family == "" && receiverContract != 0 {
 			family = program.ViewContracts[receiverContract-1].Unsupported
 		}
 		if family == "" {
@@ -346,10 +348,10 @@ func (lowering *lowering) judgeCheckedViewReads(only func(ir.Property) bool) err
 }
 
 // viewFieldFamily is the unsupported family of field name in the contract of a receiver of type
-// receiverTypeID, or, where that names none, of any contract's field of that name, as a read's
+// receiverTypeId, or, where that names none, of any contract's field of that name, as a read's
 // field-name fallback has it (judgeCheckedViewReads' unsupportedFields).
-func viewFieldFamily(program *ir.Program, receiverTypeID int, name string, unsupportedFields map[string]string) string {
-	if receiver := program.ViewContractTypes[receiverTypeID]; receiver != 0 {
+func viewFieldFamily(program *ir.Program, receiverTypeId int, name string, unsupportedFields map[string]string) string {
+	if receiver := program.ViewContractTypes[receiverTypeId]; receiver != 0 {
 		for _, field := range program.ViewContracts[receiver-1].Fields {
 			if family := program.ViewContracts[field.Contract-1].Unsupported; field.Name == name && family != "" {
 				return family

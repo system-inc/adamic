@@ -158,6 +158,10 @@ func relativeWidenNode(test *testing.T) string {
 	return path
 }
 
+// runRelativeWiden runs command, the built program, and holds it to stdout, or to the true branch's stop when
+// stops says it stops.
+//
+// Mutates: command is the caller's command to run, whose stderr this collects for the stop's words.
 func runRelativeWiden(test *testing.T, command *exec.Cmd, stdout string, stops bool) {
 	test.Helper()
 	var stderr strings.Builder

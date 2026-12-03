@@ -126,10 +126,10 @@ func (lowering *lowering) defined(node *ast.Node, value ir.Expression) ir.Expres
 
 // onlyAbsent reports whether declared, as this instance makes it, holds no value but undefined or null.
 func (lowering *lowering) onlyAbsent(declared *checker.Type) bool {
-	declared = lowering.concrete(declared)
-	members := []*checker.Type{declared}
-	if declared.Flags()&checker.TypeFlagsUnion != 0 {
-		members = declared.Types()
+	concrete := lowering.concrete(declared)
+	members := []*checker.Type{concrete}
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		members = concrete.Types()
 	}
 	for _, member := range members {
 		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull|checker.TypeFlagsVoid) == 0 {
@@ -141,8 +141,8 @@ func (lowering *lowering) onlyAbsent(declared *checker.Type) bool {
 
 // comparedWithUndefined reports whether node is one side of === or !== with undefined on the other:
 // asking whether it's there must see undefined as it is, with no check and no unwrapping.
-func comparedWithUndefined(node *ast.Node) bool {
-	parent := node.Parent
+func comparedWithUndefined(written *ast.Node) bool {
+	node, parent := written, written.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		node, parent = parent, parent.Parent
 	}
@@ -165,10 +165,11 @@ func comparedWithUndefined(node *ast.Node) bool {
 // acceptsUndefined reports when a read is observed as it is, rather than relied on as present.
 // Parentheses don't change its use. The contextual type describes the receiving slot, including
 // a parameter, return, initializer or assignment that can keep undefined.
-func (lowering *lowering) acceptsUndefined(node *ast.Node) bool {
-	if comparedWithUndefined(node) {
+func (lowering *lowering) acceptsUndefined(written *ast.Node) bool {
+	if comparedWithUndefined(written) {
 		return true
 	}
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -205,8 +206,8 @@ func (lowering *lowering) acceptsUndefined(node *ast.Node) bool {
 // optionalReceiver recognizes the operand tested by ?. before a property, element or call.
 // Parentheses around that operand do not change which value the optional operation tests.
 // The optional operation must see an absent value itself, rather than a narrowing check stopping it.
-func optionalReceiver(node *ast.Node) bool {
-	parent := node.Parent
+func optionalReceiver(written *ast.Node) bool {
+	node, parent := written, written.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		node, parent = parent, parent.Parent
 	}

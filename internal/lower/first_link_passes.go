@@ -76,13 +76,15 @@ func (lowering *lowering) firstLinkPass(name string, rewrites bool, sourceError 
 	seen := map[string]bool{}
 	// recorded is, for a gathered pass, each stop it recorded in an earlier run, by its site and its words.
 	recorded := map[string]bool{}
+	// runError is what the pass's latest run returned, sourceError until it runs again.
+	runError := sourceError
 	for {
 		if spent() {
 			return nil
 		}
-		stops, rerun := []error{sourceError}, true
+		stops, rerun := []error{runError}, true
 		var gathered *firstLinkFindings
-		isGathered := errors.As(sourceError, &gathered)
+		isGathered := errors.As(runError, &gathered)
 		if isGathered {
 			stops, rerun = gathered.stops, gathered.rerun
 		}
@@ -163,7 +165,7 @@ func (lowering *lowering) firstLinkPass(name string, rewrites bool, sourceError 
 		if spent() {
 			return nil
 		}
-		sourceError = run()
+		runError = run()
 	}
 }
 
@@ -258,6 +260,12 @@ func (lowering *lowering) firstLinkBudgetSpent() bool {
 	return lowering.firstLinkOverflow != ""
 }
 
+// relationOverflowStandIn, set only by tests, stands in for RelationOverflow in firstLinkOverflowNow for every lowering
+// the package makes while it's set, so a pin plants a budget spent partway through a whole lowering, which a lowering's
+// own firstLinkOverflowCheck, set once the lowering is made, can't (#wavembw). Tests that set it aren't parallel, and
+// no parallel test runs beside a sequential one. It's nil outside those tests.
+var relationOverflowStandIn atomic.Pointer[func() string]
+
 // firstLinkOverflowNow is RelationOverflow's text for the lowering's checker now, or a test's stand-in's: the
 // lowering's own firstLinkOverflowCheck, or relationOverflowStandIn for every lowering. It's the lowering's one read of
 // the relation budget, in a first link and in countTypeTargets' asks in any lowering (countTypeBudgetSpent).
@@ -270,12 +278,6 @@ func (lowering *lowering) firstLinkOverflowNow() string {
 	}
 	return lowering.program.RelationOverflow(lowering.checker)
 }
-
-// relationOverflowStandIn, set only by tests, stands in for RelationOverflow in firstLinkOverflowNow for every lowering
-// the package makes while it's set, so a pin plants a budget spent partway through a whole lowering, which a lowering's
-// own firstLinkOverflowCheck, set once the lowering is made, can't (#wavembw). Tests that set it aren't parallel, and
-// no parallel test runs beside a sequential one. It's nil outside those tests.
-var relationOverflowStandIn atomic.Pointer[func() string]
 
 // firstLinkRewriteSkip notes that a pass that rewrites the IR skipped its work past a stop.
 func (lowering *lowering) firstLinkRewriteSkip(name string, rewrites bool) {

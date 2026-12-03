@@ -168,9 +168,9 @@ func TestCycleRecordSlotStopMatchesTheWholeStop(test *testing.T) {
 	test.Parallel()
 	const words = "a record written into a graph slot, where the write at p.ts:6:5 may close a cycle through it, in a graph program: a record of a type the program's graph doesn't select can't join a graph region"
 	for _, row := range []struct {
-		name string
-		err  error
-		want bool
+		name           string
+		candidateError error
+		want           bool
 	}{
 		{"exact", &NotYet{Where: "p.ts:6:5", What: words}, true},
 		{"wrong_position", &NotYet{Where: "p.ts:7:5", What: words}, false},
@@ -191,8 +191,9 @@ func TestCycleRecordSlotStopMatchesTheWholeStop(test *testing.T) {
 		{"nil", nil, false},
 	} {
 		test.Run(row.name, func(test *testing.T) {
-			if got := cycleRecordSlotStop(row.err); got != row.want {
-				test.Errorf("cycleRecordSlotStop(%v) = %t, want %t", row.err, got, row.want)
+			test.Parallel()
+			if got := cycleRecordSlotStop(row.candidateError); got != row.want {
+				test.Errorf("cycleRecordSlotStop(%v) = %t, want %t", row.candidateError, got, row.want)
 			}
 		})
 	}
@@ -376,7 +377,8 @@ func cycleCompareProgramModes(test *testing.T, path string, regions ...bool) {
 				)
 			}
 		}
-		var scanRefused, indexRefused *Refused
+		var scanRefused *Refused
+		var indexRefused *Refused
 		errors.As(scanError, &scanRefused)
 		errors.As(indexError, &indexRefused)
 		cycle := func(refused *Refused) bool { return refused != nil && refused.cycle }
@@ -504,12 +506,12 @@ func cycleLowerForComparison(
 	return built.result, resolved, records, nil
 }
 
-func cycleFirstDifferenceResolved(a, b reflect.Value, path string, scanTypes, indexTypes map[int]string) string {
-	if !a.IsValid() || !b.IsValid() {
-		return fmt.Sprintf("%s: validity %t/%t", path, a.IsValid(), b.IsValid())
+func cycleFirstDifferenceResolved(scanning, indexed reflect.Value, path string, scanTypes, indexTypes map[int]string) string {
+	if !scanning.IsValid() || !indexed.IsValid() {
+		return fmt.Sprintf("%s: validity %t/%t", path, scanning.IsValid(), indexed.IsValid())
 	}
-	if a.Type() != b.Type() {
-		return fmt.Sprintf("%s: types %v/%v", path, a.Type(), b.Type())
+	if scanning.Type() != indexed.Type() {
+		return fmt.Sprintf("%s: types %v/%v", path, scanning.Type(), indexed.Type())
 	}
 	if strings.HasSuffix(path, ".GraphTypes") ||
 		strings.HasSuffix(path, ".ProgramTypes") ||
@@ -549,11 +551,11 @@ func cycleFirstDifferenceResolved(a, b reflect.Value, path string, scanTypes, in
 			slices.Sort(result)
 			return result, nil
 		}
-		left, resolveError := resolve(a, scanTypes)
+		left, resolveError := resolve(scanning, scanTypes)
 		if resolveError != nil {
 			return path + ": scanning " + resolveError.Error()
 		}
-		right, resolveError := resolve(b, indexTypes)
+		right, resolveError := resolve(indexed, indexTypes)
 		if resolveError != nil {
 			return path + ": indexed " + resolveError.Error()
 		}
@@ -562,79 +564,79 @@ func cycleFirstDifferenceResolved(a, b reflect.Value, path string, scanTypes, in
 		}
 		return ""
 	}
-	if a.Kind() != reflect.Pointer &&
-		a.Kind() != reflect.Interface &&
-		a.Kind() != reflect.Struct &&
-		a.Kind() != reflect.Slice &&
-		a.Kind() != reflect.Array &&
-		a.Kind() != reflect.Map &&
-		a.CanInterface() &&
-		b.CanInterface() &&
-		reflect.DeepEqual(a.Interface(), b.Interface()) {
+	if scanning.Kind() != reflect.Pointer &&
+		scanning.Kind() != reflect.Interface &&
+		scanning.Kind() != reflect.Struct &&
+		scanning.Kind() != reflect.Slice &&
+		scanning.Kind() != reflect.Array &&
+		scanning.Kind() != reflect.Map &&
+		scanning.CanInterface() &&
+		indexed.CanInterface() &&
+		reflect.DeepEqual(scanning.Interface(), indexed.Interface()) {
 		return ""
 	}
-	switch a.Kind() {
+	switch scanning.Kind() {
 	case reflect.Pointer, reflect.Interface:
-		if a.IsNil() && b.IsNil() {
+		if scanning.IsNil() && indexed.IsNil() {
 			return ""
 		}
-		if a.IsNil() || b.IsNil() {
-			return fmt.Sprintf("%s: nil scanning=%t indexed=%t", path, a.IsNil(), b.IsNil())
+		if scanning.IsNil() || indexed.IsNil() {
+			return fmt.Sprintf("%s: nil scanning=%t indexed=%t", path, scanning.IsNil(), indexed.IsNil())
 		}
-		return cycleFirstDifferenceResolved(a.Elem(), b.Elem(), path, scanTypes, indexTypes)
+		return cycleFirstDifferenceResolved(scanning.Elem(), indexed.Elem(), path, scanTypes, indexTypes)
 	case reflect.Struct:
-		for index := 0; index < a.NumField(); index++ {
-			if !a.Field(index).CanInterface() {
+		for index := 0; index < scanning.NumField(); index++ {
+			if !scanning.Field(index).CanInterface() {
 				continue
 			}
-			if d := cycleFirstDifferenceResolved(
-				a.Field(index),
-				b.Field(index),
-				path+"."+a.Type().Field(index).Name,
+			if difference := cycleFirstDifferenceResolved(
+				scanning.Field(index),
+				indexed.Field(index),
+				path+"."+scanning.Type().Field(index).Name,
 				scanTypes,
 				indexTypes,
-			); d != "" {
-				return d
+			); difference != "" {
+				return difference
 			}
 		}
 	case reflect.Slice, reflect.Array:
-		if a.Len() != b.Len() {
-			return fmt.Sprintf("%s: scanning length=%d indexed length=%d", path, a.Len(), b.Len())
+		if scanning.Len() != indexed.Len() {
+			return fmt.Sprintf("%s: scanning length=%d indexed length=%d", path, scanning.Len(), indexed.Len())
 		}
-		for index := 0; index < a.Len(); index++ {
-			if d := cycleFirstDifferenceResolved(
-				a.Index(index),
-				b.Index(index),
+		for index := 0; index < scanning.Len(); index++ {
+			if difference := cycleFirstDifferenceResolved(
+				scanning.Index(index),
+				indexed.Index(index),
 				fmt.Sprintf("%s[%d]", path, index),
 				scanTypes,
 				indexTypes,
-			); d != "" {
-				return d
+			); difference != "" {
+				return difference
 			}
 		}
 	case reflect.Map:
-		if a.Len() != b.Len() {
-			return fmt.Sprintf("%s: scanning=%v indexed=%v", path, a.Interface(), b.Interface())
+		if scanning.Len() != indexed.Len() {
+			return fmt.Sprintf("%s: scanning=%v indexed=%v", path, scanning.Interface(), indexed.Interface())
 		}
-		for _, key := range a.MapKeys() {
-			if d := cycleFirstDifferenceResolved(
-				a.MapIndex(key),
-				b.MapIndex(key),
+		for _, key := range scanning.MapKeys() {
+			if difference := cycleFirstDifferenceResolved(
+				scanning.MapIndex(key),
+				indexed.MapIndex(key),
 				fmt.Sprintf("%s[%v]", path, key),
 				scanTypes,
 				indexTypes,
-			); d != "" {
-				return d
+			); difference != "" {
+				return difference
 			}
 		}
 	case reflect.Float32, reflect.Float64:
-		if math.IsNaN(a.Float()) && math.IsNaN(b.Float()) {
+		if math.IsNaN(scanning.Float()) && math.IsNaN(indexed.Float()) {
 			return ""
 		}
-		return fmt.Sprintf("%s: scanning=%v indexed=%v", path, a.Float(), b.Float())
+		return fmt.Sprintf("%s: scanning=%v indexed=%v", path, scanning.Float(), indexed.Float())
 	default:
-		if a.CanInterface() && b.CanInterface() {
-			return fmt.Sprintf("%s: scanning=%#v indexed=%#v", path, a.Interface(), b.Interface())
+		if scanning.CanInterface() && indexed.CanInterface() {
+			return fmt.Sprintf("%s: scanning=%#v indexed=%#v", path, scanning.Interface(), indexed.Interface())
 		}
 	}
 	return "" // Unexported IR analysis caches do not carry ownership answers.

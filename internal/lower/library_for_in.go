@@ -37,9 +37,9 @@ func (lowering *lowering) forIn(node *ast.Node) ([]ir.Statement, error) {
 			"for...in without a proven fixed plain-object origin (arrays, prototypes and absent synthetic fields cannot be enumerated soundly)",
 		)
 	}
-	object, err := lowering.expression(statement.Expression)
-	if err != nil {
-		return nil, err
+	object, expressionError := lowering.expression(statement.Expression)
+	if expressionError != nil {
+		return nil, expressionError
 	}
 	if object.Type() != ir.Object && object.Type() != ir.Record {
 		return nil, lowering.notYet(statement.Expression, "for...in over a value that is not a plain object")
@@ -63,6 +63,7 @@ func (lowering *lowering) forIn(node *ast.Node) ([]ir.Statement, error) {
 	}
 	initializer := statement.Initializer
 	var assignment ir.Statement
+	var declareLocalError error
 	if initializer.Kind == ast.KindVariableDeclarationList {
 		if initializer.Flags&ast.NodeFlagsBlockScoped == 0 {
 			return nil, &Refused{Where: lowering.program.Where(initializer), What: "var", Fix: "use const or let"}
@@ -71,7 +72,7 @@ func (lowering *lowering) forIn(node *ast.Node) ([]ir.Statement, error) {
 		if len(declarations) != 1 || !ast.IsIdentifier(declarations[0].Name()) {
 			return nil, lowering.notYet(initializer, "a for...in binding that is not one plain name")
 		}
-		loop.Local, err = lowering.declareLocal(declarations[0].Name())
+		loop.Local, declareLocalError = lowering.declareLocal(declarations[0].Name())
 	} else {
 		target := ast.SkipParentheses(initializer)
 		local, found := lowering.local(target)
@@ -89,8 +90,8 @@ func (lowering *lowering) forIn(node *ast.Node) ([]ir.Statement, error) {
 			Checked: lowering.checked(local),
 		}
 	}
-	if err != nil {
-		return nil, err
+	if declareLocalError != nil {
+		return nil, declareLocalError
 	}
 	body, statementError := lowering.statement(statement.Statement)
 	if statementError != nil {
@@ -110,8 +111,14 @@ func (lowering *lowering) forIn(node *ast.Node) ([]ir.Statement, error) {
 	return []ir.Statement{loop}, nil
 }
 
-func (lowering *lowering) plainEnumerableObject(node *ast.Node, visiting map[*ast.Symbol]bool) bool {
-	node = ast.SkipParentheses(node)
+// plainEnumerableObject reports whether written, past parentheses, is an object a for...in lists the keys of
+// soundly: an enum object, an object literal whose every key is proven, a cast or a choice of such, or a
+// variable every assignment of which is one.
+//
+// Mutates: visiting is the chain of aliases being followed, each marked on the way in and cleared on the
+// way out, so an alias that reaches itself stops.
+func (lowering *lowering) plainEnumerableObject(written *ast.Node, visiting map[*ast.Symbol]bool) bool {
+	node := ast.SkipParentheses(written)
 	// Enum objects have a complete fixed shape, including numeric reverse keys.
 	if lowering.enumObject(node) != nil {
 		return true

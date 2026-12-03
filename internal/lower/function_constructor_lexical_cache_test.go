@@ -140,7 +140,7 @@ func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
 func TestFunctionConstructorBareCacheCrossedFillsStop(test *testing.T) {
 	test.Parallel()
 	source := functionConstructorProgram(functionConstructorHonest, "", "")
-	src := source[:strings.Index(source, "let NodeConstructor:")] +
+	crossedSource := source[:strings.Index(source, "let NodeConstructor:")] +
 		"let A: " + lexicalConstructorType + ";\n" +
 		"let B: " + lexicalConstructorType + ";\n" +
 		`function makeA(kind: number): Nd {
@@ -156,7 +156,7 @@ makeA(7);
 makeB(9);
 crossed(11);
 `
-	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, crossedSource, ".ts")
 	const words = "whose constructor value's reach isn't known"
 	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
 		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
@@ -168,7 +168,7 @@ crossed(11);
 func TestFunctionConstructorLexicalCacheLoopAgrees(test *testing.T) {
 	test.Parallel()
 	source := functionConstructorProgram(functionConstructorHonest, "", "")
-	src := source[:strings.Index(source, "let NodeConstructor:")] + `function runLoop(): void {
+	loopSource := source[:strings.Index(source, "let NodeConstructor:")] + `function runLoop(): void {
     for (let i = 0; i < 2; i++) {
         let NodeConstructor: ` + lexicalConstructorType + `;
         const make = (kind: number): Nd => new (NodeConstructor || (NodeConstructor = objectAllocator.getNodeConstructor()))(kind, -1, -1);
@@ -178,7 +178,7 @@ func TestFunctionConstructorLexicalCacheLoopAgrees(test *testing.T) {
 }
 runLoop();
 `
-	program := lowersAndAgreesWithNodeAs(test, src, ".ts")
+	program := lowersAndAgreesWithNodeAs(test, loopSource, ".ts")
 	fresh := false
 	for _, function := range program.Functions {
 		if function.Name != "runLoop" {

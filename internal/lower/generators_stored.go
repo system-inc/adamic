@@ -187,8 +187,8 @@ func (lowering *lowering) storedGeneratorRead(declaration, scope *ast.Node) erro
 
 // storedGeneratorLocal is the stored generator's local a read names, parentheses aside, and the
 // generator function that made it, when node is the read of one (storedGenerator).
-func (lowering *lowering) storedGeneratorLocal(node *ast.Node) (int, int, bool) {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) storedGeneratorLocal(written *ast.Node) (int, int, bool) {
+	node := ast.SkipParentheses(written)
 	if !ast.IsIdentifier(node) || lowering.storedGenerators == nil {
 		return 0, 0, false
 	}

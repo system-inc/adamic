@@ -290,9 +290,9 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 	if !lowering.needsStatics(declaration) && lowering.statics[lowering.symbol(declaration.Name())] == nil {
 		return nil, nil
 	}
-	lowered, err := lowering.staticInstance(declaration)
-	if err != nil {
-		return nil, err
+	lowered, staticInstanceError := lowering.staticInstance(declaration)
+	if staticInstanceError != nil {
+		return nil, staticInstanceError
 	}
 	fields := append([]ir.Field{}, lowering.result.Classes[lowered.class-1].Fields...)
 	if lowered.base != nil {
@@ -377,15 +377,19 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 				lowering.locals[symbol] = local
 			}
 		}
+		var initializerError error
 		if member.Kind == ast.KindClassStaticBlockDeclaration {
-			function.Body, err = lowering.statements(
+			function.Body, initializerError = lowering.statements(
 				member.AsClassStaticBlockDeclaration().Body.AsBlock().Statements.Nodes,
 			)
-			if err == nil {
+			if initializerError == nil {
 				lowering.noteClassInitializer(declaration, member.AsClassStaticBlockDeclaration().Body)
 			}
+		} else if of, typeOfError := lowering.typeOf(member.Name()); typeOfError != nil {
+			// staticInstance laid this field out by this same type and stopped where it had none, so this
+			// never answers; were it to, its stop is returned below as an initializer's is.
+			initializerError = typeOfError
 		} else {
-			of, _ := lowering.typeOf(member.Name())
 			value := zeroValue(of)
 			initializer := member.AsPropertyDeclaration().Initializer
 
@@ -397,15 +401,15 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 					value = lowering.placeholderInitialValue(initializer, of)
 				}
 			} else if initializer != nil {
-				value, err = lowering.expression(initializer)
-				if err == nil {
+				value, initializerError = lowering.expression(initializer)
+				if initializerError == nil {
 					lowering.noteClassInitializer(declaration, initializer)
 				}
 				value = fit(value, of)
 			} else if of.IsReference() {
 				value = ir.Undefined{Of: of}
 			}
-			if err == nil {
+			if initializerError == nil {
 				function.Body = []ir.Statement{ir.SetProperty{
 					Object:        ir.Read{Local: self, Of: ir.Object},
 					Name:          lowering.memberKey(member.Name(), lowered.class),
@@ -420,8 +424,8 @@ func (lowering *lowering) staticDeclaration(declaration *ast.Node) ([]ir.Stateme
 			available[member.Name().Text()] = true
 		}
 		lowering.this, lowering.function, lowering.functionIndex, lowering.locals = outerThis, outerFunction, outerIndex, outerLocals
-		if err != nil {
-			return nil, err
+		if initializerError != nil {
+			return nil, initializerError
 		}
 		lowering.result.Functions[index] = function
 		statements = append(
@@ -450,6 +454,9 @@ func (lowering *lowering) staticWriteSite(node *ast.Node) int {
 // value is its declared type, including when an initializer calls a helper that reads it.
 // judged says node is the body or a parameter of a function every call edge reaching it in this
 // walk has judged (staticParameterCalls), so a call of that function's own parameter is known.
+//
+// Mutates: seen is the walk's record of the nodes it has read and how, shared with every call it makes so
+// a body reached again the same way is read once.
 func (lowering *lowering) staticInitializationReads(
 	node, declaration *ast.Node,
 	available map[string]bool,
@@ -925,12 +932,12 @@ var libraryMembersCallingNothing = map[string]bool{nodeCaptureStackTraceMember: 
 // and casts such as tsc's (Error as any), is a global every declaration of which is a library's, and
 // the member is that global's own, found on its declared type.
 func (lowering *lowering) staticLibraryCallsNothing(callee *ast.Node) bool {
-	callee = ast.SkipOuterExpressions(callee, ast.OEKParentheses|ast.OEKAssertions)
-	if callee.Kind != ast.KindPropertyAccessExpression {
+	unwrapped := ast.SkipOuterExpressions(callee, ast.OEKParentheses|ast.OEKAssertions)
+	if unwrapped.Kind != ast.KindPropertyAccessExpression {
 		return false
 	}
 	receiver := ast.SkipOuterExpressions(
-		callee.AsPropertyAccessExpression().Expression,
+		unwrapped.AsPropertyAccessExpression().Expression,
 		ast.OEKParentheses|ast.OEKAssertions,
 	)
 	if !ast.IsIdentifier(receiver) {
@@ -940,7 +947,7 @@ func (lowering *lowering) staticLibraryCallsNothing(callee *ast.Node) bool {
 	if !librarySymbol(global) {
 		return false
 	}
-	member := lowering.checker.GetPropertyOfType(lowering.checker.GetTypeOfSymbol(global), callee.Name().Text())
+	member := lowering.checker.GetPropertyOfType(lowering.checker.GetTypeOfSymbol(global), unwrapped.Name().Text())
 	return librarySymbol(member) && libraryMembersCallingNothing[nodeLibraryName(member)]
 }
 

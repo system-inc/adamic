@@ -27,24 +27,27 @@ func (lowering *lowering) unplannedAllocation(node *ast.Node, element *checker.T
 // a union of them, whose elements are all cycle-inert. tsc's string[] values, as executeCommandLine.ts's
 // Object.entries reads them, hold only strings. A type met again while walking is taken as inert where
 // it was first met, since a type whose every member is inert can't hold anything else.
+//
+// Mutates: seen is the walk's set of types already met, shared with every call it makes so a recursive type
+// is walked once.
 func (lowering *lowering) cycleInert(proven *checker.Type, seen map[*checker.Type]bool) bool {
-	proven = lowering.concrete(proven)
-	if seen[proven] {
+	concrete := lowering.concrete(proven)
+	if seen[concrete] {
 		return true
 	}
-	seen[proven] = true
+	seen[concrete] = true
 	switch {
-	case interfaceScalar(proven):
+	case interfaceScalar(concrete):
 		return true
-	case proven.Flags()&checker.TypeFlagsUnion != 0:
-		for _, member := range proven.Types() {
+	case concrete.Flags()&checker.TypeFlagsUnion != 0:
+		for _, member := range concrete.Types() {
 			if !lowering.cycleInert(member, seen) {
 				return false
 			}
 		}
 		return true
-	case lowering.isArrayType(proven) || checker.IsTupleType(proven):
-		for _, element := range lowering.checker.GetTypeArguments(proven) {
+	case lowering.isArrayType(concrete) || checker.IsTupleType(concrete):
+		for _, element := range lowering.checker.GetTypeArguments(concrete) {
 			if !lowering.cycleInert(element, seen) {
 				return false
 			}

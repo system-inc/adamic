@@ -238,6 +238,10 @@ func (lowering *lowering) viewContractLiterals(target *checker.Type) []ir.ViewLi
 	return nil
 }
 
+// viewNominalBases names every class target extends, each as its declaration's place and its type.
+//
+// Mutates: seen is the walk's set of types already named, shared with every call it makes so a base reached
+// two ways is named once.
 func (lowering *lowering) viewNominalBases(target *checker.Type, seen map[*checker.Type]bool) []string {
 	if seen[target] {
 		return nil

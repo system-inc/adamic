@@ -10,6 +10,9 @@ import (
 
 // Recognize declaration ancestry, never a coincidental type name or structural
 // array-like object. Element and extra storage are then resolved by the checker.
+//
+// Mutates: seen is the walk's set of types already asked, shared with every call it makes so a base reached
+// two ways is asked once.
 func (lowering *lowering) nodeArrayBase(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
 	if proven == nil || seen[proven] || proven.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
@@ -363,13 +366,13 @@ func (lowering *lowering) nodeArrayTupleRead(
 // position's type is E (same), a length test covering it, or, where it's narrower, a test of that position's
 // kind against its literal. receiver must be a name; any other receiver is never proven.
 func (lowering *lowering) nodeArrayPositionProven(
-	read, receiver *ast.Node,
+	read, writtenReceiver *ast.Node,
 	intersection *checker.Type,
 	position int,
 	at *checker.Type,
 	same bool,
 ) bool {
-	receiver = ast.SkipParentheses(receiver)
+	receiver := ast.SkipParentheses(writtenReceiver)
 	if receiver.Kind != ast.KindIdentifier {
 		return false
 	}
@@ -377,12 +380,12 @@ func (lowering *lowering) nodeArrayPositionProven(
 	if symbol == nil {
 		return false
 	}
-	names := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
+	names := func(written *ast.Node) bool {
+		node := ast.SkipParentheses(written)
 		return node.Kind == ast.KindIdentifier && lowering.valueSymbol(node) == symbol
 	}
-	proves := func(conjunct *ast.Node) bool {
-		conjunct = ast.SkipParentheses(conjunct)
+	proves := func(written *ast.Node) bool {
+		conjunct := ast.SkipParentheses(written)
 		if conjunct.Kind == ast.KindCallExpression {
 			call := conjunct.AsCallExpression()
 			signature := lowering.checker.GetResolvedSignature(conjunct)
@@ -465,8 +468,8 @@ func (lowering *lowering) nodeArrayPositionProven(
 		return !assigned
 	}
 	var conjuncts func(test *ast.Node) []*ast.Node
-	conjuncts = func(test *ast.Node) []*ast.Node {
-		test = ast.SkipParentheses(test)
+	conjuncts = func(written *ast.Node) []*ast.Node {
+		test := ast.SkipParentheses(written)
 		if test.Kind == ast.KindBinaryExpression &&
 			test.AsBinaryExpression().OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
 			return append(conjuncts(test.AsBinaryExpression().Left), conjuncts(test.AsBinaryExpression().Right)...)

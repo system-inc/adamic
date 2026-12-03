@@ -14,10 +14,11 @@ import (
 
 // placeholderDeclaration admits only literal slot initializers. A shadowed
 // undefined binding is an ordinary assertion, as are calls and standalone values.
-func (lowering *lowering) placeholderDeclaration(node *ast.Node) bool {
-	if !lowering.uninitializedInitializer(node) {
+func (lowering *lowering) placeholderDeclaration(written *ast.Node) bool {
+	if !lowering.uninitializedInitializer(written) {
 		return false
 	}
+	node := written
 	for node.Parent != nil &&
 		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
 		node = node.Parent
@@ -52,7 +53,7 @@ func placeholderZero(of ir.Type) ir.Expression {
 	return zeroValue(of)
 }
 
-// Placeholder storage uses the existing counted union: NULL is undefined,
+// Placeholder storage uses the existing counted union: `NULL` is undefined,
 // adamic_null is null, and each present arm retains its ordinary ownership.
 func placeholderStorage(of ir.Type) ir.Type {
 	if of == 0 {
@@ -61,9 +62,9 @@ func placeholderStorage(of ir.Type) ir.Type {
 	return ir.Union
 }
 
-func (lowering *lowering) placeholderInitialValue(node *ast.Node, of ir.Type) ir.Expression {
-	if node != nil && lowering.uninitializedInitializer(node) {
-		node = ast.SkipParentheses(node)
+func (lowering *lowering) placeholderInitialValue(written *ast.Node, of ir.Type) ir.Expression {
+	if written != nil && lowering.uninitializedInitializer(written) {
+		node := ast.SkipParentheses(written)
 		for node.Kind == ast.KindAsExpression {
 			node = ast.SkipParentheses(node.AsAsExpression().Expression)
 		}
@@ -148,10 +149,11 @@ func (lowering *lowering) placeholderOptional(of *checker.Type) bool {
 
 // Only a placeholder compared with literal null gets the ruling's loose
 // nullish comparison. General coercing equality retains its refusal.
-func (lowering *lowering) placeholderNullishTest(node *ast.Node) bool {
-	if node == nil {
+func (lowering *lowering) placeholderNullishTest(written *ast.Node) bool {
+	if written == nil {
 		return false
 	}
+	node := written
 	if node.Kind != ast.KindBinaryExpression {
 		node = node.Parent
 	}
@@ -287,6 +289,8 @@ func (lowering *lowering) placeholderSlotsCompared(answer placeholderSlotAnswer)
 			placeholderSlotsOnly(walked.views, answer.views))
 	}
 	if len(differences) != 0 {
+		// Invariant: an answer is cached under the checker and program it was walked over, and the walk reads
+		// nothing else, so a fresh walk finds the same slots; a difference is a cache keyed wrong.
 		panic(
 			"placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program isn't a fresh walk's; " +
 				strings.Join(differences, "; "),
@@ -335,7 +339,8 @@ func (lowering *lowering) walkPlaceholderSlots() {
 		if ast.IsPartOfTypeNode(node) {
 			return false
 		}
-		var target, value *ast.Node
+		var target *ast.Node
+		var value *ast.Node
 		switch node.Kind {
 		case ast.KindVariableDeclaration:
 			target, value = node.Name(), node.AsVariableDeclaration().Initializer
@@ -452,11 +457,11 @@ func (lowering *lowering) walkPlaceholderSlots() {
 		}
 	}
 	var origins func(*ast.Node) string
-	origins = func(node *ast.Node) string {
-		if node == nil {
+	origins = func(written *ast.Node) string {
+		if written == nil {
 			return ""
 		}
-		node = ast.SkipParentheses(node)
+		node := ast.SkipParentheses(written)
 		if node.Kind == ast.KindConditionalExpression {
 			conditional := node.AsConditionalExpression()
 			if origin := origins(conditional.WhenTrue); origin != "" {
@@ -534,11 +539,11 @@ func (lowering *lowering) placeholderBindingField(binding *ast.Node, destructure
 
 // placeholderAllowsUnset is deliberately narrower than acceptsUndefined: a
 // template or a container element is a use as T, even when Node tolerates it.
-func (lowering *lowering) placeholderAllowsUnset(node *ast.Node) bool {
-	if comparedWithUndefined(node) || lowering.placeholderNullishTest(node.Parent) {
+func (lowering *lowering) placeholderAllowsUnset(original *ast.Node) bool {
+	if comparedWithUndefined(original) || lowering.placeholderNullishTest(original.Parent) {
 		return true
 	}
-	original := node
+	node := original
 	for node.Parent != nil &&
 		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindAsExpression) {
 		node = node.Parent
@@ -705,33 +710,38 @@ func placeholderProven(value ir.Expression, program *ir.Program, ready []bool, f
 	if value == nil {
 		return false
 	}
-	switch value := value.(type) {
+	switch typed := value.(type) {
 	case ir.Read:
-		return program.Locals[value.Local].Placeholder != "" && ready != nil && ready[value.Local]
+		return program.Locals[typed.Local].Placeholder != "" && ready != nil && ready[typed.Local]
 	case ir.Property:
-		if local, ok := readinessObject(value.Object); ok {
-			if slot, found := fields[fieldReadiness{local, value.Name}]; found {
+		if local, ok := readinessObject(typed.Object); ok {
+			if slot, found := fields[fieldReadiness{local, typed.Name}]; found {
 				return ready[slot]
 			}
 		}
 		return false
 	case ir.Box:
-		return placeholderProven(value.Value, program, ready, fields)
+		return placeholderProven(typed.Value, program, ready, fields)
 	case ir.MaybeOf:
-		return value.Value != nil
+		return typed.Value != nil
 	case ir.Undefined, ir.Null:
 		return false
 	case ir.PlaceholderUse:
 		return true // Its checked boundary produces T or stops.
 	case ir.Conditional:
-		return placeholderProven(value.WhenTrue, program, ready, fields) &&
-			placeholderProven(value.WhenNot, program, ready, fields)
+		return placeholderProven(typed.WhenTrue, program, ready, fields) &&
+			placeholderProven(typed.WhenNot, program, ready, fields)
 	case ir.Coalesce:
-		return value.Panic != nil || placeholderProven(value.Fallback, program, ready, fields)
+		return typed.Panic != nil || placeholderProven(typed.Fallback, program, ready, fields)
 	}
 	return !value.Type().IsMaybe() && value.Type() != ir.Union
 }
 
+// placeholderUseValue is use's value as the program reads it: the value itself where every road to it set the
+// slot, or one that stops with the slot's message where one might not have.
+//
+// Mutates: program is the program being finished, whose PlaceholderChecks and Strings this adds the use's check
+// and message to.
 func placeholderUseValue(
 	use ir.PlaceholderUse,
 	program *ir.Program,

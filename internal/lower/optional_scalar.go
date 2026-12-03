@@ -38,7 +38,8 @@ func (lowering *lowering) optionalScalarRead(node *ast.Node, read ir.Expression,
 // ||, a condition, a !, and a switch's discriminant, each of which the lowering already takes a maybe
 // into (combine's pair comparison, ir.Logical, censusCondition, nullishNumericSwitch). They're asked only
 // for a ?. read here, so a narrowed read keeps its unwrap. Parentheses don't change the use.
-func optionalScalarObserved(node *ast.Node) bool {
+func optionalScalarObserved(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}
@@ -73,7 +74,8 @@ func optionalScalarObserved(node *ast.Node) bool {
 
 // bitwiseOperand reports whether node is an operand of a binary bitwise operator, which converts it with
 // ToNumber and then ToInt32, as written through parentheses.
-func bitwiseOperand(node *ast.Node) bool {
+func bitwiseOperand(written *ast.Node) bool {
+	node := written
 	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
 		node = node.Parent
 	}

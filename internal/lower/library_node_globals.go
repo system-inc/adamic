@@ -30,10 +30,11 @@ const nodeCaptureStackTraceRole = "host_capture_stack_trace"
 
 // nodeGlobalsOuter is node with the parentheses around it.
 func nodeGlobalsOuter(node *ast.Node) *ast.Node {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	return node
+	return outer
 }
 
 // nodeGlobalsCall is the call node is the callee of, parentheses and a non-null assertion aside, or

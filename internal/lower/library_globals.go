@@ -21,8 +21,8 @@ func (lowering *lowering) libraryGlobalValue(node *ast.Node) (ir.Expression, boo
 			return ir.LibraryGlobal{Name: name}, true, nil
 		}
 		if parent != nil && parent.Kind == ast.KindBinaryExpression {
-			op := parent.AsBinaryExpression().OperatorToken.Kind
-			if op == ast.KindEqualsEqualsEqualsToken || op == ast.KindExclamationEqualsEqualsToken {
+			operator := parent.AsBinaryExpression().OperatorToken.Kind
+			if operator == ast.KindEqualsEqualsEqualsToken || operator == ast.KindExclamationEqualsEqualsToken {
 				return ir.LibraryGlobal{Name: name}, true, nil
 			}
 		}

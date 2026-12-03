@@ -237,6 +237,25 @@ func (lowering *lowering) holdSourceSlotStop(target, statement *ast.Node, stop e
 	return nil
 }
 
+// sourceSlotStatementKinds are the statements statement lowers by itself, each marked in loweredStatements as it
+// begins (statements.go). A Block is left out: a write is always inside a statement the Block holds, and a
+// function's body Block is lowered by its statements, not by statement.
+var sourceSlotStatementKinds = map[ast.Kind]bool{
+	ast.KindExpressionStatement: true,
+	ast.KindVariableStatement:   true,
+	ast.KindReturnStatement:     true,
+	ast.KindIfStatement:         true,
+	ast.KindForStatement:        true,
+	ast.KindWhileStatement:      true,
+	ast.KindDoStatement:         true,
+	ast.KindForInStatement:      true,
+	ast.KindForOfStatement:      true,
+	ast.KindSwitchStatement:     true,
+	ast.KindLabeledStatement:    true,
+	ast.KindThrowStatement:      true,
+	ast.KindTryStatement:        true,
+}
+
 // sourceSlotWriteStatement is the statement nearest target that statement lowers, the one whose lowering lowers
 // the write: walking out from target, through any expression and through an arrow or a function expression,
 // whose body is lowered only where the expression holding it is, to the first statement of a kind statement
@@ -261,25 +280,6 @@ func sourceSlotWriteStatement(target *ast.Node) *ast.Node {
 		}
 	}
 	return nil
-}
-
-// sourceSlotStatementKinds are the statements statement lowers by itself, each marked in loweredStatements as it
-// begins (statements.go). A Block is left out: a write is always inside a statement the Block holds, and a
-// function's body Block is lowered by its statements, not by statement.
-var sourceSlotStatementKinds = map[ast.Kind]bool{
-	ast.KindExpressionStatement: true,
-	ast.KindVariableStatement:   true,
-	ast.KindReturnStatement:     true,
-	ast.KindIfStatement:         true,
-	ast.KindForStatement:        true,
-	ast.KindWhileStatement:      true,
-	ast.KindDoStatement:         true,
-	ast.KindForInStatement:      true,
-	ast.KindForOfStatement:      true,
-	ast.KindSwitchStatement:     true,
-	ast.KindLabeledStatement:    true,
-	ast.KindThrowStatement:      true,
-	ast.KindTryStatement:        true,
 }
 
 // checkSourceSlotPending gives back the first held write's NotYet, in the view walk's order, whose statement
@@ -634,10 +634,10 @@ func (lowering *lowering) sourceSlotGenericReads(slots map[string]*sourceSlot) e
 // sourceSlotGeneric is whether a receiver, or a member of it, is a type parameter other than this, or an
 // indexed access, conditional or substitution type.
 func (lowering *lowering) sourceSlotGeneric(receiver *checker.Type) bool {
-	receiver = lowering.checker.GetNonNullableType(receiver)
-	members := []*checker.Type{receiver}
-	if receiver.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		members = receiver.Types()
+	nonNullable := lowering.checker.GetNonNullableType(receiver)
+	members := []*checker.Type{nonNullable}
+	if nonNullable.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		members = nonNullable.Types()
 	}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsTypeParameter != 0 && !member.AsTypeParameter().IsThisType() {
@@ -704,31 +704,33 @@ func (lowering *lowering) sourceSlotWholeReads(slots map[string]*sourceSlot) err
 // its fields, elements and index signatures, declares at a type that doesn't hold what the slot can, or
 // nil. A generic holder can't be read, so it's the first write recorded. Seen holds the types already
 // weighed, each answered nil the second time, since the first answered for it.
+//
+// Mutates: seen is the walk's set of types already weighed, shared with every call it makes for that.
 func (lowering *lowering) sourceSlotHeldNarrower(
 	holder *checker.Type,
 	slots map[string]*sourceSlot,
 	seen map[*checker.Type]bool,
 ) *sourceSlotWrite {
-	holder = lowering.checker.GetNonNullableType(lowering.concrete(holder))
-	if seen[holder] {
+	held := lowering.checker.GetNonNullableType(lowering.concrete(holder))
+	if seen[held] {
 		return nil
 	}
-	seen[holder] = true
-	if holder.Flags()&checker.TypeFlagsInstantiable != 0 {
+	seen[held] = true
+	if held.Flags()&checker.TypeFlagsInstantiable != 0 {
 		return &lowering.sourceSlotWrites[0]
 	}
-	if holder.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range holder.Types() {
+	if held.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range held.Types() {
 			if write := lowering.sourceSlotHeldNarrower(member, slots, seen); write != nil {
 				return write
 			}
 		}
 		return nil
 	}
-	if holder.Flags()&checker.TypeFlagsObject == 0 {
+	if held.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
-	for _, property := range lowering.checker.GetPropertiesOfType(holder) {
+	for _, property := range lowering.checker.GetPropertiesOfType(held) {
 		declared := lowering.checker.GetTypeOfSymbol(property)
 		if slot := slots[property.Name]; slot != nil && !lowering.sourceSlotHeld(declared, slot) {
 			return &slot.writes[0]
@@ -737,7 +739,7 @@ func (lowering *lowering) sourceSlotHeldNarrower(
 			return write
 		}
 	}
-	for _, info := range lowering.checker.GetIndexInfosOfType(holder) {
+	for _, info := range lowering.checker.GetIndexInfosOfType(held) {
 		if write := lowering.sourceSlotHeldNarrower(info.ValueType(), slots, seen); write != nil {
 			return write
 		}

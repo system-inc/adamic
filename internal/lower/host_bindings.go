@@ -526,8 +526,8 @@ func possessive(owner string) string {
 
 // hostBindingOf is the row an identifier reads, by the symbol it resolves to, and that symbol; nil when
 // it reads anything else.
-func (lowering *lowering) hostBindingOf(node *ast.Node) (*load.HostBinding, *ast.Symbol) {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) hostBindingOf(written *ast.Node) (*load.HostBinding, *ast.Symbol) {
+	node := ast.SkipParentheses(written)
 	if !ast.IsIdentifier(node) {
 		return nil, nil
 	}
@@ -564,8 +564,8 @@ func (lowering *lowering) hostBindingAbsent(row load.HostBinding) bool {
 // hostBindingGuard is the symbol of the Absent host binding a condition's typeof test proves missing:
 // `typeof X === "t"` with t not "undefined", or `typeof X !== "undefined"`, through parentheses. Any
 // other condition, a negation, a local holding the test or a call that makes it, proves nothing.
-func (lowering *lowering) hostBindingGuard(condition *ast.Node) *ast.Symbol {
-	condition = ast.SkipParentheses(condition)
+func (lowering *lowering) hostBindingGuard(written *ast.Node) *ast.Symbol {
+	condition := ast.SkipParentheses(written)
 	if condition.Kind != ast.KindBinaryExpression {
 		return nil
 	}
@@ -623,6 +623,9 @@ func (lowering *lowering) hostBindingDominated(read *ast.Node, symbol *ast.Symbo
 	return false
 }
 
+// hostBindingWriteFix is what a refused write to a host binding is told.
+const hostBindingWriteFix = "a host binding is the host's to define, and nothing in the program may; keep the value in a variable of your own"
+
 // hostBindingRefusal judges every use of a host binding before lowering: a write is refused, a row that
 // doesn't lower is not yet at each use, a Provided name's read is admitted, and an Absent name's read is
 // admitted only at typeof or where a guard proves it dead (hostBindingDominated).
@@ -661,9 +664,6 @@ func (lowering *lowering) hostBindingRefusal(node *ast.Node) error {
 	}
 	return nil
 }
-
-// hostBindingWriteFix is what a refused write to a host binding is told.
-const hostBindingWriteFix = "a host binding is the host's to define, and nothing in the program may; keep the value in a variable of your own"
 
 // hostBindingGlobalThisRefusal refuses, at the write, an assignment, update or delete through the global
 // object whose key names a host binding or may: globalThis.onProfilerEvent = f would define an Absent

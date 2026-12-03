@@ -91,6 +91,9 @@ func (lowering *lowering) narrowedNeverReadGap(node *ast.Node) error {
 	return lowering.notYet(node, "a read the checker narrowed to never of a binding a call may write")
 }
 
+// narrowedArmBindingFix is the floor's fix for a binding's read it refuses in .a.
+const narrowedArmBindingFix = "test the binding again after the call, or read it into a const before the call and narrow that"
+
 // narrowedArmReadGap stops a stale narrowing before a read can use the wrong layout.
 // The other twins own reads narrowed to nullish or never. A property is the same, proved by name
 // (narrowedArmPropertyReadGap). The checker keeps a binding's narrowing across a call that writes it:
@@ -191,12 +194,10 @@ func (lowering *lowering) narrowedArmReadGap(node *ast.Node) error {
 	return lowering.narrowedArmView(node, declared, narrowed, what, narrowedArmBindingFix, true)
 }
 
-// narrowedArmBindingFix is the floor's fix for a binding's read it refuses in .a.
-const narrowedArmBindingFix = "test the binding again after the call, or read it into a const before the call and narrow that"
-
 // armReadSpecializes identifies consumers whose control flow or field dispatch
 // uses the narrowed type even though the operand itself is loaded from its slot.
-func (lowering *lowering) armReadSpecializes(read *ast.Node) bool {
+func (lowering *lowering) armReadSpecializes(written *ast.Node) bool {
+	read := written
 	for read.Parent != nil && read.Parent.Kind == ast.KindParenthesizedExpression {
 		read = read.Parent
 	}
@@ -251,7 +252,8 @@ func armReadWithin(node, read *ast.Node) bool {
 // armReadDirty walks statements in order, joining conditional paths. At the
 // read it considers only code that finishes before the read, except on a loop
 // back edge, where a later call may run before the next read.
-func (lowering *lowering) armReadDirty(node, read *ast.Node, symbol *ast.Symbol, dirty bool) bool {
+func (lowering *lowering) armReadDirty(node, read *ast.Node, symbol *ast.Symbol, dirtyBefore bool) bool {
+	dirty := dirtyBefore
 	if node == nil {
 		return dirty
 	}
@@ -657,13 +659,19 @@ func (lowering *lowering) nullishObservationOf(read *ast.Node, absent string) *n
 	return lowering.nullishObservationAlong(read, absent, data.FlowNode, 0, map[*ast.FlowNode]*nullishObservation{})
 }
 
+// nullishObservationAlong is nullishObservationOf's walk back from start, joins counting the joins already
+// passed through.
+//
+// Mutates: seen is the walk's answer at each join already met, shared with every call it makes so a join two
+// ways reach is walked once.
 func (lowering *lowering) nullishObservationAlong(
 	read *ast.Node,
 	absent string,
-	flow *ast.FlowNode,
+	start *ast.FlowNode,
 	joins int,
 	seen map[*ast.FlowNode]*nullishObservation,
 ) *nullishObservation {
+	flow := start
 	for flow != nil {
 		switch {
 		case flow.Flags&ast.FlowFlagsAssignment != 0:
@@ -874,6 +882,8 @@ func (lowering *lowering) reachBetween(from int, read *ast.Node) *codeReach {
 }
 
 // reachFrom adds what evaluating node itself may run, beyond its parts, to reach.
+//
+// Mutates: reach is the walk's whole reach so far, which this adds to.
 func (lowering *lowering) reachFrom(node *ast.Node, reach *codeReach) {
 	if ast.IsFunctionLike(node) {
 		lowering.reachFunction(node, reach)
@@ -1000,6 +1010,8 @@ func (lowering *lowering) libraryCallRunsOnlyCallbacks(callee *ast.Node, argumen
 
 // reachFunction adds a function's body to reach, and what it may run in turn, nested functions
 // included, since its body may call or hand them out.
+//
+// Mutates: reach is the walk's whole reach so far, which this adds to.
 func (lowering *lowering) reachFunction(function *ast.Node, reach *codeReach) {
 	if reach.everything || reach.functions[function] {
 		return

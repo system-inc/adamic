@@ -46,15 +46,15 @@ func (lowering *lowering) librarySetMethod(node, receiver *ast.Node, name string
 		lowering.result.Locals = append(lowering.result.Locals, ir.Local{Name: name, Type: of, Function: index})
 		return ir.Read{Local: id, Of: of}
 	}
-	a, b := local("left", ir.Map), local("right", ir.Map)
-	function.Parameters = []int{a.Local, b.Local}
+	leftSet, rightSet := local("left", ir.Map), local("right", ir.Map)
+	function.Parameters = []int{leftSet.Local, rightSet.Local}
 	item := local("element", element)
 	has := func(set ir.Expression) ir.Expression { return ir.MapHas{Map: set, Key: item, KeyType: element} }
 	not := func(value ir.Expression) ir.Expression { return ir.Unary{Operator: ir.Not, Operand: value} }
 	walk := func(set ir.Expression, body ...ir.Statement) ir.Statement {
 		return ir.ForOf{Iterable: set, MapPart: "keys", Key: element, Value: ir.Number, Local: item.Local, Body: body}
 	}
-	smaller := ir.Binary{Operator: ir.LessOrEqual, Left: ir.MapSize{Map: a}, Right: ir.MapSize{Map: b}}
+	smaller := ir.Binary{Operator: ir.LessOrEqual, Left: ir.MapSize{Map: leftSet}, Right: ir.MapSize{Map: rightSet}}
 	switch name {
 	case "isSubsetOf", "isSupersetOf", "isDisjointFrom":
 		function.Returns = ir.Boolean
@@ -67,17 +67,17 @@ func (lowering *lowering) librarySetMethod(node, receiver *ast.Node, name string
 			return walk(source, ir.If{Condition: condition, Then: []ir.Statement{no}})
 		}
 		if name == "isSubsetOf" {
-			function.Body = []ir.Statement{ir.If{Condition: not(smaller), Then: []ir.Statement{no}}, check(a, b, false)}
+			function.Body = []ir.Statement{ir.If{Condition: not(smaller), Then: []ir.Statement{no}}, check(leftSet, rightSet, false)}
 		} else if name == "isSupersetOf" {
 			function.Body = []ir.Statement{ir.If{
-				Condition: ir.Binary{Operator: ir.Less, Left: ir.MapSize{Map: a}, Right: ir.MapSize{Map: b}},
+				Condition: ir.Binary{Operator: ir.Less, Left: ir.MapSize{Map: leftSet}, Right: ir.MapSize{Map: rightSet}},
 				Then:      []ir.Statement{no},
-			}, check(b, a, false)}
+			}, check(rightSet, leftSet, false)}
 		} else {
 			function.Body = []ir.Statement{ir.If{
 				Condition: smaller,
-				Then:      []ir.Statement{check(a, b, true)},
-				Else:      []ir.Statement{check(b, a, true)},
+				Then:      []ir.Statement{check(leftSet, rightSet, true)},
+				Else:      []ir.Statement{check(rightSet, leftSet, true)},
 			}}
 		}
 		function.Body = append(function.Body, ir.Return{Value: ir.BooleanConstant{Value: true}})
@@ -101,18 +101,18 @@ func (lowering *lowering) librarySetMethod(node, receiver *ast.Node, name string
 		function.Body = []ir.Statement{ir.Declare{Local: result.Local, Value: ir.SetNew{Element: element}}}
 		switch name {
 		case "union":
-			function.Body = append(function.Body, copy(a), copy(b))
+			function.Body = append(function.Body, copy(leftSet), copy(rightSet))
 		case "intersection":
 			// The smaller Set supplies the order; ties visit the receiver (ECMA-262).
 			function.Body = append(function.Body, ir.If{
 				Condition: smaller,
-				Then:      []ir.Statement{selected(a, b, true)},
-				Else:      []ir.Statement{selected(b, a, true)},
+				Then:      []ir.Statement{selected(leftSet, rightSet, true)},
+				Else:      []ir.Statement{selected(rightSet, leftSet, true)},
 			})
 		case "difference":
-			function.Body = append(function.Body, selected(a, b, false))
+			function.Body = append(function.Body, selected(leftSet, rightSet, false))
 		case "symmetricDifference":
-			function.Body = append(function.Body, selected(a, b, false), selected(b, a, false))
+			function.Body = append(function.Body, selected(leftSet, rightSet, false), selected(rightSet, leftSet, false))
 		}
 		function.Body = append(function.Body, ir.Return{Value: result})
 	}
@@ -128,16 +128,17 @@ func (lowering *lowering) libraryCollectionIterator(
 		return nil, true, lowering.notYet(node, part+" with arguments")
 	}
 	set := lowering.isSet(receiver)
-	var key, value ir.Type
-	var err error
+	var key ir.Type
+	var value ir.Type
+	var typesError error
 	if set {
-		key, err = lowering.setElement(receiver)
+		key, typesError = lowering.setElement(receiver)
 		value = key
 	} else {
-		key, value, err = lowering.mapTypes(receiver)
+		key, value, typesError = lowering.mapTypes(receiver)
 	}
-	if err != nil {
-		return nil, true, err
+	if typesError != nil {
+		return nil, true, typesError
 	}
 	collection, expressionError := lowering.expression(receiver)
 	if expressionError != nil {
@@ -165,8 +166,8 @@ func (lowering *lowering) librarySetLiteral(node *ast.Node, element ir.Type) (ir
 	return array, true, nil
 }
 
-func (lowering *lowering) libraryEmptyCollectionArgument(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) libraryEmptyCollectionArgument(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if node.Kind == ast.KindNullKeyword {
 		return true
 	}
@@ -176,21 +177,22 @@ func (lowering *lowering) libraryEmptyCollectionArgument(node *ast.Node) bool {
 
 // An arrow's this is lexical: thisArg is still evaluated in call order, but cannot bind it.
 // Other callbacks stay refused until stage 0 can represent and check their dynamic this parameter.
-func (lowering *lowering) libraryForEachThisArg(node, receiver *ast.Node, set bool) (ir.Expression, bool, error) {
+func (lowering *lowering) libraryForEachThisArgument(node, receiver *ast.Node, set bool) (ir.Expression, bool, error) {
 	arguments := node.AsCallExpression().Arguments.Nodes
 	if ast.SkipParentheses(arguments[0]).Kind != ast.KindArrowFunction {
 		return nil, true, lowering.notYet(node, "forEach thisArg with a callback other than an arrow")
 	}
-	var key, value ir.Type
-	var err error
+	var key ir.Type
+	var value ir.Type
+	var typesError error
 	if set {
-		key, err = lowering.setElement(receiver)
+		key, typesError = lowering.setElement(receiver)
 		value = key
 	} else {
-		key, value, err = lowering.mapTypes(receiver)
+		key, value, typesError = lowering.mapTypes(receiver)
 	}
-	if err != nil {
-		return nil, true, err
+	if typesError != nil {
+		return nil, true, typesError
 	}
 	collection, expressionError := lowering.expression(receiver)
 	if expressionError != nil {
@@ -221,7 +223,14 @@ func (lowering *lowering) libraryForEachThisArg(node, receiver *ast.Node, set bo
 		function.Parameters = append(function.Parameters, id)
 	}
 	// Read the actual arrow's return representation, including an owned result discarded by forEach.
-	returns := lowering.result.Functions[callback.(ir.MakeClosure).Function].Returns
+	closure, isClosure := callback.(ir.MakeClosure)
+	if !isClosure {
+		return nil, true, lowering.notYet(
+			node,
+			"forEach thisArg with an arrow that doesn't lower to a closure of its own",
+		)
+	}
+	returns := lowering.result.Functions[closure.Function].Returns
 	if slotless(returns) {
 		return nil, true, lowering.notYet(node, "forEach with a callback result held in more than one word")
 	}
@@ -367,37 +376,39 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 	if len(arguments) != 2 {
 		return nil, true, lowering.notYet(node, "Map.groupBy with other than an iterable and callback")
 	}
-	key, _, err := lowering.mapTypes(node)
-	if err != nil {
-		return nil, true, err
+	key, _, mapTypesError := lowering.mapTypes(node)
+	if mapTypesError != nil {
+		return nil, true, mapTypesError
 	}
 	sourceNode := arguments[0]
-	source, err := lowering.expression(sourceNode)
-	if err != nil {
-		return nil, true, err
+	source, expressionError := lowering.expression(sourceNode)
+	if expressionError != nil {
+		return nil, true, expressionError
 	}
 	var element ir.Type
+	var elementError error
 	iterator := false
 	switch source.Type() {
 	case ir.Array:
-		element, err = lowering.elementType(sourceNode)
+		element, elementError = lowering.elementType(sourceNode)
 	case ir.String:
 		element = ir.String
 	case ir.Map:
-		var k, value ir.Type
+		var sourceKey ir.Type
+		var value ir.Type
 		if lowering.isSet(sourceNode) {
-			k, err = lowering.setElement(sourceNode)
-			value = k
-			element = k
+			sourceKey, elementError = lowering.setElement(sourceNode)
+			value = sourceKey
+			element = sourceKey
 		} else {
-			k, value, err = lowering.mapTypes(sourceNode)
+			sourceKey, value, elementError = lowering.mapTypes(sourceNode)
 			element = ir.Object
 		}
 		part := "entries"
 		if lowering.isSet(sourceNode) {
 			part = "keys"
 		}
-		source = lowering.collectionIterator(sourceNode, sourceNode, source, part, k, value, lowering.isSet(sourceNode))
+		source = lowering.collectionIterator(sourceNode, sourceNode, source, part, sourceKey, value, lowering.isSet(sourceNode))
 		iterator = true
 	case ir.Object:
 		var known bool
@@ -409,8 +420,8 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 	default:
 		return nil, true, lowering.notYet(sourceNode, "Map.groupBy over an unsupported iterable")
 	}
-	if err != nil {
-		return nil, true, err
+	if elementError != nil {
+		return nil, true, elementError
 	}
 	if slotless(element) {
 		return nil, true, lowering.notYet(sourceNode, "Map.groupBy elements held in more than one word")
@@ -448,9 +459,9 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 	if sourceType != nil && lowering.checker.TypeToString(sourceType) != lowering.checker.TypeToString(groupedElement) {
 		return nil, true, lowering.notYet(node, "Map.groupBy widening its mutable elements")
 	}
-	callback, err := lowering.expression(arguments[1])
-	if err != nil {
-		return nil, true, err
+	callback, callbackError := lowering.expression(arguments[1])
+	if callbackError != nil {
+		return nil, true, callbackError
 	}
 	if callback.Type() != ir.Closure {
 		return nil, true, lowering.notYet(node, "Map.groupBy without a function callback")
@@ -475,13 +486,13 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 	index := len(lowering.result.Functions)
 	function := ir.Function{Name: "map_groupBy", Returns: ir.Map}
 	input := lowering.libraryLocal(index, "input", source.Type())
-	fn := lowering.libraryLocal(index, "callback", ir.Closure)
+	callbackParameter := lowering.libraryLocal(index, "callback", ir.Closure)
 	result := lowering.libraryLocal(index, "groups", ir.Map)
 	position := lowering.libraryLocal(index, "index", ir.Number)
 	item := lowering.libraryLocal(index, "element", element)
 	groupKey := lowering.libraryLocal(index, "key", key)
 	bucket := lowering.libraryLocal(index, "bucket", ir.Array)
-	function.Parameters = []int{input.Local, fn.Local}
+	function.Parameters = []int{input.Local, callbackParameter.Local}
 	lowering.writeSites = append(
 		lowering.writeSites,
 		writeSite{holder: lowering.concrete(lowering.checker.GetTypeAtLocation(node)), node: node},
@@ -492,7 +503,7 @@ func (lowering *lowering) libraryMapGroupBy(node *ast.Node) (ir.Expression, bool
 	body := []ir.Statement{
 		ir.Declare{
 			Local: groupKey.Local,
-			Value: ir.CallClosure{Closure: fn, Arguments: []ir.Expression{item, position}, Returns: key},
+			Value: ir.CallClosure{Closure: callbackParameter, Arguments: []ir.Expression{item, position}, Returns: key},
 		},
 		ir.Assign{
 			Local: position.Local,

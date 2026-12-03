@@ -74,7 +74,10 @@ func TestInspectorLetControlsStayRefused(test *testing.T) {
 		"array default target":  "function run(other:Session):void { let active:Session|undefined=session; [active=session]=[other]; if(active) active.post('Profiler.stop'); }",
 		"object default target": "function run(other:Session):void { let active:Session|undefined=session; ({slot:active=session}={slot:other}); if(active) active.post('Profiler.stop'); }",
 	} {
-		test.Run(name, func(test *testing.T) { inspectorLetRefused(test, body) })
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			inspectorLetRefused(test, body)
+		})
 	}
 }
 
@@ -137,6 +140,7 @@ func TestInspectorLetHatchesCheckBeforeTrap(test *testing.T) {
 	test.Parallel()
 	for name, hatch := range map[string]string{"nonnull": "activeSession!", "cast": "(activeSession as Session)"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			source := inspectorLetFixture(test)
 			source = strings.ReplaceAll(source, ` | "stopping"`, "")
 			source = strings.ReplaceAll(source, ` && activeSession !== "stopping"`, "")

@@ -5,6 +5,10 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
+// spreadAddsField is the reason a field the spread's source type doesn't declare can't be written into the
+// copy: by width the actual source may hold it anyway, in a slot laid out for its own value.
+const spreadAddsField = "a spread that adds a field the source doesn't have"
+
 // spreadOverwrite fits a field written after a leading spread, { ...source, k: value }, to the slot the
 // spread brings for it, and says why the write can't land in that slot when it can't. Natively a spread
 // whose fields all fit takes or copies the source object and writes k into the source's own slot (reuse.go's
@@ -52,28 +56,25 @@ func (lowering *lowering) spreadOverwrite(
 	if typeOfSymbolError != nil {
 		return nil, "", typeOfSymbolError
 	}
+	fitted := value
 	if held == ir.Union {
 		// Spread keeps its source shape. Overrides must retain that slot's counted representation rather
 		// than write an unboxed scalar into it.
-		value = fit(value, held)
+		fitted = fit(fitted, held)
 	}
-	if value.Type().IsReference() != held.IsReference() {
-		return value, "an overwrite of " +
+	if fitted.Type().IsReference() != held.IsReference() {
+		return fitted, "an overwrite of " +
 			name +
 			" with " +
-			typeName(value.Type()) +
+			typeName(fitted.Type()) +
 			" after a spread whose source holds " +
 			name +
 			" as " +
 			typeName(held) +
 			", so the write would take a scalar slot for a reference or a reference for a scalar", nil
 	}
-	return value, "", nil
+	return fitted, "", nil
 }
-
-// spreadAddsField is the reason a field the spread's source type doesn't declare can't be written into the
-// copy: by width the actual source may hold it anyway, in a slot laid out for its own value.
-const spreadAddsField = "a spread that adds a field the source doesn't have"
 
 // spreadWithAccessorStop is what a SpreadWith literal says when its source may hold an accessor Node's spread
 // copies as an own key, an object literal's own, or one named as a class's public field (spreadAccessorClass):

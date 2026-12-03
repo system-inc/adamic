@@ -414,6 +414,10 @@ func (lowering *lowering) holdsVoid(subjectType *checker.Type) bool {
 	return held
 }
 
+// holdsVoidWalk is holdsVoid's walk of subjectType.
+//
+// Mutates: visited is the walk's set of types already reached, shared with every call it makes, which holdsVoid
+// reads afterwards to settle every type the walk reached.
 func (lowering *lowering) holdsVoidWalk(subjectType *checker.Type, visited map[*checker.Type]bool) bool {
 	if subjectType == nil || visited[subjectType] {
 		return false
@@ -488,6 +492,9 @@ func (lowering *lowering) holdsVoidWalk(subjectType *checker.Type, visited map[*
 // void, so that what enters it is still judged as a void container wherever it's used. Anything it
 // can't show keeps them is false: a union of more than one container, a property the target drops, a
 // type parameter, any, unknown.
+//
+// Mutates: seen is the walk's set of pairs already weighed, shared with every call it makes so a cycle is weighed
+// once.
 func (lowering *lowering) voidKeeps(source, target *checker.Type, depth int, seen map[[2]*checker.Type]bool) bool {
 	if source == target {
 		return true

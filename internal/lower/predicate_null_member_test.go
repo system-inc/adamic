@@ -122,7 +122,8 @@ console.log(String(count(values, (value): value is string | null => true)));
 	}
 	run := func(command *exec.Cmd, stdout, stderrPrefix, stderrPart string, code int) {
 		test.Helper()
-		var out, errs bytes.Buffer
+		var out bytes.Buffer
+		var errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		got := 0
 		if runError := command.Run(); runError != nil {

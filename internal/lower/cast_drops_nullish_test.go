@@ -45,7 +45,11 @@ func TestDropsNullishCastLowersAsPresenceCheck(test *testing.T) {
 					if present.Fallback != nil {
 						test.Fatalf("the check is %#v, want a Coalesce that panics", present)
 					}
-					if text := program.Strings[present.Panic.(ir.StringConstant).Index]; !strings.HasPrefix(
+					message, isString := present.Panic.(ir.StringConstant)
+					if !isString {
+						test.Fatalf("the check panics with %#v, want a string constant", present.Panic)
+					}
+					if text := program.Strings[message.Index]; !strings.HasPrefix(
 						text,
 						"cast failed: this ",
 					) || !strings.HasSuffix(text, " is not a S") {

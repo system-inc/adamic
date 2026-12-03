@@ -397,13 +397,14 @@ func (lowering *lowering) lowerBody(
 		lowering.this = this
 	}
 	// Defaults run before the body, in order, after a constructor's fields, as JavaScript runs them.
-	var prologue, lowered []ir.Statement
-	var err error
+	var prologue []ir.Statement
+	var lowered []ir.Statement
+	var bodyError error
 	// Signature allocates incoming locals in source parameter order. Merge the two
 	// prologues by that order: a default can read an earlier destructured name,
 	// and a later destructuring must observe any mutation made by a default.
 	for patternIndex, defaultIndex := 0, 0; patternIndex < len(patterns) || defaultIndex < len(defaults); {
-		if err != nil {
+		if bodyError != nil {
 			break
 		}
 		if patternIndex < len(patterns) &&
@@ -413,14 +414,14 @@ func (lowering *lowering) lowerBody(
 			patternType := lowering.checker.GetTypeAtLocation(parameter.parameter)
 			heldAs, _ := lowering.representation(patternType)
 			var destructured []ir.Statement
-			destructured, err = lowering.destructureFrom(parameter.pattern, patternType, heldAs, parameter.incoming)
+			destructured, bodyError = lowering.destructureFrom(parameter.pattern, patternType, heldAs, parameter.incoming)
 			prologue = append(prologue, destructured...)
 			continue
 		}
 		parameter := defaults[defaultIndex]
 		defaultIndex++
 		if declaration.Kind == ast.KindConstructor {
-			if err = lowering.parameterPropertyDefault(declaration, parameter.initializer); err != nil {
+			if bodyError = lowering.parameterPropertyDefault(declaration, parameter.initializer); bodyError != nil {
 				break
 			}
 		}
@@ -447,12 +448,12 @@ func (lowering *lowering) lowerBody(
 		}
 
 		var fallback ir.Expression
-		if fallback, err = lowering.expression(parameter.initializer); err != nil {
+		if fallback, bodyError = lowering.expression(parameter.initializer); bodyError != nil {
 			break
 		}
 		of := lowering.result.Locals[parameter.local].Type
 		if fallback = fit(fallback, of); fallback.Type() != of {
-			err = lowering.notYet(parameter.initializer, "a default of another type than its parameter")
+			bodyError = lowering.notYet(parameter.initializer, "a default of another type than its parameter")
 			break
 		}
 		// The default runs only when the argument is undefined. Where the parameter's type can't hold
@@ -469,7 +470,7 @@ func (lowering *lowering) lowerBody(
 		present := ir.Expression(incoming)
 		if incoming.Of != of {
 			if !incoming.Of.IsMaybe() || incoming.Of.Present() != of {
-				err = lowering.notYet(
+				bodyError = lowering.notYet(
 					parameter.initializer,
 					"a default whose parameter is held otherwise than its argument",
 				)
@@ -484,9 +485,9 @@ func (lowering *lowering) lowerBody(
 			Of:        of,
 		}})
 	}
-	if err != nil {
+	if bodyError != nil {
 		lowering.function, lowering.this, lowering.functionIndex = outer, outerThis, outerIndex
-		return err
+		return bodyError
 	}
 	if declaration.Kind == ast.KindConstructor && lowering.instance.base == nil {
 		assigned, assignError := lowering.parameterPropertyStores(declaration.Parent, this)
@@ -497,23 +498,23 @@ func (lowering *lowering) lowerBody(
 		prologue = append(prologue, assigned...)
 	}
 	if body.Kind == ast.KindBlock {
-		lowered, err = lowering.statements(body.AsBlock().Statements.Nodes)
+		lowered, bodyError = lowering.statements(body.AsBlock().Statements.Nodes)
 	} else if function.BodyReturns() == 0 || lowering.isPanicCall(body) {
 		// An arrow function's expression body, when it returns nothing or never returns (() =>
 		// panic('why')), is a statement.
-		lowered, err = lowering.expressionStatement(body)
+		lowered, bodyError = lowering.expressionStatement(body)
 	} else {
 		// Otherwise its value is what it returns.
 		var value ir.Expression
-		if value, err = lowering.expression(body); err == nil {
-			if err = lowering.checkAsyncReturn(body, value); err == nil {
-				lowered, err = lowering.checkedPredicateReturn(declaration, body, fit(value, function.BodyReturns()))
+		if value, bodyError = lowering.expression(body); bodyError == nil {
+			if bodyError = lowering.checkAsyncReturn(body, value); bodyError == nil {
+				lowered, bodyError = lowering.checkedPredicateReturn(declaration, body, fit(value, function.BodyReturns()))
 			}
 		}
 	}
 	lowering.function, lowering.this, lowering.functionIndex = outer, outerThis, outerIndex
-	if err != nil {
-		return err
+	if bodyError != nil {
+		return bodyError
 	}
 	// A function constructor's body ends where its object is returned (buildFunctionConstructor), as a class's
 	// constructor's does.

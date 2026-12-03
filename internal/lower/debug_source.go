@@ -29,6 +29,8 @@ func (lowering *lowering) debugModulePath(file *ast.SourceFile) string {
 		lowering.program.FileName(file),
 	)
 	if relativePathError != nil {
+		// Invariant: the compiler names every source file by an absolute path, the entry's among them, and
+		// filepath.Rel fails only between a rooted path and an unrooted one.
 		panic("lower: relative debug source path: " + relativePathError.Error())
 	}
 	return filepath.ToSlash(path)

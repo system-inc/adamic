@@ -10,6 +10,9 @@ import (
 // Like the instantiation bridge, use the pinned checker through its own relation
 // metadata rather than guessing that a boolean-returning function is a predicate.
 //
+// Unsafe: this declaration is getTypePredicateOfSignature's own signature in the checker go.work pins, its
+// receiver first, and the checker answers from the predicate it resolves and caches on the signature.
+//
 //go:linkname censusSignaturePredicate github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getTypePredicateOfSignature
 func censusSignaturePredicate(*checker.Checker, *checker.Signature) *checker.TypePredicate
 

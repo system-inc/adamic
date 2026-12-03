@@ -154,6 +154,19 @@ func TestSourceSlotPendingOtherWriteFormsStop(test *testing.T) {
 	})
 }
 
+const sourceSlotPendingPredicate = `interface Sym { flags: number; valueDeclaration?: Decl | undefined }
+interface Node { readonly kind: number; symbol?: Sym | undefined }
+interface Decl extends Node { _declarationBrand: undefined }
+interface Ident extends Node { readonly kind: 80; text: string }
+function isIdent(n: Node): n is Ident { return n.kind === 80; }
+function setValueDeclaration(symbol: Sym, node: Decl): void {
+	symbol.valueDeclaration = node;
+}
+const raw = { kind: 80, text: "x" };
+const n: Node = raw;
+if (isIdent(n)) console.log(n.text);
+`
+
 // The shape 163 tsc units stopped at with #rgrtt32's field contracts (utilities.ts:4315, setValueDeclaration's
 // `symbol.valueDeclaration = node`): a checked predicate's registration views Ident, whose symbol field's
 // contract reaches Sym, and a function nothing calls writes Sym's optional valueDeclaration. The census lowers a
@@ -180,25 +193,6 @@ func TestSourceSlotPendingUncalledWriteThroughAPredicateView(test *testing.T) {
 	})
 }
 
-const sourceSlotPendingPredicate = `interface Sym { flags: number; valueDeclaration?: Decl | undefined }
-interface Node { readonly kind: number; symbol?: Sym | undefined }
-interface Decl extends Node { _declarationBrand: undefined }
-interface Ident extends Node { readonly kind: 80; text: string }
-function isIdent(n: Node): n is Ident { return n.kind === 80; }
-function setValueDeclaration(symbol: Sym, node: Decl): void {
-	symbol.valueDeclaration = node;
-}
-const raw = { kind: 80, text: "x" };
-const n: Node = raw;
-if (isIdent(n)) console.log(n.text);
-`
-
-// A built constructor's own optional object write agrees with Node. Holding its old Rule C stop fails here.
-func TestSourceSlotPendingFunctionConstructorOwnWriteAgrees(test *testing.T) {
-	test.Parallel()
-	lowersAndAgreesWithNodeAs(test, sourceSlotPendingConstructor, ".ts")
-}
-
 const sourceSlotPendingConstructor = `interface FlowNode { readonly id: number }
 interface Nd { kind: number; flowNode?: FlowNode | undefined }
 interface Allocator { getNodeConstructor(): new (kind: number) => Nd }
@@ -216,6 +210,12 @@ function createBaseNode(kind: number): Nd {
 const first = createBaseNode(7);
 console.log(String(first.kind));
 `
+
+// A built constructor's own optional object write agrees with Node. Holding its old Rule C stop fails here.
+func TestSourceSlotPendingFunctionConstructorOwnWriteAgrees(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNodeAs(test, sourceSlotPendingConstructor, ".ts")
+}
 
 // Rule C's scalar arm (sourceSlotScalarWrite, #f95gkw2) holds its NotYet the same way: a write that can store
 // undefined or null into a nullable field held other than as an object stops where its statement is lowered,

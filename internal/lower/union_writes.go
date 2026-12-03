@@ -106,7 +106,8 @@ func (lowering *lowering) unionSlotDestructuringRefusal(pattern *ast.Node) error
 // unionSlotWrite refuses a write of value to target when target's receiver or key is a union and
 // some member's slot can't hold the value.
 func (lowering *lowering) unionSlotWrite(where, target *ast.Node, value *checker.Type) error {
-	var receiver, key *ast.Node
+	var receiver *ast.Node
+	var key *ast.Node
 	var names []string
 	switch target.Kind {
 	case ast.KindPropertyAccessExpression:
@@ -190,7 +191,12 @@ func (lowering *lowering) unionWriteKeys(key *ast.Node) []string {
 	for _, member := range members {
 		switch {
 		case member.Flags()&checker.TypeFlagsStringLiteral != 0:
-			names = append(names, member.AsLiteralType().Value().(string))
+			text, isText := member.AsLiteralType().Value().(string)
+			if !isText {
+				// A key this can't spell is any key, as below.
+				return []string{""}
+			}
+			names = append(names, text)
 		case member.Flags()&checker.TypeFlagsNumberLiteral != 0:
 			names = append(names, lowering.checker.TypeToString(member))
 		default:

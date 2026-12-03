@@ -23,6 +23,9 @@ func (yet *jsonDecodeNullableNotYet) Error() string {
 func (yet *jsonDecodeNullableNotYet) Unwrap() error { return &yet.NotYet }
 
 // Check the complete data graph before representation selection can reject a nullable union.
+//
+// Mutates: seen is the walk's set of types already checked, shared with every call it makes so a recursive
+// type is checked once.
 func (lowering *lowering) jsonDecodeContainsNull(subjectType *checker.Type, seen map[*checker.Type]bool) bool {
 	if seen[subjectType] {
 		return false
@@ -74,7 +77,7 @@ func (mode jsonSchemaMode) functionName() string {
 }
 
 // Only call-site dispatch inspects the prelude callee; the type walker uses mode.
-func (lowering *lowering) isJSONSchemaCall(node *ast.Node) bool {
+func (lowering *lowering) isJsonSchemaCall(node *ast.Node) bool {
 	return node.Kind == ast.KindCallExpression && (lowering.isPreludeFunction(
 		node.AsCallExpression().Expression,
 		"decodeJson",
@@ -83,7 +86,7 @@ func (lowering *lowering) isJSONSchemaCall(node *ast.Node) bool {
 
 // jsonSchemaCallRefusal refuses a decodeJson or encodeJson call whose type has no schema.
 func (lowering *lowering) jsonSchemaCallRefusal(node *ast.Node) error {
-	if lowering.isJSONSchemaCall(node) {
+	if lowering.isJsonSchemaCall(node) {
 		_, jsonSchemaCallTypeError := lowering.jsonSchemaCallType(node)
 		if jsonSchemaCallTypeError != nil {
 			return jsonSchemaCallTypeError
@@ -166,9 +169,10 @@ func (lowering *lowering) jsonDecodeSchema(
 			Fix:   "name a data type made of JSON scalars, arrays, tuples and plain fields; give object unions one distinct literal discriminant",
 		}
 	}
-	visit = func(subjectType *checker.Type) (int, error) {
+	visit = func(given *checker.Type) (int, error) {
+		subjectType := given
 		if mode == jsonSchemaBoundary {
-			subjectType = lowering.concrete(subjectType)
+			subjectType = lowering.concrete(given)
 			held, _ := lowering.representation(subjectType)
 			if lowering.weakTarget(subjectType) != nil || held == ir.Weak {
 				return 0, refuse(subjectType)
@@ -200,7 +204,11 @@ func (lowering *lowering) jsonDecodeSchema(
 			decodeNode.Of = of
 			switch typed := literal.(type) {
 			case ir.StringConstant:
-				decodeNode.Literal = subjectType.AsLiteralType().Value().(string)
+				value, isText := subjectType.AsLiteralType().Value().(string)
+				if !isText {
+					return 0, refuse(subjectType)
+				}
+				decodeNode.Literal = value
 				decodeNode.LiteralUnits = ir.JSONLiteralUnits(decodeNode.Literal)
 			case ir.NumberConstant:
 				decodeNode.Number = typed.Value
@@ -239,15 +247,15 @@ func (lowering *lowering) jsonDecodeSchema(
 					return 0, visitError
 				}
 				decodeNode.Children = append(decodeNode.Children, child)
-				k := schema.Nodes[child].Kind
-				if k == "object" {
+				kind := schema.Nodes[child].Kind
+				if kind == "object" {
 					objects = append(objects, member)
 				} else if mode != jsonSchemaBoundary &&
-					k != "null" &&
-					k != "literal" &&
-					k != "number" &&
-					k != "string" &&
-					k != "boolean" {
+					kind != "null" &&
+					kind != "literal" &&
+					kind != "number" &&
+					kind != "string" &&
+					kind != "boolean" {
 					return 0, refuse(subjectType)
 				}
 			}
@@ -373,11 +381,11 @@ func (lowering *lowering) decodeJson(node *ast.Node) (ir.Expression, bool, error
 	if decodeJsonTypeError != nil {
 		return nil, true, decodeJsonTypeError
 	}
-	args := node.AsCallExpression().Arguments.Nodes
-	if len(args) != 1 || hasSpread(node) {
+	arguments := node.AsCallExpression().Arguments.Nodes
+	if len(arguments) != 1 || hasSpread(node) {
 		return nil, true, lowering.notYet(node, "decodeJson requires one text argument")
 	}
-	text, expressionError := lowering.expression(args[0])
+	text, expressionError := lowering.expression(arguments[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
@@ -456,7 +464,7 @@ func DecodeJsonSources(callerContext context.Context, program *load.Program) (ma
 			if found != nil {
 				return true
 			}
-			if lowering.isJSONSchemaCall(node) {
+			if lowering.isJsonSchemaCall(node) {
 				descriptor, jsonSchemaCallTypeError := lowering.jsonSchemaCallType(node)
 				if jsonSchemaCallTypeError != nil {
 					found = jsonSchemaCallTypeError
@@ -497,8 +505,8 @@ func DecodeJsonSources(callerContext context.Context, program *load.Program) (ma
 
 // A decoder result's readonly value field is always an own plain data value, with no hidden
 // prototype fields. Keys can inspect its actual shape without trusting a structural view.
-func (lowering *lowering) decodedResultValue(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) decodedResultValue(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if node.Kind != ast.KindPropertyAccessExpression || node.Name().Text() != "value" {
 		return false
 	}

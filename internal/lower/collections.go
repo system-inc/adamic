@@ -49,8 +49,8 @@ func (lowering *lowering) mapKeyableType(proven *checker.Type, valueType ir.Type
 // either, which catches `{}` and an interface a primitive fits structurally. A type parameter, unknown,
 // any or never answers no, since its bound could admit one.
 func (lowering *lowering) noPrimitiveFits(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if !lowering.onlyObjects(proven, 0) {
+	concrete := lowering.concrete(proven)
+	if !lowering.onlyObjects(concrete, 0) {
 		return false
 	}
 	for _, primitive := range []*checker.Type{
@@ -62,7 +62,7 @@ func (lowering *lowering) noPrimitiveFits(proven *checker.Type) bool {
 		lowering.checker.GetNullType(),
 		lowering.checker.GetUndefinedType(),
 	} {
-		if lowering.checker.IsTypeAssignableTo(primitive, proven) {
+		if lowering.checker.IsTypeAssignableTo(primitive, concrete) {
 			return false
 		}
 	}
@@ -91,8 +91,8 @@ func (lowering *lowering) onlyObjects(proven *checker.Type, depth int) bool {
 // iterated lowers something a for...of or a spread walks as the array of what it gives, with that
 // array's element type: an array, a string's code points, a Set's elements, a Map's [key, value]
 // entries, and map.keys(), map.values(), map.entries(), set.keys() and set.values().
-func (lowering *lowering) iterated(node *ast.Node) (ir.Expression, ir.Type, error) {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) iterated(written *ast.Node) (ir.Expression, ir.Type, error) {
+	node := ast.SkipParentheses(written)
 	// A call to a program's generator is collected as the generator it is, before any reading of its
 	// declared iterator type (#qk8rztp, Compiler's risk 2). Collecting steps it to its end, which is
 	// right only for a consumer that reads every value: an array literal's spread (object.go) is one,
@@ -254,8 +254,8 @@ func (lowering *lowering) pairGraphTypes(node, receiver *ast.Node) []int {
 // mapPairType is the tuple a Map's or a Set's entries() gives, [K, V] as the checker names it (the
 // element of its iterator's type), or nil.
 func (lowering *lowering) mapPairType(mapType *checker.Type) *checker.Type {
-	mapType = checker.Checker_getApparentType(lowering.checker, lowering.concrete(mapType))
-	entries := lowering.checker.GetPropertyOfType(mapType, "entries")
+	apparent := checker.Checker_getApparentType(lowering.checker, lowering.concrete(mapType))
+	entries := lowering.checker.GetPropertyOfType(apparent, "entries")
 	if entries == nil {
 		return nil
 	}
@@ -348,8 +348,8 @@ func (lowering *lowering) newMapFromOptional(
 
 // pairTypes is how a source of [key, value] pairs holds its keys and values: an array of tuples by its
 // tuple's types, a Map (and its entries()) by its own.
-func (lowering *lowering) pairTypes(source *ast.Node) (ir.Type, ir.Type, bool) {
-	source = ast.SkipParentheses(source)
+func (lowering *lowering) pairTypes(written *ast.Node) (ir.Type, ir.Type, bool) {
+	source := ast.SkipParentheses(written)
 	sourceType := lowering.checker.GetTypeAtLocation(source)
 	if lowering.isArrayType(sourceType) ||
 		lowering.isLibraryType(sourceType, "MapIterator", "SetIterator", "Set", "ReadonlySet") {
@@ -405,16 +405,17 @@ func (lowering *lowering) clearOrVisit(
 	name string,
 	set bool,
 ) (ir.Expression, bool, error) {
-	var key, value ir.Type
-	var err error
+	var key ir.Type
+	var value ir.Type
+	var typesError error
 	if set {
-		key, err = lowering.setElement(receiver)
+		key, typesError = lowering.setElement(receiver)
 		value = key
 	} else {
-		key, value, err = lowering.mapTypes(receiver)
+		key, value, typesError = lowering.mapTypes(receiver)
 	}
-	if err != nil {
-		return nil, true, err
+	if typesError != nil {
+		return nil, true, typesError
 	}
 	collection, expressionError := lowering.expression(receiver)
 	if expressionError != nil {
@@ -428,7 +429,7 @@ func (lowering *lowering) clearOrVisit(
 		return ir.MapClear{Map: collection}, true, nil
 	}
 	if len(arguments) == 2 {
-		return lowering.libraryForEachThisArg(node, receiver, set)
+		return lowering.libraryForEachThisArgument(node, receiver, set)
 	}
 	if len(arguments) != 1 {
 		return nil, true, lowering.notYet(node, "forEach with other than one callback")
@@ -471,8 +472,8 @@ func (lowering *lowering) clearOrVisit(
 // tupleLength is tuple.length for a tuple of fixed length: its type's count, which the checker gives
 // as the type of the read. The tuple is a plain variable, so not reading it changes nothing, unless
 // it's a global read from a function, which may throw for the temporal dead zone, as JavaScript does.
-func (lowering *lowering) tupleLength(node *ast.Node, tuple *ast.Node) (ir.Expression, error) {
-	tuple = ast.SkipParentheses(tuple)
+func (lowering *lowering) tupleLength(node *ast.Node, written *ast.Node) (ir.Expression, error) {
+	tuple := ast.SkipParentheses(written)
 	local, isLocal := lowering.local(tuple)
 	if !ast.IsIdentifier(tuple) || !isLocal || lowering.checked(local) {
 		return nil, lowering.notYet(node, "the length of a tuple that isn't a plain local")
@@ -732,10 +733,11 @@ func (lowering *lowering) destructuredDefault(
 		}
 		present = ir.Unwrap{Value: held, Proven: true}
 	}
-	if fallback = fit(fallback, of); fallback.Type() != of {
+	fitted := fit(fallback, of)
+	if fitted.Type() != of {
 		return nil, lowering.notYet(binding, "a destructuring default of another representation than its name")
 	}
-	chosen := ir.Conditional{Condition: ir.IsUndefined{Value: held}, WhenTrue: fallback, WhenNot: present, Of: of}
+	chosen := ir.Conditional{Condition: ir.IsUndefined{Value: held}, WhenTrue: fitted, WhenNot: present, Of: of}
 	return append(
 		[]ir.Statement{ir.Declare{Local: field, Value: read}},
 		lowering.initializeLocal(local, chosen)...,

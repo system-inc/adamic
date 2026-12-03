@@ -77,16 +77,17 @@ func (lowering *lowering) phantomAssignable(from, to *checker.Type) bool {
 		}
 		return false
 	}
+	fromBase, toBase := from, to
 	if base := lowering.phantomBase(from); base != nil {
-		from = base
+		fromBase = base
 	}
 	if base := lowering.phantomBase(to); base != nil {
-		to = base
+		toBase = base
 	}
-	if from.Flags()&brandablePrimitiveFlags == 0 || to.Flags()&brandablePrimitiveFlags == 0 {
+	if fromBase.Flags()&brandablePrimitiveFlags == 0 || toBase.Flags()&brandablePrimitiveFlags == 0 {
 		return false
 	}
-	return lowering.checker.IsTypeAssignableTo(from, to)
+	return lowering.checker.IsTypeAssignableTo(fromBase, toBase)
 }
 
 func (lowering *lowering) hasPhantom(proven *checker.Type) bool {

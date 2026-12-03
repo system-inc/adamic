@@ -41,35 +41,6 @@ func (lowering *lowering) writeSiteWhere(site int) string {
 	return lowering.result.Source
 }
 
-// unproven is the first write in the program that may write a slot of kind in holder (a field by
-// its name) and isn't proven not to close a cycle, or nil when every such write is.
-func (finder *cycleFinder) unproven(kind fresh.WriteKind, holder *checker.Type, name string) *fresh.Write {
-	if finder.writes == nil {
-		finder.writes = fresh.ProveWrites(finder.l.result)
-	}
-	for index := range finder.writes {
-		write := &finder.writes[index]
-		if write.Proven {
-			continue
-		}
-		if write.Kind == fresh.WriteUnknown {
-			return write
-		}
-		if write.Kind != kind || (kind == fresh.WriteField && !finder.l.cycleFieldMatches(holder, name, write.Name)) {
-			continue
-		}
-		if write.Site == 0 {
-			// A write lowering didn't record: it may be into anything of its kind.
-			return write
-		}
-		written := finder.l.writeSites[write.Site-1].holder
-		if written == nil || finder.template(written) || finder.related(holder, written) {
-			return write
-		}
-	}
-	return nil
-}
-
 // writtenAt names an unproven write: where it is, or, for one lowering didn't record, what it is.
 func (finder *cycleFinder) writtenAt(write *fresh.Write) string {
 	if write.Site == 0 {

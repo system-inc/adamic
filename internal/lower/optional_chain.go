@@ -46,11 +46,10 @@ type optionalChainBinding struct {
 // optionalChainRoot is the step of node's chain that carries its ?. (tsc's IsOptionalChainRoot), found
 // down through the chain's own steps, or nil where node is in no chain. Parentheses end a chain.
 func optionalChainRoot(node *ast.Node) *ast.Node {
-	for ast.IsOptionalChain(node) {
-		if ast.IsOptionalChainRoot(node) {
-			return node
+	for step := node; ast.IsOptionalChain(step); step = step.Expression() {
+		if ast.IsOptionalChainRoot(step) {
+			return step
 		}
-		node = node.Expression()
 	}
 	return nil
 }

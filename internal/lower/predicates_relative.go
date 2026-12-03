@@ -168,6 +168,14 @@ func (lowering *lowering) relativePrototypeReadUnsupported(sources []*checker.Ty
 	return false
 }
 
+// relativeTypeOf is what typeof answers for a refined field's checked read.
+var relativeTypeOf = map[ir.Type]string{
+	ir.Number:  "number",
+	ir.String:  "string",
+	ir.Boolean: "boolean",
+	ir.Object:  "object",
+}
+
 // relativePredicateMembership is the membership of an untagged target relativePredicateFields takes, for a
 // check whose failure stops (a true side, an asserts claim, an overload's result): the value is an object,
 // and each refined field holds what the target says. The refined fields are read as the tagged road reads
@@ -182,15 +190,15 @@ func (lowering *lowering) relativePredicateMembership(
 	source, target *checker.Type,
 	local func(string, ir.Type) int,
 ) ([]ir.Statement, ir.Expression, bool, error) {
-	source, target = lowering.concrete(source), lowering.concrete(target)
-	if value.Type() != ir.Object || target.Flags()&checker.TypeFlagsUnion != 0 {
+	concreteSource, concreteTarget := lowering.concrete(source), lowering.concrete(target)
+	if value.Type() != ir.Object || concreteTarget.Flags()&checker.TypeFlagsUnion != 0 {
 		return nil, nil, false, nil
 	}
-	refined, ok := lowering.relativePredicateFields(source, target)
+	refined, ok := lowering.relativePredicateFields(concreteSource, concreteTarget)
 	if !ok {
 		return nil, nil, false, nil
 	}
-	if relativeViewError := lowering.relativeView(node, source, target); relativeViewError != nil {
+	if relativeViewError := lowering.relativeView(node, concreteSource, concreteTarget); relativeViewError != nil {
 		return nil, nil, true, relativeViewError
 	}
 	// The checked reads name the value as the program wrote it, the call's argument, where the site is a
@@ -232,7 +240,7 @@ func (lowering *lowering) relativePredicateMembership(
 			ViewType:           lowering.checker.TypeToString(field.declared),
 			ViewWhere:          lowering.program.Where(site),
 			ViewAllowed:        lowering.viewLiterals(field.declared),
-			ViewReceiverTypeID: lowering.viewFieldReceiverTypeID(nil, target),
+			ViewReceiverTypeID: lowering.viewFieldReceiverTypeID(nil, concreteTarget),
 			ViewTypeID:         lowering.viewTypeID(field.declared),
 		}
 		read.ViewContract = lowering.result.ViewContractTypes[read.ViewTypeID]
@@ -326,11 +334,11 @@ func (lowering *lowering) relativePredicateRemainder(
 	index int,
 	source, claim *checker.Type,
 ) (bool, error) {
-	source, claim = lowering.concrete(source), lowering.concrete(claim)
-	if claim.Flags()&checker.TypeFlagsUnion != 0 || index < 0 || index >= len(call.Arguments.Nodes) {
+	concreteSource, concreteClaim := lowering.concrete(source), lowering.concrete(claim)
+	if concreteClaim.Flags()&checker.TypeFlagsUnion != 0 || index < 0 || index >= len(call.Arguments.Nodes) {
 		return false, nil
 	}
-	if _, ok := lowering.relativePredicateFields(source, claim); !ok {
+	if _, ok := lowering.relativePredicateFields(concreteSource, concreteClaim); !ok {
 		return false, nil
 	}
 	argument := ast.SkipParentheses(call.Arguments.Nodes[index])
@@ -366,18 +374,10 @@ func (lowering *lowering) relativePredicateRemainder(
 			return false, nil
 		}
 	}
-	if _, ok := lowering.relativePredicateFields(source, object); !ok {
+	if _, ok := lowering.relativePredicateFields(concreteSource, object); !ok {
 		return false, nil
 	}
-	return true, lowering.relativeView(node, source, object)
-}
-
-// relativeTypeOf is what typeof answers for a refined field's checked read.
-var relativeTypeOf = map[ir.Type]string{
-	ir.Number:  "number",
-	ir.String:  "string",
-	ir.Boolean: "boolean",
-	ir.Object:  "object",
+	return true, lowering.relativeView(node, concreteSource, object)
 }
 
 // predicateMembershipHeld is predicateMembership for a check whose failure stops: an untagged target
@@ -413,6 +413,9 @@ func (lowering *lowering) isLibrary(subjectType *checker.Type) bool {
 // reachesCallableContract is whether a checked view of `subjectType` would meet a callable contract anywhere in it:
 // `subjectType` itself, a union's or an intersection's member, an array's or a tuple's element, or a field or method of
 // a record the program declares, at any depth. A library type's own members are the library's.
+//
+// Mutates: visited is the walk's set of types already asked, shared with every call it makes so a recursive type is
+// asked once.
 func (lowering *lowering) reachesCallableContract(subjectType *checker.Type, visited map[*checker.Type]bool) bool {
 	if visited[subjectType] {
 		return false

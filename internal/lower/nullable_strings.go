@@ -29,8 +29,8 @@ func nullableStringUnion(proven *checker.Type) bool {
 
 // Read the stored tag once before narrowing; alias writes can invalidate the
 // checker's field fact just as captured writes can invalidate a local fact.
-func (lowering *lowering) checkedNullableString(node *ast.Node, read ir.Expression) ir.Expression {
-	parent := node.Parent
+func (lowering *lowering) checkedNullableString(written *ast.Node, read ir.Expression) ir.Expression {
+	node, parent := written, written.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		node, parent = parent, parent.Parent
 	}

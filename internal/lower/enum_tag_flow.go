@@ -98,6 +98,9 @@ func (lowering *lowering) enumTagClosedTag(union, member *checker.Type, field st
 
 // The checker's own reference prefix test: an assignment to v resets every narrowing of v.inner.
 //
+// Unsafe: this declaration is containsMatchingReference's own signature in the checker go.work pins, its
+// receiver first, and the checker answers by reading the two nodes alone.
+//
 //go:linkname enumTagContainsReference github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).containsMatchingReference
 func enumTagContainsReference(receiver *checker.Checker, source, target *ast.Node) bool
 
@@ -106,6 +109,9 @@ func enumTagContainsReference(receiver *checker.Checker, source, target *ast.Nod
 // intersection of unions like `HasModifiers & HasDecorators` distributes), and such an intersection
 // itself reduced to never. The checker's narrowing drops those members, so the walk does too: one
 // has no field to read, and asking it for one would fail a step that holds for every value.
+//
+// Unsafe: this declaration is getReducedType's own signature in the checker go.work pins, its receiver
+// first, and the checker answers from the reduction it caches on the type.
 //
 //go:linkname enumTagReducedType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getReducedType
 func enumTagReducedType(receiver *checker.Checker, of *checker.Type) *checker.Type
@@ -196,7 +202,8 @@ func (walk *enumTagWalk) inLocalTests(node *ast.Node) bool {
 	return false
 }
 
-func (walk *enumTagWalk) visit(flow *ast.FlowNode) bool {
+func (walk *enumTagWalk) visit(start *ast.FlowNode) bool {
+	flow := start
 	for flow != nil {
 		if walk.seen[flow] {
 			return true
@@ -334,7 +341,8 @@ type kindCall struct {
 // method, a namespace member or a value read off an object, and an import or re-export under another
 // name resolves to the one declaration. The reference must be the argument at p, as the checker
 // matches it. Whether the call proves anything is judged at the call (kindPredicateStep).
-func (walk *enumTagWalk) exactKindCall(node *ast.Node) (kindCall, bool) {
+func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
+	node := condition
 	negated := false
 	unwrap := func() {
 		node = ast.SkipParentheses(node)
@@ -544,8 +552,8 @@ func (walk *enumTagWalk) kindPredicateStep(flow *ast.FlowNode, call kindCall) bo
 // directField is the field a recognized comparison reads off the reference: `r.f === x`, `!==`,
 // `==`, `!=` (either side), `switch (r.f)`, or the truthiness of `r.f`, under parentheses and `!`.
 // An optional chain, an element access, and an accessor are not a field read directly.
-func (walk *enumTagWalk) directField(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
+func (walk *enumTagWalk) directField(condition *ast.Node) string {
+	node := ast.SkipParentheses(condition)
 	for node.Kind == ast.KindPrefixUnaryExpression &&
 		node.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 		node = ast.SkipParentheses(node.AsPrefixUnaryExpression().Operand)
@@ -564,8 +572,8 @@ func (walk *enumTagWalk) directField(node *ast.Node) string {
 	return walk.fieldRead(node)
 }
 
-func (walk *enumTagWalk) fieldRead(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
+func (walk *enumTagWalk) fieldRead(written *ast.Node) string {
+	node := ast.SkipParentheses(written)
 	if node.Kind != ast.KindPropertyAccessExpression || node.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return ""
 	}
@@ -779,8 +787,8 @@ func (lowering *lowering) mayRunCode(node *ast.Node) bool {
 }
 
 // writesStorage is whether a write's target is a property or an element, not a plain name.
-func writesStorage(target *ast.Node) bool {
-	target = ast.SkipParentheses(target)
+func writesStorage(written *ast.Node) bool {
+	target := ast.SkipParentheses(written)
 	return target.Kind == ast.KindPropertyAccessExpression || target.Kind == ast.KindElementAccessExpression
 }
 

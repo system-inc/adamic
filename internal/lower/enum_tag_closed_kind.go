@@ -194,17 +194,18 @@ func (lowering *lowering) closedKindReaches(built, of *checker.Type) bool {
 	// instantiation its permissive one, each type parameter as any, is assignable to; the factory instantiated
 	// at a kind outside K(S) would hand S a lie (Language's k01 on #x2cjvy9). An any made of the mapper is no
 	// value typed any, so it reaches.
+	permissiveBuilt := built
 	if permissive := closedKindPermissive(lowering.checker, built); permissive != built {
 		if permissive.Flags()&checker.TypeFlagsAny != 0 {
 			return true
 		}
-		built = permissive
+		permissiveBuilt = permissive
 	}
-	if lowering.checker.IsTypeAssignableTo(built, of) {
+	if lowering.checker.IsTypeAssignableTo(permissiveBuilt, of) {
 		return true
 	}
-	if built.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range built.Types() {
+	if permissiveBuilt.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range permissiveBuilt.Types() {
 			if lowering.checker.IsTypeAssignableTo(member, of) {
 				return true
 			}
@@ -214,6 +215,9 @@ func (lowering *lowering) closedKindReaches(built, of *checker.Type) bool {
 }
 
 // The checker's permissive instantiation: every type parameter as any, the type itself when it holds none.
+//
+// Unsafe: this declaration is getPermissiveInstantiation's own signature in the checker go.work pins, its
+// receiver first, and the checker answers from the instantiation it caches on the type.
 //
 //go:linkname closedKindPermissive github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getPermissiveInstantiation
 func closedKindPermissive(receiver *checker.Checker, of *checker.Type) *checker.Type

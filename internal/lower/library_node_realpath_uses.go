@@ -6,17 +6,18 @@ import (
 )
 
 func realpathParent(node *ast.Node) *ast.Node {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	return node
+	return outer
 }
 
 // truthinessOperand says whether node's value is only tested for truth: an if, while, do or for
 // condition, a conditional's test, a ! operand, or an && or || operand of one of those. realpath's
 // uses and stdout handle's setBlocking (stdoutHandleSetBlockingRefusal) both ask it.
-func truthinessOperand(node *ast.Node) bool {
-	node = realpathParent(node)
+func truthinessOperand(written *ast.Node) bool {
+	node := realpathParent(written)
 	parent := node.Parent
 	if parent == nil {
 		return false
@@ -44,8 +45,8 @@ func truthinessOperand(node *ast.Node) bool {
 	return false
 }
 
-func (lowering *lowering) realpathInitializer(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+func (lowering *lowering) realpathInitializer(written *ast.Node) bool {
+	node := ast.SkipParentheses(written)
 	if lowering.nodeRealpathNative(node) || lowering.nodeLibraryMember(node) == "node:fs.realpathSync" {
 		return true
 	}
@@ -56,8 +57,8 @@ func (lowering *lowering) realpathInitializer(node *ast.Node) bool {
 	return false
 }
 
-func (lowering *lowering) realpathIdentity(node *ast.Node) bool {
-	node = realpathParent(node)
+func (lowering *lowering) realpathIdentity(written *ast.Node) bool {
+	node := realpathParent(written)
 	if node.Parent == nil || node.Parent.Kind != ast.KindBinaryExpression {
 		return false
 	}
@@ -97,8 +98,8 @@ func (lowering *lowering) realpathUseError(node *ast.Node, use string) error {
 	)
 }
 
-func realpathUseName(node *ast.Node) string {
-	node = realpathParent(node)
+func realpathUseName(written *ast.Node) string {
+	node := realpathParent(written)
 	parent := node.Parent
 	if parent == nil {
 		return "escapes its binding"

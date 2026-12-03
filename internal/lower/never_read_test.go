@@ -166,6 +166,20 @@ func TestNeverReadAcrossAWriteIsNotYet(test *testing.T) {
 	}
 }
 
+// neverReadShapes is class (a): an exhaustive switch's never handed to a never-returning call, with
+// nothing between the switch and the read. fail takes unknown, since a parameter typed never is not yet on
+// its own (a value of type never, at the parameter), before any read reaches it.
+const neverReadShapes = `type Shape = "circle" | "square";
+function fail(shape: unknown): never { throw new Error("unexpected shape " + String(shape)); }
+function corners(shape: Shape): number {
+	switch (shape) {
+		case "circle": return 0;
+		case "square": return 4;
+	}
+	return fail(shape);
+}
+`
+
 // A never read with nothing that can write its place between the earliest narrowing and the read is the
 // checker's proof, so it lowers, and the read is a loud trap (rulings.md:74): nv4, Language's exhaustive
 // control, a parameter two checks exhaust with nothing between; an exhaustive switch's never handed to a
@@ -203,20 +217,6 @@ func TestNeverReadWithNothingBetweenTraps(test *testing.T) {
 		})
 	}
 }
-
-// neverReadShapes is class (a): an exhaustive switch's never handed to a never-returning call, with
-// nothing between the switch and the read. fail takes unknown, since a parameter typed never is not yet on
-// its own (a value of type never, at the parameter), before any read reaches it.
-const neverReadShapes = `type Shape = "circle" | "square";
-function fail(shape: unknown): never { throw new Error("unexpected shape " + String(shape)); }
-function corners(shape: Shape): number {
-	switch (shape) {
-		case "circle": return 0;
-		case "square": return 4;
-	}
-	return fail(shape);
-}
-`
 
 // tsc's two never reads Lower's scout found reached on valid input (#p6vawef), in their shapes: n1 is
 // checker.ts's lastAssignmentPos, a property a call writes after an early !== undefined return, and n2

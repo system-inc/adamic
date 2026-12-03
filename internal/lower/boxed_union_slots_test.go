@@ -17,6 +17,7 @@ func TestBoxedUnionSlotPaths(test *testing.T) {
 		{`const made = Array.from({ length: 2 }, (value: string | number | undefined, index: number) => index);`, ""},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			if probe.refusal != "" {
 				var refused *Refused

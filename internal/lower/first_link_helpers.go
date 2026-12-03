@@ -181,6 +181,8 @@ var firstLinkFunctionFields = map[string]bool{
 // firstLinkFunctionReferences notes every function index value holds in a field firstLinkFunctionFields names, field
 // being the name of the field holding value. seen keeps a pointer cyclic in the IR from being walked twice in one
 // walk; each body and table is walked with its own, so a pointer two of them share is noted for each.
+//
+// Mutates: seen is the walk's set of pointers already followed, shared with every call it makes for that.
 func firstLinkFunctionReferences(value reflect.Value, field string, seen map[uintptr]bool, note func(int)) {
 	switch value.Kind() {
 	case reflect.Interface:

@@ -20,48 +20,48 @@ func (lowering *lowering) regexConstant(node *ast.Node) (ir.Expression, error) {
 			return nil, lowering.notYet(node, "a malformed regular expression literal")
 		}
 	} else {
-		var args []*ast.Node
+		var arguments []*ast.Node
 		if node.Kind == ast.KindNewExpression {
 			if node.AsNewExpression().Arguments != nil {
-				args = node.AsNewExpression().Arguments.Nodes
+				arguments = node.AsNewExpression().Arguments.Nodes
 			}
 		} else {
-			args = node.AsCallExpression().Arguments.Nodes
+			arguments = node.AsCallExpression().Arguments.Nodes
 		}
-		if len(args) > 2 {
+		if len(arguments) > 2 {
 			return nil, lowering.notYet(node, "RegExp with more than two arguments")
 		}
-		if len(args) > 0 {
+		if len(arguments) > 0 {
 			var ok bool
-			pattern, ok = lowering.constantPattern(args[0], 0)
+			pattern, ok = lowering.constantPattern(arguments[0], 0)
 			if !ok {
-				return nil, lowering.notYet(args[0], "RegExp with a nonconstant pattern")
+				return nil, lowering.notYet(arguments[0], "RegExp with a nonconstant pattern")
 			}
 		}
-		if len(args) > 1 {
+		if len(arguments) > 1 {
 			var ok bool
-			flags, ok = lowering.constantPattern(args[1], 0)
+			flags, ok = lowering.constantPattern(arguments[1], 0)
 			if !ok {
-				return nil, lowering.notYet(args[1], "RegExp with nonconstant flags")
+				return nil, lowering.notYet(arguments[1], "RegExp with nonconstant flags")
 			}
 		}
-		for _, arg := range args {
-			value, expressionError := lowering.expression(arg)
+		for _, argument := range arguments {
+			value, expressionError := lowering.expression(argument)
 			if expressionError != nil {
 				return nil, expressionError
 			}
 			evaluated = append(evaluated, value)
 		}
 	}
-	program, err := regex.Compile(pattern, flags)
-	if err != nil {
-		return nil, fmt.Errorf("%s: invalid RegExp: %w", lowering.program.Where(node), err)
+	program, compileError := regex.Compile(pattern, flags)
+	if compileError != nil {
+		return nil, fmt.Errorf("%s: invalid RegExp: %w", lowering.program.Where(node), compileError)
 	}
 	index := len(lowering.result.Regexps)
-	declarations, err := program.NativeDeclarations(fmt.Sprintf("adamic_regex_%d", index))
-	if err != nil {
+	declarations, declarationsError := program.NativeDeclarations(fmt.Sprintf("adamic_regex_%d", index))
+	if declarationsError != nil {
 		if input, literal := regexLiteralTestInput(node); literal {
-			declarations, err = regex.NativeLiteralTestDeclarations(
+			declarations, declarationsError = regex.NativeLiteralTestDeclarations(
 				pattern,
 				flags,
 				input,
@@ -69,8 +69,8 @@ func (lowering *lowering) regexConstant(node *ast.Node) (ir.Expression, error) {
 			)
 		}
 	}
-	if err != nil {
-		return nil, lowering.notYet(node, err.Error())
+	if declarationsError != nil {
+		return nil, lowering.notYet(node, declarationsError.Error())
 	}
 	lowering.result.Regexps = append(
 		lowering.result.Regexps,
@@ -101,11 +101,11 @@ func regexLiteralParts(node *ast.Node) (string, string, bool) {
 	return text[1:end], text[end+1:], true
 }
 
-func (lowering *lowering) constantPattern(node *ast.Node, depth int) (string, bool) {
+func (lowering *lowering) constantPattern(written *ast.Node, depth int) (string, bool) {
 	if depth > 32 {
 		return "", false
 	}
-	node = ast.SkipParentheses(node)
+	node := ast.SkipParentheses(written)
 	switch node.Kind {
 	case ast.KindStringLiteral, ast.KindNoSubstitutionTemplateLiteral:
 		return node.Text(), true
@@ -126,9 +126,9 @@ func (lowering *lowering) constantPattern(node *ast.Node, depth int) (string, bo
 	case ast.KindBinaryExpression:
 		expression := node.AsBinaryExpression()
 		if expression.OperatorToken.Kind == ast.KindPlusToken {
-			a, ok := lowering.constantPattern(expression.Left, depth+1)
-			c, other := lowering.constantPattern(expression.Right, depth+1)
-			return joinPatternStrings(a, c), ok && other
+			left, ok := lowering.constantPattern(expression.Left, depth+1)
+			right, other := lowering.constantPattern(expression.Right, depth+1)
+			return joinPatternStrings(left, right), ok && other
 		}
 	}
 	return "", false
@@ -163,7 +163,7 @@ func (lowering *lowering) regexBuiltin(node *ast.Node) (ir.Expression, bool, err
 	receiver := callee.AsPropertyAccessExpression().Expression
 	name := callee.Name().Text()
 	proven := lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(receiver))
-	args := node.AsCallExpression().Arguments.Nodes
+	writtenArguments := node.AsCallExpression().Arguments.Nodes
 	method := name
 	result := ir.Type(0)
 	switch {
@@ -175,15 +175,15 @@ func (lowering *lowering) regexBuiltin(node *ast.Node) (ir.Expression, bool, err
 		} else {
 			return nil, true, lowering.notYet(node, "RegExp."+name)
 		}
-		if len(args) != 1 {
+		if len(writtenArguments) != 1 {
 			return nil, true, lowering.notYet(node, "RegExp."+name+" without exactly one string")
 		}
 	case lowering.isLibraryType(proven, "RegExpStringIterator"):
-		if (name == "toString" || name == "toLocaleString") && len(args) == 0 {
+		if (name == "toString" || name == "toLocaleString") && len(writtenArguments) == 0 {
 			// Object.prototype's, which answer the iterator's own tag (objectPrototypeCall, #eksbz4c head T).
 			return nil, false, nil
 		}
-		if name != "next" || len(args) != 0 {
+		if name != "next" || len(writtenArguments) != 0 {
 			return nil, true, lowering.notYet(node, "RegExp iterator."+name)
 		}
 		method = "next"
@@ -191,9 +191,9 @@ func (lowering *lowering) regexBuiltin(node *ast.Node) (ir.Expression, bool, err
 	default:
 		of, _ := lowering.representation(proven)
 		if of != ir.String ||
-			len(args) == 0 ||
+			len(writtenArguments) == 0 ||
 			!lowering.isLibraryType(
-				lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(args[0])),
+				lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(writtenArguments[0])),
 				"RegExp",
 			) {
 			return nil, false, nil
@@ -235,8 +235,8 @@ func (lowering *lowering) regexBuiltin(node *ast.Node) (ir.Expression, bool, err
 		}
 	}
 	var arguments []ir.Expression
-	for _, arg := range args {
-		expression, expressionError := lowering.expression(arg)
+	for _, argument := range writtenArguments {
+		expression, expressionError := lowering.expression(argument)
 		if expressionError != nil {
 			return nil, true, expressionError
 		}
@@ -247,7 +247,7 @@ func (lowering *lowering) regexBuiltin(node *ast.Node) (ir.Expression, bool, err
 	}
 	if name == "replace" || name == "replaceAll" {
 		if len(arguments) == 2 && arguments[1].Type() == ir.Closure {
-			return lowering.regexReplacement(node, value, arguments, name, args[1])
+			return lowering.regexReplacement(node, value, arguments, name, writtenArguments[1])
 		}
 		if len(arguments) != 2 || arguments[1].Type() != ir.String {
 			return nil, true, lowering.notYet(node, "regex replacement other than a string")

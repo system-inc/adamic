@@ -15,7 +15,7 @@ type refusalRule struct {
 	ordinal int
 	name    string
 	// check refuses node, or prunes it: no later rule sees node and the walk doesn't enter it.
-	check func(lowering *lowering, node *ast.Node) (prune bool, err error)
+	check func(lowering *lowering, node *ast.Node) (prune bool, refusal error)
 	// function is the rule's own function as it registered, so a test can find its source and walk
 	// what it reaches (TestRefusalRulesReadTheirSlotThroughSlotType).
 	function any
@@ -58,6 +58,8 @@ func (registry *refusalRegistry) insert(rule refusalRule) {
 		func(index int) bool { return registry.rules[index].ordinal >= rule.ordinal },
 	)
 	if position < len(registry.rules) && registry.rules[position].ordinal == rule.ordinal {
+		// Invariant: each rule registers from its own file's init at an ordinal no other rule takes, so two at
+		// one ordinal is a rule written wrong, which would leave the first stop to the order files' inits run in.
 		panic(fmt.Sprintf(
 			"refusal rules %s and %s both take ordinal %d",
 			registry.rules[position].name,

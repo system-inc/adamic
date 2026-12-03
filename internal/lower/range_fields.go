@@ -19,14 +19,14 @@ import (
 // rangeOnly is whether a type, without null and undefined, is a closed range type held as a Union or a union of
 // nothing but such types, which is what the dispatch's two arms cover.
 func (lowering *lowering) rangeOnly(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven == nil {
+	held := lowering.concrete(proven)
+	if held == nil {
 		return false
 	}
-	proven = lowering.checker.GetNonNullableType(proven)
-	members := []*checker.Type{proven}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		members = proven.Types()
+	held = lowering.checker.GetNonNullableType(held)
+	members := []*checker.Type{held}
+	if held.Flags()&checker.TypeFlagsUnion != 0 {
+		members = held.Types()
 	}
 	for _, member := range members {
 		if !lowering.rangeHeldAsUnion(member) {
@@ -53,13 +53,13 @@ func (lowering *lowering) rangeNarrowMessage(node *ast.Node) string {
 // which would leave an index taken at the start naming one of theirs. Until finish its parameters name no
 // function.
 type rangeHelper struct {
-	l          *lowering
+	lowering   *lowering
 	parameters []int
 	arguments  []ir.Expression
 }
 
 func (lowering *lowering) rangeHelper(arguments []ir.Expression) *rangeHelper {
-	helper := &rangeHelper{l: lowering, arguments: arguments}
+	helper := &rangeHelper{lowering: lowering, arguments: arguments}
 	for _, argument := range arguments {
 		local := len(lowering.result.Locals)
 		lowering.result.Locals = append(
@@ -73,17 +73,17 @@ func (lowering *lowering) rangeHelper(arguments []ir.Expression) *rangeHelper {
 
 func (helper *rangeHelper) read(index int) ir.Expression {
 	local := helper.parameters[index]
-	return ir.Read{Local: local, Of: helper.l.result.Locals[local].Type}
+	return ir.Read{Local: local, Of: helper.lowering.result.Locals[local].Type}
 }
 
 // finish adds the helper with body and returns its call: a value of returns, or nothing when returns is 0.
 func (helper *rangeHelper) finish(name string, body []ir.Statement, returns ir.Type) ir.Call {
-	function := len(helper.l.result.Functions)
+	function := len(helper.lowering.result.Functions)
 	for _, local := range helper.parameters {
-		helper.l.result.Locals[local].Function = function
+		helper.lowering.result.Locals[local].Function = function
 	}
-	helper.l.result.Functions = append(
-		helper.l.result.Functions,
+	helper.lowering.result.Functions = append(
+		helper.lowering.result.Functions,
 		ir.Function{Name: name, Parameters: helper.parameters, Returns: returns, Body: body},
 	)
 	return ir.Call{Function: function, Arguments: helper.arguments, Returns: returns}

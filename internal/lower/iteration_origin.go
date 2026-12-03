@@ -6,6 +6,9 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
+var objectMethodConvention = &ast.Node{}
+var arrowMethodConvention = &ast.Node{}
+
 // A class method is statically called; own literal methods and arrow fields are closures with
 // different argument layouts. A structural view must not hide a different layout.
 func memberConvention(member *ast.Symbol) *ast.Node {
@@ -21,9 +24,6 @@ func memberConvention(member *ast.Symbol) *ast.Node {
 	}
 	return arrowMethodConvention
 }
-
-var objectMethodConvention = &ast.Node{}
-var arrowMethodConvention = &ast.Node{}
 
 // Fresh literal assignability performs excess-property checking. Runtime values do not lose
 // their extra fields when viewed structurally, so compare required members individually instead.
@@ -127,11 +127,11 @@ func (lowering *lowering) erasedMethodField(where *ast.Node, view *checker.Type,
 
 // Known factories pin the actual method origins. Comparing every structurally compatible shape
 // would otherwise refuse ordinary Range/Iterator class pairs with overlapping public fields.
-func (lowering *lowering) iterationOrigin(node *ast.Node, members []*ast.Symbol, closePresence *bool, depth int) bool {
-	if node == nil || depth > 16 {
+func (lowering *lowering) iterationOrigin(written *ast.Node, members []*ast.Symbol, closePresence *bool, depth int) bool {
+	if written == nil || depth > 16 {
 		return false
 	}
-	node = ast.SkipParentheses(node)
+	node := ast.SkipParentheses(written)
 	switch node.Kind {
 	case ast.KindObjectLiteralExpression, ast.KindNewExpression, ast.KindThisKeyword:
 		if node.Kind == ast.KindObjectLiteralExpression {
@@ -317,31 +317,33 @@ func (lowering *lowering) iterationCallableBody(symbol *ast.Symbol, depth int) *
 // Generic classes are monomorphized. A readonly structural view can change their arguments
 // without changing method declarations, so declaration identity alone is not a sufficient proof.
 func (lowering *lowering) sameIterationClass(actual, expected *checker.Type) bool {
-	actual, expected = lowering.concrete(actual), lowering.concrete(expected)
-	if !isClassInstance(actual) || !isClassInstance(expected) || actual.Symbol() != expected.Symbol() {
+	concreteActual, concreteExpected := lowering.concrete(actual), lowering.concrete(expected)
+	if !isClassInstance(concreteActual) ||
+		!isClassInstance(concreteExpected) ||
+		concreteActual.Symbol() != concreteExpected.Symbol() {
 		return false
 	}
-	left, right := lowering.checker.GetTypeArguments(actual), lowering.checker.GetTypeArguments(expected)
+	left, right := lowering.checker.GetTypeArguments(concreteActual), lowering.checker.GetTypeArguments(concreteExpected)
 	if len(left) != len(right) {
 		return false
 	}
-	for index, arg := range left {
+	for index, argument := range left {
 		other := right[index]
-		if !lowering.checker.IsTypeAssignableTo(arg, other) || !lowering.checker.IsTypeAssignableTo(other, arg) {
+		if !lowering.checker.IsTypeAssignableTo(argument, other) || !lowering.checker.IsTypeAssignableTo(other, argument) {
 			return false
 		}
-		if (isClassInstance(arg) || isClassInstance(other)) && arg.Symbol() != other.Symbol() {
+		if (isClassInstance(argument) || isClassInstance(other)) && argument.Symbol() != other.Symbol() {
 			return false
 		}
 	}
 	return true
 }
 
-func (lowering *lowering) knownIterationClass(node *ast.Node, expected *checker.Type, depth int) bool {
-	if node == nil || depth > 16 {
+func (lowering *lowering) knownIterationClass(written *ast.Node, expected *checker.Type, depth int) bool {
+	if written == nil || depth > 16 {
 		return false
 	}
-	node = ast.SkipParentheses(node)
+	node := ast.SkipParentheses(written)
 	switch node.Kind {
 	case ast.KindNewExpression:
 		return lowering.sameIterationClass(lowering.checker.GetTypeAtLocation(node), expected)
@@ -423,11 +425,11 @@ func (lowering *lowering) genericIteratorFactoryKnown(member *ast.Symbol, source
 // the base. Follow local aliases too; they do not make this an exact base instance.
 func (lowering *lowering) iterationFactoryReturnsThis(member *ast.Symbol) bool {
 	var receiver func(*ast.Node, int) bool
-	receiver = func(node *ast.Node, depth int) bool {
-		if node == nil || depth > 16 {
+	receiver = func(written *ast.Node, depth int) bool {
+		if written == nil || depth > 16 {
 			return false
 		}
-		node = ast.SkipParentheses(node)
+		node := ast.SkipParentheses(written)
 		if node.Kind == ast.KindThisKeyword {
 			return true
 		}
