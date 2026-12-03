@@ -12,8 +12,8 @@ at head.
 - M2, the undefined arm dropped. The same line becomes `missing := ir.IsNull{Value: held}`. Red:
   TestOptionalDynamicReceiverAgreesWithNode's null_receiver.ts, at `show(undefined)` on both backends,
   unknown_field_nullish.ts on both, and unknown_field.ts natively, where its null boxed as undefined.
-- M3, propertyRead not calling the helper. In internal/lower/object.go, `keyRead = l.optionalDynamicProperty`
-  becomes `keyRead = l.dynamicProperty`, the read main made. Red: every ?. row of
+- M3, propertyRead not calling the helper. In internal/lower/object.go, `keyRead = lowering.optionalDynamicProperty`
+  becomes `keyRead = lowering.dynamicProperty`, the read main made. Red: every ?. row of
   TestOptionalDynamicReceiverAgreesWithNode, null_receiver.ts, null_only.ts, unknown_field.ts and
   unknown_field_nullish.ts. present_control.ts has no ?. and stays green.
 

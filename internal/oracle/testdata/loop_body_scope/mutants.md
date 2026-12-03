@@ -7,11 +7,11 @@ Each is one exact edit, run by hand with `go test ./internal/oracle -run TestLoo
 In `internal/native/emit_ownership.go`, `iteration` emits the body one level in and nothing else, so what the body owns joins the statement's list again:
 
 ```
--func (e *emitter) iteration(body func(leave func())) {
-+func (e *emitter) iteration(body func(leave func())) {
-+	e.indent++
+-func (nativeEmitter *emitter) iteration(body func(leave func())) {
++func (nativeEmitter *emitter) iteration(body func(leave func())) {
++	nativeEmitter.indent++
 +	body(func() {})
-+	e.indent--
++	nativeEmitter.indent--
 +	return
 ```
 
@@ -34,11 +34,11 @@ Expected: the C builds and the output agrees, and the leak check reports every i
 In `internal/native/emit_arrays.go`, `arrayVisit`, the default case (some, every, findIndex):
 
 ```
- 			e.line("\t%s = %s;", result, value)
- 			e.indent++
+ 			nativeEmitter.line("\t%s = %s;", result, value)
+ 			nativeEmitter.indent++
 -			leave()
 +			_ = leave
- 			e.line("break;")
+ 			nativeEmitter.line("break;")
 ```
 
 Expected: search.a alone leaks, the pack of the iteration that settles `some`, `every` and `findIndex` early.
@@ -48,10 +48,10 @@ Expected: search.a alone leaks, the pack of the iteration that settles `some`, `
 In `internal/native/emit_arrays.go`, `arrayVisit`, find's case, the `leave()` after its result is written:
 
 ```
- 			e.indent++
+ 			nativeEmitter.indent++
 -			leave()
 +			_ = leave
- 			e.line("break;")
+ 			nativeEmitter.line("break;")
 ```
 
 Expected: search.a alone leaks.
@@ -76,8 +76,8 @@ Every pack then goes through copyRest's loop, which retains each slot's word as 
 In `internal/native/reuse.go`, `mapped`, the body is emitted one level in with no scope of its own, and every other site keeps its iteration:
 
 ```
--	e.iteration(func(func()) {
-+	func(body func(func())) { e.indent++; body(func() {}); e.indent-- }(func(func()) {
+-	nativeEmitter.iteration(func(func()) {
++	func(body func(func())) { nativeEmitter.indent++; body(func() {}); nativeEmitter.indent-- }(func(func()) {
 ```
 
 It survives: mapped.a stays green, in two shapes (J-ckhmmrc at fa0dfa23, the callback `(word: string, index: number) => ...`; J-gxvxzke at 691f8a9c, reuse_arrays.a's own `(word) => ...`). The emitted C says why (J-vm1454c, J-gxvxzke's probe). Where the callback's type admits a rest function, so that the map packs a rest, the reuse plan doesn't take the map over: shouted's `words` is held as an array of unions, and the C has no unique test, only the ordinary map with its pack made and released inside the loop by iteration. So no program today reaches `mapped` with a pack, and this mutant has nothing to turn red. mapped's iteration is kept so every loop the emitter writes around a callback call has its body scoped alike, and a later plan that takes such a map over finds it there. mapped.a pins the ordinary map beside a take-over's shape, and its pack is checked like the others'.

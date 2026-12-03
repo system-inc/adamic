@@ -1,12 +1,15 @@
 --- a/internal/lower/unknown.go
 +++ b/internal/lower/unknown.go
-@@ -239,9 +239,6 @@
+@@ -295,12 +295,6 @@ func (lowering *lowering) unknownElementView(node *ast.Node, slot *checker.Type)
  			continue
  		}
- 		element := l.elementTypeOfArray(member)
--		if l.reaches(element, checker.IsTupleType, map[*checker.Type]bool{}) {
--			return l.notYet(node, "a tuple in an element read out of readonly unknown[] (array presence metadata)")
+ 		element := lowering.elementTypeOfArray(member)
+-		if lowering.reaches(element, checker.IsTupleType, map[*checker.Type]bool{}) {
+-			return lowering.notYet(
+-				node,
+-				"a tuple in an element read out of readonly unknown[] (array presence metadata)",
+-			)
 -		}
- 		if err := l.unknownView(node, element, l.elementTypeOfArray(slot)); err != nil {
- 			return err
- 		}
+ 		if unknownViewError := lowering.unknownView(
+ 			node,
+ 			element,

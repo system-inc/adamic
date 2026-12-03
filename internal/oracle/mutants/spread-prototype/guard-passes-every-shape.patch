@@ -1,22 +1,22 @@
 diff --git a/internal/native/emit_objects.go b/internal/native/emit_objects.go
-index f30f5f571d..a58e3d7c2c 100644
+index 11f1816..11a0232 100644
 --- a/internal/native/emit_objects.go
 +++ b/internal/native/emit_objects.go
-@@ -112,6 +112,9 @@ func (e *emitter) writeFieldSlot(object, name string, class int) string {
+@@ -124,6 +124,9 @@ func (nativeEmitter *emitter) writeFieldSlot(object, name string, class int) str
  // in the list, so their objects take the by-name road, which is correct and slower. With no literal holding
  // name, every object takes it.
- func (e *emitter) uniformFieldGuard(object, name, slot, fallback string) string {
+ func (nativeEmitter *emitter) uniformFieldGuard(object, name, slot, fallback string) string {
 +	if len(slot) > 0 {
 +		return slot
 +	}
  	checks := []string{}
- 	for _, shape := range e.literalShapesHolding(name) {
+ 	for _, shape := range nativeEmitter.literalShapesHolding(name) {
  		checks = append(checks, fmt.Sprintf("%s->shape == &%s", object, shape))
 diff --git a/internal/native/fields.go b/internal/native/fields.go
-index ffdba7b624..facc4286a5 100644
+index 6a96097..10f18b4 100644
 --- a/internal/native/fields.go
 +++ b/internal/native/fields.go
-@@ -119,7 +119,7 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
+@@ -164,7 +164,7 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
  	}
  	walkExpressions(program, func(expression ir.Expression) {
  		if literal, ok := expression.(ir.ObjectLiteral); ok {

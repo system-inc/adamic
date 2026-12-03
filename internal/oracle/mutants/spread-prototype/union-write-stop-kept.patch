@@ -1,5 +1,5 @@
 diff --git a/internal/lower/spread_copy_reads.go b/internal/lower/spread_copy_reads.go
-index c49bc40877..e91b058ad1 100644
+index 06e987a..8ef111b 100644
 --- a/internal/lower/spread_copy_reads.go
 +++ b/internal/lower/spread_copy_reads.go
 @@ -3,6 +3,7 @@ package lower
@@ -10,13 +10,15 @@ index c49bc40877..e91b058ad1 100644
  	"github.com/system-inc/adamic/internal/ir"
  )
  
-@@ -39,7 +40,8 @@ func (l *lowering) spreadCopiedGetters() (map[string]string, error) {
+@@ -39,9 +40,10 @@ func (lowering *lowering) spreadCopiedGetters() (map[string]string, error) {
  	check := func(node any) bool {
  		if literal, ok := node.(ir.ObjectLiteral); ok && literal.Spread != nil && failure == nil {
- 			for name, class := range l.spreadCopyGetters(literal) {
--				if slices.ContainsFunc(literal.Fields, func(field ir.Field) bool { return field.Name == name && field.Uninitialized }) {
-+				union := literal.SpreadSite > 0 && literal.SpreadSite <= len(l.spreadSources) && l.spreadSources[literal.SpreadSite-1] != nil && l.spreadSources[literal.SpreadSite-1].Flags()&checker.TypeFlagsUnion != 0
-+				if slices.ContainsFunc(literal.Fields, func(field ir.Field) bool { return field.Name == name && (field.Uninitialized || union) }) {
- 					failure = &NotYet{Where: l.result.Source, What: "writing " + name + " after the spread in " + literal.SpreadReadiness + ", a spread's copy of a " + class + " instance, whose " + name + " is a getter on its prototype: the copy has no slot for " + name}
- 					return false
- 				}
+ 			for name, class := range lowering.spreadCopyGetters(literal) {
++				union := literal.SpreadSite > 0 && literal.SpreadSite <= len(lowering.spreadSources) && lowering.spreadSources[literal.SpreadSite-1] != nil && lowering.spreadSources[literal.SpreadSite-1].Flags()&checker.TypeFlagsUnion != 0
+ 				if slices.ContainsFunc(
+ 					literal.Fields,
+-					func(field ir.Field) bool { return field.Name == name && field.Uninitialized },
++					func(field ir.Field) bool { return field.Name == name && (field.Uninitialized || union) },
+ 				) {
+ 					failure = &NotYet{Where: lowering.result.Source, What: "writing " +
+ 						name +

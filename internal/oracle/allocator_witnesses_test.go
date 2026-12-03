@@ -209,8 +209,8 @@ func TestAllocatorSlabSizesUndersizeMutant(test *testing.T) {
 // a later argument throws. Plant that compiler defect only through an overlay.
 var allocatorFreshMutation = buildcache.Mutation{
 	File:   "internal/native/reuse.go",
-	Before: "if slices.Contains(e.owned, value) {\n\t\treturn value\n\t}",
-	After:  "if index := slices.Index(e.owned, value); index >= 0 {\n\t\te.owned = slices.Delete(e.owned, index, index+1)\n\t\treturn value\n\t}",
+	Before: "if slices.Contains(nativeEmitter.owned, value) {\n\t\treturn value\n\t}",
+	After:  "if index := slices.Index(nativeEmitter.owned, value); index >= 0 {\n\t\tnativeEmitter.owned = slices.Delete(nativeEmitter.owned, index, index+1)\n\t\treturn value\n\t}",
 }
 
 func allocatorFreshCompiler(test *testing.T) string {

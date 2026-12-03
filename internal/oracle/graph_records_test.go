@@ -441,7 +441,7 @@ var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	{
 		name:   "M6 noteRecordSlot's stop left firing on a selected record type",
 		file:   "internal/lower/graph_records.go",
-		before: "\treturn f.l.result.GraphTypes[int(record.Id())] || f.l.result.GraphTypes[int(f.l.concrete(record).Id())]\n",
+		before: "\treturn finder.l.result.GraphTypes[int(record.Id())] ||\n\t\tfinder.l.result.GraphTypes[int(finder.l.concrete(record).Id())]\n",
 		after:  "\treturn false\n",
 		road:   "a record literal stored into a graph field",
 	},

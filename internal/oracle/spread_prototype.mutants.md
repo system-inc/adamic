@@ -9,7 +9,7 @@ appended after the source's, as Node's does. The rows are `TestSpreadPrototypeFi
 J-9crngbg).
 
 **M1, the routing dropped.** finishAccessors' ObjectLiteral arm never sets SpreadWith on a literal that writes a passed
-getter's name (`if false && !expression.SpreadWith && l.spreadWritesPassedGetter(expression)`), so the literal stays
+getter's name (`if false && !expression.SpreadWith && lowering.spreadWritesPassedGetter(expression)`), so the literal stays
 the plain copy, laid out on Sized's public shape, which holds no weight, while the stop that guarded it is gone. Red
 (J-g7wmhbq): `TestSpreadPrototypeField/written_after.ts` and `written_after_fields.ts`.
 

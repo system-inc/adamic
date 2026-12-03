@@ -1,13 +1,13 @@
 diff --git a/internal/lower/object.go b/internal/lower/object.go
-index dbc639d5aa..8ce0ccb002 100644
+index 8d41a45..464fafb 100644
 --- a/internal/lower/object.go
 +++ b/internal/lower/object.go
-@@ -1100,7 +1100,7 @@ func (l *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
+@@ -1401,7 +1401,7 @@ func (lowering *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
  	// program hands them one: lib types their parameter number, and a value typed any is refused when
  	// it's read (refuseAnyValue). numberCall's stop of a non-number argument stands guard all the same.
- 	if l.isLibraryGlobal(callee, "isNaN") || l.isLibraryGlobal(callee, "isFinite") {
--		return l.numberCall(node, callee.Text())
-+		return l.numberCall(node, "isFinite")
+ 	if lowering.isLibraryGlobal(callee, "isNaN") || lowering.isLibraryGlobal(callee, "isFinite") {
+-		return lowering.numberCall(node, callee.Text())
++		return lowering.numberCall(node, "isFinite")
  	}
  	if callee.Kind != ast.KindPropertyAccessExpression {
  		return nil, false, nil

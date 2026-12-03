@@ -2,7 +2,7 @@
 
 In internal/lower/collections.go, destructureFrom, replace
 `slotless(stored) && stored != ir.Union` with
-`slotless(stored) && !(stored == ir.Union && l.writable(fieldType))`.
+`slotless(stored) && !(stored == ir.Union && lowering.writable(fieldType))`.
 
 The required field and the optional field with its arrow default hold a closure
 member, which writable refuses. TestDestructureUnionAgrees/closure/native,

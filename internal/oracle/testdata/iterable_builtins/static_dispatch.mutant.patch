@@ -1,13 +1,13 @@
 diff --git a/internal/lower/iterable_views.go b/internal/lower/iterable_views.go
-index b87d55c822..01caadf325 100644
+index f6eb83d..248cc32 100644
 --- a/internal/lower/iterable_views.go
 +++ b/internal/lower/iterable_views.go
-@@ -761,7 +761,7 @@ func (l *lowering) dispatchView(view iterableView, functions []int, builtin buil
- 		// The arms, the loud default first and each one before it wrapped around it.
- 		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: l.constant(message)}}}
+@@ -877,7 +877,7 @@ func (lowering *lowering) dispatchView(view iterableView, functions []int, built
+ 		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}}
  		if builtin.arrays {
--			dispatch = []ir.Statement{ir.If{Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}}, Then: builtinArrayArm(held, index, item.Local, l.result.Locals[item.Local].Type), Else: dispatch}}
-+			dispatch = []ir.Statement{ir.If{Condition: ir.BooleanConstant{Value: builtin.arrays && !builtin.collections}, Then: builtinArrayArm(held, index, item.Local, l.result.Locals[item.Local].Type), Else: dispatch}}
- 		}
- 		dispatch = []ir.Statement{ir.If{Condition: ir.IsCollectionIterator{Value: held}, Then: collectionArm, Else: dispatch}}
- 		if len(functions) != 0 {
+ 			dispatch = []ir.Statement{ir.If{
+-				Condition: ir.ArrayIsArray{Value: ir.Box{Value: held}},
++				Condition: ir.BooleanConstant{Value: builtin.arrays && !builtin.collections},
+ 				Then:      builtinArrayArm(held, index, item.Local, lowering.result.Locals[item.Local].Type),
+ 				Else:      dispatch,
+ 			}}

@@ -7,12 +7,12 @@ import json
 root = Path(__file__).resolve().parents[3]
 source = root / "internal/lower/library_regex_callback_shape.go"
 original = source.read_text()
-before = "return n.Kind != regex.Capturing && present(n.Body)"
+before = "return typed.Kind != regex.Capturing && present(typed.Body)"
 assert original.count(before) == 1
 log = Path("/tmp/library-small-regex-capture-proof-mutant.log")
 with tempfile.TemporaryDirectory(prefix="regex-proof-mutant-") as directory:
     replacement = Path(directory) / source.name
-    replacement.write_text(original.replace(before, "return present(n.Body)"))
+    replacement.write_text(original.replace(before, "return present(typed.Body)"))
     overlay = Path(directory) / "overlay.json"
     overlay.write_text(json.dumps({"Replace": {str(source): str(replacement)}}))
     with log.open("w") as output:
