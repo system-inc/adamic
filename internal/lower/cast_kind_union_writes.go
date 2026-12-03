@@ -551,7 +551,7 @@ func (lowering *lowering) kindUnionReceiverTested(
 		return false
 	}
 	walk := &kindUnionReceiverWalk{
-		l:           lowering,
+		lowering:    lowering,
 		reference:   receiver,
 		declaration: symbol.ValueDeclaration,
 		declared:    declared,
@@ -604,7 +604,7 @@ func (lowering *lowering) kindUnionExpressionCast(cast *ast.Node) *kindUnion {
 // walk: a predicate's call, either side, an assertion's, an `in`, a typeof, an aliased condition, a flow node it
 // doesn't know.
 type kindUnionReceiverWalk struct {
-	l           *lowering
+	lowering    *lowering
 	reference   *ast.Node
 	declaration *ast.Node
 	declared    *checker.Type
@@ -620,7 +620,9 @@ type kindUnionReceiverStep struct {
 	narrowed bool
 }
 
-func (walk *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool {
+func (walk *kindUnionReceiverWalk) visit(from *ast.FlowNode, narrowedFrom bool) bool {
+	flow := from
+	narrowed := narrowedFrom
 	for flow != nil {
 		at := kindUnionReceiverStep{flow: flow, narrowed: narrowed}
 		if walk.seen[at] {
@@ -643,7 +645,7 @@ func (walk *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool
 				return narrowed || walk.cast
 			}
 			// A const or a never-assigned parameter has no other assignment; meeting one is a binding misread.
-			if predicateMatchingReference(walk.l.checker, walk.reference, flow.Node) {
+			if predicateMatchingReference(walk.lowering.checker, walk.reference, flow.Node) {
 				return false
 			}
 			flow = flow.Antecedent
@@ -705,18 +707,25 @@ func (walk *kindUnionReceiverWalk) visit(flow *ast.FlowNode, narrowed bool) bool
 // where tag says it's a tag test whose incoming union can't lie (enumTagHazardOf, as the enum tag walk asks it), or
 // where nullish allows a step dropping only undefined and null.
 func (walk *kindUnionReceiverWalk) step(flow *ast.FlowNode, tag, nullish bool) (narrows, trusted bool) {
-	before := predicateFlowType(walk.l.checker, walk.reference, walk.declared, walk.declared, nil, flow.Antecedent)
-	after := predicateFlowType(walk.l.checker, walk.reference, walk.declared, walk.declared, nil, flow)
+	before := predicateFlowType(
+		walk.lowering.checker,
+		walk.reference,
+		walk.declared,
+		walk.declared,
+		nil,
+		flow.Antecedent,
+	)
+	after := predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow)
 	switch {
-	case checker.Checker_isTypeIdenticalTo(walk.l.checker, after, before):
+	case checker.Checker_isTypeIdenticalTo(walk.lowering.checker, after, before):
 		return false, true
 	case tag:
-		return true, walk.l.enumTagHazardOf(before, walk.field) == enumTagNoHazard
+		return true, walk.lowering.enumTagHazardOf(before, walk.field) == enumTagNoHazard
 	case nullish:
 		return false, checker.Checker_isTypeIdenticalTo(
-			walk.l.checker,
+			walk.lowering.checker,
 			after,
-			walk.l.checker.GetNonNullableType(before),
+			walk.lowering.checker.GetNonNullableType(before),
 		)
 	}
 	return false, false
@@ -733,8 +742,8 @@ func (walk *kindUnionReceiverWalk) tagTest(condition *ast.Node) bool {
 		operator != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
-	return walk.fieldRead(binary.Left) && walk.l.kindUnionLiteral(binary.Right) ||
-		walk.fieldRead(binary.Right) && walk.l.kindUnionLiteral(binary.Left)
+	return walk.fieldRead(binary.Left) && walk.lowering.kindUnionLiteral(binary.Right) ||
+		walk.fieldRead(binary.Right) && walk.lowering.kindUnionLiteral(binary.Left)
 }
 
 // switchTest is whether statement switches on the receiver's field with a literal in every case, so each clause
@@ -745,7 +754,8 @@ func (walk *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 		return false
 	}
 	for _, clause := range switched.CaseBlock.AsCaseBlock().Clauses.Nodes {
-		if clause.Kind != ast.KindDefaultClause && !walk.l.kindUnionLiteral(clause.AsCaseOrDefaultClause().Expression) {
+		if clause.Kind != ast.KindDefaultClause &&
+			!walk.lowering.kindUnionLiteral(clause.AsCaseOrDefaultClause().Expression) {
 			return false
 		}
 	}
@@ -755,22 +765,22 @@ func (walk *kindUnionReceiverWalk) switchTest(statement *ast.Node) bool {
 // fieldRead is whether node reads the walk's field directly off the receiver, as the enum tag walk reads a field: no
 // optional chain, and no accessor on any member.
 func (walk *kindUnionReceiverWalk) fieldRead(node *ast.Node) bool {
-	return (&enumTagWalk{l: walk.l, reference: walk.reference}).fieldRead(node) == walk.field
+	return (&enumTagWalk{l: walk.lowering, reference: walk.reference}).fieldRead(node) == walk.field
 }
 
 // kindUnionLiteral is whether node, parentheses aside, is a literal a tag test compares with: a string, a number, a
 // template without substitutions or a boolean written as one, or an enum member (enumMember), whose value nothing
 // moves.
 func (lowering *lowering) kindUnionLiteral(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	literal := ast.SkipParentheses(node)
+	switch literal.Kind {
 	case ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindNoSubstitutionTemplateLiteral, ast.KindTrueKeyword, ast.KindFalseKeyword:
 		return true
 	case ast.KindPrefixUnaryExpression:
-		unary := node.AsPrefixUnaryExpression()
+		unary := literal.AsPrefixUnaryExpression()
 		return unary.Operator == ast.KindMinusToken && ast.SkipParentheses(unary.Operand).Kind == ast.KindNumericLiteral
 	}
-	return lowering.enumMember(node) != nil
+	return lowering.enumMember(literal) != nil
 }
 
 // kindUnionDeclaredIn is whether declaration sits inside container, a function whose start the walk met: there the
@@ -825,10 +835,10 @@ type builtType struct {
 func (lowering *lowering) noteBuiltType(id int, own, contextual *checker.Type) {
 	built := builtType{layout: own}
 	if contextual != nil {
-		if contextual = lowering.concrete(
+		if slot := lowering.concrete(
 			contextual,
-		); contextual.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-			built = builtType{layout: contextual, own: own}
+		); slot.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+			built = builtType{layout: slot, own: own}
 		}
 	}
 	if lowering.builtTypes == nil {

@@ -25,15 +25,15 @@ func (lowering *lowering) adaptArrayCallbackForType(
 ) (ir.Expression, int, error) {
 	// Generic function values use the signature inferred for this operand's
 	// concrete callback slot, the same signature used to lower their closure.
-	proven = lowering.contextualGenericType(node, proven)
-	kind := int(lowering.concrete(proven).Id())
-	signatures := lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)
+	callbackType := lowering.contextualGenericType(node, proven)
+	kind := int(lowering.concrete(callbackType).Id())
+	signatures := lowering.checker.GetSignaturesOfType(callbackType, checker.SignatureKindCall)
 	if len(signatures) != 1 {
 		return callback, kind, nil
 	}
 	parameters := signatures[0].Parameters()
-	// A nullable reference uses NULL in its source storage. A boxed union
-	// instead distinguishes the immortal null token from undefined (NULL).
+	// A nullable reference uses `NULL` in its source storage. A boxed union
+	// instead distinguishes the immortal null token from undefined (`NULL`).
 	var incoming []*ast.Symbol
 	if contextual := lowering.slotType(node); contextual != nil {
 		if source := lowering.checker.GetSignaturesOfType(
@@ -159,7 +159,7 @@ func (lowering *lowering) adaptArrayCallbackForType(
 }
 
 // Preserve a source nullable-reference protocol when fitting a boxed parameter.
-// Ordinary optional references still use NULL as undefined.
+// Ordinary optional references still use `NULL` as undefined.
 func fitCallbackArgument(value ir.Expression, to ir.Type, nullPointer bool) ir.Expression {
 	fitted := fit(value, to)
 	if nullPointer {

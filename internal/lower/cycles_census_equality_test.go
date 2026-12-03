@@ -35,7 +35,9 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 		test.Fatal(openError)
 	}
 	records, readAllError := csv.NewReader(input).ReadAll()
-	input.Close()
+	if closeError := input.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
 	if readAllError != nil {
 		test.Fatal(readAllError)
 	}
@@ -109,8 +111,8 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 				if name != nil && (ast.IsIdentifier(name) ||
 					name.Kind == ast.KindStringLiteral ||
 					name.Kind == ast.KindNumericLiteral) {
-					pos := scanner.GetTokenPosOfNode(name, file, false)
-					line := strings.Count(file.Text()[:pos], "\n") + 1
+					position := scanner.GetTokenPosOfNode(name, file, false)
+					line := strings.Count(file.Text()[:position], "\n") + 1
 					slot := typeChecker.GetTypeAtLocation(name)
 					holder := typeChecker.GetTypeAtLocation(node.Parent)
 					if node.Parent.Name() != nil && (node.Parent.Kind == ast.KindInterfaceDeclaration ||
@@ -215,7 +217,11 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 	}
 	var output bytes.Buffer
 	writer := csv.NewWriter(&output)
-	writer.Write([]string{"record_id", "declared_type", "in_region_or_counted", "why", "slot_type"})
+	if writeError := writer.Write(
+		[]string{"record_id", "declared_type", "in_region_or_counted", "why", "slot_type"},
+	); writeError != nil {
+		test.Fatal(writeError)
+	}
 	seen := map[string]bool{}
 	in, unresolved, waiting := 0, 0, 0
 	for index, row := range records[1:] {
@@ -225,7 +231,7 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 		seen[row[0]] = true
 		candidate := inputs[index].holder
 		slotType := ""
-		declared := row[1]
+		var declared string
 		why := "outside the owning-field SCC of the provisional declaration graph"
 		if candidate != nil {
 			declared = format(candidate)
@@ -258,14 +264,14 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 		if candidate != nil {
 			switch {
 			case finder.programContainer(candidate):
-				why = "allocation-site container rule" + "; no selected element/key/value; stays counted"
+				why = "allocation-site container rule; no selected element/key/value; stays counted"
 				if finder.template(candidate) {
 					why += "; waiting for concrete allocation-site type"
 				}
 				if finder.programContainerMember(candidate, selected) {
 					membership = "in region"
 					in++
-					why = "allocation-site container rule" + "; selected element/key/value; region member"
+					why = "allocation-site container rule; selected element/key/value; region member"
 				}
 			case finder.template(candidate):
 				waiting++
@@ -300,8 +306,8 @@ func scanProgramRegionCensus(test *testing.T, indexed bool) []byte {
 		test.Fatalf("uninstantiated declarations waiting: %d, want 77", waiting)
 	}
 	writer.Flush()
-	if err := writer.Error(); err != nil {
-		test.Fatal(err)
+	if writerError := writer.Error(); writerError != nil {
+		test.Fatal(writerError)
 	}
 	if len(seen) != 1685 {
 		test.Fatal("record omitted")

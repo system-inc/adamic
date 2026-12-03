@@ -18,13 +18,13 @@ const brandablePrimitiveFlags = checker.TypeFlagsStringLike | checker.TypeFlagsN
 // phantomParts separates a primitive from the object views that give it a checker-only name.
 // Void is included because tsc's __String deliberately brands undefined through void.
 func (lowering *lowering) phantomParts(proven *checker.Type) (*checker.Type, []*checker.Type) {
-	proven = lowering.concrete(proven)
-	if proven.Flags()&checker.TypeFlagsIntersection == 0 {
+	branded := lowering.concrete(proven)
+	if branded.Flags()&checker.TypeFlagsIntersection == 0 {
 		return nil, nil
 	}
 	var primitive *checker.Type
 	var objects []*checker.Type
-	for _, part := range proven.Types() {
+	for _, part := range branded.Types() {
 		switch {
 		case part.Flags()&brandablePrimitiveFlags != 0:
 			if primitive != nil {

@@ -10,8 +10,8 @@ func (lowering *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*a
 	depths := make(map[*ast.Node]int)
 	sources := make(map[*ast.Symbol]*ast.Node)
 	var collect func(*ast.Node, int) bool
-	collect = func(literal *ast.Node, depth int) bool {
-		literal = unwrapEnumerationLiteral(literal)
+	collect = func(supplier *ast.Node, depth int) bool {
+		literal := unwrapEnumerationLiteral(supplier)
 		if literal == nil || literal.Kind != ast.KindObjectLiteralExpression || depth > enumerationSpreadLimit {
 			return false
 		}
@@ -88,12 +88,13 @@ func (lowering *lowering) enumerationLiteralKeys(operand *ast.Node, modules []*a
 }
 
 func unwrapEnumerationLiteral(node *ast.Node) *ast.Node {
-	for node != nil {
-		node = ast.SkipParentheses(node)
-		if node.Kind != ast.KindAsExpression || !ast.IsConstTypeReference(node.AsAsExpression().Type) {
+	unwrapped := node
+	for unwrapped != nil {
+		unwrapped = ast.SkipParentheses(unwrapped)
+		if unwrapped.Kind != ast.KindAsExpression || !ast.IsConstTypeReference(unwrapped.AsAsExpression().Type) {
 			break
 		}
-		node = node.AsAsExpression().Expression
+		unwrapped = unwrapped.AsAsExpression().Expression
 	}
-	return node
+	return unwrapped
 }

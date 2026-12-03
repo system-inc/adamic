@@ -24,13 +24,13 @@ func TestCallableProducerP21(test *testing.T) {
 }
 func TestCallableProducerP60(test *testing.T) {
 	test.Parallel()
-	// Native checks the named function ABI, which JavaScript cannot expose.
+	// Native checks the named function `ABI`, which JavaScript cannot expose.
 	source, extension := callableProducerSource(test, "p60.ts")
 	lowersAndAgreesWithNodeAs(test, source, extension)
 }
 func TestCallableProducerP61(test *testing.T) {
 	test.Parallel()
-	// Native must not compare the captured class method's direct-call ABI.
+	// Native must not compare the captured class method's direct-call `ABI`.
 	source, extension := callableProducerSource(test, "p61.ts")
 	lowersAndAgreesWithNodeAs(test, source, extension)
 }

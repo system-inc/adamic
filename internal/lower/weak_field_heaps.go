@@ -100,7 +100,8 @@ func (lowering *lowering) finishWeakHeapReads() error {
 		for _, site := range reaches.Sites {
 			classes[reach.graph.projectionIndex().records[site].Class] = true
 		}
-		var instances, branches []ir.Statement
+		var instances []ir.Statement
+		var branches []ir.Statement
 		for index, class := range lowering.result.Classes {
 			id := index + 1
 			// An incompatible layout can only reach this typed receiver through
@@ -252,9 +253,9 @@ func (lowering *lowering) weakInstanceRead(
 	}
 	value := ir.Expression(ir.Undefined{})
 	var declared *checker.Type
-prototype:
 	for at := id; at != 0; {
 		class := lowering.result.Classes[at-1]
+		found := false
 		for _, descriptor := range class.Accessors {
 			if descriptor.Name != name {
 				continue
@@ -275,7 +276,11 @@ prototype:
 					declared = lowering.checker.GetTypeAtLocation(getterNode.Name())
 				}
 			}
-			break prototype
+			found = true
+			break
+		}
+		if found {
+			break
 		}
 		for _, method := range class.Methods {
 			if method >= 0 && lowering.result.Functions[method].MethodName == name &&

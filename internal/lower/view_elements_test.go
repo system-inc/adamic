@@ -33,8 +33,10 @@ func TestViewElementImplicitFailureSummary(test *testing.T) {
 		var statement ir.Statement
 		if value, ok := node.(ir.Statement); ok {
 			statement = value
+		} else if expression, isExpression := node.(ir.Expression); isExpression {
+			statement = ir.Evaluate{Value: expression}
 		} else {
-			statement = ir.Evaluate{Value: node.(ir.Expression)}
+			test.Fatalf("%T is neither a statement nor an expression", node)
 		}
 		if lowering.throwsOut([]ir.Statement{statement}) {
 			test.Errorf("%T's element check is summarized as a throw a catch could take", node)

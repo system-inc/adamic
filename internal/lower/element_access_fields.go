@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"math"
 	"reflect"
 	"strconv"
@@ -98,8 +99,12 @@ func (lowering *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expres
 		}
 		var test ir.Expression
 		if member.Flags()&checker.TypeFlagsNumberLiteral != 0 {
-			// The name is an exact integer's spelling, so it parses back to the number the key holds.
-			number, _ := strconv.ParseFloat(name, 64)
+			number, parseError := strconv.ParseFloat(name, 64)
+			if parseError != nil {
+				// Invariant: literalKeyName spells a number key as an exact integer, which parses back to the
+				// number the key holds.
+				panic(fmt.Sprintf("the numeric key name %q doesn't parse: %v", name, parseError))
+			}
 			test = ir.NumberConstant{Value: number}
 		} else {
 			test = ir.StringConstant{Index: lowering.constant(name)}
@@ -154,7 +159,12 @@ func (lowering *lowering) finiteKeyFields(node *ast.Node) ([]string, []ir.Expres
 func literalKeyName(member *checker.Type) (string, bool) {
 	switch {
 	case member.Flags()&checker.TypeFlagsStringLiteral != 0:
-		return member.AsLiteralType().Value().(string), true
+		name, isName := member.AsLiteralType().Value().(string)
+		if !isName {
+			// Invariant: the checker holds a string literal type's value as a string.
+			panic(fmt.Sprintf("a string literal key type holds a %T", member.AsLiteralType().Value()))
+		}
+		return name, true
 	case member.Flags()&checker.TypeFlagsNumberLiteral != 0:
 		number := reflect.ValueOf(member.AsLiteralType().Value()).Float()
 		if math.Trunc(number) != number || math.Abs(number) > 9007199254740991 {
@@ -406,16 +416,23 @@ func (lowering *lowering) refuseViewElementReads(fields map[string]bool) error {
 		if node.Kind == ast.KindElementAccessExpression && !ast.IsAssignmentTarget(node) {
 			access := node.AsElementAccessExpression()
 			key := lowering.checker.GetTypeAtLocation(access.ArgumentExpression)
-			if key.Flags()&checker.TypeFlagsStringLiteral != 0 && fields[key.AsLiteralType().Value().(string)] {
-				if of, _ := lowering.representation(
-					lowering.checker.GetTypeAtLocation(access.Expression),
-				); of == ir.Object {
-					refused = &Refused{
-						Where: lowering.program.Where(node),
-						What:  "view member read by element access is not yet checked",
-						Fix:   "use view." + key.AsLiteralType().Value().(string),
+			if key.Flags()&checker.TypeFlagsStringLiteral != 0 {
+				name, isName := key.AsLiteralType().Value().(string)
+				if !isName {
+					// Invariant: the checker holds a string literal type's value as a string.
+					panic(fmt.Sprintf("a string literal key type holds a %T", key.AsLiteralType().Value()))
+				}
+				if fields[name] {
+					if of, _ := lowering.representation(
+						lowering.checker.GetTypeAtLocation(access.Expression),
+					); of == ir.Object {
+						refused = &Refused{
+							Where: lowering.program.Where(node),
+							What:  "view member read by element access is not yet checked",
+							Fix:   "use view." + name,
+						}
+						return true
 					}
-					return true
 				}
 			}
 		}

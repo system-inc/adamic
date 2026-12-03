@@ -20,57 +20,57 @@ func (lowering *lowering) jsonCall(node *ast.Node, name string) (ir.Expression, 
 	if name != "stringify" {
 		return nil, true, lowering.notYet(node, "JSON."+name)
 	}
-	args := node.AsCallExpression().Arguments.Nodes
-	if len(args) > 3 || hasSpread(node) {
+	arguments := node.AsCallExpression().Arguments.Nodes
+	if len(arguments) > 3 || hasSpread(node) {
 		return nil, true, lowering.notYet(node, "JSON.stringify with spread or extra arguments")
 	}
 	result := ir.JSONStringify{Value: ir.Undefined{}, Schema: &ir.JSONSchema{Kind: "undefined"}}
 	var jsonInputError error
-	if len(args) > 0 {
-		result.Value, result.Schema, jsonInputError = lowering.jsonInput(args[0])
+	if len(arguments) > 0 {
+		result.Value, result.Schema, jsonInputError = lowering.jsonInput(arguments[0])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
 	}
-	if len(args) > 1 {
+	if len(arguments) > 1 {
 		if subjectType := lowering.checker.GetTypeAtLocation(
-			args[1],
+			arguments[1],
 		); len(lowering.checker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 {
 			return nil, true, lowering.notYet(
-				args[1],
+				arguments[1],
 				"JSON.stringify replacer functions (the callback must have a proven type for every visited value and its holder)",
 			)
 		}
-		result.Replacer, result.ReplacerSchema, jsonInputError = lowering.jsonInput(args[1])
+		result.Replacer, result.ReplacerSchema, jsonInputError = lowering.jsonInput(arguments[1])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
-		k := result.ReplacerSchema.Kind
-		if k != "array" && k != "tuple" && k != "null" && k != "undefined" {
+		replacerKind := result.ReplacerSchema.Kind
+		if replacerKind != "array" && replacerKind != "tuple" && replacerKind != "null" && replacerKind != "undefined" {
 			return nil, true, lowering.notYet(
-				args[1],
+				arguments[1],
 				"JSON.stringify replacer other than a key array, null or undefined",
 			)
 		}
 		// Only scalar keys: objects could run coercion code, which this slice does not invoke.
-		if k == "tuple" {
+		if replacerKind == "tuple" {
 			for _, field := range result.ReplacerSchema.Fields {
 				if !jsonScalar(field.Schema) {
-					return nil, true, lowering.notYet(args[1], "JSON.stringify replacer keys with object coercion")
+					return nil, true, lowering.notYet(arguments[1], "JSON.stringify replacer keys with object coercion")
 				}
 			}
 		}
-		if k == "array" && !jsonScalar(result.ReplacerSchema.Element) {
-			return nil, true, lowering.notYet(args[1], "JSON.stringify replacer keys with object coercion")
+		if replacerKind == "array" && !jsonScalar(result.ReplacerSchema.Element) {
+			return nil, true, lowering.notYet(arguments[1], "JSON.stringify replacer keys with object coercion")
 		}
 	}
-	if len(args) > 2 {
-		result.Space, result.SpaceSchema, jsonInputError = lowering.jsonInput(args[2])
+	if len(arguments) > 2 {
+		result.Space, result.SpaceSchema, jsonInputError = lowering.jsonInput(arguments[2])
 		if jsonInputError != nil {
 			return nil, true, jsonInputError
 		}
 		if !jsonScalar(result.SpaceSchema) {
-			return nil, true, lowering.notYet(args[2], "JSON.stringify space requiring object coercion")
+			return nil, true, lowering.notYet(arguments[2], "JSON.stringify space requiring object coercion")
 		}
 	}
 	lowering.recordWholeViewArrayUse(node, result.Value)
@@ -91,31 +91,31 @@ func jsonScalar(schema *ir.JSONSchema) bool {
 // through an object type is printed from its allocation at run time (jsonReference): that type can
 // hide additional fields, and a cast can make it lie about the ones it shows.
 func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSchema, error) {
-	n := ast.SkipParentheses(node)
-	if lowering.uninitializedInitializer(n) && lowering.placeholderDeclaration(n) {
+	unwrapped := ast.SkipParentheses(node)
+	if lowering.uninitializedInitializer(unwrapped) && lowering.placeholderDeclaration(unwrapped) {
 		// This temporary field has a known nullish arm and never escapes the serializer.
-		if _, null := lowering.placeholderInitialValue(n, ir.Union).(ir.Box); null {
+		if _, null := lowering.placeholderInitialValue(unwrapped, ir.Union).(ir.Box); null {
 			return ir.JSONNull{}, &ir.JSONSchema{Kind: "null"}, nil
 		}
 		return ir.Undefined{}, &ir.JSONSchema{Kind: "undefined"}, nil
 	}
-	if n.Kind == ast.KindNullKeyword {
+	if unwrapped.Kind == ast.KindNullKeyword {
 		return ir.JSONNull{}, &ir.JSONSchema{Kind: "null"}, nil
 	}
-	if n.Kind == ast.KindObjectLiteralExpression && lowering.recordLiteralElement(n) != nil {
-		value, expressionError := lowering.expression(n)
+	if unwrapped.Kind == ast.KindObjectLiteralExpression && lowering.recordLiteralElement(unwrapped) != nil {
+		value, expressionError := lowering.expression(unwrapped)
 		if expressionError != nil {
 			return nil, nil, expressionError
 		}
-		proven := lowering.slotType(n)
+		proven := lowering.slotType(unwrapped)
 		if lowering.recordElement(proven) == nil {
-			proven = lowering.checker.GetTypeAtLocation(n)
+			proven = lowering.checker.GetTypeAtLocation(unwrapped)
 		}
 		schema, jsonTypeError := lowering.jsonType(node, proven, 0)
 		return value, schema, jsonTypeError
 	}
-	if n.Kind == ast.KindArrayLiteralExpression || n.Kind == ast.KindObjectLiteralExpression {
-		literal := ir.ObjectLiteral{Tuple: n.Kind == ast.KindArrayLiteralExpression}
+	if unwrapped.Kind == ast.KindArrayLiteralExpression || unwrapped.Kind == ast.KindObjectLiteralExpression {
+		literal := ir.ObjectLiteral{Tuple: unwrapped.Kind == ast.KindArrayLiteralExpression}
 		schema := &ir.JSONSchema{Kind: "object"}
 		if literal.Tuple {
 			schema.Kind = "tuple"
@@ -150,20 +150,20 @@ func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSche
 			return nil
 		}
 		if literal.Tuple {
-			for index, v := range n.AsArrayLiteralExpression().Elements.Nodes {
-				if v.Kind == ast.KindSpreadElement || v.Kind == ast.KindOmittedExpression {
-					return nil, nil, lowering.notYet(v, "JSON.stringify a spread or hole in a literal")
+			for index, element := range unwrapped.AsArrayLiteralExpression().Elements.Nodes {
+				if element.Kind == ast.KindSpreadElement || element.Kind == ast.KindOmittedExpression {
+					return nil, nil, lowering.notYet(element, "JSON.stringify a spread or hole in a literal")
 				}
-				if addError := add(strconv.Itoa(index), v); addError != nil {
+				if addError := add(strconv.Itoa(index), element); addError != nil {
 					return nil, nil, addError
 				}
 			}
 		} else {
-			for _, f := range n.AsObjectLiteralExpression().Properties.Nodes {
-				if f.Kind != ast.KindPropertyAssignment && f.Kind != ast.KindShorthandPropertyAssignment {
-					return nil, nil, lowering.notYet(f, "JSON.stringify a literal with spread or methods")
+			for _, property := range unwrapped.AsObjectLiteralExpression().Properties.Nodes {
+				if property.Kind != ast.KindPropertyAssignment && property.Kind != ast.KindShorthandPropertyAssignment {
+					return nil, nil, lowering.notYet(property, "JSON.stringify a literal with spread or methods")
 				}
-				key := f.Name()
+				key := property.Name()
 				if !ast.IsIdentifier(key) && key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNumericLiteral {
 					return nil, nil, lowering.notYet(key, "JSON.stringify computed keys")
 				}
@@ -181,9 +181,9 @@ func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSche
 						)
 					}
 				}
-				value := f
-				if f.Kind == ast.KindPropertyAssignment {
-					value = f.AsPropertyAssignment().Initializer
+				value := property
+				if property.Kind == ast.KindPropertyAssignment {
+					value = property.AsPropertyAssignment().Initializer
 				}
 				if addError := add(name, value); addError != nil {
 					return nil, nil, addError
@@ -191,17 +191,17 @@ func (lowering *lowering) jsonInput(node *ast.Node) (ir.Expression, *ir.JSONSche
 			}
 			// Integer indexes precede other strings, whose order is their insertion order.
 			sort.SliceStable(schema.Fields, func(left, right int) bool {
-				a, ai := jsonIndex(lowering.result.Strings[schema.Fields[left].Name])
-				b, bi := jsonIndex(lowering.result.Strings[schema.Fields[right].Name])
-				if ai != bi {
-					return ai
+				leftIndex, leftIndexed := jsonIndex(lowering.result.Strings[schema.Fields[left].Name])
+				rightIndex, rightIndexed := jsonIndex(lowering.result.Strings[schema.Fields[right].Name])
+				if leftIndexed != rightIndexed {
+					return leftIndexed
 				}
-				return ai && a < b
+				return leftIndexed && leftIndex < rightIndex
 			})
 		}
 		return literal, schema, nil
 	}
-	if schema, known := lowering.constructionJSON(n); known {
+	if schema, known := lowering.constructionJSON(unwrapped); known {
 		value, expressionError := lowering.expression(node)
 		return value, schema, expressionError
 	}
@@ -489,6 +489,8 @@ func (finder *cycleFinder) jsonReach(proven *checker.Type) (string, []*checker.T
 // jsonLibrary reports whether a type is the library's, the prelude's or Node's, or a class extending one:
 // such a value's storage is its own (a Date's, an Error's, a Map's), never the own fields Node prints. An
 // interface extending one declares no storage; the allocation behind it is judged as its own shape.
+// Mutates: seen is the walk's record of the types it has judged, shared down the recursion so a type that
+// holds itself ends the walk.
 func (lowering *lowering) jsonLibrary(proven *checker.Type, seen map[*checker.Type]bool) bool {
 	if seen[proven] {
 		return false

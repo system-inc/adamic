@@ -137,6 +137,10 @@ func (lowering *lowering) prototypeRead(node *ast.Node, name string) error {
 	}
 }
 
+// regexpGroupsAnswer is libraryObjectOwnAnswer's name for a RegExp match's groups, the one receiver here with no
+// prototype, so a direct call of an Object.prototype method on one throws (regexpGroupsMissingMethod).
+const regexpGroupsAnswer = "a RegExp match's groups"
+
 func (lowering *lowering) objectPrototypeCall(node, receiver *ast.Node, name string) (ir.Expression, bool, error) {
 	return lowering.objectPrototypeCallArguments(node, receiver, name, node.AsCallExpression().Arguments.Nodes)
 }
@@ -369,10 +373,6 @@ func (lowering *lowering) objectPrototypeCallArguments(
 		name+" on a "+typeName(of)+" (function source text and mixed value dispatch are not represented)",
 	)
 }
-
-// regexpGroupsAnswer is libraryObjectOwnAnswer's name for a RegExp match's groups, the one receiver here with no
-// prototype, so a direct call of an Object.prototype method on one throws (regexpGroupsMissingMethod).
-const regexpGroupsAnswer = "a RegExp match's groups"
 
 // libraryObjectOwnAnswer names a receiver whose toString or toLocaleString answers other than a plain object's on
 // Node, where lowering knows no answer of its own, or is empty. The constant tag Object.prototype's arm gives is
@@ -926,9 +926,9 @@ func (lowering *lowering) libraryErrorType() *checker.Type {
 // An unannotated const made directly from a plain literal has no boxed primitive hidden by a
 // structural view. Its shape is fixed; spreads and annotated/widened names need the whole scan.
 func (lowering *lowering) exactPlainObject(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) {
-		symbol := lowering.checker.GetSymbolAtLocation(node)
+	literal := ast.SkipParentheses(node)
+	if ast.IsIdentifier(literal) {
+		symbol := lowering.checker.GetSymbolAtLocation(literal)
 		if symbol == nil || len(symbol.Declarations) != 1 {
 			return false
 		}
@@ -939,16 +939,16 @@ func (lowering *lowering) exactPlainObject(node *ast.Node) bool {
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 			return false
 		}
-		node = declaration.AsVariableDeclaration().Initializer
-		if node == nil {
+		literal = declaration.AsVariableDeclaration().Initializer
+		if literal == nil {
 			return false
 		}
-		node = ast.SkipParentheses(node)
+		literal = ast.SkipParentheses(literal)
 	}
-	if node.Kind != ast.KindObjectLiteralExpression {
+	if literal.Kind != ast.KindObjectLiteralExpression {
 		return false
 	}
-	for _, field := range node.AsObjectLiteralExpression().Properties.Nodes {
+	for _, field := range literal.AsObjectLiteralExpression().Properties.Nodes {
 		if field.Kind == ast.KindSpreadAssignment {
 			return false
 		}

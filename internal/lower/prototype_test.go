@@ -121,7 +121,11 @@ func TestInheritedLibraryReadReceiversEachHaveOneTest(test *testing.T) {
 				if call, ok := expression.X.(*ast.CallExpr); ok && len(call.Args) == 2 {
 					if name, ok := call.Fun.(*ast.Ident); ok && name.Name == "sweepInheritedLibraryReads" {
 						if literal, ok := call.Args[1].(*ast.BasicLit); ok && literal.Kind == token.STRING {
-							receiver, _ = strconv.Unquote(literal.Value)
+							unquoted, unquoteError := strconv.Unquote(literal.Value)
+							if unquoteError != nil {
+								test.Fatalf("%s: %v", function.Name.Name, unquoteError)
+							}
+							receiver = unquoted
 						}
 					}
 				}
@@ -201,13 +205,13 @@ func sweepInheritedLibraryReads(test *testing.T, receiver string) {
 				if writeError := os.WriteFile(path, []byte(source+"\n"+read+";\n"), 0o644); writeError != nil {
 					test.Fatal(writeError)
 				}
-				program, err := load.Load([]string{path})
-				if err != nil {
+				program, loadError := load.Load([]string{path})
+				if loadError != nil {
 					var check *load.CheckError
-					if !declared[member] && errors.As(err, &check) {
+					if !declared[member] && errors.As(loadError, &check) {
 						return
 					} // Legacy members absent from es2024.
-					test.Fatal(err)
+					test.Fatal(loadError)
 				}
 				entry := program.Files()[0]
 				checker, release := program.Checker(context.Background(), entry)
@@ -229,19 +233,20 @@ func sweepInheritedLibraryReads(test *testing.T, receiver string) {
 				}
 				expression := entry.Statements.Nodes[len(entry.Statements.Nodes)-1].AsExpressionStatement().Expression
 				var got ir.Expression
+				var readError error
 				if bracket {
-					got, err = lowering.elementAccess(expression)
+					got, readError = lowering.elementAccess(expression)
 				} else {
-					got, err = lowering.property(expression)
+					got, readError = lowering.property(expression)
 				}
 				var refused *Refused
-				if !errors.As(err, &refused) || got != nil {
+				if !errors.As(readError, &refused) || got != nil {
 					test.Fatalf(
 						"inherited %s read became %T (%#v), error %v; want a lowering refusal before any own-field load",
 						member,
 						got,
 						got,
-						err,
+						readError,
 					)
 				}
 			})

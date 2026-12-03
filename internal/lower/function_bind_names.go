@@ -94,7 +94,8 @@ func (lowering *lowering) boundNameReach() func(*ast.Node) ([]int, bool) {
 	}
 	var scan ast.Visitor
 	scan = func(node *ast.Node) bool {
-		var receiver, key *ast.Node
+		var receiver *ast.Node
+		var key *ast.Node
 		if node.Kind == ast.KindElementAccessExpression && ast.IsAssignmentTarget(node) {
 			receiver, key = node.AsElementAccessExpression().Expression, node.AsElementAccessExpression().ArgumentExpression
 		}

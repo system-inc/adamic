@@ -28,14 +28,14 @@ func (lowering *lowering) nodeLibraryMember(node *ast.Node) string {
 }
 
 func (lowering *lowering) nodeLibrarySymbol(node *ast.Node) *ast.Symbol {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindCallExpression {
-		node = ast.SkipParentheses(node.AsCallExpression().Expression)
+	named := ast.SkipParentheses(node)
+	if named.Kind == ast.KindCallExpression {
+		named = ast.SkipParentheses(named.AsCallExpression().Expression)
 	}
-	if node.Kind == ast.KindNewExpression {
-		node = ast.SkipParentheses(node.AsNewExpression().Expression)
+	if named.Kind == ast.KindNewExpression {
+		named = ast.SkipParentheses(named.AsNewExpression().Expression)
 	}
-	return lowering.symbol(node)
+	return lowering.symbol(named)
 }
 
 // nodeLibraryName is the name a Node library declaration is registered by: its module, the classes
@@ -126,23 +126,25 @@ func (lowering *lowering) nodeHostObject(proven *checker.Type) (registered func(
 // nodeHostObject's registration does, node:fs.FSWatcher.on for an FSWatcher's inherited on: for a
 // call through the member, the member's property access, or its name. It's "" for anything else.
 func (lowering *lowering) nodeHostOwnedMember(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindCallExpression {
-		node = ast.SkipParentheses(node.AsCallExpression().Expression)
+	access := ast.SkipParentheses(node)
+	if access.Kind == ast.KindCallExpression {
+		access = ast.SkipParentheses(access.AsCallExpression().Expression)
 	}
-	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
-		node = node.Parent
+	if access.Parent != nil &&
+		access.Parent.Kind == ast.KindPropertyAccessExpression &&
+		access.Parent.Name() == access {
+		access = access.Parent
 	}
-	if node.Kind != ast.KindPropertyAccessExpression {
+	if access.Kind != ast.KindPropertyAccessExpression {
 		return ""
 	}
 	owner := lowering.checker.GetNonNullableType(
-		lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression),
+		lowering.checker.GetTypeAtLocation(access.AsPropertyAccessExpression().Expression),
 	)
 	if _, host := lowering.nodeHostObject(owner); !host {
 		return ""
 	}
-	return nodeLibraryName(owner.Symbol()) + "." + node.Name().Text()
+	return nodeLibraryName(owner.Symbol()) + "." + access.Name().Text()
 }
 
 // nodeHostViewDepth bounds how far nodeHostViewReach follows a view into its members' types, and
@@ -212,6 +214,8 @@ type nodeHostViewPair struct {
 // and anything callable through its call and construct results. So a container holding one, or a
 // function giving one, is the host object seen through the container's view. A type parameter in
 // the view is seen as its constraint, which is all its body can name.
+// Mutates: seen is the walk's record of the pairs it has judged, shared down the recursion so a pair that
+// leads back to itself ends the walk.
 func (lowering *lowering) nodeHostViewReach(
 	own, view *checker.Type,
 	depth int,
@@ -241,37 +245,38 @@ func (lowering *lowering) nodeHostViewReach(
 	if parameter && view.Flags()&checker.TypeFlagsInstantiableNonPrimitive != 0 && lowering.nodeHoldsHost(own) {
 		return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 	}
-	if view.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		constraint := lowering.checker.GetBaseConstraintOfType(view)
+	viewed := view
+	if viewed.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		constraint := lowering.checker.GetBaseConstraintOfType(viewed)
 		if constraint == nil ||
-			constraint == view ||
+			constraint == viewed ||
 			constraint.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 {
 			if parameter && lowering.nodeHoldsHost(own) {
 				return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 			}
 			return ""
 		}
-		view = lowering.checker.GetNonNullableType(constraint)
+		viewed = lowering.checker.GetNonNullableType(constraint)
 	}
-	if parameter && view.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 && lowering.nodeHoldsHost(own) {
+	if parameter && viewed.Flags()&(checker.TypeFlagsAny|checker.TypeFlagsUnknown) != 0 && lowering.nodeHoldsHost(own) {
 		return nodeHostViewOpaque + lowering.checker.TypeToString(own)
 	}
-	view = lowering.checker.GetNonNullableType(view)
+	viewed = lowering.checker.GetNonNullableType(viewed)
 	registered, host := lowering.nodeHostObject(own)
 	// A primitive view can't hold an object at all, a host object or one holding it.
-	if own == view ||
-		seen[nodeHostViewPair{own, view, parameter}] ||
-		!host && !lowering.nodeHoldsHost(own) && !lowering.nodeHoldsHost(view) ||
-		view.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 {
+	if own == viewed ||
+		seen[nodeHostViewPair{own, viewed, parameter}] ||
+		!host && !lowering.nodeHoldsHost(own) && !lowering.nodeHoldsHost(viewed) ||
+		viewed.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsUnion|checker.TypeFlagsIntersection) == 0 {
 		return ""
 	}
 	// A union's properties are only those its members share, so each object member the value fits
 	// is judged on its own: the program narrows to one and reaches all of its members. A member it
 	// doesn't fit, a primitive or another host type among them, can't hold it. An intersection's
 	// properties are already every member's.
-	if view.Flags()&checker.TypeFlagsUnion != 0 {
-		seen[nodeHostViewPair{own, view, parameter}] = true
-		for _, member := range view.Types() {
+	if viewed.Flags()&checker.TypeFlagsUnion != 0 {
+		seen[nodeHostViewPair{own, viewed, parameter}] = true
+		for _, member := range viewed.Types() {
 			if member.Flags()&checker.TypeFlagsObject == 0 || !lowering.checker.IsTypeAssignableTo(own, member) {
 				continue
 			}
@@ -286,13 +291,13 @@ func (lowering *lowering) nodeHostViewReach(
 		// proved holds none (one that it has never gets this far).
 		return nodeHostViewTooDeep + lowering.checker.TypeToString(own)
 	}
-	seen[nodeHostViewPair{own, view, parameter}] = true
+	seen[nodeHostViewPair{own, viewed, parameter}] = true
 	// A function or a class seen as a callable view gives what its calls give: each call or construct
 	// signature's result is paired with the view's, as a callable property's are below.
 	for _, kind := range []checker.SignatureKind{checker.SignatureKindCall, checker.SignatureKindConstruct} {
 		if reached := lowering.nodeHostSignaturesReach(
 			lowering.checker.GetSignaturesOfType(own, kind),
-			lowering.checker.GetSignaturesOfType(view, kind),
+			lowering.checker.GetSignaturesOfType(viewed, kind),
 			depth,
 			seen,
 			parameter,
@@ -302,8 +307,8 @@ func (lowering *lowering) nodeHostViewReach(
 	}
 	// A library container that's an instantiated generic (an array, a tuple, a Map, a Promise) holds
 	// what its type arguments are, so they're paired with the view's, and its methods aren't walked.
-	if !host && lowering.nodeLibraryContainer(own) && view.ObjectFlags()&checker.ObjectFlagsReference != 0 {
-		held, seenAs := lowering.checker.GetTypeArguments(own), lowering.checker.GetTypeArguments(view)
+	if !host && lowering.nodeLibraryContainer(own) && viewed.ObjectFlags()&checker.ObjectFlagsReference != 0 {
+		held, seenAs := lowering.checker.GetTypeArguments(own), lowering.checker.GetTypeArguments(viewed)
 		if len(held) == len(seenAs) {
 			for index := range held {
 				if reached := lowering.nodeHostViewReach(
@@ -319,7 +324,7 @@ func (lowering *lowering) nodeHostViewReach(
 			return ""
 		}
 	}
-	for _, property := range lowering.checker.GetPropertiesOfType(view) {
+	for _, property := range lowering.checker.GetPropertiesOfType(viewed) {
 		// Only declaration admission supplies absent; recursive and later views register every member.
 		if len(absent) != 0 && absent[0][property.Name] {
 			continue
@@ -364,7 +369,7 @@ func (lowering *lowering) nodeHostViewReach(
 			return reached
 		}
 	}
-	for _, index := range lowering.checker.GetIndexInfosOfType(view) {
+	for _, index := range lowering.checker.GetIndexInfosOfType(viewed) {
 		for _, held := range lowering.checker.GetIndexInfosOfType(own) {
 			if held.KeyType() == index.KeyType() {
 				if reached := lowering.nodeHostViewReach(
@@ -511,14 +516,14 @@ func (lowering *lowering) nodeHostParameterPositions(from, to *checker.Signature
 }
 
 func (lowering *lowering) nodeHostParameterCount(signature *checker.Signature) int {
-	n := len(signature.Parameters())
-	if signature.HasRestParameter() && n != 0 {
-		rest := lowering.checker.GetTypeOfSymbol(signature.Parameters()[n-1])
+	count := len(signature.Parameters())
+	if signature.HasRestParameter() && count != 0 {
+		rest := lowering.checker.GetTypeOfSymbol(signature.Parameters()[count-1])
 		if checker.IsTupleType(rest) {
-			return n - 1 + len(lowering.checker.GetTypeArguments(rest))
+			return count - 1 + len(lowering.checker.GetTypeArguments(rest))
 		}
 	}
-	return n
+	return count
 }
 
 // nodeLibraryContainer says whether a type is a tuple or an instantiated generic the library
@@ -734,7 +739,7 @@ func (lowering *lowering) nodeLibraryRefusal(node *ast.Node) error {
 	if nodeProcessSignatureError := lowering.nodeProcessSignature(node); nodeProcessSignatureError != nil {
 		return nodeProcessSignatureError
 	}
-	if found, nodeCommonJsUseRefusalError := lowering.nodeCommonJSUseRefusal(node); found {
+	if found, nodeCommonJsUseRefusalError := lowering.nodeCommonJsUseRefusal(node); found {
 		return nodeCommonJsUseRefusalError
 	}
 	if found, nodeWatchUseRefusalError := lowering.nodeWatchUseRefusal(node); found {

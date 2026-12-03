@@ -45,6 +45,7 @@ func TestParameterPropertiesSoundness(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var refused *Refused
 			if !errors.As(lowerSourceError, &refused) || !strings.Contains(lowerSourceError.Error(), probe.reason) {

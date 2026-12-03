@@ -13,18 +13,18 @@ func (lowering *lowering) regexCallbackNoCaptures(node *ast.Node, depth int) boo
 	if depth > 32 {
 		return false
 	}
-	node = ast.SkipParentheses(node)
+	producer := ast.SkipParentheses(node)
 	pattern, flags := "", ""
-	switch node.Kind {
+	switch producer.Kind {
 	case ast.KindRegularExpressionLiteral:
-		text := node.Text()
+		text := producer.Text()
 		end := strings.LastIndex(text, "/")
 		if end <= 0 {
 			return false
 		}
 		pattern, flags = text[1:end], text[end+1:]
 	case ast.KindIdentifier:
-		symbol := lowering.symbol(node)
+		symbol := lowering.symbol(producer)
 		if symbol == nil || len(symbol.Declarations) != 1 {
 			return false
 		}
@@ -36,7 +36,7 @@ func (lowering *lowering) regexCallbackNoCaptures(node *ast.Node, depth int) boo
 		}
 		return lowering.regexCallbackNoCaptures(declaration.AsVariableDeclaration().Initializer, depth+1)
 	case ast.KindConditionalExpression:
-		conditional := node.AsConditionalExpression()
+		conditional := producer.AsConditionalExpression()
 		return lowering.regexCallbackNoCaptures(conditional.WhenTrue, depth+1) &&
 			lowering.regexCallbackNoCaptures(conditional.WhenFalse, depth+1)
 	default:
@@ -61,6 +61,8 @@ func (lowering *lowering) regexCallbackNoCaptures(node *ast.Node, depth int) boo
 			return typed.Kind != regex.Capturing && present(typed.Body)
 		case *regex.Quantifier:
 			return present(typed.Atom)
+		default:
+			// Any other node, a character, a class, a dot, an assertion or a backreference, makes no capture.
 		}
 		return true
 	}

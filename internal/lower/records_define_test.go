@@ -37,6 +37,7 @@ func TestRecordDefineHiddenLowers(test *testing.T) {
 		`function hide(r:Record<string,number[]>, list:number[]):void { Object.defineProperty(r, "main", {enumerable:false, writable:false, value:list}); } hide({}, [1]);`,
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -110,6 +111,7 @@ put(r,'x'); drop(r,'x'); named(r); coalesce(r); other(r); move({x:1});
 		},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, probe.source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -254,6 +256,7 @@ func TestRecordDefineHiddenRefusals(test *testing.T) {
 		},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			program, lowerSourceError := lowerSource(test, probe.source)
 			var notYet *NotYet
 			var refused *Refused

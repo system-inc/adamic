@@ -190,6 +190,8 @@ func TestProduct_EnumerationReachViewPassMutant(test *testing.T) {
 func TestEnumerationReachMutantsAreCaught(test *testing.T) {
 	test.Parallel()
 	for _, enumerationReachMutation := range enumerationReachMutations {
+		// Not parallel: the box's cores and memory, which each mutant binary shares with this package's own
+		// tests, so the mutants run one at a time.
 		test.Run(enumerationReachMutation.name, func(test *testing.T) {
 			binary := enumerationReachMutantBinary(test, enumerationReachMutation)
 			command := exec.CommandContext(

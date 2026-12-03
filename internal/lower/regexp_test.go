@@ -60,9 +60,15 @@ func TestRegExpSourceNode(test *testing.T) {
 	if decodeError := json.Unmarshal(output, &expected); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	for index, c := range cases {
-		if got := escapeRegexSource(c[0], c[1]); got != expected[index] {
-			test.Errorf("source differs: %q/%s got=%q Node=%q", c[0], c[1], got, expected[index])
+	for index, sourceAndFlags := range cases {
+		if got := escapeRegexSource(sourceAndFlags[0], sourceAndFlags[1]); got != expected[index] {
+			test.Errorf(
+				"source differs: %q/%s got=%q Node=%q",
+				sourceAndFlags[0],
+				sourceAndFlags[1],
+				got,
+				expected[index],
+			)
 		}
 	}
 	lone := string([]byte{0xed, 0xa0, 0x80})

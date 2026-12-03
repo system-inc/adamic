@@ -9,6 +9,8 @@ import (
 	"testing"
 )
 
+const phantomObjectPresenceFix = "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
+
 // Mutant run and restored: accepting array bases only lets q06.ts lower again.
 // q06.a retains the older overload refusal once the presence guard is removed.
 func TestPhantomObjectPresenceLanguage(test *testing.T) {
@@ -63,7 +65,7 @@ func TestPhantomObjectPresenceLanguage(test *testing.T) {
 		for _, extension := range []string{".ts", ".a"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerError := lowerSourceAs(test, row.source, extension)
 				want := "main" +
 					extension +
 					":" +
@@ -74,7 +76,7 @@ func TestPhantomObjectPresenceLanguage(test *testing.T) {
 					(row.name == "p11_predicate_never" || row.name == "q07_predicate_never_object") {
 					// .a already refuses these predicates before reaching their observation.
 					prior := "main.a:3:53: Adamic 0.1 refuses a type predicate whose return is not proven (true return narrows to Node, not TaggedNode); inline the check where you use it, or return a discriminant comparison on the unmodified parameter (adamic/no-type-predicate)"
-					phantomObjectPresenceWant(test, err, prior)
+					phantomObjectPresenceWant(test, lowerError, prior)
 					path := writeAgreementSource(test, "main.a", row.source)
 					program, loadError := load.Load([]string{path})
 					if loadError != nil {
@@ -96,9 +98,9 @@ func TestPhantomObjectPresenceLanguage(test *testing.T) {
 					if in == nil {
 						test.Fatal("missing in test")
 					}
-					err = lowering.phantomPresenceRefusal(in)
+					lowerError = lowering.phantomPresenceRefusal(in)
 				}
-				phantomObjectPresenceWant(test, err, want)
+				phantomObjectPresenceWant(test, lowerError, want)
 			})
 		}
 	}
@@ -113,8 +115,6 @@ func TestPhantomObjectPresenceRealMember(test *testing.T) {
 		)
 	}
 }
-
-const phantomObjectPresenceFix = "a phantom brand is never present at run time, so test the value's real fields, or test it as its base type (rulings.md:31)"
 
 func phantomObjectPresenceWant(test *testing.T, sourceError error, want string) {
 	test.Helper()
@@ -286,17 +286,17 @@ func TestPhantomObjectPresenceEdges(test *testing.T) {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(row.name+extension, func(test *testing.T) {
 				test.Parallel()
-				_, err := lowerSourceAs(test, row.source, extension)
+				_, lowerError := lowerSourceAs(test, row.source, extension)
 				if row.name == "numeric write" {
-					if err == nil || !strings.HasSuffix(
-						err.Error(),
+					if lowerError == nil || !strings.HasSuffix(
+						lowerError.Error(),
 						"main"+
 							extension+
 							":1:31: stage 0 can't lower a non-mutable unrestricted string signature, or numeric, symbol, patterned or callable dictionary storage yet",
 					) {
-						test.Fatalf("numeric dictionary changed its earlier stop: %v", err)
+						test.Fatalf("numeric dictionary changed its earlier stop: %v", lowerError)
 					}
-					err = phantomObjectPresenceRule(test, row.source, extension)
+					lowerError = phantomObjectPresenceRule(test, row.source, extension)
 				}
 				want := "main" +
 					extension +
@@ -310,7 +310,7 @@ func TestPhantomObjectPresenceEdges(test *testing.T) {
 					row.road +
 					"); " +
 					phantomObjectPresenceFix
-				phantomObjectPresenceWant(test, err, want)
+				phantomObjectPresenceWant(test, lowerError, want)
 			})
 		}
 	}
@@ -320,26 +320,27 @@ func TestPhantomObjectPresenceEdges(test *testing.T) {
 func phantomObjectPresenceRule(test *testing.T, source, extension string) error {
 	test.Helper()
 	path := writeAgreementSource(test, "main"+extension, source)
-	program, err := load.Load([]string{path})
-	if err != nil {
-		test.Fatal(err)
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
 	lowering := lowering{program: program, checker: checked}
+	var refusal error
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
-		if err != nil {
+		if refusal != nil {
 			return true
 		}
-		err = lowering.phantomPresenceRefusal(node)
-		if err != nil {
+		refusal = lowering.phantomPresenceRefusal(node)
+		if refusal != nil {
 			return true
 		}
 		return node.ForEachChild(visit)
 	}
 	program.Files()[0].AsNode().ForEachChild(visit)
-	return err
+	return refusal
 }
 
 const phantomObjectTaggedSource = `interface Node { readonly kind: number }

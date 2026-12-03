@@ -84,6 +84,8 @@ console.log(String(value(right(wrap))));
 `},
 	}
 	for _, program := range programs {
+		// Not parallel: each row points the package's projectionFramesOpened at its own count, which every
+		// projected query in the package adds to while it's set.
 		test.Run(program.name, func(test *testing.T) {
 			source := callReceiverTypes + program.source
 			var frames atomic.Int64
@@ -98,9 +100,9 @@ console.log(String(value(right(wrap))));
 			defer poll.Stop()
 			for lowered := false; !lowered; {
 				select {
-				case err := <-done:
-					if err != nil {
-						test.Fatalf("want it lowered, got %v", err)
+				case lowerError := <-done:
+					if lowerError != nil {
+						test.Fatalf("want it lowered, got %v", lowerError)
 					}
 					lowered = true
 				case <-poll.C:

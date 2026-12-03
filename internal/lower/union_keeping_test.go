@@ -46,6 +46,7 @@ const viewed: { readonly kind: 'v'; readonly v: Weak<Box> } | { readonly kind: '
 			},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				source := unionKeepingPrelude + row.source
 				_, lowerSourceAsError := lowerSourceAs(test, source, extension)
 				var ny *NotYet
@@ -157,6 +158,7 @@ console.log(String(read({kind:'circle',radius:3})));`,
 			},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				source := row.source
 				if row.name == "checked_downcast" && extension == ".ts" {
 					// .ts checks the cast's discriminant; .a requires explicit narrowing.
@@ -177,6 +179,7 @@ func TestUnionKeepingGrow(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			// Load the growing types without asking the checker to relate them: this
 			// pins the keeping walk's bound, independently of the view pre-pass.
 			program, loadError := load.Load([]string{writeAgreementSource(
@@ -194,7 +197,8 @@ declare const to: To;`,
 			}
 			checked, release := program.Checker(test.Context(), program.Files()[0])
 			defer release()
-			var from, to *checker.Type
+			var from *checker.Type
+			var to *checker.Type
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
 				if ast.IsIdentifier(node) {
@@ -253,6 +257,7 @@ if (viewed !== undefined && viewed.kind === 'b') console.log(viewed.label);
 `, "Weak<A> | Weak<B>", "Weak<A> | B"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				if !errors.As(lowerSourceAsError, &ny) {
@@ -276,7 +281,8 @@ declare const to: To;`)},
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
-				var from, to *checker.Type
+				var from *checker.Type
+				var to *checker.Type
 				var visit ast.Visitor
 				visit = func(node *ast.Node) bool {
 					if ast.IsIdentifier(node) {
@@ -357,6 +363,7 @@ console.log(got.kind === "v" ? got.v?.label ?? "none" : "w");
 `, ":7:30"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + row.where
@@ -401,6 +408,7 @@ if (viewed.kind === 'v') console.log(typeof viewed.f());
 			},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + ":6:24"
@@ -437,6 +445,7 @@ if (viewed.kind === 'v') console.log(typeof viewed.f());
 `},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				lowersAndAgreesWithNodeAs(test, row.source, extension)
 			})
 		}
@@ -447,6 +456,7 @@ func TestUnionKeepingCallableGrow(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			// Load the growing types without asking the checker to relate them: this
 			// pins the keeping walk's bound, independently of the view pre-pass.
 			program, loadError := load.Load([]string{writeAgreementSource(
@@ -464,7 +474,8 @@ declare const to: To;`,
 			}
 			checked, release := program.Checker(test.Context(), program.Files()[0])
 			defer release()
-			var from, to *checker.Type
+			var from *checker.Type
+			var to *checker.Type
 			var visit ast.Visitor
 			visit = func(node *ast.Node) bool {
 				if ast.IsIdentifier(node) {
@@ -495,6 +506,7 @@ func TestUnionKeepingFunctionMemberStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
 type A = ((x: number | string) => string) | Box;
 type Viewed = ((x: number) => string) | Box;
@@ -521,6 +533,7 @@ func TestUnionKeepingFunctionMemberResultStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			// The top-level scalar-result view also stops at 1:61, so this follows the same rule.
 			_, lowerSourceAsError := lowerSourceAs(test, `type Box = { readonly kind: 'box'; readonly label: string };
 type A = (() => number) | Box;
@@ -566,13 +579,15 @@ declare const to: Twin;`,
 	for name, source := range shapes {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(name+extension, func(test *testing.T) {
+				test.Parallel()
 				program, loadError := load.Load([]string{writeAgreementSource(test, "main"+extension, source)})
 				if loadError != nil {
 					test.Fatal(loadError)
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
-				var from, to *checker.Type
+				var from *checker.Type
+				var to *checker.Type
 				var visit ast.Visitor
 				visit = func(node *ast.Node) bool {
 					if ast.IsIdentifier(node) {
@@ -610,6 +625,7 @@ func TestUnionKeepingMethodPropertyStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
@@ -638,6 +654,7 @@ func TestUnionKeepingClassMethodPropertyStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
@@ -669,6 +686,7 @@ func TestUnionKeepingMethodPropertyAgree(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			lowersAndAgreesWithNodeAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
@@ -722,6 +740,7 @@ interface B { readonly kind: 'b'; readonly count: number }
 			{"this_missing", `(this: Box, n: number) => string`, `(n: number) => string`, ``, true},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				source := "import type { Weak } from 'adamic';\ninterface Box { readonly label: string }\n" +
 					row.prelude +
 					"\ndeclare const from: " +
@@ -735,7 +754,8 @@ interface B { readonly kind: 'b'; readonly count: number }
 				}
 				checked, release := program.Checker(test.Context(), program.Files()[0])
 				defer release()
-				var from, to *checker.Type
+				var from *checker.Type
+				var to *checker.Type
 				var visit ast.Visitor
 				visit = func(node *ast.Node) bool {
 					if ast.IsIdentifier(node) {
@@ -797,7 +817,10 @@ console.log(values.map((value: number | string): string => typeof value === 'num
 		} {
 			test.Run(
 				row.name+extension,
-				func(test *testing.T) { lowersAndAgreesWithNodeAs(test, row.source, extension) },
+				func(test *testing.T) {
+					test.Parallel()
+					lowersAndAgreesWithNodeAs(test, row.source, extension)
+				},
 			)
 		}
 	}
@@ -856,6 +879,7 @@ see(new Getter());
 `, ":6:88", `a Getter | { readonly kind: "w"; } seen as a { readonly kind: "v"; readonly v: Weak<Box>; } | { readonly kind: "w"; }`},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				if !errors.As(lowerSourceAsError, &ny) ||
@@ -878,6 +902,7 @@ func TestUnionKeepingSeveralCallableGuardStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 class Box {
   readonly label: string;
@@ -891,7 +916,7 @@ function run(value: Value): void {
   const x: View = value;
   if (isNumber(x)) console.log(x(1));
 }
-function f(x: number | string): string { return typeof x === 'number' ? `+"`"+`n${x}`+"`"+` : x; }
+function f(x: number | string): string { return typeof x === 'number' ? `+"`n${x}`"+` : x; }
 run(f);
 `, extension)
 			var refused *Refused
@@ -912,6 +937,7 @@ func TestUnionKeepingMissingPropertyWideningStops(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 const owner: Box = { label: 'label' };
@@ -946,6 +972,7 @@ func TestUnionKeepingMethodViewPropertySourceStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
@@ -969,6 +996,7 @@ if (viewed.kind === 'read') console.log(viewed.read(make()));
 			}
 		})
 		test.Run("reverse"+extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
@@ -998,6 +1026,7 @@ func TestUnionKeepingPromiseTypeArgumentsStop(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, `import type { Weak } from 'adamic';
 interface Box { readonly label: string }
 type Strong = { readonly kind: 'v'; readonly v: Box } | { readonly kind: 'w'; readonly w: number };
@@ -1060,6 +1089,7 @@ await main();
 `, ":10:"},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				want := "main" + extension + row.line
@@ -1075,6 +1105,7 @@ func TestUnionKeepingPromiseTypeArgumentsAgree(test *testing.T) {
 	test.Parallel()
 	for _, extension := range []string{".a", ".ts"} {
 		test.Run(extension, func(test *testing.T) {
+			test.Parallel()
 			lowersAndAgreesWithNodeAs(test, `interface Box { readonly label: string }
 async function produce(): Promise<Box> { return { label: 'label' }; }
 function hold(): Promise<Box> | number { return produce(); }
@@ -1165,6 +1196,7 @@ viewed.then((x) => { console.log(show(x)); });
 `, ":8:37", shapeFitPromiseStop, false},
 		} {
 			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
 				var ny *NotYet
 				var refused *Refused

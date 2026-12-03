@@ -22,6 +22,10 @@ import (
 // referenceViewContractNames is the walk viewContractNames replaced (#3znvza1), kept here alone as the reference:
 // it adds every field name a contract checks, through its fields and members, crossing every contract it reaches
 // again for each root. Visits, when it isn't nil, counts the contracts it enters.
+// Mutates: names is the set of field names the caller gathers, which the walk adds each one it meets to.
+// Mutates: seen is the walk's record of the contracts it has entered, shared down the recursion so a cycle of
+// contracts ends the walk.
+// Mutates: visits is the caller's count of the contracts entered, which each one the walk enters adds to.
 func referenceViewContractNames(
 	contracts []ir.ViewContract,
 	id ir.ViewContractID,
@@ -186,7 +190,11 @@ func (comparison *viewContractNamesComparison) install(test *testing.T) {
 		reference := referenceViewLie(lowering, view, &visits)
 		comparison.visits.Add(visits)
 		recorded, _ := comparison.records.LoadOrStore(lowering.program, &viewContractNamesRecord{})
-		record := recorded.(*viewContractNamesRecord)
+		record, isRecord := recorded.(*viewContractNamesRecord)
+		if !isRecord {
+			// Invariant: this LoadOrStore is records' only writer, and it stores a *viewContractNamesRecord.
+			panic(fmt.Sprintf("view contract names: records holds a %T", recorded))
+		}
 		record.views++
 		record.contracts = lowering.result.ViewContracts
 		if difference := viewLieDifference(lie, reference); difference != "" {
@@ -222,13 +230,19 @@ func (comparison *viewContractNamesComparison) lower(
 				test.Fatalf("%s: %v", path, failure)
 			}
 		}()
-		_, _ = Lower(context.Background(), loaded)
+		// Ignored: whether the program lowers is beside the point; what fails the test is a panic, a difference the
+		// installed comparison found, which the recover above turns into the failure.
+		Lower(context.Background(), loaded)
 	}()
 	recorded, ok := comparison.records.Load(loaded)
 	if !ok {
 		return &viewContractNamesRecord{}
 	}
-	return recorded.(*viewContractNamesRecord)
+	record, isRecord := recorded.(*viewContractNamesRecord)
+	if !isRecord {
+		test.Fatalf("%s: records holds a %T", path, recorded)
+	}
+	return record
 }
 
 // lowerSource lowers source, written to a .ts file of its own, with the comparison installed.
@@ -349,6 +363,7 @@ func TestViewContractNamesKeepEveryLieOfWrittenPrograms(test *testing.T) {
 	comparison := &viewContractNamesComparison{}
 	comparison.install(test)
 	test.Run("cycle", func(test *testing.T) {
+		test.Parallel()
 		record := comparison.lowerSource(test, viewContractNamesCycle)
 		if record.views < 2 {
 			test.Fatalf("%d views compared, want the casts to A and B", record.views)
@@ -371,6 +386,7 @@ func TestViewContractNamesKeepEveryLieOfWrittenPrograms(test *testing.T) {
 		}
 	})
 	test.Run("diamond", func(test *testing.T) {
+		test.Parallel()
 		record := comparison.lowerSource(test, viewContractNamesDiamond)
 		if record.views < 1 {
 			test.Fatal("no view compared, want the cast to Top")
@@ -431,7 +447,10 @@ func TestViewContractNamesKeepEveryLieOfTheCorpus(test *testing.T) {
 			programs = append(programs, name)
 		}
 	}
-	var viewed, views atomic.Int64
+	var viewed atomic.Int64
+	var views atomic.Int64
+	// Not parallel: viewed and views, which every program's subtest adds to and this test reads once the group,
+	// which waits for all of them, returns.
 	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
 			test.Run(name, func(test *testing.T) {

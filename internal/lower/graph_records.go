@@ -117,6 +117,10 @@ func (finder *cycleFinder) heldRecords(proven *checker.Type) []*checker.Type {
 	return records
 }
 
+// heldRecordsSeen is heldRecords' walk, which adds each record type it finds to records.
+// Mutates: seen is the walk's record of the types it has met, shared down the recursion so a type that holds
+// itself ends the walk.
+// Mutates: records is the list heldRecords gives back, which each step of the walk adds to.
 func (finder *cycleFinder) heldRecordsSeen(
 	proven *checker.Type,
 	seen map[*checker.Type]bool,
@@ -234,6 +238,9 @@ func (lowering *lowering) recordLiteralType(node *ast.Node) *checker.Type {
 // every record made: a record whose types only pass near a cycle, written into no seed, isn't on one,
 // and lowers (method_bind.a's dictionary, #a9e21hc's control). A record type the checker didn't name is
 // a nil one, which judgeRecordSlots fails closed on. found is the types already reached, which it adds to.
+// Mutates: found is the caller's set of record types already reached, shared across its seeds so each is
+// added once.
+// Mutates: records is the caller's list of the record types reached, which this adds each new one to.
 func (finder *cycleFinder) reachedRecords(
 	value, holder *checker.Type,
 	found map[*checker.Type]bool,

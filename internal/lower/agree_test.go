@@ -104,6 +104,19 @@ func TestProduct_LowerAgreementNative(test *testing.T) {
 	}
 }
 
+// agreementArchiveOwners are the product tests that build the release archives an agreement
+// native links, one a group of runtimeproducts' Sets, and agreementArchiveGroup the one group
+// whose test TestProduct_LowerAgreementNative waits for in cloud/fast-gate/product-order.json:
+// every program in agreementproducts' programs turns on no feature, the first set. It finds the
+// archive its C needs by name, and a program needing another group's fails, naming the file.
+// agreementCOwner is the product test that builds the lower agreement C, which
+// TestProduct_LowerAgreementNative waits for there too.
+const (
+	agreementArchiveOwners = "internal/oracle TestProduct_NativeRuntimesRelease"
+	agreementArchiveGroup  = 0
+	agreementCOwner        = "internal/lower TestProduct_LowerAgreementC"
+)
+
 // Handed the archive native.Build links, native.BuildLean writes Build's bytes for every
 // program in agreementproducts' programs, wherever its output is and whatever jobserver it's
 // handed, and handed the release archive runtimeproducts holds, the same bytes again: the
@@ -243,7 +256,11 @@ func agreementJobserver(test *testing.T, tokens int) *native_runtime.Jobserver {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	test.Cleanup(func() { filler.Close() })
+	test.Cleanup(func() {
+		if closeError := filler.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	})
 	if _, writeError := filler.Write([]byte(strings.Repeat("+", tokens))); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -273,19 +290,6 @@ func agreeSourceNative(test testing.TB, name string) *ir.Program {
 	compareNativeAgreement(test, got, want)
 	return program
 }
-
-// agreementArchiveOwners are the product tests that build the release archives an agreement
-// native links, one a group of runtimeproducts' Sets, and agreementArchiveGroup the one group
-// whose test TestProduct_LowerAgreementNative waits for in cloud/fast-gate/product-order.json:
-// every program in agreementproducts' programs turns on no feature, the first set. It finds the
-// archive its C needs by name, and a program needing another group's fails, naming the file.
-// agreementCOwner is the product test that builds the lower agreement C, which
-// TestProduct_LowerAgreementNative waits for there too.
-const (
-	agreementArchiveOwners = "internal/oracle TestProduct_NativeRuntimesRelease"
-	agreementArchiveGroup  = 0
-	agreementCOwner        = "internal/lower TestProduct_LowerAgreementC"
-)
 
 // agreementC is the lower agreement C's directory, found first, as the release archive
 // is: built ahead by its owner under the trace, and outside it built here when it's missed.
@@ -324,7 +328,8 @@ func runAgreementNative(test testing.TB, product, name string) nodeObservation {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	exit := 0
@@ -405,14 +410,15 @@ func agreeEntry(
 	mutate func(*ir.Program),
 ) *ir.Program {
 	agreementTesting.Helper()
-	if program == nil {
-		program = lowerAgreementEntry(agreementTesting, path)
+	lowered := program
+	if lowered == nil {
+		lowered = lowerAgreementEntry(agreementTesting, path)
 	}
 	if mutate != nil {
-		mutate(program)
+		mutate(lowered)
 	}
 	generated := filepath.Join(agreementTesting.TempDir(), "generated.mjs")
-	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(lowered)), 0o644); writeError != nil {
 		agreementTesting.Fatal(writeError)
 	}
 	want := runAgreementNode(agreementTesting, path)
@@ -431,7 +437,7 @@ func agreeEntry(
 	if checkedFailure != nil && !bytes.Equal(got.stderr, want.stderr) {
 		agreementTesting.Fatalf("checked predicate stderr = %q, want %q", got.stderr, want.stderr)
 	}
-	return program
+	return lowered
 }
 
 func runAgreementNode(agreementTesting agreementTesting, path string) nodeObservation {
@@ -449,7 +455,8 @@ func runAgreementNode(agreementTesting agreementTesting, path string) nodeObserv
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, node, "--disable-warning=ExperimentalWarning", runner, path)
 	command.Env = toolchain.Env()
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	code := 0
@@ -680,7 +687,11 @@ func TestNativeAgreementRowsNameRegisteredPrograms(test *testing.T) {
 				program := ""
 				if len(call.Args) == 2 {
 					if literal, ok := call.Args[1].(*ast.BasicLit); ok && literal.Kind == token.STRING {
-						program, _ = strconv.Unquote(literal.Value)
+						unquoted, unquoteError := strconv.Unquote(literal.Value)
+						if unquoteError != nil {
+							test.Fatalf("%s: %v", fileSet.Position(literal.Pos()), unquoteError)
+						}
+						program = unquoted
 					}
 				}
 				if !slices.Contains(agreementproducts.Programs(), program) {

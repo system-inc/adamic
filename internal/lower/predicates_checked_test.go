@@ -32,6 +32,7 @@ func TestCheckedPredicateBranches(test *testing.T) {
 		{"valid", "argument\ncalled\nnumber\nargument\ncalled\nstring\n", "", ""},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs("testdata/predicates_checked/" + probe.name + ".a")
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)
@@ -42,9 +43,10 @@ func TestCheckedPredicateBranches(test *testing.T) {
 			}
 			run := func(command *exec.Cmd, stdout, stderr string, code int) {
 				test.Helper()
-				var out, errors bytes.Buffer
+				var out bytes.Buffer
+				var errorOutput bytes.Buffer
 				command.Stdout = &out
-				command.Stderr = &errors
+				command.Stderr = &errorOutput
 				runError := command.Run()
 				got := 0
 				if runError != nil {
@@ -54,13 +56,13 @@ func TestCheckedPredicateBranches(test *testing.T) {
 						test.Fatal(runError)
 					}
 				}
-				if out.String() != stdout || errors.String() != stderr || got != code {
+				if out.String() != stdout || errorOutput.String() != stderr || got != code {
 					test.Fatalf(
 						"%s: exit %d stdout %q stderr %q; want %d %q %q",
 						command.Path,
 						got,
 						out.String(),
-						errors.String(),
+						errorOutput.String(),
 						code,
 						stdout,
 						stderr,
@@ -152,6 +154,7 @@ func TestCheckedPredicatePendingContracts(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			lowerInput := lowerTypeScriptAssertionSource
 			if probe.name == "overload in .a" {
 				lowerInput = lowerSource
@@ -189,7 +192,8 @@ func TestCheckedPredicateUnreadShapesArePending(test *testing.T) {
 			if absolutePathError != nil {
 				test.Fatal(absolutePathError)
 			}
-			var out, diagnostic bytes.Buffer
+			var out bytes.Buffer
+			var diagnostic bytes.Buffer
 			command := exec.Command("node", "--disable-warning=ExperimentalWarning", runner, path)
 			command.Stdout, command.Stderr = &out, &diagnostic
 			if runError := command.Run(); runError != nil || out.String() != probe.nodeOut || diagnostic.Len() != 0 {
@@ -343,6 +347,7 @@ func TestCheckedPredicateTypelessNonAssertionIsNotYet(test *testing.T) {
 		{"false direction", nil, true},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			lowering := &lowering{program: loaded, result: program}
 			statements, checkedPredicateCheckError := lowering.checkedPredicateCheck(
 				node,

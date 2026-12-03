@@ -142,6 +142,8 @@ func (lowering *lowering) optionalWidenings(source, target *checker.Type, skip m
 // each, which says whether to stop there. It says whether the walk stopped. constrained says the walk
 // is already under a type parameter's or another instantiable type's constraint, and marks what it
 // finds there.
+// Mutates: visited is the walk's record of the pairs it has judged, shared down the recursion so a pair that
+// leads back to itself ends the walk.
 func (lowering *lowering) optionalWidenedEach(
 	source, target *checker.Type,
 	skip map[string]bool,
@@ -152,79 +154,81 @@ func (lowering *lowering) optionalWidenedEach(
 	if source == nil || target == nil {
 		return false
 	}
+	from := source
 	if weak := lowering.weakTarget(source); weak != nil {
-		source = weak
+		from = weak
 	}
+	to := target
 	if weak := lowering.weakTarget(target); weak != nil {
-		target = weak
+		to = weak
 	}
 	// A Pick of a record holds the whole record (records_partial.go), so none of its fields is hidden.
-	if base := lowering.pickedRecordBase(source); base != nil {
-		source = base
+	if base := lowering.pickedRecordBase(from); base != nil {
+		from = base
 	}
 	// Only an accepted assignment is a widening. Function rest parameters and checked
 	// downcasts can pair unrelated types; those belong to their own relation rules.
-	if skip == nil && !lowering.checker.IsTypeAssignableTo(source, target) {
+	if skip == nil && !lowering.checker.IsTypeAssignableTo(from, to) {
 		return false
 	}
-	if source == target || visited[[2]*checker.Type{source, target}] {
+	if from == to || visited[[2]*checker.Type{from, to}] {
 		return false
 	}
-	visited[[2]*checker.Type{source, target}] = true
+	visited[[2]*checker.Type{from, to}] = true
 	// An intersection tsc reduces to never, whose discriminants conflict, holds no value, so it has no
 	// field to hide, as never itself doesn't (the exemption below): transformers/ts.ts:1054's
 	// ParameterPropertyDeclaration field. Only a reduction tsc has already computed is read. The
 	// assignability check above computes it for every source it relates, and a source it didn't is judged
 	// as an inhabited one, which fails closed.
-	if reducedNeverIntersection(source) {
+	if reducedNeverIntersection(from) {
 		return false
 	}
-	if source.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range source.Types() {
-			if lowering.optionalWidenedEach(member, target, skip, visited, constrained, each) {
+	if from.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range from.Types() {
+			if lowering.optionalWidenedEach(member, to, skip, visited, constrained, each) {
 				return true
 			}
 		}
 		return false
 	}
-	if target.Flags()&checker.TypeFlagsUnion != 0 {
+	if to.Flags()&checker.TypeFlagsUnion != 0 {
 		// A value enters a union that names its own type as that member, so no other member's field is
 		// hidden from it. Seeing the union as another member later is a view of its own, checked there.
-		for _, member := range target.Types() {
-			if member == source {
+		for _, member := range to.Types() {
+			if member == from {
 				return false
 			}
 		}
-		for _, member := range target.Types() {
-			if lowering.checker.IsTypeAssignableTo(source, member) {
-				if lowering.optionalWidenedEach(source, member, skip, visited, constrained, each) {
+		for _, member := range to.Types() {
+			if lowering.checker.IsTypeAssignableTo(from, member) {
+				if lowering.optionalWidenedEach(from, member, skip, visited, constrained, each) {
 					return true
 				}
 			}
 		}
 		return false
 	}
-	if source.Flags()&checker.TypeFlagsTypeParameter != 0 {
+	if from.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		return lowering.optionalWidenedEach(
-			lowering.checker.GetBaseConstraintOfType(source),
-			target,
+			lowering.checker.GetBaseConstraintOfType(from),
+			to,
 			skip,
 			visited,
 			true,
 			each,
 		)
 	}
-	if target.Flags()&checker.TypeFlagsTypeParameter != 0 {
+	if to.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		return lowering.optionalWidenedEach(
-			source,
-			lowering.checker.GetBaseConstraintOfType(target),
+			from,
+			lowering.checker.GetBaseConstraintOfType(to),
 			skip,
 			visited,
 			true,
 			each,
 		)
 	}
-	if target.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+	if to.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
 		return false
 	}
 	// Sources without Object or Intersection flags that need the walk are object,
@@ -234,36 +238,36 @@ func (lowering *lowering) optionalWidenedEach(
 	// Keep every primitive exempt. Seeing a primitive as an object type is a
 	// representation question owned by #thrpakr (NotYet there, brands exempt).
 	// A phantom brand's optional member never exists on the primitive it holds.
-	if source.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
-		if source.Flags()&checker.TypeFlagsAny != 0 {
+	if from.Flags()&(checker.TypeFlagsObject|checker.TypeFlagsIntersection) == 0 {
+		if from.Flags()&checker.TypeFlagsAny != 0 {
 			return false
 		}
-		if source.Flags()&(checker.TypeFlagsNever|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
+		if from.Flags()&(checker.TypeFlagsNever|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 {
 			return false
 		}
-		if source.Flags()&checker.TypeFlagsPrimitive != 0 {
+		if from.Flags()&checker.TypeFlagsPrimitive != 0 {
 			return false
 		}
-		if source.Flags()&checker.TypeFlagsInstantiable != 0 {
+		if from.Flags()&checker.TypeFlagsInstantiable != 0 {
 			// The recursion asks again whether the constraint is assignable to target, and reads nil when it
 			// isn't. That's safe: tsc relates an instantiable source to an object target through its
 			// constraint, so an accepted source whose constraint isn't assignable was related another way
 			// (to itself, or through a type parameter), which the arms above judge.
 			if constraint := lowering.checker.GetBaseConstraintOfType(
-				source,
-			); constraint != nil && constraint != source {
-				return lowering.optionalWidenedEach(constraint, target, skip, visited, true, each)
+				from,
+			); constraint != nil && constraint != from {
+				return lowering.optionalWidenedEach(constraint, to, skip, visited, true, each)
 			}
 		}
 	}
 	// Container elements are views too. Avoid walking library methods, whose generic signatures
 	// describe operations rather than value fields.
-	if (lowering.isArrayType(source) || checker.IsTupleType(source)) &&
-		(lowering.isArrayType(target) || checker.IsTupleType(target)) {
-		sources, targets := lowering.checker.GetTypeArguments(source), lowering.checker.GetTypeArguments(target)
+	if (lowering.isArrayType(from) || checker.IsTupleType(from)) &&
+		(lowering.isArrayType(to) || checker.IsTupleType(to)) {
+		sources, targets := lowering.checker.GetTypeArguments(from), lowering.checker.GetTypeArguments(to)
 		for index, inside := range sources {
 			at := index
-			if !checker.IsTupleType(target) {
+			if !checker.IsTupleType(to) {
 				at = 0
 			}
 			if at < len(targets) {
@@ -274,19 +278,19 @@ func (lowering *lowering) optionalWidenedEach(
 		}
 		return false
 	}
-	for _, property := range lowering.checker.GetPropertiesOfType(target) {
+	for _, property := range lowering.checker.GetPropertiesOfType(to) {
 		if skip[property.Name] {
 			continue
 		}
-		declared := lowering.checker.GetPropertyOfType(source, property.Name)
+		declared := lowering.checker.GetPropertyOfType(from, property.Name)
 		if declared == nil {
 			if property.Flags&ast.SymbolFlagsOptional != 0 &&
-				!lowering.classOptionalAbsent(source, property.Name) &&
-				!lowering.recordAddedNameChecked(source, target, property) {
+				!lowering.classOptionalAbsent(from, property.Name) &&
+				!lowering.recordAddedNameChecked(from, to, property) {
 				if each(&optionalWidening{
 					property:    property.Name,
-					source:      source,
-					target:      target,
+					source:      from,
+					target:      to,
 					constrained: constrained,
 				}) {
 					return true
@@ -302,7 +306,7 @@ func (lowering *lowering) optionalWidenedEach(
 		// member is read through that member, which the inherited library member refusal stops.
 		if owner, method := libraryUnstoredMemberOf(declared); owner != "" &&
 			libraryUnstoredMember(property) == "" &&
-			(!method || programDeclared(property) && !lowering.methodViewOwnedElsewhere(source, target)) {
+			(!method || programDeclared(property) && !lowering.methodViewOwnedElsewhere(from, to)) {
 			name := property.Name
 			if strings.HasPrefix(name, ast.InternalSymbolNamePrefix) {
 				// A well-known symbol's key is internal and per program; name it as the source spells it.
@@ -310,8 +314,8 @@ func (lowering *lowering) optionalWidenedEach(
 			}
 			if each(&optionalWidening{
 				property:    name,
-				source:      source,
-				target:      target,
+				source:      from,
+				target:      to,
 				unstored:    owner,
 				constrained: constrained,
 			}) {
@@ -330,8 +334,8 @@ func (lowering *lowering) optionalWidenedEach(
 			return true
 		}
 	}
-	sources := lowering.checker.GetSignaturesOfType(source, checker.SignatureKindCall)
-	targets := lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
+	sources := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
+	targets := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
 	if len(sources) == 1 &&
 		len(targets) == 1 &&
 		len(sources[0].TypeParameters()) == 0 &&
@@ -401,18 +405,18 @@ func (lowering *lowering) recordStringIndexValue(subjectType *checker.Type) *che
 }
 
 func (lowering *lowering) optionalValue(node *ast.Node, target *checker.Type) *optionalWidening {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	unwrapped := ast.SkipParentheses(node)
+	switch unwrapped.Kind {
 	case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression:
 		// The literal's fields, spreads and elements are checked separately at their own sites.
 		return nil
 	case ast.KindBinaryExpression:
-		if node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+		if unwrapped.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
 			// Assignment publishes its value through every target handle, so it is no longer fresh.
-			return lowering.optionalAssignmentValue(node, target)
+			return lowering.optionalAssignmentValue(unwrapped, target)
 		}
 	case ast.KindConditionalExpression:
-		conditional := node.AsConditionalExpression()
+		conditional := unwrapped.AsConditionalExpression()
 		for _, branch := range []*ast.Node{conditional.WhenTrue, conditional.WhenFalse} {
 			if found := lowering.optionalValue(branch, target); found != nil {
 				return found
@@ -422,9 +426,9 @@ func (lowering *lowering) optionalValue(node *ast.Node, target *checker.Type) *o
 	case ast.KindArrowFunction:
 		// An arrow's expression body is the value it returns, judged as the return's value, so a fresh
 		// literal there is a fresh literal. Its parameters are judged as any function's are.
-		body := node.Body()
+		body := unwrapped.Body()
 		sources, targets := lowering.checker.GetSignaturesOfType(
-			lowering.checker.GetTypeAtLocation(node),
+			lowering.checker.GetTypeAtLocation(unwrapped),
 			checker.SignatureKindCall,
 		), lowering.checker.GetSignaturesOfType(target, checker.SignatureKindCall)
 		if body == nil ||
@@ -451,7 +455,12 @@ func (lowering *lowering) optionalValue(node *ast.Node, target *checker.Type) *o
 		}
 		return nil
 	}
-	return lowering.optionalWidened(lowering.checker.GetTypeAtLocation(node), target, nil, map[[2]*checker.Type]bool{})
+	return lowering.optionalWidened(
+		lowering.checker.GetTypeAtLocation(unwrapped),
+		target,
+		nil,
+		map[[2]*checker.Type]bool{},
+	)
 }
 
 // relationSite is the top-level relation optionalAtSite judged, when it's one value entering one slot:

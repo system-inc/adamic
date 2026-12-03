@@ -57,7 +57,7 @@ func (lowering *lowering) nodeHost(node *ast.Node) (ir.Expression, bool, error) 
 			return nil, true, lowering.notYet(node, name+" used as a value")
 		}
 	}
-	args := []ir.Expression{}
+	arguments := []ir.Expression{}
 	for _, argument := range call.Arguments.Nodes {
 		if argument.Kind == ast.KindSpreadElement {
 			return nil, true, lowering.notYet(argument, name+" with spread arguments")
@@ -69,9 +69,9 @@ func (lowering *lowering) nodeHost(node *ast.Node) (ir.Expression, bool, error) 
 		if value.Type() != ir.String {
 			return nil, true, lowering.notYet(argument, name+" with non-string arguments")
 		}
-		args = append(args, value)
+		arguments = append(arguments, value)
 	}
-	return ir.NodeFSFile{Operation: operation, Arguments: args, Of: of}, true, nil
+	return ir.NodeFSFile{Operation: operation, Arguments: arguments, Of: of}, true, nil
 }
 
 func init() {
@@ -142,13 +142,13 @@ func (lowering *lowering) nodePlatformUseRefusal(node *ast.Node) (bool, error) {
 
 // nodeEnvironmentAccess recognizes the library declaration, never a receiver's spelling.
 func (lowering *lowering) nodeEnvironmentAccess(node *ast.Node) (*ast.Node, bool) {
-	node = ast.SkipParentheses(node)
+	access := ast.SkipParentheses(node)
 	var receiver *ast.Node
-	switch node.Kind {
+	switch access.Kind {
 	case ast.KindPropertyAccessExpression:
-		receiver = node.AsPropertyAccessExpression().Expression
+		receiver = access.AsPropertyAccessExpression().Expression
 	case ast.KindElementAccessExpression:
-		receiver = node.AsElementAccessExpression().Expression
+		receiver = access.AsElementAccessExpression().Expression
 	default:
 		return nil, false
 	}
@@ -317,30 +317,33 @@ func (lowering *lowering) nodeEnvironmentUseRefusal(node *ast.Node) (bool, error
 // The namespace's native declaration is identified by the Node library symbol;
 // the receiver disambiguates it from any other namespace's native member.
 func (lowering *lowering) nodeRealpathNative(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		lowering.nodeLibraryMember(node) == "node:fs.native" &&
-		lowering.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:fs.realpathSync"
+	member := ast.SkipParentheses(node)
+	return member.Kind == ast.KindPropertyAccessExpression &&
+		lowering.nodeLibraryMember(member) == "node:fs.native" &&
+		lowering.nodeLibraryMember(member.AsPropertyAccessExpression().Expression) == "node:fs.realpathSync"
 }
 
 func (lowering *lowering) nodeRealpathUseRefusal(node *ast.Node) (bool, error) {
-	if node.Kind == ast.KindCallExpression {
-		node = ast.SkipParentheses(node.AsCallExpression().Expression)
+	member := node
+	if member.Kind == ast.KindCallExpression {
+		member = ast.SkipParentheses(member.AsCallExpression().Expression)
 	}
-	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
-		node = node.Parent
+	if member.Parent != nil &&
+		member.Parent.Kind == ast.KindPropertyAccessExpression &&
+		member.Parent.Name() == member {
+		member = member.Parent
 	}
-	if lowering.nodeRealpathNative(node) {
-		if node.Flags&ast.NodeFlagsOptionalChain != 0 || ast.IsAssignmentTarget(node) {
-			return true, lowering.notYet(node, "node:fs.realpathSync.native outside a read or call")
+	if lowering.nodeRealpathNative(member) {
+		if member.Flags&ast.NodeFlagsOptionalChain != 0 || ast.IsAssignmentTarget(member) {
+			return true, lowering.notYet(member, "node:fs.realpathSync.native outside a read or call")
 		}
-		return true, lowering.nodeRealpathReferenceRefusal(node)
+		return true, lowering.nodeRealpathReferenceRefusal(member)
 	}
-	if lowering.nodeLibraryMember(node) == "node:fs.realpathSync" {
-		if node.Parent != nil && lowering.nodeRealpathNative(node.Parent) {
+	if lowering.nodeLibraryMember(member) == "node:fs.realpathSync" {
+		if member.Parent != nil && lowering.nodeRealpathNative(member.Parent) {
 			return true, nil
 		}
-		return true, lowering.nodeRealpathReferenceRefusal(node)
+		return true, lowering.nodeRealpathReferenceRefusal(member)
 	}
 	return false, nil
 }
@@ -468,10 +471,10 @@ func (lowering *lowering) nodeRealpathValue(node *ast.Node) (ir.Expression, bool
 // Only a discarded one-argument write is bound, of a string or of a Uint8Array's bytes: Node's boolean
 // is backpressure, while the native primitive reports blocking success. Never expose that value.
 func (lowering *lowering) nodeStdoutWriteMember(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		lowering.nodeLibraryMember(node) == "node:net.Socket.write" &&
-		lowering.nodeStdoutReceiver(node.AsPropertyAccessExpression().Expression)
+	member := ast.SkipParentheses(node)
+	return member.Kind == ast.KindPropertyAccessExpression &&
+		lowering.nodeLibraryMember(member) == "node:net.Socket.write" &&
+		lowering.nodeStdoutReceiver(member.AsPropertyAccessExpression().Expression)
 }
 
 // nodeStdoutReceiver reports whether node is stdout as a receiver: the library's process.stdout, or a
@@ -506,11 +509,11 @@ func (lowering *lowering) nodeStdoutAlias(declaration *ast.Node) bool {
 
 // nodeStdoutAliasOf is the alias declaration (nodeStdoutAlias) an identifier names, or nil.
 func (lowering *lowering) nodeStdoutAliasOf(node *ast.Node) *ast.Node {
-	node = ast.SkipParentheses(node)
-	if !ast.IsIdentifier(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if !ast.IsIdentifier(unwrapped) {
 		return nil
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil || len(symbol.Declarations) != 1 || !lowering.nodeStdoutAlias(symbol.Declarations[0]) {
 		return nil
 	}
@@ -573,20 +576,20 @@ func (lowering *lowering) nodeStdoutWrite(node *ast.Node) (ir.Expression, bool, 
 
 // Only stdout's library member is bound. Streams remain opaque values.
 func (lowering *lowering) nodeStdoutIsTTYMember(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		lowering.nodeLibraryMember(node) == "node:tty.WriteStream.isTTY" &&
-		lowering.nodeStdoutReceiver(node.AsPropertyAccessExpression().Expression)
+	member := ast.SkipParentheses(node)
+	return member.Kind == ast.KindPropertyAccessExpression &&
+		lowering.nodeLibraryMember(member) == "node:tty.WriteStream.isTTY" &&
+		lowering.nodeStdoutReceiver(member.AsPropertyAccessExpression().Expression)
 }
 
 func (lowering *lowering) nodeStdoutColumnsMember(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		lowering.nodeLibraryMember(node) == "node:tty.WriteStream.columns" &&
-		lowering.nodeStdoutReceiver(node.AsPropertyAccessExpression().Expression)
+	member := ast.SkipParentheses(node)
+	return member.Kind == ast.KindPropertyAccessExpression &&
+		lowering.nodeLibraryMember(member) == "node:tty.WriteStream.columns" &&
+		lowering.nodeStdoutReceiver(member.AsPropertyAccessExpression().Expression)
 }
 
-func (lowering *lowering) nodeStdoutTTYMember(node *ast.Node) bool {
+func (lowering *lowering) nodeStdoutTtyMember(node *ast.Node) bool {
 	return lowering.nodeStdoutIsTTYMember(node) || lowering.nodeStdoutColumnsMember(node)
 }
 
@@ -622,7 +625,7 @@ func (lowering *lowering) nodeStdoutIsTTYRefusal(node *ast.Node) error {
 }
 
 func (lowering *lowering) nodeStdoutIsTTYRead(node *ast.Node) (ir.Expression, bool, error) {
-	if !lowering.nodeStdoutTTYMember(node) {
+	if !lowering.nodeStdoutTtyMember(node) {
 		return nil, false, nil
 	}
 	if nodeStdoutIsTtyRefusalError := lowering.nodeStdoutIsTTYRefusal(node); nodeStdoutIsTtyRefusalError != nil {
@@ -642,7 +645,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 	}
 	if node.Kind == ast.KindDeleteExpression {
 		target := ast.SkipParentheses(node.AsDeleteExpression().Expression)
-		if lowering.nodeStdoutTTYMember(target) {
+		if lowering.nodeStdoutTtyMember(target) {
 			return true, lowering.nodeStdoutIsTTYRefusal(target)
 		}
 	}
@@ -656,7 +659,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 		receiver = receiver.Parent
 	}
 	if receiver.Parent != nil &&
-		lowering.nodeStdoutTTYMember(receiver.Parent) &&
+		lowering.nodeStdoutTtyMember(receiver.Parent) &&
 		ast.SkipParentheses(receiver.Parent.AsPropertyAccessExpression().Expression) == access {
 		return true, lowering.nodeStdoutIsTTYRefusal(receiver.Parent)
 	}
@@ -703,7 +706,7 @@ func (lowering *lowering) nodeStdoutUseRefusal(node *ast.Node) (bool, error) {
 		for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 			outer = outer.Parent
 		}
-		if outer.Parent != nil && lowering.nodeStdoutTTYMember(outer.Parent) {
+		if outer.Parent != nil && lowering.nodeStdoutTtyMember(outer.Parent) {
 			return true, lowering.nodeStdoutIsTTYRefusal(outer.Parent)
 		}
 		if outer.Parent != nil &&
@@ -856,10 +859,12 @@ func init() { RegisterNodeLibraryMembers("node:fs.watchFile", "node:fs.unwatchFi
 
 // Resolve const aliases to the actual function, rather than trusting a void
 // callback view which can hide an owned return value or extra optional slots.
+// Mutates: seen is the walk's record of the aliases it has followed, shared down the aliases so one that leads
+// back to itself ends the walk.
 func (lowering *lowering) nodeWatchListener(node *ast.Node, seen map[*ast.Symbol]bool) bool {
-	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) {
-		symbol := lowering.symbol(node)
+	listener := ast.SkipParentheses(node)
+	if ast.IsIdentifier(listener) {
+		symbol := lowering.symbol(listener)
 		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 			return false
 		}
@@ -871,19 +876,19 @@ func (lowering *lowering) nodeWatchListener(node *ast.Node, seen map[*ast.Symbol
 			value := declaration.AsVariableDeclaration().Initializer
 			return value != nil && lowering.nodeWatchListener(value, seen)
 		}
-		node = declaration
+		listener = declaration
 	}
-	if node.Kind != ast.KindFunctionDeclaration || len(node.TypeParameters()) != 0 {
+	if listener.Kind != ast.KindFunctionDeclaration || len(listener.TypeParameters()) != 0 {
 		return false
 	}
-	if len(node.Parameters()) != 2 || node.Body() == nil {
+	if len(listener.Parameters()) != 2 || listener.Body() == nil {
 		return false
 	}
-	signature := lowering.checker.GetSignatureFromDeclaration(node)
+	signature := lowering.checker.GetSignatureFromDeclaration(listener)
 	if signature == nil || lowering.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsVoid == 0 {
 		return false
 	}
-	for _, parameter := range node.Parameters() {
+	for _, parameter := range listener.Parameters() {
 		if parameter.AsParameterDeclaration().DotDotDotToken != nil {
 			return false
 		}

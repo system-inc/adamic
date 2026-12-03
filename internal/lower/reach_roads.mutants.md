@@ -34,13 +34,13 @@ File: internal/lower/view_flow.go, follow's Coalesce arm.
 Old:
 
 ```go
-			follow(value.Fallback)
+			follow(followed.Fallback)
 ```
 
 New:
 
 ```go
-			_ = value.Fallback
+			_ = followed.Fallback
 ```
 
 Expected: TestReachOmittedArgumentTakesTheDefault reaches only the passed literal, a known answer missing the default
@@ -198,7 +198,7 @@ File: internal/lower/view_flow.go, follow's Coalesce arm.
 Old:
 
 ```go
-		if value.Panic == nil {
+		if followed.Panic == nil {
 ```
 
 New:
@@ -217,13 +217,13 @@ File: internal/lower/view_flow.go, follow's Logical arm.
 Old:
 
 ```go
-		follow(value.Right)
+		follow(followed.Right)
 ```
 
 New:
 
 ```go
-		_ = value.Right
+		_ = followed.Right
 ```
 
 Expected: TestReachLogicalOrIsEitherOperand reaches only the first literal, a known answer missing the fallback the
@@ -343,7 +343,7 @@ Old:
 	case ir.Defined:
 		// Road 6: a read the checker narrowed undefined (or null) out of is checked, and hands on Value
 		// or stops, as graph_flow_classes.go's wrapper reads it.
-		follow(value.Value)
+		follow(followed.Value)
 ```
 
 New:
@@ -364,13 +364,13 @@ File: internal/lower/view_flow.go, collectAllocationFlowGraph's Declare arm.
 Old:
 
 ```go
-				if value.Uninitialized && value.Value == nil {
+				if walked.Uninitialized && walked.Value == nil {
 ```
 
 New:
 
 ```go
-				if false && value.Uninitialized && value.Value == nil {
+				if false && walked.Uninitialized && walked.Value == nil {
 ```
 
 Expected: TestReachEarlyCellIsWhatItsDeclarationAssigns/uncaptured and /captured go Unknown, "missing expression",

@@ -12,6 +12,16 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
+// narrowedArmPropertyFix is the floor's fix for a property read it refuses in .a.
+const narrowedArmPropertyFix = "test the property again after the call, or read it into a const before the call and narrow that"
+
+// narrowedArmViewSites, when a test sets it, records each .ts read the floor takes through checked views in place of
+// its stop (narrowedArmView), at the read's site, keyed by its file's directory, as enumTagSwingSites records the
+// swing's. A view taken or skipped where the program prints the same either way shows only in the record, so a
+// test pins that every read the floor judges leaves a site and every read it passes over leaves none, and a mutant
+// that moves a read across that line goes red there. Production leaves it nil.
+var narrowedArmViewSites *enumTagSwingRecord
+
 // narrowedArmPropertyReadGap is narrowedArmReadGap's rule for a property read, m.n, this.n, a.m.n or m['n'],
 // as narrowedNullishPropertyReadGap is the nullish rule's (#8nj5pn4). The checker narrows a property by a
 // discriminant check and keeps the narrowing across a call that writes the property again:
@@ -212,16 +222,6 @@ func (lowering *lowering) narrowedArmViewGap(node *ast.Node, what string, narrow
 	return narrowedCheckedViewsError
 }
 
-// narrowedArmPropertyFix is the floor's fix for a property read it refuses in .a.
-const narrowedArmPropertyFix = "test the property again after the call, or read it into a const before the call and narrow that"
-
-// narrowedArmViewSites, when a test sets it, records each .ts read the floor takes through checked views in place of
-// its stop (narrowedArmView), at the read's site, keyed by its file's directory, as enumTagSwingSites records the
-// swing's. A view taken or skipped where the program prints the same either way shows only in the record, so a
-// test pins that every read the floor judges leaves a site and every read it passes over leaves none, and a mutant
-// that moves a read across that line goes red there. Production leaves it nil.
-var narrowedArmViewSites *enumTagSwingRecord
-
 // armObservationOf walks the read's flow straight back to the place it was last seen narrowed: a plain
 // assignment of it, after which it holds what was assigned, or a condition that mentions it, the check that
 // narrowed it. A call, which codeBetween judges, an assignment of something else and a join whose every way
@@ -236,12 +236,16 @@ func (lowering *lowering) armObservationOf(read *ast.Node) *nullishObservation {
 	return lowering.armObservationAlong(read, data.FlowNode, 0, map[*ast.FlowNode]*nullishObservation{})
 }
 
+// armObservationAlong is armObservationOf's walk from from, joins being how many joins deep it is.
+// Mutates: seen is the walk's record of the joins it has met, each with what was found there, shared down the
+// recursion so a join met again answers at once.
 func (lowering *lowering) armObservationAlong(
 	read *ast.Node,
-	flow *ast.FlowNode,
+	from *ast.FlowNode,
 	joins int,
 	seen map[*ast.FlowNode]*nullishObservation,
 ) *nullishObservation {
+	flow := from
 	for flow != nil {
 		switch {
 		case flow.Flags&ast.FlowFlagsAssignment != 0:

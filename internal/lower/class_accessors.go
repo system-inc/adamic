@@ -195,7 +195,7 @@ func (lowering *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, 
 			)
 		}
 		var value ir.Expression
-		var err error
+		var valueError error
 		if accessorMember(property) {
 			var function int
 			var literalAccessorError error
@@ -221,14 +221,14 @@ func (lowering *lowering) accessorLiteral(node *ast.Node) (ir.Expression, bool, 
 		}
 		switch property.Kind {
 		case ast.KindPropertyAssignment:
-			value, err = lowering.expression(property.AsPropertyAssignment().Initializer)
+			value, valueError = lowering.expression(property.AsPropertyAssignment().Initializer)
 		case ast.KindShorthandPropertyAssignment:
-			value, err = lowering.shorthand(property)
+			value, valueError = lowering.shorthand(property)
 		default:
 			return nil, true, lowering.notYet(property, "a non-accessor method in an accessor literal")
 		}
-		if err != nil {
-			return nil, true, err
+		if valueError != nil {
+			return nil, true, valueError
 		}
 		if of := lowering.declaredField(node, name.Text()); of != 0 {
 			value = fit(value, of)
@@ -528,6 +528,12 @@ func (lowering *lowering) finishAccessors() error {
 					node = expression
 				}
 			case ir.Property:
+				originalProperty, isProperty := original.(ir.Property)
+				if !isProperty {
+					// Invariant: transform rebuilds a struct as its own type, so the read as lowering made it is
+					// the ir.Property the switch matched.
+					panic(fmt.Sprintf("an accessor rewrite matched ir.Property made from a %T", original))
+				}
 				// The weak helper has already resolved the storage and the descriptor.
 				if expression.ResolvedWeakHeap {
 					break
@@ -539,11 +545,11 @@ func (lowering *lowering) finishAccessors() error {
 				presence := expression.Absent && expression.Of == ir.Closure && expression.ViewWhere != ""
 				if names[expression.Name] && !(presence &&
 					!expression.NotRecord &&
-					reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name)) {
+					reach.owner(reach.graph.ReachingAllocations(originalProperty.Object), expression.Name)) {
 					if spreadCopyReadError := lowering.spreadCopyRead(
 						reach,
 						copied,
-						original.(ir.Property),
+						originalProperty,
 						expression.Name,
 					); spreadCopyReadError != nil {
 						failure = spreadCopyReadError
@@ -554,7 +560,7 @@ func (lowering *lowering) finishAccessors() error {
 				// but its receiver can still be a spread copy.
 				if !expression.NotRecord &&
 					names[expression.Name] &&
-					reach.owner(reach.graph.ReachingAllocations(original.(ir.Property).Object), expression.Name) {
+					reach.owner(reach.graph.ReachingAllocations(originalProperty.Object), expression.Name) {
 					if expression.Optional {
 						failure = &NotYet{Where: lowering.result.Source, What: "an optional accessor read"}
 						return value
@@ -586,7 +592,7 @@ func (lowering *lowering) finishAccessors() error {
 								name:  expression.Name,
 								receiver: presenceReachOf(
 									reach.graph,
-									reach.graph.ReachingAllocations(original.(ir.Property).Object),
+									reach.graph.ReachingAllocations(originalProperty.Object),
 									reach.owners,
 									expression.Name,
 								),
@@ -600,7 +606,7 @@ func (lowering *lowering) finishAccessors() error {
 					// ASan on main (#3jj9dzg). The read is kept as lowering made it, receiver included, and
 					// weighed there as any other.
 					read := expression
-					read.Object = original.(ir.Property).Object
+					read.Object = originalProperty.Object
 					lowering.dispatchedReads = append(lowering.dispatchedReads, read)
 					index := dispatch(expression.Name, expression.Of, false, 0, expression, ir.SetProperty{})
 					node = ir.Call{
@@ -610,6 +616,12 @@ func (lowering *lowering) finishAccessors() error {
 					}
 				}
 			case ir.SetProperty:
+				originalWrite, isWrite := original.(ir.SetProperty)
+				if !isWrite {
+					// Invariant: transform rebuilds a struct as its own type, so the write as lowering made it is
+					// the ir.SetProperty the switch matched.
+					panic(fmt.Sprintf("an accessor rewrite matched ir.SetProperty made from a %T", original))
+				}
 				// A write to an object held as an array is a NodeArray's side record, which no accessor owns: a range
 				// type's write dispatch (range_fields.go) narrows to the array in one arm, and the flow graph's reach
 				// through that narrow, which keeps no kind, would give it the object arm's owners and a dispatcher
@@ -617,7 +629,7 @@ func (lowering *lowering) finishAccessors() error {
 				if names[expression.Name] &&
 					!expression.Define &&
 					expression.Object.Type() != ir.Array &&
-					reach.owner(reach.graph.ReachingAllocations(original.(ir.SetProperty).Object), expression.Name) {
+					reach.owner(reach.graph.ReachingAllocations(originalWrite.Object), expression.Name) {
 					// As a read: the fallback store drops the checked write's conversion. The write is
 					// located at its receiver when lowering recorded its site (fresh.go's writeSite).
 					if lowering.result.CheckedField(expression.ViewReceiverTypeID, expression.Name) {
@@ -667,12 +679,19 @@ func (lowering *lowering) finishAccessors() error {
 		return value
 	}
 	// Generated fallback loads must not be rewritten into their own dispatchers.
+	transformStatements := func(statements []ir.Statement) []ir.Statement {
+		transformed := transform(reflect.ValueOf(statements)).Interface()
+		kept, isStatements := transformed.([]ir.Statement)
+		if !isStatements {
+			// Invariant: transform rebuilds a slice as its own type, so a statement list comes back one.
+			panic(fmt.Sprintf("an accessor rewrite made a %T of a statement list", transformed))
+		}
+		return kept
+	}
 	count := len(lowering.result.Functions)
-	lowering.result.Main = transform(reflect.ValueOf(lowering.result.Main)).Interface().([]ir.Statement)
+	lowering.result.Main = transformStatements(lowering.result.Main)
 	for index := 0; index < count; index++ {
-		lowering.result.Functions[index].Body = transform(
-			reflect.ValueOf(lowering.result.Functions[index].Body),
-		).Interface().([]ir.Statement)
+		lowering.result.Functions[index].Body = transformStatements(lowering.result.Functions[index].Body)
 	}
 	return failure
 }
@@ -825,7 +844,8 @@ func (lowering *lowering) checkAccessorSpreads() error {
 	// The first spread, and the first whose source isn't a fresh data literal, each with where it lies, so the
 	// stop names the spread it's about (stopWhere): the spread's own node, or the function or the statement of
 	// Main holding it, where lowering kept no node.
-	var spread, staticSpread *stopSite
+	var spread *stopSite
+	var staticSpread *stopSite
 	check := func(function, statement int) func(node any) bool {
 		return func(node any) bool {
 			literal, ok := node.(ir.ObjectLiteral)

@@ -92,16 +92,16 @@ func TestNodeRealpathNativeKeepsCheckerBoundaries(test *testing.T) {
 	} {
 		test.Run(one.name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata/realpath/refused", one.name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata/realpath/refused", one.name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := load.Load([]string{path})
-			if err == nil {
-				_, err = Lower(context.Background(), program)
+			program, lowerError := load.Load([]string{path})
+			if lowerError == nil {
+				_, lowerError = Lower(context.Background(), program)
 			}
-			if err == nil || !strings.Contains(err.Error(), one.reason) {
-				test.Fatalf("want %s, got %v", one.reason, err)
+			if lowerError == nil || !strings.Contains(lowerError.Error(), one.reason) {
+				test.Fatalf("want %s, got %v", one.reason, lowerError)
 			}
 		})
 	}
@@ -134,20 +134,20 @@ func TestNodeRealpathNativeClosedUses(test *testing.T) {
 	for name, reason := range cases {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata/realpath/refused", name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata/realpath/refused", name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := load.Load([]string{path})
-			if err == nil {
-				_, err = Lower(context.Background(), program)
+			program, lowerError := load.Load([]string{path})
+			if lowerError == nil {
+				_, lowerError = Lower(context.Background(), program)
 			}
 			var gap *NotYet
-			if !errors.As(err, &gap) ||
+			if !errors.As(lowerError, &gap) ||
 				!strings.Contains(gap.What, "as a value is admitted only as a const called with one path; this use") ||
 				!strings.Contains(gap.What, reason) ||
 				!strings.Contains(gap.What, "extra arguments Node reads as options") {
-				test.Fatalf("want native use refusal %s, got %v", reason, err)
+				test.Fatalf("want native use refusal %s, got %v", reason, lowerError)
 			}
 		})
 	}
@@ -180,17 +180,17 @@ func TestNodeRealpathNativeExportAndOptionsRefusals(test *testing.T) {
 	} {
 		test.Run(name, func(test *testing.T) {
 			test.Parallel()
-			path, err := filepath.Abs(filepath.Join("testdata/realpath/refused", name))
-			if err != nil {
-				test.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join("testdata/realpath/refused", name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := load.Load([]string{path})
-			if err == nil {
-				_, err = Lower(context.Background(), program)
+			program, lowerError := load.Load([]string{path})
+			if lowerError == nil {
+				_, lowerError = Lower(context.Background(), program)
 			}
 			var gap *NotYet
-			if !errors.As(err, &gap) || gap.What != reason {
-				test.Fatalf("want native refusal %q, got %v", reason, err)
+			if !errors.As(lowerError, &gap) || gap.What != reason {
+				test.Fatalf("want native refusal %q, got %v", reason, lowerError)
 			}
 		})
 	}

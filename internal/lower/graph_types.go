@@ -649,8 +649,9 @@ func (finder *cycleFinder) restGraphTypes() {
 // no declared parameter stands behind it. The walk is bounded by the function count, so a
 // forwarding loop, which lowering never makes, can't hang it.
 func (finder *cycleFinder) restType(index int) *checker.Type {
+	at := index
 	for range finder.l.result.Functions {
-		function := finder.l.result.Functions[index]
+		function := finder.l.result.Functions[at]
 		if parameters := function.Parameters; len(parameters) != 0 {
 			if proven := finder.l.localTypes[parameters[len(parameters)-1]]; proven != nil {
 				return proven
@@ -659,7 +660,7 @@ func (finder *cycleFinder) restType(index int) *checker.Type {
 		if function.ForwardsArguments == 0 {
 			return nil
 		}
-		index = function.ForwardsArguments - 1
+		at = function.ForwardsArguments - 1
 	}
 	return nil
 }
@@ -753,6 +754,8 @@ func (finder *cycleFinder) viewPairGuard() error {
 // fails closed, where skipping it would let it through. Untagged is a view an untagged union's cast made
 // (untaggedUnionCast): no test at its cast tells which arm reaches it, so no arm is skipped for not
 // relating, at the top or beneath it (#axqgdck).
+// Mutates: seen is the walk's record of the pairs it has met, shared down the recursion so each pair is
+// judged once.
 func (finder *cycleFinder) viewPairFailure(
 	source, target *checker.Type,
 	seen map[[2]*checker.Type]bool,
@@ -772,8 +775,8 @@ func (finder *cycleFinder) viewPairFailure(
 	}
 	present, viewed := finder.l.checker.GetNonNullableType(source), finder.l.checker.GetNonNullableType(target)
 	// follow judges one nested pair, named for the step it was followed through.
-	follow := func(name string, nestedSource, nestedTarget *checker.Type) *viewPairFailure {
-		nestedSource, nestedTarget = finder.l.concrete(nestedSource), finder.l.concrete(nestedTarget)
+	follow := func(name string, stepSource, stepTarget *checker.Type) *viewPairFailure {
+		nestedSource, nestedTarget := finder.l.concrete(stepSource), finder.l.concrete(stepTarget)
 		failure := finder.viewPairFailure(nestedSource, nestedTarget, seen, untagged)
 		if failure != nil {
 			failure.through = append(
@@ -1212,45 +1215,47 @@ func (finder *cycleFinder) unplannedPair() *graphPairSite {
 // constraint, an array's, a tuple's, a Map's or a Set's type arguments, its index values and its
 // fields. A type parameter with no constraint could be instantiated as a host type, so it reads as
 // one and fails closed (Runtime's question): it's returned itself, which the stop names as such.
+// Mutates: seen is the walk's record of the types it has met, shared down the recursion so a type that holds
+// itself ends the walk.
 func (finder *cycleFinder) viewHosted(proven *checker.Type, seen map[*checker.Type]bool) *checker.Type {
 	if proven == nil || seen[proven] {
 		return nil
 	}
 	seen[proven] = true
-	proven = finder.l.concrete(proven)
+	concreteType := finder.l.concrete(proven)
 	// A type parameter declared in a Node file carries a library name of its own, so it's judged by its
 	// constraint, which is what it can hold (library_node_callbacks_test.go's walk does the same). It's
 	// judged before GetNonNullableType, which makes an unconstrained T into T & {}, whose arm T is
 	// already seen here.
-	if proven.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
-		constraint := finder.l.checker.GetBaseConstraintOfType(proven)
+	if concreteType.Flags()&(checker.TypeFlagsTypeParameter|checker.TypeFlagsIndexedAccess) != 0 {
+		constraint := finder.l.checker.GetBaseConstraintOfType(concreteType)
 		if constraint == nil ||
-			constraint == proven ||
+			constraint == concreteType ||
 			constraint.Flags()&(checker.TypeFlagsUnknown|checker.TypeFlagsAny) != 0 {
-			return proven
+			return concreteType
 		}
 		return finder.viewHosted(constraint, seen)
 	}
-	proven = finder.l.checker.GetNonNullableType(proven)
-	if viewPairScalar(proven) || finder.viewPairFunction(proven) {
+	present := finder.l.checker.GetNonNullableType(concreteType)
+	if viewPairScalar(present) || finder.viewPairFunction(present) {
 		return nil
 	}
-	if _, host := finder.l.nodeHostObject(proven); host {
-		return proven
+	if _, host := finder.l.nodeHostObject(present); host {
+		return present
 	}
 	members := []*checker.Type{}
 	switch {
-	case proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
-		members = proven.Types()
-	case finder.l.isArrayType(proven) ||
-		checker.IsTupleType(proven) ||
-		finder.l.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
-		members = finder.l.checker.GetTypeArguments(proven)
+	case present.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0:
+		members = present.Types()
+	case finder.l.isArrayType(present) ||
+		checker.IsTupleType(present) ||
+		finder.l.isLibraryType(present, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
+		members = finder.l.checker.GetTypeArguments(present)
 	default:
-		for _, info := range finder.l.checker.GetIndexInfosOfType(proven) {
+		for _, info := range finder.l.checker.GetIndexInfosOfType(present) {
 			members = append(members, info.ValueType())
 		}
-		for _, field := range finder.fields(proven) {
+		for _, field := range finder.fields(present) {
 			members = append(members, finder.l.checker.GetTypeOfSymbol(field))
 		}
 	}

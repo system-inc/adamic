@@ -20,36 +20,41 @@ func (lowering *lowering) nonNull(node *ast.Node) (ir.Expression, error) {
 	return lowering.nonNullValue(node, value)
 }
 
+// nonNullHeld is value with every Unwrap and Defined around it taken off: a narrow and a narrowing call keep
+// their representation and checks.
+func nonNullHeld(value ir.Expression) ir.Expression {
+	held := value
+	for {
+		switch narrowed := held.(type) {
+		case ir.Unwrap:
+			held = narrowed.Value
+		case ir.Defined:
+			held = narrowed.Value
+		default:
+			return held
+		}
+	}
+}
+
 // nonNullValue also checks an already-held assignment target read, and a cast that only removes undefined or
 // null (presentCast), whose node is the cast: its operand is the cast's, read the same way.
 func (lowering *lowering) nonNullValue(node *ast.Node, value ir.Expression) (ir.Expression, error) {
 	operand := node.Expression()
 	var typeOfError error
-	for {
-		switch narrowed := value.(type) {
-		case ir.Unwrap:
-			value = narrowed.Value
-		case ir.Defined:
-			value = narrowed.Value
-		default:
-			// Narrow and narrowing calls retain their representation and checks.
-			goto stored
-		}
-	}
-stored:
+	stored := nonNullHeld(value)
 	weakOperand := false
-	if target, ok := value.(ir.WeakTarget); ok {
+	if target, ok := stored.(ir.WeakTarget); ok {
 		// A narrowed Weak may have cleared since the narrowing. This assertion owns
 		// the terminal check and its diagnostic, rather than the generic Weak load.
 		target.Present = false
-		value, weakOperand = target, true
+		stored, weakOperand = target, true
 	}
-	if property, ok := value.(ir.Property); ok &&
+	if property, ok := stored.(ir.Property); ok &&
 		ast.SkipParentheses(operand).Kind == ast.KindPropertyAccessExpression {
 		if symbol := lowering.checker.GetSymbolAtLocation(ast.SkipParentheses(operand).Name()); symbol != nil {
 			if declared, known := lowering.representation(lowering.checker.GetTypeOfSymbol(symbol)); known {
 				property.Of = declared
-				value = property
+				stored = property
 			}
 		}
 	}
@@ -69,9 +74,9 @@ stored:
 			of = ir.Object
 		}
 		if of == ir.Number || of == ir.Boolean {
-			value = ir.MaybeOf{Of: ir.Maybe(of)}
+			stored = ir.MaybeOf{Of: ir.Maybe(of)}
 		} else {
-			value = ir.Undefined{Of: of}
+			stored = ir.Undefined{Of: of}
 		}
 		typeOfError = nil
 	}
@@ -80,22 +85,22 @@ stored:
 	}
 	// A checked narrowing helper can already return a plain scalar. Its result
 	// has no nullish representation and must never receive a pointer test.
-	if value.Type() == ir.Number || value.Type() == ir.Boolean {
+	if stored.Type() == ir.Number || stored.Type() == ir.Boolean {
 		lowering.recordNonNullCheck(node, true)
-		return value, nil
+		return stored, nil
 	}
 	proven := lowering.checker.GetTypeAtLocation(operand)
 	if !weakOperand &&
 		!lowering.includesUndefined(proven) &&
 		!lowering.includesNull(proven) &&
 		!lowering.narrowedAway(ast.SkipParentheses(operand)) &&
-		!value.Type().IsMaybe() {
-		if value.Type() == ir.Union && of != ir.Union {
+		!stored.Type().IsMaybe() {
+		if stored.Type() == ir.Union && of != ir.Union {
 			lowering.recordNonNullCheck(node, true)
-			return ir.Narrow{Value: value, To: of}, nil
+			return ir.Narrow{Value: stored, To: of}, nil
 		}
 		lowering.recordNonNullCheck(node, true)
-		return value, nil
+		return stored, nil
 	}
 	file := ast.GetSourceFileOfNode(node)
 	text := file.Text()[scanner.GetTokenPosOfNode(node, file, false):node.End()]
@@ -109,7 +114,7 @@ stored:
 		words = lowering.castFailure(source, target)
 	}
 	message := ir.StringConstant{Index: lowering.constant(words)}
-	result := ir.Expression(ir.Coalesce{Value: value, Panic: message, Of: value.Type().Present()})
+	result := ir.Expression(ir.Coalesce{Value: stored, Panic: message, Of: stored.Type().Present()})
 	if result.Type() == ir.Union && of != ir.Union {
 		result = ir.Narrow{Value: result, To: of}
 	}

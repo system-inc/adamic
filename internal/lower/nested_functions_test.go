@@ -33,6 +33,7 @@ func TestNestedFunctionGapsAreLoud(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var notYet *NotYet
 			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(lowerSourceError.Error(), probe.want) {
@@ -175,14 +176,15 @@ func TestNestedRebindingNotYet(test *testing.T) {
 	defer release()
 	{
 		lowering := &lowering{program: program, checker: check, result: &ir.Program{}, this: -1, functionIndex: -1}
-		err := lowering.declareModule(file.Statements.Nodes)
+		lowerError := lowering.declareModule(file.Statements.Nodes)
 		// declareModule lowers the body, so the ordinary marker reaches the guard.
-		if err == nil {
-			_, err = lowering.statements(file.Statements.Nodes)
+		if lowerError == nil {
+			_, lowerError = lowering.statements(file.Statements.Nodes)
 		}
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "rebinding a nested function declaration") {
-			test.Fatalf("want canonical NotYet, got %v", err)
+		if !errors.As(lowerError, &notYet) ||
+			!strings.Contains(lowerError.Error(), "rebinding a nested function declaration") {
+			test.Fatalf("want canonical NotYet, got %v", lowerError)
 		}
 	}
 }

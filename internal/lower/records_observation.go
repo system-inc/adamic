@@ -116,21 +116,21 @@ func (lowering *lowering) recordReadOwnGuarded(node *ast.Node) bool {
 }
 
 func (lowering *lowering) recordOwnCheck(condition, read *ast.Node) bool {
-	condition = ast.SkipParentheses(condition)
-	if condition.Kind != ast.KindCallExpression || read.Kind != ast.KindElementAccessExpression {
+	check := ast.SkipParentheses(condition)
+	if check.Kind != ast.KindCallExpression || read.Kind != ast.KindElementAccessExpression {
 		return false
 	}
-	call := condition.AsCallExpression()
+	call := check.AsCallExpression()
 	callee := ast.SkipParentheses(call.Expression)
 	ordinary := callee.Kind == ast.KindPropertyAccessExpression &&
 		callee.Name().Text() == "hasOwn" &&
 		lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "Object")
-	if (!ordinary && lowering.detachedOwnCallReceiver(condition) == nil) || len(call.Arguments.Nodes) != 2 {
+	if (!ordinary && lowering.detachedOwnCallReceiver(check) == nil) || len(call.Arguments.Nodes) != 2 {
 		return false
 	}
 	access := read.AsElementAccessExpression()
-	same := func(left, right *ast.Node) bool {
-		left, right = ast.SkipParentheses(left), ast.SkipParentheses(right)
+	same := func(first, second *ast.Node) bool {
+		left, right := ast.SkipParentheses(first), ast.SkipParentheses(second)
 		// Reading an identifier itself cannot call or mutate anything between the
 		// snapshot and the immediately following library ownership check.
 		if ast.IsIdentifier(left) && ast.IsIdentifier(right) {
@@ -148,20 +148,22 @@ func (lowering *lowering) recordOwnCheck(condition, read *ast.Node) bool {
 
 func (lowering *lowering) recordOwnRead(record, key ir.Expression, element ir.Type) ir.Expression {
 	builder := lowering.libraryArrayBuilder([]ir.Expression{record, key})
-	r, k := builder.read(builder.parameters[0]), builder.read(builder.parameters[1])
+	recordRead, keyRead := builder.read(builder.parameters[0]), builder.read(builder.parameters[1])
 	of := ir.Maybe(element)
-	own := ir.Expression(ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{r, k}, Returns: ir.Boolean})
+	own := ir.Expression(
+		ir.RecordCall{Method: "hasOwn", Arguments: []ir.Expression{recordRead, keyRead}, Returns: ir.Boolean},
+	)
 	if element == ir.Union {
 		// Array views take the run-time keyed road even when an own-only
 		// optimization can skip a lookup on a real record.
-		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(r, ir.Union)}, Right: own}
+		own = ir.Binary{Operator: ir.Or, Left: ir.ArrayIsArray{Value: fit(recordRead, ir.Union)}, Right: own}
 	}
 	return builder.finish("record_own_read", ir.Conditional{
 		Condition: own,
 		WhenTrue: ir.RecordCall{
 			Method:    "get",
 			OwnOnly:   true,
-			Arguments: []ir.Expression{r, k},
+			Arguments: []ir.Expression{recordRead, keyRead},
 			Element:   element,
 			Returns:   of,
 		},
@@ -198,7 +200,7 @@ func (lowering *lowering) recordScalarComparison(node *ast.Node) (ir.Expression,
 		// The ordinary comparison must receive the result of the whole chain.
 		return nil, false, nil
 	}
-	r, k, element, recordAccessError := lowering.recordAccess(access, recordKeyUnchecked, nil)
+	accessedRecord, accessedKey, element, recordAccessError := lowering.recordAccess(access, recordKeyUnchecked, nil)
 	if recordAccessError != nil {
 		return nil, true, recordAccessError
 	}
@@ -206,9 +208,9 @@ func (lowering *lowering) recordScalarComparison(node *ast.Node) (ir.Expression,
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
-	arguments := []ir.Expression{r, k}
+	arguments := []ir.Expression{accessedRecord, accessedKey}
 	if reversed {
-		arguments = []ir.Expression{value, r, k}
+		arguments = []ir.Expression{value, accessedRecord, accessedKey}
 	}
 	builder := lowering.libraryArrayBuilder(arguments)
 	offset := 0

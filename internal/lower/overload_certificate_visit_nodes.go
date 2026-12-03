@@ -61,7 +61,7 @@ import (
 // yes until the return are retired with it (Adamic's ruling on #y533kt6): no writable view of a NodeArray
 // (condition 1), #3cee4gb's delayed-mutator refusal as this certificate's support (condition 7), and the
 // claim's fields readonly in every view (condition 8). A claim the certificate names whose contract isn't
-// membership-only, of which tsc holds none (the MEMB census on #y533kt6), stops at its call. What stays is
+// membership-only, of which tsc holds none (the `MEMB` census on #y533kt6), stops at its call. What stays is
 // that no getter of a field the membership reads is in the program (condition 4), since the read's check
 // reads that field, and storage: the implementation's NodeArray<Node> is held as the call's NodeArray<TOut>
 // is, read through nodeArrayLayoutOf (overloadCertificateSameHeld, condition 5). Any other entry is NotYet at
@@ -196,6 +196,8 @@ func (lowering *lowering) overloadGuardedNodeArray(proven *checker.Type) bool {
 
 // overloadGuardedArrayBases is whether proven's base-type chain, as nodeArrayBase walks it, reaches the
 // library's ReadonlyArray, and whether it reaches its Array, walking every base rather than the first.
+// Mutates: seen is the walk's record of the types it has met, shared down the bases so a base that leads back
+// to itself ends the walk.
 func (lowering *lowering) overloadGuardedArrayBases(
 	proven *checker.Type,
 	seen map[*checker.Type]bool,
@@ -384,8 +386,8 @@ func (lowering *lowering) overloadGuardedUndefinedReturn(
 
 // overloadGuardedUndefined is whether node, past parentheses, names the global undefined.
 func (lowering *lowering) overloadGuardedUndefined(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return ast.IsIdentifier(node) && lowering.valueSymbol(node) == lowering.checker.GetUndefinedSymbol()
+	unwrapped := ast.SkipParentheses(node)
+	return ast.IsIdentifier(unwrapped) && lowering.valueSymbol(unwrapped) == lowering.checker.GetUndefinedSymbol()
 }
 
 // overloadGuardedCheckedReturn is the checked arm (condition 3): local is a const declared in the body or one
@@ -516,14 +518,14 @@ func overloadGuardedOnly(statement *ast.Node) *ast.Node {
 
 // overloadGuardedPresent is whether condition, past parentheses, is `test !== undefined` or its mirror.
 func (lowering *lowering) overloadGuardedPresent(condition *ast.Node, test *ast.Symbol) bool {
-	condition = ast.SkipParentheses(condition)
-	if condition.Kind != ast.KindBinaryExpression ||
-		condition.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
+	comparison := ast.SkipParentheses(condition)
+	if comparison.Kind != ast.KindBinaryExpression ||
+		comparison.AsBinaryExpression().OperatorToken.Kind != ast.KindExclamationEqualsEqualsToken {
 		return false
 	}
 	left, right := ast.SkipParentheses(
-		condition.AsBinaryExpression().Left,
-	), ast.SkipParentheses(condition.AsBinaryExpression().Right)
+		comparison.AsBinaryExpression().Left,
+	), ast.SkipParentheses(comparison.AsBinaryExpression().Right)
 	names := func(node *ast.Node) bool { return ast.IsIdentifier(node) && lowering.valueSymbol(node) == test }
 	return names(left) && lowering.overloadGuardedUndefined(right) ||
 		names(right) && lowering.overloadGuardedUndefined(left)

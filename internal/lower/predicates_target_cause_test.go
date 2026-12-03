@@ -65,7 +65,8 @@ show({ kind: 7 } as Node);`)
 			exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated),
 		} {
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-			var out, errs bytes.Buffer
+			var out bytes.Buffer
+			var errs bytes.Buffer
 			command.Stdout, command.Stderr = &out, &errs
 			code := 0
 			if runError := command.Run(); runError != nil {

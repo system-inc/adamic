@@ -102,11 +102,11 @@ func (lowering *lowering) overloadFilterShapeOf(implementation *ast.Node) (overl
 	}
 	implementation.Body().ForEachChild(collect)
 	element := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		if ast.IsIdentifier(node) {
-			return elements[lowering.valueSymbol(node)]
+		unwrapped := ast.SkipParentheses(node)
+		if ast.IsIdentifier(unwrapped) {
+			return elements[lowering.valueSymbol(unwrapped)]
 		}
-		return lowering.overloadFilterElement(node, array)
+		return lowering.overloadFilterElement(unwrapped, array)
 	}
 
 	// Each push: the Array prototype's own push of one element onto a fresh local, as a statement.
@@ -214,9 +214,9 @@ func overloadFilterReturned(node *ast.Node) bool {
 // overloadFilterElement is whether node, past parentheses, is array[index]! on the parameter array names
 // (overloadFilterElementAccess): the checked read, one of its elements or a panic.
 func (lowering *lowering) overloadFilterElement(node *ast.Node, array *ast.Symbol) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindNonNullExpression &&
-		lowering.overloadFilterElementAccess(ast.SkipParentheses(node.AsNonNullExpression().Expression), array)
+	unwrapped := ast.SkipParentheses(node)
+	return unwrapped.Kind == ast.KindNonNullExpression &&
+		lowering.overloadFilterElementAccess(ast.SkipParentheses(unwrapped.AsNonNullExpression().Expression), array)
 }
 
 // overloadFilterElementAccess is whether node is array[index] on the parameter array names, with no ?.

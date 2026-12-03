@@ -130,20 +130,21 @@ func (lowering *lowering) relationViewPair(source, slot *checker.Type) (*checker
 	if _, host := lowering.nodeHostObject(source); host {
 		return nil, nil, false
 	}
+	viewed := source
 	target := slot
 	if slot.Flags()&checker.TypeFlagsUnion != 0 {
 		if lowering.includesUndefined(source) || lowering.includesNull(source) {
 			if !lowering.relationViewNullablePointer(source) || !lowering.relationViewNullablePointer(slot) {
 				return nil, nil, false
 			}
-			source = lowering.checker.GetNonNullableType(source)
+			viewed = lowering.checker.GetNonNullableType(source)
 		}
 		target = lowering.checker.GetNonNullableType(slot)
 	}
 	if target.Flags()&checker.TypeFlagsObject == 0 || lowering.isArrayType(target) || checker.IsTupleType(target) {
 		return nil, nil, false
 	}
-	return source, target, true
+	return viewed, target, true
 }
 
 // relationViewNullablePointer says whether a type is one plain object type with undefined or null beside
@@ -257,6 +258,8 @@ func (lowering *lowering) relationSlotGeneric(slot *checker.Type, visited map[*c
 // outside it answers from the first meeting. That can't change an answer: a type that holds one of the
 // signature's own parameters exists only inside that signature (another instantiation is another type),
 // and a type that holds none answers the same under either bound set (Lower's should on #0b9xqhh).
+// Mutates: visited is the walk's record of the types it has met, shared down the recursion so a type that holds
+// itself ends the walk.
 func (lowering *lowering) relationSlotHolds(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
 	if slot == nil {
 		return false
@@ -495,8 +498,9 @@ func (lowering *lowering) checkRelationViewsTaken() error {
 	if len(untaken) == 0 {
 		return nil
 	}
-	sort.Slice(untaken, func(i, j int) bool {
-		left, right := lowering.relationViews[untaken[i]].refused, lowering.relationViews[untaken[j]].refused
+	sort.Slice(untaken, func(leftIndex, rightIndex int) bool {
+		left := lowering.relationViews[untaken[leftIndex]].refused
+		right := lowering.relationViews[untaken[rightIndex]].refused
 		leftFile, rightFile := lowering.program.FileName(
 			ast.GetSourceFileOfNode(left),
 		), lowering.program.FileName(ast.GetSourceFileOfNode(right))

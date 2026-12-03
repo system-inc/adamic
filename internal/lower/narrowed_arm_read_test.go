@@ -26,7 +26,7 @@ const narrowedArmRead = "console.log(String(flow.v.length));\n"
 // A let a function other than its own writes, read narrowed across a call that may run that write (rule 3350,
 // #h9tz4xe). Where every member of the arm is stored as an object the floor takes it (#qjcwp8v): .a refuses it at
 // the read, and .ts reads through a checked view of the declared type, so each stale read here stops on release
-// native, sanitized native and the JavaScript backend (STOP), or the view's own not yet stands where it can't hold
+// native, sanitized native and the JavaScript backend (`STOP`), or the view's own not yet stands where it can't hold
 // a mutable array field (map-as-array). A scalar arm, an enum member or a literal key, keeps 3350's not yet in both.
 func TestNarrowedArmReadOfACallWrittenLetIsNotYet(test *testing.T) {
 	test.Parallel()

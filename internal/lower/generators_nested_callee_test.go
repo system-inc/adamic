@@ -235,10 +235,10 @@ func TestNestedIterableCalleeIsExactlyOneBody(test *testing.T) {
 	} {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
-			answer := func() (one bool, err error) {
+			answer := func() (one bool, panicError error) {
 				defer func() {
 					if recovered := recover(); recovered != nil {
-						err = fmt.Errorf("panicked: %v", recovered)
+						panicError = fmt.Errorf("panicked: %v", recovered)
 					}
 				}()
 				_, one = iterableCallTarget(program, row.call)

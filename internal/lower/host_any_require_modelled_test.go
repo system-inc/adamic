@@ -60,6 +60,7 @@ func TestHostAnyModelledRequireForms(test *testing.T) {
 		{`require("a", "b")`, ""},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			// Parse without a checker: deliberately invalid arities and spreads
 			// still have to be rejected by the form predicate itself.
 			file := parser.ParseSourceFile(ast.SourceFileParseOptions{}, probe.source+";", core.ScriptKindTS)

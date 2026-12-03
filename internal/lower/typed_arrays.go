@@ -252,22 +252,22 @@ func (lowering *lowering) typedArrayExpression(node *ast.Node) (ir.Expression, b
 			return nil, true, optionalCallError
 		}
 		method := callee.Name().Text()
-		args := call.Arguments.Nodes
+		arguments := call.Arguments.Nodes
 		switch method {
 		case "sort":
-			if len(args) != 0 {
+			if len(arguments) != 0 {
 				return nil, true, lowering.notYet(node, "typed array sort with a comparator")
 			}
 		case "fill":
-			if len(args) < 1 || len(args) > 3 {
+			if len(arguments) < 1 || len(arguments) > 3 {
 				return nil, true, lowering.notYet(node, "typed array fill argument count")
 			}
 		case "set":
-			if len(args) < 1 || len(args) > 2 {
+			if len(arguments) < 1 || len(arguments) > 2 {
 				return nil, true, lowering.notYet(node, "typed array set argument count")
 			}
 		case "subarray":
-			if len(args) > 2 {
+			if len(arguments) > 2 {
 				return nil, true, lowering.notYet(node, "typed array subarray argument count")
 			}
 		default:
@@ -278,7 +278,7 @@ func (lowering *lowering) typedArrayExpression(node *ast.Node) (ir.Expression, b
 			return nil, true, expressionError
 		}
 		lowered := []ir.Expression{}
-		for index, argument := range args {
+		for index, argument := range arguments {
 			value, expressionError := lowering.expression(argument)
 			if expressionError != nil {
 				return nil, true, expressionError
@@ -383,10 +383,11 @@ func (lowering *lowering) typedArrayForOf(node *ast.Node) ([]ir.Statement, bool,
 // set's ArrayLike<number> parameter is a library protocol, not a kept object view.
 // Its dedicated lowering checks same-kind storage and never passes an object shape.
 func (lowering *lowering) typedArraySetArgument(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	argument := node
+	for argument.Parent != nil && argument.Parent.Kind == ast.KindParenthesizedExpression {
+		argument = argument.Parent
 	}
-	parent := node.Parent
+	parent := argument.Parent
 	if parent == nil || parent.Kind != ast.KindCallExpression {
 		return false
 	}

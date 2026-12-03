@@ -306,6 +306,8 @@ func (lowering *lowering) preallocateNestedBindings(name *ast.Node) ([]ir.Statem
 
 // finishNestedEnvironment gives a named-declaration frame one allocation site.
 // A cell view retains its entire record, so cycle analysis must see all its slots.
+// Mutates: function is the nested function being finished, whose frame identity, environment and opening
+// statements this fills in.
 func (lowering *lowering) finishNestedEnvironment(function *ir.Function, owner int) {
 	if !function.NestedFrame {
 		return

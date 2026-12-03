@@ -17,13 +17,13 @@ import (
 // primitive, a branded primitive (string & { brand }), an array and a tuple are another read's, and are
 // skipped; any other member, one this can't name, fails closed.
 func (lowering *lowering) unionFieldStorageDiffers(receiver *checker.Type, name string) string {
-	receiver = lowering.checker.GetNonNullableType(lowering.concrete(receiver))
-	if receiver.Flags()&checker.TypeFlagsUnion == 0 {
+	present := lowering.checker.GetNonNullableType(lowering.concrete(receiver))
+	if present.Flags()&checker.TypeFlagsUnion == 0 {
 		return ""
 	}
 	var first ir.Type
 	var firstMember *checker.Type
-	for _, member := range receiver.Types() {
+	for _, member := range present.Types() {
 		switch {
 		case member.Flags()&checker.TypeFlagsPrimitive != 0 || unionFieldBranded(member):
 			continue

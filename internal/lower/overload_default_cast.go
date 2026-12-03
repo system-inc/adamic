@@ -170,8 +170,8 @@ func (lowering *lowering) overloadDefaultAbsent(node *ast.Node, implementation *
 	parameters := implementation.Parameters()
 	absent := map[int]bool{}
 	var leaves func(*ast.Node) bool
-	leaves = func(left *ast.Node) bool {
-		left = ast.SkipParentheses(left)
+	leaves = func(operand *ast.Node) bool {
+		left := ast.SkipParentheses(operand)
 		if left.Kind == ast.KindBinaryExpression &&
 			left.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken {
 			return leaves(left.AsBinaryExpression().Left) && leaves(left.AsBinaryExpression().Right)

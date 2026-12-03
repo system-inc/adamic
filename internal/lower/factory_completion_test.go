@@ -157,14 +157,14 @@ func TestParserFactoryReadBeforeCompletion(test *testing.T) {
 	}
 	checker, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	var f *ast.Node
-	program.Files()[0].AsNode().ForEachChild(func(n *ast.Node) bool {
-		if n.Kind == ast.KindFunctionDeclaration {
-			f = n
+	var factory *ast.Node
+	program.Files()[0].AsNode().ForEachChild(func(statement *ast.Node) bool {
+		if statement.Kind == ast.KindFunctionDeclaration {
+			factory = statement
 		}
 		return false
 	})
-	summary := AnalyzeFactory(f, checker.GetTypeAtLocation(f.Type()), checker)
+	summary := AnalyzeFactory(factory, checker.GetTypeAtLocation(factory.Type()), checker)
 	if !summary.Proven("text") || len(summary.Reads) != 1 || !summary.Reads[0].Checked {
 		test.Fatalf("later completion must not erase earlier read: %+v", summary)
 	}

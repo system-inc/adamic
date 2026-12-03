@@ -460,6 +460,7 @@ func TestEnumTagHeritageExpressionRefusal(test *testing.T) {
 		{"ordinary", "return value.kind === Kind.B ? value.literal.base : Base;"},
 		{"heritage", "class D extends (value.kind === Kind.B ? value.literal.base : Base) {}"},
 	} {
+		// Not parallel: the heritage row reads ordinary, the refusal the ordinary row before it writes.
 		test.Run(probe.name, func(test *testing.T) {
 			lowering, statements := enumGuardProof(test, types+"function use(value: X) { "+probe.body+" }\n"+wide)
 			var read *ast.Node

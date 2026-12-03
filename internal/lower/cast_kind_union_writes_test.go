@@ -191,12 +191,6 @@ console.log(String(odd.text + 1));
 	}
 }
 
-// The native leg is the plain probe table because native agreement uses registered .a products.
-func TestKindUnionWriteDistinctTagBaseLowers(test *testing.T) {
-	test.Parallel()
-	lowersAndAgreesWithNodeAs(test, kindUnionSignatureHonest, ".ts")
-}
-
 const kindUnionSignatureTags = `enum SyntaxKind { ArrowFunction = 1, FunctionExpression = 2, Other = 3, ArrowAlias = 1 }
 interface Node { readonly kind: SyntaxKind; readonly pos: number }
 `
@@ -257,6 +251,12 @@ const kindUnionSignatureAlias = kindUnionSignatureTags +
 	`const alias: AliasSignature = { kind: SyntaxKind.ArrowAlias, pos: 0 };
 mark(alias);
 `
+
+// The native leg is the plain probe table because native agreement uses registered .a products.
+func TestKindUnionWriteDistinctTagBaseLowers(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNodeAs(test, kindUnionSignatureHonest, ".ts")
+}
 
 // The native leg is the plain probe table because native agreement uses registered .a products.
 func TestKindUnionWriteDistinctTagBaseStillMeetsReach(test *testing.T) {

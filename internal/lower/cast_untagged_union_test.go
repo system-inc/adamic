@@ -286,7 +286,7 @@ func TestUntaggedUnionCastInAGraphProgram(test *testing.T) {
 	// X and Y hold leaves of their own, so the view's contract never reaches the cycle's Link.
 	declarations := "interface XLeaf { readonly v: number } interface YLeaf { readonly w: string } interface X { readonly x: XLeaf } interface Y { readonly y: YLeaf } interface A { readonly a: number; readonly inner: X } interface C { readonly c: number } "
 	use := "function f(u: A | B | C): X { return (u as A).inner; } console.log(String(f({ a: 1, inner: { x: { v: 4 } } }).x.v) + String(link.next === link));"
-	for _, probe := range []struct{ name, b, want string }{
+	for _, probe := range []struct{ name, declarationB, want string }{
 		{
 			"an arm the finder doesn't relate",
 			"interface B { readonly b: number; readonly inner: Y } ",
@@ -296,7 +296,7 @@ func TestUntaggedUnionCastInAGraphProgram(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			_, lowerSourceAsError := lowerSourceAs(test, graphReviewCycle+declarations+probe.b+use, ".ts")
+			_, lowerSourceAsError := lowerSourceAs(test, graphReviewCycle+declarations+probe.declarationB+use, ".ts")
 			if probe.want == "" {
 				if lowerSourceAsError != nil {
 					test.Fatalf("an untagged view whose arms pair, in a graph program: %v", lowerSourceAsError)

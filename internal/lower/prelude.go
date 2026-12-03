@@ -36,19 +36,19 @@ func (lowering *lowering) console(call *ast.Node) (ir.Statement, error) {
 
 // isPanicCall reports whether an expression is a call to the prelude's panic, which never returns.
 func (lowering *lowering) isPanicCall(expression *ast.Node) bool {
-	expression = ast.SkipParentheses(expression)
-	return expression.Kind == ast.KindCallExpression &&
-		lowering.isPreludeFunction(expression.AsCallExpression().Expression, "panic")
+	call := ast.SkipParentheses(expression)
+	return call.Kind == ast.KindCallExpression &&
+		lowering.isPreludeFunction(call.AsCallExpression().Expression, "panic")
 }
 
 // isPreludeFunction reports whether a callee is the prelude's function of that name, as imported
 // from 'adamic', and not one of the program's that shares the name.
 func (lowering *lowering) isPreludeFunction(callee *ast.Node, name string) bool {
-	callee = ast.SkipParentheses(callee)
-	if !ast.IsIdentifier(callee) {
+	named := ast.SkipParentheses(callee)
+	if !ast.IsIdentifier(named) {
 		return false
 	}
-	symbol := lowering.symbol(callee)
+	symbol := lowering.symbol(named)
 	return symbol != nil &&
 		symbol.Name == name &&
 		len(symbol.Declarations) > 0 &&

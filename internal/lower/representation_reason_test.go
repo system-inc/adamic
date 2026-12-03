@@ -18,8 +18,8 @@ const representationReasonWeak = "import type { Weak } from 'adamic'; interface 
 func TestRepresentationReasonStops(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
-		name, prelude, arrowParameters, typ, displayed, reason string
-		direct                                                 bool
+		name, prelude, arrowParameters, typeText, displayed, reason string
+		direct                                                      bool
 	}{
 		{
 			"array_member",
@@ -202,13 +202,13 @@ func TestRepresentationReasonStops(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			source := probe.prelude + "\nfunction probe(value: " + probe.typ + "): void {}"
+			source := probe.prelude + "\nfunction probe(value: " + probe.typeText + "): void {}"
 			if probe.arrowParameters != "" {
 				source = probe.prelude +
 					"\nconst probe = " +
 					strings.TrimSuffix(probe.arrowParameters, "()") +
 					"(value: " +
-					probe.typ +
+					probe.typeText +
 					"): void => {};"
 			}
 			lowering, node := representationReasonParameter(test, source)
@@ -327,16 +327,19 @@ func TestRepresentationReasonScalarUndefined(test *testing.T) {
 func TestRepresentationReasonAgreement(test *testing.T) {
 	test.Parallel()
 	const prelude = "class Left { left = 1; } class Right { right = 2; }\n"
-	for _, typ := range []string{
+	for _, typeText := range []string{
 		"number", "string", "boolean", "void", "null", "undefined", "unknown", "object",
 		"Left", "Left | Right", "Left | null", "number | undefined", "boolean | undefined",
 		"number | string", "string[]", "readonly number[]", "[number, string]", "Uint8Array",
 		"Map<string, number>", "Set<string>", "Promise<number>", "Record<string, number>",
 		"() => void", "{ left: number } & { right: string }",
 	} {
-		test.Run(typ, func(test *testing.T) {
+		test.Run(typeText, func(test *testing.T) {
 			test.Parallel()
-			lowering, node := representationReasonParameter(test, prelude+"function probe(value: "+typ+"): void {}")
+			lowering, node := representationReasonParameter(
+				test,
+				prelude+"function probe(value: "+typeText+"): void {}",
+			)
 			checkRepresentationReason(test, lowering, lowering.checker.GetTypeAtLocation(node))
 		})
 	}
@@ -358,10 +361,10 @@ func representationReasonParameter(test *testing.T, source string) (*lowering, *
 	return &lowering{checker: checked, program: program, result: &ir.Program{}}, probe.Parameters()[0].Name()
 }
 
-func checkRepresentationReason(test *testing.T, lowering *lowering, typ *checker.Type) {
+func checkRepresentationReason(test *testing.T, lowering *lowering, proven *checker.Type) {
 	test.Helper()
-	of, known := lowering.representation(typ)
-	got, gotKnown, reason := lowering.representationReason(typ)
+	of, known := lowering.representation(proven)
+	got, gotKnown, reason := lowering.representationReason(proven)
 	if got != of || gotKnown != known || (!gotKnown && reason == "") {
 		test.Errorf("representationReason = (%v, %t, %q), representation = (%v, %t)", got, gotKnown, reason, of, known)
 	}

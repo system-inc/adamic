@@ -210,9 +210,7 @@ func runningParts(statement *ast.Node) []*ast.Node {
 		return parts
 	case ast.KindClassDeclaration:
 		parts := []*ast.Node{}
-		for _, clause := range nodesOf(statement.AsClassDeclaration().HeritageClauses) {
-			parts = append(parts, clause)
-		}
+		parts = append(parts, nodesOf(statement.AsClassDeclaration().HeritageClauses)...)
 		for _, member := range statement.Members() {
 			if member.Name() != nil && member.Name().Kind == ast.KindComputedPropertyName {
 				parts = append(parts, member.Name())
@@ -260,6 +258,8 @@ func reachedBefore(statements, running []*ast.Node) map[string]bool {
 	return reached
 }
 
+// mentionedNames adds the text of every identifier in node to into.
+// Mutates: into is the set it adds to, since its callers gather one set of names across several nodes.
 func mentionedNames(node *ast.Node, into map[string]bool) {
 	var visit ast.Visitor
 	visit = func(inner *ast.Node) bool {

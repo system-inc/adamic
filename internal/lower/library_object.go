@@ -325,12 +325,12 @@ func (lowering *lowering) exactObject(node *ast.Node, depth int) bool {
 	if depth > 16 {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	if lowering.enumObject(node) != nil {
+	unwrapped := ast.SkipParentheses(node)
+	if lowering.enumObject(unwrapped) != nil {
 		return true
 	}
-	if node.Kind == ast.KindObjectLiteralExpression {
-		for _, field := range node.AsObjectLiteralExpression().Properties.Nodes {
+	if unwrapped.Kind == ast.KindObjectLiteralExpression {
+		for _, field := range unwrapped.AsObjectLiteralExpression().Properties.Nodes {
 			if field.Kind != ast.KindPropertyAssignment && field.Kind != ast.KindShorthandPropertyAssignment {
 				return false
 			}
@@ -345,10 +345,10 @@ func (lowering *lowering) exactObject(node *ast.Node, depth int) bool {
 		}
 		return true
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(unwrapped) {
 		return false
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -383,6 +383,36 @@ func (lowering *lowering) objectCanFreeze() bool {
 	}
 	return found
 }
+
+// objectIntersectionDepthBound is how many intersections deep objectIntersection proves fields, each inside
+// a field of the one before.
+const objectIntersectionDepthBound = 64
+
+// objectIntersectionReferenceWalk, set on a lowering only by a test, makes objectIntersection walk as it did
+// before any answer was kept: with only the intersections being proven ended, so a test can hold every kept
+// answer to that walk's. It's nil in production. Once it has walked budget intersections, every further one
+// ends with objectIntersectionReferenceSpent, and the test reads the answer as no comparison made.
+type objectIntersectionReferenceWalk struct {
+	walks, budget int
+}
+
+// objectIntersectionReferenceSpent is the reason a reference walk past its budget ends with.
+const objectIntersectionReferenceSpent = "the reference walk's budget spent"
+
+// spent counts a reference walk and says whether its budget is spent.
+func (walk *objectIntersectionReferenceWalk) spent() bool {
+	walk.walks++
+	return walk.walks > walk.budget
+}
+
+// objectIntersectionSteps, when a test sets it, counts the walks objectIntersection makes, each one
+// objectIntersectionFields' walk of an intersection's fields. It's nil outside that test.
+var objectIntersectionSteps atomic.Pointer[atomic.Int64]
+
+// objectIntersectionCompared, set only by tests, is shown every answer objectIntersection gives a caller with
+// no intersection being proven, so a test can hold it to the reference walk's. Tests that set it aren't
+// parallel, and no parallel test runs beside a sequential one.
+var objectIntersectionCompared atomic.Pointer[func(*lowering, *checker.Type, objectIntersectionVerdict)]
 
 // objectIntersection represents tsc's intersection of plain object views. Every constituent must
 // be a plain shape, as a checked view's intersection members are: not an array, not callable or
@@ -556,36 +586,6 @@ func (lowering *lowering) objectIntersectionDrop(pending int) {
 	lowering.objectIntersectionPending = lowering.objectIntersectionPending[:pending]
 }
 
-// objectIntersectionDepthBound is how many intersections deep objectIntersection proves fields, each inside
-// a field of the one before.
-const objectIntersectionDepthBound = 64
-
-// objectIntersectionReferenceWalk, set on a lowering only by a test, makes objectIntersection walk as it did
-// before any answer was kept: with only the intersections being proven ended, so a test can hold every kept
-// answer to that walk's. It's nil in production. Once it has walked budget intersections, every further one
-// ends with objectIntersectionReferenceSpent, and the test reads the answer as no comparison made.
-type objectIntersectionReferenceWalk struct {
-	walks, budget int
-}
-
-// objectIntersectionReferenceSpent is the reason a reference walk past its budget ends with.
-const objectIntersectionReferenceSpent = "the reference walk's budget spent"
-
-// spent counts a reference walk and says whether its budget is spent.
-func (walk *objectIntersectionReferenceWalk) spent() bool {
-	walk.walks++
-	return walk.walks > walk.budget
-}
-
-// objectIntersectionSteps, when a test sets it, counts the walks objectIntersection makes, each one
-// objectIntersectionFields' walk of an intersection's fields. It's nil outside that test.
-var objectIntersectionSteps atomic.Pointer[atomic.Int64]
-
-// objectIntersectionCompared, set only by tests, is shown every answer objectIntersection gives a caller with
-// no intersection being proven, so a test can hold it to the reference walk's. Tests that set it aren't
-// parallel, and no parallel test runs beside a sequential one.
-var objectIntersectionCompared atomic.Pointer[func(*lowering, *checker.Type, objectIntersectionVerdict)]
-
 // objectIntersectionKey is what objectIntersection's answer is a function of: the intersection, and the
 // type mapper its fields' type parameters are read through.
 type objectIntersectionKey struct {
@@ -742,6 +742,8 @@ func (lowering *lowering) objectAssignCall(call *ast.Node) bool {
 // Function: a union is callable when any member is, since the source may be that member, and a type
 // parameter or another instantiable type is judged by its base constraint, whose union a type parameter's
 // own signatures would read only in common (Compiler's read of #k8aak04).
+// Mutates: seen is the walk's record of the types it has judged, shared down the recursion so a type that
+// holds itself ends the walk.
 func (lowering *lowering) callableOrConstructable(proven *checker.Type, seen map[*checker.Type]bool) bool {
 	if proven == nil || seen[proven] {
 		return false

@@ -24,23 +24,24 @@ func workersMemberName(symbol *ast.Symbol) string {
 
 // Adamic #bxaz0p1: no calls, promises or return normalization until head 3b.
 func (lowering *lowering) workersMemberRefusal(node *ast.Node) error {
-	if node.Kind == ast.KindCallExpression {
-		node = ast.SkipParentheses(node.AsCallExpression().Expression)
+	member := node
+	if member.Kind == ast.KindCallExpression {
+		member = ast.SkipParentheses(member.AsCallExpression().Expression)
 	}
-	if node.Kind != ast.KindPropertyAccessExpression && node.Kind != ast.KindElementAccessExpression {
+	if member.Kind != ast.KindPropertyAccessExpression && member.Kind != ast.KindElementAccessExpression {
 		return nil
 	}
-	if !load.WorkerKV(lowering.checker, lowering.checker.GetTypeAtLocation(node.Expression())) {
+	if !load.WorkerKV(lowering.checker, lowering.checker.GetTypeAtLocation(member.Expression())) {
 		return nil
 	}
 	name := "a computed member"
-	if node.Kind == ast.KindPropertyAccessExpression {
-		name = node.Name().Text()
+	if member.Kind == ast.KindPropertyAccessExpression {
+		name = member.Name().Text()
 	} else if key := ast.SkipParentheses(
-		node.AsElementAccessExpression().ArgumentExpression,
+		member.AsElementAccessExpression().ArgumentExpression,
 	); key.Kind == ast.KindStringLiteral {
 		name = key.Text()
 	}
-	return lowering.notYet(node, "workers:KvNamespace."+name+"; a Workers binding's calls wait on head 3b")
+	return lowering.notYet(member, "workers:KvNamespace."+name+"; a Workers binding's calls wait on head 3b")
 }
 func init() { refusalRules.register(149, "workersMemberRefusal", (*lowering).workersMemberRefusal) }

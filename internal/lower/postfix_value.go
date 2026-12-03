@@ -18,8 +18,8 @@ func (lowering *lowering) postfix(node *ast.Node) (ir.Expression, error) {
 // caller observes the write. A prefix update's value is the local after its increment; a postfix one's is the
 // old value, read and held before the increment. The two differ only in that order, so one helper keeps them
 // from drifting apart (Compiler's should on #f3n0gyp).
-func (lowering *lowering) updateValue(node, operand *ast.Node, form string) (ir.Expression, error) {
-	operand = ast.SkipParentheses(operand)
+func (lowering *lowering) updateValue(node, written *ast.Node, form string) (ir.Expression, error) {
+	operand := ast.SkipParentheses(written)
 	if !ast.IsIdentifier(operand) {
 		return nil, lowering.notYet(node, "a "+form+" update value whose target is not a plain name")
 	}
@@ -37,24 +37,24 @@ func (lowering *lowering) updateValue(node, operand *ast.Node, form string) (ir.
 	lowering.closures = append(lowering.closures, index)
 	var body []ir.Statement
 	var value ir.Expression
-	var err error
+	var updateError error
 	held := -1
 	if form == "postfix" {
-		if value, err = lowering.expression(operand); err == nil {
+		if value, updateError = lowering.expression(operand); updateError == nil {
 			held = len(lowering.result.Locals)
 			lowering.result.Locals = append(
 				lowering.result.Locals,
 				ir.Local{Name: "postfix_old", Type: ir.Number, Function: index},
 			)
-			body, err = lowering.increment(node)
+			body, updateError = lowering.increment(node)
 		}
-	} else if body, err = lowering.increment(node); err == nil {
-		value, err = lowering.expression(operand)
+	} else if body, updateError = lowering.increment(node); updateError == nil {
+		value, updateError = lowering.expression(operand)
 	}
 	lowering.closures = lowering.closures[:len(lowering.closures)-1]
 	lowering.functionIndex = outerIndex
-	if err != nil {
-		return nil, err
+	if updateError != nil {
+		return nil, updateError
 	}
 	if value.Type() != ir.Number {
 		return nil, lowering.notYet(node, "a "+form+" update of a non-number")

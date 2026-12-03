@@ -8,21 +8,24 @@ import (
 
 // Intrinsic aliases are specialized at their uses. Their token is deliberately opaque: it may
 // only be copied to another const, called with a proven receiver, or used by a supported callback
-// adapter. It cannot escape into a slot whose callable ABI would erase the receiver's type.
+// adapter. It cannot escape into a slot whose callable `ABI` would erase the receiver's type.
 type libraryMethod struct {
 	family, name string
 	source       *ast.Node
 }
 
+// libraryMethod is the library method node names, through parentheses and every const alias of one.
+// Mutates: seen is the walk's record of the aliases it has followed, shared down the aliases so one that leads
+// back to itself ends the walk.
 func (lowering *lowering) libraryMethod(node *ast.Node, seen map[*ast.Symbol]bool) (libraryMethod, bool) {
-	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if ast.IsIdentifier(unwrapped) {
 		for _, name := range []string{"String", "Number", "parseInt", "parseFloat"} {
-			if lowering.isLibraryGlobal(node, name) {
-				return libraryMethod{"global", name, node}, true
+			if lowering.isLibraryGlobal(unwrapped, name) {
+				return libraryMethod{"global", name, unwrapped}, true
 			}
 		}
-		symbol := lowering.symbol(node)
+		symbol := lowering.symbol(unwrapped)
 		if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 			return libraryMethod{}, false
 		}
@@ -39,29 +42,32 @@ func (lowering *lowering) libraryMethod(node *ast.Node, seen map[*ast.Symbol]boo
 		}
 		return lowering.libraryMethod(initializer, seen)
 	}
-	if node.Kind != ast.KindPropertyAccessExpression ||
-		!lowering.libraryMember(node) ||
+	if unwrapped.Kind != ast.KindPropertyAccessExpression ||
+		!lowering.libraryMember(unwrapped) ||
 		len(
-			lowering.checker.GetSignaturesOfType(lowering.checker.GetTypeAtLocation(node), checker.SignatureKindCall),
+			lowering.checker.GetSignaturesOfType(
+				lowering.checker.GetTypeAtLocation(unwrapped),
+				checker.SignatureKindCall,
+			),
 		) == 0 {
 		return libraryMethod{}, false
 	}
-	access := node.AsPropertyAccessExpression()
-	if access.QuestionDotToken != nil || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+	access := unwrapped.AsPropertyAccessExpression()
+	if access.QuestionDotToken != nil || unwrapped.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return libraryMethod{}, false
 	}
-	if lowering.isLibraryGlobal(access.Expression, "Math") && node.Name().Text() == "random" {
+	if lowering.isLibraryGlobal(access.Expression, "Math") && unwrapped.Name().Text() == "random" {
 		return libraryMethod{}, false
 	}
 	receiver := ast.SkipParentheses(access.Expression)
 	for _, family := range []string{"Array", "String", "Number", "Object", "Math"} {
 		if lowering.isLibraryGlobal(receiver, family) {
-			return libraryMethod{family, node.Name().Text(), node}, true
+			return libraryMethod{family, unwrapped.Name().Text(), unwrapped}, true
 		}
 		if receiver.Kind == ast.KindPropertyAccessExpression &&
 			receiver.Name().Text() == "prototype" &&
 			lowering.isLibraryGlobal(receiver.AsPropertyAccessExpression().Expression, family) {
-			return libraryMethod{family + ".prototype", node.Name().Text(), node}, true
+			return libraryMethod{family + ".prototype", unwrapped.Name().Text(), unwrapped}, true
 		}
 	}
 	return libraryMethod{}, false
@@ -292,7 +298,7 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 	}
 	var value ir.Expression
 	var handled bool
-	var err error
+	var callError error
 	switch method.family {
 	case "Array.prototype":
 		if receiver == nil {
@@ -320,7 +326,7 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 			); delayedArrayWritesFitError != nil {
 				return nil, true, delayedArrayWritesFitError
 			}
-			value, handled, err = lowering.libraryArrayMethodArguments(node, receiver, method.name, written)
+			value, handled, callError = lowering.libraryArrayMethodArguments(node, receiver, method.name, written)
 		case "slice", "join", "at", "push", "reverse", "concat", "fill", "splice":
 			if ast.SkipParentheses(receiver).Kind == ast.KindNewExpression && method.name == "fill" {
 				return nil, true, lowering.notYet(
@@ -336,7 +342,7 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 			); delayedArrayWritesFitError != nil {
 				return nil, true, delayedArrayWritesFitError
 			}
-			value, handled, err = lowering.arrayMethodArguments(node, receiver, method.name, written)
+			value, handled, callError = lowering.arrayMethodArguments(node, receiver, method.name, written)
 		}
 	case "String.prototype":
 		if receiver == nil || lowering.mayBeUndefined(receiver) {
@@ -352,12 +358,12 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 			)
 		}
 		var text ir.Expression
-		text, err = lowering.expression(receiver)
-		if err == nil {
-			value, handled, err = lowering.libraryStringMethod(node, text, method.name, written)
+		text, callError = lowering.expression(receiver)
+		if callError == nil {
+			value, handled, callError = lowering.libraryStringMethod(node, text, method.name, written)
 		}
 	case "Number.prototype":
-		value, err = lowering.delayedNumberMethod(node, receiver, method.name, written)
+		value, callError = lowering.delayedNumberMethod(node, receiver, method.name, written)
 		handled = true
 	case "Math":
 		count, supported := mathFunctions[method.name]
@@ -378,22 +384,22 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 		value, handled = ir.MathCall{Function: method.name, Arguments: arguments}, true
 	case "String":
 		if method.name == "fromCharCode" || method.name == "fromCodePoint" {
-			value, handled, err = lowering.stringFromCodesArguments(node, method.name == "fromCodePoint", written)
+			value, handled, callError = lowering.stringFromCodesArguments(node, method.name == "fromCodePoint", written)
 		}
 	case "Object.prototype":
 		if receiver == nil {
 			return nil, true, lowering.notYet(node, "an Object method without a proven receiver")
 		}
 		if method.name == "toString" {
-			value, err = lowering.objectTagCall(node, receiver, written)
+			value, callError = lowering.objectTagCall(node, receiver, written)
 			handled = true
 		} else if method.name == "hasOwnProperty" ||
 			method.name == "propertyIsEnumerable" ||
 			method.name == "isPrototypeOf" {
-			value, handled, err = lowering.objectPrototypeCallArguments(node, receiver, method.name, written)
+			value, handled, callError = lowering.objectPrototypeCallArguments(node, receiver, method.name, written)
 		}
 	case "Number":
-		value, handled, err = lowering.numberCallArguments(node, method.name, written)
+		value, handled, callError = lowering.numberCallArguments(node, method.name, written)
 	case "Object":
 		if method.name == "freeze" || method.name == "assign" {
 			return nil, true, lowering.notYet(
@@ -401,25 +407,25 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 				"delayed Object mutation with an erased result shape; use a direct call",
 			)
 		}
-		value, handled, err = lowering.objectCallArguments(node, method.name, written)
+		value, handled, callError = lowering.objectCallArguments(node, method.name, written)
 	case "global":
 		switch method.name {
 		case "String":
 			handled = true
 			if len(written) == 1 {
-				value, err = lowering.stringConversion(written[0])
+				value, callError = lowering.stringConversion(written[0])
 			} else {
-				err = lowering.notYet(node, "delayed String with other than one argument")
+				callError = lowering.notYet(node, "delayed String with other than one argument")
 			}
 		case "Number":
 			handled = true
 			if len(written) == 1 {
-				value, err = lowering.libraryNumber(written[0])
+				value, callError = lowering.libraryNumber(written[0])
 			} else {
-				err = lowering.notYet(node, "delayed Number with other than one argument")
+				callError = lowering.notYet(node, "delayed Number with other than one argument")
 			}
 		case "parseInt", "parseFloat":
-			value, handled, err = lowering.numberCallArguments(node, method.name, written)
+			value, handled, callError = lowering.numberCallArguments(node, method.name, written)
 		}
 	}
 	if !handled {
@@ -429,8 +435,8 @@ func (lowering *lowering) libraryMethodCall(node *ast.Node) (ir.Expression, bool
 			method.name+
 			" (no adapter proves this receiver and argument ABI); use an arrow")
 	}
-	if err != nil {
-		return nil, true, err
+	if callError != nil {
+		return nil, true, callError
 	}
 	if contextual := lowering.slotType(node); contextual != nil {
 		expected, proven := lowering.representation(contextual)
@@ -679,7 +685,7 @@ func (lowering *lowering) libraryMapCallback(node, receiver *ast.Node, element i
 		function.Parameters = append(function.Parameters, local)
 		reads = append(reads, ir.Read{Local: local, Of: of})
 	}
-	// Reference-valued optional elements use NULL. String(undefined) is a real string, not an
+	// Reference-valued optional elements use `NULL`. String(undefined) is a real string, not an
 	// absent result slot, so normalize presence before passing it to the intrinsic adapter.
 	sourceElement := lowering.elementTypeOfArray(
 		lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(receiver)),

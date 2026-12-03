@@ -53,16 +53,16 @@ func init() {
 
 // Ambient declarations are recognized by their module and declaration, never by a user's spelling.
 func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if ast.IsIdentifier(unwrapped) {
 		// A Provided host binding the program declares reads as its model (host_bindings.go). The row is
 		// matched by the symbol the name resolves to, so a local of the same name stays the local.
-		if row, _ := lowering.hostBindingOf(node); row != nil && lowering.hostBindingRouted(*row) {
+		if row, _ := lowering.hostBindingOf(unwrapped); row != nil && lowering.hostBindingRouted(*row) {
 			return hostBindingRoute(*row)
 		}
-		symbol := lowering.symbol(node)
-		if node.Parent != nil && node.Parent.Kind == ast.KindShorthandPropertyAssignment {
-			symbol = lowering.checker.GetShorthandAssignmentValueSymbol(node.Parent)
+		symbol := lowering.symbol(unwrapped)
+		if unwrapped.Parent != nil && unwrapped.Parent.Kind == ast.KindShorthandPropertyAssignment {
+			symbol = lowering.checker.GetShorthandAssignmentValueSymbol(unwrapped.Parent)
 		}
 		if symbol == nil || len(symbol.Declarations) == 0 {
 			return ""
@@ -105,14 +105,14 @@ func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 		}
 		return ""
 	}
-	if node.Kind == ast.KindPropertyAccessExpression {
-		access := node.AsPropertyAccessExpression()
+	if unwrapped.Kind == ast.KindPropertyAccessExpression {
+		access := unwrapped.AsPropertyAccessExpression()
 		if access.QuestionDotToken == nil {
 			if path := lowering.nodeProcessPath(access.Expression); path != "" {
-				if path == "performanceModule" && node.Name().Text() == "performance" {
+				if path == "performanceModule" && unwrapped.Name().Text() == "performance" {
 					return "performance"
 				}
-				return path + "." + node.Name().Text()
+				return path + "." + unwrapped.Name().Text()
 			}
 		}
 	}
@@ -121,13 +121,16 @@ func (lowering *lowering) nodeProcessPath(node *ast.Node) string {
 
 // Mutations share main's declaration recognition, refusal order and key conversion.
 func (lowering *lowering) nodeProcessEnvironmentMutation(node *ast.Node) (ir.Expression, bool, error) {
-	node = ast.SkipParentheses(node)
-	var target, assigned *ast.Node
+	unwrapped := ast.SkipParentheses(node)
+	var target *ast.Node
+	var assigned *ast.Node
 	operation := "host_env_delete"
-	if node.Kind == ast.KindBinaryExpression && node.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
-		target, assigned, operation = node.AsBinaryExpression().Left, node.AsBinaryExpression().Right, "host_env_set"
-	} else if node.Kind == ast.KindDeleteExpression {
-		target = node.AsDeleteExpression().Expression
+	if unwrapped.Kind == ast.KindBinaryExpression &&
+		unwrapped.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken {
+		binary := unwrapped.AsBinaryExpression()
+		target, assigned, operation = binary.Left, binary.Right, "host_env_set"
+	} else if unwrapped.Kind == ast.KindDeleteExpression {
+		target = unwrapped.AsDeleteExpression().Expression
 	} else {
 		return nil, false, nil
 	}
@@ -281,7 +284,7 @@ func (lowering *lowering) nodeProcessValue(node *ast.Node) (ir.Expression, bool,
 	if value, known, nodeCommonJsRequireValueError := lowering.nodeCommonJSRequireValue(node); known {
 		return value, known, nodeCommonJsRequireValueError
 	}
-	if value, known, nodeCommonJsModuleValueError := lowering.nodeCommonJSModuleValue(node); known {
+	if value, known, nodeCommonJsModuleValueError := lowering.nodeCommonJsModuleValue(node); known {
 		return value, known, nodeCommonJsModuleValueError
 	}
 	if node.Kind == ast.KindPrefixUnaryExpression {
@@ -511,53 +514,21 @@ func (lowering *lowering) nodeProcessEnvironmentDelete(node *ast.Node) bool {
 	return known
 }
 
-// A presence descriptor is narrower than a callable method implementation.
-// These static host receivers have no evaluation effects; arbitrary typed objects
-// still use the compiler's receiver evaluation and runtime method lookup.
-func (lowering *lowering) nodeProcessMethodPresence(node *ast.Node) (ir.Expression, bool) {
-	if lowering.nodeFSRealpathPresence(node) {
-		return ir.BooleanConstant{Value: true}, true
-	}
-	path := lowering.processPath(node)
-	if path == "" {
-		path = lowering.nodeProcessPath(node)
-	}
-	// tsc's probe redeclares the global process with its official NodeJS type.
-	// An ambient global of another name, or a user method merely named nextTick,
-	// is not evidence of this host's process object.
-	if path == "" &&
-		node.Kind == ast.KindPropertyAccessExpression &&
-		lowering.nodeProcessHostBinding(node.AsPropertyAccessExpression().Expression) {
-		switch lowering.nodeLibraryMember(node) {
-		case "node:process.Process.nextTick", "node:process.Process.cwd", "node:process.Process.memoryUsage":
-			path = "process." + node.Name().Text()
-		}
-	}
-	switch path {
-	case "process.nextTick":
-		// This is only the Node-like feature observation, not callback scheduling.
-		return ir.ProcessCall{Operation: "nextTickFeature", Of: ir.Boolean}, true
-	case "process.cwd", "process.memoryUsage", "performance.now", "performance.mark", "performance.measure", "performance.clearMarks", "performance.clearMeasures":
-		return ir.BooleanConstant{Value: true}, true
-	}
-	return nil, false
-}
-
 // An ambient declaration of the official process global names the host binding,
 // not a null-initialized user object. A different name or user type proves nothing.
 func (lowering *lowering) nodeProcessHostBinding(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if lowering.processPath(node) == "process" {
+	unwrapped := ast.SkipParentheses(node)
+	if lowering.processPath(unwrapped) == "process" {
 		return true
 	}
-	if !ast.IsIdentifier(node) || node.Text() != "process" {
+	if !ast.IsIdentifier(unwrapped) || unwrapped.Text() != "process" {
 		return false
 	}
-	binding := lowering.symbol(node)
+	binding := lowering.symbol(unwrapped)
 	if binding == nil {
 		return false
 	}
-	host := lowering.checker.GetTypeAtLocation(node).Symbol()
+	host := lowering.checker.GetTypeAtLocation(unwrapped).Symbol()
 	if host == nil || host.Name != "Process" {
 		return false
 	}
@@ -578,49 +549,8 @@ func (lowering *lowering) nodeProcessHostBinding(node *ast.Node) bool {
 	return false
 }
 
-// sys.ts reads the native variant from its static fs module. Never erase an
-// arbitrary receiver expression merely because it has realpathSync's type.
-func (lowering *lowering) nodeFSRealpathPresence(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindPropertyAccessExpression || node.Name().Text() != "native" {
-		return false
-	}
-	function := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
-	module, member := lowering.nodeHostMember(function)
-	if module != "node:fs" || member != "realpathSync" {
-		return false
-	}
-	if ast.IsIdentifier(function) {
-		symbol := lowering.symbol(function)
-		return symbol != nil &&
-			symbol.Name == "realpathSync" &&
-			len(symbol.Declarations) > 0 &&
-			load.IsNodeLibrary(ast.GetSourceFileOfNode(symbol.Declarations[0]))
-	}
-	if function.Kind != ast.KindPropertyAccessExpression {
-		return false
-	}
-	receiver := ast.SkipParentheses(function.AsPropertyAccessExpression().Expression)
-	if !ast.IsIdentifier(receiver) {
-		return false
-	}
-	symbol := lowering.symbol(receiver)
-	if symbol == nil {
-		return false
-	}
-	for _, declaration := range symbol.Declarations {
-		if declaration.Kind == ast.KindModuleDeclaration && load.IsNodeLibrary(ast.GetSourceFileOfNode(declaration)) {
-			name := declaration.Name().Text()
-			if name == "fs" || name == "node:fs" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // Const aliases keep the full overloaded Node declaration. Its options overload
-// must not reach the string-only native closure ABI through a generic method call.
+// must not reach the string-only native closure `ABI` through a generic method call.
 func (lowering *lowering) nodeProcessSignature(node *ast.Node) error {
 	if node.Kind != ast.KindCallExpression {
 		return nil
@@ -671,7 +601,7 @@ func (lowering *lowering) nodeProcessSignature(node *ast.Node) error {
 
 // Structural interfaces can hide the overloaded declaration. Once a program
 // holds performance, unresolved calls and writes to its slot names must retain
-// the runtime's string/number ABI; otherwise refuse before C emission.
+// the runtime's string/number `ABI`; otherwise refuse before C emission.
 func (lowering *lowering) nodeProcessStorageABI(modules []*ast.SourceFile) error {
 	host := false
 	var failure string
@@ -769,9 +699,9 @@ func (lowering *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
 	if node == nil || depth > 32 {
 		return false
 	}
-	node = ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
-	if ast.IsIdentifier(node) {
-		symbol := lowering.symbol(node)
+	unwrapped := ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
+	if ast.IsIdentifier(unwrapped) {
+		symbol := lowering.symbol(unwrapped)
 		if symbol != nil && len(symbol.Declarations) == 1 {
 			declaration := symbol.Declarations[0]
 			if declaration.Kind == ast.KindVariableDeclaration &&
@@ -782,7 +712,7 @@ func (lowering *lowering) stdoutHandleOrigin(node *ast.Node, depth int) bool {
 			}
 		}
 	}
-	return lowering.processPath(node) == "process.stdout._handle"
+	return lowering.processPath(unwrapped) == "process.stdout._handle"
 }
 
 // stdoutHandleSetBlockingRefusal stops a read of setBlocking off stdout's handle anywhere but a
@@ -895,14 +825,14 @@ func (lowering *lowering) stdoutHandleUnheldRefusal(node *ast.Node) error {
 // namesSetBlocking says whether node, through parentheses and assertions, reads a field that may be
 // named setBlocking: o.setBlocking, or o[k] with a key keyMayNameSetBlocking admits.
 func (lowering *lowering) namesSetBlocking(node *ast.Node) bool {
-	node = ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
-	switch node.Kind {
+	unwrapped := ast.SkipOuterExpressions(node, ast.OEKParentheses|ast.OEKAssertions)
+	switch unwrapped.Kind {
 	case ast.KindPropertyAccessExpression:
-		return node.Name().Text() == "setBlocking"
+		return unwrapped.Name().Text() == "setBlocking"
 	case ast.KindElementAccessExpression:
 		return keyMayNameSetBlocking(
 			lowering.checker,
-			lowering.checker.GetTypeAtLocation(node.AsElementAccessExpression().ArgumentExpression),
+			lowering.checker.GetTypeAtLocation(unwrapped.AsElementAccessExpression().ArgumentExpression),
 			0,
 		)
 	}

@@ -9,7 +9,7 @@ import (
 
 func TestCallableProducerLiteralReturn(test *testing.T) {
 	test.Parallel()
-	// Native confirms that the narrower logical result retains the scalar ABI.
+	// Native confirms that the narrower logical result retains the scalar `ABI`.
 	source, extension := callableProducerSource(test, "p23.ts")
 	lowersAndAgreesWithNodeAs(test, source, extension)
 }

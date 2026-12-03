@@ -11,10 +11,10 @@ import (
 const iteratorSlot = "__adamic_symbol_iterator"
 
 func (lowering *lowering) symbolIterator(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		node.Name().Text() == "iterator" &&
-		lowering.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Symbol")
+	member := ast.SkipParentheses(node)
+	return member.Kind == ast.KindPropertyAccessExpression &&
+		member.Name().Text() == "iterator" &&
+		lowering.isLibraryGlobal(member.AsPropertyAccessExpression().Expression, "Symbol")
 }
 
 func (lowering *lowering) methodName(node *ast.Node) (string, bool) {
@@ -165,13 +165,14 @@ func invokeMember(
 	arguments []ir.Expression,
 	returns ir.Type,
 ) ir.Expression {
+	passed := arguments
 	if receiver {
-		arguments = append([]ir.Expression{value}, arguments...)
+		passed = append([]ir.Expression{value}, arguments...)
 	}
 	if direct >= 0 {
-		return ir.Call{Function: direct, Arguments: arguments, Returns: returns}
+		return ir.Call{Function: direct, Arguments: passed, Returns: returns}
 	}
-	return ir.CallClosure{Closure: function, Arguments: arguments, Returns: returns}
+	return ir.CallClosure{Closure: function, Arguments: passed, Returns: returns}
 }
 
 func (lowering *lowering) memberResult(where *ast.Node, member *ast.Symbol) (*checker.Type, error) {

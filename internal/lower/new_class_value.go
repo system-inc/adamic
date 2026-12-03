@@ -168,11 +168,11 @@ func (lowering *lowering) newClassValue(node *ast.Node) (ir.Expression, bool, er
 // existing general assignment lowering supplies checks and ownership. Global
 // bindings use a direct helper; closed lexical initializers capture one cache cell.
 func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, error) {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindBinaryExpression {
-		return lowering.expression(node)
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindBinaryExpression {
+		return lowering.expression(unwrapped)
 	}
-	binary := node.AsBinaryExpression()
+	binary := unwrapped.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindQuestionQuestionToken, ast.KindBarBarToken:
 		left, classConstructorValueError := lowering.classConstructorValue(binary.Left)
@@ -184,25 +184,25 @@ func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, 
 			return nil, classConstructorValueError
 		}
 		if left.Type() != ir.Object || right.Type() != ir.Object {
-			return nil, lowering.notYet(node, "a constructor cache without class storage")
+			return nil, lowering.notYet(unwrapped, "a constructor cache without class storage")
 		}
 		// A constructor object is truthy; its only falsy stored values are nullish.
 		return ir.Coalesce{Value: left, Fallback: right, Of: ir.Object}, nil
 	case ast.KindEqualsToken:
 		target := ast.SkipParentheses(binary.Left)
 		if !ast.IsIdentifier(target) {
-			return nil, lowering.notYet(node, "a constructor-cache assignment without a known identifier binding")
+			return nil, lowering.notYet(unwrapped, "a constructor-cache assignment without a known identifier binding")
 		}
 		local, known := lowering.local(target)
 		if !known {
-			return nil, lowering.notYet(node, "a constructor-cache assignment without a known identifier binding")
+			return nil, lowering.notYet(unwrapped, "a constructor-cache assignment without a known identifier binding")
 		}
-		statements, assignmentError := lowering.assignment(node)
+		statements, assignmentError := lowering.assignment(unwrapped)
 		if assignmentError != nil {
 			return nil, assignmentError
 		}
 		if lowering.result.Locals[local].Type != ir.Object {
-			return nil, lowering.notYet(node, "a constructor cache without class storage")
+			return nil, lowering.notYet(unwrapped, "a constructor cache without class storage")
 		}
 		builder := lowering.libraryArrayBuilder(nil)
 		builder.body = statements
@@ -210,11 +210,17 @@ func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, 
 			// This helper captures exactly the cache cell. Require a closed initializer,
 			// so no other caller local can be read from the generated closure.
 			if len(statements) != 1 {
-				return nil, lowering.notYet(node, "a lexical constructor-cache initializer with additional statements")
+				return nil, lowering.notYet(
+					unwrapped,
+					"a lexical constructor-cache initializer with additional statements",
+				)
 			}
 			assignment, plain := statements[0].(ir.Assign)
 			if !plain || assignment.Local != local {
-				return nil, lowering.notYet(node, "a lexical constructor-cache initializer without a plain assignment")
+				return nil, lowering.notYet(
+					unwrapped,
+					"a lexical constructor-cache initializer without a plain assignment",
+				)
 			}
 			closed := false
 			switch value := assignment.Value.(type) {
@@ -233,7 +239,10 @@ func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, 
 				closed = ok && lowering.result.Locals[receiver].Global
 			}
 			if !closed {
-				return nil, lowering.notYet(node, "a lexical constructor-cache initializer needing additional captures")
+				return nil, lowering.notYet(
+					unwrapped,
+					"a lexical constructor-cache initializer needing additional captures",
+				)
 			}
 			lowering.result.Locals[local].Captured = true
 			builder.finish("class_constructor_cache", builder.read(local))
@@ -244,6 +253,6 @@ func (lowering *lowering) classConstructorValue(node *ast.Node) (ir.Expression, 
 		}
 		return builder.finish("class_constructor_cache", builder.read(local)), nil
 	default:
-		return lowering.expression(node)
+		return lowering.expression(unwrapped)
 	}
 }

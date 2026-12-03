@@ -59,11 +59,11 @@ type elementMismatch struct {
 // stores its elements otherwise than a container slot reads them, or "". It's the one judgment, made where
 // expression hands every lowered value to its slot (TestElementsHeldOtherwiseIsJudgedOnce).
 func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Type) string {
-	node = ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	var built ir.Type
 	switch {
-	case node.Kind == ast.KindArrayLiteralExpression:
-		if len(node.AsArrayLiteralExpression().Elements.Nodes) == 0 || lowering.tupleType(node) != nil {
+	case unwrapped.Kind == ast.KindArrayLiteralExpression:
+		if len(unwrapped.AsArrayLiteralExpression().Elements.Nodes) == 0 || lowering.tupleType(unwrapped) != nil {
 			// [] stores nothing to be read otherwise, and a tuple is stored as its own type's slots
 			// (tupleLiteral), which the reads of it follow (#fsb6n82).
 			return ""
@@ -71,31 +71,31 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 		// A literal's elements are stored as elementType builds them: the slot's, where that's an array
 		// whose elements are boxed, or the literal's own. Each element is a value at its own slot, so
 		// only the literal's own elements are judged here.
-		element, elementTypeError := lowering.elementType(node)
+		element, elementTypeError := lowering.elementType(unwrapped)
 		if elementTypeError != nil {
 			// The literal lowered (expression judges a value only once it has), so elementType can't
 			// restate how its elements were stored, and nothing shows they're read as they're held.
 			return "a " +
-				lowering.checker.TypeToString(lowering.checker.GetTypeAtLocation(node)) +
+				lowering.checker.TypeToString(lowering.checker.GetTypeAtLocation(unwrapped)) +
 				" where " +
 				lowering.checker.TypeToString(slot) +
 				" goes, its elements stored in a way Adamic can't name here"
 		}
 		built = element
-	case node.Kind == ast.KindObjectLiteralExpression && lowering.freshObjectLiteral(node):
+	case unwrapped.Kind == ast.KindObjectLiteralExpression && lowering.freshObjectLiteral(unwrapped):
 		// A fresh object literal's fields are values at their own slots, each judged there.
 		return ""
 	}
-	if !lowering.slotSet(node) && patternInitializer(node) {
+	if !lowering.slotSet(unwrapped) && patternInitializer(unwrapped) {
 		return ""
 	}
-	own := lowering.checker.GetTypeAtLocation(node)
+	own := lowering.checker.GetTypeAtLocation(unwrapped)
 	key := elementFitKey{
 		own:     own,
 		slot:    slot,
 		built:   built,
-		shallow: node.Kind == ast.KindArrayLiteralExpression,
-		fresh:   lowering.freshObjectValue(node) || lowering.declaredCallArgument(node),
+		shallow: unwrapped.Kind == ast.KindArrayLiteralExpression,
+		fresh:   lowering.freshObjectValue(unwrapped) || lowering.declaredCallArgument(unwrapped),
 	}
 	found, answered := lowering.elementFits[key]
 	if !answered {
@@ -163,29 +163,30 @@ func (lowering *lowering) elementsHeldOtherwise(node *ast.Node, slot *checker.Ty
 // walked: tsc gives its operand the satisfies type, not the pattern's. An annotated declaration's type
 // is a slot its bindings read through, so it's still judged.
 func patternInitializer(node *ast.Node) bool {
-	for node.Parent != nil {
-		parent := node.Parent
+	value := node
+	for value.Parent != nil {
+		parent := value.Parent
 		switch parent.Kind {
 		case ast.KindParenthesizedExpression, ast.KindNonNullExpression:
-			node = parent
+			value = parent
 			continue
 		case ast.KindAsExpression:
 			if as := parent.AsAsExpression(); as.Type.Kind == ast.KindTypeReference &&
 				ast.IsIdentifier(as.Type.AsTypeReferenceNode().TypeName) &&
 				as.Type.AsTypeReferenceNode().TypeName.Text() == "const" {
-				node = parent
+				value = parent
 				continue
 			}
 		case ast.KindVariableDeclaration:
 			declaration := parent.AsVariableDeclaration()
-			return declaration.Initializer == node &&
+			return declaration.Initializer == value &&
 				declaration.Type == nil &&
 				ast.IsBindingPattern(declaration.Name())
 		case ast.KindBinaryExpression:
 			binary := parent.AsBinaryExpression()
 			target := ast.SkipParentheses(binary.Left)
 			return binary.OperatorToken.Kind == ast.KindEqualsToken &&
-				binary.Right == node &&
+				binary.Right == value &&
 				(target.Kind == ast.KindArrayLiteralExpression || target.Kind == ast.KindObjectLiteralExpression)
 		}
 		return false
@@ -198,6 +199,8 @@ func patternInitializer(node *ast.Node) bool {
 // takes it reads them: at the top, or inside an element, a field or a dictionary's value, all the way
 // down. built, when it's set, is how the top array stores its elements, and shallow leaves what's inside
 // them to their own sites.
+// Mutates: visited is the walk's record of the pairs it has judged, shared down the recursion so a type that
+// holds itself ends the walk.
 func (lowering *lowering) elementsSeenAs(
 	stored *checker.Type,
 	viewed *checker.Type,
@@ -376,19 +379,20 @@ func (lowering *lowering) fieldsSeenAs(
 // falsy arms hold no object to read), parentheses, and null or undefined. Anything else may be held
 // elsewhere at its own type.
 func (lowering *lowering) freshObjectValue(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	unwrapped := ast.SkipParentheses(node)
+	switch unwrapped.Kind {
 	case ast.KindObjectLiteralExpression:
-		return lowering.freshObjectLiteral(node)
+		return lowering.freshObjectLiteral(unwrapped)
 	case ast.KindNullKeyword:
 		return true
 	case ast.KindIdentifier:
-		return node.Text() == "undefined" && lowering.valueSymbol(node) == lowering.checker.GetUndefinedSymbol()
+		return unwrapped.Text() == "undefined" &&
+			lowering.valueSymbol(unwrapped) == lowering.checker.GetUndefinedSymbol()
 	case ast.KindConditionalExpression:
-		conditional := node.AsConditionalExpression()
+		conditional := unwrapped.AsConditionalExpression()
 		return lowering.freshObjectValue(conditional.WhenTrue) && lowering.freshObjectValue(conditional.WhenFalse)
 	case ast.KindBinaryExpression:
-		binary := node.AsBinaryExpression()
+		binary := unwrapped.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken:
 			return lowering.freshObjectValue(binary.Right)

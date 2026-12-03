@@ -16,10 +16,11 @@ func TestParseIntMapUsesIndexRadix(test *testing.T) {
 // Each successful row removes its files before the next execution.
 func fsAgreementSource(test *testing.T, source string) string {
 	test.Helper()
+	placed := source
 	for _, name := range []string{"x", "missing"} {
-		source = strings.ReplaceAll(source, "'"+name+"'", strconv.Quote(filepath.Join(test.TempDir(), name)))
+		placed = strings.ReplaceAll(placed, "'"+name+"'", strconv.Quote(filepath.Join(test.TempDir(), name)))
 	}
-	return source
+	return placed
 }
 
 func TestFSOpenStringFlagsLower(test *testing.T) {

@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 
@@ -65,59 +66,6 @@ type graphFlowStep struct {
 	stop    bool
 }
 
-// graphFlowStepOf is follow's whole decision at one expression, read off graphFlowRules alone.
-func graphFlowStepOf(expression ir.Expression, program *ir.Program) graphFlowStep {
-	rule, classified := graphFlowRules[reflect.TypeOf(expression)]
-	if !classified {
-		// The default arm: a type no rule names is a stop, never a silent return.
-		return graphFlowStep{stop: true}
-	}
-	step := graphFlowStep{}
-	// A form the rule doesn't name stops before its type is asked, since a method no rule knows
-	// may type itself as void (ArrayVisit's Type).
-	if rule.sources != nil {
-		sources, known := rule.sources(expression, program)
-		if !known {
-			return graphFlowStep{stop: true}
-		}
-		step.sources = sources
-	}
-	if graphFlowScalar(expression.Type()) {
-		return graphFlowStep{}
-	}
-	switch rule.class {
-	case graphFlowPlanned:
-		ids := reflect.ValueOf(expression).FieldByName("GraphTypes").Interface().([]int)
-		if len(ids) == 0 {
-			// graphAllocationSites gives every allocation a site before follow runs; one without is
-			// an allocation this plan can't name.
-			return graphFlowStep{stop: true}
-		}
-		step.planned, step.site = true, ids[len(ids)-1]
-	case graphFlowStops:
-		return graphFlowStep{stop: true}
-	}
-	return step
-}
-
-// graphFlowScalar is a representation no graph value has: void, a number, a boolean, a string, a
-// Maybe pair of a number or a boolean, or a typed array's numbers.
-func graphFlowScalar(of ir.Type) bool {
-	switch of {
-	case 0, ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean:
-		return true
-	}
-	return of.IsTypedArray()
-}
-
-// graphFlowOperands is a rule's sources for a type whose value is some of its operands, as pick names
-// them. A nil operand is skipped where follow enters it.
-func graphFlowOperands[T ir.Expression](pick func(T) []ir.Expression) func(ir.Expression, *ir.Program) (graphFlowSources, bool) {
-	return func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{operands: pick(expression.(T))}, true
-	}
-}
-
 // graphFlowRules classifies every IR expression type for graphFlows' follow, each with why. Lines cited
 // are where the IR or its emitter says what the value is.
 var graphFlowRules = map[reflect.Type]graphFlowRule{
@@ -129,13 +77,12 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.SetNew]():        {class: graphFlowPlanned, why: "a new Set (ir.go:1046)"},
 	reflect.TypeFor[ir.ArrayMap]():      {class: graphFlowPlanned, why: "a new array of the callback's results (ir.go:913)"},
 	reflect.TypeFor[ir.ArrayFrom]():     {class: graphFlowPlanned, why: "a new array of the callback's results (ir.go:830)"},
-	reflect.TypeFor[ir.ArrayFill](): {class: graphFlowPlanned, why: "new Array(n).fill(v), a new array, when Array is nil; otherwise array.fill(v), which fills in place and is Array (ir.go:818, native emit_expressions.go:478), so follow enters it", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		fill := expression.(ir.ArrayFill)
+	reflect.TypeFor[ir.ArrayFill](): {class: graphFlowPlanned, why: "new Array(n).fill(v), a new array, when Array is nil; otherwise array.fill(v), which fills in place and is Array (ir.go:818, native emit_expressions.go:478), so follow enters it", sources: graphFlowSourcesOf(func(fill ir.ArrayFill, _ *ir.Program) (graphFlowSources, bool) {
 		if fill.Array == nil {
 			return graphFlowSources{}, true
 		}
 		return graphFlowSources{operands: []ir.Expression{fill.Array}}, true
-	}},
+	})},
 	reflect.TypeFor[ir.ArraySplice](): {class: graphFlowPlanned, why: "a new array of what's removed (ir.go:805)"},
 	reflect.TypeFor[ir.ArrayConcat](): {class: graphFlowPlanned, why: "a new array of every operand's elements (ir.go:845)"},
 	reflect.TypeFor[ir.MapEntries]():  {class: graphFlowPlanned, why: "a new array of [key, value] pairs (ir.go:950)"},
@@ -143,16 +90,15 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.MapKeys]():     {class: graphFlowPlanned, why: "a new array of a map's keys (ir.go:991)"},
 	reflect.TypeFor[ir.MapValues]():   {class: graphFlowPlanned, why: "a new array of a map's values (ir.go:998)"},
 	reflect.TypeFor[ir.SetValues]():   {class: graphFlowPlanned, why: "a new array of a set's elements (ir.go:1064)"},
-	reflect.TypeFor[ir.ArrayVisit](): {class: graphFlowPlanned, why: "filter's new array (ir.go:926); find and findLast are an element, planned where it was stored; the other methods are a boolean, a number or void", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		switch expression.(ir.ArrayVisit).Method {
+	reflect.TypeFor[ir.ArrayVisit](): {class: graphFlowPlanned, why: "filter's new array (ir.go:926); find and findLast are an element, planned where it was stored; the other methods are a boolean, a number or void", sources: graphFlowSourcesOf(func(visit ir.ArrayVisit, _ *ir.Program) (graphFlowSources, bool) {
+		switch visit.Method {
 		case "filter", "find", "findLast", "forEach", "some", "every", "findIndex", "findLastIndex":
 			return graphFlowSources{}, true
 		}
 		return graphFlowSources{}, false
-	}},
+	})},
 	reflect.TypeFor[ir.BoundClosure](): {class: graphFlowPlanned, why: "a new closure over captured cells (ir.go:882)"},
-	reflect.TypeFor[ir.RecordCall](): {class: graphFlowPlanned, why: "values and entries make a new array (native emit_records.go:47); get is an entry, planned where it was stored; set is its value argument (native emit_records.go:25); keys and forInKeys are strings, and delete, has, hasOwn and defineHidden a boolean", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		call := expression.(ir.RecordCall)
+	reflect.TypeFor[ir.RecordCall](): {class: graphFlowPlanned, why: "values and entries make a new array (native emit_records.go:47); get is an entry, planned where it was stored; set is its value argument (native emit_records.go:25); keys and forInKeys are strings, and delete, has, hasOwn and defineHidden a boolean", sources: graphFlowSourcesOf(func(call ir.RecordCall, _ *ir.Program) (graphFlowSources, bool) {
 		switch call.Method {
 		case "values", "entries", "get", "keys", "forInKeys", "delete", "has", "hasOwn", "defineHidden":
 			return graphFlowSources{}, true
@@ -162,7 +108,7 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 			}
 		}
 		return graphFlowSources{}, false
-	}},
+	})},
 
 	// Wrappers: the value is one of the operands, and only an allocation inside is planned.
 	reflect.TypeFor[ir.ArraySort]():    {class: graphFlowWrapper, why: "sorts in place and is its Array (ir.go:969, native emit_expressions.go:581); toSorted's copy is the ArraySlice inside", sources: graphFlowOperands(func(sort ir.ArraySort) []ir.Expression { return []ir.Expression{sort.Array} })},
@@ -188,8 +134,7 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.Await]():          {class: graphFlowWrapper, why: "the value its promise settles with (async.go:5): a call's result, or a settled PromiseValue's Value", sources: graphFlowOperands(func(await ir.Await) []ir.Expression { return []ir.Expression{await.Value} })},
 	reflect.TypeFor[ir.PromiseValue]():   {class: graphFlowWrapper, why: "a settled promise of Value (async.go:14), reached only through an Await, which is Value; a Promise itself never joins a graph (graph_types.go:234)", sources: graphFlowOperands(func(promise ir.PromiseValue) []ir.Expression { return []ir.Expression{promise.Value} })},
 	reflect.TypeFor[ir.RecordCoalesce](): {class: graphFlowWrapper, why: "r[k] ??= value: the entry, planned where it was stored, or Value, stored and given back (records.go:33)", sources: graphFlowOperands(func(coalesce ir.RecordCoalesce) []ir.Expression { return []ir.Expression{coalesce.Value} })},
-	reflect.TypeFor[ir.LogicalAssignment](): {class: graphFlowWrapper, why: "Read's value, or the value Write stores (taste.go:17, native logical_assignment.go:14)", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		assignment := expression.(ir.LogicalAssignment)
+	reflect.TypeFor[ir.LogicalAssignment](): {class: graphFlowWrapper, why: "Read's value, or the value Write stores (taste.go:17, native logical_assignment.go:14)", sources: graphFlowSourcesOf(func(assignment ir.LogicalAssignment, _ *ir.Program) (graphFlowSources, bool) {
 		switch write := assignment.Write.(type) {
 		case ir.Assign:
 			return graphFlowSources{operands: []ir.Expression{assignment.Read, write.Value}}, true
@@ -197,11 +142,11 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 			return graphFlowSources{operands: []ir.Expression{assignment.Read, write.Value}}, true
 		case ir.SetIndex:
 			return graphFlowSources{operands: []ir.Expression{assignment.Read, write.Value}}, true
+		default:
+			return graphFlowSources{}, false
 		}
-		return graphFlowSources{}, false
-	}},
-	reflect.TypeFor[ir.ObjectCall](): {class: graphFlowWrapper, why: "assign and freeze are their first argument (native library_object.go:20, :44); keys, values and entries are arrays of numbers, strings or booleans (lower library_object.go:159), and is, isFrozen and hasOwn a boolean", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		call := expression.(ir.ObjectCall)
+	})},
+	reflect.TypeFor[ir.ObjectCall](): {class: graphFlowWrapper, why: "assign and freeze are their first argument (native library_object.go:20, :44); keys, values and entries are arrays of numbers, strings or booleans (lower library_object.go:159), and is, isFrozen and hasOwn a boolean", sources: graphFlowSourcesOf(func(call ir.ObjectCall, _ *ir.Program) (graphFlowSources, bool) {
 		switch call.Method {
 		case "assign", "freeze":
 			if len(call.Arguments) > 0 {
@@ -211,28 +156,27 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 			return graphFlowSources{}, true
 		}
 		return graphFlowSources{}, false
-	}},
+	})},
 
 	// Forwards: a local's value, a function's result or a generator's yield, demanded.
-	reflect.TypeFor[ir.Read](): {class: graphFlowForwards, why: "a local's value (ir.go:430)", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{locals: []int{expression.(ir.Read).Local}}, true
-	}},
-	reflect.TypeFor[ir.Call](): {class: graphFlowForwards, why: "its targets' results (ir.go:442)", sources: func(expression ir.Expression, program *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{results: program.CallTargets(expression.(ir.Call))}, true
-	}},
-	reflect.TypeFor[ir.CallClosure](): {class: graphFlowForwards, why: "its targets' results (ir.go:900); a function value whose targets are Unknown plans its result at each target's Return, and collect demands each argument at the call whose type can reach a graph type (#41vb71c, #x490w4a)", sources: func(expression ir.Expression, program *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{results: program.ClosureTargets(expression.(ir.CallClosure)).Functions}, true
-	}},
-	reflect.TypeFor[ir.BoundMethod](): {class: graphFlowForwards, why: "the closure its Factory function makes and returns (native emit_expressions.go:976)", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{results: []int{expression.(ir.BoundMethod).Factory}}, true
-	}},
-	reflect.TypeFor[ir.ArrayReduce](): {class: graphFlowForwards, why: "Initial or what the callback last returned (ir.go:855); a callback whose targets are Unknown plans its result at each target's Return, and collect demands Initial and the array it's handed at the reduce where their types can reach a graph type (#41vb71c, #x490w4a)", sources: func(expression ir.Expression, program *ir.Program) (graphFlowSources, bool) {
-		reduce := expression.(ir.ArrayReduce)
+	reflect.TypeFor[ir.Read](): {class: graphFlowForwards, why: "a local's value (ir.go:430)", sources: graphFlowSourcesOf(func(read ir.Read, _ *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{locals: []int{read.Local}}, true
+	})},
+	reflect.TypeFor[ir.Call](): {class: graphFlowForwards, why: "its targets' results (ir.go:442)", sources: graphFlowSourcesOf(func(call ir.Call, program *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{results: program.CallTargets(call)}, true
+	})},
+	reflect.TypeFor[ir.CallClosure](): {class: graphFlowForwards, why: "its targets' results (ir.go:900); a function value whose targets are Unknown plans its result at each target's Return, and collect demands each argument at the call whose type can reach a graph type (#41vb71c, #x490w4a)", sources: graphFlowSourcesOf(func(call ir.CallClosure, program *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{results: program.ClosureTargets(call).Functions}, true
+	})},
+	reflect.TypeFor[ir.BoundMethod](): {class: graphFlowForwards, why: "the closure its Factory function makes and returns (native emit_expressions.go:976)", sources: graphFlowSourcesOf(func(method ir.BoundMethod, _ *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{results: []int{method.Factory}}, true
+	})},
+	reflect.TypeFor[ir.ArrayReduce](): {class: graphFlowForwards, why: "Initial or what the callback last returned (ir.go:855); a callback whose targets are Unknown plans its result at each target's Return, and collect demands Initial and the array it's handed at the reduce where their types can reach a graph type (#41vb71c, #x490w4a)", sources: graphFlowSourcesOf(func(reduce ir.ArrayReduce, program *ir.Program) (graphFlowSources, bool) {
 		return graphFlowSources{operands: []ir.Expression{reduce.Initial}, results: program.ClosureTargets(reduce).Functions}, true
-	}},
-	reflect.TypeFor[ir.GeneratorNext](): {class: graphFlowForwards, why: "the value any of Functions' bodies yields (generator.go:13)", sources: func(expression ir.Expression, _ *ir.Program) (graphFlowSources, bool) {
-		return graphFlowSources{yields: slices.Clone(expression.(ir.GeneratorNext).Functions)}, true
-	}},
+	})},
+	reflect.TypeFor[ir.GeneratorNext](): {class: graphFlowForwards, why: "the value any of Functions' bodies yields (generator.go:13)", sources: graphFlowSourcesOf(func(next ir.GeneratorNext, _ *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{yields: slices.Clone(next.Functions)}, true
+	})},
 
 	// Elsewhere: planned where it was made or stored, not here.
 	reflect.TypeFor[ir.Property]():    {class: graphFlowElsewhere, why: "reads a field (ir.go:551), whose stores collect demands; a getter is a Call"},
@@ -349,3 +293,77 @@ var graphFlowRules = map[reflect.Type]graphFlowRule{
 	reflect.TypeFor[ir.ProcessCall]():          {class: graphFlowStops, why: "a host result made outside the plan (process.go:3); one that's a string, a number or a boolean is no graph value"},
 	reflect.TypeFor[ir.NodeBufferCall]():       {class: graphFlowStops, why: "a host result made outside the plan (node_buffer.go:3); one that's a string, a number or a boolean is no graph value"},
 }
+
+// graphFlowStepOf is follow's whole decision at one expression, read off graphFlowRules alone.
+func graphFlowStepOf(expression ir.Expression, program *ir.Program) graphFlowStep {
+	rule, classified := graphFlowRules[reflect.TypeOf(expression)]
+	if !classified {
+		// The default arm: a type no rule names is a stop, never a silent return.
+		return graphFlowStep{stop: true}
+	}
+	step := graphFlowStep{}
+	// A form the rule doesn't name stops before its type is asked, since a method no rule knows
+	// may type itself as void (ArrayVisit's Type).
+	if rule.sources != nil {
+		sources, known := rule.sources(expression, program)
+		if !known {
+			return graphFlowStep{stop: true}
+		}
+		step.sources = sources
+	}
+	if graphFlowScalar(expression.Type()) {
+		return graphFlowStep{}
+	}
+	switch rule.class {
+	case graphFlowPlanned:
+		ids, isIds := reflect.ValueOf(expression).FieldByName("GraphTypes").Interface().([]int)
+		if !isIds {
+			// Invariant: a planned type carries GraphTypes, a []int, as TestGraphFlowFollowsEveryExpression
+			// holds every rule to.
+			panic(fmt.Sprintf("%T is planned without GraphTypes' site ids", expression))
+		}
+		if len(ids) == 0 {
+			// graphAllocationSites gives every allocation a site before follow runs; one without is
+			// an allocation this plan can't name.
+			return graphFlowStep{stop: true}
+		}
+		step.planned, step.site = true, ids[len(ids)-1]
+	case graphFlowStops:
+		return graphFlowStep{stop: true}
+	}
+	return step
+}
+
+// graphFlowScalar is a representation no graph value has: void, a number, a boolean, a string, a
+// Maybe pair of a number or a boolean, or a typed array's numbers.
+func graphFlowScalar(of ir.Type) bool {
+	switch of {
+	case 0, ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean:
+		return true
+	}
+	return of.IsTypedArray()
+}
+
+// graphFlowOperands is a rule's sources for a type whose value is some of its operands, as pick names
+// them. A nil operand is skipped where follow enters it.
+func graphFlowOperands[T ir.Expression](pick func(T) []ir.Expression) func(ir.Expression, *ir.Program) (graphFlowSources, bool) {
+	return graphFlowSourcesOf(func(expression T, _ *ir.Program) (graphFlowSources, bool) {
+		return graphFlowSources{operands: pick(expression)}, true
+	})
+}
+
+// graphFlowSourcesOf is a rule's sources for the type T it's keyed by, handed the expression as a T.
+func graphFlowSourcesOf[T ir.Expression](
+	sources func(T, *ir.Program) (graphFlowSources, bool),
+) func(ir.Expression, *ir.Program) (graphFlowSources, bool) {
+	return func(expression ir.Expression, program *ir.Program) (graphFlowSources, bool) {
+		typed, isTyped := expression.(T)
+		if !isTyped {
+			// Invariant: graphFlowStepOf asks a rule's sources only of an expression of the type graphFlowRules
+			// keys the rule by.
+			panic(fmt.Sprintf("graph flow's rule for %v was asked of a %T", reflect.TypeFor[T](), expression))
+		}
+		return sources(typed, program)
+	}
+}
+

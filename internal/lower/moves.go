@@ -56,6 +56,7 @@ func (lowering *lowering) moveRefused(where *ast.Node, what string) error {
 	}
 	// The diagnostic names the failing proof path at the task boundary. There
 	// are no ownership annotations or lifetime checks elsewhere in the language.
+	message := what
 	if strings.HasPrefix(what, "cannot move task result:") {
 		path := "work.result"
 		switch where.Kind {
@@ -83,9 +84,9 @@ func (lowering *lowering) moveRefused(where *ast.Node, what string) error {
 		case ast.KindArrowFunction:
 			path = "work"
 		}
-		what = strings.Replace(what, "task result", path, 1)
+		message = strings.Replace(what, "task result", path, 1)
 	}
-	return &Refused{Where: lowering.program.Where(where), What: what, Fix: fix}
+	return &Refused{Where: lowering.program.Where(where), What: message, Fix: fix}
 }
 
 func moveBlock(node *ast.Node) *ast.Node {
@@ -98,20 +99,20 @@ func moveBlock(node *ast.Node) *ast.Node {
 }
 
 func movePath(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindPropertyAccessExpression {
-		return movePath(node.AsPropertyAccessExpression().Expression) + "." + node.Name().Text()
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind == ast.KindPropertyAccessExpression {
+		return movePath(unwrapped.AsPropertyAccessExpression().Expression) + "." + unwrapped.Name().Text()
 	}
-	if node.Kind == ast.KindElementAccessExpression {
-		access := node.AsElementAccessExpression()
+	if unwrapped.Kind == ast.KindElementAccessExpression {
+		access := unwrapped.AsElementAccessExpression()
 		index := ast.SkipParentheses(access.ArgumentExpression)
 		if index.Kind == ast.KindNumericLiteral {
 			return movePath(access.Expression) + "[" + index.Text() + "]"
 		}
 		return movePath(access.Expression) + "[]"
 	}
-	if ast.IsIdentifier(node) {
-		return node.Text()
+	if ast.IsIdentifier(unwrapped) {
+		return unwrapped.Text()
 	}
 	return "parallelMap.items"
 }
@@ -240,18 +241,18 @@ func (lowering *lowering) checkMove(node *ast.Node) error {
 }
 
 func (lowering *lowering) checkMoveWork(work *ast.Node) error {
-	work = ast.SkipParentheses(work)
-	if work.Kind != ast.KindArrowFunction ||
-		ast.HasSyntacticModifier(work, ast.ModifierFlagsAsync) ||
-		len(work.Parameters()) == 0 ||
-		len(work.Parameters()) > 2 ||
-		work.Body().Kind != ast.KindBlock {
+	arrow := ast.SkipParentheses(work)
+	if arrow.Kind != ast.KindArrowFunction ||
+		ast.HasSyntacticModifier(arrow, ast.ModifierFlagsAsync) ||
+		len(arrow.Parameters()) == 0 ||
+		len(arrow.Parameters()) > 2 ||
+		arrow.Body().Kind != ast.KindBlock {
 		return lowering.moveRefused(
-			work,
+			arrow,
 			"cannot move task result: work must be a synchronous inline arrow returning its owned item",
 		)
 	}
-	for _, parameter := range work.Parameters() {
+	for _, parameter := range arrow.Parameters() {
 		if !ast.IsIdentifier(parameter.Name()) ||
 			parameter.AsParameterDeclaration().Initializer != nil ||
 			parameter.AsParameterDeclaration().DotDotDotToken != nil {
@@ -261,7 +262,7 @@ func (lowering *lowering) checkMoveWork(work *ast.Node) error {
 			)
 		}
 	}
-	parameter := work.Parameters()[0]
+	parameter := arrow.Parameters()[0]
 	proof := &parallelProof{l: lowering}
 	item := lowering.symbol(parameter.Name())
 	var found error
@@ -298,7 +299,7 @@ func (lowering *lowering) checkMoveWork(work *ast.Node) error {
 			local := proof.declaration(target)
 			allowed := ast.IsIdentifier(target) &&
 				local != nil &&
-				parallelInside(local, work) &&
+				parallelInside(local, arrow) &&
 				proof.symbol(target) != item
 			if target.Kind == ast.KindPropertyAccessExpression {
 				receiver := ast.SkipParentheses(target.AsPropertyAccessExpression().Expression)
@@ -326,7 +327,7 @@ func (lowering *lowering) checkMoveWork(work *ast.Node) error {
 					)
 					return false
 				}
-			} else if local == nil || !parallelInside(local, work) {
+			} else if local == nil || !parallelInside(local, arrow) {
 				found = lowering.moveRefused(node, "cannot move task result: captures are outside the move prototype")
 				return false
 			}
@@ -351,12 +352,12 @@ func (lowering *lowering) checkMoveWork(work *ast.Node) error {
 		}
 		return node.ForEachChild(visit)
 	}
-	visit(work.Body())
+	visit(arrow.Body())
 	if found != nil {
 		return found
 	}
 	if !returned {
-		return lowering.moveRefused(work, "cannot move task result: return the owned item")
+		return lowering.moveRefused(arrow, "cannot move task result: return the owned item")
 	}
 	return nil
 }

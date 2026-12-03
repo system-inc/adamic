@@ -142,11 +142,11 @@ func producerReturnedFunctions(producer *ast.Node) []*ast.Node {
 		if value == nil {
 			return nil
 		}
-		value = ast.SkipParentheses(value)
-		if value.Kind != ast.KindArrowFunction && value.Kind != ast.KindFunctionExpression {
+		function := ast.SkipParentheses(value)
+		if function.Kind != ast.KindArrowFunction && function.Kind != ast.KindFunctionExpression {
 			return nil
 		}
-		return value
+		return function
 	}
 	if body.Kind != ast.KindBlock {
 		if value := written(body); value != nil {

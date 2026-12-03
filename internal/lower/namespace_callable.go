@@ -57,17 +57,17 @@ func (lowering *lowering) callableNamespaceUse(node *ast.Node) bool {
 }
 
 func (lowering *lowering) namespaceFixedFunction(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindIdentifier && node.Kind != ast.KindPropertyAccessExpression {
+	unwrapped := ast.SkipParentheses(node)
+	if unwrapped.Kind != ast.KindIdentifier && unwrapped.Kind != ast.KindPropertyAccessExpression {
 		return false
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil {
 		return false
 	}
 	for _, declaration := range symbol.Declarations {
 		if declaration.Kind == ast.KindFunctionDeclaration &&
-			(declaration.Parent.Kind == ast.KindModuleBlock || lowering.namespaceMergedFunction(node)) {
+			(declaration.Parent.Kind == ast.KindModuleBlock || lowering.namespaceMergedFunction(unwrapped)) {
 			return true
 		}
 	}

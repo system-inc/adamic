@@ -71,16 +71,16 @@ func (lowering *lowering) firstLinkRefusalGap(stop error) {
 func (lowering *lowering) firstLinkPrecheck(module *ast.SourceFile, check func(*ast.SourceFile) error) error {
 	for {
 		var recovered any
-		err := func() error {
+		checkError := func() error {
 			defer func() { recovered = recover() }()
 			return check(module)
 		}()
-		if recovered == nil && err == nil {
+		if recovered == nil && checkError == nil {
 			return nil
 		}
-		row, stopped := lowering.firstLinkRow(recovered, err, "Refusal", module.AsNode(), nil)
+		row, stopped := lowering.firstLinkRow(recovered, checkError, "Refusal", module.AsNode(), nil)
 		if !stopped {
-			return err
+			return checkError
 		}
 		var unit *ast.Node
 		if row.Kind != "Panic" && row.Kind != "Error" {

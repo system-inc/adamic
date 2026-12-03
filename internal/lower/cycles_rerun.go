@@ -1,6 +1,7 @@
 package lower
 
 import (
+	"fmt"
 	"maps"
 	"reflect"
 	"sync/atomic"
@@ -89,15 +90,23 @@ func (lowering *lowering) findCyclesFromStart() {
 		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
 	}
 	if dropped := lowering.resultSitings - start.sitings; dropped > 0 {
-		program.Main = droppedAllocationSites(reflect.ValueOf(program.Main), dropped).Interface().([]ir.Statement)
+		program.Main = droppedStatementSites(program.Main, dropped)
 		for index := range program.Functions {
-			program.Functions[index].Body = droppedAllocationSites(
-				reflect.ValueOf(program.Functions[index].Body),
-				dropped,
-			).Interface().([]ir.Statement)
+			program.Functions[index].Body = droppedStatementSites(program.Functions[index].Body, dropped)
 		}
 		lowering.resultSitings = start.sitings
 	}
+}
+
+// droppedStatementSites is droppedAllocationSites over a statement list.
+func droppedStatementSites(statements []ir.Statement, dropped int) []ir.Statement {
+	copied := droppedAllocationSites(reflect.ValueOf(statements), dropped).Interface()
+	kept, isStatements := copied.([]ir.Statement)
+	if !isStatements {
+		// Invariant: droppedAllocationSites copies a slice as a slice of its own type.
+		panic(fmt.Sprintf("droppedAllocationSites made a %T of a statement list", copied))
+	}
+	return kept
 }
 
 // droppedAllocationSites copies an IR tree as graphAllocationSites does, with up to dropped of the allocation site
@@ -137,14 +146,15 @@ func droppedAllocationSites(value reflect.Value, dropped int) reflect.Value {
 			for index := 0; index < value.NumField(); index++ {
 				result.Field(index).Set(drop(value.Field(index)))
 			}
-			if field := result.FieldByName("GraphTypes"); field.IsValid() && field.Type() == reflect.TypeOf([]int{}) {
-				ids := field.Interface().([]int)
-				kept := len(ids)
-				for kept > 0 && len(ids)-kept < dropped && ids[kept-1] < 0 {
-					kept--
-				}
-				if kept < len(ids) {
-					field.Set(reflect.ValueOf(append([]int{}, ids[:kept]...)))
+			if field := result.FieldByName("GraphTypes"); field.IsValid() {
+				if ids, isIds := field.Interface().([]int); isIds {
+					kept := len(ids)
+					for kept > 0 && len(ids)-kept < dropped && ids[kept-1] < 0 {
+						kept--
+					}
+					if kept < len(ids) {
+						field.Set(reflect.ValueOf(append([]int{}, ids[:kept]...)))
+					}
 				}
 			}
 			return result

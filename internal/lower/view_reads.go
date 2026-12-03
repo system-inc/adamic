@@ -31,54 +31,54 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 	if road, known := viewArrayRoads[reflect.TypeOf(expression)]; known && !road.handout && !road.noElement {
 		return viewReadNotYet
 	}
-	switch value := expression.(type) {
+	switch read := expression.(type) {
 	case ir.ArrayMap:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayVisit:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayReduce:
-		if value.ElementCheck != nil {
+		if read.ElementCheck != nil {
 			return viewReadChecks
 		}
 		return viewReadsNoField
 	case ir.ArrayLiteral:
-		for _, spread := range value.Spread {
+		for _, spread := range read.Spread {
 			if spread {
 				return viewReadNotYet
 			}
 		}
 		return viewReadsNoField
 	}
-	switch value := expression.(type) {
+	switch read := expression.(type) {
 	case ir.Property:
-		if program.CheckedRead(value) {
+		if program.CheckedRead(read) {
 			return viewReadChecks
 		}
 		return viewReadNotYet
 	case ir.ObjectLiteral:
-		if value.Spread != nil {
+		if read.Spread != nil {
 			return viewReadNotYet
 		}
 		return viewReadsNoField
 	case ir.ObjectCall:
-		switch value.Method {
+		switch read.Method {
 		case "assign":
 			return viewReadNotYet
 		case "values", "entries":
-			for _, argument := range value.Arguments {
+			for _, argument := range read.Arguments {
 				if argument.Type() == ir.Array {
 					return viewReadNotYet
 				}
 			}
 			// Unchecked, the operand is a literal's own const binding (enumerationProven), whose
 			// fields no cast claimed.
-			if value.Checked {
+			if read.Checked {
 				return viewReadChecks
 			}
 		}
@@ -86,12 +86,12 @@ func viewReadOf(program *ir.Program, expression ir.Expression) viewRead {
 	case ir.BoundMethod, ir.JSONEncode:
 		return viewReadNotYet
 	case ir.JSONStringify:
-		if value.Value != nil && value.Value.Type() == ir.Array {
+		if read.Value != nil && read.Value.Type() == ir.Array {
 			return viewReadNotYet
 		}
 		return viewReadsNoField
 	case ir.CollectionIterator:
-		if value.Collection != nil && value.Collection.Type() == ir.Array {
+		if read.Collection != nil && read.Collection.Type() == ir.Array {
 			return viewReadNotYet
 		}
 		return viewReadsNoField

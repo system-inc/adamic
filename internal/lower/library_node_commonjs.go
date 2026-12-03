@@ -24,17 +24,17 @@ const (
 // nodeCommonJSModuleValues is the one reason for __filename and __dirname, so the meter counts them together.
 const nodeCommonJSModuleValues = "node:module.__filename and __dirname: CommonJS module values with no ES-module or reproducible native answer yet (fix: pass the module's path in from where the program is started)"
 
-// nodeCommonJSLoading is what each named require's reason says after naming it.
-const nodeCommonJSLoading = ": CommonJS loading with no ES-module answer yet"
+// nodeCommonJsLoading is what each named require's reason says after naming it.
+const nodeCommonJsLoading = ": CommonJS loading with no ES-module answer yet"
 
 // nodeSourceMapSupport is the one module a literal require lowers for. tsc 6.0.3 ships no
 // dependencies, so in its installed layout Node answers its require with MODULE_NOT_FOUND, and
 // that's the answer native gives (installed-layout in internal/oracle's ruled divergences).
 const nodeSourceMapSupport = "source-map-support"
 
-// nodeCommonJSModuleValueShape is what a reason for __filename or __dirname used other than by a read
+// nodeCommonJsModuleValueShape is what a reason for __filename or __dirname used other than by a read
 // of its own name says after naming it, in a file where they're bound.
-const nodeCommonJSModuleValueShape = ": CommonJS module values are bound only for a read of the name itself (fix: read __filename or __dirname by name and keep the path in a variable of the program's own)"
+const nodeCommonJsModuleValueShape = ": CommonJS module values are bound only for a read of the name itself (fix: read __filename or __dirname by name and keep the path in a variable of the program's own)"
 
 // nodeJavaScriptModuleOpening and nodeJavaScriptModuleClosing are the message a computed require
 // throws with, around the path it was given, in Diagnostics' words (#redxes2): which load failed, the
@@ -45,19 +45,19 @@ const (
 	nodeJavaScriptModuleClosing = "': a native Adamic program can't run JavaScript; run it on Node to load modules at run time"
 )
 
-// nodeCommonJSUseRefusal names __filename and __dirname, and the requires the meter tracks: of
+// nodeCommonJsUseRefusal names __filename and __dirname, and the requires the meter tracks: of
 // crypto, and of a computed module path called with a spread. It refuses the nodes the generic
 // NotYet would, at the same positions, so a site counts as it did: a call's node and its callee's
 // carry one reason at one place. A require that lowers (nodeCommonJSRequireThrows), and a read of
 // __filename or __dirname where they're bound, is found with no refusal. Any other require gives
 // found false and keeps node:module.require.
-func (lowering *lowering) nodeCommonJSUseRefusal(node *ast.Node) (bool, error) {
+func (lowering *lowering) nodeCommonJsUseRefusal(node *ast.Node) (bool, error) {
 	switch lowering.nodeLibraryMember(node) {
 	case nodeFilenameMember, nodeDirnameMember:
 		if !lowering.nodeCommonJSModuleValuesBound(node) {
 			return true, lowering.notYet(node, nodeCommonJSModuleValues)
 		}
-		return true, lowering.nodeCommonJSModuleValueRefusal(node)
+		return true, lowering.nodeCommonJsModuleValueRefusal(node)
 	case nodeRequireMember:
 	default:
 		return false, nil
@@ -76,7 +76,7 @@ func (lowering *lowering) nodeCommonJSUseRefusal(node *ast.Node) (bool, error) {
 	if argument.Kind != ast.KindStringLiteral && argument.Kind != ast.KindNoSubstitutionTemplateLiteral {
 		return true, lowering.notYet(node, nodeRequireMember+
 			" of a computed module path called with a spread or a second argument"+
-			nodeCommonJSLoading+
+			nodeCommonJsLoading+
 			" (fix: pass the module path as its one argument)")
 	}
 	if argument.Text() == "crypto" {
@@ -84,7 +84,7 @@ func (lowering *lowering) nodeCommonJSUseRefusal(node *ast.Node) (bool, error) {
 			`("`+
 			argument.Text()+
 			`")`+
-			nodeCommonJSLoading+
+			nodeCommonJsLoading+
 			" (fix: import it with an import declaration)")
 	}
 	return false, nil
@@ -103,33 +103,33 @@ func (lowering *lowering) nodeCommonJSModuleValuesBound(node *ast.Node) bool {
 		strings.HasSuffix(lowering.program.FileName(ast.GetSourceFileOfNode(node)), ".ts")
 }
 
-// nodeCommonJSModuleValueRefusal judges a use of __filename or __dirname where they're bound. Only a
+// nodeCommonJsModuleValueRefusal judges a use of __filename or __dirname where they're bound. Only a
 // read of the name itself lowers. A CommonJS module's two are its wrapper's locals, never the global
 // object's, so a read through globalThis is undefined on Node and stays NotYet, as does a write,
 // which reaches one module or every module the bundle wraps, as the bundle was made. The name of a
 // property access is judged as its access.
-func (lowering *lowering) nodeCommonJSModuleValueRefusal(node *ast.Node) error {
+func (lowering *lowering) nodeCommonJsModuleValueRefusal(node *ast.Node) error {
 	name := lowering.nodeLibraryMember(node)
 	if node.Parent != nil && node.Parent.Kind == ast.KindPropertyAccessExpression && node.Parent.Name() == node {
-		return lowering.notYet(node.Parent, name+" through a receiver"+nodeCommonJSModuleValueShape)
+		return lowering.notYet(node.Parent, name+" through a receiver"+nodeCommonJsModuleValueShape)
 	}
 	if !ast.IsIdentifier(node) {
-		return lowering.notYet(node, name+" through a receiver"+nodeCommonJSModuleValueShape)
+		return lowering.notYet(node, name+" through a receiver"+nodeCommonJsModuleValueShape)
 	}
 	outer := node
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
 		outer = outer.Parent
 	}
 	if ast.IsAssignmentTarget(outer) || outer.Parent != nil && outer.Parent.Kind == ast.KindDeleteExpression {
-		return lowering.notYet(node, name+" written"+nodeCommonJSModuleValueShape)
+		return lowering.notYet(node, name+" written"+nodeCommonJsModuleValueShape)
 	}
 	return nil
 }
 
-// nodeCommonJSModuleValue lowers a read of __filename to the running image's real path and of
+// nodeCommonJsModuleValue lowers a read of __filename to the running image's real path and of
 // __dirname to its directory, where they're bound. The refusal visitor has judged every other use,
 // and it's judged again here, so a use the visitor never saw can't lower.
-func (lowering *lowering) nodeCommonJSModuleValue(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeCommonJsModuleValue(node *ast.Node) (ir.Expression, bool, error) {
 	if !ast.IsIdentifier(node) {
 		return nil, false, nil
 	}
@@ -145,7 +145,7 @@ func (lowering *lowering) nodeCommonJSModuleValue(node *ast.Node) (ir.Expression
 	if !lowering.nodeCommonJSModuleValuesBound(node) {
 		return nil, true, lowering.notYet(node, nodeCommonJSModuleValues)
 	}
-	if nodeCommonJsModuleValueRefusalError := lowering.nodeCommonJSModuleValueRefusal(
+	if nodeCommonJsModuleValueRefusalError := lowering.nodeCommonJsModuleValueRefusal(
 		node,
 	); nodeCommonJsModuleValueRefusalError != nil {
 		return nil, true, nodeCommonJsModuleValueRefusalError
@@ -183,21 +183,21 @@ func nodeCommonJSRequireThrows(call *ast.Node) bool {
 // parentheses, assertions and a non-null. The require throws before anything after it in the chain
 // is evaluated, so the whole chain lowers as its throw. Nil for any other node.
 func (lowering *lowering) nodeCommonJSRequireRoot(node *ast.Node) *ast.Node {
-	original := node
+	at := node
 	for {
-		switch node.Kind {
+		switch at.Kind {
 		case ast.KindCallExpression:
-			if lowering.nodeLibraryMember(node) == nodeRequireMember {
-				if !nodeCommonJSRequireThrows(node) && !(node == original && nodeInspectorRequireThrows(node)) {
+			if lowering.nodeLibraryMember(at) == nodeRequireMember {
+				if !nodeCommonJSRequireThrows(at) && !(at == node && nodeInspectorRequireThrows(at)) {
 					return nil
 				}
-				return node
+				return at
 			}
 		case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindTypeAssertionExpression, ast.KindSatisfiesExpression, ast.KindNonNullExpression, ast.KindPropertyAccessExpression, ast.KindElementAccessExpression:
 		default:
 			return nil
 		}
-		node = node.Expression()
+		at = at.Expression()
 	}
 }
 
@@ -260,7 +260,7 @@ func (lowering *lowering) nodeCommonJSRequireValue(node *ast.Node) (ir.Expressio
 	if path.Type() != ir.String {
 		return nil, true, lowering.notYet(argument, nodeRequireMember+
 			" of a computed module path that isn't a string"+
-			nodeCommonJSLoading+
+			nodeCommonJsLoading+
 			" (fix: pass the module path as a string)")
 	}
 	index := len(lowering.result.Functions)

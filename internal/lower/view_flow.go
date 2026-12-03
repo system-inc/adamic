@@ -227,44 +227,44 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	collect := func(body []ir.Statement, function int) {
 		walk(body, func(node any) bool {
 			graph.noteWrites(reflect.ValueOf(node))
-			switch value := node.(type) {
+			switch walked := node.(type) {
 			case ir.RecordLiteral:
-				for _, entry := range value.Entries {
+				for _, entry := range walked.Entries {
 					graph.noteRecordWrite(entry.Value, "a record literal's entry", function)
 				}
 			case ir.RecordCall:
-				if (value.Method == "set" || value.Method == "defineHidden") && len(value.Arguments) == 3 {
-					graph.noteRecordWrite(value.Arguments[2], "a record "+value.Method, function)
+				if (walked.Method == "set" || walked.Method == "defineHidden") && len(walked.Arguments) == 3 {
+					graph.noteRecordWrite(walked.Arguments[2], "a record "+walked.Method, function)
 				}
 			case ir.RecordCoalesce:
-				graph.noteRecordWrite(value.Value, "a record ??=", function)
+				graph.noteRecordWrite(walked.Value, "a record ??=", function)
 			case ir.ObjectLiteral:
-				if value.Record {
+				if walked.Record {
 					entriesRecords = true
-					for _, field := range value.Fields {
+					for _, field := range walked.Fields {
 						graph.noteRecordWrite(field.Value, "an entries record literal's field "+field.Name, function)
 					}
 				}
 			case ir.SetProperty:
-				if value.Record {
-					graph.noteRecordWrite(value.Value, "an entries record write of "+value.Name, function)
+				if walked.Record {
+					graph.noteRecordWrite(walked.Value, "an entries record write of "+walked.Name, function)
 				} else {
 					fieldWrites = append(fieldWrites, fieldWrite{write: recordWrite{
-						value: value.Value,
-						by:    "a field write of " + value.Name + ", which a record may take",
+						value: walked.Value,
+						by:    "a field write of " + walked.Name + ", which a record may take",
 					}, function: function})
 				}
 			case ir.BoundClosure:
-				for _, parameter := range program.Functions[value.Function].Parameters {
+				for _, parameter := range program.Functions[walked.Function].Parameters {
 					graph.unknownParameters[parameter+1] = true
 				}
 			case ir.MakeClosure:
 				// Callback invocations are outside the collected call edges, unless every call of the
 				// closure is one of them (onlyCalledDirectly, the view proof's alone).
-				if calls != nil && calls.onlyCalledDirectly(value.Function) {
+				if calls != nil && calls.onlyCalledDirectly(walked.Function) {
 					break
 				}
-				for _, parameter := range program.Functions[value.Function].Parameters {
+				for _, parameter := range program.Functions[walked.Function].Parameters {
 					graph.unknownParameters[parameter+1] = true
 				}
 			case ir.Declare:
@@ -272,33 +272,33 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 				// (nested_functions.go's preallocateNestedBindings, locals.go's definite-assignment let),
 				// holds no value until an Assign makes it ready, and it's no source. A read before that
 				// stops (readiness.go), and a local only ever declared this way still has no producer.
-				if value.Uninitialized && value.Value == nil {
+				if walked.Uninitialized && walked.Value == nil {
 					break
 				}
-				graph.sources[value.Local+1] = append(graph.sources[value.Local+1], value.Value)
+				graph.sources[walked.Local+1] = append(graph.sources[walked.Local+1], walked.Value)
 			case ir.Assign:
-				graph.sources[value.Local+1] = append(graph.sources[value.Local+1], value.Value)
+				graph.sources[walked.Local+1] = append(graph.sources[walked.Local+1], walked.Value)
 			case ir.Return:
 				if function >= 0 {
 					graph.sources[graph.resultNode(
 						function,
-					)] = append(graph.sources[graph.resultNode(function)], value.Value)
+					)] = append(graph.sources[graph.resultNode(function)], walked.Value)
 				}
 			case ir.Call:
-				for _, target := range program.CallTargets(value) {
+				for _, target := range program.CallTargets(walked) {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
-					pass(target, value.Arguments, value.Spread)
+					pass(target, walked.Arguments, walked.Spread)
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
+				targets := program.ClosureTargets(walked)
 				if targets.Unknown {
 					// Opaque function values are a documented leak-only frontier.
 					break
 				}
 				for _, target := range targets.Functions {
-					pass(target, value.Arguments, value.Spread)
+					pass(target, walked.Arguments, walked.Spread)
 				}
 
 			}
@@ -579,11 +579,11 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 					writes[local]++
 				}
 			})
-			switch value := node.(type) {
+			switch walked := node.(type) {
 			case ir.MakeClosure:
-				calls.uses[value.Function]++
+				calls.uses[walked.Function]++
 			case ir.Read:
-				if target, isBinding := bindings[value.Local]; isBinding {
+				if target, isBinding := bindings[walked.Local]; isBinding {
 					calls.uses[target]++
 				}
 			case ir.ClosureSelf:
@@ -591,20 +591,20 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 					calls.uses[function]++
 				}
 			case ir.Declare:
-				if made, isMade := value.Value.(ir.MakeClosure); isMade {
-					if target, isBinding := bindings[value.Local]; isBinding && target == made.Function {
+				if made, isMade := walked.Value.(ir.MakeClosure); isMade {
+					if target, isBinding := bindings[walked.Local]; isBinding && target == made.Function {
 						calls.accounted[target]++
 					}
 				}
 			case ir.CallClosure:
-				targets := program.ClosureTargets(value)
-				if (slices.Contains(value.Spread, true) || value.Bound || value.Optional) && !targets.Unknown {
+				targets := program.ClosureTargets(walked)
+				if (slices.Contains(walked.Spread, true) || walked.Bound || walked.Optional) && !targets.Unknown {
 					// Its edges feed parameters by position, which a spread doesn't keep.
 					for _, target := range targets.Functions {
 						calls.escapes[target] = true
 					}
 				}
-				switch closure := value.Closure.(type) {
+				switch closure := walked.Closure.(type) {
 				case ir.ClosureSelf:
 					if function >= 0 && !targets.Unknown {
 						calls.accounted[function]++
@@ -622,20 +622,20 @@ func closureCallsOf(program *ir.Program) *closureCalls {
 					}
 				}
 			case ir.BoundClosure:
-				calls.escapes[value.Function] = true
+				calls.escapes[walked.Function] = true
 			case ir.BoundMethod:
-				calls.escapes[value.Factory] = true
+				calls.escapes[walked.Factory] = true
 			case ir.ObjectLiteral:
-				for _, method := range value.Methods {
+				for _, method := range walked.Methods {
 					calls.escapes[method.Function] = true
 				}
-				for _, getter := range value.SpreadGetters {
+				for _, getter := range walked.SpreadGetters {
 					calls.escapes[getter] = true
 				}
 			case ir.ArraySort:
-				if value.Callback == nil {
+				if walked.Callback == nil {
 					// A named comparator, run by the sort with no closure of its own.
-					for _, target := range program.ClosureTargets(value).Functions {
+					for _, target := range program.ClosureTargets(walked).Functions {
 						calls.escapes[target] = true
 					}
 				}
@@ -687,7 +687,12 @@ type writeField struct {
 
 func writeFieldsFor(of reflect.Type) writeFieldsOf {
 	if known, ok := writeFields.Load(of); ok {
-		return known.(writeFieldsOf)
+		held, isFields := known.(writeFieldsOf)
+		if !isFields {
+			// Invariant: writeFieldsFor is writeFields' only writer, and it stores a writeFieldsOf.
+			panic(fmt.Sprintf("writeFields holds a %T for %v", known, of))
+		}
+		return held
 	}
 	fields := writeFieldsOf{}
 	for index := 0; index < of.NumField(); index++ {
@@ -774,7 +779,12 @@ func (graph *allocationFlowGraph) follow(
 			unknown(fmt.Sprintf("untracked allocation source %T", expression))
 			return
 		}
-		ids := field.Interface().([]int)
+		ids, isIds := field.Interface().([]int)
+		if !isIds {
+			// Invariant: ir.ObjectLiteral and ir.ArrayLiteral, the only types that reach here, carry GraphTypes as
+			// a []int.
+			panic(fmt.Sprintf("%T's GraphTypes is a %s", expression, field.Type()))
+		}
 		if len(ids) == 0 || ids[len(ids)-1] >= 0 {
 			unknown("allocation has no site identity")
 		} else {
@@ -782,18 +792,18 @@ func (graph *allocationFlowGraph) follow(
 		}
 		return
 	}
-	switch value := expression.(type) {
+	switch followed := expression.(type) {
 	case ir.Read:
-		demand(value.Local + 1)
+		demand(followed.Local + 1)
 	case ir.Call:
-		if len(program.CallTargets(value)) == 0 {
+		if len(program.CallTargets(followed)) == 0 {
 			unknown("call has no tracked target")
 		}
-		for _, target := range program.CallTargets(value) {
+		for _, target := range program.CallTargets(followed) {
 			demand(graph.resultNode(target))
 		}
 	case ir.CallClosure:
-		targets := program.ClosureTargets(value)
+		targets := program.ClosureTargets(followed)
 		if targets.Unknown {
 			unknown("opaque closure")
 			return
@@ -802,20 +812,20 @@ func (graph *allocationFlowGraph) follow(
 			demand(graph.resultNode(target))
 		}
 	case ir.Conditional:
-		follow(value.WhenTrue)
-		follow(value.WhenNot)
+		follow(followed.WhenTrue)
+		follow(followed.WhenNot)
 	case ir.Box:
-		follow(value.Value)
+		follow(followed.Value)
 	case ir.Narrow:
-		follow(value.Value)
+		follow(followed.Value)
 	case ir.Unwrap:
-		follow(value.Value)
+		follow(followed.Value)
 	case ir.Defined:
 		// Road 6: a read the checker narrowed undefined (or null) out of is checked, and hands on Value
 		// or stops, as graph_flow_classes.go's wrapper reads it.
-		follow(value.Value)
+		follow(followed.Value)
 	case ir.CheckedCast:
-		follow(value.Value)
+		follow(followed.Value)
 	case ir.Undefined, ir.Null:
 		// Neither is an allocation, so neither adds a site. A value that's only ever one of them
 		// reaches no site, which ReachingAllocations reports as Unknown, never as a proof.
@@ -833,16 +843,16 @@ func (graph *allocationFlowGraph) follow(
 		// declaration over its incoming argument (functions.go's lowerBody) is one. A non-null
 		// assertion lowers to Value ?? panic (non_null.go), which hands on Value itself or stops,
 		// so its Fallback is no value and isn't followed.
-		follow(value.Value)
-		if value.Panic == nil {
-			follow(value.Fallback)
+		follow(followed.Value)
+		if followed.Panic == nil {
+			follow(followed.Fallback)
 		}
 	case ir.Logical:
 		// x || y and x && y each give back one operand or the other (ir/taste.go), so the value reaches what
 		// either does. Where lowering converts the left operand to the result's type, an object is held as
 		// itself; the fresh values that conversion makes are scalars and falsy lefts, which reach no site.
-		follow(value.Left)
-		follow(value.Right)
+		follow(followed.Left)
+		follow(followed.Right)
 	default:
 		unknown(fmt.Sprintf("untracked source %T", expression))
 	}
@@ -850,13 +860,18 @@ func (graph *allocationFlowGraph) follow(
 
 // assignAllocationSites uses graph regions' numbering for programs without cycle
 // seeds too. Existing numbered programs are left unchanged. It reports whether it numbered.
+// Mutates: program is the lowered program whose Main and function bodies this numbers in place.
 func assignAllocationSites(program *ir.Program) bool {
 	numbered := false
 	inspect := func(node any) bool {
 		value := reflect.ValueOf(node)
 		if value.IsValid() && value.Kind() == reflect.Struct {
 			if field := value.FieldByName("GraphTypes"); field.IsValid() {
-				ids := field.Interface().([]int)
+				ids, isIds := field.Interface().([]int)
+				if !isIds {
+					// Invariant: every statement and expression carrying GraphTypes holds its site ids as a []int.
+					panic(fmt.Sprintf("%T's GraphTypes is a %s", node, field.Type()))
+				}
 				numbered = numbered || len(ids) > 0 && ids[len(ids)-1] < 0
 			}
 		}
@@ -870,12 +885,18 @@ func assignAllocationSites(program *ir.Program) bool {
 		return false
 	}
 	next := 0
-	program.Main = graphAllocationSites(reflect.ValueOf(program.Main), &next).Interface().([]ir.Statement)
+	numberStatements := func(statements []ir.Statement) []ir.Statement {
+		numberedCopy := graphAllocationSites(reflect.ValueOf(statements), &next).Interface()
+		kept, isStatements := numberedCopy.([]ir.Statement)
+		if !isStatements {
+			// Invariant: graphAllocationSites copies a slice as a slice of its own type.
+			panic(fmt.Sprintf("graphAllocationSites made a %T of a statement list", numberedCopy))
+		}
+		return kept
+	}
+	program.Main = numberStatements(program.Main)
 	for index := range program.Functions {
-		program.Functions[index].Body = graphAllocationSites(
-			reflect.ValueOf(program.Functions[index].Body),
-			&next,
-		).Interface().([]ir.Statement)
+		program.Functions[index].Body = numberStatements(program.Functions[index].Body)
 	}
 	return true
 }

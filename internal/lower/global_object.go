@@ -50,13 +50,16 @@ func (lowering *lowering) globalObject(node *ast.Node) bool {
 // union is reduced by subtype. So the arms of ?:, the operands of ||, && and ??, the right of a comma or an
 // assignment, and what a cast or a non-null assertion holds are each judged as the global object too.
 func (lowering *lowering) globalObjectOperand(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
+	unwrapped := ast.SkipParentheses(node)
 	var operands []*ast.Node
-	switch node.Kind {
+	switch unwrapped.Kind {
 	case ast.KindConditionalExpression:
-		operands = []*ast.Node{node.AsConditionalExpression().WhenTrue, node.AsConditionalExpression().WhenFalse}
+		operands = []*ast.Node{
+			unwrapped.AsConditionalExpression().WhenTrue,
+			unwrapped.AsConditionalExpression().WhenFalse,
+		}
 	case ast.KindBinaryExpression:
-		binary := node.AsBinaryExpression()
+		binary := unwrapped.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindBarBarToken, ast.KindAmpersandAmpersandToken, ast.KindQuestionQuestionToken:
 			operands = []*ast.Node{binary.Left, binary.Right}
@@ -64,7 +67,7 @@ func (lowering *lowering) globalObjectOperand(node *ast.Node) bool {
 			operands = []*ast.Node{binary.Right}
 		}
 	case ast.KindAsExpression, ast.KindSatisfiesExpression, ast.KindNonNullExpression, ast.KindTypeAssertionExpression:
-		operands = []*ast.Node{node.Expression()}
+		operands = []*ast.Node{unwrapped.Expression()}
 	}
 	for _, operand := range operands {
 		if lowering.globalObject(operand) || lowering.globalObjectOperand(operand) {
@@ -77,6 +80,8 @@ func (lowering *lowering) globalObjectOperand(node *ast.Node) bool {
 // globalObjectType reports whether a type is the global object's, a union or intersection any member
 // of which is, or an instantiable type (a type parameter, an indexed access, a conditional) whose base
 // constraint is.
+// Mutates: seen is the walk's record of the types it has judged, shared down the recursion so a type that
+// holds itself ends the walk.
 func (lowering *lowering) globalObjectType(proven *checker.Type, global *ast.Symbol, seen map[*checker.Type]bool) bool {
 	if proven == nil || seen[proven] {
 		return false

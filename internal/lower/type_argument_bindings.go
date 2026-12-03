@@ -189,6 +189,9 @@ func (lowering *lowering) signatureTypeArgumentBindings(
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
 		return lowering.unreadTypeArgumentBindings(node, target.TypeParameters(), visit)
 	}
+	// Unsafe: the checker's Signature holds mapper as a *TypeMapper, a non-nil pointer by the check above, which the
+	// signature keeps alive, and this package holds a TypeMapper only as the opaque *typeMapper it hands back to
+	// instantiateType unread.
 	mapper := (*typeMapper)(field.UnsafePointer())
 	var written []*ast.Node
 	switch node.Kind {

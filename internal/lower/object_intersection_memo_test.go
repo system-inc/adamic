@@ -52,8 +52,8 @@ func TestObjectIntersectionSettlesEachIntersectionOnce(test *testing.T) {
 				done <- lowerError
 			}()
 			select {
-			case err := <-done:
-				test.Logf("%d levels: %v", levels, err)
+			case lowerError := <-done:
+				test.Logf("%d levels: %v", levels, lowerError)
 			case <-time.After(60 * time.Second):
 				test.Fatalf("%d levels: lowering still running after 60 s", levels)
 			}

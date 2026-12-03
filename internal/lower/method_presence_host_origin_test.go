@@ -75,15 +75,15 @@ func hostOriginCore(test *testing.T, body string) string {
 
 // hostOriginAt is where a stop at source's one `typeof performance.<member>` points: the member read,
 // past typeof, as the a3 pin placed it.
-func hostOriginAt(t *testing.T, source, member string) string {
-	t.Helper()
-	test := "typeof performance." + member + " === \"function\""
+func hostOriginAt(test *testing.T, source, member string) string {
+	test.Helper()
+	tested := "typeof performance." + member + " === \"function\""
 	for index, line := range strings.Split(source, "\n") {
-		if column := strings.Index(line, test); column >= 0 {
+		if column := strings.Index(line, tested); column >= 0 {
 			return fmt.Sprintf("performanceCore.ts:%d:%d", index+1, column+len("typeof ")+1)
 		}
 	}
-	t.Fatalf("no %s in the source", test)
+	test.Fatalf("no %s in the source", tested)
 	return ""
 }
 
@@ -164,6 +164,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// tested for now, mark, measure, clearMarks and clearMeasures. Every one of those tests gets past the
 	// presence rule, and it lowers whole (measured on Codex 01a1bcd8 at 40af54a1). Node prints number.
 	test.Run("performanceCore.ts's hooks", func(test *testing.T) {
+		test.Parallel()
 		source := tscPerformanceDeclarations(test) +
 			"\n" +
 			tscPerformanceGetter +
@@ -192,6 +193,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// node:perf_hooks' own Performance, whose now the existing observation admits
 	// (nodeProcessMethodObservation), so this holds the road beside the walk.
 	test.Run("the Node branch alone", func(test *testing.T) {
+		test.Parallel()
 		_, lowerModulesError := lowerModules(test, map[string]string{
 			"performanceCore.ts": "import * as perfHooks from \"node:perf_hooks\";\nconst { performance } = perfHooks;\nexport function present(): string {\n\treturn typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n",
 			"main.ts":            routedPerformanceMain("present", "console.log(present());"),
@@ -205,6 +207,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// import into tsc's literal, then out again as tsc's Performance. This is the walk's second road,
 	// under its third, fourth and fifth, and it lowers whole (measured on Codex 01a1bcd8 at 40af54a1).
 	test.Run("the Node branch through tsc's getter", func(test *testing.T) {
+		test.Parallel()
 		source := "import * as perfHooks from \"node:perf_hooks\";\n" +
 			tscPerformanceDeclarations(test) +
 			"\nfunction tryGetPerformance(): " +
@@ -268,6 +271,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 			hostOriginPresent("tryGetPerformance()", "")},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := hostOriginCore(test, probe.body)
 			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
@@ -298,6 +302,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := hostOriginCore(test, probe.body)
 			_, lowerModulesError := lowerModules(test, map[string]string{
 				"performanceCore.ts": source,
@@ -327,6 +332,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			source := hostOriginCore(test, hostOriginGetter("performance")+
 				"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n"+
 				probe.write+
@@ -358,6 +364,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// (alwaysPresentMethod), so methodPresence doesn't meet it today; this holds the check that would
 	// answer if it did.
 	test.Run("timeOrigin is not a method", func(test *testing.T) {
+		test.Parallel()
 		lowering, file := hostOriginWalk(test, hostOriginCore(test, hostOriginGetter("performance")+
 			"export function present(): string {\n    const p = tryGetPerformance();\n    if (!p) return \"absent\";\n    const { performance } = p;\n    return typeof performance.timeOrigin === \"function\" || typeof performance.now === \"function\" ? \"yes\" : \"no\";\n}\n"))
 		timeOrigin := hostOriginNode(test, file, ast.KindPropertyAccessExpression, "performance.timeOrigin")
@@ -376,6 +383,7 @@ func TestMethodPresenceThroughHostOrigin(test *testing.T) {
 	// unknown. tsc refuses reading performance off a Generator, so this asks the walk itself, beside the
 	// same literal from a plain function, which it follows.
 	test.Run("a generator's result", func(test *testing.T) {
+		test.Parallel()
 		lowering, file := hostOriginWalk(test, hostOriginCore(test, tscPerformanceGetter+
 			"function* tryGetGenerated(): Generator<never, "+
 			hostOriginReturnType+

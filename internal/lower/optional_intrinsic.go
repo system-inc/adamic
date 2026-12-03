@@ -8,7 +8,7 @@ import (
 
 // Receiver-optional library methods keep the receiver once and evaluate the call
 // (including its arguments) only when it is present. Optional function calls need a
-// different guard and ABI, and a chain that continues past the call is
+// different guard and `ABI`, and a chain that continues past the call is
 // optionalChain's (optional_chain.go).
 func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool, error) {
 	if lowering.questionDot(node) {
@@ -61,9 +61,9 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 		return nil, false, nil
 	}
 	access := callee.AsPropertyAccessExpression()
-	receiver, err := lowering.expression(access.Expression)
-	if err != nil {
-		return nil, true, err
+	receiver, receiverError := lowering.expression(access.Expression)
+	if receiverError != nil {
+		return nil, true, receiverError
 	}
 	function := -1
 	if lowering.function != nil {
@@ -82,7 +82,7 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 		Function:           function,
 		ExpressionAssigned: true,
 	})
-	lowered, known, uses, err := func() (ir.Expression, bool, int, error) {
+	lowered, known, uses, loweredError := func() (ir.Expression, bool, int, error) {
 		previousCall, previousBinding := lowering.optionalReceiverCall, lowering.optionalReceiverBinding
 		lowering.optionalReceiverCall = node
 		lowering.optionalReceiverBinding = optionalReceiverBinding{call: node, receiver: access.Expression, read: bound}
@@ -92,8 +92,8 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 		value, known, builtinError := lowering.builtin(node)
 		return value, known, lowering.optionalReceiverBinding.uses, builtinError
 	}()
-	if !known || err != nil {
-		return nil, known, err
+	if !known || loweredError != nil {
+		return nil, known, loweredError
 	}
 	if !receiver.Type().IsReference() {
 		return nil, true, lowering.notYet(node, "an optional intrinsic without a reference receiver")
@@ -113,9 +113,9 @@ func (lowering *lowering) optionalIntrinsic(node *ast.Node) (ir.Expression, bool
 		body = append(body, ir.If{Condition: present, Then: []ir.Statement{ir.Evaluate{Value: lowered}}})
 		return ir.Effects{Body: body, Result: ir.Undefined{}}, true, nil
 	}
-	of, err := lowering.typeOf(node)
-	if err != nil {
-		return nil, true, err
+	of, typeOfError := lowering.typeOf(node)
+	if typeOfError != nil {
+		return nil, true, typeOfError
 	}
 	// The receiver is tested whatever its type says, since a record's value read can be missing
 	// where the type holds none (a.r["k"]?.push(a)). So a number or a boolean result is held as a
@@ -139,23 +139,24 @@ type optionalReceiverBinding struct {
 // A non-null assertion stays in the chain, while parentheses end it. A new
 // optional access has its own guard and can read this call's undefined result.
 func optionalIntrinsicContinues(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindNonNullExpression {
-		node = node.Parent
+	asserted := node
+	for asserted.Parent != nil && asserted.Parent.Kind == ast.KindNonNullExpression {
+		asserted = asserted.Parent
 	}
-	parent := node.Parent
+	parent := asserted.Parent
 	if parent == nil {
 		return false
 	}
 	switch parent.Kind {
 	case ast.KindPropertyAccessExpression:
 		access := parent.AsPropertyAccessExpression()
-		return access.Expression == node && access.QuestionDotToken == nil
+		return access.Expression == asserted && access.QuestionDotToken == nil
 	case ast.KindElementAccessExpression:
 		access := parent.AsElementAccessExpression()
-		return access.Expression == node && access.QuestionDotToken == nil
+		return access.Expression == asserted && access.QuestionDotToken == nil
 	case ast.KindCallExpression:
 		call := parent.AsCallExpression()
-		return call.Expression == node && call.QuestionDotToken == nil
+		return call.Expression == asserted && call.QuestionDotToken == nil
 	}
 	return false
 }

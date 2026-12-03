@@ -247,16 +247,16 @@ var enumTagSwingRows = []struct {
 	// TestKindPredicateWalkRefusals: the row's types + its source.
 	{
 		"TestKindPredicateWalkRefusals/wide_kind_call",
-		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K; readonly b: string }\ntype N = A | B;\nfunction numeric(): number { return 1; }\nconst wide: B = { kind: numeric(), b: 'wide' };\n" + "function isA(n: N): n is A { return n.kind === K.A; }\n" +
+		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K; readonly b: string }\ntype N = A | B;\nfunction numeric(): number { return 1; }\nconst wide: B = { kind: numeric(), b: 'wide' };\nfunction isA(n: N): n is A { return n.kind === K.A; }\n" +
 			swingWalkShow,
 	},
 	{
 		"TestKindPredicateWalkRefusals/shared_value_call",
-		"enum K { A = 1, Z = 5 }\nenum L { B = 1, W = 6 }\ninterface A { readonly kind: K.A; readonly a: number }\ninterface B { readonly kind: L.B; readonly b: string }\ntype N = A | B;\n" + "function isA(n: N): n is A { return n.kind === K.A; }\nfunction show(n: N): string { return isA(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, a: 1 }));\n",
+		"enum K { A = 1, Z = 5 }\nenum L { B = 1, W = 6 }\ninterface A { readonly kind: K.A; readonly a: number }\ninterface B { readonly kind: L.B; readonly b: string }\ntype N = A | B;\nfunction isA(n: N): n is A { return n.kind === K.A; }\nfunction show(n: N): string { return isA(n) ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, a: 1 }));\n",
 	},
 	{
 		"TestKindPredicateWalkRefusals/shared_value_comparison",
-		"enum K { A = 1, Z = 5 }\nenum L { B = 1, W = 6 }\ninterface A { readonly kind: K.A; readonly a: number }\ninterface B { readonly kind: L.B; readonly b: string }\ntype N = A | B;\n" + "function show(n: N): string { return n.kind === K.A ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, a: 1 }));\n",
+		"enum K { A = 1, Z = 5 }\nenum L { B = 1, W = 6 }\ninterface A { readonly kind: K.A; readonly a: number }\ninterface B { readonly kind: L.B; readonly b: string }\ntype N = A | B;\nfunction show(n: N): string { return n.kind === K.A ? `a ${n.a}` : 'b'; }\nconsole.log(show({ kind: K.A, a: 1 }));\n",
 	},
 	{
 		"TestKindPredicateWalkRefusals/lying_declared_type",
@@ -264,7 +264,7 @@ var enumTagSwingRows = []struct {
 	},
 	{
 		"TestKindPredicateWalkRefusals/twin_layouts",
-		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K.A; readonly b: string }\ntype N = A | B;\n" + "function isA(n: N): n is A { return n.kind === K.A; }\n" +
+		"enum K { A = 1, B = 2 }\nenum F { X = 1 }\ninterface A { readonly kind: K.A; readonly flag: F; readonly a: number }\ninterface B { readonly kind: K.A; readonly b: string }\ntype N = A | B;\nfunction isA(n: N): n is A { return n.kind === K.A; }\n" +
 			swingWalkShow,
 	},
 	{
@@ -610,7 +610,7 @@ var enumTagSwingRows = []struct {
 	// TestCheckedPredicatePendingContracts, its three open-tag rows, which it lowered as main.ts.
 	{
 		"TestCheckedPredicatePendingContracts/open_enum_union_tag",
-		`enum Kind { A = 1, B = 2 } interface A { readonly kind: Kind.A; readonly value: number } interface B { readonly kind: Kind; readonly value: string } type Node = A | B; function isA(n: Node): n is A { return n.kind === Kind.A; } function numeric(): number { return 1; } const b: B = { kind: numeric(), value: 'text' }; function use(n: Node): void { if (isA(n)) { console.log(` + "`${n.value + 1}`" + `); } } use(b);`,
+		"enum Kind { A = 1, B = 2 } interface A { readonly kind: Kind.A; readonly value: number } interface B { readonly kind: Kind; readonly value: string } type Node = A | B; function isA(n: Node): n is A { return n.kind === Kind.A; } function numeric(): number { return 1; } const b: B = { kind: numeric(), value: 'text' }; function use(n: Node): void { if (isA(n)) { console.log(`${n.value + 1}`); } } use(b);",
 	},
 	{
 		"TestCheckedPredicatePendingContracts/open_tag_false_read",

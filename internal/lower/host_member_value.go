@@ -75,15 +75,17 @@ func (lowering *lowering) hostMemberValueRead(node *ast.Node, object ir.Expressi
 
 // hostMemberValueHeld says whether node, through any parentheses, is a read deferHostMemberValue holds or a
 // const binding of one, followed through every alias as hostMemberValueBinding follows it.
+// Mutates: seen is the walk's record of the bindings it has followed, shared down the aliases so a binding that
+// leads back to itself ends the walk.
 func (lowering *lowering) hostMemberValueHeld(node *ast.Node, seen map[*ast.Symbol]bool) bool {
-	node = ast.SkipParentheses(node)
-	if lowering.hostMemberValueDeferred(node) {
+	unwrapped := ast.SkipParentheses(node)
+	if lowering.hostMemberValueDeferred(unwrapped) {
 		return true
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(unwrapped) {
 		return false
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(unwrapped)
 	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 		return false
 	}
@@ -544,6 +546,8 @@ func hostMemberLayoutMisfit(field string) string {
 // a closure made of one, a local through every source the graph gives it, and a field of plain literals
 // through each literal's own value and every store the graph sees to it. Anything else, a closure no source
 // names, a parameter's, a call's result, a field an opaque store may write, is unbounded.
+// Mutates: seen is the walk's record of the values it has followed, shared down the sources so a value that
+// leads back to itself ends the walk.
 func (lowering *lowering) hostMemberClosures(
 	value ir.Expression,
 	graph *allocationFlowGraph,

@@ -16,8 +16,8 @@ import (
 // cyclesGatherForwarded is the words of graphTypes' forwarded-frame refusal (forwardedCycle).
 const cyclesGatherForwarded = "a nested callback retains a cyclic parent environment through a forwarded frame"
 
-// cyclesGatherJSON begins the words of jsonReferenceReach's stop at a value that can reach a Link.
-const cyclesGatherJSON = "JSON.stringify a value that can reach Link, a graph type"
+// cyclesGatherJson begins the words of jsonReferenceReach's stop at a value that can reach a Link.
+const cyclesGatherJson = "JSON.stringify a value that can reach Link, a graph type"
 
 // cyclesGatherLower lowers source, a .ts program, as one first-link lowering, never again with every element read
 // checked, and counts findCycles' runs while it does. A caller sets the count, so it isn't parallel.
@@ -77,7 +77,7 @@ func TestFirstLinkFindCyclesRunsOnceForFindingsAcrossArms(test *testing.T) {
 	want := []struct{ unit, reason string }{
 		{"main.ts make0.callback.anonymous_1", cyclesGatherForwarded},
 		{"main.ts make1.callback.anonymous_1", cyclesGatherForwarded},
-		{"main.ts show", cyclesGatherJSON},
+		{"main.ts show", cyclesGatherJson},
 	}
 	if runs != 1 {
 		test.Errorf("findCycles ran %d times for rows %+v, want once", runs, rows)
@@ -135,7 +135,7 @@ func TestFirstLinkFindCyclesRunAgainStartsAfresh(test *testing.T) {
 		!strings.Contains(rows[0].Reason, "'c', a variable a function value captures") ||
 		rows[1].Unit != "main.ts live" ||
 		!rows[1].Suspect ||
-		!strings.HasPrefix(rows[1].Reason, cyclesGatherJSON) {
+		!strings.HasPrefix(rows[1].Reason, cyclesGatherJson) {
 		test.Fatalf(
 			"the gathered run's rows: got %+v, want trapped's loose-slot stop at c, then live's JSON.stringify, Suspect",
 			rows,
@@ -184,13 +184,15 @@ func cyclesGatherSites(program *ir.Program) string {
 	inspect := func(node any) bool {
 		value := reflect.ValueOf(node)
 		if value.IsValid() && value.Kind() == reflect.Struct {
-			if field := value.FieldByName("GraphTypes"); field.IsValid() && field.Type() == reflect.TypeOf([]int{}) {
-				for _, id := range field.Interface().([]int) {
-					if id < 0 {
-						fmt.Fprintf(&sites, " %d", id)
+			if field := value.FieldByName("GraphTypes"); field.IsValid() {
+				if ids, isIds := field.Interface().([]int); isIds {
+					for _, id := range ids {
+						if id < 0 {
+							fmt.Fprintf(&sites, " %d", id)
+						}
 					}
+					sites.WriteString(";")
 				}
-				sites.WriteString(";")
 			}
 		}
 		return true

@@ -174,7 +174,8 @@ func TestViewedElementsOfAnUnfreshLoweringLeaveTheCacheAlone(test *testing.T) {
 		empty := &viewedElementsCache{}
 		filling := viewedElementsLowering(program, check, empty)
 		guard.set(filling)
-		_ = filling.collectViewedElements(modules)
+		// Ignored: what the walk answers is beside the point; this pins only that the cache stays empty.
+		filling.collectViewedElements(modules)
 		if len(empty.answers) != 0 {
 			test.Errorf("a lowering with %s filled the cache", guard.name)
 		}
@@ -196,9 +197,11 @@ func TestViewedElementsCompareCatchesAWrongAnswer(test *testing.T) {
 		writeAgreementSource(test, "main.ts", viewedElementsGrowingSource),
 	)
 	cache := &viewedElementsCache{}
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: this first walk only fills the cache; whatever it answers is stored for the next to take.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 	// The stored answer is a fresh walk's, so taking it under the comparison doesn't panic.
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: what this pins is that taking the stored answer doesn't panic, not what the answer is.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 	key := viewedElementsKey{checker: check, program: program}
 	answer := cache.answers[key]
 	answer.stop = &NotYet{Where: "planted", What: "planted"}
@@ -209,5 +212,7 @@ func TestViewedElementsCompareCatchesAWrongAnswer(test *testing.T) {
 			test.Fatalf("a planted stop taken under the comparison gave %v, not its panic", failure)
 		}
 	}()
-	_ = viewedElementsLowering(program, check, cache).collectViewedElements(modules)
+	// Ignored: the call panics with the comparison's failure, which the deferred recover above judges, so it
+	// returns nothing to look at.
+	viewedElementsLowering(program, check, cache).collectViewedElements(modules)
 }

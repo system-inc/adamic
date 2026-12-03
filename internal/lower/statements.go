@@ -167,97 +167,97 @@ func (lowering *lowering) expressionStatement(expression *ast.Node) ([]ir.Statem
 		}
 		return []ir.Statement{ir.Evaluate{Value: value}}, nil
 	}
-	expression = ast.SkipParentheses(expression)
-	if value, handled, recordExpressionError := lowering.recordExpression(expression); handled {
+	unwrapped := ast.SkipParentheses(expression)
+	if value, handled, recordExpressionError := lowering.recordExpression(unwrapped); handled {
 		if recordExpressionError != nil {
 			return nil, recordExpressionError
 		}
 		return []ir.Statement{ir.Evaluate{Value: value}}, nil
 	}
-	if statements, handled, recordDefineStatementError := lowering.recordDefineStatement(expression); handled {
+	if statements, handled, recordDefineStatementError := lowering.recordDefineStatement(unwrapped); handled {
 		return statements, recordDefineStatementError
 	}
-	if statements, handled, conditionalSuperError := lowering.conditionalSuper(expression); handled {
+	if statements, handled, conditionalSuperError := lowering.conditionalSuper(unwrapped); handled {
 		return statements, conditionalSuperError
 	}
-	switch expression.Kind {
+	switch unwrapped.Kind {
 	case ast.KindYieldExpression:
-		return lowering.yieldStatement(expression)
+		return lowering.yieldStatement(unwrapped)
 	case ast.KindAwaitExpression, ast.KindNonNullExpression, ast.KindVoidExpression:
-		value, expressionError := lowering.expression(expression)
+		value, expressionError := lowering.expression(unwrapped)
 		if expressionError != nil {
 			return nil, expressionError
 		}
 		return []ir.Statement{ir.Evaluate{Value: value}}, nil
 	case ast.KindCallExpression:
-		if value, handled, functionBindError := lowering.functionBind(expression); handled {
+		if value, handled, functionBindError := lowering.functionBind(unwrapped); handled {
 			if functionBindError != nil {
 				return nil, functionBindError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		if value, handled, hostMemberValueCallThroughError := lowering.hostMemberValueCallThrough(expression); handled {
+		if value, handled, hostMemberValueCallThroughError := lowering.hostMemberValueCallThrough(unwrapped); handled {
 			if hostMemberValueCallThroughError != nil {
 				return nil, hostMemberValueCallThroughError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		if ast.SkipParentheses(expression.AsCallExpression().Expression).Kind == ast.KindSuperKeyword {
-			return lowering.superStatement(expression)
+		if ast.SkipParentheses(unwrapped.AsCallExpression().Expression).Kind == ast.KindSuperKeyword {
+			return lowering.superStatement(unwrapped)
 		}
 		if genericFunctionIdentityCallError := lowering.genericFunctionIdentityCall(
-			expression,
+			unwrapped,
 		); genericFunctionIdentityCallError != nil {
 			return nil, genericFunctionIdentityCallError
 		}
-		if value, handled, optionalIntrinsicError := lowering.optionalIntrinsic(expression); handled {
+		if value, handled, optionalIntrinsicError := lowering.optionalIntrinsic(unwrapped); handled {
 			if optionalIntrinsicError != nil {
 				return nil, optionalIntrinsicError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		if optional, handled, optionalMethodCallError := lowering.optionalMethodCall(expression); handled {
+		if optional, handled, optionalMethodCallError := lowering.optionalMethodCall(unwrapped); handled {
 			if optionalMethodCallError != nil {
 				return nil, optionalMethodCallError
 			}
 			return optional.statements(), nil
 		}
 		// An optional chain longer than one step, its value dropped: the guard's own (optional_chain.go).
-		if lowering.optionalChainEntry(expression) {
-			value, optionalChainError := lowering.optionalChain(expression)
+		if lowering.optionalChainEntry(unwrapped) {
+			value, optionalChainError := lowering.optionalChain(unwrapped)
 			if optionalChainError != nil {
 				return nil, optionalChainError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		if optionalCallError := lowering.optionalCall(expression); optionalCallError != nil {
+		if optionalCallError := lowering.optionalCall(unwrapped); optionalCallError != nil {
 			return nil, optionalCallError
 		}
 		if function, isGenerator, generatorCalleeError := lowering.generatorCallee(
-			expression,
+			unwrapped,
 		); generatorCalleeError != nil {
 			return nil, generatorCalleeError
 		} else if isGenerator {
 			// The generator is made and dropped at once: its frame lets go of the arguments it kept,
 			// and none of its body runs, as on Node.
-			call, generatorCallError := lowering.generatorCall(expression, function)
+			call, generatorCallError := lowering.generatorCall(unwrapped, function)
 			if generatorCallError != nil {
 				return nil, generatorCallError
 			}
 			return []ir.Statement{ir.Evaluate{Value: call}}, nil
 		}
-		if lowering.isConsole(expression.AsCallExpression().Expression) {
-			statement, consoleError := lowering.console(expression)
+		if lowering.isConsole(unwrapped.AsCallExpression().Expression) {
+			statement, consoleError := lowering.console(unwrapped)
 			if consoleError != nil {
 				return nil, consoleError
 			}
 			return []ir.Statement{statement}, nil
 		}
-		if lowering.isPreludeFunction(expression.AsCallExpression().Expression, "panic") {
-			arguments := expression.AsCallExpression().Arguments.Nodes
+		if lowering.isPreludeFunction(unwrapped.AsCallExpression().Expression, "panic") {
+			arguments := unwrapped.AsCallExpression().Arguments.Nodes
 			if len(arguments) != 1 {
 				return nil, errors.New("lower: " +
-					lowering.program.Where(expression) +
+					lowering.program.Where(unwrapped) +
 					": panic takes one argument, and the checker let another count through")
 			}
 			message, expressionError := lowering.expression(arguments[0])
@@ -266,59 +266,59 @@ func (lowering *lowering) expressionStatement(expression *ast.Node) ([]ir.Statem
 			}
 			return []ir.Statement{ir.Panic{Message: message}}, nil
 		}
-		if lowering.isProcessExit(expression) {
-			value, _, processValueError := lowering.processValue(expression)
+		if lowering.isProcessExit(unwrapped) {
+			value, _, processValueError := lowering.processValue(unwrapped)
 			return []ir.Statement{ir.Evaluate{Value: value}}, processValueError
 		}
-		if value, handled, typedArrayExpressionError := lowering.typedArrayExpression(expression); handled {
+		if value, handled, typedArrayExpressionError := lowering.typedArrayExpression(unwrapped); handled {
 			if typedArrayExpressionError != nil {
 				return nil, typedArrayExpressionError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
 		// A builtin's result thrown away, like map.set(key, value) or array.push(value).
-		if lowered, isBuiltin, builtinError := lowering.builtin(expression); isBuiltin {
+		if lowered, isBuiltin, builtinError := lowering.builtin(unwrapped); isBuiltin {
 			if builtinError != nil {
 				return nil, builtinError
 			}
 			return []ir.Statement{ir.Evaluate{Value: lowered}}, nil
 		}
 		// A call for its effects, void or not.
-		call, callOrMethodError := lowering.callOrMethod(expression)
+		call, callOrMethodError := lowering.callOrMethod(unwrapped)
 		if callOrMethodError != nil {
 			return nil, callOrMethodError
 		}
 		if call.Type() == ir.Promise {
 			return nil, &Refused{
-				Where: lowering.program.Where(expression),
+				Where: lowering.program.Where(unwrapped),
 				What:  "an unawaited async task",
 				Fix:   "await the call or keep and return its Promise",
 			}
 		}
 		return []ir.Statement{ir.Evaluate{Value: call}}, nil
 	case ast.KindBinaryExpression:
-		if statements, handled, hostBindingAndStatementError := lowering.hostBindingAndStatement(expression); handled {
+		if statements, handled, hostBindingAndStatementError := lowering.hostBindingAndStatement(unwrapped); handled {
 			return statements, hostBindingAndStatementError
 		}
-		if expression.AsBinaryExpression().OperatorToken.Kind == ast.KindCommaToken {
-			value, commaError := lowering.comma(expression)
+		if unwrapped.AsBinaryExpression().OperatorToken.Kind == ast.KindCommaToken {
+			value, commaError := lowering.comma(unwrapped)
 			if commaError != nil {
 				return nil, commaError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		if logicalAssignment(expression.AsBinaryExpression().OperatorToken.Kind) {
-			value, logicalAssignmentError := lowering.logicalAssignment(expression)
+		if logicalAssignment(unwrapped.AsBinaryExpression().OperatorToken.Kind) {
+			value, logicalAssignmentError := lowering.logicalAssignment(unwrapped)
 			if logicalAssignmentError != nil {
 				return nil, logicalAssignmentError
 			}
 			return []ir.Statement{ir.Evaluate{Value: value}}, nil
 		}
-		return lowering.assignment(expression)
+		return lowering.assignment(unwrapped)
 	case ast.KindPrefixUnaryExpression, ast.KindPostfixUnaryExpression:
-		return lowering.increment(expression)
+		return lowering.increment(unwrapped)
 	}
-	return nil, lowering.notYet(expression, describe(expression)+" as a statement")
+	return nil, lowering.notYet(unwrapped, describe(unwrapped)+" as a statement")
 }
 
 // returnStatement lowers return, with or without a value.

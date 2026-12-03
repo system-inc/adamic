@@ -296,6 +296,7 @@ class Child<T> extends Link<T> {}
 const child = new Child<Holder>(); const holder: Holder = { back: child }; child.set(holder);`, "cycle-capable"},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			if probe.rule == "cycle-capable" {
 				graphAccepted(test, probe.source)
 				return

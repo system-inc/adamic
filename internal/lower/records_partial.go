@@ -102,15 +102,16 @@ func (lowering *lowering) pickedRecordBase(subjectType *checker.Type) *checker.T
 // Generic alias arguments must be substituted before inspecting the mapped type.
 func (lowering *lowering) recordUtilityAlias(subjectType *checker.Type, name string) *checker.Type {
 	seen := map[*checker.Type]bool{}
-	for subjectType != nil && !seen[subjectType] {
-		seen[subjectType] = true
-		alias := subjectType.Alias()
+	aliased := subjectType
+	for aliased != nil && !seen[aliased] {
+		seen[aliased] = true
+		alias := aliased.Alias()
 		if alias == nil {
 			return nil
 		}
 		symbol := alias.Symbol()
 		if symbol.Name == name && lowering.librarySymbol(symbol) {
-			return subjectType
+			return aliased
 		}
 		if len(symbol.Declarations) != 1 || symbol.Declarations[0].Kind != ast.KindTypeAliasDeclaration {
 			return nil
@@ -129,7 +130,7 @@ func (lowering *lowering) recordUtilityAlias(subjectType *checker.Type, name str
 			}
 			next = instantiateType(lowering.checker, next, newTypeMapper(sources, arguments))
 		}
-		subjectType = lowering.concrete(next)
+		aliased = lowering.concrete(next)
 	}
 	return nil
 }

@@ -29,7 +29,9 @@ func (lowering *lowering) classMergeRefusal(node *ast.Node) error {
 	}
 
 	instanceNames, staticNames, indexKeys := lowering.classMergeDeclarations(symbol)
-	var kind, member, fix string
+	var kind string
+	var member string
+	var fix string
 	if node.Kind == ast.KindInterfaceDeclaration {
 		kind = "an interface"
 		for _, candidate := range node.Members() {

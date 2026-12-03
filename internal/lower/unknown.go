@@ -111,23 +111,23 @@ func (lowering *lowering) dynamicProperty(node *ast.Node, object ir.Expression, 
 // A dynamic read can be converted with String only when every program shape's field of that
 // name is scalar. This is a conservative closed-program proof, not a promise from unknown.
 func (lowering *lowering) dynamicScalarProperty(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if ast.IsIdentifier(node) {
-		symbol := lowering.symbol(node)
+	read := ast.SkipParentheses(node)
+	if ast.IsIdentifier(read) {
+		symbol := lowering.symbol(read)
 		if symbol != nil &&
 			len(symbol.Declarations) == 1 &&
 			symbol.Declarations[0].Kind == ast.KindVariableDeclaration {
 			declaration := symbol.Declarations[0]
 			if declaration.Parent.Flags&ast.NodeFlagsConst != 0 &&
 				declaration.AsVariableDeclaration().Initializer != nil {
-				node = ast.SkipParentheses(declaration.AsVariableDeclaration().Initializer)
+				read = ast.SkipParentheses(declaration.AsVariableDeclaration().Initializer)
 			}
 		}
 	}
-	if node.Kind != ast.KindPropertyAccessExpression {
+	if read.Kind != ast.KindPropertyAccessExpression {
 		return false
 	}
-	name := node.Name().Text()
+	name := read.Name().Text()
 	modules, moduleOrderError := lowering.moduleOrder(lowering.program.Files()[0])
 	if moduleOrderError != nil {
 		return false
@@ -273,9 +273,9 @@ func (lowering *lowering) unknownView(node *ast.Node, own, contextual *checker.T
 // goes stops for the same reason. The read's run-time backstop (ir.UnknownElementRepresentationStop) stays
 // behind this, for any slot the read can't decode.
 func (lowering *lowering) unknownElementView(node *ast.Node, slot *checker.Type) error {
-	slot = lowering.concrete(lowering.checker.GetNonNullableType(slot))
-	if !lowering.isArrayType(slot) ||
-		lowering.concrete(lowering.elementTypeOfArray(slot)).Flags()&checker.TypeFlagsUnknown == 0 {
+	array := lowering.concrete(lowering.checker.GetNonNullableType(slot))
+	if !lowering.isArrayType(array) ||
+		lowering.concrete(lowering.elementTypeOfArray(array)).Flags()&checker.TypeFlagsUnknown == 0 {
 		return nil
 	}
 	own := lowering.concrete(lowering.checker.GetNonNullableType(lowering.checker.GetTypeAtLocation(node)))
@@ -304,7 +304,7 @@ func (lowering *lowering) unknownElementView(node *ast.Node, slot *checker.Type)
 		if unknownViewError := lowering.unknownView(
 			node,
 			element,
-			lowering.elementTypeOfArray(slot),
+			lowering.elementTypeOfArray(array),
 		); unknownViewError != nil {
 			return unknownViewError
 		}
@@ -317,41 +317,43 @@ func (lowering *lowering) unknownElementView(node *ast.Node, slot *checker.Type)
 // reach, not only the value's own fields, because an unknown hands out what it holds one read at a
 // time: an object's field or a record's value holding such a value passes the nullable-field test
 // above.
+// Mutates: seen is the walk's record of the types it has met, shared down the recursion so a type that holds
+// itself ends the walk.
 func (lowering *lowering) reaches(
 	proven *checker.Type,
 	found func(*checker.Type) bool,
 	seen map[*checker.Type]bool,
 ) bool {
-	proven = lowering.concrete(proven)
-	if seen[proven] {
+	concreteType := lowering.concrete(proven)
+	if seen[concreteType] {
 		return false
 	}
-	seen[proven] = true
-	if proven.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
-		for _, member := range proven.Types() {
+	seen[concreteType] = true
+	if concreteType.Flags()&(checker.TypeFlagsUnion|checker.TypeFlagsIntersection) != 0 {
+		for _, member := range concreteType.Types() {
 			if lowering.reaches(member, found, seen) {
 				return true
 			}
 		}
 		return false
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 {
+	if concreteType.Flags()&checker.TypeFlagsObject == 0 {
 		return false
 	}
-	if found(proven) {
+	if found(concreteType) {
 		return true
 	}
-	if lowering.isArrayType(proven) {
-		return lowering.reaches(lowering.elementTypeOfArray(proven), found, seen)
+	if lowering.isArrayType(concreteType) {
+		return lowering.reaches(lowering.elementTypeOfArray(concreteType), found, seen)
 	}
-	for _, field := range lowering.checker.GetPropertiesOfType(proven) {
+	for _, field := range lowering.checker.GetPropertiesOfType(concreteType) {
 		if lowering.reaches(lowering.checker.GetTypeOfSymbol(field), found, seen) {
 			return true
 		}
 	}
 	// A record's values, a string or number index signature's, are handed out by a key read as a
 	// field's are (Language's z1).
-	for _, info := range lowering.checker.GetIndexInfosOfType(proven) {
+	for _, info := range lowering.checker.GetIndexInfosOfType(concreteType) {
 		if lowering.reaches(info.ValueType(), found, seen) {
 			return true
 		}

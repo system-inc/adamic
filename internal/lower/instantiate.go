@@ -16,9 +16,15 @@ import (
 // typeMapper is the checker's TypeMapper, held only by pointer here.
 type typeMapper struct{}
 
+// Unsafe: the checker's newTypeMapper takes the same two []*checker.Type and gives back a pointer to its
+// TypeMapper, which this package holds only as an opaque *typeMapper and hands back to instantiateType unread.
+//
 //go:linkname newTypeMapper github.com/microsoft/TypeScript/tsc/internal/checker.newTypeMapper
 func newTypeMapper(sources []*checker.Type, targets []*checker.Type) *typeMapper
 
+// Unsafe: the checker's (*Checker).instantiateType takes its receiver, a type and a pointer to its TypeMapper and
+// gives back a type, as this declares, and the only *typeMapper this package holds is one newTypeMapper gave back.
+//
 //go:linkname instantiateType github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).instantiateType
 func instantiateType(receiver *checker.Checker, proven *checker.Type, mapper *typeMapper) *checker.Type
 
@@ -54,7 +60,7 @@ func (lowering *lowering) concrete(proven *checker.Type) *checker.Type {
 		return nil
 	}
 	if lowering.typeMapper != nil {
-		proven = instantiateType(lowering.checker, proven, lowering.typeMapper)
+		return withoutNoInfer(instantiateType(lowering.checker, proven, lowering.typeMapper))
 	}
 	return withoutNoInfer(proven)
 }
@@ -66,11 +72,12 @@ func (lowering *lowering) concrete(proven *checker.Type) *checker.Type {
 // (isNoInferTargetType), so instantiating NoInfer<S> at S = Symbol still gives NoInfer<Symbol>. An array
 // of them is unwrapped where its element passes through concrete, as kept's representation does.
 func withoutNoInfer(proven *checker.Type) *checker.Type {
-	for proven.Flags()&checker.TypeFlagsSubstitution != 0 &&
-		proven.AsSubstitutionType().SubstConstraint().Flags()&checker.TypeFlagsUnknown != 0 {
-		proven = proven.AsSubstitutionType().BaseType()
+	unwrapped := proven
+	for unwrapped.Flags()&checker.TypeFlagsSubstitution != 0 &&
+		unwrapped.AsSubstitutionType().SubstConstraint().Flags()&checker.TypeFlagsUnknown != 0 {
+		unwrapped = unwrapped.AsSubstitutionType().BaseType()
 	}
-	return proven
+	return unwrapped
 }
 
 // classNodeFor is where a class type's class is declared, to point at.

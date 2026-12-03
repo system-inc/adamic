@@ -1,6 +1,8 @@
 package lower
 
 import (
+	"fmt"
+
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/system-inc/adamic/internal/ir"
 )
@@ -29,7 +31,12 @@ func (lowering *lowering) optionalJoin(node *ast.Node) (ir.Expression, error) {
 	if arrayMethodError != nil {
 		return nil, arrayMethodError
 	}
-	join := value.(ir.ArrayJoin)
+	join, isJoin := value.(ir.ArrayJoin)
+	if !isJoin {
+		// Invariant: arrayMethod lowers an array's join it doesn't refuse as an ir.ArrayJoin, and isOptionalJoin
+		// admits only an array's join.
+		panic(fmt.Sprintf("an optional join lowered to a %T", value))
+	}
 	function := -1
 	if lowering.function != nil {
 		function = lowering.functionIndex
