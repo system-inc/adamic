@@ -196,6 +196,13 @@ func (lowering *lowering) countTypeBudgetSpent(asks int, source, target *checker
 	return lowering.firstLinkOverflowNow()
 }
 
+// countTypePrimitiveFlags are the type flags of the types countTypePrimitive counts, a union's members' (#wavembw).
+const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStringLiteral | checker.TypeFlagsNumber |
+	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral | checker.TypeFlagsBoolean |
+	checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol | checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum |
+	checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull | checker.TypeFlagsUndefined | checker.TypeFlagsVoid |
+	checker.TypeFlagsNever
+
 // countTypePrimitive is whether a count target is a primitive: a string, number, bigint, boolean or symbol, a literal
 // or unique symbol of those, an enum or an enum member, null, undefined, void or never, or a union only of those. No
 // object type is assignable to one: the relater's isRelatedToEx answers an object source against a primitive target by
@@ -214,13 +221,6 @@ func countTypePrimitive(proven *checker.Type) bool {
 	}
 	return flags != 0 && flags&^countTypePrimitiveFlags == 0
 }
-
-// countTypePrimitiveFlags are the type flags of the types countTypePrimitive counts, a union's members' (#wavembw).
-const countTypePrimitiveFlags = checker.TypeFlagsString | checker.TypeFlagsStringLiteral | checker.TypeFlagsNumber |
-	checker.TypeFlagsNumberLiteral | checker.TypeFlagsBigInt | checker.TypeFlagsBigIntLiteral | checker.TypeFlagsBoolean |
-	checker.TypeFlagsBooleanLiteral | checker.TypeFlagsESSymbol | checker.TypeFlagsUniqueESSymbol | checker.TypeFlagsEnum |
-	checker.TypeFlagsEnumLiteral | checker.TypeFlagsNull | checker.TypeFlagsUndefined | checker.TypeFlagsVoid |
-	checker.TypeFlagsNever
 
 // countTypeTargetsCompared asks the checker every record of every target, as resolveCountTypes did before the
 // classes, and panics where a target's row isn't the one its class gave it, or where a record's relation to a target
@@ -253,6 +253,8 @@ func (lowering *lowering) countTypeTargetsCompared(
 			}
 			shared := overflows[targetClassOf[index]][sourceClassOf[recordIndex]]
 			if own := countTypeOverflowed(lowering.checker, record.proven, target); own != shared {
+				// Invariant: a class holds only types countTypeShape keys alike, which the relater relates alike, so
+				// a pair overflows asked alone exactly where its classes' pair overflowed.
 				panic(fmt.Sprintf(
 					"count type classes comparison (#mh5kdde): record %d's type %s against target %s overflowed %t asked alone, %t asked through its classes",
 					recordIndex,
@@ -264,6 +266,8 @@ func (lowering *lowering) countTypeTargetsCompared(
 			}
 		}
 		if !slices.Equal(row, lowering.result.FunctionTypeTargets[id]) {
+			// Invariant: a class holds only types countTypeShape keys alike, which the relater relates alike, so
+			// each record is assignable to a target exactly where its class is to the target's.
 			panic(fmt.Sprintf(
 				"count type classes comparison (#mh5kdde): target %s (type %d) has row %v asked record by record, %v through its classes",
 				lowering.checker.TypeToString(target),
@@ -379,7 +383,7 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 	}
 	if alias := proven.Alias(); alias != nil {
 		key.mark('a')
-		key.pointer(alias.Symbol())
+		key.symbolAddress(alias.Symbol())
 		for _, argument := range alias.TypeArguments() {
 			key.typeID(argument)
 		}
@@ -399,7 +403,7 @@ func countTypeShape(typeChecker *checker.Checker, proven *checker.Type) string {
 	default:
 		if objectFlags&checker.ObjectFlagsInstantiated != 0 {
 			key.mark('i')
-			key.pointer(proven.Symbol())
+			key.symbolAddress(proven.Symbol())
 		}
 		key.signatures(typeChecker, proven)
 		key.mark('m')
@@ -467,7 +471,7 @@ func (key *countTypeKey) signatures(typeChecker *checker.Checker, proven *checke
 			for _, parameter := range signature.TypeParameters() {
 				key.typeID(parameter)
 			}
-			key.pointer(signature.Target())
+			key.signatureAddress(signature.Target())
 			key.mark(';')
 		}
 	}
@@ -499,9 +503,14 @@ func (key *countTypeKey) mark(value byte) {
 	key.shape = append(key.shape, value)
 }
 
-// pointer names a symbol or a signature, which have no checker id the key can read, by its address, which the
-// classing outlives none of (#mh5kdde).
-func (key *countTypeKey) pointer(value any) {
+// symbolAddress names a symbol, which has no checker id the key can read, by its address, which the classing
+// outlives none of (#mh5kdde).
+func (key *countTypeKey) symbolAddress(value *ast.Symbol) {
+	key.shape = fmt.Appendf(key.shape, "%p,", value)
+}
+
+// signatureAddress names a signature by its address, as symbolAddress names a symbol (#mh5kdde).
+func (key *countTypeKey) signatureAddress(value *checker.Signature) {
 	key.shape = fmt.Appendf(key.shape, "%p,", value)
 }
 
@@ -537,6 +546,9 @@ func countTypeFresh(proven *checker.Type) bool {
 // package as class.go pulls isTypeIdenticalTo. A pair whose comparison spent its budget is cached under it marked as
 // overflowed (relater.go's checkTypeRelatedToEx) (#mh5kdde).
 //
+// Unsafe: this declaration is getRelationKey's own signature in the checker go.work pins, which only reads the two
+// types to build their key.
+//
 //go:linkname assignableRelationKey github.com/microsoft/TypeScript/tsc/internal/checker.getRelationKey
 func assignableRelationKey(
 	source *checker.Type,
@@ -553,6 +565,8 @@ func assignableRelationKey(
 func countTypeOverflowed(typeChecker *checker.Checker, source, target *checker.Type) bool {
 	overflowed, unreadable := countTypeOverflowMark(typeChecker, source, target)
 	if unreadable != "" {
+		// Invariant: the checker go.work pins holds assignableRelation as a pointer to a relation whose results map is
+		// keyed by getRelationKey's key and holds a flag word, which countTypeOverflowMark reads.
 		panic("count type classes comparison (#mh5kdde): " + unreadable + ", so an overflow can't be compared")
 	}
 	return overflowed
@@ -566,13 +580,14 @@ func countTypeOverflowMark(
 	source, target *checker.Type,
 ) (overflowed bool, unreadable string) {
 	// isTypeRelatedTo relates a fresh literal's regular type, and caches the pair under that (#mh5kdde).
+	related, relatedTo := source, target
 	if source.Flags()&checker.TypeFlagsFreshable != 0 && source.AsLiteralType().FreshType() == source {
-		source = source.AsLiteralType().RegularType()
+		related = source.AsLiteralType().RegularType()
 	}
 	if target.Flags()&checker.TypeFlagsFreshable != 0 && target.AsLiteralType().FreshType() == target {
-		target = target.AsLiteralType().RegularType()
+		relatedTo = target.AsLiteralType().RegularType()
 	}
-	key, _ := assignableRelationKey(source, target, checker.IntersectionStateNone, false, false)
+	key, _ := assignableRelationKey(related, relatedTo, checker.IntersectionStateNone, false, false)
 	relation := reflect.ValueOf(typeChecker).Elem().FieldByName("assignableRelation")
 	if !relation.IsValid() || relation.Kind() != reflect.Pointer {
 		return false, "the checker's assignableRelation isn't readable"

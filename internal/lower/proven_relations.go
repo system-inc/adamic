@@ -73,6 +73,8 @@ func (lowering *lowering) optionalOnlyRelationFailure(expression *ast.Node, targ
 
 // Optional fields absent from a structural view may exist with an unrelated type at runtime.
 // Follow containers, callback arguments/results and nested fields, as the other relation walks do.
+// Mutates: seen holds the pairs on the walk's path, each marked going in and deleted coming out, so the caller's
+// set comes back as it went in.
 func (lowering *lowering) optionalRelationFailure(
 	from, to *checker.Type,
 	origin *ast.Node,
@@ -83,12 +85,13 @@ func (lowering *lowering) optionalRelationFailure(
 	}
 	seen[[2]*checker.Type{from, to}] = true
 	defer delete(seen, [2]*checker.Type{from, to})
+	bare := origin
 	if origin != nil {
-		origin = ast.SkipParentheses(origin)
+		bare = ast.SkipParentheses(origin)
 	}
-	exact := origin != nil && origin.Kind == ast.KindObjectLiteralExpression
+	exact := bare != nil && bare.Kind == ast.KindObjectLiteralExpression
 	if exact {
-		for _, property := range origin.AsObjectLiteralExpression().Properties.Nodes {
+		for _, property := range bare.AsObjectLiteralExpression().Properties.Nodes {
 			if property.Kind == ast.KindSpreadAssignment {
 				exact = false
 			}
@@ -96,7 +99,7 @@ func (lowering *lowering) optionalRelationFailure(
 	}
 	if from.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range from.Types() {
-			if field := lowering.optionalRelationFailure(member, to, origin, seen); field != "" {
+			if field := lowering.optionalRelationFailure(member, to, bare, seen); field != "" {
 				return field
 			}
 		}
@@ -105,7 +108,7 @@ func (lowering *lowering) optionalRelationFailure(
 	if to.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range to.Types() {
 			if lowering.checker.IsTypeAssignableTo(from, member) {
-				if field := lowering.optionalRelationFailure(from, member, origin, seen); field != "" {
+				if field := lowering.optionalRelationFailure(from, member, bare, seen); field != "" {
 					return field
 				}
 			}
@@ -173,7 +176,7 @@ func (lowering *lowering) optionalRelationFailure(
 			}
 		}
 	}
-	fresh := exact || (origin != nil && (origin.Kind == ast.KindArrayLiteralExpression || lowering.freshValue(origin)))
+	fresh := exact || (bare != nil && (bare.Kind == ast.KindArrayLiteralExpression || lowering.freshValue(bare)))
 	for _, target := range lowering.containers(to) {
 		for _, source := range lowering.containers(from) {
 			if !lowering.sameContainer(source, target) {
@@ -182,11 +185,11 @@ func (lowering *lowering) optionalRelationFailure(
 			fromArguments, toArguments := lowering.checker.GetTypeArguments(
 				source,
 			), lowering.checker.GetTypeArguments(target)
-			if origin != nil &&
-				origin.Kind == ast.KindArrayLiteralExpression &&
+			if bare != nil &&
+				bare.Kind == ast.KindArrayLiteralExpression &&
 				len(toArguments) == 1 &&
 				!checker.IsTupleType(target) {
-				for _, element := range origin.AsArrayLiteralExpression().Elements.Nodes {
+				for _, element := range bare.AsArrayLiteralExpression().Elements.Nodes {
 					if element.Kind == ast.KindSpreadElement {
 						if field := lowering.optionalRelationFailure(
 							lowering.checker.GetTypeAtLocation(element.AsSpreadElement().Expression),
@@ -253,7 +256,7 @@ func (lowering *lowering) optionalRelationFailure(
 		if field := lowering.optionalRelationFailure(
 			lowering.checker.GetTypeOfSymbol(inside),
 			lowering.checker.GetTypeOfSymbol(property),
-			relationFieldExpression(origin, property.Name),
+			relationFieldExpression(bare, property.Name),
 			seen,
 		); field != "" {
 			return property.Name + "." + field

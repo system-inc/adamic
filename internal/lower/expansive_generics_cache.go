@@ -86,6 +86,8 @@ func (lowering *lowering) expansiveGenericsCompared(answer expansiveGenericsAnsw
 	scratch := *lowering
 	fresh := scratch.walkExpansiveGenerics(answer.modules)
 	if !expansiveGenericsSame(answer.stop, fresh) {
+		// Invariant: walkExpansiveGenerics reads only the modules' syntax and the symbols the checker gives them,
+		// and the answer is the walk of the same modules over the same checker and program.
 		panic(
 			"expansive generics comparison (#bmqm0k1): the cached stop for this checker and program isn't a fresh walk's; cached " +
 				expansiveGenericsText(answer.stop) +

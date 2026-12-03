@@ -97,9 +97,9 @@ func (lowering *lowering) foreignDelegate(argument *ast.Node) (*ir.Delegate, boo
 // bases'.
 func (lowering *lowering) appleProtocols(declaration *ast.Node) []*ast.Node {
 	protocols := []*ast.Node{}
-	for declaration != nil {
+	for class := declaration; class != nil; {
 		var base *ast.Node
-		for _, clause := range nodesOf(declaration.AsClassDeclaration().HeritageClauses) {
+		for _, clause := range nodesOf(class.AsClassDeclaration().HeritageClauses) {
 			for _, written := range clause.AsHeritageClause().Types.Nodes {
 				// An extends clause is an expression; an implements clause names a type.
 				var named *ast.Node
@@ -124,12 +124,15 @@ func (lowering *lowering) appleProtocols(declaration *ast.Node) []*ast.Node {
 				}
 			}
 		}
-		declaration = base
+		class = base
 	}
 	return protocols
 }
 
 // delegateMethod adds to a delegate the method one protocol member makes, when the class has it.
+// Mutates: delegate takes the method this makes.
+// Mutates: selectors is the delegate's set of selectors made so far, shared with every member's call, so each selector
+// is made once.
 func (lowering *lowering) delegateMethod(
 	argument *ast.Node,
 	delegate *ir.Delegate,
@@ -285,13 +288,6 @@ func (lowering *lowering) foreignClassName(proven *checker.Type) string {
 		}
 	}
 	return ""
-}
-
-// foreignLeaf reports whether a type is an Apple class the leaf table names (load.AppleLeaves): one
-// whose instances hold strong references only to other leaves, which the cycle finder doesn't walk
-// through.
-func (lowering *lowering) foreignLeaf(proven *checker.Type) bool {
-	return lowering.appleLeaf(lowering.foreignClassName(proven))
 }
 
 // appleLeaf reports whether the leaf table names an Objective-C class.

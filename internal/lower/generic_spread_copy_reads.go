@@ -164,6 +164,7 @@ func (lowering *lowering) genericSpreadMembers(literal ir.ObjectLiteral) map[str
 
 // prototypeMembers adds to members each method, getter and setter a program class declares, not
 // static, that type holds, each union member's included.
+// Mutates: members is the caller's table of prototype members, which this adds to, as its name says.
 func (lowering *lowering) prototypeMembers(of *checker.Type, members map[string]prototypeMember) {
 	if of.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range of.Types() {

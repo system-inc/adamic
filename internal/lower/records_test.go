@@ -27,6 +27,7 @@ func TestRecordForms(test *testing.T) {
 		`interface Node {links:Record<string,Node>} const a:Node={links:{}}; a.links['self']=a;`,
 	} {
 		test.Run(source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, source)
 			if lowerSourceError != nil {
 				test.Fatal(lowerSourceError)
@@ -80,6 +81,7 @@ func TestRecordRefusals(test *testing.T) {
 		{`const fixed={x:1}; const r:Record<string,number>=fixed;`, "seen as", true},
 	} {
 		test.Run(probe.source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.source)
 			var ny *NotYet
 			var refused *Refused
@@ -114,6 +116,7 @@ func TestRecordPrototypeLiteralNames(test *testing.T) {
 			`const r:Record<string,number>={}; console.log(String('` + name + `' in r));`,
 		} {
 			test.Run(source, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceError := lowerSource(test, source)
 				var refusal *Refused
 				if !errors.As(lowerSourceError, &refusal) || !strings.Contains(lowerSourceError.Error(), name) {

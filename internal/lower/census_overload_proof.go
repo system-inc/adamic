@@ -23,16 +23,16 @@ func (lowering *lowering) censusHasUndefined(proven *checker.Type) bool {
 // Presence checks are sufficient only when all present members already satisfy
 // the promise. They must not bless a brand or a mutable representation change.
 func (lowering *lowering) censusNullableOverloadResult(produced, promised *checker.Type) bool {
-	produced, promised = lowering.concrete(produced), lowering.concrete(promised)
-	if !lowering.censusHasUndefined(produced) || lowering.censusHasUndefined(promised) {
+	concreteProduced, concretePromised := lowering.concrete(produced), lowering.concrete(promised)
+	if !lowering.censusHasUndefined(concreteProduced) || lowering.censusHasUndefined(concretePromised) {
 		return false
 	}
-	for _, member := range produced.Types() {
-		if member.Flags()&checker.TypeFlagsUndefined == 0 && !lowering.censusRelated(member, promised) {
+	for _, member := range concreteProduced.Types() {
+		if member.Flags()&checker.TypeFlagsUndefined == 0 && !lowering.censusRelated(member, concretePromised) {
 			return false
 		}
 	}
-	return produced.Flags()&checker.TypeFlagsUnion != 0
+	return concreteProduced.Flags()&checker.TypeFlagsUnion != 0
 }
 
 // Prove every reachable return under the overload's admitted parameter types.
@@ -134,22 +134,22 @@ func (lowering *lowering) censusReturnProof(
 		if expression == nil {
 			return lowering.censusRelated(lowering.checker.GetUndefinedType(), promised)
 		}
-		expression = ast.SkipParentheses(expression)
-		if ast.IsIdentifier(expression) {
+		bare := ast.SkipParentheses(expression)
+		if ast.IsIdentifier(bare) {
 			for index, parameter := range parameters {
-				if lowering.symbol(expression) == lowering.symbol(parameter.Name()) {
+				if lowering.symbol(bare) == lowering.symbol(parameter.Name()) {
 					return lowering.censusRelated(narrowed(index, flow), promised)
 				}
 			}
 			// Local aliases can be rebound by a call; they are not flow evidence.
-			if lowering.symbol(expression) != lowering.checker.GetUndefinedSymbol() {
+			if lowering.symbol(bare) != lowering.checker.GetUndefinedSymbol() {
 				return false
 			}
 		}
-		if predicateEffects(expression) {
+		if predicateEffects(bare) {
 			return false
 		}
-		return lowering.censusRelated(lowering.checker.GetTypeAtLocation(expression), promised)
+		return lowering.censusRelated(lowering.checker.GetTypeAtLocation(bare), promised)
 	}
 	var statement func(*ast.Node, []*ast.FlowNode) ([]*ast.FlowNode, bool)
 	statement = func(node *ast.Node, flows []*ast.FlowNode) ([]*ast.FlowNode, bool) {
@@ -176,14 +176,15 @@ func (lowering *lowering) censusReturnProof(
 		}
 		switch node.Kind {
 		case ast.KindBlock:
+			reached := flows
 			for _, child := range node.AsBlock().Statements.Nodes {
 				var ok bool
-				flows, ok = statement(child, flows)
+				reached, ok = statement(child, reached)
 				if !ok {
 					return nil, false
 				}
 			}
-			return flows, true
+			return reached, true
 		case ast.KindIfStatement:
 			branch := node.AsIfStatement()
 			if !lowering.censusTrustedTest(branch.Expression, parameters, initial) {
@@ -272,26 +273,26 @@ func censusHoldsCast(node *ast.Node) bool {
 // tsc's getSupportedExtensions and concatenate). predicateFlowProof.check (predicates.go) walks the same
 // tree for a predicate's body proof over its own leaves.
 func (lowering *lowering) censusTrustedTest(test *ast.Node, parameters []*ast.Node, initial []*checker.Type) bool {
-	test = ast.SkipParentheses(test)
+	bare := ast.SkipParentheses(test)
 	parameterOf := func(node *ast.Node) int {
-		node = ast.SkipParentheses(node)
+		operand := ast.SkipParentheses(node)
 		for index, parameter := range parameters {
 			proof := predicateFlowProof{l: lowering, parameter: parameter}
-			if proof.reference(node) {
+			if proof.reference(operand) {
 				return index
 			}
 		}
 		return -1
 	}
-	switch test.Kind {
+	switch bare.Kind {
 	case ast.KindIdentifier:
-		return parameterOf(test) >= 0
+		return parameterOf(bare) >= 0
 	case ast.KindPrefixUnaryExpression:
-		unary := test.AsPrefixUnaryExpression()
+		unary := bare.AsPrefixUnaryExpression()
 		return unary.Operator == ast.KindExclamationToken &&
 			lowering.censusTrustedTest(unary.Operand, parameters, initial)
 	case ast.KindBinaryExpression:
-		binary := test.AsBinaryExpression()
+		binary := bare.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
 			return lowering.censusTrustedTest(binary.Left, parameters, initial) &&
@@ -329,11 +330,11 @@ func (lowering *lowering) censusLengthLeaf(
 	parameterOf func(*ast.Node) int,
 	starts func(int) []*checker.Type,
 ) bool {
-	side, other = ast.SkipParentheses(side), ast.SkipParentheses(other)
-	if side.Kind != ast.KindPropertyAccessExpression || other.Kind != ast.KindNumericLiteral {
+	bareSide, bareOther := ast.SkipParentheses(side), ast.SkipParentheses(other)
+	if bareSide.Kind != ast.KindPropertyAccessExpression || bareOther.Kind != ast.KindNumericLiteral {
 		return false
 	}
-	access := side.AsPropertyAccessExpression()
+	access := bareSide.AsPropertyAccessExpression()
 	if access.QuestionDotToken != nil || !ast.IsIdentifier(access.Name()) || access.Name().Text() != "length" {
 		return false
 	}
@@ -389,15 +390,15 @@ func (lowering *lowering) censusLengthPlain(of *checker.Type, depth int) bool {
 // return is undefined. JSON needs no container metadata for that proven case,
 // but still evaluates the original call, including its arguments and effects.
 func (lowering *lowering) censusCallReturnsUndefined(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindCallExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind != ast.KindCallExpression {
 		return false
 	}
-	call := node.AsCallExpression()
+	call := bare.AsCallExpression()
 	if !ast.IsIdentifier(ast.SkipParentheses(call.Expression)) {
 		return false
 	}
-	resolved := lowering.checker.GetResolvedSignature(node)
+	resolved := lowering.checker.GetResolvedSignature(bare)
 	if resolved == nil || resolved.Declaration() == nil {
 		return false
 	}

@@ -47,26 +47,29 @@ func (lowering *lowering) factoryFieldOrigin(name string) string {
 	return lowering.result.FactoryFields[name]
 }
 
+// savedFactoryOrigin is the field and factory a saved value reads, through const aliases, or "" where it reads none.
+// Mutates: seen is the walk's set of const aliases followed, shared with every call the walk makes, so a cycle of
+// aliases ends.
 func (lowering *lowering) savedFactoryOrigin(node *ast.Node, seen map[*ast.Symbol]bool) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindPropertyAccessExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindPropertyAccessExpression {
 		if layout, _, known := lowering.nodeArrayLayoutOf(
 			lowering.checker.GetNonNullableType(
-				lowering.checker.GetTypeAtLocation(node.AsPropertyAccessExpression().Expression),
+				lowering.checker.GetTypeAtLocation(bare.AsPropertyAccessExpression().Expression),
 			),
 		); known {
-			if _, readError := layout.Read(node.Name().Text()); readError == nil {
-				return "field '" + node.Name().Text() + "', factory 'NodeArray allocation'"
+			if _, readError := layout.Read(bare.Name().Text()); readError == nil {
+				return "field '" + bare.Name().Text() + "', factory 'NodeArray allocation'"
 			}
 		}
-		if origin := lowering.factoryFieldOrigin(node.Name().Text()); origin != "" {
-			return "field '" + node.Name().Text() + "', factory '" + origin + "'"
+		if origin := lowering.factoryFieldOrigin(bare.Name().Text()); origin != "" {
+			return "field '" + bare.Name().Text() + "', factory '" + origin + "'"
 		}
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(bare) {
 		return ""
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(bare)
 	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 		return ""
 	}
@@ -82,14 +85,15 @@ func (lowering *lowering) savedFactoryOrigin(node *ast.Node, seen map[*ast.Symbo
 }
 
 func untypedSave(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	return node.Parent != nil &&
-		node.Parent.Kind == ast.KindVariableDeclaration &&
-		node.Parent.Initializer() == node &&
-		node.Parent.Type() == nil &&
-		node.Parent.Parent.Flags&ast.NodeFlagsConst != 0
+	return outer.Parent != nil &&
+		outer.Parent.Kind == ast.KindVariableDeclaration &&
+		outer.Parent.Initializer() == outer &&
+		outer.Parent.Type() == nil &&
+		outer.Parent.Parent.Flags&ast.NodeFlagsConst != 0
 }
 
 // Observation and a bounded save carry an existing tagged union. A receiving

@@ -86,13 +86,13 @@ func (lowering *lowering) inNarrowingAdds(narrowed *checker.Type, name string) b
 // a parameter's declared type, or a property's, read through the name that reaches it. Nil for any other
 // receiver, `this` among them, and then a write the Record member gives stops, failing closed.
 func (lowering *lowering) inNarrowedDeclaredType(reference *ast.Node) *checker.Type {
-	reference = ast.SkipParentheses(reference)
+	bare := ast.SkipParentheses(reference)
 	var symbol *ast.Symbol
-	switch reference.Kind {
+	switch bare.Kind {
 	case ast.KindIdentifier:
-		symbol = lowering.symbol(reference)
+		symbol = lowering.symbol(bare)
 	case ast.KindPropertyAccessExpression:
-		symbol = lowering.checker.GetSymbolAtLocation(reference.AsPropertyAccessExpression().Name())
+		symbol = lowering.checker.GetSymbolAtLocation(bare.AsPropertyAccessExpression().Name())
 	default:
 		return nil
 	}

@@ -10,7 +10,7 @@ import (
 const fieldFitHeld = "interface Held { readonly kind: 'Holder'; readonly amount: number | string; }\n"
 
 // An object whose field is stored as a number goes where the slot reads that field as a union: a plain read
-// through the slot works the number as a box it never was, and native faulted (ASan SEGV) where Node
+// through the slot works the number as a box it never was, and native faulted (ASan's `SEGV`) where Node
 // printed the field (#6gwzmjx, live at main d87e6963). It stops where the value goes into the slot,
 // whatever reads it after: an argument, a class field and its getter, and a typeof. Mutant: fieldsSeenAs'
 // scalar field check dropped, and each row lowers.
@@ -43,7 +43,8 @@ func TestFieldStoredOtherwiseThanItsSlotReadsItStops(test *testing.T) {
 			_, lowerSourceAsError := lowerSourceAs(test, row.source, ".ts")
 			var notYet *NotYet
 			// The union's members print in the checker's order, so the words are read around it.
-			const stored, held = "its field amount, a number, is stored as number and read there as ", ", held as a boxed union"
+			const stored = "its field amount, a number, is stored as number and read there as "
+			const held = ", held as a boxed union"
 			if !errors.As(lowerSourceAsError, &notYet) ||
 				!strings.Contains(notYet.What, stored) ||
 				!strings.Contains(notYet.What, held) ||

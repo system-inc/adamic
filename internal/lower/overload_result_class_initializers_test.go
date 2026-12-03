@@ -99,7 +99,8 @@ func TestOverloadClassInitializerAuditCatchesMissingCall(test *testing.T) {
 	}
 	checked, release := program.Checker(context.Background(), program.Files()[0])
 	defer release()
-	var class, root *ast.Node
+	var class *ast.Node
+	var root *ast.Node
 	var find ast.Visitor
 	find = func(node *ast.Node) bool {
 		if node.Kind == ast.KindClassDeclaration {

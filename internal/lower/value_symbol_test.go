@@ -11,233 +11,11 @@ import (
 	"testing"
 )
 
-// A shorthand property's name is the property to GetSymbolAtLocation, and so to l.symbol, so a walk that
-// asks whether an identifier reads or writes x by comparing l.symbol(identifier) with x's symbol misses
-// { x } and ({ x } = other) (#3sdynvn). Five walks met it one at a time; l.valueSymbol answers the
-// variable the name reads or writes. This holds the rule for the next walk: every function of this
-// package that compares a symbol it took with symbol or GetSymbolAtLocation against another symbol, by
-// == or !=, as a switch's tag, or as a map's key, looked up or recorded (a set recorded under the
-// property's symbol, as assignedSymbol's was, misses the write as surely), is in symbolComparers with why
-// it may and how many comparisons it makes. The count holds a listed function to the comparisons its why
-// was read against, so one added to it later fails until it's read and counted too. It reads
-// syntax only, as TestRefusalRulesReadTheirSlotThroughSlotType does. A symbol is taken by such a call, or
-// by a local any assignment binds to one, matched by its name. A comparison with nil asks nothing, and
-// one whose other side is valueSymbol's or GetShorthandAssignmentValueSymbol's answer has resolved the
-// shorthand. The lowering's own tables, loweringTables, are keyed by declarations and used while
-// lowering a name, which handles a shorthand itself (objectDestructuringAssignment, functionValue), so a
-// key there isn't a walk asking whether a name reads x.
-func TestReferenceWalksResolveShorthandNames(test *testing.T) {
-	test.Parallel()
-	entries, readDirectoryError := os.ReadDir(".")
-	if readDirectoryError != nil {
-		test.Fatal(readDirectoryError)
-	}
-	files := token.NewFileSet()
-	// compares is each function's comparisons, as file:line in function.
-	compares := map[string][]string{}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			continue
-		}
-		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
-		if parseFileError != nil {
-			test.Fatal(parseFileError)
-		}
-		for _, declaration := range file.Decls {
-			function, isFunction := declaration.(*ast.FuncDecl)
-			if !isFunction ||
-				function.Body == nil ||
-				function.Name.Name == "symbol" ||
-				function.Name.Name == "valueSymbol" {
-				continue
-			}
-			name := symbolComparerName(function)
-			for _, at := range symbolComparisons(function.Body) {
-				position := files.Position(at)
-				compares[name] = append(compares[name], position.Filename+":"+strconv.Itoa(position.Line)+" in "+name)
-			}
-		}
-	}
-	var unlisted, recounted []string
-	count := 0
-	for name, found := range compares {
-		count += len(found)
-		listed, isListed := symbolComparers[name]
-		if !isListed {
-			unlisted = append(unlisted, found...)
-			continue
-		}
-		if listed.count != len(found) {
-			sort.Strings(found)
-			recounted = append(recounted, name+
-				" is listed with "+
-				strconv.Itoa(listed.count)+
-				" and makes "+
-				strconv.Itoa(len(found))+
-				":\n"+
-				strings.Join(found, "\n"))
-		}
-	}
-	sort.Strings(unlisted)
-	sort.Strings(recounted)
-	if len(unlisted) > 0 {
-		test.Errorf(
-			"a function compares a symbol it took with l.symbol or GetSymbolAtLocation, which answers a shorthand name's property rather than the variable it reads or writes (#3sdynvn); use l.valueSymbol, or list it in symbolComparers with why its identifier can't be a shorthand name:\n%s",
-			strings.Join(unlisted, "\n"),
-		)
-	}
-	for _, recount := range recounted {
-		test.Errorf(
-			"symbolComparers' count for a function differs from the comparisons it makes; read each one, and if its why holds them all, list the count it makes, or else use l.valueSymbol: %s",
-			recount,
-		)
-	}
-	var stale []string
-	for name := range symbolComparers {
-		if len(compares[name]) == 0 {
-			stale = append(stale, name)
-		}
-	}
-	sort.Strings(stale)
-	for _, name := range stale {
-		test.Errorf(
-			"symbolComparers names %s, which no longer compares a symbol it took with l.symbol or GetSymbolAtLocation; take it out",
-			name,
-		)
-	}
-	counted := 0
-	for _, comparer := range symbolComparers {
-		counted += comparer.count
-	}
-	test.Logf(
-		"%d comparisons in %d functions; symbolComparers lists %d in %d",
-		count,
-		len(compares),
-		counted,
-		len(symbolComparers),
-	)
-}
-
-// symbolComparerName is how symbolComparers names function: by its name, and a method of a type other
-// than lowering by its type's name too, as parallelProof.reassigned.
-func symbolComparerName(function *ast.FuncDecl) string {
-	if function.Recv == nil || len(function.Recv.List) != 1 {
-		return function.Name.Name
-	}
-	receiver := function.Recv.List[0].Type
-	if pointer, isPointer := receiver.(*ast.StarExpr); isPointer {
-		receiver = pointer.X
-	}
-	if named, isNamed := receiver.(*ast.Ident); isNamed && named.Name != "lowering" {
-		return named.Name + "." + function.Name.Name
-	}
-	return function.Name.Name
-}
-
-// symbolCall is "Taken" for a call of symbol or GetSymbolAtLocation, "Resolved" for one of valueSymbol or
-// GetShorthandAssignmentValueSymbol, and "" for anything else.
-func symbolCall(expression ast.Expr) string {
-	call, isCall := ast.Unparen(expression).(*ast.CallExpr)
-	if !isCall {
-		return ""
-	}
-	selector, isSelector := call.Fun.(*ast.SelectorExpr)
-	if !isSelector {
-		return ""
-	}
-	switch selector.Sel.Name {
-	case "symbol", "GetSymbolAtLocation":
-		return "Taken"
-	case "valueSymbol", "GetShorthandAssignmentValueSymbol":
-		return "Resolved"
-	}
-	return ""
-}
-
-// symbolComparisons is where body compares a symbol it took with symbol or GetSymbolAtLocation against
-// another, as TestReferenceWalksResolveShorthandNames reads it.
-func symbolComparisons(body *ast.BlockStmt) []token.Pos {
-	// taken and resolved are the locals body binds to a symbolCall's answer, by name. One bound to both is
-	// taken: it holds the property's symbol on some road.
-	taken, resolved := map[string]bool{}, map[string]bool{}
-	bind := func(name, value ast.Expr) {
-		local, isLocal := name.(*ast.Ident)
-		if !isLocal {
-			return
-		}
-		switch symbolCall(value) {
-		case "Taken":
-			taken[local.Name] = true
-		case "Resolved":
-			resolved[local.Name] = true
-		}
-	}
-	ast.Inspect(body, func(node ast.Node) bool {
-		switch node := node.(type) {
-		case *ast.AssignStmt:
-			if len(node.Lhs) == len(node.Rhs) {
-				for position := range node.Lhs {
-					bind(node.Lhs[position], node.Rhs[position])
-				}
-			}
-		case *ast.ValueSpec:
-			if len(node.Names) == len(node.Values) {
-				for position := range node.Names {
-					bind(node.Names[position], node.Values[position])
-				}
-			}
-		}
-		return true
-	})
-	isTaken := func(operand ast.Expr) bool {
-		if local, isLocal := ast.Unparen(operand).(*ast.Ident); isLocal {
-			return taken[local.Name]
-		}
-		return symbolCall(operand) == "Taken"
-	}
-	// settled is an operand that can't be a shorthand name's property: nil, or valueSymbol's answer.
-	settled := func(operand ast.Expr) bool {
-		if local, isLocal := ast.Unparen(operand).(*ast.Ident); isLocal {
-			return local.Name == "nil" || resolved[local.Name] && !taken[local.Name]
-		}
-		return symbolCall(operand) == "Resolved"
-	}
-	// loweringTable is one of loweringTables on the lowering, lowering.locals or a helper's x.l.locals.
-	loweringTable := func(table ast.Expr) bool {
-		field, isField := ast.Unparen(table).(*ast.SelectorExpr)
-		if !isField || !loweringTables[field.Sel.Name] {
-			return false
-		}
-		switch owner := ast.Unparen(field.X).(type) {
-		case *ast.Ident:
-			return owner.Name == "lowering"
-		case *ast.SelectorExpr:
-			return owner.Sel.Name == "l"
-		}
-		return false
-	}
-	var found []token.Pos
-	ast.Inspect(body, func(node ast.Node) bool {
-		switch node := node.(type) {
-		case *ast.BinaryExpr:
-			if (node.Op == token.EQL || node.Op == token.NEQ) &&
-				(isTaken(node.X) || isTaken(node.Y)) &&
-				!settled(node.X) &&
-				!settled(node.Y) {
-				found = append(found, node.Pos())
-			}
-		case *ast.IndexExpr:
-			if !loweringTable(node.X) && isTaken(node.Index) {
-				found = append(found, node.Pos())
-			}
-		case *ast.SwitchStmt:
-			if node.Tag != nil && isTaken(node.Tag) {
-				found = append(found, node.Pos())
-			}
-		}
-		return true
-	})
-	return found
+// symbolComparer is a function's listing in symbolComparers: how many comparisons it makes, and why each
+// may compare l.symbol's answer.
+type symbolComparer struct {
+	count int
+	why   string
 }
 
 // loweringTables are the lowering's own tables a symbol taken with l.symbol keys: each holds a local, a
@@ -495,9 +273,232 @@ var symbolComparers = map[string]symbolComparer{
 	},
 }
 
-// symbolComparer is a function's listing in symbolComparers: how many comparisons it makes, and why each
-// may compare l.symbol's answer.
-type symbolComparer struct {
-	count int
-	why   string
+// A shorthand property's name is the property to GetSymbolAtLocation, and so to l.symbol, so a walk that
+// asks whether an identifier reads or writes x by comparing l.symbol(identifier) with x's symbol misses
+// { x } and ({ x } = other) (#3sdynvn). Five walks met it one at a time; l.valueSymbol answers the
+// variable the name reads or writes. This holds the rule for the next walk: every function of this
+// package that compares a symbol it took with symbol or GetSymbolAtLocation against another symbol, by
+// == or !=, as a switch's tag, or as a map's key, looked up or recorded (a set recorded under the
+// property's symbol, as assignedSymbol's was, misses the write as surely), is in symbolComparers with why
+// it may and how many comparisons it makes. The count holds a listed function to the comparisons its why
+// was read against, so one added to it later fails until it's read and counted too. It reads
+// syntax only, as TestRefusalRulesReadTheirSlotThroughSlotType does. A symbol is taken by such a call, or
+// by a local any assignment binds to one, matched by its name. A comparison with nil asks nothing, and
+// one whose other side is valueSymbol's or GetShorthandAssignmentValueSymbol's answer has resolved the
+// shorthand. The lowering's own tables, loweringTables, are keyed by declarations and used while
+// lowering a name, which handles a shorthand itself (objectDestructuringAssignment, functionValue), so a
+// key there isn't a walk asking whether a name reads x.
+func TestReferenceWalksResolveShorthandNames(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	files := token.NewFileSet()
+	// compares is each function's comparisons, as file:line in function.
+	compares := map[string][]string{}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
+		}
+		for _, declaration := range file.Decls {
+			function, isFunction := declaration.(*ast.FuncDecl)
+			if !isFunction ||
+				function.Body == nil ||
+				function.Name.Name == "symbol" ||
+				function.Name.Name == "valueSymbol" {
+				continue
+			}
+			name := symbolComparerName(function)
+			for _, at := range symbolComparisons(function.Body) {
+				position := files.Position(at)
+				compares[name] = append(compares[name], position.Filename+":"+strconv.Itoa(position.Line)+" in "+name)
+			}
+		}
+	}
+	var unlisted []string
+	var recounted []string
+	count := 0
+	for name, found := range compares {
+		count += len(found)
+		listed, isListed := symbolComparers[name]
+		if !isListed {
+			unlisted = append(unlisted, found...)
+			continue
+		}
+		if listed.count != len(found) {
+			sort.Strings(found)
+			recounted = append(recounted, name+
+				" is listed with "+
+				strconv.Itoa(listed.count)+
+				" and makes "+
+				strconv.Itoa(len(found))+
+				":\n"+
+				strings.Join(found, "\n"))
+		}
+	}
+	sort.Strings(unlisted)
+	sort.Strings(recounted)
+	if len(unlisted) > 0 {
+		test.Errorf(
+			"a function compares a symbol it took with l.symbol or GetSymbolAtLocation, which answers a shorthand name's property rather than the variable it reads or writes (#3sdynvn); use l.valueSymbol, or list it in symbolComparers with why its identifier can't be a shorthand name:\n%s",
+			strings.Join(unlisted, "\n"),
+		)
+	}
+	for _, recount := range recounted {
+		test.Errorf(
+			"symbolComparers' count for a function differs from the comparisons it makes; read each one, and if its why holds them all, list the count it makes, or else use l.valueSymbol: %s",
+			recount,
+		)
+	}
+	var stale []string
+	for name := range symbolComparers {
+		if len(compares[name]) == 0 {
+			stale = append(stale, name)
+		}
+	}
+	sort.Strings(stale)
+	for _, name := range stale {
+		test.Errorf(
+			"symbolComparers names %s, which no longer compares a symbol it took with l.symbol or GetSymbolAtLocation; take it out",
+			name,
+		)
+	}
+	counted := 0
+	for _, comparer := range symbolComparers {
+		counted += comparer.count
+	}
+	test.Logf(
+		"%d comparisons in %d functions; symbolComparers lists %d in %d",
+		count,
+		len(compares),
+		counted,
+		len(symbolComparers),
+	)
+}
+
+// symbolComparerName is how symbolComparers names function: by its name, and a method of a type other
+// than lowering by its type's name too, as parallelProof.reassigned.
+func symbolComparerName(function *ast.FuncDecl) string {
+	if function.Recv == nil || len(function.Recv.List) != 1 {
+		return function.Name.Name
+	}
+	receiver := function.Recv.List[0].Type
+	if pointer, isPointer := receiver.(*ast.StarExpr); isPointer {
+		receiver = pointer.X
+	}
+	if named, isNamed := receiver.(*ast.Ident); isNamed && named.Name != "lowering" {
+		return named.Name + "." + function.Name.Name
+	}
+	return function.Name.Name
+}
+
+// symbolCall is "Taken" for a call of symbol or GetSymbolAtLocation, "Resolved" for one of valueSymbol or
+// GetShorthandAssignmentValueSymbol, and "" for anything else.
+func symbolCall(expression ast.Expr) string {
+	call, isCall := ast.Unparen(expression).(*ast.CallExpr)
+	if !isCall {
+		return ""
+	}
+	selector, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector {
+		return ""
+	}
+	switch selector.Sel.Name {
+	case "symbol", "GetSymbolAtLocation":
+		return "Taken"
+	case "valueSymbol", "GetShorthandAssignmentValueSymbol":
+		return "Resolved"
+	}
+	return ""
+}
+
+// symbolComparisons is where body compares a symbol it took with symbol or GetSymbolAtLocation against
+// another, as TestReferenceWalksResolveShorthandNames reads it.
+func symbolComparisons(body *ast.BlockStmt) []token.Pos {
+	// taken and resolved are the locals body binds to a symbolCall's answer, by name. One bound to both is
+	// taken: it holds the property's symbol on some road.
+	taken, resolved := map[string]bool{}, map[string]bool{}
+	bind := func(name, value ast.Expr) {
+		local, isLocal := name.(*ast.Ident)
+		if !isLocal {
+			return
+		}
+		switch symbolCall(value) {
+		case "Taken":
+			taken[local.Name] = true
+		case "Resolved":
+			resolved[local.Name] = true
+		}
+	}
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			if len(node.Lhs) == len(node.Rhs) {
+				for position := range node.Lhs {
+					bind(node.Lhs[position], node.Rhs[position])
+				}
+			}
+		case *ast.ValueSpec:
+			if len(node.Names) == len(node.Values) {
+				for position := range node.Names {
+					bind(node.Names[position], node.Values[position])
+				}
+			}
+		}
+		return true
+	})
+	isTaken := func(operand ast.Expr) bool {
+		if local, isLocal := ast.Unparen(operand).(*ast.Ident); isLocal {
+			return taken[local.Name]
+		}
+		return symbolCall(operand) == "Taken"
+	}
+	// settled is an operand that can't be a shorthand name's property: nil, or valueSymbol's answer.
+	settled := func(operand ast.Expr) bool {
+		if local, isLocal := ast.Unparen(operand).(*ast.Ident); isLocal {
+			return local.Name == "nil" || resolved[local.Name] && !taken[local.Name]
+		}
+		return symbolCall(operand) == "Resolved"
+	}
+	// loweringTable is one of loweringTables on the lowering, lowering.locals or a helper's x.l.locals.
+	loweringTable := func(table ast.Expr) bool {
+		field, isField := ast.Unparen(table).(*ast.SelectorExpr)
+		if !isField || !loweringTables[field.Sel.Name] {
+			return false
+		}
+		switch owner := ast.Unparen(field.X).(type) {
+		case *ast.Ident:
+			return owner.Name == "lowering"
+		case *ast.SelectorExpr:
+			return owner.Sel.Name == "l"
+		}
+		return false
+	}
+	var found []token.Pos
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.BinaryExpr:
+			if (node.Op == token.EQL || node.Op == token.NEQ) &&
+				(isTaken(node.X) || isTaken(node.Y)) &&
+				!settled(node.X) &&
+				!settled(node.Y) {
+				found = append(found, node.Pos())
+			}
+		case *ast.IndexExpr:
+			if !loweringTable(node.X) && isTaken(node.Index) {
+				found = append(found, node.Pos())
+			}
+		case *ast.SwitchStmt:
+			if node.Tag != nil && isTaken(node.Tag) {
+				found = append(found, node.Pos())
+			}
+		}
+		return true
+	})
+	return found
 }

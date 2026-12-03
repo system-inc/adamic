@@ -142,20 +142,20 @@ func (lowering *lowering) overloadNodeTestProof(implementation, overload *ast.No
 		}
 	}
 	parameterOf := func(node *ast.Node) int {
-		node = ast.SkipParentheses(node)
-		if !ast.IsIdentifier(node) {
+		bare := ast.SkipParentheses(node)
+		if !ast.IsIdentifier(bare) {
 			return -1
 		}
 		for index, parameter := range parameters {
-			if lowering.valueSymbol(node) == lowering.symbol(parameter.Name()) {
+			if lowering.valueSymbol(bare) == lowering.symbol(parameter.Name()) {
 				return index
 			}
 		}
 		return -1
 	}
 	undefined := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && lowering.valueSymbol(node) == lowering.checker.GetUndefinedSymbol()
+		bare := ast.SkipParentheses(node)
+		return ast.IsIdentifier(bare) && lowering.valueSymbol(bare) == lowering.checker.GetUndefinedSymbol()
 	}
 
 	// writtenAt is, for each parameter, the first top-level statement that writes it anywhere inside, or

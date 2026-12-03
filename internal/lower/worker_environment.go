@@ -94,6 +94,7 @@ func (rules *workerEnvironmentRules) environmentValue(subjectType *checker.Type)
 // handler's parameter, a const local or a parameter of that exact interface.
 // A class field or a this holding it refuses. Walk every type position, not names
 // of bindings: aliases, unions, containers and callable views cannot hide it.
+// Mutates: seen is the walk's set of types met, shared with every call the walk makes, so each type is walked once.
 func (rules *workerEnvironmentRules) holds(
 	subjectType *checker.Type,
 	seen map[*checker.Type]bool,
@@ -169,9 +170,9 @@ func (rules *workerEnvironmentRules) observation(node *ast.Node, form string) er
 }
 
 func workerEnvironmentFunction(node *ast.Node) *ast.Node {
-	for node = node.Parent; node != nil; node = node.Parent {
-		if ast.IsFunctionLike(node) {
-			return node
+	for parent := node.Parent; parent != nil; parent = parent.Parent {
+		if ast.IsFunctionLike(parent) {
+			return parent
 		}
 	}
 	return nil

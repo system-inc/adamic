@@ -8,11 +8,12 @@ import (
 // A field keeps its declared union even when flow analysis narrows a read to a
 // primitive. Evaluate that stored value once and verify its tag before unboxing.
 func (lowering *lowering) checkedBoxedScalarField(node *ast.Node, read ir.Expression, narrowed ir.Type) ir.Expression {
+	outermost := node
 	parent := node.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
-		node, parent = parent, parent.Parent
+		outermost, parent = parent, parent.Parent
 	}
-	if comparedWithUndefined(node) || (parent != nil && parent.Kind == ast.KindTypeOfExpression) {
+	if comparedWithUndefined(outermost) || (parent != nil && parent.Kind == ast.KindTypeOfExpression) {
 		return read
 	}
 	if parent != nil && parent.Kind == ast.KindBinaryExpression {

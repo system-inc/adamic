@@ -63,8 +63,9 @@ declare const unit: "unit";
 // sharedAllocationChecked is the checker's own answer for a pair, as deriveRelated reads one (each by its
 // relatedShape, assignable either way), asked of IsTypeAssignableTo so a function's type is read too.
 func sharedAllocationChecked(finder *cycleFinder, one, other *checker.Type) bool {
-	one, other = finder.l.relatedShape(one), finder.l.relatedShape(other)
-	return finder.l.checker.IsTypeAssignableTo(one, other) || finder.l.checker.IsTypeAssignableTo(other, one)
+	oneShape, otherShape := finder.l.relatedShape(one), finder.l.relatedShape(other)
+	return finder.l.checker.IsTypeAssignableTo(oneShape, otherShape) ||
+		finder.l.checker.IsTypeAssignableTo(otherShape, oneShape)
 }
 
 // The finder's own relation for selection fails closed on every type it can't read by its names, and cuts only a
@@ -108,6 +109,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 		{"a plain pair, one holding every required name of the other", "sub", "plain", true, true},
 		{"the same type", "far", "far", true, true},
 	} {
+		// Not parallel: the subtests ask the parent's one cycle finder, whose relation cache and checker answer one
+		// goroutine at a time.
 		test.Run(row.name, func(test *testing.T) {
 			one, other := types[row.one], types[row.other]
 			if one == nil || other == nil {
@@ -144,6 +147,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 			}
 		})
 	}
+	// Not parallel: the subtests ask the parent's one cycle finder, whose relation cache and checker answer one
+	// goroutine at a time.
 	test.Run("Object's toString, related to everything", func(test *testing.T) {
 		printable := types["printable"]
 		for name, proven := range types {
@@ -166,6 +171,8 @@ func TestMayShareAllocationFailsClosed(test *testing.T) {
 	})
 	// The one-way form graphLinks' shapes road asks: a Sub may be seen as a Plain, and a Plain never as a Sub, which
 	// requires extra, as the checker has it.
+	// Not parallel: the subtests ask the parent's one cycle finder, whose relation cache and checker answer one
+	// goroutine at a time.
 	test.Run("one way", func(test *testing.T) {
 		if !finder.mayBeSeenAs(types["sub"], types["plain"]) || finder.mayBeSeenAs(types["plain"], types["sub"]) {
 			test.Fatalf(
@@ -272,6 +279,7 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 	cut := 0
 	// The pins' declared types, mapped ones among them, every pair of them asked as the sweep and the shapes road
 	// ask a pair.
+	// Not parallel: each subtest adds to cut, the count the parent reads once every subtest has run.
 	test.Run("the declared types", func(test *testing.T) {
 		finder, types := cycleIndexTypes(test, sharedAllocationSource)
 		for _, one := range types {
@@ -303,6 +311,7 @@ func TestMayShareAllocationCutsOnlyWhatTheCheckerRefuses(test *testing.T) {
 		}
 	})
 	for _, path := range paths {
+		// Not parallel: each subtest adds to cut, the count the parent reads once every subtest has run.
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			loaded, loadError := load.Load([]string{path})
 			if loadError != nil {

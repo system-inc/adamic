@@ -93,7 +93,8 @@ func (lowering *lowering) overloadKindExtractArms(promised *checker.Type) ([]*ch
 	if promised.Alias() == nil && promised.Flags()&checker.TypeFlagsUnion != 0 {
 		arms = promised.Types()
 	}
-	var binder, keys *checker.Type
+	var binder *checker.Type
+	var keys *checker.Type
 	subjects := []*checker.Type{}
 	for _, arm := range arms {
 		extract := arm.Alias()

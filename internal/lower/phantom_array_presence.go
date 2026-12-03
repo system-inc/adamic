@@ -212,23 +212,23 @@ func (lowering *lowering) phantomBrandMatching(
 // phantomPresenceKeyed refuses a keyed test of value's presence (road 1 or 2): a key that's a literal
 // naming a brand member, or a key that isn't a literal, which may name one.
 func (lowering *lowering) phantomPresenceKeyed(node, value, key *ast.Node, road string) error {
-	key = ast.SkipParentheses(key)
-	if key.Kind == ast.KindPrivateIdentifier {
+	bare := ast.SkipParentheses(key)
+	if bare.Kind == ast.KindPrivateIdentifier {
 		return nil
 	}
 	var match func(*checker.Type, []string) bool
-	literal := key.Kind == ast.KindStringLiteral ||
-		key.Kind == ast.KindNoSubstitutionTemplateLiteral ||
-		key.Kind == ast.KindNumericLiteral
+	literal := bare.Kind == ast.KindStringLiteral ||
+		bare.Kind == ast.KindNoSubstitutionTemplateLiteral ||
+		bare.Kind == ast.KindNumericLiteral
 	if literal {
-		match = func(_ *checker.Type, members []string) bool { return slices.Contains(members, key.Text()) }
+		match = func(_ *checker.Type, members []string) bool { return slices.Contains(members, bare.Text()) }
 	}
 	brand, members := lowering.phantomBrandMatching(lowering.checker.GetTypeAtLocation(value), match)
 	if brand == nil {
 		return nil
 	}
 	if literal {
-		members = []string{key.Text()}
+		members = []string{bare.Text()}
 	}
 	return lowering.phantomPresenceRefused(node, brand, members, road)
 }

@@ -56,7 +56,11 @@ func TestAbsentArmCastsLower(test *testing.T) {
 							cast.Value,
 						)
 					}
-					if text := program.Strings[absent.Panic.(ir.StringConstant).Index]; text != probe.message ||
+					absentMessage, constant := absent.Panic.(ir.StringConstant)
+					if !constant {
+						test.Fatalf("the absent arm panics with a %T, want a StringConstant", absent.Panic)
+					}
+					if text := program.Strings[absentMessage.Index]; text != probe.message ||
 						cast.Message != probe.message {
 						test.Fatalf(
 							"absent message %q, tag message %q, want both %q",

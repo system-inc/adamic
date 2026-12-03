@@ -174,23 +174,23 @@ func (lowering *lowering) inferredArrowFalseUnchanged(call *ast.Node, signature 
 }
 
 func (lowering *lowering) inferredArrowOperands(node *ast.Node, parameter *ast.Symbol, reach *codeReach) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindBinaryExpression {
-		binary := node.AsBinaryExpression()
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindBinaryExpression {
+		binary := bare.AsBinaryExpression()
 		operator := binary.OperatorToken.Kind
 		return (operator == ast.KindAmpersandAmpersandToken || operator == ast.KindBarBarToken) &&
 			lowering.inferredArrowOperands(binary.Left, parameter, reach) &&
 			lowering.inferredArrowOperands(binary.Right, parameter, reach)
 	}
-	if node.Kind != ast.KindCallExpression || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+	if bare.Kind != ast.KindCallExpression || bare.Flags&ast.NodeFlagsOptionalChain != 0 {
 		return false
 	}
-	signature := lowering.checker.GetResolvedSignature(node)
+	signature := lowering.checker.GetResolvedSignature(bare)
 	if signature == nil {
 		return false
 	}
 	claim := predicateOfSignature(lowering.checker, signature)
-	arguments := node.Arguments()
+	arguments := bare.Arguments()
 	if claim == nil ||
 		claim.Kind() != checker.TypePredicateKindIdentifier ||
 		claim.Type() == nil ||
@@ -202,7 +202,7 @@ func (lowering *lowering) inferredArrowOperands(node *ast.Node, parameter *ast.S
 		!lowering.checkedPredicateDeclaration(signature.Declaration()) {
 		return false
 	}
-	body := lowering.inferredArrowDirectBody(node, signature)
+	body := lowering.inferredArrowDirectBody(bare, signature)
 	if body == nil {
 		return false
 	}
@@ -235,16 +235,17 @@ func (lowering *lowering) inferredArrowTagEffect(node *ast.Node, retainsArray bo
 	if node.Kind == ast.KindAwaitExpression || node.Kind == ast.KindYieldExpression {
 		return true
 	}
+	written := node
 	if node.Kind == ast.KindDeleteExpression {
-		node = ast.SkipParentheses(node.Expression())
+		written = ast.SkipParentheses(node.Expression())
 	} else if !ast.IsAssignmentTarget(node) {
 		return false
 	}
-	switch node.Kind {
+	switch written.Kind {
 	case ast.KindPropertyAccessExpression:
-		return node.Name().Text() == "kind" || lowering.accessorName(node.Name().Text())
+		return written.Name().Text() == "kind" || lowering.accessorName(written.Name().Text())
 	case ast.KindElementAccessExpression:
-		key := ast.SkipParentheses(node.AsElementAccessExpression().ArgumentExpression)
+		key := ast.SkipParentheses(written.AsElementAccessExpression().ArgumentExpression)
 		return retainsArray || (key.Kind != ast.KindStringLiteral && key.Kind != ast.KindNumericLiteral) ||
 			key.Text() == "kind" || !lowering.elementReadRunsNothing()
 	}

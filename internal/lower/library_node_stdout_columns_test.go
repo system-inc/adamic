@@ -66,6 +66,7 @@ func TestNodeStdoutColumnsRefusesOtherUses(test *testing.T) {
 	} {
 		for _, ext := range []string{".a", ".ts"} {
 			test.Run(one.source+ext, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(test, "import process from 'node:process';"+one.source, ext)
 				var ny *NotYet
 				if !errors.As(lowerSourceAsError, &ny) || ny.What != one.reason {

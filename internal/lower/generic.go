@@ -246,6 +246,8 @@ func (lowering *lowering) instanceTypes(
 	if resolved.Target() == target {
 		field := reflect.ValueOf(resolved).Elem().FieldByName("mapper")
 		if field.IsValid() && field.Kind() == reflect.Pointer && !field.IsNil() {
+			// Unsafe: the field is the checker's *TypeMapper, which typeMapper stands for and only hands back to
+			// the checker, never reading through it.
 			mapper := (*typeMapper)(field.UnsafePointer())
 			for _, parameter := range declaration.TypeParameters() {
 				declaredType := lowering.checker.GetTypeAtLocation(parameter.Name())
@@ -457,7 +459,7 @@ func (lowering *lowering) refuseInstantiatedMutation(declaration *ast.Node) erro
 				callee.Name().Text() == "stringify" &&
 				lowering.isLibraryGlobal(callee.AsPropertyAccessExpression().Expression, "JSON") {
 				for _, argument := range call.Arguments.Nodes {
-					if checkInstantiatedJsonInputError := lowering.checkInstantiatedJSONInput(
+					if checkInstantiatedJsonInputError := lowering.checkInstantiatedJsonInput(
 						argument,
 					); checkInstantiatedJsonInputError != nil {
 						refused = checkInstantiatedJsonInputError
@@ -509,6 +511,7 @@ func (lowering *lowering) refuseInstantiatedMutation(declaration *ast.Node) erro
 // instantiated: the type itself, a referenced type's arguments, or a function's parameters and
 // result. The caller's type mapper makes an outer function's parameter concrete before it is saved,
 // so a generic function calling another with its own type parameter passes the concrete type on.
+// Mutates: into is the caller's map of what each binder stands for, which this fills where a binder has no entry.
 func (lowering *lowering) inferTypes(
 	declared *checker.Type,
 	instantiated *checker.Type,
@@ -627,17 +630,17 @@ func (lowering *lowering) inferTypes(
 
 // JSON descriptors must be checked against the actual type arguments too. Without
 // this check a type parameter can hide a container inside the scalar union schema.
-func (lowering *lowering) checkInstantiatedJSONInput(node *ast.Node) error {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindNullKeyword {
+func (lowering *lowering) checkInstantiatedJsonInput(node *ast.Node) error {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindNullKeyword {
 		return nil
 	}
-	if node.Kind == ast.KindArrayLiteralExpression {
-		for _, element := range node.AsArrayLiteralExpression().Elements.Nodes {
+	if bare.Kind == ast.KindArrayLiteralExpression {
+		for _, element := range bare.AsArrayLiteralExpression().Elements.Nodes {
 			if element.Kind == ast.KindSpreadElement || element.Kind == ast.KindOmittedExpression {
 				continue
 			}
-			if checkInstantiatedJsonInputError := lowering.checkInstantiatedJSONInput(
+			if checkInstantiatedJsonInputError := lowering.checkInstantiatedJsonInput(
 				element,
 			); checkInstantiatedJsonInputError != nil {
 				return checkInstantiatedJsonInputError
@@ -645,10 +648,10 @@ func (lowering *lowering) checkInstantiatedJSONInput(node *ast.Node) error {
 		}
 		return nil
 	}
-	if node.Kind == ast.KindObjectLiteralExpression {
-		for _, field := range node.AsObjectLiteralExpression().Properties.Nodes {
+	if bare.Kind == ast.KindObjectLiteralExpression {
+		for _, field := range bare.AsObjectLiteralExpression().Properties.Nodes {
 			if field.Kind == ast.KindPropertyAssignment {
-				if checkInstantiatedJsonInputError := lowering.checkInstantiatedJSONInput(
+				if checkInstantiatedJsonInputError := lowering.checkInstantiatedJsonInput(
 					field.AsPropertyAssignment().Initializer,
 				); checkInstantiatedJsonInputError != nil {
 					return checkInstantiatedJsonInputError
@@ -657,17 +660,17 @@ func (lowering *lowering) checkInstantiatedJSONInput(node *ast.Node) error {
 		}
 		return nil
 	}
-	concrete := lowering.concrete(lowering.checker.GetTypeAtLocation(node))
+	concrete := lowering.concrete(lowering.checker.GetTypeAtLocation(bare))
 	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
 		held, known := lowering.representation(concrete)
 		if known && held == ir.Union {
 			for _, member := range concrete.Types() {
 				if lowering.isArrayType(member) {
-					return lowering.notYet(node, "JSON.stringify unions containing arrays (adamic/json-union-array)")
+					return lowering.notYet(bare, "JSON.stringify unions containing arrays (adamic/json-union-array)")
 				}
 			}
 		}
 	}
-	_, jsonTypeError := lowering.jsonType(node, concrete, 0)
+	_, jsonTypeError := lowering.jsonType(bare, concrete, 0)
 	return jsonTypeError
 }

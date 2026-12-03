@@ -189,54 +189,54 @@ func (lowering *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *ch
 	if lowering.sameUnionView(from, to) {
 		return
 	}
-	from, to = lowering.withoutUndefined(from), lowering.withoutUndefined(to)
-	visit := viewCastVisit{from: from, to: to, path: path}
-	if from == to || walk.visited[visit] || from.Flags()&checker.TypeFlagsNever != 0 {
+	definedFrom, definedTo := lowering.withoutUndefined(from), lowering.withoutUndefined(to)
+	visit := viewCastVisit{from: definedFrom, to: definedTo, path: path}
+	if definedFrom == definedTo || walk.visited[visit] || definedFrom.Flags()&checker.TypeFlagsNever != 0 {
 		return
 	}
 	walk.visited[visit] = true
 	unfollowed := viewCastPath{readonly: path.readonly, behind: path.behind}
-	if from.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := lowering.checker.GetBaseConstraintOfType(from); constraint != nil && constraint != from {
-			lowering.walkViewCastSlots(walk, constraint, to, path)
+	if definedFrom.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		if constraint := lowering.checker.GetBaseConstraintOfType(definedFrom); constraint != nil && constraint != definedFrom {
+			lowering.walkViewCastSlots(walk, constraint, definedTo, path)
 		}
 		return
 	}
-	if members := lowering.definedMembers(from); len(members) > 1 {
+	if members := lowering.definedMembers(definedFrom); len(members) > 1 {
 		for _, member := range members {
-			lowering.walkViewCastSlots(walk, member, to, path)
+			lowering.walkViewCastSlots(walk, member, definedTo, path)
 		}
 		return
 	}
-	if members := lowering.definedMembers(to); len(members) > 1 {
+	if members := lowering.definedMembers(definedTo); len(members) > 1 {
 		// A member the value is assignable to is walked as widenedPast walks it, and one it isn't is the
 		// member tsc's decomposition reaches, whose fields widenedPast judges one by one (openEnumTagDecomposed).
 		for _, member := range members {
 			if member.Flags()&checker.TypeFlagsPrimitive != 0 {
 				continue
 			}
-			if lowering.checker.IsTypeAssignableTo(from, member) {
-				lowering.walkViewCastSlots(walk, from, member, unfollowed)
-			} else if lowering.structured(from) {
-				lowering.walkViewCastFields(walk, from, member, unfollowed, false)
+			if lowering.checker.IsTypeAssignableTo(definedFrom, member) {
+				lowering.walkViewCastSlots(walk, definedFrom, member, unfollowed)
+			} else if lowering.structured(definedFrom) {
+				lowering.walkViewCastFields(walk, definedFrom, member, unfollowed, false)
 			}
 		}
 		return
 	}
-	if to.Flags()&checker.TypeFlagsTypeParameter != 0 || !lowering.structured(from) || !lowering.structured(to) {
+	if definedTo.Flags()&checker.TypeFlagsTypeParameter != 0 || !lowering.structured(definedFrom) || !lowering.structured(definedTo) {
 		return
 	}
 	// A record's values and a function's parameters and results are judged by widened, not widenedPast, so
 	// nothing under them is walked past.
-	if lowering.recordElement(from) != nil && lowering.recordElement(to) != nil {
+	if lowering.recordElement(definedFrom) != nil && lowering.recordElement(definedTo) != nil {
 		return
 	}
-	if len(lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)) > 0 &&
-		len(lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)) > 0 {
+	if len(lowering.checker.GetSignaturesOfType(definedFrom, checker.SignatureKindCall)) > 0 &&
+		len(lowering.checker.GetSignaturesOfType(definedTo, checker.SignatureKindCall)) > 0 {
 		return
 	}
-	fromContainers := lowering.containers(from)
-	for _, viewed := range lowering.containers(to) {
+	fromContainers := lowering.containers(definedFrom)
+	for _, viewed := range lowering.containers(definedTo) {
 		for _, inside := range fromContainers {
 			if !lowering.sameContainer(inside, viewed) {
 				continue
@@ -256,10 +256,10 @@ func (lowering *lowering) walkViewCastSlots(walk *viewCastSlotWalk, from, to *ch
 			break
 		}
 	}
-	if to.Flags()&checker.TypeFlagsObject != 0 && len(lowering.containers(to)) > 0 {
+	if definedTo.Flags()&checker.TypeFlagsObject != 0 && len(lowering.containers(definedTo)) > 0 {
 		return
 	}
-	lowering.walkViewCastFields(walk, from, to, path, true)
+	lowering.walkViewCastFields(walk, definedFrom, definedTo, path, true)
 }
 
 // walkViewCastFields classifies each field of to that from holds, as widenedProperties visits it with to as the
@@ -333,18 +333,18 @@ func (lowering *lowering) viewCastFieldContract(holder ir.ViewContractID, name s
 // viewCastMemberSlot is whether a field's type, less null and undefined, is a finite set of one numeric enum's
 // members: what a view's contract checks a read against, and never a whole enum, which holds any number.
 func (lowering *lowering) viewCastMemberSlot(slot *checker.Type) bool {
-	slot = lowering.checker.GetNonNullableType(slot)
-	return lowering.numericEnum(lowering.enumIdentity(slot)) && lowering.viewContractLiterals(slot) != nil
+	present := lowering.checker.GetNonNullableType(slot)
+	return lowering.numericEnum(lowering.enumIdentity(present)) && lowering.viewContractLiterals(present) != nil
 }
 
 // viewCastOpenEnum is whether source, a field's type in the source, is the open value of the slot's enum: the
 // whole enum, or two or more of its members, the values the enum arms of widened refuse in a member slot.
 func (lowering *lowering) viewCastOpenEnum(source, slot *checker.Type) bool {
-	slot = lowering.checker.GetNonNullableType(slot)
+	present := lowering.checker.GetNonNullableType(slot)
 	if lowering.openNumericEnumType(source) {
-		return lowering.enumIdentity(lowering.checker.GetNonNullableType(source)) == lowering.enumIdentity(slot)
+		return lowering.enumIdentity(lowering.checker.GetNonNullableType(source)) == lowering.enumIdentity(present)
 	}
-	return lowering.openEnumTagDecomposed(source, slot)
+	return lowering.openEnumTagDecomposed(source, present)
 }
 
 // viewCastSlotChecked is whether a contract reached from the view's checks the slot as a literal field: its

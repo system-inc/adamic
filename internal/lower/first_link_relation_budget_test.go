@@ -107,9 +107,9 @@ func TestFirstLinkPassNeverRunsPastASpentRelationBudget(test *testing.T) {
 		})
 	}()
 	select {
-	case err := <-done:
-		if err != nil {
-			test.Fatalf("the pass: got %v, want its stop and the spent budget recorded and nil", err)
+	case passError := <-done:
+		if passError != nil {
+			test.Fatalf("the pass: got %v, want its stop and the spent budget recorded and nil", passError)
 		}
 	case <-time.After(10 * time.Second):
 		test.Fatal(

@@ -64,6 +64,8 @@ func (lowering *lowering) checkLibrarySpreads(modules []*ast.SourceFile) error {
 // counts as plain: every one does for the library rule (everyClassPlain), and for
 // the prototype member rule (spread_prototype_members.go) only one whose chain
 // holds none of the view's fields on its prototype (prototypeFree).
+// Mutates: active holds the nodes on the walk's path, each marked going in and deleted coming out, so the caller's
+// set comes back as it went in.
 func (graph *allocationFlowGraph) plainSpreadSources(
 	expression ir.Expression,
 	active map[int]bool,

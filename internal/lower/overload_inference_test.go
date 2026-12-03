@@ -33,6 +33,8 @@ func TestOverloadInferenceWitnesses(test *testing.T) {
 	number := checked.GetTypeAtLocation(
 		file.Statements.Nodes[3].AsVariableStatement().DeclarationList.AsVariableDeclarationList().Declarations.Nodes[0].Name(),
 	)
+	// Not parallel: the subtests ask one checker, which answers one goroutine at a time, and the parent's
+	// deferred release would run before a parallel subtest asked it.
 	test.Run("one compatible binder", func(test *testing.T) {
 		inferred := map[*checker.Type]*checker.Type{first: text}
 		lowering.inferTypes(unionResult, text, inferred)
@@ -40,6 +42,8 @@ func TestOverloadInferenceWitnesses(test *testing.T) {
 			test.Fatalf("missing compatible union witness")
 		}
 	})
+	// Not parallel: the subtests ask one checker, which answers one goroutine at a time, and the parent's
+	// deferred release would run before a parallel subtest asked it.
 	test.Run("incompatible known member", func(test *testing.T) {
 		inferred := map[*checker.Type]*checker.Type{first: number}
 		lowering.inferTypes(unionResult, text, inferred)
@@ -47,6 +51,8 @@ func TestOverloadInferenceWitnesses(test *testing.T) {
 			test.Fatalf("inferred a union witness despite incompatible known number")
 		}
 	})
+	// Not parallel: the subtests ask one checker, which answers one goroutine at a time, and the parent's
+	// deferred release would run before a parallel subtest asked it.
 	test.Run("multiple unknown binders", func(test *testing.T) {
 		inferred := map[*checker.Type]*checker.Type{}
 		lowering.inferTypes(unionResult, text, inferred)
@@ -54,6 +60,8 @@ func TestOverloadInferenceWitnesses(test *testing.T) {
 			test.Fatalf("invented witnesses for multiple unknown binders")
 		}
 	})
+	// Not parallel: the subtests ask one checker, which answers one goroutine at a time, and the parent's
+	// deferred release would run before a parallel subtest asked it.
 	test.Run("optional rigid binder", func(test *testing.T) {
 		binder := checked.GetTypeAtLocation(optional.TypeParameters()[0].Name())
 		result := checked.GetReturnTypeOfSignature(checked.GetSignatureFromDeclaration(optional))

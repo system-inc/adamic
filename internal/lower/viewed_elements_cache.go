@@ -158,6 +158,8 @@ func (lowering *lowering) viewedElementsCompared(answer viewedElementsAnswer) {
 	scratch := *lowering
 	stop := scratch.walkViewedElements(answer.modules)
 	if differences := viewedElementsDifferences(answer, &scratch, stop); len(differences) != 0 {
+		// Invariant: the guards hold every field walkViewedElements reads at its zero, so a walk of the same modules
+		// over the same checker and program gives the answer the cache holds.
 		panic(
 			"viewed elements comparison (#hjspb3b): the cached answer for this checker and program isn't a fresh walk's; " +
 				strings.Join(differences, "; "),

@@ -191,20 +191,22 @@ func (proof *parallelProof) declaration(node *ast.Node) *ast.Node {
 	return nil
 }
 
+// Mutates: visited is the walk's set of names followed, shared with every call the walk makes, so a cycle of names
+// ends.
 func (proof *parallelProof) functionValue(node *ast.Node, visited map[*ast.Symbol]bool) *ast.Node {
-	node = ast.SkipParentheses(node)
-	if ast.IsFunctionLike(node) && node.Body() != nil {
-		return node
+	bare := ast.SkipParentheses(node)
+	if ast.IsFunctionLike(bare) && bare.Body() != nil {
+		return bare
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(bare) {
 		return nil
 	}
-	symbol := proof.symbol(node)
+	symbol := proof.symbol(bare)
 	if symbol == nil || visited[symbol] {
 		return nil
 	}
 	visited[symbol] = true
-	declaration := proof.declaration(node)
+	declaration := proof.declaration(bare)
 	if declaration == nil {
 		return nil
 	}
@@ -328,7 +330,7 @@ func (proof *parallelProof) function(node *ast.Node, chain []string) error {
 	if node.Name() != nil {
 		name = node.Name().Text()
 	}
-	chain = append(append([]string{}, chain...), name)
+	reached := append(append([]string{}, chain...), name)
 	if ast.HasSyntacticModifier(node, ast.ModifierFlagsAsync) {
 		return &Refused{
 			Where: proof.l.program.Where(node),
@@ -352,21 +354,21 @@ func (proof *parallelProof) function(node *ast.Node, chain []string) error {
 			return false
 		}
 		if target := parallelWrite(child); target != nil {
-			found = proof.write(target, node, chain)
+			found = proof.write(target, node, reached)
 			if found != nil {
 				return false
 			}
 		}
 		if child.Kind == ast.KindThisKeyword {
-			found = proof.effect(child, chain, "reaches this, whose task ownership isn't proven")
+			found = proof.effect(child, reached, "reaches this, whose task ownership isn't proven")
 			return false
 		}
 		if child.Kind == ast.KindCallExpression || child.Kind == ast.KindNewExpression {
-			found = proof.call(child, node, chain)
+			found = proof.call(child, node, reached)
 			return false
 		}
 		if ast.IsFunctionLike(child) {
-			found = proof.function(child, chain)
+			found = proof.function(child, reached)
 			return false
 		}
 		if parallelReference(child) {
@@ -392,7 +394,7 @@ func (proof *parallelProof) function(node *ast.Node, chain []string) error {
 			capture.Text() == "undefined" {
 			continue
 		}
-		if captureError := proof.capture(capture, node, chain); captureError != nil {
+		if captureError := proof.capture(capture, node, reached); captureError != nil {
 			return captureError
 		}
 	}
@@ -403,14 +405,14 @@ func (proof *parallelProof) function(node *ast.Node, chain []string) error {
 // Only direct slots of a never-rebound local allocation qualify. Following a field
 // of a fresh object could reach an item or capture stored there, so is conservative.
 func (proof *parallelProof) fresh(node, owner *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindObjectLiteralExpression || node.Kind == ast.KindArrayLiteralExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindObjectLiteralExpression || bare.Kind == ast.KindArrayLiteralExpression {
 		return true
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(bare) {
 		return false
 	}
-	declaration := proof.declaration(node)
+	declaration := proof.declaration(bare)
 	if declaration == nil ||
 		!parallelInside(declaration, owner) ||
 		declaration.Kind != ast.KindVariableDeclaration ||
@@ -430,12 +432,12 @@ func (proof *parallelProof) fresh(node, owner *ast.Node) bool {
 }
 
 func (proof *parallelProof) write(target, owner *ast.Node, chain []string) error {
-	target = ast.SkipParentheses(target)
-	if _, environment := proof.l.nodeEnvironmentAccess(target); environment {
-		return proof.effect(target, chain, "writes the process environment")
+	bare := ast.SkipParentheses(target)
+	if _, environment := proof.l.nodeEnvironmentAccess(bare); environment {
+		return proof.effect(bare, chain, "writes the process environment")
 	}
-	if ast.IsIdentifier(target) {
-		declaration := proof.declaration(target)
+	if ast.IsIdentifier(bare) {
+		declaration := proof.declaration(bare)
 		if declaration != nil && parallelInside(declaration, owner) {
 			return nil
 		}
@@ -449,17 +451,17 @@ func (proof *parallelProof) write(target, owner *ast.Node, chain []string) error
 				}
 			}
 		}
-		return proof.effect(target, chain, "writes the "+kind+" '"+target.Text()+"'")
+		return proof.effect(bare, chain, "writes the "+kind+" '"+bare.Text()+"'")
 	}
-	if target.Kind == ast.KindPropertyAccessExpression &&
-		proof.fresh(target.AsPropertyAccessExpression().Expression, owner) {
+	if bare.Kind == ast.KindPropertyAccessExpression &&
+		proof.fresh(bare.AsPropertyAccessExpression().Expression, owner) {
 		return nil
 	}
-	if target.Kind == ast.KindElementAccessExpression &&
-		proof.fresh(target.AsElementAccessExpression().Expression, owner) {
+	if bare.Kind == ast.KindElementAccessExpression &&
+		proof.fresh(bare.AsElementAccessExpression().Expression, owner) {
 		return nil
 	}
-	return proof.effect(target, chain, "writes an item, capture, or object not proven allocated by the task")
+	return proof.effect(bare, chain, "writes an item, capture, or object not proven allocated by the task")
 }
 
 func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {

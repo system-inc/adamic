@@ -95,7 +95,7 @@ func TestHostAnyModelledPerformanceForms(test *testing.T) {
 	}
 }
 
-func hostAnyPerformanceToJSONMutant(test *testing.T) string {
+func hostAnyPerformanceToJsonMutant(test *testing.T) string {
 	test.Helper()
 	return buildcache.GoTestMutated(
 		test,
@@ -113,12 +113,12 @@ func hostAnyPerformanceToJSONMutant(test *testing.T) string {
 
 func TestProduct_HostAnyPerformanceToJSONMutant(test *testing.T) {
 	test.Parallel()
-	hostAnyPerformanceToJSONMutant(test)
+	hostAnyPerformanceToJsonMutant(test)
 }
 
 func TestHostAnyPerformanceToJSONMutantIsCaught(test *testing.T) {
 	test.Parallel()
-	binary := hostAnyPerformanceToJSONMutant(test)
+	binary := hostAnyPerformanceToJsonMutant(test)
 	for _, pin := range []struct{ name, line, location string }{
 		{
 			"TestHostAnyModelledPerformanceForms",
@@ -132,6 +132,7 @@ func TestHostAnyPerformanceToJSONMutantIsCaught(test *testing.T) {
 		},
 	} {
 		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
 			timeoutContext, cancel := context.WithTimeout(test.Context(), 30*time.Second)
 			defer cancel()
 			command := exec.CommandContext(

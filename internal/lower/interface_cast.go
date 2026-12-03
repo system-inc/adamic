@@ -116,6 +116,13 @@ func (lowering *lowering) withinLiterals(declared *checker.Type, allowed []*chec
 	return false
 }
 
+// unionViewHandOffRegistered is the compiler bug of a legacyView that registered a view source or a contract
+// before handing its view to the strict engine, which would then build over checks the hand-off left behind.
+const unionViewHandOffRegistered = "compiler bug: a union target's checked view registered checks before handing the view to the strict engine"
+
+// checkedFieldAliasAccessor is the stop of a checked field alias whose member is an accessor.
+const checkedFieldAliasAccessor = "a checked field alias of an accessor"
+
 // view registers checks by receiver type and member, including nested contracts.
 // An unrelated receiver with the same member name does not become a view. Source
 // is the type the value had before the view, nil when there's none to name; what
@@ -327,8 +334,6 @@ func (lowering *lowering) judgeViewKeyedWrite(part *ast.Node) error {
 	return nil
 }
 
-const checkedFieldAliasAccessor = "a checked field alias of an accessor"
-
 const checkedFieldAliasNotScalar = "a checked field alias whose field isn't a scalar"
 
 // checkedFieldAliasGap names the first conversion a checked field alias lacks,
@@ -428,11 +433,11 @@ func (lowering *lowering) viewSchema(node *ast.Node, source, target *checker.Typ
 		contract := lowering.result.ViewContracts[id-1]
 		for _, field := range contract.Fields {
 			fields[field.Name] = true
-			for typeID, contractID := range lowering.result.ViewContractTypes {
-				if contractID == id {
+			for typeId, contractId := range lowering.result.ViewContractTypes {
+				if contractId == id {
 					registrations = append(
 						registrations,
-						registration{ir.CheckedFieldKey(typeID, field.Name), field.Name},
+						registration{ir.CheckedFieldKey(typeId, field.Name), field.Name},
 					)
 				}
 			}
@@ -446,11 +451,11 @@ func (lowering *lowering) viewSchema(node *ast.Node, source, target *checker.Typ
 	visit(id)
 	walked := []*checker.Type{target}
 	free := true
-	for typeID, contractID := range lowering.result.ViewContractTypes {
-		if !seen[contractID] {
+	for typeId, contractId := range lowering.result.ViewContractTypes {
+		if !seen[contractId] {
 			continue
 		}
-		known := lowering.viewContractTargets[typeID]
+		known := lowering.viewContractTargets[typeId]
 		if known == nil {
 			free = false
 			break
@@ -498,10 +503,6 @@ func (lowering *lowering) recordFreeType(declared *checker.Type) bool {
 	}
 	return !lowering.recordMayReach(declared)
 }
-
-// unionViewHandOffRegistered is the compiler bug of a legacyView that registered a view source or a contract
-// before handing its view to the strict engine, which would then build over checks the hand-off left behind.
-const unionViewHandOffRegistered = "compiler bug: a union target's checked view registered checks before handing the view to the strict engine"
 
 // legacyView is the checked view of a union target whose fields are scalars. Its middle answer is the hand-off
 // (view, #bvrdq84): true only where its first field loop meets a field it can't hold, given with that loop's
@@ -688,13 +689,13 @@ func (lowering *lowering) viewReadReceiverTypeID(receiver *checker.Type) int {
 
 // viewReceiver is the type a receiver's view is keyed by, before its id.
 func (lowering *lowering) viewReceiver(receiver *checker.Type) *checker.Type {
-	receiver = lowering.concrete(receiver)
-	if receiver.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		if constraint := lowering.checker.GetBaseConstraintOfType(receiver); constraint != nil {
-			receiver = lowering.concrete(constraint)
+	keyed := lowering.concrete(receiver)
+	if keyed.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		if constraint := lowering.checker.GetBaseConstraintOfType(keyed); constraint != nil {
+			keyed = lowering.concrete(constraint)
 		}
 	}
-	return lowering.checker.GetNonNullableType(receiver)
+	return lowering.checker.GetNonNullableType(keyed)
 }
 
 // viewTypeID is the id a read's view names a type by, kept with its type in viewTypes.
@@ -715,9 +716,9 @@ func (lowering *lowering) checkedViewReceiverField(node *ast.Node, receiver *che
 	if lowering.result.CheckedField(id, name) {
 		return true
 	}
-	receiver = lowering.checker.GetNonNullableType(lowering.concrete(receiver))
-	if receiver.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range receiver.Types() {
+	present := lowering.checker.GetNonNullableType(lowering.concrete(receiver))
+	if present.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range present.Types() {
 			if lowering.checkedViewReceiverField(node, member, name) {
 				// No view registered this union's key, so no source is known: it keeps the record
 				// guard's stop.

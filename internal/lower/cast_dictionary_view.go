@@ -181,11 +181,12 @@ func (lowering *lowering) dictionaryViewUse(node *ast.Node) bool {
 
 // dictionaryViewOuter is node with the parentheses and non-null assertions around it, each the same use as node.
 func dictionaryViewOuter(node *ast.Node) *ast.Node {
-	for node.Parent != nil &&
-		(node.Parent.Kind == ast.KindParenthesizedExpression || node.Parent.Kind == ast.KindNonNullExpression) {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil &&
+		(outer.Parent.Kind == ast.KindParenthesizedExpression || outer.Parent.Kind == ast.KindNonNullExpression) {
+		outer = outer.Parent
 	}
-	return node
+	return outer
 }
 
 // dictionaryViewCondition is whether node's value is only tested for truthiness: the operand of !, an if's, a

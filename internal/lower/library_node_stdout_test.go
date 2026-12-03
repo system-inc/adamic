@@ -44,6 +44,7 @@ func TestNodeStdoutWriteRefusals(test *testing.T) {
 		{`process.stdout?.write('x');`, "optional chain"},
 	} {
 		test.Run(one.reason+one.source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, "import process from 'node:process';"+one.source)
 			var ny *NotYet
 			if !errors.As(lowerSourceError, &ny) || !strings.Contains(ny.What, one.reason) {
@@ -66,6 +67,7 @@ func TestNodeStdoutWriteExpressionForms(test *testing.T) {
 	} {
 		for _, extension := range []string{".a", ".ts"} {
 			test.Run(one.name+extension, func(test *testing.T) {
+				test.Parallel()
 				_, lowerSourceAsError := lowerSourceAs(
 					test,
 					"import process from 'node:process';\n"+one.source,
@@ -115,6 +117,7 @@ func TestNodeStdoutAlias(test *testing.T) {
 		{"written", `const stdout = process.stdout; stdout.write = (): boolean => true;`, ""},
 	} {
 		test.Run(one.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, "import process from 'node:process';"+one.source)
 			var ny *NotYet
 			var refused *Refused

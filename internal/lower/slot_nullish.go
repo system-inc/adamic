@@ -17,9 +17,11 @@ func (lowering *lowering) slotNullish(proven *checker.Type, of ir.Type) ir.Type 
 	if proven == nil {
 		return 0
 	}
-	proven = lowering.concrete(proven)
-	null, undefined := lowering.includesNull(proven), lowering.includesUndefined(proven)
+	concrete := lowering.concrete(proven)
+	null, undefined := lowering.includesNull(concrete), lowering.includesUndefined(concrete)
 	if null && undefined {
+		// Invariant: representation holds a type with both null and undefined as a boxed Union (#7yt238q), so no
+		// bare-pointer representation of a slot ever admits both.
 		panic(
 			"lower: compiler bug: a bare-pointer write admits both null and undefined, which representation boxes as a Union since #7yt238q",
 		)
@@ -40,9 +42,10 @@ func (lowering *lowering) fieldNullish(node *ast.Node, value ir.Expression) ir.T
 	if node == nil || value == nil {
 		return 0
 	}
+	written := node
 	if node.Kind == ast.KindPropertyAssignment {
-		node = node.AsPropertyAssignment().Initializer
+		written = node.AsPropertyAssignment().Initializer
 	}
 
-	return lowering.slotNullish(lowering.checker.GetTypeAtLocation(node), value.Type())
+	return lowering.slotNullish(lowering.checker.GetTypeAtLocation(written), value.Type())
 }

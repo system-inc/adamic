@@ -18,6 +18,7 @@ func TestPredicateSummaryParameterIndex(test *testing.T) {
 		"p13_filter_wrong_parameter_helper",
 	} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			path, absolutePathError := filepath.Abs(
 				"../oracle/testdata/predicate_refusals/oct8_predicates_" + name + ".a",
 			)

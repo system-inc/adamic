@@ -11,7 +11,7 @@ func (lowering *lowering) isNever(node *ast.Node) bool {
 }
 
 // A never arm has effects but no value. The typed placeholder exists only to
-// satisfy the backend's branch ABI; the proven non-returning arm precedes it.
+// satisfy the backend's branch `ABI`; the proven non-returning arm precedes it.
 func (lowering *lowering) neverValue(node *ast.Node, of ir.Type) (ir.Expression, error) {
 	effect, discardedValueError := lowering.discardedValue(node)
 	if discardedValueError != nil {

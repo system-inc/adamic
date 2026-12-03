@@ -35,7 +35,8 @@ func TestUnlistedLiteralMemberKindFailsClosed(test *testing.T) {
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	var member, literal *ast.Node
+	var member *ast.Node
+	var literal *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if member == nil && node.Kind == ast.KindPropertyDeclaration {
@@ -87,7 +88,8 @@ func TestMethodSlotMembersFallBackToEveryCallable(test *testing.T) {
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	test.Cleanup(release)
-	var own, slot *ast.Node
+	var own *ast.Node
+	var slot *ast.Node
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
 		if node.Kind == ast.KindVariableDeclaration {

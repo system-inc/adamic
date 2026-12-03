@@ -161,6 +161,8 @@ func (lowering *lowering) checkSlotWrites() error {
 // literal again is judged by the allocations it was first built from. each is asked of every object holding the
 // slot, a spread's sources among them (slotWriteSite, whether the slot takes the write's type), and its words
 // stop the write too.
+// Mutates: judged is the caller's set of sites already asked, shared with every call for the write, so each site is
+// judged once.
 func (lowering *lowering) reachHoldsSlot(
 	reach *slotReach,
 	name string,

@@ -136,7 +136,7 @@ func (lowering *lowering) overloadCallbackUse(
 			frame.arrays[lowering.valueSymbol(own.Name())] = admitted
 		}
 	}
-	proof := overloadCallbackProof{l: lowering, root: overload, promised: promised, visiting: map[*ast.Node]bool{}}
+	proof := overloadCallbackProof{lowering: lowering, root: overload, promised: promised, visiting: map[*ast.Node]bool{}}
 	if !proof.body(frame) || !proof.moved {
 		return false
 	}
@@ -540,6 +540,7 @@ func (lowering *lowering) overloadCallbackOnlyIterated(
 // overloadCallbackHoldsAny is whether any appears anywhere in `subjectType` a value can sit: `subjectType` itself, a
 // union or intersection member, a type argument, a property, an index signature's value, or a signature's
 // parameters or result. It walks as voidAnywhere does, and past its depth bound it fails closed.
+// Mutates: seen is the walk's set of types met, shared with every call the walk makes, so each type is walked once.
 func (lowering *lowering) overloadCallbackHoldsAny(
 	subjectType *checker.Type,
 	depth int,
@@ -614,7 +615,7 @@ func (lowering *lowering) overloadCallbackHoldsAny(
 // forwards. Array confinement is checked independently of callback uses so an
 // array-only hand-off cannot establish a new way to invoke the callback.
 type overloadCallbackProof struct {
-	l        *lowering
+	lowering *lowering
 	root     *ast.Node
 	promised *checker.Signature
 	visiting map[*ast.Node]bool
@@ -635,7 +636,7 @@ type overloadCallbackFrame struct {
 }
 
 func (proof *overloadCallbackProof) body(frame overloadCallbackFrame) bool {
-	lowering := proof.l
+	lowering := proof.lowering
 	function := frame.function
 	if proof.visiting[function] || !overloadCertificateFunction(function) ||
 		overloadThisParameter(function) || overloadCallbackReadsArguments(function) {
@@ -727,12 +728,12 @@ func (lowering *lowering) overloadCallbackTruthiness(symbol *ast.Symbol, referen
 }
 
 func overloadCallbackUnwrap(node *ast.Node) *ast.Node {
-	for node != nil {
-		switch node.Kind {
+	for unwrapped := node; unwrapped != nil; {
+		switch unwrapped.Kind {
 		case ast.KindParenthesizedExpression, ast.KindNonNullExpression:
-			node = node.Expression()
+			unwrapped = unwrapped.Expression()
 		default:
-			return node
+			return unwrapped
 		}
 	}
 	return nil
@@ -743,7 +744,7 @@ func (proof *overloadCallbackProof) element(
 	argument *ast.Node,
 	expected *checker.Type,
 ) *checker.Type {
-	lowering := proof.l
+	lowering := proof.lowering
 	read := overloadCallbackUnwrap(argument)
 	declared := (*checker.Type)(nil)
 	if ast.IsIdentifier(read) {
@@ -834,13 +835,13 @@ func (proof *overloadCallbackProof) captured(node, function *ast.Node, symbol *a
 	if ast.IsPartOfTypeNode(node) {
 		return false
 	}
-	return (ast.IsIdentifier(node) && proof.l.valueSymbol(node) == symbol &&
+	return (ast.IsIdentifier(node) && proof.lowering.valueSymbol(node) == symbol &&
 		ast.GetContainingFunction(node) != function) ||
 		node.ForEachChild(func(child *ast.Node) bool { return proof.captured(child, function, symbol) })
 }
 
 func (proof *overloadCallbackProof) target(reference *ast.Node) (*ast.CallExpression, *ast.Node, int) {
-	lowering := proof.l
+	lowering := proof.lowering
 	child, parent := reference, reference.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
 		child, parent = parent, parent.Parent
@@ -905,7 +906,7 @@ func (proof *overloadCallbackProof) target(reference *ast.Node) (*ast.CallExpres
 }
 
 func (proof *overloadCallbackProof) forward(frame overloadCallbackFrame, reference *ast.Node) bool {
-	lowering := proof.l
+	lowering := proof.lowering
 	call, target, position := proof.target(reference)
 	if target == nil {
 		return false
@@ -940,13 +941,15 @@ func (proof *overloadCallbackProof) forward(frame overloadCallbackFrame, referen
 	return proof.body(destination)
 }
 
+// Mutates: visiting holds the functions on the walk's path, each marked going in and deleted coming out, so the
+// caller's set comes back as it went in.
 func (proof *overloadCallbackProof) array(
 	function *ast.Node,
 	symbol, callback *ast.Symbol,
 	mayReturn bool,
 	visiting map[*ast.Node]bool,
 ) bool {
-	lowering := proof.l
+	lowering := proof.lowering
 	if symbol == nil || visiting[function] || overloadCallbackReadsArguments(function) ||
 		lowering.overloadCallbackAssigned(function, symbol) {
 		return false
@@ -989,7 +992,7 @@ func (proof *overloadCallbackProof) arrayUse(
 	mayReturn bool,
 	visiting map[*ast.Node]bool,
 ) bool {
-	lowering := proof.l
+	lowering := proof.lowering
 	if lowering.overloadCallbackPresenceTest(reference) {
 		return true
 	}
@@ -1096,7 +1099,7 @@ func (proof *overloadCallbackProof) terminalForward(function, call *ast.Node, ca
 		if ast.IsPartOfTypeNode(node) {
 			return false
 		}
-		return ast.IsIdentifier(node) && node.Pos() >= call.End() && proof.l.valueSymbol(node) == callback ||
+		return ast.IsIdentifier(node) && node.Pos() >= call.End() && proof.lowering.valueSymbol(node) == callback ||
 			node.ForEachChild(later)
 	}
 	return !function.Body().ForEachChild(later)
@@ -1146,15 +1149,16 @@ func (lowering *lowering) overloadCallbackOwnSlice() bool {
 // Only declarations with Array or ReadonlyArray ancestry carry an array's
 // element. A numeric index signature by itself can describe another object.
 func (lowering *lowering) overloadCallbackArray(subjectType *checker.Type) bool {
+	constrained := subjectType
 	if subjectType.Flags()&checker.TypeFlagsTypeParameter != 0 {
 		bound := lowering.checker.GetBaseConstraintOfType(subjectType)
 		if bound == nil || bound == subjectType {
 			return false
 		}
-		subjectType = bound
+		constrained = bound
 	}
-	subjectType = lowering.checker.GetNonNullableType(subjectType)
-	return lowering.isArrayType(subjectType) || lowering.nodeArrayBase(subjectType, map[*checker.Type]bool{}) != nil
+	present := lowering.checker.GetNonNullableType(constrained)
+	return lowering.isArrayType(present) || lowering.nodeArrayBase(present, map[*checker.Type]bool{}) != nil
 }
 
 type overloadCallbackReadProof struct {

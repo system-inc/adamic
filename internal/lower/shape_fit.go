@@ -186,7 +186,8 @@ func (lowering *lowering) promiseWhereObjectGoes(node *ast.Node, target *checker
 // when none is. A mention past containerMentionDepth stops, so it fails closed. It's asked both ways
 // round, since a function's parameters carry the other way.
 func (lowering *lowering) shapeFitReached(value *checker.Type, target *checker.Type) string {
-	var containers, shapes []*checker.Type
+	var containers []*checker.Type
+	var shapes []*checker.Type
 	exhausted := lowering.eachReached(value, 0, map[*checker.Type]bool{}, func(reached *checker.Type) bool {
 		if held, known := lowering.representation(reached); known && (held == ir.Map || held == ir.Array) {
 			containers = append(containers, reached)

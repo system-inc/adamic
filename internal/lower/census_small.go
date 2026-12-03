@@ -7,88 +7,6 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// censusRestDeclaration recovers the declaration without adding state to lower.go.
-func (lowering *lowering) censusRestDeclaration(function int) *ast.Node {
-	for symbol, index := range lowering.functions {
-		if index != function {
-			continue
-		}
-		for _, declaration := range symbol.Declarations {
-			if declaration.Kind != ast.KindFunctionDeclaration || declaration.Body() == nil {
-				continue
-			}
-			parameters := declaration.Parameters()
-			if len(parameters) > 0 && parameters[len(parameters)-1].AsParameterDeclaration().DotDotDotToken != nil {
-				return declaration
-			}
-		}
-	}
-	return nil
-}
-
-// censusRestCall evaluates fixed arguments before rest items, and copies each spread
-// when encountered. The array is new even when the only item is a spread.
-func (lowering *lowering) censusRestCall(
-	call *ast.CallExpression,
-	function int,
-	declaration *ast.Node,
-) (ir.Expression, error) {
-	parameters := declaration.Parameters()
-	fixed := len(parameters) - 1
-	proven := lowering.checker.GetTypeAtLocation(parameters[fixed].Name())
-	element, _ := lowering.kept(lowering.elementTypeOfArray(proven))
-	rest := ir.ArrayLiteral{Element: element}
-	arguments := []ir.Expression{}
-	for index, argument := range call.Arguments.Nodes {
-		spread := argument.Kind == ast.KindSpreadElement
-		valueNode := argument
-		if spread {
-			if index < fixed {
-				return nil, lowering.notYet(argument, "a spread filling fixed parameters before a rest parameter")
-			}
-			valueNode = argument.AsSpreadElement().Expression
-		}
-		value, expressionError := lowering.expression(valueNode)
-		if expressionError != nil {
-			return nil, expressionError
-		}
-		if index < fixed {
-			arguments = append(arguments, value)
-			continue
-		}
-		if spread {
-			source := lowering.checker.GetTypeAtLocation(valueNode)
-			if !lowering.isArrayType(source) {
-				return nil, lowering.notYet(argument, "a rest spread other than an array")
-			}
-			held, known := lowering.kept(lowering.elementTypeOfArray(source))
-			if !known || held != element {
-				return nil, lowering.notYet(argument, "a rest spread with differently held elements")
-			}
-		} else {
-			value = fit(value, element)
-			if value.Type() != element {
-				return nil, lowering.notYet(argument, "a rest argument with another representation")
-			}
-		}
-		rest.Elements = append(rest.Elements, value)
-		rest.Spread = append(rest.Spread, spread)
-	}
-	// Missing fixed arguments must keep their positions before the rest array.
-	for len(arguments) < fixed {
-		of := lowering.result.Locals[lowering.result.Functions[function].Parameters[len(arguments)]].Type
-		if !of.IsMaybe() && !of.IsReference() {
-			return nil, lowering.notYet(parameters[len(arguments)], "a missing fixed argument before rest")
-		}
-		arguments = append(arguments, fit(ir.Undefined{}, of))
-	}
-	arguments = append(arguments, rest)
-	return lowering.censusOverloadResult(
-		call,
-		ir.Call{Function: function, Arguments: arguments, Returns: lowering.result.Functions[function].Returns},
-	)
-}
-
 // A MaybeBoolean field has a tagged byte, and a fitted Union occupies one counted reference
 // (boxedSlot). Those are the only slotless representations today, so this refuses none; it refuses
 // any slotless representation added later until a field form is arranged for it.
@@ -115,8 +33,9 @@ func (lowering *lowering) censusImplementation(declaration *ast.Node) *ast.Node 
 
 // Use the same nominal, invariant and strictly contravariant relation as class overrides.
 func (lowering *lowering) censusRelated(from, to *checker.Type) bool {
-	from, to = lowering.concrete(from), lowering.concrete(to)
-	return lowering.classAssignable(from, to) && lowering.widened(from, to, map[[2]*checker.Type]bool{}) == nil
+	concreteFrom, concreteTo := lowering.concrete(from), lowering.concrete(to)
+	return lowering.classAssignable(concreteFrom, concreteTo) &&
+		lowering.widened(concreteFrom, concreteTo, map[[2]*checker.Type]bool{}) == nil
 }
 
 // censusOverloads judges every overload of implementation's set, once per implementation, and records
@@ -179,8 +98,8 @@ func (lowering *lowering) overloadSetVerdict(implementation *ast.Node) error {
 		if overload.Kind != ast.KindFunctionDeclaration || overload.Body() != nil {
 			continue
 		}
-		if err := lowering.overloadVerdicts[overload]; err != nil {
-			return err
+		if verdict := lowering.overloadVerdicts[overload]; verdict != nil {
+			return verdict
 		}
 	}
 	return nil
@@ -470,6 +389,7 @@ func (lowering *lowering) censusOverload(implementation, overload *ast.Node, ord
 // relate under it (Lower's design on #5fws6q8). The walk is inferTypes': through an optional member, a
 // reference's type arguments, and a call signature's parameters and result. It never overwrites a
 // witness, and a union with more than one unwitnessed binder gives none.
+// Mutates: inferred is the caller's witness map, which this fills for a binder that had no witness.
 func (lowering *lowering) censusInferRemainder(
 	declared, instantiated *checker.Type,
 	served map[*checker.Type]bool,
@@ -710,11 +630,11 @@ func (lowering *lowering) censusOverloadFit(call *ast.CallExpression, value ir.E
 	if typeOfError != nil {
 		return nil, typeOfError
 	}
-	value = fit(value, of)
-	if value.Type() != of {
+	fitted := fit(value, of)
+	if fitted.Type() != of {
 		return nil, lowering.notYet(call.AsNode(), "an overload result requiring another representation")
 	}
-	return value, nil
+	return fitted, nil
 }
 
 // Callable slots use the same tagged boolean representation as fields.
@@ -794,11 +714,13 @@ func (lowering *lowering) censusBooleanLogical(
 		of = ir.MaybeBoolean
 	}
 	if of == ir.MaybeBoolean {
-		left, right = fit(left, of), fit(right, of)
-	} else {
-		left, right = censusBooleanCondition(left), censusBooleanCondition(right)
+		return ir.Binary{Operator: lowered, Left: fit(left, of), Right: fit(right, of)}, true
 	}
-	return ir.Binary{Operator: lowered, Left: left, Right: right}, true
+	return ir.Binary{
+		Operator: lowered,
+		Left:     censusBooleanCondition(left),
+		Right:    censusBooleanCondition(right),
+	}, true
 }
 
 // ToBoolean never calls user conversion methods. Every represented value can be tested.

@@ -78,9 +78,9 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 				}
 			}
 		}
-		local, err := lowering.declareLocal(name)
-		if err != nil {
-			return nil, err
+		local, declareLocalError := lowering.declareLocal(name)
+		if declareLocalError != nil {
+			return nil, declareLocalError
 		}
 		if list.Flags&ast.NodeFlagsBlockScoped == 0 {
 			lowering.result.Locals[local].Hoisted = true

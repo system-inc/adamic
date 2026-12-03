@@ -87,6 +87,7 @@ func init() { refusalRules.register(200, "knownLoweringGap", (*lowering).knownLo
 
 // Error and its subclasses store non-enumerable own fields. Their structural
 // name/message types do not prove that copying runtime storage is a JS spread.
+// Mutates: seen is the walk's set of types met, shared with every call the walk makes, so each type is walked once.
 func (lowering *lowering) errorStorage(proven *checker.Type, seen map[*checker.Type]bool) bool {
 	if proven == nil || seen[proven] {
 		return false

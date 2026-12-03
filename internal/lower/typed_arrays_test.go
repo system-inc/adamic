@@ -10,6 +10,7 @@ func TestTypedArraysLower(test *testing.T) {
 	test.Parallel()
 	for _, kind := range []string{"Uint8Array", "Uint16Array", "Int32Array", "Float64Array"} {
 		test.Run(kind, func(test *testing.T) {
+			test.Parallel()
 			if kind == "Uint16Array" {
 				lowersAndAgreesWithNode(test, `console.log(new Uint16Array(3).byteLength.toString());`)
 			}

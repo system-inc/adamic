@@ -144,6 +144,8 @@ type dispatchCastRoads struct {
 // parameters, the type arguments inferred from the call's arguments and its contextual type, and the
 // signature instantiated with them. These are references to the pinned checker, not a second inference engine.
 //
+// Unsafe: this declaration is newInferenceContext's own signature in the checker go.work pins, its receiver first.
+//
 //go:linkname dispatchInferenceContext github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).newInferenceContext
 func dispatchInferenceContext(
 	receiver *checker.Checker,
@@ -153,6 +155,8 @@ func dispatchInferenceContext(
 	compare checker.TypeComparer,
 ) *checker.InferenceContext
 
+// Unsafe: this declaration is inferTypeArguments' own signature in the checker go.work pins, its receiver first.
+//
 //go:linkname dispatchInferTypeArguments github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferTypeArguments
 func dispatchInferTypeArguments(
 	receiver *checker.Checker,
@@ -163,6 +167,9 @@ func dispatchInferTypeArguments(
 	context *checker.InferenceContext,
 ) []*checker.Type
 
+// Unsafe: this declaration is getSignatureInstantiation's own signature in the checker go.work pins, its receiver
+// first.
+//
 //go:linkname dispatchSignatureInstantiation github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getSignatureInstantiation
 func dispatchSignatureInstantiation(
 	receiver *checker.Checker,
@@ -583,6 +590,7 @@ func (lowering *lowering) dispatchSingleSignature(site *dispatchSite) string {
 // dispatchEntries is Language's entries point with Adamic's entries condition, and fills site's literal and keys:
 // every element of the initializer is a property assignment, keyed by a key numericKey names that the table's type
 // has, holding an arrow, a function expression or an identifier dispatchIdentifierEntry admits.
+// Mutates: site takes the table's literal and its keys, which the conditions after entries and the lowering read.
 func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
 	initializer := ast.SkipParentheses(site.table.ValueDeclaration.Initializer())
 	if initializer.Kind != ast.KindObjectLiteralExpression {
@@ -624,8 +632,12 @@ func (lowering *lowering) dispatchEntries(site *dispatchSite) string {
 		case !ast.IsFunctionExpressionOrArrowFunction(value):
 			return "entries: key " + name + "'s entry holds a " + strings.TrimPrefix(value.Kind.String(), "Kind")
 		}
-		// numericKey spells an integer from 0 to 2^53 - 1 by its digits, which parse back to it exactly.
-		number, _ := strconv.ParseFloat(name, 64)
+		number, parseError := strconv.ParseFloat(name, 64)
+		if parseError != nil {
+			// Invariant: numericKey spells an integer from 0 to 2^53 - 1 by its digits, which parse back to it
+			// exactly.
+			panic("dispatch entries: numericKey's key " + strconv.Quote(name) + " isn't a number: " + parseError.Error())
+		}
 		key := dispatchKey{name: name, value: number, entry: element, function: function}
 		if signatures := lowering.checker.GetSignaturesOfType(
 			lowering.checker.GetTypeOfSymbol(property),
@@ -746,6 +758,7 @@ func (lowering *lowering) dispatchPlainKind(site *dispatchSite) string {
 // dispatchEscapes is the escapes, and fills site's callee and uses: the lookup is the whole initializer of a const
 // no modifier exports, and every reference to it in its own function (or module, at the top), outside a nested
 // function, is a presence test or a call whose first argument is x (dispatchCalleeUse).
+// Mutates: site takes fn's symbol and declaration, and the presence tests and calls the lowering rewrites.
 func (lowering *lowering) dispatchEscapes(site *dispatchSite) string {
 	outer := site.lookup
 	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
@@ -800,6 +813,7 @@ func (lowering *lowering) dispatchEscapes(site *dispatchSite) string {
 // dispatchCalleeUse judges one reference to fn, "" for an admitted use, which it records on site: one operand of
 // === whose other operand is undefined, the global's own symbol, or the callee of a call or an optional call, with
 // no spread, whose first argument is x by its symbol.
+// Mutates: site takes each admitted presence test and call, which the lowering rewrites.
 func (lowering *lowering) dispatchCalleeUse(site *dispatchSite, reference *ast.Node, nested bool) string {
 	if nested {
 		return "escapes: fn is read inside a nested function"

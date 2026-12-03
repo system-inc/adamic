@@ -153,16 +153,17 @@ func (finder *cycleFinder) stop(finding error, rerun bool) bool {
 	if finder.gathered == nil {
 		return true
 	}
+	leftShort := rerun
 	var nested *firstLinkFindings
 	if errors.As(finding, &nested) {
 		for _, each := range nested.stops {
 			finder.gathered.add(each)
 		}
-		rerun = rerun || nested.rerun
+		leftShort = leftShort || nested.rerun
 	} else {
 		finder.gathered.add(finding)
 	}
-	finder.gathered.rerun = finder.gathered.rerun || rerun
+	finder.gathered.rerun = finder.gathered.rerun || leftShort
 	return false
 }
 
@@ -941,14 +942,15 @@ func (finder *cycleFinder) present(proven *checker.Type) string {
 
 // related reports whether one value could be seen as both types: one is assignable to the other.
 func (finder *cycleFinder) related(one *checker.Type, other *checker.Type) bool {
+	first, second := one, other
 	if one.Id() > other.Id() {
-		one, other = other, one
+		first, second = other, one
 	}
-	key := [2]*checker.Type{one, other}
+	key := [2]*checker.Type{first, second}
 	if value, ok := finder.relationCache[key]; ok {
 		return value
 	}
-	value := finder.deriveRelated(one, other)
+	value := finder.deriveRelated(first, second)
 	if finder.relationCache == nil {
 		finder.relationCache = map[[2]*checker.Type]bool{}
 	}
@@ -1229,8 +1231,9 @@ func (finder *cycleFinder) deriveRelated(one *checker.Type, other *checker.Type)
 	// A fresh literal is related by its regular widened type, as shape holds it beside the fresh one
 	// (the census): the relation judges a fresh type for excess properties, so { name, back } as Named would
 	// otherwise never be what a value seen as Named reaches (#sbvnh96).
-	one, other = finder.l.relatedShape(one), finder.l.relatedShape(other)
-	return finder.l.checker.IsTypeAssignableTo(one, other) || finder.l.checker.IsTypeAssignableTo(other, one)
+	oneShape, otherShape := finder.l.relatedShape(one), finder.l.relatedShape(other)
+	return finder.l.checker.IsTypeAssignableTo(oneShape, otherShape) ||
+		finder.l.checker.IsTypeAssignableTo(otherShape, oneShape)
 }
 
 // viewAlsoOf is the source types a checked view can hand out as proven that the finder doesn't relate to it
@@ -1341,11 +1344,12 @@ func viewAlsoTable(
 		}
 	}
 	pair = func(source, target *checker.Type, tested bool) {
-		source, target = lowering.concrete(source), lowering.concrete(target)
-		if skip(source) || skip(target) {
+		concreteSource, concreteTarget := lowering.concrete(source), lowering.concrete(target)
+		if skip(concreteSource) || skip(concreteTarget) {
 			return
 		}
-		present, viewed := lowering.checker.GetNonNullableType(source), lowering.checker.GetNonNullableType(target)
+		present := lowering.checker.GetNonNullableType(concreteSource)
+		viewed := lowering.checker.GetNonNullableType(concreteTarget)
 		if present == viewed || walked[step{present, viewed, tested}] {
 			return
 		}

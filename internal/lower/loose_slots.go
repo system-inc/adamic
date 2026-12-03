@@ -486,12 +486,12 @@ func looseReceiver(node *ast.Node) *ast.Node {
 
 // looseAccessed is the object a field or element access reads from, or nil for any other node.
 func looseAccessed(node *ast.Node) *ast.Node {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	bare := ast.SkipParentheses(node)
+	switch bare.Kind {
 	case ast.KindPropertyAccessExpression:
-		return node.AsPropertyAccessExpression().Expression
+		return bare.AsPropertyAccessExpression().Expression
 	case ast.KindElementAccessExpression:
-		return node.AsElementAccessExpression().Expression
+		return bare.AsElementAccessExpression().Expression
 	}
 	return nil
 }
@@ -797,29 +797,30 @@ func (finder *cycleFinder) looseReaches(value *checker.Type, target cycleNode) b
 // looseScalar is whether an IR value holds no reference whatever it's boxed as: a number, a boolean, a
 // string, or undefined or null.
 func looseScalar(value ir.Expression) bool {
+	unwrapped := value
 	for {
-		switch inner := value.(type) {
+		switch inner := unwrapped.(type) {
 		case ir.Box:
-			value = inner.Value
+			unwrapped = inner.Value
 			continue
 		case ir.Narrow:
-			value = inner.Value
+			unwrapped = inner.Value
 			continue
 		case ir.Unwrap:
-			value = inner.Value
+			unwrapped = inner.Value
 			continue
 		case ir.Defined:
-			value = inner.Value
+			unwrapped = inner.Value
 			continue
 		case ir.CheckedCast:
-			value = inner.Value
+			unwrapped = inner.Value
 			continue
 		case ir.Undefined, ir.Null:
 			return true
 		}
 		break
 	}
-	switch value.Type() {
+	switch unwrapped.Type() {
 	case ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean:
 		return true
 	}
@@ -1203,36 +1204,36 @@ func (finder *cycleFinder) looseWrites() []looseWrite {
 		}
 	}
 	visit := func(node any) bool {
-		switch value := node.(type) {
+		switch write := node.(type) {
 		case ir.SetProperty:
-			add(value.Site, value.Value, field(value.Name))
+			add(write.Site, write.Value, field(write.Name))
 		case ir.SetIndex:
-			add(value.Site, value.Value, argument(0, "the elements"))
+			add(write.Site, write.Value, argument(0, "the elements"))
 		case ir.ArrayPush:
-			add(value.Site, value.Value, argument(0, "the elements"))
+			add(write.Site, write.Value, argument(0, "the elements"))
 		case ir.ArrayFill:
-			add(value.Site, value.Value, argument(0, "the elements"))
+			add(write.Site, write.Value, argument(0, "the elements"))
 		case ir.ArraySplice:
-			for _, item := range value.Items {
-				add(value.Site, item, argument(0, "the elements"))
+			for _, item := range write.Items {
+				add(write.Site, item, argument(0, "the elements"))
 			}
 		case ir.MapSet:
-			add(value.Site, value.Key, argument(0, "the keys"))
-			add(value.Site, value.Value, argument(1, "the values"))
+			add(write.Site, write.Key, argument(0, "the keys"))
+			add(write.Site, write.Value, argument(1, "the values"))
 		case ir.SetAdd:
-			add(value.Site, value.Value, argument(0, "the elements"))
+			add(write.Site, write.Value, argument(0, "the elements"))
 		case ir.RecordCall:
-			if (value.Method == "set" || value.Method == "defineHidden") && len(value.Arguments) == 3 {
-				add(value.Site, value.Arguments[2], argument(0, "the values"))
+			if (write.Method == "set" || write.Method == "defineHidden") && len(write.Arguments) == 3 {
+				add(write.Site, write.Arguments[2], argument(0, "the values"))
 			}
 		case ir.RecordCoalesce:
-			add(value.Site, value.Value, argument(0, "the values"))
+			add(write.Site, write.Value, argument(0, "the values"))
 		case ir.Declare:
-			if value.Value != nil {
-				finder.looseCellWrite(&writes, value.Local, value.Value)
+			if write.Value != nil {
+				finder.looseCellWrite(&writes, write.Local, write.Value)
 			}
 		case ir.Assign:
-			finder.looseCellWrite(&writes, value.Local, value.Value)
+			finder.looseCellWrite(&writes, write.Local, write.Value)
 		}
 		return true
 	}
@@ -1245,6 +1246,7 @@ func (finder *cycleFinder) looseWrites() []looseWrite {
 
 // looseCellWrite adds a value written into a captured variable typed loose that a declaration statement
 // declares; any other such variable is judged whole (looseCellEvery).
+// Mutates: writes is the caller's list of loose writes, which this adds the variable's write to.
 func (finder *cycleFinder) looseCellWrite(writes *[]looseWrite, local int, value ir.Expression) {
 	lowering := finder.l
 	if local < 0 || local >= len(lowering.result.Locals) {

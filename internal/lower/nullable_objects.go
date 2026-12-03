@@ -9,13 +9,13 @@ import (
 // Admit one concrete object representation plus both nullish tags. Collections,
 // closures, weak handles and erased structural primitives need their own proofs.
 func (lowering *lowering) nullableObjectUnion(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven.Flags()&checker.TypeFlagsUnion == 0 ||
-		!lowering.includesNull(proven) ||
-		!lowering.includesUndefined(proven) {
+	concrete := lowering.concrete(proven)
+	if concrete.Flags()&checker.TypeFlagsUnion == 0 ||
+		!lowering.includesNull(concrete) ||
+		!lowering.includesUndefined(concrete) {
 		return false
 	}
-	present := lowering.checker.GetNonNullableType(proven)
+	present := lowering.checker.GetNonNullableType(concrete)
 	held, known := lowering.representation(present)
 	return known && held == ir.Object && present.Flags()&checker.TypeFlagsObject != 0
 }
@@ -47,11 +47,12 @@ func (lowering *lowering) nullableBareLookup(node *ast.Node, value ir.Expression
 }
 
 func unionObservation(node *ast.Node) bool {
+	outermost := node
 	parent := node.Parent
 	for parent != nil && parent.Kind == ast.KindParenthesizedExpression {
-		node, parent = parent, parent.Parent
+		outermost, parent = parent, parent.Parent
 	}
-	if comparedWithUndefined(node) || parent != nil && parent.Kind == ast.KindTypeOfExpression {
+	if comparedWithUndefined(outermost) || parent != nil && parent.Kind == ast.KindTypeOfExpression {
 		return true
 	}
 	if parent != nil && parent.Kind == ast.KindBinaryExpression {
@@ -60,7 +61,7 @@ func unionObservation(node *ast.Node) bool {
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			return true
 		case ast.KindQuestionQuestionToken:
-			return binary.Left == node
+			return binary.Left == outermost
 		}
 	}
 	return false
@@ -106,7 +107,7 @@ func (lowering *lowering) checkedNullableObject(node *ast.Node, read ir.Expressi
 	return call
 }
 
-// A legacy object-or-null pointer uses NULL for null. Normalize it when a
+// A legacy object-or-null pointer uses `NULL` for null. Normalize it when a
 // contextual tagged slot receives it, evaluating the source only once.
 func (lowering *lowering) nullableObjectBoundary(node *ast.Node, value ir.Expression) ir.Expression {
 	if value == nil || value.Type() != ir.Object {
@@ -193,54 +194,59 @@ func (lowering *lowering) optionalDynamicProperty(
 
 // A value boundary can normalize a pointer. Shared fields, elements and callable
 // signatures cannot change their storage convention without a copy or adapter.
+// Mutates: visited is the walk's set of pairs met, shared with every call the walk makes, so each pair is judged once.
 func (lowering *lowering) nullableObjectSharedView(from, to *checker.Type, visited map[[2]*checker.Type]bool) bool {
-	from, to = lowering.present(lowering.concrete(from)), lowering.present(lowering.concrete(to))
-	if from == nil || to == nil || from == to || visited[[2]*checker.Type{from, to}] {
+	presentFrom, presentTo := lowering.present(lowering.concrete(from)), lowering.present(lowering.concrete(to))
+	if presentFrom == nil || presentTo == nil || presentFrom == presentTo ||
+		visited[[2]*checker.Type{presentFrom, presentTo}] {
 		return false
 	}
-	visited[[2]*checker.Type{from, to}] = true
+	visited[[2]*checker.Type{presentFrom, presentTo}] = true
 	shared := func(inside, viewed *checker.Type) bool {
-		inside, viewed = lowering.concrete(inside), lowering.concrete(viewed)
-		before, knownBefore := lowering.representation(inside)
-		after, knownAfter := lowering.representation(viewed)
+		concreteInside, concreteViewed := lowering.concrete(inside), lowering.concrete(viewed)
+		before, knownBefore := lowering.representation(concreteInside)
+		after, knownAfter := lowering.representation(concreteViewed)
 		if knownBefore && knownAfter && before != after &&
-			(before == ir.Object && lowering.includesNull(inside) && after == ir.Union ||
-				after == ir.Object && lowering.includesNull(viewed) && before == ir.Union) {
+			(before == ir.Object && lowering.includesNull(concreteInside) && after == ir.Union ||
+				after == ir.Object && lowering.includesNull(concreteViewed) && before == ir.Union) {
 			return true
 		}
-		return lowering.nullableObjectSharedView(inside, viewed, visited)
+		return lowering.nullableObjectSharedView(concreteInside, concreteViewed, visited)
 	}
-	a := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	b := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
-	if len(a) > 0 && len(b) > 0 {
-		for index, parameter := range a[0].Parameters() {
-			if index < len(b[0].Parameters()) &&
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
+	if len(fromSignatures) > 0 && len(toSignatures) > 0 {
+		for index, parameter := range fromSignatures[0].Parameters() {
+			if index < len(toSignatures[0].Parameters()) &&
 				shared(
 					lowering.checker.GetTypeOfSymbol(parameter),
-					lowering.checker.GetTypeOfSymbol(b[0].Parameters()[index]),
+					lowering.checker.GetTypeOfSymbol(toSignatures[0].Parameters()[index]),
 				) {
 				return true
 			}
 		}
-		return shared(lowering.checker.GetReturnTypeOfSignature(a[0]), lowering.checker.GetReturnTypeOfSignature(b[0]))
+		return shared(
+			lowering.checker.GetReturnTypeOfSignature(fromSignatures[0]),
+			lowering.checker.GetReturnTypeOfSignature(toSignatures[0]),
+		)
 	}
-	if lowering.isArrayType(from) ||
-		checker.IsTupleType(from) ||
-		lowering.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
-		a, b := lowering.typeArguments(from), lowering.typeArguments(to)
-		for index := range a {
-			if index < len(b) && shared(a[index], b[index]) {
+	if lowering.isArrayType(presentFrom) ||
+		checker.IsTupleType(presentFrom) ||
+		lowering.isLibraryType(presentFrom, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+		fromArguments, toArguments := lowering.typeArguments(presentFrom), lowering.typeArguments(presentTo)
+		for index := range fromArguments {
+			if index < len(toArguments) && shared(fromArguments[index], toArguments[index]) {
 				return true
 			}
 		}
 		return false
 	}
-	for _, field := range lowering.checker.GetPropertiesOfType(to) {
+	for _, field := range lowering.checker.GetPropertiesOfType(presentTo) {
 		if field.Flags&ast.SymbolFlagsMethod != 0 {
 			continue
 		}
 		if previous := lowering.checker.GetPropertyOfType(
-			from,
+			presentFrom,
 			field.Name,
 		); previous != nil &&
 			shared(lowering.checker.GetTypeOfSymbol(previous), lowering.checker.GetTypeOfSymbol(field)) {
@@ -251,11 +257,11 @@ func (lowering *lowering) nullableObjectSharedView(from, to *checker.Type, visit
 }
 
 func freshNullableObjectStorage(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindArrayLiteralExpression && node.Kind != ast.KindObjectLiteralExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind != ast.KindArrayLiteralExpression && bare.Kind != ast.KindObjectLiteralExpression {
 		return false
 	}
-	for _, part := range literalParts(node) {
+	for _, part := range literalParts(bare) {
 		if part.Kind == ast.KindSpreadElement || part.Kind == ast.KindSpreadAssignment {
 			return false
 		}
@@ -265,7 +271,7 @@ func freshNullableObjectStorage(node *ast.Node) bool {
 
 func (lowering *lowering) nullableObjectViewHazard(node *ast.Node, contextual *checker.Type) bool {
 	// RegExp replacement adapts the closure's actual signature instead of sharing
-	// lib.d.ts's callable ABI, including its declared return conversion.
+	// lib.d.ts's callable `ABI`, including its declared return conversion.
 	if lowering.regexReplacementArgument(node) ||
 		lowering.nullableObjectAdaptedMapCallback(node, contextual) ||
 		lowering.nullableObjectAdaptedSearchCallback(node, contextual) {
@@ -395,13 +401,13 @@ func (lowering *lowering) nullableObjectCallbackStorageMatches(from, to *checker
 		var held []*checker.Type
 		var visit func(*checker.Type)
 		visit = func(each *checker.Type) {
-			each = lowering.concrete(each)
-			if each.Flags()&checker.TypeFlagsUnion != 0 {
-				for _, part := range each.Types() {
+			concrete := lowering.concrete(each)
+			if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+				for _, part := range concrete.Types() {
 					visit(part)
 				}
-			} else if each.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
-				held = append(held, each)
+			} else if concrete.Flags()&(checker.TypeFlagsStringLike|checker.TypeFlagsNumberLike|checker.TypeFlagsBooleanLike|checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid|checker.TypeFlagsNever) == 0 {
+				held = append(held, concrete)
 			}
 		}
 		visit(proven)

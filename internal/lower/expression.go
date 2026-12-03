@@ -89,50 +89,50 @@ func (lowering *lowering) representation(proven *checker.Type) (ir.Type, bool) {
 }
 
 func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, bool, string) {
-	proven = lowering.concrete(proven)
-	if _, _, known := lowering.nodeArrayLayoutOf(proven); known {
+	concrete := lowering.concrete(proven)
+	if _, _, known := lowering.nodeArrayLayoutOf(concrete); known {
 		return ir.Array, true, ""
 	}
-	if kind := lowering.typedArrayKind(proven); kind != 0 {
+	if kind := lowering.typedArrayKind(concrete); kind != 0 {
 		return kind, true, ""
 	}
-	if lowering.isLibraryType(proven, "Function") {
+	if lowering.isLibraryType(concrete, "Function") {
 		// Opaque callable values keep closure storage; the refusal pass forbids invocation.
 		return ir.Closure, true, ""
 	}
-	flags := proven.Flags()
+	flags := concrete.Flags()
 	if flags&(checker.TypeFlagsUnknown|checker.TypeFlagsNonPrimitive) != 0 {
 		return ir.Union, true, ""
 	}
 	if flags&checker.TypeFlagsIntersection != 0 {
-		for _, part := range proven.Types() {
+		for _, part := range concrete.Types() {
 			if part.Flags()&checker.TypeFlagsNonPrimitive != 0 {
 				return ir.Union, true, ""
 			}
 		}
 	}
-	if lowering.nodeBufferType(proven, "Buffer") {
+	if lowering.nodeBufferType(concrete, "Buffer") {
 		// A Buffer is a Uint8Array natively, as on Node; typedArrayKind stays Buffer-blind (typed_arrays.go).
 		return ir.Uint8Array, true, ""
 	}
 	if flags&checker.TypeFlagsObject != 0 &&
-		(lowering.enumerationRecordStorageType(proven) || lowering.enumerationReadonlyType(proven)) {
+		(lowering.enumerationRecordStorageType(concrete) || lowering.enumerationReadonlyType(concrete)) {
 		return ir.Object, true, ""
 	}
-	if lowering.finitePartialRecordElement(proven) != nil {
+	if lowering.finitePartialRecordElement(concrete) != nil {
 		return ir.Record, true, ""
 	}
 	if flags&checker.TypeFlagsObject != 0 &&
-		enumObjectSymbol(proven) == nil &&
-		len(lowering.checker.GetIndexInfosOfType(proven)) > 0 &&
-		!lowering.isArrayType(proven) &&
-		!checker.IsTupleType(proven) &&
-		!lowering.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray") {
-		if lowering.recordElement(proven) != nil {
+		enumObjectSymbol(concrete) == nil &&
+		len(lowering.checker.GetIndexInfosOfType(concrete)) > 0 &&
+		!lowering.isArrayType(concrete) &&
+		!checker.IsTupleType(concrete) &&
+		!lowering.isLibraryType(concrete, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray") {
+		if lowering.recordElement(concrete) != nil {
 			return ir.Record, true, ""
 		}
 		regex := false
-		for _, info := range lowering.checker.GetIndexInfosOfType(proven) {
+		for _, info := range lowering.checker.GetIndexInfosOfType(concrete) {
 			if declaration := info.Declaration(); declaration != nil {
 				file := ast.GetSourceFileOfNode(declaration)
 				if load.IsLibrary(file) && strings.Contains(string(file.AsSourceFile().FileName()), ".regexp.") {
@@ -141,12 +141,12 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 			}
 		}
 		if !regex {
-			return 0, false, lowering.indexSignatureRepresentationReason(proven)
+			return 0, false, lowering.indexSignatureRepresentationReason(concrete)
 		}
 	}
 	if flags&checker.TypeFlagsTypeParameter != 0 {
 		// Inside a generic class, a type parameter is what this instantiation made it.
-		substituted, isKnown := lowering.substitution[proven]
+		substituted, isKnown := lowering.substitution[concrete]
 		if !isKnown {
 			return substituted, false, "a type parameter this instantiation doesn't fix"
 		}
@@ -154,20 +154,20 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 	}
 	if flags&checker.TypeFlagsIntersection != 0 {
 		// Target & WeakBrand is what a Weak<Target> reads as where it's present: the target.
-		if target := lowering.weakTarget(proven); target != nil {
+		if target := lowering.weakTarget(concrete); target != nil {
 			return lowering.representationReason(target)
 		}
-		if primitive := lowering.phantomBase(proven); primitive != nil {
-			if lowering.phantomUndefined(proven) {
+		if primitive := lowering.phantomBase(concrete); primitive != nil {
+			if lowering.phantomUndefined(concrete) {
 				return ir.Object, true, ""
 			}
 			return lowering.representationReason(primitive)
 		}
 		// NodeArray<E> & readonly [T1..Tn] is its NodeArray part, in that part's layout (ruling 3, nodeArrayTuple).
-		if _, isTuple := lowering.nodeArrayTuple(proven); isTuple {
+		if _, isTuple := lowering.nodeArrayTuple(concrete); isTuple {
 			return ir.Array, true, ""
 		}
-		return lowering.objectIntersection(proven)
+		return lowering.objectIntersection(concrete)
 	}
 	switch {
 	case flags&(checker.TypeFlagsNull|checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0:
@@ -178,45 +178,45 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 		return ir.String, true, ""
 	case flags&checker.TypeFlagsBooleanLike != 0:
 		return ir.Boolean, true, ""
-	case flags&checker.TypeFlagsObject != 0 && (lowering.isArrayType(proven) ||
-		lowering.pickedArray(proven) != nil ||
-		lowering.isLibraryType(proven, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray")):
+	case flags&checker.TypeFlagsObject != 0 && (lowering.isArrayType(concrete) ||
+		lowering.pickedArray(concrete) != nil ||
+		lowering.isLibraryType(concrete, "RegExpExecArray", "RegExpMatchArray", "RegExpIndicesArray")):
 		return ir.Array, true, ""
 	case flags&checker.TypeFlagsObject != 0 &&
-		lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
+		lowering.isLibraryType(concrete, "Map", "ReadonlyMap", "Set", "ReadonlySet"):
 		// A Set is held as a Map whose values aren't used (set.go).
 		return ir.Map, true, ""
-	case flags&checker.TypeFlagsObject != 0 && lowering.isLibraryType(proven, "Promise"):
+	case flags&checker.TypeFlagsObject != 0 && lowering.isLibraryType(concrete, "Promise"):
 		return ir.Promise, true, ""
-	case flags&checker.TypeFlagsObject != 0 && lowering.isLibraryType(proven, "WeakMap", "WeakSet"):
+	case flags&checker.TypeFlagsObject != 0 && lowering.isLibraryType(concrete, "WeakMap", "WeakSet"):
 		// Its own type, never a Map's, so no Map road reaches one (library_weak_collections.go).
 		return ir.WeakCollection, true, ""
 	case flags&checker.TypeFlagsObject != 0 &&
-		!isClassInstance(proven) &&
-		(lowering.checker.IsTypeAssignableTo(lowering.checker.GetNumberType(), proven) ||
-			lowering.checker.IsTypeAssignableTo(lowering.checker.GetStringType(), proven) ||
-			lowering.checker.IsTypeAssignableTo(lowering.checker.GetBooleanType(), proven)):
+		!isClassInstance(concrete) &&
+		(lowering.checker.IsTypeAssignableTo(lowering.checker.GetNumberType(), concrete) ||
+			lowering.checker.IsTypeAssignableTo(lowering.checker.GetStringType(), concrete) ||
+			lowering.checker.IsTypeAssignableTo(lowering.checker.GetBooleanType(), concrete)):
 		// Structural types such as {} admit primitives. Their slots must preserve
 		// the runtime brand with the same boxes used for scalar/reference unions.
 		return ir.Union, true, ""
-	case flags&checker.TypeFlagsObject != 0 && lowering.rangeHeldAsUnion(proven):
+	case flags&checker.TypeFlagsObject != 0 && lowering.rangeHeldAsUnion(concrete):
 		// A closed range type in a program with the NodeArray layout: a NodeArray may stand for it, so it's
 		// held as a union of an object and the array, since ir.Object promises an adamic object
 		// (range_types.go, #hae423v). checkRangeUnionReads reads the IR only once a type was.
 		lowering.rangeUnionsHeld = true
 		return ir.Union, true, ""
 	case flags&checker.TypeFlagsObject != 0 &&
-		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) == 0:
+		len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindCall)) == 0:
 		return ir.Object, true, ""
 	case flags&checker.TypeFlagsObject != 0:
 		// An object with call signatures is a function, held as a closure.
 		return ir.Closure, true, ""
 	case flags&checker.TypeFlagsUnion != 0:
-		if lowering.includesNull(proven) && !dynamicObjectType(proven) {
+		if lowering.includesNull(concrete) && !dynamicObjectType(concrete) {
 			// Preserve the area's nullable reference and RegExp protocols. Only
 			// differently stored members need the boxed union representation.
-			boxed := lowering.includesUndefined(proven)
-			for _, member := range proven.Types() {
+			boxed := lowering.includesUndefined(concrete)
+			for _, member := range concrete.Types() {
 				if member.Flags()&(checker.TypeFlagsNull|checker.TypeFlagsUndefined) != 0 {
 					continue
 				}
@@ -236,7 +236,7 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 		}
 		var shared ir.Type
 		mixed, weak := false, false
-		for _, member := range proven.Types() {
+		for _, member := range concrete.Types() {
 			if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsNull) != 0 ||
 				lowering.phantomUndefined(member) {
 				// undefined joins a union of references as a null pointer; it's checked below that
@@ -270,12 +270,12 @@ func (lowering *lowering) representationReason(proven *checker.Type) (ir.Type, b
 			// Members held differently (string | number) are one Union, which holds undefined too.
 			return ir.Union, true, ""
 		}
-		if shared != 0 && !shared.IsReference() && lowering.includesUndefined(proven) {
+		if shared != 0 && !shared.IsReference() && lowering.includesUndefined(concrete) {
 			// number | undefined and boolean | undefined are each a present-and-value pair.
 			if maybe := ir.Maybe(shared); maybe.IsMaybe() {
 				return maybe, true, ""
 			}
-			return 0, false, lowering.scalarUndefinedRepresentationReason(proven)
+			return 0, false, lowering.scalarUndefinedRepresentationReason(concrete)
 		}
 		if shared == 0 {
 			return shared, false, "a union with no member that holds a value"
@@ -344,17 +344,17 @@ func (lowering *lowering) isLibraryType(proven *checker.Type, names ...string) b
 // includesUndefined is whether a value of type proven may be undefined at run time. A void member of a
 // union counts (#7yt238q): B | null | void is B | null | undefined spelled another way, and tsc folds
 // void | undefined to void, so the void is the only undefined it shows. Held as one pointer, its null and
-// its undefined were the same NULL, and x === undefined folded to false. Void alone isn't asked here: a
+// its undefined were the same `NULL`, and x === undefined folded to false. Void alone isn't asked here: a
 // value typed exactly void is a discarded result, whose reads H2 refuses (void_reads.go).
 // The type is read as the instance being lowered makes it (concrete), as mayHoldNull reads it: inside a
 // generic instance a value's own type is its type parameter T, and T given string | undefined holds
 // undefined though T itself carries no undefined flag (#sq84qqh).
 func (lowering *lowering) includesUndefined(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven.Flags()&checker.TypeFlagsUnion == 0 {
-		return proven.Flags()&checker.TypeFlagsUndefined != 0 || lowering.phantomUndefined(proven)
+	concrete := lowering.concrete(proven)
+	if concrete.Flags()&checker.TypeFlagsUnion == 0 {
+		return concrete.Flags()&checker.TypeFlagsUndefined != 0 || lowering.phantomUndefined(concrete)
 	}
-	for _, member := range proven.Types() {
+	for _, member := range concrete.Types() {
 		if member.Flags()&(checker.TypeFlagsUndefined|checker.TypeFlagsVoid) != 0 || lowering.phantomUndefined(member) {
 			return true
 		}
@@ -364,11 +364,11 @@ func (lowering *lowering) includesUndefined(proven *checker.Type) bool {
 
 // includesNull reads the type as the instance makes it, as includesUndefined does (#sq84qqh).
 func (lowering *lowering) includesNull(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven.Flags()&checker.TypeFlagsUnion == 0 {
-		return proven.Flags()&checker.TypeFlagsNull != 0
+	concrete := lowering.concrete(proven)
+	if concrete.Flags()&checker.TypeFlagsUnion == 0 {
+		return concrete.Flags()&checker.TypeFlagsNull != 0
 	}
-	for _, member := range proven.Types() {
+	for _, member := range concrete.Types() {
 		if lowering.includesNull(member) {
 			return true
 		}
@@ -626,6 +626,8 @@ type keepingPair struct {
 	singleCallable bool
 }
 
+// Mutates: visited is the walk's set of pairs met, shared with every call the walk makes, so a lap back to a pair
+// answers same.
 func (lowering *lowering) sameKeepingWalkMode(
 	from, to *checker.Type,
 	visited map[[2]*checker.Type]bool,
@@ -696,18 +698,19 @@ func (lowering *lowering) sameKeepingWalkMode(
 		}
 		// Visited is fresh per ordinary union block; nesting is shared across modes so the bound holds through callable
 		// fields.
+		unionVisited, unionNesting := visited, nesting
 		if !weakOnly {
-			visited = map[[2]*checker.Type]bool{}
-			if nesting == nil {
-				nesting = &keepingNesting{}
+			unionVisited = map[[2]*checker.Type]bool{}
+			if unionNesting == nil {
+				unionNesting = &keepingNesting{}
 			}
 		}
 		pair := [2]*checker.Type{from, to}
 		// Coinductive same: any false on the cycle fails the whole walk; see TestUnionKeepingRepeatingLapFinishes.
-		if visited[pair] {
+		if unionVisited[pair] {
 			return true
 		}
-		visited[pair] = true
+		unionVisited[pair] = true
 		callableCount := func(members []*checker.Type) int {
 			count := 0
 			for _, member := range members {
@@ -726,31 +729,33 @@ func (lowering *lowering) sameKeepingWalkMode(
 				if (member.Flags()&nullish != 0) != (target.Flags()&nullish != 0) {
 					continue
 				}
-				if !lowering.sameKeepingWalkMode(member, target, visited, true, nesting, insideSlot, singleCallable) {
+				if !lowering.sameKeepingWalkMode(member, target, unionVisited, true, unionNesting, insideSlot, singleCallable) {
 					return false
 				}
 			}
 		}
 		return true
 	}
-	from, to = lowering.present(from), lowering.present(to)
+	presentFrom, presentTo := lowering.present(from), lowering.present(to)
 	// An unreadable side answers same until #77r8j7m: the flat inversion stopped brands, generics and never (measured
 	// Nov 16). Coinductive same: any false on the cycle fails the whole walk; see TestUnionKeepingRepeatingLapFinishes.
-	if from == nil || to == nil || from == to || visited[[2]*checker.Type{from, to}] {
+	if presentFrom == nil || presentTo == nil || presentFrom == presentTo || visited[[2]*checker.Type{presentFrom, presentTo}] {
 		return true
 	}
-	visited[[2]*checker.Type{from, to}] = true
+	visited[[2]*checker.Type{presentFrom, presentTo}] = true
 	if weakOnly {
-		return lowering.sameKeepingStorage(from, to, visited, nesting, singleCallable)
+		return lowering.sameKeepingStorage(presentFrom, presentTo, visited, nesting, singleCallable)
 	}
-	if fromKind, toKind := lowering.typedArrayKind(from), lowering.typedArrayKind(to); fromKind != 0 || toKind != 0 {
+	if fromKind, toKind := lowering.typedArrayKind(presentFrom), lowering.typedArrayKind(presentTo); fromKind != 0 || toKind != 0 {
 		return fromKind != 0 && fromKind == toKind
 	}
-	if !lowering.nodeBufferView(from, to) {
+	if !lowering.nodeBufferView(presentFrom, presentTo) {
 		return false
 	}
-	if a, b := lowering.recordElement(from), lowering.recordElement(to); a != nil && b != nil {
-		return lowering.sameKeepingWalkMode(a, b, visited, false, nesting, true, false)
+	if fromElement, toElement := lowering.recordElement(presentFrom), lowering.recordElement(
+		presentTo,
+	); fromElement != nil && toElement != nil {
+		return lowering.sameKeepingWalkMode(fromElement, toElement, visited, false, nesting, true, false)
 	}
 	same := func(inside, viewed *checker.Type) bool {
 		fromKept, _ := lowering.kept(inside)
@@ -759,11 +764,11 @@ func (lowering *lowering) sameKeepingWalkMode(
 			lowering.sameKeepingWalkMode(inside, viewed, visited, false, nesting, true, false)
 	}
 	// Checked before the switch, so the property loop below still runs for these pairs.
-	if !lowering.sameLibraryTargetArguments(from, to, same) {
+	if !lowering.sameLibraryTargetArguments(presentFrom, presentTo, same) {
 		return false
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
 	switch {
 	case len(fromSignatures) > 0 && len(toSignatures) > 0:
 		sameCallable := func(inside, viewed *checker.Type) bool {
@@ -798,21 +803,21 @@ func (lowering *lowering) sameKeepingWalkMode(
 			lowering.checker.GetReturnTypeOfSignature(fromSignatures[0]),
 			lowering.checker.GetReturnTypeOfSignature(toSignatures[0]),
 		)
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		(lowering.isArrayType(from) ||
-			checker.IsTupleType(from) ||
-			lowering.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
-		fromArguments, toArguments := lowering.typeArguments(from), lowering.typeArguments(to)
+	case presentFrom.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		presentTo.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(lowering.isArrayType(presentFrom) ||
+			checker.IsTupleType(presentFrom) ||
+			lowering.isLibraryType(presentFrom, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+		fromArguments, toArguments := lowering.typeArguments(presentFrom), lowering.typeArguments(presentTo)
 		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 			if !same(fromArguments[index], toArguments[index]) {
 				return false
 			}
 		}
 	default:
-		for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
+		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
 			if viewed.Flags&ast.SymbolFlagsMethod != 0 {
-				if inside := lowering.checker.GetPropertyOfType(from, viewed.Name); inside != nil &&
+				if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name); inside != nil &&
 					!lowering.sameWeakMethodSlots(
 						lowering.checker.GetTypeOfSymbol(inside),
 						lowering.checker.GetTypeOfSymbol(viewed),
@@ -822,7 +827,7 @@ func (lowering *lowering) sameKeepingWalkMode(
 				continue
 			}
 			if inside := lowering.checker.GetPropertyOfType(
-				from,
+				presentFrom,
 				viewed.Name,
 			); inside != nil &&
 				!same(lowering.checker.GetTypeOfSymbol(inside), lowering.checker.GetTypeOfSymbol(viewed)) {
@@ -835,6 +840,8 @@ func (lowering *lowering) sameKeepingWalkMode(
 
 // sameKeepingStorage compares stored slots, including source methods facing view properties; only view methods stay
 // skipped.
+// Mutates: nesting is the walk's bound, shared with every call the walk makes, whose open pairs this marks going in
+// and deletes coming out.
 func (lowering *lowering) sameKeepingStorage(
 	from, to *checker.Type,
 	visited map[[2]*checker.Type]bool,
@@ -865,12 +872,12 @@ func (lowering *lowering) sameKeepingStorage(
 			// One callable side skips only signatures: storage falls through to its index/property comparison below.
 			return lowering.sameKeepingWalkMode(inside, viewed, visited, true, nesting, true, false)
 		}
-		inside, viewed = lowering.present(inside), lowering.present(viewed)
-		fromSignatures := lowering.checker.GetSignaturesOfType(inside, checker.SignatureKindCall)
-		toSignatures := lowering.checker.GetSignaturesOfType(viewed, checker.SignatureKindCall)
+		presentInside, presentViewed := lowering.present(inside), lowering.present(viewed)
+		fromSignatures := lowering.checker.GetSignaturesOfType(presentInside, checker.SignatureKindCall)
+		toSignatures := lowering.checker.GetSignaturesOfType(presentViewed, checker.SignatureKindCall)
 		if len(fromSignatures) != 1 || len(toSignatures) != 1 ||
-			len(lowering.checker.GetSignaturesOfType(inside, checker.SignatureKindConstruct)) != 0 ||
-			len(lowering.checker.GetSignaturesOfType(viewed, checker.SignatureKindConstruct)) != 0 ||
+			len(lowering.checker.GetSignaturesOfType(presentInside, checker.SignatureKindConstruct)) != 0 ||
+			len(lowering.checker.GetSignaturesOfType(presentViewed, checker.SignatureKindConstruct)) != 0 ||
 			len(fromSignatures[0].TypeParameters()) != 0 || len(toSignatures[0].TypeParameters()) != 0 {
 			return false
 		}
@@ -1059,9 +1066,9 @@ func (lowering *lowering) sameLibraryTargetArguments(
 }
 
 func (lowering *lowering) keepingCallable(proven *checker.Type) bool {
-	proven = lowering.present(proven)
-	return proven != nil && (len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
-		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0)
+	present := lowering.present(proven)
+	return present != nil && (len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindCall)) > 0 ||
+		len(lowering.checker.GetSignaturesOfType(present, checker.SignatureKindConstruct)) > 0)
 }
 
 // callableKeeping is the slot comparison shared by the callable walk and its rest diagnostic.
@@ -1074,7 +1081,7 @@ func (lowering *lowering) callableKeeping(
 	fromKept, _ := lowering.kept(inside)
 	toKept, _ := lowering.kept(viewed)
 	// A closure's slots have no dynamic type descriptor. Boxed unions and unboxed scalars
-	// need an adapter; references share the union pointer ABI. Intrinsic callback adapters
+	// need an adapter; references share the union pointer `ABI`. Intrinsic callback adapters
 	// instead call the source signature, not the library's wider view.
 	if declaration := signature.Declaration(); declaration == nil ||
 		!load.IsLibrary(ast.GetSourceFileOfNode(declaration)) {
@@ -1119,16 +1126,16 @@ func (lowering *lowering) restCollectedOtherwise(
 func (lowering *lowering) restElementHeldOtherwise(
 	from, to *checker.Type,
 ) (element, parameter *checker.Type, position int, ok bool) {
-	from, to = lowering.present(from), lowering.present(to)
-	if from == nil || to == nil {
+	presentFrom, presentTo := lowering.present(from), lowering.present(to)
+	if presentFrom == nil || presentTo == nil {
 		return nil, nil, 0, false
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
 	if len(fromSignatures) != 1 || len(toSignatures) != 1 {
 		return nil, nil, 0, false
 	}
-	visited := map[[2]*checker.Type]bool{{from, to}: true}
+	visited := map[[2]*checker.Type]bool{{presentFrom, presentTo}: true}
 	nesting := &keepingNesting{}
 	return lowering.restCollectedOtherwise(fromSignatures[0], toSignatures[0], func(inside, viewed *checker.Type) bool {
 		return lowering.callableKeeping(inside, viewed, toSignatures[0], visited, nesting)
@@ -1142,12 +1149,12 @@ func (lowering *lowering) restElementHeldOtherwise(
 // the weak sentence named the wrong cause for them (#bjtwhg8, five sites in tsc). slot is "result"
 // or "parameter <name>", own and viewed that slot's two types.
 func (lowering *lowering) callableBoxedSplit(from, to *checker.Type) (slot string, own, viewed *checker.Type, ok bool) {
-	from, to = lowering.present(from), lowering.present(to)
-	if from == nil || to == nil {
+	presentFrom, presentTo := lowering.present(from), lowering.present(to)
+	if presentFrom == nil || presentTo == nil {
 		return "", nil, nil, false
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
 	if len(fromSignatures) != 1 || len(toSignatures) != 1 {
 		return "", nil, nil, false
 	}
@@ -1291,6 +1298,8 @@ type restHiddenPair struct {
 // as taking `(...items: string[]) => void` would call a rest closure through a fixed type. Every pair
 // of call signatures is judged, overloads included. Only a method the library declares on both sides
 // is passed over, its member read off its own object, which the runtime dispatches by name.
+// Mutates: visited is the walk's set of pairs judged, shared with every call the walk makes, so each pair is judged
+// once.
 func (lowering *lowering) restHiddenWithin(from, to *checker.Type, flipped bool, visited map[restHiddenPair]bool) bool {
 	if from == nil || to == nil || from == to || visited[restHiddenPair{from, to, flipped}] {
 		return false
@@ -1315,21 +1324,23 @@ func (lowering *lowering) restHiddenWithin(from, to *checker.Type, flipped bool,
 		}
 		return false
 	}
-	from, to = lowering.present(from), lowering.present(to)
-	if from == nil || to == nil || from == to {
+	presentFrom, presentTo := lowering.present(from), lowering.present(to)
+	if presentFrom == nil || presentTo == nil || presentFrom == presentTo {
 		return false
 	}
-	if a, b := lowering.recordElement(from), lowering.recordElement(to); a != nil && b != nil {
-		return lowering.restHiddenWithin(a, b, flipped, visited)
+	if fromElement, toElement := lowering.recordElement(presentFrom), lowering.recordElement(
+		presentTo,
+	); fromElement != nil && toElement != nil {
+		return lowering.restHiddenWithin(fromElement, toElement, flipped, visited)
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
 	switch {
 	case len(fromSignatures) > 0 && len(toSignatures) > 0:
 		for _, source := range fromSignatures {
 			for _, view := range toSignatures {
-				if flipped && lowering.restHiddenByView(view, source, from) ||
-					!flipped && lowering.restHiddenByView(source, view, to) {
+				if flipped && lowering.restHiddenByView(view, source, presentFrom) ||
+					!flipped && lowering.restHiddenByView(source, view, presentTo) {
 					return true
 				}
 				sourceParameters, viewParameters := source.Parameters(), view.Parameters()
@@ -1353,20 +1364,20 @@ func (lowering *lowering) restHiddenWithin(from, to *checker.Type, flipped bool,
 				}
 			}
 		}
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		(lowering.isArrayType(from) ||
-			checker.IsTupleType(from) ||
-			lowering.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
-		fromArguments, toArguments := lowering.typeArguments(from), lowering.typeArguments(to)
+	case presentFrom.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		presentTo.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(lowering.isArrayType(presentFrom) ||
+			checker.IsTupleType(presentFrom) ||
+			lowering.isLibraryType(presentFrom, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+		fromArguments, toArguments := lowering.typeArguments(presentFrom), lowering.typeArguments(presentTo)
 		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 			if lowering.restHiddenWithin(fromArguments[index], toArguments[index], flipped, visited) {
 				return true
 			}
 		}
 	default:
-		for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
-			inside := lowering.checker.GetPropertyOfType(from, viewed.Name)
+		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
+			inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name)
 			if inside == nil || libraryDeclaredMethod(inside) && libraryDeclaredMethod(viewed) {
 				// A method the library declares on both sides is its member read off its own object (an
 				// array's splice overloads against a tuple's), which the runtime dispatches by name. A
@@ -1403,21 +1414,22 @@ func libraryDeclaredMethod(property *ast.Symbol) bool {
 // tupleSeenAsArray finds, in a value of type from seen as type to, the first tuple seen as an array:
 // at the top, or as an element, field, map key or value, parameter or result, all the way down as
 // sameKeeping walks. It returns the tuple's type and the array's, or nils.
+// Mutates: visited is the walk's set of pairs met, shared with every call the walk makes, so each pair is met once.
 func (lowering *lowering) tupleSeenAsArray(
 	from *checker.Type,
 	to *checker.Type,
 	visited map[[2]*checker.Type]bool,
 ) (*checker.Type, *checker.Type) {
-	from, to = lowering.present(from), lowering.present(to)
-	if from == nil || to == nil || from == to || visited[[2]*checker.Type{from, to}] {
+	presentFrom, presentTo := lowering.present(from), lowering.present(to)
+	if presentFrom == nil || presentTo == nil || presentFrom == presentTo || visited[[2]*checker.Type{presentFrom, presentTo}] {
 		return nil, nil
 	}
-	visited[[2]*checker.Type{from, to}] = true
-	if checker.IsTupleType(from) && !checker.IsTupleType(to) {
-		return from, to
+	visited[[2]*checker.Type{presentFrom, presentTo}] = true
+	if checker.IsTupleType(presentFrom) && !checker.IsTupleType(presentTo) {
+		return presentFrom, presentTo
 	}
-	fromSignatures := lowering.checker.GetSignaturesOfType(from, checker.SignatureKindCall)
-	toSignatures := lowering.checker.GetSignaturesOfType(to, checker.SignatureKindCall)
+	fromSignatures := lowering.checker.GetSignaturesOfType(presentFrom, checker.SignatureKindCall)
+	toSignatures := lowering.checker.GetSignaturesOfType(presentTo, checker.SignatureKindCall)
 	switch {
 	case len(fromSignatures) > 0 && len(toSignatures) > 0:
 		// A function is handed the other's arguments, and its results are seen as the other's.
@@ -1439,14 +1451,14 @@ func (lowering *lowering) tupleSeenAsArray(
 			lowering.checker.GetReturnTypeOfSignature(toSignatures[0]),
 			visited,
 		)
-	case from.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		to.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
-		(lowering.isArrayType(from) ||
-			checker.IsTupleType(from) ||
-			lowering.isLibraryType(from, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
-		fromArguments, toArguments := lowering.typeArguments(from), lowering.typeArguments(to)
-		if checker.IsTupleType(from) && lowering.isArrayType(to) {
-			return from, to
+	case presentFrom.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		presentTo.ObjectFlags()&checker.ObjectFlagsReference != 0 &&
+		(lowering.isArrayType(presentFrom) ||
+			checker.IsTupleType(presentFrom) ||
+			lowering.isLibraryType(presentFrom, "Map", "ReadonlyMap", "Set", "ReadonlySet")):
+		fromArguments, toArguments := lowering.typeArguments(presentFrom), lowering.typeArguments(presentTo)
+		if checker.IsTupleType(presentFrom) && lowering.isArrayType(presentTo) {
+			return presentFrom, presentTo
 		}
 		for index := 0; index < len(fromArguments) && index < len(toArguments); index++ {
 			if tuple, array := lowering.tupleSeenAsArray(
@@ -1458,11 +1470,11 @@ func (lowering *lowering) tupleSeenAsArray(
 			}
 		}
 	default:
-		for _, viewed := range lowering.checker.GetPropertiesOfType(to) {
+		for _, viewed := range lowering.checker.GetPropertiesOfType(presentTo) {
 			if viewed.Flags&ast.SymbolFlagsMethod != 0 {
 				continue
 			}
-			if inside := lowering.checker.GetPropertyOfType(from, viewed.Name); inside != nil {
+			if inside := lowering.checker.GetPropertyOfType(presentFrom, viewed.Name); inside != nil {
 				if tuple, array := lowering.tupleSeenAsArray(
 					lowering.checker.GetTypeOfSymbol(inside),
 					lowering.checker.GetTypeOfSymbol(viewed),
@@ -1479,6 +1491,7 @@ func (lowering *lowering) tupleSeenAsArray(
 // present is a type without undefined, and a Weak's narrowing without its brand: the one object,
 // array, map or function type it is, or nil when it's none or several.
 func (lowering *lowering) present(proven *checker.Type) *checker.Type {
+	defined := proven
 	if proven.Flags()&checker.TypeFlagsUnion != 0 {
 		var only *checker.Type
 		for _, member := range proven.Types() {
@@ -1493,15 +1506,15 @@ func (lowering *lowering) present(proven *checker.Type) *checker.Type {
 		if only == nil {
 			return nil
 		}
-		proven = only
+		defined = only
 	}
-	if target := lowering.weakTarget(proven); target != nil {
-		proven = target
+	if target := lowering.weakTarget(defined); target != nil {
+		defined = target
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 {
+	if defined.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
-	return proven
+	return defined
 }
 
 // keepsWeak reads retention from Weak brands without representation's checker relations.
@@ -1512,16 +1525,16 @@ func (lowering *lowering) keepsWeak(proven *checker.Type) (weak, known bool) {
 	if lowering.weakTarget(proven) != nil {
 		return true, true
 	}
-	proven = lowering.concrete(proven)
+	concrete := lowering.concrete(proven)
 	// concrete preserves nil input and can substitute a nil target from an incomplete mapper.
-	if proven == nil {
+	if concrete == nil {
 		return false, false
 	}
-	if proven.Flags()&checker.TypeFlagsTypeParameter != 0 {
-		return lowering.substitution[proven] == ir.Weak, true
+	if concrete.Flags()&checker.TypeFlagsTypeParameter != 0 {
+		return lowering.substitution[concrete] == ir.Weak, true
 	}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if lowering.weakTarget(member) != nil {
 				return true, true
 			}
@@ -1543,13 +1556,14 @@ func (lowering *lowering) kept(proven *checker.Type) (ir.Type, bool) {
 // typeArguments is a generic type's arguments, Map<K, V>'s K and V, through a Weak's narrowing
 // (Map<K, V> & WeakBrand), or nil for a type that has none.
 func (lowering *lowering) typeArguments(proven *checker.Type) []*checker.Type {
+	generic := proven
 	if target := lowering.weakTarget(proven); target != nil {
-		proven = target
+		generic = target
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 || proven.ObjectFlags()&checker.ObjectFlagsReference == 0 {
+	if generic.Flags()&checker.TypeFlagsObject == 0 || generic.ObjectFlags()&checker.ObjectFlagsReference == 0 {
 		return nil
 	}
-	return lowering.checker.GetTypeArguments(proven)
+	return lowering.checker.GetTypeArguments(generic)
 }
 
 // weakTarget is the Target of Target & WeakBrand, the present half of a Weak<Target>, or nil for
@@ -1622,16 +1636,16 @@ func (lowering *lowering) enumNeverValue(node *ast.Node) (ir.Expression, error) 
 	if value, known, processValueError := lowering.processValue(node); known {
 		return value, processValueError
 	}
-	if value, known, nodeFsDirectoryValueError := lowering.nodeFSDirectoryValue(node); known {
+	if value, known, nodeFsDirectoryValueError := lowering.nodeFsDirectoryValue(node); known {
 		return value, nodeFsDirectoryValueError
 	}
-	node = ast.SkipParentheses(node)
+	bare := ast.SkipParentheses(node)
 	// An optional chain longer than one step runs its steps under one guard (optional_chain.go), which
 	// lowers its last step again through unparenthesizedValue with the receiver held.
-	if lowering.optionalChainEntry(node) {
-		return lowering.optionalChain(node)
+	if lowering.optionalChainEntry(bare) {
+		return lowering.optionalChain(bare)
 	}
-	return lowering.unparenthesizedValue(node)
+	return lowering.unparenthesizedValue(bare)
 }
 
 // unparenthesizedValue is enumNeverValue's lowering of a node its parentheses are gone from, which
@@ -2104,9 +2118,11 @@ var comparisons = map[ast.Kind]ir.Operator{
 func (lowering *lowering) combine(
 	node *ast.Node,
 	operator ast.Kind,
-	left ir.Expression,
-	right ir.Expression,
+	leftOperand ir.Expression,
+	rightOperand ir.Expression,
 ) (ir.Expression, error) {
+	// left and right are the operands as the steps below fit them to each other's representation.
+	left, right := leftOperand, rightOperand
 	if (operator == ast.KindEqualsEqualsToken || operator == ast.KindExclamationEqualsToken) &&
 		lowering.placeholderNullishTest(node) {
 		value := left
@@ -2481,31 +2497,32 @@ func (lowering *lowering) programClassesConvert() bool {
 // elements are strings, held as references, so ArrayOfScalars is false for it, and an empty one joins as
 // "". That's row 205 and Adamic's ruling on + over a union (Nov 22, family 69), taken for tsc's diagnostic
 // arguments, `"" + args[i]` over `string | number | boolean | readonly string[] | SourceFile` (family 86).
+// Mutates: visited is the walk's set of types met, shared with every call the walk makes, so each type is met once.
 func (lowering *lowering) addedObjectsConvert(proven *checker.Type, visited map[*checker.Type]bool) bool {
-	proven = lowering.concrete(proven)
-	if visited[proven] {
+	concrete := lowering.concrete(proven)
+	if visited[concrete] {
 		return true
 	}
-	visited[proven] = true
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	visited[concrete] = true
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if !lowering.addedObjectsConvert(member, visited) {
 				return false
 			}
 		}
 		return true
 	}
-	if proven.Flags()&checker.TypeFlagsObject == 0 {
-		return proven.Flags()&(checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) == 0
+	if concrete.Flags()&checker.TypeFlagsObject == 0 {
+		return concrete.Flags()&(checker.TypeFlagsIntersection|checker.TypeFlagsNonPrimitive|checker.TypeFlagsUnknown|checker.TypeFlagsAny|checker.TypeFlagsTypeParameter) == 0
 	}
-	if lowering.isArrayType(proven) {
-		return lowering.concrete(lowering.elementTypeOfArray(proven)).Flags() == checker.TypeFlagsString
+	if lowering.isArrayType(concrete) {
+		return lowering.concrete(lowering.elementTypeOfArray(concrete)).Flags() == checker.TypeFlagsString
 	}
-	if len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0 ||
-		len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindConstruct)) > 0 {
+	if len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindCall)) > 0 ||
+		len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindConstruct)) > 0 {
 		return false
 	}
-	symbol := lowering.unbranded(proven).Symbol()
+	symbol := lowering.unbranded(concrete).Symbol()
 	if symbol == nil || len(symbol.Declarations) == 0 {
 		return false
 	}
@@ -2687,10 +2704,10 @@ func typeName(valueType ir.Type) string {
 // string or undefined.
 func (lowering *lowering) writable(proven *checker.Type) bool {
 	// Judge the members this instantiation stores, rather than the generic binder.
-	proven = lowering.concrete(proven)
-	members := []*checker.Type{proven}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		members = proven.Types()
+	concrete := lowering.concrete(proven)
+	members := []*checker.Type{concrete}
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		members = concrete.Types()
 	}
 	for _, member := range members {
 		if member.Flags()&checker.TypeFlagsUndefined != 0 {
@@ -3152,7 +3169,7 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	)
 	if len(signatures) == 1 && lowering.censusNeverRestSignature(signatures[0]) {
 		// never[] admits a zero-argument call in TypeScript. The erased slot does
-		// not retain a source signature to prove its required arguments or ABI.
+		// not retain a source signature to prove its required arguments or `ABI`.
 		return nil, lowering.notYet(node, "a call through an erased never-rest callable marker")
 	}
 	// A forEach through a collection view parameter keeps what its callback is, for the MapForEach it
@@ -3382,10 +3399,6 @@ func (lowering *lowering) callClosure(node *ast.Node) (ir.Expression, error) {
 	return lowering.overloadResultCheck(node, value)
 }
 
-// Optional booleans have a three-state byte in the function-call ABI.
-// General union arguments still need a representation adapter.
-func argumentSlotless(valueType ir.Type) bool { return valueType == ir.Union }
-
 // valueSlotStops is lowering's own judgment of a value seen as the slot it goes into, beside the refusal
 // registry's: valueSlotTags, and valueSlotKeeps for a value held by reference. expression runs the two
 // halves where it lowers the value, against the value's own slot. A write that can land under a slot it
@@ -3434,7 +3447,7 @@ func (lowering *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) err
 		node,
 	); !lowering.nodeBufferSlotView(own, slot) &&
 		!lowering.nodeBufferReadArgument(node) &&
-		!lowering.nodeFSFileBufferArgument(node) {
+		!lowering.nodeFsFileBufferArgument(node) {
 		return lowering.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")
 	}
 	// Any other host object may be seen through a type only as far as its registration names
@@ -3467,7 +3480,7 @@ func (lowering *lowering) valueSlotKeeps(node *ast.Node, slot *checker.Type) err
 		lowering.checker.GetTypeAtLocation(node),
 	); !lowering.typedArraySetArgument(node) &&
 		!lowering.nodeBufferReadArgument(node) &&
-		!lowering.nodeFSFileBufferArgument(node) &&
+		!lowering.nodeFsFileBufferArgument(node) &&
 		!keeps(own, slot, map[[2]*checker.Type]bool{}) {
 		if lowering.keptBufferUnionView {
 			return lowering.notYet(node, "Buffer or Hash viewed as another object type (native host internal slots)")

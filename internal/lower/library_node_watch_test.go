@@ -130,6 +130,7 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, prefix+probe.code)
 			var notYet *NotYet
 			if !errors.As(lowerSourceError, &notYet) || notYet.What != probe.want {
@@ -170,6 +171,7 @@ func TestNodeWatchInheritedOnStaysNotYet(test *testing.T) {
 	test.Parallel()
 	for _, probe := range inheritedOnSources {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, probe.code)
 			var notYet *NotYet
 			if !errors.As(lowerSourceError, &notYet) || !strings.Contains(notYet.What, probe.want) {
@@ -182,8 +184,9 @@ func TestNodeWatchInheritedOnStaysNotYet(test *testing.T) {
 // Library's mutant: the inherited declaration registered instead of FSWatcher's own name lets the
 // second host type's direct call lower, which TestNodeWatchInheritedOnStaysNotYet refuses. Its view is
 // then stopped by the second guard, nodeHostMethodOffShape (#sn788gx): ChildProcess's shape holds no on,
-// so a view naming it is NotYet whatever the registration says. Not parallel: it changes the
-// registration every lowering reads, while the parallel tests wait.
+// so a view naming it is NotYet whatever the registration says.
+// Not parallel: it changes implementedNodeMembers, the registration every lowering reads, while the parallel tests
+// wait.
 func TestNodeWatchInheritedOnMutant(test *testing.T) {
 	const inherited = "node:events.InternalEventEmitter.on"
 	if implementedNodeMembers[inherited] {
@@ -244,6 +247,7 @@ const watcher = fs.watch('.', {persistent: true}, listener);
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceError := lowerSource(test, prefix+probe.code)
 			var refused *Refused
 			var notYet *NotYet

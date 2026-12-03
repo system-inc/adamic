@@ -328,7 +328,8 @@ func TestNoCapturedOrEnvironmentLocalCanHoldAGenerator(test *testing.T) {
 	if len(paths) < 50 {
 		test.Fatalf("found only %d programs: the globs no longer find the fixtures", len(paths))
 	}
-	var nested, callee *ir.Program
+	var nested *ir.Program
+	var callee *ir.Program
 	for _, path := range paths {
 		loaded, loadError := load.Load([]string{path})
 		if loadError != nil {

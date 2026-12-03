@@ -46,7 +46,9 @@ console.log(String(f(b).n));
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	var overload, implementation, base *ast.Node
+	var overload *ast.Node
+	var implementation *ast.Node
+	var base *ast.Node
 	for _, statement := range file.Statements.Nodes {
 		switch {
 		case statement.Kind == ast.KindInterfaceDeclaration:

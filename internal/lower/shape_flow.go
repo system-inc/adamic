@@ -271,7 +271,13 @@ func rewriteShapeStatements(body []ir.Statement, rewrite func(any) any) []ir.Sta
 			return value
 		}
 	}
-	return transform(reflect.ValueOf(body)).Interface().([]ir.Statement)
+	transformed := transform(reflect.ValueOf(body)).Interface()
+	rewritten, isStatements := transformed.([]ir.Statement)
+	if !isStatements {
+		// Invariant: transform gives back a value of the type it was handed, and it was handed a []ir.Statement.
+		panic(fmt.Sprintf("rewriteShapeStatements: the rewritten body is a %T", transformed))
+	}
+	return rewritten
 }
 
 // Projection is queried only by shape proofs. Graph-regions traversal stays unchanged.
@@ -343,13 +349,15 @@ func (graph *allocationFlowGraph) projectedSources(
 	expression ir.Expression,
 	depth int,
 ) ([]ir.Expression, []string, bool) {
+	projected := expression
 	if read, ok := expression.(ir.ViewElement); ok {
-		expression = ir.ArrayIndex{Array: read.Array, Index: read.Index, Relative: read.Relative}
+		projected = ir.ArrayIndex{Array: read.Array, Index: read.Index, Relative: read.Relative}
 	}
 	var receiver ir.Expression
 	name := ""
 	array := false
-	switch value := expression.(type) {
+	element := 0
+	switch value := projected.(type) {
 	case ir.Property:
 		receiver, name = value.Object, value.Name
 	case ir.ArrayIndex:
@@ -359,7 +367,8 @@ func (graph *allocationFlowGraph) projectedSources(
 		if !ok || key.Value < 0 || key.Value != float64(int(key.Value)) || value.Relative {
 			return nil, []string{"dynamic or relative element key not certified"}, true
 		}
-		name = strconv.Itoa(int(key.Value))
+		element = int(key.Value)
+		name = strconv.Itoa(element)
 	default:
 		return nil, nil, false
 	}
@@ -394,12 +403,11 @@ func (graph *allocationFlowGraph) projectedSources(
 			}
 		}
 		if literal, ok := index.arrays[site]; ok && array {
-			key, _ := strconv.Atoi(name)
 			if len(literal.Spread) > 0 {
 				reasons = append(reasons, "spread element projection not certified")
 			}
-			if key < len(literal.Elements) {
-				sources = append(sources, literal.Elements[key])
+			if element < len(literal.Elements) {
+				sources = append(sources, literal.Elements[element])
 				found = true
 			}
 		}

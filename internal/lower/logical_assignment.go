@@ -16,9 +16,9 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 	binary := node.AsBinaryExpression()
 	target := ast.SkipParentheses(binary.Left)
 	var right ir.Expression
-	result, err := lowering.typeOf(node)
-	if err != nil {
-		return nil, err
+	result, typeOfNodeError := lowering.typeOf(node)
+	if typeOfNodeError != nil {
+		return nil, typeOfNodeError
 	}
 	assignment := ir.LogicalAssignment{Of: result, Operator: "||="}
 	if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandEqualsToken {
@@ -29,9 +29,10 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 	}
 	switch target.Kind {
 	case ast.KindIdentifier:
-		right, err = lowering.expression(binary.Right)
-		if err != nil {
-			return nil, err
+		var rightError error
+		right, rightError = lowering.expression(binary.Right)
+		if rightError != nil {
+			return nil, rightError
 		}
 		local, known := lowering.local(target)
 		if !known || lowering.caught[lowering.symbol(target)] || lowering.alwaysUndefined[lowering.symbol(target)] {
@@ -42,9 +43,9 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 		assignment.Read = ir.Read{Local: local, Of: of, Checked: lowering.checked(local)}
 		assignment.Write = ir.Assign{Local: local, Value: fit(right, of), Checked: lowering.checked(local)}
 	case ast.KindPropertyAccessExpression:
-		write, err := lowering.setProperty(target, binary.Right)
-		if err != nil {
-			return nil, err
+		write, setPropertyError := lowering.setProperty(target, binary.Right)
+		if setPropertyError != nil {
+			return nil, setPropertyError
 		}
 		store, known := write[0].(ir.SetProperty)
 		if !known {
@@ -69,23 +70,24 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 			Absent: field != nil && field.Flags&ast.SymbolFlagsOptional != 0,
 		})
 	case ast.KindElementAccessExpression:
-		right, err = lowering.expression(binary.Right)
-		if err != nil {
-			return nil, err
+		var rightError error
+		right, rightError = lowering.expression(binary.Right)
+		if rightError != nil {
+			return nil, rightError
 		}
 		access := target.AsElementAccessExpression()
-		object, err := lowering.expression(access.Expression)
-		if err != nil {
-			return nil, err
+		object, objectError := lowering.expression(access.Expression)
+		if objectError != nil {
+			return nil, objectError
 		}
-		key, err := lowering.expression(access.ArgumentExpression)
-		if err != nil {
-			return nil, err
+		key, keyError := lowering.expression(access.ArgumentExpression)
+		if keyError != nil {
+			return nil, keyError
 		}
 		if object.Type() == ir.Array {
-			element, err := lowering.elementType(access.Expression)
-			if err != nil {
-				return nil, err
+			element, elementTypeError := lowering.elementType(access.Expression)
+			if elementTypeError != nil {
+				return nil, elementTypeError
 			}
 			if key.Type() != ir.Number {
 				return nil, lowering.notYet(target, "an array index that isn't a number")
@@ -99,8 +101,8 @@ func (lowering *lowering) logicalAssignment(node *ast.Node) (ir.Expression, erro
 				Site:    lowering.writeSite(access.Expression),
 			}
 		} else if object.Type() == ir.Object && key.Type() == ir.String {
-			of, err := lowering.typeOf(target)
-			if err != nil || slotless(of) {
+			of, typeOfError := lowering.typeOf(target)
+			if typeOfError != nil || slotless(of) {
 				return nil, lowering.notYet(target, "a logical assignment to this computed field")
 			}
 			names := lowering.concrete(lowering.checker.GetTypeAtLocation(access.ArgumentExpression))

@@ -16,8 +16,8 @@ import (
 func TestUndecidedCycleReadsUseReadyChecks(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
-		name, a, b, entry, output string
-		fails                     bool
+		name, aSource, bSource, entry, output string
+		fails                                 bool
 	}{
 		{
 			"early value",
@@ -77,8 +77,9 @@ func TestUndecidedCycleReadsUseReadyChecks(test *testing.T) {
 		},
 	} {
 		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
 			directory := test.TempDir()
-			for name, source := range map[string]string{"a.a": probe.a, "b.a": probe.b} {
+			for name, source := range map[string]string{"a.a": probe.aSource, "b.a": probe.bSource} {
 				if writeError := os.WriteFile(
 					filepath.Join(directory, name),
 					[]byte(source),

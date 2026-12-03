@@ -98,24 +98,25 @@ func (lowering *lowering) primitiveObjectView(node *ast.Node, source, target *ch
 		}
 		return nil
 	}
+	unbranded := source
 	if base := lowering.phantomBase(source); base != nil {
-		source = base
+		unbranded = base
 	}
-	primitive, flags := primitiveObjectKind(source)
+	primitive, flags := primitiveObjectKind(unbranded)
 	if primitive == "" {
 		return nil
 	}
 	if target.Flags()&checker.TypeFlagsUnion != 0 {
 		for _, member := range target.Types() {
-			if member.Flags()&flags != 0 && lowering.checker.IsTypeAssignableTo(source, member) {
+			if member.Flags()&flags != 0 && lowering.checker.IsTypeAssignableTo(unbranded, member) {
 				return nil
 			}
 		}
 		for _, member := range target.Types() {
-			if lowering.checker.IsTypeAssignableTo(source, member) {
+			if lowering.checker.IsTypeAssignableTo(unbranded, member) {
 				if primitiveObjectViewError := lowering.primitiveObjectView(
 					node,
-					source,
+					unbranded,
 					member,
 				); primitiveObjectViewError != nil {
 					return primitiveObjectViewError

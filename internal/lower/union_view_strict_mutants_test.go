@@ -61,6 +61,8 @@ func TestProduct_UnionViewStrictRegisteredMutant(test *testing.T) {
 func TestUnionViewStrictMutantsAreCaught(test *testing.T) {
 	test.Parallel()
 	for _, unionViewStrictMutation := range unionViewStrictMutations {
+		// Not parallel: each subtest builds and runs a mutant binary of this package, and they share the box with
+		// the package's own tests, so they run one at a time.
 		test.Run(unionViewStrictMutation.name, func(test *testing.T) {
 			binary := unionViewStrictMutantBinary(test, unionViewStrictMutation)
 			command := exec.CommandContext(

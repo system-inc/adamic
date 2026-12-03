@@ -11,6 +11,9 @@ import (
 // Ask the pinned checker to infer exactly the signature it relates to the concrete
 // slot. This is a reference to its shim dependency, not a second inference engine.
 //
+// Unsafe: this declaration is instantiateSignatureInContextOf's own signature in the checker go.work pins, its
+// receiver first.
+//
 //go:linkname instantiateSignatureInContextOf github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).instantiateSignatureInContextOf
 func instantiateSignatureInContextOf(
 	receiver *checker.Checker,
@@ -122,19 +125,19 @@ func (lowering *lowering) genericFunctionIdentityCall(node *ast.Node) error {
 }
 
 func (lowering *lowering) functionIdentityType(proven *checker.Type) bool {
-	proven = lowering.concrete(proven)
-	if proven == nil {
+	concrete := lowering.concrete(proven)
+	if concrete == nil {
 		return false
 	}
-	if proven.Flags()&checker.TypeFlagsUnion != 0 {
-		for _, member := range proven.Types() {
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		for _, member := range concrete.Types() {
 			if lowering.functionIdentityType(member) {
 				return true
 			}
 		}
 		return false
 	}
-	return len(lowering.checker.GetSignaturesOfType(proven, checker.SignatureKindCall)) > 0
+	return len(lowering.checker.GetSignaturesOfType(concrete, checker.SignatureKindCall)) > 0
 }
 
 // Constructing a collection already hashes and deduplicates its keys, before
@@ -169,6 +172,9 @@ func (lowering *lowering) contextualGenericSignature(node *ast.Node, target *che
 	return instantiateSignatureInContextOf(lowering.checker, target, signatures[0], nil, nil)
 }
 
+// Unsafe: this declaration is getOrCreateTypeFromSignature's own signature in the checker go.work pins, its receiver
+// first.
+//
 //go:linkname typeFromSignature github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getOrCreateTypeFromSignature
 func typeFromSignature(receiver *checker.Checker, signature *checker.Signature) *checker.Type
 

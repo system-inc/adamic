@@ -14,6 +14,54 @@ import (
 	"testing"
 )
 
+// signatureReaders are the functions a refusal rule reaches that read a call's resolved signature for
+// something other than the slot an argument goes into, each with what it reads instead. Any other reader
+// asks slotSet first (TestRefusalRulesReadTheirSlotThroughSlotType).
+var signatureReaders = map[string]string{
+	"reachFrom":                         "a call's resolved signature in the rejects walk, only to find the inferred arrow body the call runs; no argument slot is read",
+	"inferredArrowOperands":             "an inner predicate call's own signature, for its claim on its first parameter; no argument slot of the arrow's call is read",
+	"relativePredicateMembership":       "the predicate claim's parameter index, only to name the argument's source text in a refined field's checked read; no argument slot is read",
+	"workerEnvironmentCheck":            "the original parameter declaration's nominal interface identity, not the instantiated argument slot; relationSite already judges that slot through slotType and honors slotSet",
+	"resolvedDeclaration":               "the Apple overload declaration, to select its foreign-call tag; no argument parameter slot is read",
+	"foreignNew":                        "the Apple constructor declaration, to select its init tag; native arguments are converted by that tag, not a contextual parameter slot",
+	"boundKeyedLength":                  "the callee's declaration, parameter count and symbols, to recognize a keyed bound-length helper; no argument is judged against a parameter's slot",
+	"brandedCall":                       "the callee's type predicate, to judge a call that narrows its argument to a branded supertype",
+	"narrowOverloadCall":                "the declaration a call resolves to, to ask whether its result is checked at the call; no argument is judged against a parameter's slot",
+	"overloadCertificateCall":           "the declaration a call resolves to, to judge the call by that overload's census verdict or its set's, to ask whether certificate A or B or the node-test proof serves it, whether the call enters it directly, and how the instance it calls stores its result; no argument is judged against a parameter's slot",
+	"overloadGuardedFails":              "the guarded-array certificate's Debug.fail call, whose resolved result it reads to see that it never returns; no argument is judged against a parameter's slot",
+	"overloadGuardedReadClaimAt":        "a call's resolved overload and its test parameter's claim, to key the element reads a certified NodeArray result is checked at; no argument is judged against a parameter's slot",
+	"restAdapterCallback":               "whether the signature a call resolves to is the library's, to name the adapter a callback literal goes to; no argument is judged against a parameter's slot",
+	"overloadResultCheck":               "the declaration a call resolves to and its result type, to check the call's result; no argument is judged against a parameter's slot",
+	"brandedChainUse":                   "the callee's type predicate and the claimed parameter's type, to judge whether a rule-1 binding is only passed on",
+	"carrier":                           "the callee's declaration, to follow a predicate's false side into it",
+	"censusCallReturnsUndefined":        "the callee's declaration, to read what it returns",
+	"censusOverloadResult":              "the callee's declaration and type predicate, to pick a census overload",
+	"censusPredicateMarkerContract":     "an argument's parameter, only to accept a marker function passed to a never-rest callback; lib's any parameter is none, so it fails closed",
+	"checkedFunctionTypeCall":           "the callee's signature, to check a function type's predicate claim at the call",
+	"checkedPredicateInferredPart":      "the callee's type predicate, to read the part it narrows",
+	"checkedPredicateInferredReference": "the callee's type predicate, to read the reference it narrows",
+	"checkedPredicateResult":            "the callee's declaration, to check a predicate's claim at the call",
+	"classGenericCall":                  "the callee's instantiation, to lower a generic class's method",
+	"detachedOwnOpaqueArgument":         "a parameter's declaration, to find the own-property helper by name",
+	"generatorCallee":                   "the callee's declaration, to route a generator called other than by its name by its origin",
+	"instantiateFunction":               "the callee's instantiation, to lower a generic function",
+	"kindPredicateStep":                 "the callee's type predicate, to read the type an exact kind predicate claims for its narrowing; no argument is judged against a parameter's slot",
+	"nodeArrayPositionProven":           "the callee's type predicate, to see that a call proves NodeArray<E> & readonly [T1..Tn] for the read's receiver; no argument parameter slot is read",
+	"libraryCallOnPrimitives":           "the callee's declaration, whether the library or the prelude declares it, to judge a call that can't reach program code",
+	"libraryCallResult":                 "the callee's declaration, whether the library declares it",
+	"objectAssignCall":                  "the callee's declaration, whether it is lib's ObjectConstructor.assign; each source is judged by its own type, never by a parameter's slot",
+	"optionalChainResult":               "the type the last call of a guarded optional chain returns, from its resolved signature, so the chain's own undefined isn't read as the call's (#cdpxjmb); no argument is judged against a parameter's slot",
+	"optionalChainVoid":                 "whether the last call of a guarded optional chain returns void, so the guard makes it a statement (#cdpxjmb); no argument is judged against a parameter's slot",
+	"walkPlaceholderSlots":              "a program parameter's symbol, to carry a placeholder into it; lib's any parameter is never a placeholder",
+	"predicateArguments":                "the callee's declaration and type predicate, to check the predicate's argument",
+	"predicateProducerProven":           "a producer call's result type, to read the claim its returned predicate makes at this call",
+	"predicateUseDirectionsWithReads":   "the callee's type predicate, to read which way a call narrows",
+	"recordInterveningMutation":         "the callee's declaration, to look for a write in its body",
+	"recordPrototypeKey":                "the callee's declaration, to follow an argument into its parameter's key",
+	"speculativeCast":                   "the callee's callback parameter, to recognize tsc's speculation helpers by shape",
+	"typeArgumentBindings":              "the callee's instantiation, to find each type argument it binds to a constrained type parameter; an argument it's inferred from is judged against its parameter typed by the constraint (judgeBinding), never by the parameter's slot",
+}
+
 // Every refusal rule reads the slot it judges a value against through l.slotType, never from the
 // checker, so a caller that sets a slot the checker doesn't give (a delayed Array write's element) and
 // runs the registry over a value is judged by every rule, not by the ones a second list remembered
@@ -169,54 +217,6 @@ func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
 			test.Errorf("the walk from the registry never reached %s", name)
 		}
 	}
-}
-
-// signatureReaders are the functions a refusal rule reaches that read a call's resolved signature for
-// something other than the slot an argument goes into, each with what it reads instead. Any other reader
-// asks slotSet first (TestRefusalRulesReadTheirSlotThroughSlotType).
-var signatureReaders = map[string]string{
-	"reachFrom":                         "a call's resolved signature in the rejects walk, only to find the inferred arrow body the call runs; no argument slot is read",
-	"inferredArrowOperands":             "an inner predicate call's own signature, for its claim on its first parameter; no argument slot of the arrow's call is read",
-	"relativePredicateMembership":       "the predicate claim's parameter index, only to name the argument's source text in a refined field's checked read; no argument slot is read",
-	"workerEnvironmentCheck":            "the original parameter declaration's nominal interface identity, not the instantiated argument slot; relationSite already judges that slot through slotType and honors slotSet",
-	"resolvedDeclaration":               "the Apple overload declaration, to select its foreign-call tag; no argument parameter slot is read",
-	"foreignNew":                        "the Apple constructor declaration, to select its init tag; native arguments are converted by that tag, not a contextual parameter slot",
-	"boundKeyedLength":                  "the callee's declaration, parameter count and symbols, to recognize a keyed bound-length helper; no argument is judged against a parameter's slot",
-	"brandedCall":                       "the callee's type predicate, to judge a call that narrows its argument to a branded supertype",
-	"narrowOverloadCall":                "the declaration a call resolves to, to ask whether its result is checked at the call; no argument is judged against a parameter's slot",
-	"overloadCertificateCall":           "the declaration a call resolves to, to judge the call by that overload's census verdict or its set's, to ask whether certificate A or B or the node-test proof serves it, whether the call enters it directly, and how the instance it calls stores its result; no argument is judged against a parameter's slot",
-	"overloadGuardedFails":              "the guarded-array certificate's Debug.fail call, whose resolved result it reads to see that it never returns; no argument is judged against a parameter's slot",
-	"overloadGuardedReadClaimAt":        "a call's resolved overload and its test parameter's claim, to key the element reads a certified NodeArray result is checked at; no argument is judged against a parameter's slot",
-	"restAdapterCallback":               "whether the signature a call resolves to is the library's, to name the adapter a callback literal goes to; no argument is judged against a parameter's slot",
-	"overloadResultCheck":               "the declaration a call resolves to and its result type, to check the call's result; no argument is judged against a parameter's slot",
-	"brandedChainUse":                   "the callee's type predicate and the claimed parameter's type, to judge whether a rule-1 binding is only passed on",
-	"carrier":                           "the callee's declaration, to follow a predicate's false side into it",
-	"censusCallReturnsUndefined":        "the callee's declaration, to read what it returns",
-	"censusOverloadResult":              "the callee's declaration and type predicate, to pick a census overload",
-	"censusPredicateMarkerContract":     "an argument's parameter, only to accept a marker function passed to a never-rest callback; lib's any parameter is none, so it fails closed",
-	"checkedFunctionTypeCall":           "the callee's signature, to check a function type's predicate claim at the call",
-	"checkedPredicateInferredPart":      "the callee's type predicate, to read the part it narrows",
-	"checkedPredicateInferredReference": "the callee's type predicate, to read the reference it narrows",
-	"checkedPredicateResult":            "the callee's declaration, to check a predicate's claim at the call",
-	"classGenericCall":                  "the callee's instantiation, to lower a generic class's method",
-	"detachedOwnOpaqueArgument":         "a parameter's declaration, to find the own-property helper by name",
-	"generatorCallee":                   "the callee's declaration, to route a generator called other than by its name by its origin",
-	"instantiateFunction":               "the callee's instantiation, to lower a generic function",
-	"kindPredicateStep":                 "the callee's type predicate, to read the type an exact kind predicate claims for its narrowing; no argument is judged against a parameter's slot",
-	"nodeArrayPositionProven":           "the callee's type predicate, to see that a call proves NodeArray<E> & readonly [T1..Tn] for the read's receiver; no argument parameter slot is read",
-	"libraryCallOnPrimitives":           "the callee's declaration, whether the library or the prelude declares it, to judge a call that can't reach program code",
-	"libraryCallResult":                 "the callee's declaration, whether the library declares it",
-	"objectAssignCall":                  "the callee's declaration, whether it is lib's ObjectConstructor.assign; each source is judged by its own type, never by a parameter's slot",
-	"optionalChainResult":               "the type the last call of a guarded optional chain returns, from its resolved signature, so the chain's own undefined isn't read as the call's (#cdpxjmb); no argument is judged against a parameter's slot",
-	"optionalChainVoid":                 "whether the last call of a guarded optional chain returns void, so the guard makes it a statement (#cdpxjmb); no argument is judged against a parameter's slot",
-	"walkPlaceholderSlots":              "a program parameter's symbol, to carry a placeholder into it; lib's any parameter is never a placeholder",
-	"predicateArguments":                "the callee's declaration and type predicate, to check the predicate's argument",
-	"predicateProducerProven":           "a producer call's result type, to read the claim its returned predicate makes at this call",
-	"predicateUseDirectionsWithReads":   "the callee's type predicate, to read which way a call narrows",
-	"recordInterveningMutation":         "the callee's declaration, to look for a write in its body",
-	"recordPrototypeKey":                "the callee's declaration, to follow an argument into its parameter's key",
-	"speculativeCast":                   "the callee's callback parameter, to recognize tsc's speculation helpers by shape",
-	"typeArgumentBindings":              "the callee's instantiation, to find each type argument it binds to a constrained type parameter; an argument it's inferred from is judged against its parameter typed by the constraint (judgeBinding), never by the parameter's slot",
 }
 
 // refuseNode walks a value as refuse walks a module, by a copy of refuse's visit closure, since refuse

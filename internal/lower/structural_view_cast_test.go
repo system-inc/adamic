@@ -38,6 +38,8 @@ func TestStructuralViewCastNeverAnswersNil(test *testing.T) {
 			"a checked cast from Base to Derived whose value isn't a plain object",
 		},
 	} {
+		// Not parallel: the subtests ask the parent's one lowering, whose checker answers one goroutine at a time and
+		// which the parent asks again once the rows are done.
 		test.Run(row.name, func(test *testing.T) {
 			got, structuralViewCastError := lowered.structuralViewCast(node, row.value, source, target)
 			var notYet *NotYet

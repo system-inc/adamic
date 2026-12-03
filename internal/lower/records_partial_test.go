@@ -33,6 +33,7 @@ func TestPartialRecordStorageRefusals(test *testing.T) {
 			probe.extension = ".a"
 		}
 		test.Run(probe.extension+" "+probe.source, func(test *testing.T) {
+			test.Parallel()
 			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var ny *NotYet
 			var refused *Refused

@@ -39,7 +39,7 @@ func (lowering *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error
 		counter.Add(1)
 	}
 	graph := &expansiveGraph{
-		l:          lowering,
+		lowering:   lowering,
 		walked:     map[*ast.SourceFile]bool{},
 		successors: map[expansiveParameter][]expansiveParameter{},
 	}
@@ -89,10 +89,11 @@ func (lowering *lowering) walkExpansiveGenerics(modules []*ast.SourceFile) error
 // owner's type parameters. The owner is the symbol of a generic a reference can name (an interface,
 // a class, a type alias), so the declarations of one merged interface share their parameters, and
 // otherwise the declaring node (a function, a method, a function or constructor type, a mapped type,
-// an infer), which nothing names.
+// an infer), which nothing names: symbol holds the first, node the second (expansiveOwned).
 type expansiveParameter struct {
-	owner any
-	index int
+	symbol *ast.Symbol
+	node   *ast.Node
+	index  int
 }
 
 // expansiveEdge is one occurrence of from in the argument a reference passes to to's position.
@@ -104,7 +105,7 @@ type expansiveEdge struct {
 }
 
 type expansiveGraph struct {
-	l *lowering
+	lowering *lowering
 
 	// files is every program file walked, in order: the modules first, as moduleOrder gives them.
 	files  []*ast.SourceFile
@@ -127,6 +128,16 @@ func (graph *expansiveGraph) enqueue(file *ast.SourceFile) {
 	graph.files = append(graph.files, file)
 }
 
+// expansiveExposure is how what a reference's argument holds stands in it.
+type expansiveExposure int
+
+const (
+	// expansivePlain is the argument itself, through parentheses and the object of an indexed access.
+	expansivePlain expansiveExposure = iota
+	// expansiveExpanding is inside anything the argument builds around it.
+	expansiveExpanding
+)
+
 // reference adds the edges a reference to a program-declared generic makes, one for each type
 // parameter written in each of its arguments.
 func (graph *expansiveGraph) reference(reference, name *ast.Node) {
@@ -143,7 +154,7 @@ func (graph *expansiveGraph) reference(reference, name *ast.Node) {
 		if position >= len(parameters) {
 			break
 		}
-		to := expansiveParameter{owner: graph.ownerKey(declaration), index: position}
+		to := graph.expansiveOwned(declaration, position)
 		graph.occurrences(argument, expansivePlain, func(from expansiveParameter, expanding bool) {
 			graph.edge(expansiveEdge{from: from, to: to, expanding: expanding, reference: reference})
 		})
@@ -167,16 +178,17 @@ func (graph *expansiveGraph) meet(parameter expansiveParameter) {
 // generic is the declaration of the generic a reference's name resolves to, through import aliases,
 // when the program declares it, or nil.
 func (graph *expansiveGraph) generic(name *ast.Node) *ast.Node {
+	identifier := name
 	switch name.Kind {
 	case ast.KindQualifiedName:
-		name = name.AsQualifiedName().Right
+		identifier = name.AsQualifiedName().Right
 	case ast.KindPropertyAccessExpression:
-		name = name.Name()
+		identifier = name.Name()
 	}
-	if name == nil || !ast.IsIdentifier(name) {
+	if identifier == nil || !ast.IsIdentifier(identifier) {
 		return nil
 	}
-	symbol := graph.l.symbol(name)
+	symbol := graph.lowering.symbol(identifier)
 	if symbol == nil || symbol.Flags&(ast.SymbolFlagsInterface|ast.SymbolFlagsClass|ast.SymbolFlagsTypeAlias) == 0 {
 		return nil
 	}
@@ -198,16 +210,16 @@ func (graph *expansiveGraph) generic(name *ast.Node) *ast.Node {
 	return nil
 }
 
-// ownerKey is what expansiveParameter keys a declaring node by: the merged symbol of a generic a
-// reference can name, which a reference resolves to from any of its declarations, or the node.
-func (graph *expansiveGraph) ownerKey(owner *ast.Node) any {
+// expansiveOwned is the parameter at index of a declaring node, keyed by its owner: the merged symbol of a
+// generic a reference can name, which a reference resolves to from any of its declarations, or the node.
+func (graph *expansiveGraph) expansiveOwned(owner *ast.Node, index int) expansiveParameter {
 	switch owner.Kind {
 	case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
 		if symbol := owner.Symbol(); symbol != nil {
-			return graph.l.checker.GetExportSymbolOfSymbol(symbol)
+			return expansiveParameter{symbol: graph.lowering.checker.GetExportSymbolOfSymbol(symbol), index: index}
 		}
 	}
-	return owner
+	return expansiveParameter{node: owner, index: index}
 }
 
 // parameter is the type parameter a type reference names, when it names one.
@@ -216,7 +228,7 @@ func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter,
 	if !ast.IsIdentifier(name) {
 		return expansiveParameter{}, false
 	}
-	symbol := graph.l.symbol(name)
+	symbol := graph.lowering.symbol(name)
 	if symbol == nil || symbol.Flags&ast.SymbolFlagsTypeParameter == 0 {
 		return expansiveParameter{}, false
 	}
@@ -228,7 +240,7 @@ func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter,
 		switch owner.Kind {
 		case ast.KindMappedType, ast.KindInferType:
 			// Each declares its one parameter: [K in keyof T], infer U.
-			return expansiveParameter{owner: owner, index: 0}, true
+			return expansiveParameter{node: owner, index: 0}, true
 		case ast.KindInterfaceDeclaration, ast.KindClassDeclaration, ast.KindClassExpression, ast.KindTypeAliasDeclaration:
 		default:
 			if owner.FunctionLikeData() == nil {
@@ -237,21 +249,11 @@ func (graph *expansiveGraph) parameter(reference *ast.Node) (expansiveParameter,
 			}
 		}
 		if index := slices.Index(owner.TypeParameters(), declaration); index >= 0 {
-			return expansiveParameter{owner: graph.ownerKey(owner), index: index}, true
+			return graph.expansiveOwned(owner, index), true
 		}
 	}
 	return expansiveParameter{}, false
 }
-
-// expansiveExposure is how what a reference's argument holds stands in it.
-type expansiveExposure int
-
-const (
-	// expansivePlain is the argument itself, through parentheses and the object of an indexed access.
-	expansivePlain expansiveExposure = iota
-	// expansiveExpanding is inside anything the argument builds around it.
-	expansiveExpanding
-)
 
 // occurrences calls each for every program type parameter written in node, as exposure says it
 // stands, and whether that makes the edge expanding.

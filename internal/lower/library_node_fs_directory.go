@@ -38,8 +38,8 @@ func init() {
 // nodeHostMember follows @types/node declarations, including aliases and the
 // node:* modules' re-exports of fs/path. The shared fs_file loader owns their source.
 func (lowering *lowering) nodeHostMember(node *ast.Node) (string, string) {
-	node = ast.SkipParentheses(node)
-	symbol := lowering.symbol(node)
+	bare := ast.SkipParentheses(node)
+	symbol := lowering.symbol(bare)
 	if symbol == nil {
 		return "", ""
 	}
@@ -255,7 +255,7 @@ func (lowering *lowering) nodeFSDirectoryCall(node *ast.Node) (ir.Expression, bo
 }
 
 // Realpath function values are used by sys.ts's native fallback selection.
-func (lowering *lowering) nodeFSDirectoryValue(node *ast.Node) (ir.Expression, bool, error) {
+func (lowering *lowering) nodeFsDirectoryValue(node *ast.Node) (ir.Expression, bool, error) {
 	if value, found, nodeRealpathValueError := lowering.nodeRealpathValue(node); found {
 		return value, found, nodeRealpathValueError
 	}

@@ -85,17 +85,17 @@ func TestViewSiteAskedAgainWhenItsNameGainsAKey(test *testing.T) {
 	viewWalkCompare.Store(true)
 	defer viewWalkCompare.Store(false)
 	var keyed keyedProgram
-	var err error
+	var lowerKeyedError error
 	func() {
 		defer func() {
 			if failure := recover(); failure != nil {
 				test.Fatalf("%v", failure)
 			}
 		}()
-		keyed, err = lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
+		keyed, lowerKeyedError = lowerKeyed(test, writeAgreementSource(test, "main.ts", viewSitesCasts))
 	}()
-	if err != nil {
-		test.Fatal(err)
+	if lowerKeyedError != nil {
+		test.Fatal(lowerKeyedError)
 	}
 	// The premise: Other's view comes before One's, so x.b was judged before One:b was a key.
 	order := map[string]int{}
@@ -212,6 +212,8 @@ func runViewWalkShard(test *testing.T, shard uint64) {
 	}
 	programs := viewWalkShardPrograms(names, shard)
 	var viewed atomic.Int64
+	// Not parallel: the group holds its parallel programs until each has run, and the shard reads viewed, the count
+	// they add to, only once the group returns.
 	test.Run("programs", func(test *testing.T) {
 		for _, name := range programs {
 			test.Run(name, func(test *testing.T) {

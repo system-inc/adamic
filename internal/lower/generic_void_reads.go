@@ -139,6 +139,8 @@ func (lowering *lowering) genericVoidCallBindings(
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
 		return bound
 	}
+	// Unsafe: the field is the checker's *TypeMapper, which typeMapper stands for and only hands back to the checker,
+	// never reading through it.
 	overloadMapper := (*typeMapper)(field.UnsafePointer())
 	givenBinders := make([]*checker.Type, len(parameters))
 	for index, parameter := range parameters {
@@ -210,6 +212,8 @@ func (lowering *lowering) genericVoidProvenNonvoid(
 	if !field.IsValid() || field.Kind() != reflect.Pointer || field.IsNil() {
 		return false
 	}
+	// Unsafe: the field is the checker's *TypeMapper, which typeMapper stands for and only hands back to the checker,
+	// never reading through it.
 	concrete := lowering.concrete(instantiateType(lowering.checker, binder, (*typeMapper)(field.UnsafePointer())))
 	return lowering.genericVoidBindingNonvoid(binder, concrete)
 }
@@ -228,6 +232,8 @@ func (lowering *lowering) genericVoidBindingNonvoid(binder, concrete *checker.Ty
 // its signature edges internally. Reusing that traversal would leave metadata
 // unchecked in nested signatures. Type identity keeps recursive revisits safe
 // across scopes as in relationSlotHolds.
+// Mutates: visited is the walk's set of types met, shared with every call the walk makes, so each type is walked
+// once.
 func (lowering *lowering) voidReadBindingOpen(slot *checker.Type, bound, visited map[*checker.Type]bool) bool {
 	if slot == nil {
 		return false
@@ -283,21 +289,22 @@ func (lowering *lowering) voidReadSignatureOpen(
 	bound, visited map[*checker.Type]bool,
 ) bool {
 	declared := signature.TypeParameters()
+	binders := bound
 	if len(declared) != 0 {
-		bound = maps.Clone(bound)
+		binders = maps.Clone(bound)
 		for _, parameter := range declared {
-			bound[parameter] = true
+			binders[parameter] = true
 		}
 	}
 	if receiver := signature.ThisParameter(); receiver != nil &&
-		lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(receiver), bound, visited) {
+		lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(receiver), binders, visited) {
 		return true
 	}
 	for _, parameter := range declared {
 		constraint := lowering.checker.GetConstraintOfTypeParameter(parameter)
 		defaultType := lowering.checker.GetDefaultFromTypeParameter(parameter)
-		if lowering.voidReadBindingOpen(constraint, bound, visited) ||
-			lowering.voidReadBindingOpen(defaultType, bound, visited) {
+		if lowering.voidReadBindingOpen(constraint, binders, visited) ||
+			lowering.voidReadBindingOpen(defaultType, binders, visited) {
 			return true
 		}
 		// The checker also returns nil for circular metadata. A declared edge
@@ -314,15 +321,15 @@ func (lowering *lowering) voidReadSignatureOpen(
 		}
 	}
 	for _, parameter := range signature.Parameters() {
-		if lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(parameter), bound, visited) {
+		if lowering.voidReadBindingOpen(lowering.checker.GetTypeOfSymbol(parameter), binders, visited) {
 			return true
 		}
 	}
 	if predicate := lowering.checker.GetTypePredicateOfSignature(signature); predicate != nil &&
-		lowering.voidReadBindingOpen(predicate.Type(), bound, visited) {
+		lowering.voidReadBindingOpen(predicate.Type(), binders, visited) {
 		return true
 	}
-	return lowering.voidReadBindingOpen(lowering.checker.GetReturnTypeOfSignature(signature), bound, visited)
+	return lowering.voidReadBindingOpen(lowering.checker.GetReturnTypeOfSignature(signature), binders, visited)
 }
 
 // signatureReachesVoid is whether a parameter or the result the declaration states generically is,
@@ -533,6 +540,7 @@ func (lowering *lowering) genericVoidBinding(
 // signature's parameters and result, where holdsVoid doesn't look. Only the unmapped fallback asks:
 // `{ make: () => T }` resolved to `{ make: () => void }` hands the body a T through a call (Lower, on
 // #p7t8tmh), and a parameter that can't be read back is judged as void when this says so.
+// Mutates: seen is the walk's set of types met, shared with every call the walk makes, so each type is walked once.
 func (lowering *lowering) voidAnywhere(subjectType *checker.Type, depth int, seen map[*checker.Type]bool) bool {
 	if subjectType == nil || seen[subjectType] {
 		return false

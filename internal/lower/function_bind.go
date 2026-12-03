@@ -256,24 +256,26 @@ func (lowering *lowering) boundFactory(
 
 // Bound descriptors and rebinding are deliberately separate promises. Follow
 // simple aliases before lowering, including underneath typeof, which may erase reads.
+// Mutates: seen is the walk's set of aliases followed, shared with every call the walk makes, so a cycle of aliases
+// ends.
 func (lowering *lowering) boundSource(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	if node == nil {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindAsExpression {
-		return lowering.boundSource(node.AsAsExpression().Expression, seen)
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindAsExpression {
+		return lowering.boundSource(bare.AsAsExpression().Expression, seen)
 	}
-	if node.Kind == ast.KindCallExpression {
-		callee := ast.SkipParentheses(node.AsCallExpression().Expression)
+	if bare.Kind == ast.KindCallExpression {
+		callee := ast.SkipParentheses(bare.AsCallExpression().Expression)
 		return callee.Kind == ast.KindPropertyAccessExpression &&
 			callee.Name().Text() == "bind" &&
 			lowering.libraryMember(callee)
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(bare) {
 		return false
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(bare)
 	if symbol == nil || seen[symbol] {
 		return false
 	}
@@ -321,13 +323,15 @@ func (lowering *lowering) boundObservation(node *ast.Node) error {
 
 // Class method entries carry code, not a runtime source length. Their bound
 // wrappers can be hidden in ordinary callable slots too; unproven origins stop.
+// Mutates: seen is the walk's set of aliases followed, shared with every call the walk makes, so a cycle of aliases
+// ends.
 func (lowering *lowering) boundLengthMethodEntry(node *ast.Node, seen map[*ast.Symbol]bool) bool {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindAsExpression {
-		return lowering.boundLengthMethodEntry(node.AsAsExpression().Expression, seen)
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindAsExpression {
+		return lowering.boundLengthMethodEntry(bare.AsAsExpression().Expression, seen)
 	}
-	if node.Kind == ast.KindCallExpression {
-		call := node.AsCallExpression()
+	if bare.Kind == ast.KindCallExpression {
+		call := bare.AsCallExpression()
 		callee := ast.SkipParentheses(call.Expression)
 		if callee.Kind != ast.KindPropertyAccessExpression {
 			return true
@@ -338,10 +342,10 @@ func (lowering *lowering) boundLengthMethodEntry(node *ast.Node, seen map[*ast.S
 		}
 		return true // Own slots can also be overwritten with entry-backed bound wrappers.
 	}
-	if !ast.IsIdentifier(node) {
+	if !ast.IsIdentifier(bare) {
 		return true
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(bare)
 	if symbol == nil || seen[symbol] || lowering.assignedSymbol(symbol) {
 		return true
 	}
@@ -357,19 +361,21 @@ func (lowering *lowering) boundLengthMethodEntry(node *ast.Node, seen map[*ast.S
 // A closure's source length is available for original source functions. An
 // erased bound method can itself occupy a closure slot while lacking that
 // metadata, so unproven and reassigned sources keep the observation stop.
+// Mutates: seen is the walk's set of aliases followed, shared with every call the walk makes, so a cycle of aliases
+// ends.
 func (lowering *lowering) boundLengthOriginal(node *ast.Node, seen map[*ast.Symbol]bool) bool {
 	if node == nil {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindAsExpression {
-		return lowering.boundLengthOriginal(node.AsAsExpression().Expression, seen)
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindAsExpression {
+		return lowering.boundLengthOriginal(bare.AsAsExpression().Expression, seen)
 	}
-	switch node.Kind {
+	switch bare.Kind {
 	case ast.KindFunctionDeclaration, ast.KindFunctionExpression, ast.KindArrowFunction:
 		return true
 	case ast.KindIdentifier:
-		symbol := lowering.symbol(node)
+		symbol := lowering.symbol(bare)
 		if symbol == nil || seen[symbol] || lowering.assignedSymbol(symbol) {
 			return false
 		}
@@ -501,7 +507,8 @@ func parameterCount(count int) string {
 func (lowering *lowering) boundValueReach() func(ir.Expression) ([]int, bool) {
 	assignAllocationSites(lowering.result)
 	graph := lowering.flowGraph(lowering.result)
-	const nothing, other = -1, -2
+	const nothing = -1
+	const other = -2
 	named := []int{}
 	site := func(function int) int {
 		named = append(named, function)
@@ -646,9 +653,9 @@ func (lowering *lowering) bindParameterType(parameter *ast.Symbol) (ir.Type, boo
 // A function-typed field can be satisfied by a class method. Until form two's
 // lookup is installed, only a literal's own data fields have a proven closure arm.
 func (lowering *lowering) bindOwnPlainProperty(receiver *ast.Node) bool {
-	receiver = ast.SkipParentheses(receiver)
-	if ast.IsIdentifier(receiver) {
-		symbol := lowering.symbol(receiver)
+	literal := ast.SkipParentheses(receiver)
+	if ast.IsIdentifier(literal) {
+		symbol := lowering.symbol(literal)
 		if symbol == nil || len(symbol.Declarations) != 1 {
 			return false
 		}
@@ -658,16 +665,16 @@ func (lowering *lowering) bindOwnPlainProperty(receiver *ast.Node) bool {
 			declaration.Parent.Flags&ast.NodeFlagsConst == 0 {
 			return false
 		}
-		receiver = declaration.AsVariableDeclaration().Initializer
-		if receiver == nil {
+		initializer := declaration.AsVariableDeclaration().Initializer
+		if initializer == nil {
 			return false
 		}
-		receiver = ast.SkipParentheses(receiver)
+		literal = ast.SkipParentheses(initializer)
 	}
-	if receiver.Kind != ast.KindObjectLiteralExpression {
+	if literal.Kind != ast.KindObjectLiteralExpression {
 		return false
 	}
-	for _, field := range receiver.AsObjectLiteralExpression().Properties.Nodes {
+	for _, field := range literal.AsObjectLiteralExpression().Properties.Nodes {
 		if field.Kind != ast.KindPropertyAssignment && field.Kind != ast.KindShorthandPropertyAssignment {
 			return false
 		}

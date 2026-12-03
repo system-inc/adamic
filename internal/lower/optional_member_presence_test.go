@@ -173,7 +173,6 @@ func TestOptionalMemberPresenceLowers(test *testing.T) {
 // an H receiver needs a cast, so checkOptionalMemberPresence's record stop is pinned by no program yet (mutants M8).
 func TestOptionalMemberPresenceStops(test *testing.T) {
 	test.Parallel()
-	const notLeft = "a presence test of optional member m that lowering didn't leave as one field read"
 	const unknown = "a presence test of optional member m whose receiver may hold a value the program didn't build as a plain object literal"
 	const getter = "a method sharing its name with a getter"
 	const detached = "a method read as a value (m would lose its object, and this with it)"

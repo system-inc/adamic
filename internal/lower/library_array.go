@@ -188,7 +188,7 @@ func (lowering *lowering) libraryArrayComparator(element ir.Type) int {
 // Helpers are ordinary functions in the IR. Their operands are evaluated before any copying,
 // including an operand that changes the receiver, as JavaScript requires.
 type libraryArrayBuilder struct {
-	l          *lowering
+	lowering   *lowering
 	function   int
 	parameters []int
 	arguments  []ir.Expression
@@ -196,22 +196,22 @@ type libraryArrayBuilder struct {
 }
 
 func (lowering *lowering) libraryArrayBuilder(arguments []ir.Expression) *libraryArrayBuilder {
-	builder := &libraryArrayBuilder{l: lowering, function: len(lowering.result.Functions), arguments: arguments}
+	builder := &libraryArrayBuilder{lowering: lowering, function: len(lowering.result.Functions), arguments: arguments}
 	for _, argument := range arguments {
 		builder.parameters = append(builder.parameters, builder.local("argument", argument.Type()))
 	}
 	return builder
 }
 func (builder *libraryArrayBuilder) local(name string, of ir.Type) int {
-	local := len(builder.l.result.Locals)
-	builder.l.result.Locals = append(
-		builder.l.result.Locals,
+	local := len(builder.lowering.result.Locals)
+	builder.lowering.result.Locals = append(
+		builder.lowering.result.Locals,
 		ir.Local{Name: name, Type: of, Function: builder.function},
 	)
 	return local
 }
 func (builder *libraryArrayBuilder) read(local int) ir.Expression {
-	return ir.Read{Local: local, Of: builder.l.result.Locals[local].Type}
+	return ir.Read{Local: local, Of: builder.lowering.result.Locals[local].Type}
 }
 func (builder *libraryArrayBuilder) declare(name string, value ir.Expression) int {
 	local := builder.local(name, value.Type())
@@ -220,8 +220,8 @@ func (builder *libraryArrayBuilder) declare(name string, value ir.Expression) in
 }
 func (builder *libraryArrayBuilder) finish(name string, result ir.Expression) ir.Expression {
 	builder.body = append(builder.body, ir.Return{Value: result})
-	builder.l.result.Functions = append(
-		builder.l.result.Functions,
+	builder.lowering.result.Functions = append(
+		builder.lowering.result.Functions,
 		ir.Function{Name: name, Parameters: builder.parameters, Returns: result.Type(), Body: builder.body},
 	)
 	return ir.Call{Function: builder.function, Arguments: builder.arguments, Returns: result.Type()}
@@ -596,11 +596,11 @@ var libraryArrayLengths = map[string]float64{
 // Observing the standard function's metadata never calls it with a lost receiver. Recognition
 // includes the library global's identity; an object's method or a shadowed Array is never folded.
 func (lowering *lowering) libraryArrayMethodName(node *ast.Node) string {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindPropertyAccessExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind != ast.KindPropertyAccessExpression {
 		return ""
 	}
-	access := node.AsPropertyAccessExpression()
+	access := bare.AsPropertyAccessExpression()
 	if access.QuestionDotToken != nil {
 		return ""
 	}
@@ -619,15 +619,15 @@ func (lowering *lowering) libraryArrayMethodName(node *ast.Node) string {
 }
 
 func (lowering *lowering) libraryArrayObservation(node *ast.Node) (ir.Expression, bool) {
-	node = ast.SkipParentheses(node)
-	if node.Kind == ast.KindTypeOfExpression {
-		if name := lowering.libraryArrayMethodName(node.AsTypeOfExpression().Expression); name != "" {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind == ast.KindTypeOfExpression {
+		if name := lowering.libraryArrayMethodName(bare.AsTypeOfExpression().Expression); name != "" {
 			return ir.StringConstant{Index: lowering.constant("function")}, true
 		}
 	}
-	if node.Kind == ast.KindPropertyAccessExpression && node.AsPropertyAccessExpression().QuestionDotToken == nil {
-		if name := lowering.libraryArrayMethodName(node.AsPropertyAccessExpression().Expression); name != "" {
-			switch node.Name().Text() {
+	if bare.Kind == ast.KindPropertyAccessExpression && bare.AsPropertyAccessExpression().QuestionDotToken == nil {
+		if name := lowering.libraryArrayMethodName(bare.AsPropertyAccessExpression().Expression); name != "" {
+			switch bare.Name().Text() {
 			case "length":
 				return ir.NumberConstant{Value: libraryArrayLengths[name]}, true
 			case "name":
@@ -642,10 +642,11 @@ func (lowering *lowering) libraryArrayObservedMethod(node *ast.Node) bool {
 	if lowering.libraryArrayMethodName(node) == "" {
 		return false
 	}
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := node.Parent
+	parent := outer.Parent
 	if parent == nil {
 		return false
 	}
@@ -653,7 +654,7 @@ func (lowering *lowering) libraryArrayObservedMethod(node *ast.Node) bool {
 		return true
 	}
 	return parent.Kind == ast.KindPropertyAccessExpression &&
-		parent.AsPropertyAccessExpression().Expression == node &&
+		parent.AsPropertyAccessExpression().Expression == outer &&
 		parent.AsPropertyAccessExpression().QuestionDotToken == nil &&
 		(parent.Name().Text() == "length" || parent.Name().Text() == "name")
 }

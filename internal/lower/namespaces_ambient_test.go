@@ -23,6 +23,7 @@ func TestNamespaceAmbientHostInitialization(test *testing.T) {
 	}
 	for _, name := range []string{"realpath", "cwd"} {
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			source, readError := os.ReadFile("../../stage3/namespace-init-sys/" + name + ".a")
 			if readError != nil {
 				test.Fatal(readError)

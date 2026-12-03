@@ -31,7 +31,10 @@ func TestNonNullAssertionLowersToNullishPanic(test *testing.T) {
 	if !ok || check.Type() != ir.Number || check.Value.Type() != ir.MaybeNumber {
 		test.Fatalf("want checked maybe-number unwrap, got %#v", program.Main)
 	}
-	message := check.Panic.(ir.StringConstant)
+	message, constant := check.Panic.(ir.StringConstant)
+	if !constant {
+		test.Fatalf("the check panics with a %T, want a StringConstant", check.Panic)
+	}
 	if got := program.Strings[message.Index]; !strings.HasSuffix(got, ": map.get('a')! is null or undefined") ||
 		!strings.HasPrefix(got, "non-null assertion failed at ") {
 		test.Fatalf("unexpected panic text %q", got)
@@ -44,7 +47,11 @@ func TestNonNullAssertionOnPresentTypeIsErased(test *testing.T) {
 	if lowerTypeScriptAssertionSourceError != nil {
 		test.Fatal(lowerTypeScriptAssertionSourceError)
 	}
-	if _, ok := program.Main[0].(ir.Declare).Value.(ir.NumberConstant); !ok {
+	declared, isDeclare := program.Main[0].(ir.Declare)
+	if !isDeclare {
+		test.Fatalf("main's first statement is a %T, want the declaration of value", program.Main[0])
+	}
+	if _, ok := declared.Value.(ir.NumberConstant); !ok {
 		test.Fatalf("want a plain number, got %#v", program.Main[0])
 	}
 	if len(program.Strings) != 0 {

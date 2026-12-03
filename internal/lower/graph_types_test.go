@@ -43,7 +43,7 @@ func TestGraphSeedsOnlyTypedCycleRefusals(test *testing.T) {
 	test.Parallel()
 	other := errors.New("slot classification failed")
 	var absent *Refused
-	for _, err := range []error{
+	for _, givenError := range []error{
 		nil,
 		absent,
 		other,
@@ -52,14 +52,14 @@ func TestGraphSeedsOnlyTypedCycleRefusals(test *testing.T) {
 		&Refused{What: "not a cycle"},
 		&Refused{What: "a cycle reference counting can't free"},
 	} {
-		seed, got := graphSeed(err)
-		if seed || got != err {
-			test.Errorf("graphSeed(%v) = (%t, %v), want unchanged non-seed", err, seed, got)
+		seed, got := graphSeed(givenError)
+		if seed || got != givenError {
+			test.Errorf("graphSeed(%v) = (%t, %v), want unchanged non-seed", givenError, seed, got)
 		}
 	}
 	refusal := &Refused{cycle: true, What: "slot cycle"}
-	for _, err := range []error{refusal, fmt.Errorf("wrapped: %w", refusal)} {
-		if seed, got := graphSeed(err); !seed || got != nil {
+	for _, givenError := range []error{refusal, fmt.Errorf("wrapped: %w", refusal)} {
+		if seed, got := graphSeed(givenError); !seed || got != nil {
 			test.Errorf("cycle proof was not a seed: %t, %v", seed, got)
 		}
 	}

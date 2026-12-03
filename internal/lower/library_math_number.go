@@ -33,10 +33,10 @@ func (lowering *lowering) libraryMathNumberProperty(node *ast.Node) (ir.Expressi
 }
 
 func (lowering *lowering) numberPrototype(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	return node.Kind == ast.KindPropertyAccessExpression &&
-		node.Name().Text() == "prototype" &&
-		lowering.isLibraryGlobal(node.AsPropertyAccessExpression().Expression, "Number")
+	bare := ast.SkipParentheses(node)
+	return bare.Kind == ast.KindPropertyAccessExpression &&
+		bare.Name().Text() == "prototype" &&
+		lowering.isLibraryGlobal(bare.AsPropertyAccessExpression().Expression, "Number")
 }
 
 // libraryNumber implements primitive ToNumber and delegates represented conversion methods.

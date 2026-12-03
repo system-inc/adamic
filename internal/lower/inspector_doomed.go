@@ -43,12 +43,14 @@ func (lowering *lowering) inspectorProgramHasRequire() bool {
 // A const roots at the throwing require. A function-local let also qualifies
 // when every write is either rooted there or typed undefined or a string literal.
 // The second result records let provenance through const aliases as well.
+// Mutates: seen holds the aliases on the walk's path, each marked going in and deleted coming out, so the caller's
+// set comes back as it went in.
 func (lowering *lowering) inspectorDoomedBinding(node *ast.Node, seen map[*ast.Symbol]bool) (*ast.Node, bool) {
-	node = ast.SkipOuterExpressions(node, ast.OEKAll)
-	if !ast.IsIdentifier(node) {
+	bare := ast.SkipOuterExpressions(node, ast.OEKAll)
+	if !ast.IsIdentifier(bare) {
 		return nil, false
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(bare)
 	if symbol == nil || seen[symbol] || len(symbol.Declarations) != 1 {
 		return nil, false
 	}
@@ -182,14 +184,14 @@ func inspectorOutsideArm(of *checker.Type) bool {
 }
 
 func inspectorReceiverRoot(node *ast.Node) *ast.Node {
-	for node != nil {
-		node = ast.SkipOuterExpressions(node, ast.OEKAll)
-		switch node.Kind {
+	for receiver := node; receiver != nil; {
+		receiver = ast.SkipOuterExpressions(receiver, ast.OEKAll)
+		switch receiver.Kind {
 		case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression, ast.KindNewExpression:
-			node = node.Expression()
+			receiver = receiver.Expression()
 		default:
-			if ast.IsIdentifier(node) {
-				return node
+			if ast.IsIdentifier(receiver) {
+				return receiver
 			}
 			return nil
 		}
@@ -200,20 +202,20 @@ func inspectorReceiverRoot(node *ast.Node) *ast.Node {
 // One admission predicate, shared by rule 800, merged-field contracts, and the
 // trap builder. Registered profile data and every other library stay unchanged.
 func (lowering *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast.Node) {
-	node = inspectorContractNode(node)
-	if node == nil {
+	contract := inspectorContractNode(node)
+	if contract == nil {
 		return nil, nil
 	}
-	switch node.Kind {
+	switch contract.Kind {
 	case ast.KindPropertyAccessExpression, ast.KindElementAccessExpression, ast.KindCallExpression, ast.KindNewExpression:
 	default:
 		return nil, nil
 	}
-	if !strings.HasPrefix(lowering.nodeLibraryMember(node), "node:inspector.") ||
-		nodeLibraryMemberImplemented(lowering.nodeLibrarySymbol(node)) {
+	if !strings.HasPrefix(lowering.nodeLibraryMember(contract), "node:inspector.") ||
+		nodeLibraryMemberImplemented(lowering.nodeLibrarySymbol(contract)) {
 		return nil, nil
 	}
-	root = inspectorReceiverRoot(node)
+	root = inspectorReceiverRoot(contract)
 	if root == nil {
 		return nil, nil
 	}
@@ -223,7 +225,7 @@ func (lowering *lowering) inspectorDoomedUse(node *ast.Node) (root, require *ast
 		return nil, nil
 	}
 	if viaLet {
-		receiver := node
+		receiver := contract
 		for {
 			core := ast.SkipOuterExpressions(receiver, ast.OEKAll)
 			if ast.IsOptionalChain(core) {
@@ -269,16 +271,16 @@ func (lowering *lowering) inspectorRecordBuiltUse(node *ast.Node) (root, require
 	if !lowering.inspectorProgramHasRequire() {
 		return nil, nil
 	}
-	node = inspectorContractNode(node)
-	root, require = lowering.inspectorDoomedUse(node)
+	contract := inspectorContractNode(node)
+	root, require = lowering.inspectorDoomedUse(contract)
 	if root == nil {
 		return nil, nil
 	}
 	if lowering.inspectorSkippedContracts == nil {
 		lowering.inspectorSkippedContracts = map[*ast.Node]int{}
 	}
-	if _, known := lowering.inspectorSkippedContracts[node]; !known {
-		lowering.inspectorSkippedContracts[node] = 0
+	if _, known := lowering.inspectorSkippedContracts[contract]; !known {
+		lowering.inspectorSkippedContracts[contract] = 0
 	}
 	return root, require
 }
@@ -289,8 +291,8 @@ func (lowering *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, b
 	if !lowering.inspectorProgramHasRequire() {
 		return nil, false, nil
 	}
-	node = inspectorContractNode(node)
-	root, require := lowering.inspectorRecordBuiltUse(node)
+	contract := inspectorContractNode(node)
+	root, require := lowering.inspectorRecordBuiltUse(contract)
 	if root == nil {
 		return nil, false, nil
 	}
@@ -299,12 +301,12 @@ func (lowering *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, b
 		return nil, true, expressionError
 	}
 	of := ir.Object
-	if held, known := lowering.representation(lowering.checker.GetTypeAtLocation(node)); known {
+	if held, known := lowering.representation(lowering.checker.GetTypeAtLocation(contract)); known {
 		of = held
 	}
 	// The read retains hatches; the diagnostic names only the binding identifier.
 	name := inspectorReceiverRoot(root)
-	message := lowering.nodeLibraryMember(node) +
+	message := lowering.nodeLibraryMember(contract) +
 		" was reached through " +
 		name.Text() +
 		", whose require(\"" +
@@ -328,7 +330,7 @@ func (lowering *lowering) inspectorDoomedValue(node *ast.Node) (ir.Expression, b
 		}
 		return child.ForEachChild(cover)
 	}
-	cover(node)
+	cover(contract)
 	return value, true, nil
 }
 

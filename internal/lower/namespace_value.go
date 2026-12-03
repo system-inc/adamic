@@ -215,15 +215,15 @@ func (lowering *lowering) namespaceValueExport(member *ast.Node) error {
 
 // namespaceOfType is the program namespace whose object a value of the type is, undefined aside, or nil.
 func (lowering *lowering) namespaceOfType(proven *checker.Type) *ast.Node {
-	proven = lowering.checker.GetNonNullableType(proven)
-	if proven.Flags()&checker.TypeFlagsObject == 0 {
+	present := lowering.checker.GetNonNullableType(proven)
+	if present.Flags()&checker.TypeFlagsObject == 0 {
 		return nil
 	}
-	symbol := proven.Symbol()
+	symbol := present.Symbol()
 	if symbol == nil ||
 		symbol.Flags&ast.SymbolFlagsValueModule == 0 ||
 		symbol.Flags&(ast.SymbolFlagsFunction|ast.SymbolFlagsClass|ast.SymbolFlagsEnum) != 0 ||
-		lowering.checker.GetTypeOfSymbol(symbol) != proven {
+		lowering.checker.GetTypeOfSymbol(symbol) != present {
 		return nil
 	}
 	for _, declaration := range symbol.Declarations {
@@ -523,18 +523,18 @@ func (lowering *lowering) namespaceValueMember(receiver, access *ast.Node) error
 // namespaceValueNamed reports whether a receiver is names and plain property reads alone, which an
 // inlined const enum member may skip evaluating: no call, no optional link, no accessor.
 func (lowering *lowering) namespaceValueNamed(node *ast.Node) bool {
-	node = ast.SkipParentheses(node)
-	switch node.Kind {
+	bare := ast.SkipParentheses(node)
+	switch bare.Kind {
 	case ast.KindIdentifier:
 		return true
 	case ast.KindPropertyAccessExpression:
-		if node.AsPropertyAccessExpression().QuestionDotToken != nil || node.Flags&ast.NodeFlagsOptionalChain != 0 {
+		if bare.AsPropertyAccessExpression().QuestionDotToken != nil || bare.Flags&ast.NodeFlagsOptionalChain != 0 {
 			return false
 		}
-		if member := lowering.checker.GetSymbolAtLocation(node.Name()); member == nil || accessorSymbol(member) {
+		if member := lowering.checker.GetSymbolAtLocation(bare.Name()); member == nil || accessorSymbol(member) {
 			return false
 		}
-		return lowering.namespaceValueNamed(node.Expression())
+		return lowering.namespaceValueNamed(bare.Expression())
 	}
 	return false
 }
@@ -542,10 +542,11 @@ func (lowering *lowering) namespaceValueNamed(node *ast.Node) bool {
 // namespaceTestOnly reports whether a value is only tested for truthiness: a condition, the operand of !,
 // or an operand of a logical that is itself only tested.
 func (lowering *lowering) namespaceTestOnly(node *ast.Node) bool {
-	for node.Parent != nil && node.Parent.Kind == ast.KindParenthesizedExpression {
-		node = node.Parent
+	outer := node
+	for outer.Parent != nil && outer.Parent.Kind == ast.KindParenthesizedExpression {
+		outer = outer.Parent
 	}
-	parent := node.Parent
+	parent := outer.Parent
 	if parent == nil {
 		return false
 	}
@@ -553,15 +554,15 @@ func (lowering *lowering) namespaceTestOnly(node *ast.Node) bool {
 	case ast.KindIfStatement, ast.KindWhileStatement, ast.KindDoStatement:
 		return true
 	case ast.KindForStatement:
-		return parent.AsForStatement().Condition == node
+		return parent.AsForStatement().Condition == outer
 	case ast.KindConditionalExpression:
-		return parent.AsConditionalExpression().Condition == node
+		return parent.AsConditionalExpression().Condition == outer
 	case ast.KindPrefixUnaryExpression:
 		return parent.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken
 	case ast.KindBinaryExpression:
 		switch parent.AsBinaryExpression().OperatorToken.Kind {
 		case ast.KindAmpersandAmpersandToken:
-			return parent.AsBinaryExpression().Left == node || lowering.namespaceTestOnly(parent)
+			return parent.AsBinaryExpression().Left == outer || lowering.namespaceTestOnly(parent)
 		case ast.KindBarBarToken, ast.KindQuestionQuestionToken:
 			return lowering.namespaceTestOnly(parent)
 		}

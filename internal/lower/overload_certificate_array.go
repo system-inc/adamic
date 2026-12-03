@@ -96,8 +96,8 @@ func (lowering *lowering) overloadArrayShapeOf(implementation *ast.Node) (overlo
 	}
 	shape.element = lowering.symbol(bindings[0].Name())
 	element := func(node *ast.Node) bool {
-		node = ast.SkipParentheses(node)
-		return ast.IsIdentifier(node) && lowering.symbol(node) == shape.element
+		bare := ast.SkipParentheses(node)
+		return ast.IsIdentifier(bare) && lowering.symbol(bare) == shape.element
 	}
 
 	// Each push: the Array prototype's own push onto the local, of the element, or of the element mapped
@@ -154,12 +154,12 @@ func overloadCertificateFunction(implementation *ast.Node) bool {
 // overloadParameterIndex is the index in parameters of the one node names, past parentheses, or -1 when
 // node isn't a name of one of them.
 func (lowering *lowering) overloadParameterIndex(parameters []*ast.Node, node *ast.Node) int {
-	node = ast.SkipParentheses(node)
-	if !ast.IsIdentifier(node) {
+	bare := ast.SkipParentheses(node)
+	if !ast.IsIdentifier(bare) {
 		return -1
 	}
 	for index, parameter := range parameters {
-		if lowering.symbol(node) == lowering.symbol(parameter.Name()) {
+		if lowering.symbol(bare) == lowering.symbol(parameter.Name()) {
 			return index
 		}
 	}
@@ -173,11 +173,11 @@ func (lowering *lowering) overloadParameterCall(
 	node *ast.Node,
 	argument func(*ast.Node) bool,
 ) int {
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindCallExpression {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind != ast.KindCallExpression {
 		return -1
 	}
-	call := node.AsCallExpression()
+	call := bare.AsCallExpression()
 	if call.QuestionDotToken != nil ||
 		call.TypeArguments != nil ||
 		len(call.Arguments.Nodes) != 1 ||
@@ -772,31 +772,32 @@ func (lowering *lowering) overloadCertificateSameHeld(stored, read *checker.Type
 	if !storedKnown || !readKnown || storedHeld != readHeld {
 		return false
 	}
+	storedPresent, readPresent := stored, read
 	if storedHeld.IsReference() {
 		// A reference that may be missing is held as the reference itself, missing as null (ir.Maybe), so
 		// once both sides are held alike, a union of one type with undefined is read through that type:
 		// filter's instance stores readonly string[] | undefined where overload 2's call reads string[]
 		// (certificate D, #4z7y6pq), and each array's element is still compared below.
 		if defined := lowering.definedMembers(stored); len(defined) == 1 {
-			stored = defined[0]
+			storedPresent = defined[0]
 		}
 		if defined := lowering.definedMembers(read); len(defined) == 1 {
-			read = defined[0]
+			readPresent = defined[0]
 		}
 	}
 	// A NodeArray is held as its layout says, the fixed metadata fields after the array header and its
 	// elements as its element's representation, so two are held alike when their layouts are and their
 	// elements are, all the way down: the guarded-array certificate's NodeArray<Node> read as NodeArray<TOut>
 	// (Lower's condition 5 on #ytagqs5, certificate A's lesson that a value fact is no storage fact).
-	storedLayout, storedElement, storedNodeArray := lowering.nodeArrayLayoutOf(stored)
-	readLayout, readElement, readNodeArray := lowering.nodeArrayLayoutOf(read)
+	storedLayout, storedElement, storedNodeArray := lowering.nodeArrayLayoutOf(storedPresent)
+	readLayout, readElement, readNodeArray := lowering.nodeArrayLayoutOf(readPresent)
 	if storedNodeArray || readNodeArray {
 		return storedNodeArray &&
 			readNodeArray &&
 			slices.Equal(storedLayout.Fields, readLayout.Fields) &&
 			lowering.overloadCertificateSameHeld(storedElement, readElement, false)
 	}
-	storedArguments, readArguments := lowering.typeArguments(stored), lowering.typeArguments(read)
+	storedArguments, readArguments := lowering.typeArguments(storedPresent), lowering.typeArguments(readPresent)
 	if len(storedArguments) == 0 && len(readArguments) == 0 {
 		return true
 	}
@@ -811,8 +812,8 @@ func (lowering *lowering) overloadCertificateSameHeld(stored, read *checker.Type
 		}
 		return ""
 	}
-	kind := collection(stored)
-	if kind == "" || kind != collection(read) || len(storedArguments) != len(readArguments) {
+	kind := collection(storedPresent)
+	if kind == "" || kind != collection(readPresent) || len(storedArguments) != len(readArguments) {
 		return false
 	}
 	for index := range storedArguments {

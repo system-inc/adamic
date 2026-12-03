@@ -141,8 +141,8 @@ func TestViewArrayAllowlist(test *testing.T) {
 				return true
 			}
 			walk(program.Main, inspect)
-			for _, fn := range program.Functions {
-				walk(fn.Body, inspect)
+			for _, function := range program.Functions {
+				walk(function.Body, inspect)
 			}
 			if !found {
 				test.Fatalf("%s does not exercise the checked %s road", pin, road)
@@ -154,6 +154,7 @@ func TestViewArrayAllowlist(test *testing.T) {
 			continue
 		}
 		test.Run(kind.Name(), func(test *testing.T) {
+			test.Parallel()
 			source := ir.Read{Of: ir.Array}
 			value := reflect.New(kind).Elem()
 			field := value.FieldByName("Array")
@@ -161,7 +162,11 @@ func TestViewArrayAllowlist(test *testing.T) {
 				field = value.FieldByName("Items")
 			}
 			if kind == reflect.TypeFor[ir.ArrayFrom]() {
-				if viewReadOf(nil, value.Interface().(ir.Expression)) != viewReadNotYet {
+				expression, isExpression := value.Interface().(ir.Expression)
+				if !isExpression {
+					test.Fatalf("a %v isn't an ir.Expression", kind)
+				}
+				if viewReadOf(nil, expression) != viewReadNotYet {
 					test.Fatal("Array.from must fail closed")
 				}
 				return
@@ -170,10 +175,14 @@ func TestViewArrayAllowlist(test *testing.T) {
 				test.Fatalf("denied road has no array operand: %v", kind)
 			}
 			field.Set(reflect.ValueOf(source))
+			evaluated, isExpression := value.Interface().(ir.Expression)
+			if !isExpression {
+				test.Fatalf("a %v isn't an ir.Expression", kind)
+			}
 			program := &ir.Program{
 				ViewOrigins:   []ir.Expression{source},
 				ViewContracts: []ir.ViewContract{{Kind: ir.ViewArray, ArrayReadonly: true}},
-				Main:          []ir.Statement{ir.Evaluate{Value: value.Interface().(ir.Expression)}},
+				Main:          []ir.Statement{ir.Evaluate{Value: evaluated}},
 			}
 			lowering := &lowering{result: program}
 			var stop *NotYet
@@ -410,6 +419,8 @@ func TestViewElementKeyAgreesWithLowering(test *testing.T) {
 		}
 		test.Run(filepath.Base(path), func(test *testing.T) {
 			test.Parallel()
+			// Ignored: this pin asks only whether the pre-pass saw every array contract lowering made, which a
+			// lowering that stops has made too.
 			keyed, _ := lowerKeyed(test, path)
 			if keyed.key.every {
 				test.Fatal("the pre-pass couldn't decide, so every read is checked")

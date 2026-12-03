@@ -114,6 +114,8 @@ func (lowering *lowering) arrayLikeType(proven *checker.Type) bool {
 // A structural view can hide an optional field of an incompatible type. Assignability permits
 // adding that field back, but a cast cannot prove what the hidden field holds. Follow nested
 // readonly views and callable results too; nominal class construction already proves its fields.
+// Mutates: seen holds the pairs on the walk's path, each marked going in and deleted coming out, so the caller's
+// set comes back as it went in.
 func (lowering *lowering) castOptionalFields(source, target *checker.Type, seen map[[2]*checker.Type]bool) bool {
 	pair := [2]*checker.Type{source, target}
 	if source == target || seen[pair] || isClassInstance(target) {

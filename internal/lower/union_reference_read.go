@@ -101,7 +101,11 @@ func (lowering *lowering) lowerUnionReferenceRead(
 	// Hold both the receiver and the slot once. For reference arms the slot already
 	// holds the Union's heap pointer. The kind guard precedes any typed return.
 	builder := lowering.libraryArrayBuilder([]ir.Expression{object})
-	held := builder.read(builder.parameters[0]).(ir.Read)
+	held, isRead := builder.read(builder.parameters[0]).(ir.Read)
+	if !isRead {
+		// Invariant: libraryArrayBuilder's read gives back the ir.Read of the parameter it names.
+		panic("lower: compiler bug: the checked union reference field's receiver isn't read as an ir.Read")
+	}
 	value := builder.read(
 		builder.declare(
 			"reference",
@@ -151,10 +155,10 @@ func (lowering *lowering) lowerUnionReferenceRead(
 // The field's declared storage decides whether a pointer can be loaded.
 // The type of this particular read decides which loaded kinds may pass.
 func (lowering *lowering) unionReferenceResultKinds(observed *checker.Type, declared map[int]ir.Type) []int {
-	observed = lowering.concrete(observed)
-	members := []*checker.Type{observed}
-	if observed.Flags()&checker.TypeFlagsUnion != 0 {
-		members = observed.Types()
+	concrete := lowering.concrete(observed)
+	members := []*checker.Type{concrete}
+	if concrete.Flags()&checker.TypeFlagsUnion != 0 {
+		members = concrete.Types()
 	}
 	kinds := []int{}
 	seen := map[int]bool{}

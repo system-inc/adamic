@@ -89,7 +89,8 @@ func (lowering *lowering) collectionViewArgument(node *ast.Node, value ir.Expres
 func (lowering *lowering) collectionViewFits(node *ast.Node, contextual *checker.Type) string {
 	receiver := lowering.intrinsicReceiverType(node)
 	arguments := lowering.typeArguments(receiver)
-	var key, item *checker.Type
+	var key *checker.Type
+	var item *checker.Type
 	switch {
 	case lowering.isSet(node) && len(arguments) == 1:
 		key, item = arguments[0], arguments[0]
@@ -376,6 +377,7 @@ func (lowering *lowering) viewArgument(of ir.IterableOf) bool {
 
 // proveCollectionView holds one collection view to the call rules and its origins to the proof, and
 // says what its members become.
+// Mutates: view takes what its members become, whether its origins are Sets and the key and value they hold.
 func (lowering *lowering) proveCollectionView(
 	view *collectionView,
 	graph *allocationFlowGraph,

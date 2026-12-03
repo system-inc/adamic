@@ -20,19 +20,19 @@ func (lowering *lowering) moduleStatements(module *ast.SourceFile) ([]ir.Stateme
 		return nil, judgeBrandedCallsError
 	}
 	var body []ir.Statement
-	var err error
+	var statementsError error
 	if lowering.firstLinkTraps {
-		body, err = lowering.firstLinkStatements(module)
+		body, statementsError = lowering.firstLinkStatements(module)
 	} else {
-		body, err = lowering.statements(module.Statements.Nodes)
+		body, statementsError = lowering.statements(module.Statements.Nodes)
 	}
-	if err == nil {
+	if statementsError == nil {
 		lowering.result.MainModules = append(
 			lowering.result.MainModules,
 			ir.MainModule{Module: lowering.modulePath(module), Statements: len(body)},
 		)
 	}
-	return body, err
+	return body, statementsError
 }
 
 func (lowering *lowering) modulePath(module *ast.SourceFile) string {
@@ -47,6 +47,8 @@ func (lowering *lowering) modulePath(module *ast.SourceFile) string {
 		lowering.indexSourceModules()
 	}
 	if lowering.sourceModules[module] == "" {
+		// Invariant: load puts the entry first and lowers only modules the entry's imports reach, each of which
+		// indexSourceModules routes.
 		panic("lower: source module has no import-declaration route: " + filename)
 	}
 	return lowering.sourceModules[module]
@@ -276,6 +278,8 @@ func (lowering *lowering) declaredInCurrentClass(node *ast.Node) bool {
 }
 
 // sourceTypeKey qualifies identically spelled imported types without checker IDs.
+// Mutates: visiting holds the types on the walk's path, each marked going in and deleted coming out, so the caller's
+// set comes back as it went in.
 func (lowering *lowering) sourceTypeKey(proven *checker.Type, visiting map[*checker.Type]bool) string {
 	if proven == nil {
 		return "unread"

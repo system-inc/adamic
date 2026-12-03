@@ -419,9 +419,9 @@ put(["x"]);
 func TestRecordValuesEnterOnlyThroughNotedWrites(test *testing.T) {
 	test.Parallel()
 	const spreadInA = "Refused: a dictionary read through a declared property narrower than its values ("
-	const spreadInTS = "Refused: optional property target in Options absent from structural source "
+	const spreadInTs = "Refused: optional property target in Options absent from structural source "
 	const assign = "NotYet: Object.assign on a record"
-	for _, row := range []struct{ name, source, inA, inTS string }{
+	for _, row := range []struct{ name, source, inA, inTs string }{
 		{
 			"n01 an index-signature object spread",
 			`const extra: { [k: string]: (string | number)[] } = { rootDirs: ["a", 1] };
@@ -431,7 +431,7 @@ for (const d of filled.rootDirs ?? []) {
 }
 `,
 			spreadInA,
-			spreadInTS,
+			spreadInTs,
 		},
 		{
 			"n02 Object.fromEntries spread",
@@ -441,7 +441,7 @@ for (const d of filled.rootDirs ?? []) {
 }
 `,
 			spreadInA,
-			spreadInTS,
+			spreadInTs,
 		},
 		{"n03 Object.assign", `Object.assign(opts, { rootDirs: ["a", 1] });
 for (const d of opts.rootDirs ?? []) {
@@ -450,7 +450,7 @@ for (const d of opts.rootDirs ?? []) {
 `, assign, assign},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			want := row.inTS
+			want := row.inTs
 			if extension == ".a" {
 				want = row.inA
 			}

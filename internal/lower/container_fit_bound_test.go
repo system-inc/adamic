@@ -97,6 +97,8 @@ func TestContainerFitBoundsGrowingGenerics(test *testing.T) {
 			"",
 		},
 	} {
+		// Not parallel: each subtest sets containerFitPairsJudged, the package-wide hook every container walk counts
+		// into, so a sibling's walk would count into its pin.
 		test.Run(probe.name, func(test *testing.T) {
 			source := probe.declarations +
 				"declare const value: " +

@@ -314,9 +314,9 @@ function use(value: Block | Expression | Callable): void {
 }
 `
 	lowering, call := falseWholeFixture(test, source)
-	arg := call.Arguments.Nodes[0]
-	incoming := lowering.checker.GetTypeAtLocation(arg)
-	remainder := lowering.checkedPredicateFalseType(call, arg, incoming)
+	argument := call.Arguments.Nodes[0]
+	incoming := lowering.checker.GetTypeAtLocation(argument)
+	remainder := lowering.checkedPredicateFalseType(call, argument, incoming)
 	if incoming.Flags()&checker.TypeFlagsUnion == 0 || remainder.Flags()&checker.TypeFlagsUnion == 0 {
 		test.Fatal("want union types before and after the false condition")
 	}
@@ -341,9 +341,9 @@ func falseWholeFixture(test *testing.T, source string) (*lowering, *ast.CallExpr
 		test.Fatal(loadError)
 	}
 	file := loaded.Files()[0]
-	c, release := loaded.Checker(context.Background(), file)
+	typeChecker, release := loaded.Checker(context.Background(), file)
 	test.Cleanup(release)
-	lowering := &lowering{program: loaded, checker: c, result: &ir.Program{}}
+	lowering := &lowering{program: loaded, checker: typeChecker, result: &ir.Program{}}
 	var call *ast.CallExpression
 	var visit ast.Visitor
 	visit = func(node *ast.Node) bool {
@@ -383,6 +383,7 @@ function forward(n: X | O | C): string {
 			test.Parallel()
 			source := prelude + "function read(n: O | C): string { " + probe.body + " }\n"
 			test.Run("w01", func(test *testing.T) {
+				test.Parallel()
 				lie := source + `const x: X = { kind: K.X, mode: 1 }; console.log(forward(x));`
 				path := writeAgreementSource(test, "main.ts", lie)
 				node := runAgreementNode(test, path)
@@ -401,6 +402,7 @@ function forward(n: X | O | C): string {
 				)
 			})
 			test.Run("honest", func(test *testing.T) {
+				test.Parallel()
 				honest := source + `
 const o: O = { kind: K.O, mode: 0 };
 const c: C = { kind: K.C, mode: 1, text: "honest" };

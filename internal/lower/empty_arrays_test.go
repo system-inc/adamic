@@ -21,7 +21,10 @@ empty<number>(); empty<Item>();`)
 		if !strings.HasPrefix(function.Name, "empty_") {
 			continue
 		}
-		returned := function.Body[0].(ir.Return)
+		returned, isReturn := function.Body[0].(ir.Return)
+		if !isReturn {
+			test.Fatalf("%s's first statement is a %T, want its return", function.Name, function.Body[0])
+		}
 		literal, ok := returned.Value.(ir.ArrayLiteral)
 		if !ok || len(literal.Elements) != 0 {
 			test.Fatalf("want empty literal, got %#v", returned.Value)
@@ -73,7 +76,10 @@ func TestEmptyArrayScalarFallbacksUseTruthiness(test *testing.T) {
 		}
 		for _, function := range program.Functions {
 			if strings.HasPrefix(function.Name, "fallback") {
-				returned := function.Body[0].(ir.Return)
+				returned, isReturn := function.Body[0].(ir.Return)
+				if !isReturn {
+					test.Fatalf("%s's first statement is a %T, want its return", function.Name, function.Body[0])
+				}
 				if _, wrong := returned.Value.(ir.Coalesce); wrong {
 					test.Fatal("scalar OR lost zero/empty-string truthiness")
 				}

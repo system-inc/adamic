@@ -317,6 +317,7 @@ func TestNeverCallProvesAssertIsDefined(test *testing.T) {
 	debug := neverCallDebug(neverCallFail, "fail(message)")
 	test.Run("proof", func(test *testing.T) {
 		test.Parallel()
+		// Ignored: this asks only whether assertIsDefined's flow proves its claim; its body's proof isn't this pin's.
 		if flow, _ := neverCallProofs(test, debug+neverCallRun, ".ts", "assertIsDefined"); flow != nil {
 			test.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
 		}
@@ -360,9 +361,11 @@ func TestNeverCallProvesAssertIsDefined(test *testing.T) {
 // this change it stopped at assertIsDefined's checked target (the real file's 73:2).
 func TestNeverCallVersionZeroCore(test *testing.T) {
 	test.Parallel()
+	// Ignored: this asks only whether assertIsDefined's flow proves its claim; its body's proof isn't this pin's.
 	if flow, _ := neverCallProofs(test, neverCallVersionZero, ".ts", "assertIsDefined"); flow != nil {
 		test.Fatalf("want assertIsDefined's body to prove its claim, got %v", flow)
 	}
+	// Ignored: this asks only whether assert's body proves its condition; its flow's proof isn't this pin's.
 	if _, body := neverCallProofs(test, neverCallVersionZero, ".ts", "assert"); body != nil {
 		test.Fatalf("want assert's body to prove its condition, got %v", body)
 	}
@@ -459,6 +462,7 @@ func TestNeverCallNamespaceMember(test *testing.T) {
 	test.Run("through the namespace", func(test *testing.T) {
 		test.Parallel()
 		source := neverCallIsA(neverCallNamespace, "Debug.fail()")
+		// Ignored: this row asks only whether isA's flow proves its claim; the body's proof is another row's.
 		if flow, _ := neverCallProofs(test, source, ".a", "isA"); flow != nil {
 			test.Fatalf("want isA proven by its flow, got %v", flow)
 		}

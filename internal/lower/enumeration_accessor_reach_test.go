@@ -282,6 +282,10 @@ func TestEnumerationReachContextualLiteralLowers(test *testing.T) {
 	enumerationReachAgrees(test, "contextual literal", held, main, "1,2\n1\n2\n")
 }
 
+// enumerationReachLevels is how many interfaces deep the chain row nests, one past enumerationReachDepth's
+// last level read.
+const enumerationReachLevels = enumerationReachDepth + 2
+
 // A getter-bearing literal inside a generic function whose own type mentions T, through a field holding
 // the function's value (T extends string, so the field has a native slot), which initializes a variable
 // declared as a non-generic interface: the literal is reached only through that variable, so the
@@ -346,10 +350,6 @@ func TestEnumerationReachDeepUnionGetterRefused(test *testing.T) {
 		"import { encodeJson } from 'adamic';\nimport { type Inner, Gauge } from './held.a';\ntype Shape = { kind: 'plain'; size: number } | { kind: 'held'; inner: Inner };\nconst shape: Shape = { kind: 'held', inner: new Gauge() };\nconsole.log(encodeJson<Shape>(shape));\n",
 	)
 }
-
-// enumerationReachLevels is how many interfaces deep the chain row nests, one past enumerationReachDepth's
-// last level read.
-const enumerationReachLevels = enumerationReachDepth + 2
 
 // enumerationReachChain is encodeJson of a value whose interfaces nest enumerationReachLevels deep, beside
 // the unrelated getter: Level0's next is Level1, and so on to a last level holding a number.

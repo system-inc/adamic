@@ -9,15 +9,15 @@ func (lowering *lowering) literalArrayElement(proven *checker.Type) *checker.Typ
 	if proven == nil {
 		return nil
 	}
-	proven = lowering.concrete(proven)
-	if lowering.isArrayType(proven) {
-		return lowering.elementTypeOfArray(proven)
+	concrete := lowering.concrete(proven)
+	if lowering.isArrayType(concrete) {
+		return lowering.elementTypeOfArray(concrete)
 	}
-	if proven.Flags()&checker.TypeFlagsUnion == 0 {
+	if concrete.Flags()&checker.TypeFlagsUnion == 0 {
 		return nil
 	}
 	elements := []*checker.Type{}
-	for _, member := range proven.Types() {
+	for _, member := range concrete.Types() {
 		if member.Flags()&checker.TypeFlagsUndefined != 0 {
 			continue
 		}

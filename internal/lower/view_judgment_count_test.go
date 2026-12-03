@@ -41,7 +41,8 @@ func viewJudgmentSource(casts, writes int) string {
 // Not parallel: judgeViewAccessCalls counts every judgment in the package while it's set, and no parallel test
 // runs beside a sequential one.
 func TestViewJudgmentKeptPerCheckedAccess(test *testing.T) {
-	const casts, writes = 20, 100
+	const casts = 20
+	const writes = 100
 	var calls atomic.Int64
 	judgeViewAccessCalls.Store(&calls)
 	defer judgeViewAccessCalls.Store(nil)

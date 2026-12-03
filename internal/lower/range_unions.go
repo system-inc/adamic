@@ -111,33 +111,33 @@ func rangeUnionStopped(expression ir.Expression) []ir.Expression {
 	if rangeUnionOf(expression) != rangeUnionStops {
 		return nil
 	}
-	switch value := expression.(type) {
+	switch stopping := expression.(type) {
 	case ir.Narrow:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
 	case ir.ObjectLiteral:
-		return []ir.Expression{value.Spread}
+		return []ir.Expression{stopping.Spread}
 	case ir.RecordLiteral:
-		return []ir.Expression{value.Spread}
+		return []ir.Expression{stopping.Spread}
 	case ir.ObjectCall:
-		return value.Arguments
+		return stopping.Arguments
 	case ir.BoundMethod:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasAccessor:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasOwn:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.HasProperty:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.InstanceOf:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
 	case ir.JSONEncode:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
 	case ir.ObjectKeys:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.Property:
-		return []ir.Expression{value.Object}
+		return []ir.Expression{stopping.Object}
 	case ir.RecordStorage:
-		return []ir.Expression{value.Value}
+		return []ir.Expression{stopping.Value}
 	}
 	return nil
 }
@@ -158,7 +158,7 @@ func (lowering *lowering) checkRangeUnionReads() error {
 	if !lowering.rangeUnionsHeld || !lowering.rangeArraysPresent() {
 		return nil
 	}
-	operands := &rangeOperands{l: lowering}
+	operands := &rangeOperands{lowering: lowering}
 	var refused error
 	var gathered firstLinkFindings
 	inspect := func(where string, site stopSite) func(node any) bool {
@@ -245,13 +245,13 @@ func rangeUnionRoad(expression ir.Expression) string {
 // type is answered where the slot is read, never where a value enters it. The graph is built at the first
 // question that needs it.
 type rangeOperands struct {
-	l     *lowering
-	graph *allocationFlowGraph
+	lowering *lowering
+	graph    *allocationFlowGraph
 }
 
 func (operands *rangeOperands) flow() *allocationFlowGraph {
 	if operands.graph == nil {
-		operands.graph = operands.l.flowGraph(operands.l.result)
+		operands.graph = operands.lowering.flowGraph(operands.lowering.result)
 	}
 	return operands.graph
 }
@@ -275,28 +275,28 @@ func (operands *rangeOperands) held(operand ir.Expression) bool {
 		return false
 	}
 	for len(queue) != 0 {
-		value := queue[len(queue)-1]
+		next := queue[len(queue)-1]
 		queue = queue[:len(queue)-1]
-		switch value := value.(type) {
+		switch queued := next.(type) {
 		case nil:
 			return true
 		case ir.Read:
-			if proven, typed := operands.l.localTypes[value.Local]; typed {
-				if operands.l.holdsRangeUnion(proven) {
+			if proven, typed := operands.lowering.localTypes[queued.Local]; typed {
+				if operands.lowering.holdsRangeUnion(proven) {
 					return true
 				}
-				for _, also := range operands.l.localAlso[value.Local] {
-					if operands.l.holdsRangeUnion(also) {
+				for _, also := range operands.lowering.localAlso[queued.Local] {
+					if operands.lowering.holdsRangeUnion(also) {
 						return true
 					}
 				}
 				continue
 			}
-			if sources(value.Local + 1) {
+			if sources(queued.Local + 1) {
 				return true
 			}
 		case ir.Call:
-			targets := operands.l.result.CallTargets(value)
+			targets := operands.lowering.result.CallTargets(queued)
 			if len(targets) == 0 {
 				return true
 			}
@@ -304,9 +304,9 @@ func (operands *rangeOperands) held(operand ir.Expression) bool {
 				// A function lowered from a declaration gives back a value of the type it declares, whatever it
 				// returns was held as before (a Box makes no type of its own), so that type answers; a helper
 				// lowering made is followed to what it returns.
-				if declaration := operands.l.functionNodes[target]; declaration != nil {
-					if operands.l.holdsRangeUnion(operands.l.checker.GetReturnTypeOfSignature(
-						operands.l.checker.GetSignatureFromDeclaration(declaration),
+				if declaration := operands.lowering.functionNodes[target]; declaration != nil {
+					if operands.lowering.holdsRangeUnion(operands.lowering.checker.GetReturnTypeOfSignature(
+						operands.lowering.checker.GetSignatureFromDeclaration(declaration),
 					)) {
 						return true
 					}
@@ -317,7 +317,7 @@ func (operands *rangeOperands) held(operand ir.Expression) bool {
 				}
 			}
 		case ir.CallClosure:
-			targets := operands.l.result.ClosureTargets(value)
+			targets := operands.lowering.result.ClosureTargets(queued)
 			if targets.Unknown || len(targets.Functions) == 0 {
 				return true
 			}
@@ -332,37 +332,37 @@ func (operands *rangeOperands) held(operand ir.Expression) bool {
 			// the box to its value would let a NodeArray-typed local's box past every such reader with no
 			// witness. A reader that asks the kind (an in test, a dynamic read) never asks this. Any other box
 			// holds its value as it was before a union slot took it, so it's followed.
-			if value.Value == nil || value.Value.Type() == ir.Array {
+			if queued.Value == nil || queued.Value.Type() == ir.Array {
 				return true
 			}
-			queue = append(queue, value.Value)
+			queue = append(queue, queued.Value)
 		case ir.Conditional:
-			queue = append(queue, value.WhenTrue, value.WhenNot)
+			queue = append(queue, queued.WhenTrue, queued.WhenNot)
 		case ir.Coalesce:
-			queue = append(queue, value.Value)
-			if value.Panic == nil {
-				queue = append(queue, value.Fallback)
+			queue = append(queue, queued.Value)
+			if queued.Panic == nil {
+				queue = append(queue, queued.Fallback)
 			}
 		case ir.Logical:
-			queue = append(queue, value.Left, value.Right)
+			queue = append(queue, queued.Left, queued.Right)
 		case ir.Comma:
-			queue = append(queue, value.Right)
+			queue = append(queue, queued.Right)
 		case ir.Effects:
-			queue = append(queue, value.Result)
+			queue = append(queue, queued.Result)
 		case ir.Narrow:
-			queue = append(queue, value.Value)
+			queue = append(queue, queued.Value)
 		case ir.Unwrap:
-			queue = append(queue, value.Value)
+			queue = append(queue, queued.Value)
 		case ir.Defined:
-			queue = append(queue, value.Value)
+			queue = append(queue, queued.Value)
 		case ir.CheckedCast:
-			queue = append(queue, value.Value)
+			queue = append(queue, queued.Value)
 		case ir.Property:
-			if operands.l.rangeFieldNamed(value.Name) {
+			if operands.lowering.rangeFieldNamed(queued.Name) {
 				return true
 			}
 		case ir.DynamicProperty:
-			if operands.l.rangeFieldNamed(value.Name) {
+			if operands.lowering.rangeFieldNamed(queued.Name) {
 				return true
 			}
 		case ir.Undefined, ir.Null, ir.NumberConstant, ir.StringConstant, ir.BooleanConstant:

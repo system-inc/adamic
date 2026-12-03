@@ -177,7 +177,7 @@ func (lowering *lowering) freshAssignmentHandles(node *ast.Node, contextual *che
 		!lowering.freshValue(value) {
 		return false
 	}
-	contextual = lowering.withoutUndefined(contextual)
+	definedContextual := lowering.withoutUndefined(contextual)
 	for assignment := node; assignment.Kind == ast.KindBinaryExpression &&
 		assignment.AsBinaryExpression().OperatorToken.Kind == ast.KindEqualsToken; assignment = ast.SkipParentheses(
 		assignment.AsBinaryExpression().Right,
@@ -192,8 +192,8 @@ func (lowering *lowering) freshAssignmentHandles(node *ast.Node, contextual *che
 		}
 		// A handle declared T[] | undefined writes a T[].
 		handle = lowering.withoutUndefined(handle)
-		if lowering.widened(handle, contextual, map[[2]*checker.Type]bool{}) != nil ||
-			!lowering.checker.IsTypeAssignableTo(handle, contextual) {
+		if lowering.widened(handle, definedContextual, map[[2]*checker.Type]bool{}) != nil ||
+			!lowering.checker.IsTypeAssignableTo(handle, definedContextual) {
 			return false
 		}
 	}

@@ -45,7 +45,8 @@ console.log(String(count([new Box(1), 2, "s", null], (value): value is Box | num
 	}
 	run := func(command *exec.Cmd, stdout, stderrPrefix string, code int) {
 		test.Helper()
-		var out, errs bytes.Buffer
+		var out bytes.Buffer
+		var errs bytes.Buffer
 		command.Stdout, command.Stderr = &out, &errs
 		got := 0
 		if runError := command.Run(); runError != nil {

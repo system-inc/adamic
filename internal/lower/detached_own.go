@@ -13,13 +13,13 @@ func (lowering *lowering) detachedOwnMethod(node *ast.Node) bool {
 	if node == nil {
 		return false
 	}
-	node = ast.SkipParentheses(node)
-	if node.Kind != ast.KindPropertyAccessExpression ||
-		node.Name().Text() != "hasOwnProperty" ||
-		!lowering.libraryMember(node) {
+	bare := ast.SkipParentheses(node)
+	if bare.Kind != ast.KindPropertyAccessExpression ||
+		bare.Name().Text() != "hasOwnProperty" ||
+		!lowering.libraryMember(bare) {
 		return false
 	}
-	receiver := ast.SkipParentheses(node.AsPropertyAccessExpression().Expression)
+	receiver := ast.SkipParentheses(bare.AsPropertyAccessExpression().Expression)
 	return receiver.Kind == ast.KindPropertyAccessExpression && receiver.Name().Text() == "prototype" &&
 		lowering.isLibraryGlobal(receiver.AsPropertyAccessExpression().Expression, "Object")
 }
@@ -38,11 +38,11 @@ func (lowering *lowering) detachedOwnDeclaration(node *ast.Node) bool {
 }
 
 func (lowering *lowering) detachedOwnAlias(node *ast.Node) *ast.Node {
-	node = ast.SkipParentheses(node)
-	if !ast.IsIdentifier(node) {
+	bare := ast.SkipParentheses(node)
+	if !ast.IsIdentifier(bare) {
 		return nil
 	}
-	symbol := lowering.symbol(node)
+	symbol := lowering.symbol(bare)
 	if symbol != nil && len(symbol.Declarations) == 1 && lowering.detachedOwnDeclaration(symbol.Declarations[0]) {
 		return symbol.Declarations[0]
 	}
@@ -164,8 +164,8 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 	if receiver == nil {
 		return nil, false, nil
 	}
-	args := node.AsCallExpression().Arguments.Nodes
-	if len(args) != 2 || args[0].Kind == ast.KindSpreadElement || args[1].Kind == ast.KindSpreadElement {
+	callArguments := node.AsCallExpression().Arguments.Nodes
+	if len(callArguments) != 2 || callArguments[0].Kind == ast.KindSpreadElement || callArguments[1].Kind == ast.KindSpreadElement {
 		return nil, true, &Refused{
 			Where: lowering.program.Where(node),
 			What:  "detached hasOwnProperty call arguments",
@@ -181,9 +181,9 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 		}
 		arguments = append(arguments, ir.Read{Local: local, Of: ir.Boolean, Checked: lowering.checked(local)})
 	}
-	proven := lowering.checker.GetTypeAtLocation(args[0])
+	proven := lowering.checker.GetTypeAtLocation(callArguments[0])
 	of, known := lowering.representation(proven)
-	if lowering.detachedOwnObjectParameter(ast.SkipParentheses(args[0])) {
+	if lowering.detachedOwnObjectParameter(ast.SkipParentheses(callArguments[0])) {
 		of, known = ir.Object, true
 	}
 	if known && of != ir.Record && of != ir.Object {
@@ -191,25 +191,25 @@ func (lowering *lowering) detachedOwnCall(node *ast.Node) (ir.Expression, bool, 
 	}
 	if !known || lowering.includesUndefined(proven) || proven.Flags()&checker.TypeFlagsNull != 0 ||
 		(of != ir.Record && of != ir.Object) || checker.IsTupleType(proven) {
-		return nil, true, lowering.notYet(args[0], "detached hasOwnProperty on other than a present record or object")
+		return nil, true, lowering.notYet(callArguments[0], "detached hasOwnProperty on other than a present record or object")
 	}
 	method := "hasOwn"
 	if of == ir.Object {
-		if lowering.errorMayHide(args[0]) {
+		if lowering.errorMayHide(callArguments[0]) {
 			method = "hasOwnErrorView"
 		}
-		if reason := lowering.prototypeHazardWithErrorTable(args[0], "", true); reason != "" {
-			return nil, true, lowering.notYet(args[0], "detached hasOwnProperty through an object view ("+reason+")")
+		if reason := lowering.prototypeHazardWithErrorTable(callArguments[0], "", true); reason != "" {
+			return nil, true, lowering.notYet(callArguments[0], "detached hasOwnProperty through an object view ("+reason+")")
 		}
-		if reason := lowering.privateKeyHazard(args[0], args[1]); reason != "" {
-			return nil, true, lowering.notYet(args[1], "an own-property test when "+reason)
+		if reason := lowering.privateKeyHazard(callArguments[0], callArguments[1]); reason != "" {
+			return nil, true, lowering.notYet(callArguments[1], "an own-property test when "+reason)
 		}
 	}
-	target, expressionError := lowering.expression(args[0])
+	target, expressionError := lowering.expression(callArguments[0])
 	if expressionError != nil {
 		return nil, true, expressionError
 	}
-	key, recordKeyError := lowering.recordKey(args[1], recordKeyUnchecked)
+	key, recordKeyError := lowering.recordKey(callArguments[1], recordKeyUnchecked)
 	if recordKeyError != nil {
 		return nil, true, recordKeyError
 	}
