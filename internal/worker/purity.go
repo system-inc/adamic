@@ -81,8 +81,8 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 			case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach, ir.ArraySort:
 				expression, isExpression := node.(ir.Expression)
 				if !isExpression {
-					// Invariant: every type this case names has a value Type method, so each is an ir.Expression.
-					panic(fmt.Sprintf("worker: purity met %T as a closure call, but it is not an ir.Expression", node))
+					// Fails closed like an unreviewed operation: a body purity can't read is refused, never passed.
+					return fmt.Errorf("compiler bug: %T is a closure call but not an ir.Expression", node)
 				}
 				targets := program.ClosureTargets(expression)
 				if targets.Unknown {
