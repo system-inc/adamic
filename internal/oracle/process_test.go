@@ -1182,7 +1182,7 @@ func processExitClosedStdout(test *testing.T, shard int) {
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		anchor := "stream.on('error', () => { if (!exiting) process.exit(70); });"
+		anchor := "stream.on('error', () => {\n        if(!exiting) process.exit(70);\n    });"
 		if strings.Count(string(data), anchor) != 1 {
 			test.Fatal("closed-stream mutant anchor changed")
 		}

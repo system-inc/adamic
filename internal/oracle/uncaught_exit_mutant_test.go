@@ -57,7 +57,7 @@ func TestOracleUncaughtExitCodeMutantKeepsTimerAlive(test *testing.T) {
 			test.Fatal(readError)
 		}
 		if name == "adamic.mjs" {
-			anchor := "process.stderr.write(`adamic: panic: ${message}\\n`);\n\tprocess.exit(70);\n});"
+			anchor := "process.stderr.write(`adamic: panic: ${message}\\n`);\n    process.exit(70);\n});"
 			if strings.Count(string(data), anchor) != 1 {
 				test.Fatal("uncaught exit mutant anchor changed")
 			}

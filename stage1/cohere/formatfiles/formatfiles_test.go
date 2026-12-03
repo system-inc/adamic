@@ -53,20 +53,20 @@ var mutants = []mutant{
 	{
 		name: "Adamic files declined instead of held back",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.endsWith('.a') && base(path) !== '.a' && false) {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.endsWith('.a') && base(path) !== '.a' && false) {",
 	},
 	{
 		name: "a bare .a name held back as Adamic",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.endsWith('.a')) {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.endsWith('.a')) {",
 	},
 	{
 		name: "uppercase .A held back as Adamic",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.toLowerCase().endsWith('.a') && base(path) !== '.a') {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.toLowerCase().endsWith('.a') && base(path) !== '.a') {",
 	},
 	// JavaScript's lowercasing for Go's: U+0130 becomes two characters, and Σ ending a word ς.
 	{
@@ -129,8 +129,8 @@ var mutants = []mutant{
 	{
 		name: "a .prettierignore link to nothing let through",
 		file: "enumerate.ts",
-		from: "if (lstat(leftover).exists) {",
-		to:   "if (statExists(leftover)) {",
+		from: "if(lstat(leftover).exists) {",
+		to:   "if(statExists(leftover)) {",
 	},
 }
 

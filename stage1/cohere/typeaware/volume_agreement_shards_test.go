@@ -83,7 +83,7 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"call-parameters",
 			"bridge/tsgo/checker/facts.go",
-			"checker.Checker_getApparentType(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(parameters[0], node)),",
+			"checker.Checker_getApparentType(\n\t\t\t\t\t\t\t\t\ttypeChecker,\n\t\t\t\t\t\t\t\t\ttypeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),\n\t\t\t\t\t\t\t\t),",
 			"checker.Checker_numberType(typeChecker),",
 		},
 		{

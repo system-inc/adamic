@@ -22,10 +22,26 @@ try {
     );
     assert.notEqual(restored, pin.after);
     const digest = (text) => crypto.createHash('sha256').update(text).digest('hex');
-    const adapterText = fs
-        .readFileSync(adapterFile, 'utf8')
-        .replace(JSON.stringify(pin.after), JSON.stringify(restored))
-        .replace(pin.ownerAfterSha256, digest(restored));
+    // The adapter spells pin.after as a string literal in whichever quotes its formatter chose, so the mutant finds it
+    // in either spelling and refuses unless exactly one literal and one digest are there, never planting nothing.
+    const singleQuoted = (text) =>
+        "'" + text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
+    const replaceOnce = (text, spellings) => {
+        const found = spellings.filter(([from]) => text.split(from).length === 2);
+        assert.equal(
+            spellings.reduce((count, [from]) => count + text.split(from).length - 1, 0),
+            1,
+            'the adapter must hold the text the mutant restores exactly once',
+        );
+        return text.replace(found[0][0], found[0][1]);
+    };
+    const adapterText = replaceOnce(
+        replaceOnce(fs.readFileSync(adapterFile, 'utf8'), [
+            [JSON.stringify(pin.after), JSON.stringify(restored)],
+            [singleQuoted(pin.after), singleQuoted(restored)],
+        ]),
+        [[pin.ownerAfterSha256, digest(restored)]],
+    );
     const mutant = path.join(scratch, 'mutant-adapt.cjs');
     fs.writeFileSync(mutant, adapterText);
     const raw = execFileSync('git', [

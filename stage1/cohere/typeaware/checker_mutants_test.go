@@ -62,8 +62,8 @@ var checkerMutants = []checkerMutant{
 	}},
 	{name: "assignability-direction", Mutation: buildcache.Mutation{
 		File:   checkerFacts,
-		Before: "checker.Checker_isTypeAssignableTo(typeChecker, typeChecker.GetTypeAtLocation(node), typeChecker.GetTypeAtLocation(target))",
-		After:  "checker.Checker_isTypeAssignableTo(typeChecker, typeChecker.GetTypeAtLocation(target), typeChecker.GetTypeAtLocation(node))",
+		Before: "checker.Checker_isTypeAssignableTo(\n\t\t\ttypeChecker,\n\t\t\ttypeChecker.GetTypeAtLocation(node),\n\t\t\ttypeChecker.GetTypeAtLocation(target),\n\t\t)",
+		After:  "checker.Checker_isTypeAssignableTo(\n\t\t\ttypeChecker,\n\t\t\ttypeChecker.GetTypeAtLocation(target),\n\t\t\ttypeChecker.GetTypeAtLocation(node),\n\t\t)",
 	}},
 	{name: "resolved-signature", Mutation: buildcache.Mutation{
 		File:   checkerFacts,

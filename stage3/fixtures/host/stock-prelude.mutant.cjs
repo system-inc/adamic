@@ -21,10 +21,15 @@ const fakeFS = {
 };
 const req = require('node:module').createRequire(filename);
 let code = fs.readFileSync(version === 'old' ? process.env.STOCK_CHECK_BEFORE : filename, 'utf8');
-if(mode === 'hash')
+if(mode === 'hash') {
+    // The old copy (STOCK_CHECK_BEFORE) predates the house format and the new one follows it, so the cut finds the
+    // declaration in either spelling and refuses when neither is there, rather than cutting at -1.
+    const cut = ['const mutant =', 'const mutant='].map((spelling) => code.indexOf(spelling)).find((at) => at >= 0);
+    if(cut === undefined) throw new Error('stock-check holds no "const mutant" declaration to cut at');
     code =
-        code.slice(0, code.indexOf('const mutant=')) +
+        code.slice(0, cut) +
         "\nconsole.log(require('node:crypto').createHash('sha256').update(prelude).digest('hex'));";
+}
 vm.runInNewContext(
     code,
     {
