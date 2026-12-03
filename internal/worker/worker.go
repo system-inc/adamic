@@ -88,7 +88,8 @@ func checkedWorkerEnvironment(types *checker.Checker, program *load.Program) ([]
 	if runtime == nil {
 		return nil, nil, fmt.Errorf("worker: missing adamic/http prelude module")
 	}
-	var requestType, responseType *checker.Type
+	var requestType *checker.Type
+	var responseType *checker.Type
 	for _, symbol := range types.GetExportsOfModule(runtime) {
 		switch symbol.Name {
 		case "HttpRequest":
@@ -289,16 +290,16 @@ func Build(entry, output string) error {
 }
 
 func BuildWith(entry, output string, options Options) error {
-	program, err := load.Load([]string{entry})
-	if err != nil {
-		return err
+	program, loadError := load.Load([]string{entry})
+	if loadError != nil {
+		return loadError
 	}
 	types, release := program.Checker(context.Background(), program.Files()[0])
 	release = sync.OnceFunc(release)
 	defer release()
-	environment, environmentType, err := checkedWorkerEnvironment(types, program)
-	if err != nil {
-		return err
+	environment, environmentType, checkedWorkerEnvironmentError := checkedWorkerEnvironment(types, program)
+	if checkedWorkerEnvironmentError != nil {
+		return checkedWorkerEnvironmentError
 	}
 	asyncHandle := false
 	genericExport := ""
@@ -350,9 +351,9 @@ func BuildWith(entry, output string, options Options) error {
 		return checkWorkerCapabilitiesError
 	}
 	release()
-	lowered, err := lower.LowerWorker(context.Background(), program, environmentSymbol)
-	if err != nil {
-		return err
+	lowered, lowerWorkerError := lower.LowerWorker(context.Background(), program, environmentSymbol)
+	if lowerWorkerError != nil {
+		return lowerWorkerError
 	}
 	if refuseDroppedExportsError := refuseDroppedExports(program, lowered); refuseDroppedExportsError != nil {
 		return refuseDroppedExportsError
@@ -370,22 +371,31 @@ func BuildWith(entry, output string, options Options) error {
 	var wasm []workerFile
 	var imports string
 	bridge := Bridge("./handler.mjs")
+	var bridgeError error
 	if environment != nil {
-		bridge, err = environmentBridge("./handler.mjs", environment, asyncHandle)
+		bridge, bridgeError = environmentBridge("./handler.mjs", environment, asyncHandle)
 	} else if asyncHandle {
-		bridge, err = asyncBridge("./handler.mjs")
+		bridge, bridgeError = asyncBridge("./handler.mjs")
 	}
-	if err != nil {
-		return err
+	if bridgeError != nil {
+		return bridgeError
 	}
 	if len(options.Wasm) != 0 {
-		backend.ExternalFunctions, imports, wasm, err = wasmFiles(entry, program, lowered, options, capabilitySites)
-		if err != nil {
-			return err
+		var wasmFilesError error
+		backend.ExternalFunctions, imports, wasm, wasmFilesError = wasmFiles(
+			entry,
+			program,
+			lowered,
+			options,
+			capabilitySites,
+		)
+		if wasmFilesError != nil {
+			return wasmFilesError
 		}
-		bridge, err = initializeWasmBridge(bridge)
-		if err != nil {
-			return err
+		var initializeWasmBridgeError error
+		bridge, initializeWasmBridgeError = initializeWasmBridge(bridge)
+		if initializeWasmBridgeError != nil {
+			return initializeWasmBridgeError
 		}
 	}
 	handler := imports + javascript.JavaScriptWith(lowered, backend)

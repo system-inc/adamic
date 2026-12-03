@@ -13,10 +13,29 @@ import (
 	"time"
 )
 
+var workerJsonEncodeMutants = []struct{ name, before, after string }{
+	{"omit-falsy-optional", "field.optional && value[name] === undefined", "field.optional && !value[name]"},
+	{
+		"reverse-fields",
+		"const entries = [];\n                    for(const field of fields) {",
+		"const entries = [];\n\t\t\t\t\tfor (const field of [...fields].reverse()) {",
+	},
+	{
+		"replace-lone-surrogate",
+		"return JSON.stringify(value);",
+		"return JSON.stringify(typeof value === 'string' ? value.replace(/[\\uD800-\\uDFFF]/g, '\\uFFFD') : value);",
+	},
+	{
+		"write-infinity",
+		"return JSON.stringify(value);",
+		"return typeof value === 'number' && !Number.isFinite(value) ? String(value) : JSON.stringify(value);",
+	},
+}
+
 // Only find prepared products here; every owned case makes fresh backend observations.
 func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 	family := "TestWorkerEncodeJSON"
-	if !workerJSONShardHasCases(family, shard) {
+	if !workerJsonShardHasCases(family, shard) {
 		return
 	}
 	for _, tool := range []string{"go", "clang", "node"} {
@@ -38,15 +57,15 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		test.Fatal(absolutePathError)
 	}
 	jsonTypesPath := ""
-	run := func(name string, args ...string) []byte {
+	run := func(name string, arguments ...string) []byte {
 		test.Helper()
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Dir = root
 		if name == "node" {
-			for index, arg := range args {
-				if arg == "oracle/node.mjs" && index+1 < len(args) {
+			for index, argument := range arguments {
+				if argument == "oracle/node.mjs" && index+1 < len(arguments) {
 					if jsonTypesPath == "" {
 						jsonTypesPath = jsonTypes(test)
 					}
@@ -54,11 +73,12 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 				}
 			}
 		}
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout = &stdout
 		command.Stderr = &stderr
 		if runError := command.Run(); runError != nil {
-			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, args, runError, &stdout, &stderr)
+			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, runError, &stdout, &stderr)
 		}
 		return stdout.Bytes()
 	}
@@ -70,7 +90,7 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		test.Fatal("no encodeJson fixtures selected")
 	}
 	for _, fixture := range fixtures {
-		if !workerJSONCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
+		if !workerJsonCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
 			continue
 		}
 		test.Run(filepath.Base(fixture), func(test *testing.T) {
@@ -86,23 +106,28 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 			if strings.HasSuffix(fixture, "_notyet.a") {
 				// The merged encoder includes a refusal fixture alongside successes.
 				compiler := workerCompilerProduct(test, nil, false)
-				for _, args := range [][]string{
+				for _, commandArguments := range [][]string{
 					{"worker", entry, "--out", generated},
 					{"build", fixture, "-o", filepath.Join(directory, "native")},
 				} {
-					command := exec.Command(compiler, args...)
+					command := exec.Command(compiler, commandArguments...)
 					command.Dir = root
 					output, combinedOutputError := command.CombinedOutput()
 					if combinedOutputError == nil || !bytes.Contains(output, []byte(
 						"encodeJson of a class instance is not yet supported; describe the data with an interface",
 					)) {
-						test.Fatalf("expected class-instance NotYet for %v: %v\n%s", args, combinedOutputError, output)
+						test.Fatalf(
+							"expected class-instance NotYet for %v: %v\n%s",
+							commandArguments,
+							combinedOutputError,
+							output,
+						)
 					}
 				}
 				test.Log("Worker and native both retain the class-instance NotYet refusal")
 				return
 			}
-			product := workerJSONProduct(test, "encode/"+filepath.Base(fixture), false)
+			product := workerJsonProduct(test, "encode/"+filepath.Base(fixture), false)
 			generated = filepath.Join(directory, "generated")
 			if copyFsError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFsError != nil {
 				test.Fatal(copyFsError)
@@ -118,19 +143,20 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 		})
 	}
 
-	inputs := workerJSONCorpusProduct(test, "encode", false)
-	product := workerJSONProduct(test, "encode/corpus", false)
+	inputs := workerJsonCorpusProduct(test, "encode", false)
+	product := workerJsonProduct(test, "encode/corpus", false)
 	native := filepath.Join(product, "native")
 	for start := 0; start < 40000; start += 1000 {
 		key := fmt.Sprintf("corpus/%05d", start)
-		if !workerJSONCaseOwns(family, shard, key) {
+		if !workerJsonCaseOwns(family, shard, key) {
 			continue
 		}
 		test.Run(key, func(test *testing.T) {
 			corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-			offsets := workerJSONBlockOffsets(start)
-			offset := workerJSONOffsetsArgument(offsets)
-			var expected, oracle []byte
+			offsets := workerJsonBlockOffsets(start)
+			offset := workerJsonOffsetsArgument(offsets)
+			var expected []byte
+			var oracle []byte
 			for _, original := range offsets {
 				part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
 				position := strconv.Itoa(original)
@@ -152,7 +178,7 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 				test.Fatalf("native encoding differs from JSON.stringify: %v", readError)
 			}
 
-			if workerJSONProbe(family, key) {
+			if workerJsonProbe(family, key) {
 				expected = append([]byte("planted wrong case\n"), expected...)
 			}
 			observations := filepath.Join(test.TempDir(), "expected.txt")
@@ -171,8 +197,8 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 	}
 	// Mutants retain all 40,000 potential witnesses and fresh native observations.
 
-	for _, mutant := range workerJSONEncodeMutants {
-		if !workerJSONCaseOwns(family, shard, "mutant/"+mutant.name) {
+	for _, mutant := range workerJsonEncodeMutants {
+		if !workerJsonCaseOwns(family, shard, "mutant/"+mutant.name) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
@@ -196,11 +222,11 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 			// The old comparison also stopped at its first disagreement. Use
 			// bounded blocks so parsing the outer 40,000-text array is not an
 			// expensive shared prelude. An escaped mutant visits every text.
-			starts := workerJSONMutantBlocks()
+			starts := workerJsonMutantBlocks()
 			for _, start := range starts {
 				corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-				offsets := workerJSONBlockOffsets(start)
-				offset := workerJSONOffsetsArgument(offsets)
+				offsets := workerJsonBlockOffsets(start)
+				offset := workerJsonOffsetsArgument(offsets)
 				var expected []byte
 				for _, original := range offsets {
 					part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
@@ -235,23 +261,4 @@ func runWorkerEncodeJSONShard(test *testing.T, shard int) {
 			test.Logf("caught %s by native and JSON.stringify corpus comparison", mutant.name)
 		})
 	}
-}
-
-var workerJSONEncodeMutants = []struct{ name, before, after string }{
-	{"omit-falsy-optional", "field.optional && value[name] === undefined", "field.optional && !value[name]"},
-	{
-		"reverse-fields",
-		"const entries = [];\n                    for(const field of fields) {",
-		"const entries = [];\n\t\t\t\t\tfor (const field of [...fields].reverse()) {",
-	},
-	{
-		"replace-lone-surrogate",
-		"return JSON.stringify(value);",
-		"return JSON.stringify(typeof value === 'string' ? value.replace(/[\\uD800-\\uDFFF]/g, '\\uFFFD') : value);",
-	},
-	{
-		"write-infinity",
-		"return JSON.stringify(value);",
-		"return typeof value === 'number' && !Number.isFinite(value) ? String(value) : JSON.stringify(value);",
-	},
 }

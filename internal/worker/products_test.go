@@ -205,7 +205,7 @@ func TestProduct_WorkerChecks(test *testing.T) { workerTestProduct(test, nil, tr
 
 // This seed precedes other Wasm products, so independent compiler processes
 // never race to compile the identical ordinary runtime on a cold tree build.
-// Not parallel: seeds the WASI runtime shared by the other variants.
+// Not parallel: seeds the `WASI` runtime shared by the other variants.
 func TestProduct_WorkerWasmTransform(test *testing.T) {
 	requireWasm(test)
 	workerWasmProduct(test, "transform", nil, true)
@@ -225,16 +225,17 @@ func runWorkerWasmProductsShard(test *testing.T, shard int) {
 
 func buildWorkerMutant(test *testing.T, mutant workerMutation, wasm bool) {
 	test.Helper()
-	if strings.HasPrefix(mutant.check, "TestWorkerModulesMatchSourceResponses") ||
-		strings.HasPrefix(mutant.check, "TestWasm") {
-		workerCompilerProduct(test, &mutant, true)
+	planted := mutant
+	if strings.HasPrefix(planted.check, "TestWorkerModulesMatchSourceResponses") ||
+		strings.HasPrefix(planted.check, "TestWasm") {
+		workerCompilerProduct(test, &planted, true)
 	}
-	workerTestProduct(test, &mutant, true)
+	workerTestProduct(test, &planted, true)
 	if wasm {
-		if mutant.check == "TestWasmWorkers/transform" || mutant.check == "TestWasmWorkerMemory" {
-			workerWasmProduct(test, "transform", &mutant, true)
-			if mutant.check == "TestWasmWorkerMemory" {
-				workerWasmProduct(test, "counted", &mutant, true)
+		if planted.check == "TestWasmWorkers/transform" || planted.check == "TestWasmWorkerMemory" {
+			workerWasmProduct(test, "transform", &planted, true)
+			if planted.check == "TestWasmWorkerMemory" {
+				workerWasmProduct(test, "counted", &planted, true)
 			}
 		}
 	}

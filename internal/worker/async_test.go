@@ -58,7 +58,8 @@ func TestWorkerAsyncContract(test *testing.T) {
 		},
 		{
 			"structural-request",
-			"interface Request { readonly path: string } export async function handle(request: Request): Promise<HttpResponse> { return " +
+			"interface Request { readonly path: string } " +
+				"export async function handle(request: Request): Promise<HttpResponse> { return " +
 				response +
 				"; }",
 			"",
@@ -102,7 +103,8 @@ func TestWorkerAsyncContract(test *testing.T) {
 			"; }", "TS1064", false},
 		{
 			"thenable",
-			"interface Thenable { then(callback: (value: HttpResponse) => void): void } export async function handle(request: HttpRequest): Thenable { return " +
+			"interface Thenable { then(callback: (value: HttpResponse) => void): void } " +
+				"export async function handle(request: HttpRequest): Thenable { return " +
 				response +
 				"; }",
 			"TS1064",
@@ -130,7 +132,8 @@ func TestWorkerAsyncContract(test *testing.T) {
 		},
 		{
 			"default",
-			"export async function handle(request: HttpRequest = {method:'GET',url:'',path:'',query:[],headers:[],body:''}): Promise<HttpResponse> { return " +
+			"export async function handle(request: HttpRequest = " +
+				"{method:'GET',url:'',path:'',query:[],headers:[],body:''}): Promise<HttpResponse> { return " +
 				response +
 				"; }",
 			"",

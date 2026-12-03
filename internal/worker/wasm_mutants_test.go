@@ -49,7 +49,7 @@ func runWasmWorkerMutantsShard(test *testing.T, shard int) {
 	requireMutants(test, true)
 	for _, mutant := range wasmWorkerMutants {
 		if familyOwns("TestWasmWorkerMutants", shard, mutant.name) {
-			test.Run(mutant.name, func(test *testing.T) { runWorkerMutant(test, mutant) })
+			test.Run(mutant.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, mutant) })
 		}
 	}
 }

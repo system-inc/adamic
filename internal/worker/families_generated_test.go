@@ -328,162 +328,162 @@ func TestWorkerdWebAssemblyCorpus_007(t *testing.T) {
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_000(t *testing.T) {
-	runWorkerJSONProductsShard(t, 0)
+	runWorkerJsonProductsShard(t, 0)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_001(t *testing.T) {
-	runWorkerJSONProductsShard(t, 1)
+	runWorkerJsonProductsShard(t, 1)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_002(t *testing.T) {
-	runWorkerJSONProductsShard(t, 2)
+	runWorkerJsonProductsShard(t, 2)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_003(t *testing.T) {
-	runWorkerJSONProductsShard(t, 3)
+	runWorkerJsonProductsShard(t, 3)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_004(t *testing.T) {
-	runWorkerJSONProductsShard(t, 4)
+	runWorkerJsonProductsShard(t, 4)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_005(t *testing.T) {
-	runWorkerJSONProductsShard(t, 5)
+	runWorkerJsonProductsShard(t, 5)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_006(t *testing.T) {
-	runWorkerJSONProductsShard(t, 6)
+	runWorkerJsonProductsShard(t, 6)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_007(t *testing.T) {
-	runWorkerJSONProductsShard(t, 7)
+	runWorkerJsonProductsShard(t, 7)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_008(t *testing.T) {
-	runWorkerJSONProductsShard(t, 8)
+	runWorkerJsonProductsShard(t, 8)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_009(t *testing.T) {
-	runWorkerJSONProductsShard(t, 9)
+	runWorkerJsonProductsShard(t, 9)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_010(t *testing.T) {
-	runWorkerJSONProductsShard(t, 10)
+	runWorkerJsonProductsShard(t, 10)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_011(t *testing.T) {
-	runWorkerJSONProductsShard(t, 11)
+	runWorkerJsonProductsShard(t, 11)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_012(t *testing.T) {
-	runWorkerJSONProductsShard(t, 12)
+	runWorkerJsonProductsShard(t, 12)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_013(t *testing.T) {
-	runWorkerJSONProductsShard(t, 13)
+	runWorkerJsonProductsShard(t, 13)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_014(t *testing.T) {
-	runWorkerJSONProductsShard(t, 14)
+	runWorkerJsonProductsShard(t, 14)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_015(t *testing.T) {
-	runWorkerJSONProductsShard(t, 15)
+	runWorkerJsonProductsShard(t, 15)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_016(t *testing.T) {
-	runWorkerJSONProductsShard(t, 16)
+	runWorkerJsonProductsShard(t, 16)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_017(t *testing.T) {
-	runWorkerJSONProductsShard(t, 17)
+	runWorkerJsonProductsShard(t, 17)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_018(t *testing.T) {
-	runWorkerJSONProductsShard(t, 18)
+	runWorkerJsonProductsShard(t, 18)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_019(t *testing.T) {
-	runWorkerJSONProductsShard(t, 19)
+	runWorkerJsonProductsShard(t, 19)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_020(t *testing.T) {
-	runWorkerJSONProductsShard(t, 20)
+	runWorkerJsonProductsShard(t, 20)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_021(t *testing.T) {
-	runWorkerJSONProductsShard(t, 21)
+	runWorkerJsonProductsShard(t, 21)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_022(t *testing.T) {
-	runWorkerJSONProductsShard(t, 22)
+	runWorkerJsonProductsShard(t, 22)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_023(t *testing.T) {
-	runWorkerJSONProductsShard(t, 23)
+	runWorkerJsonProductsShard(t, 23)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_024(t *testing.T) {
-	runWorkerJSONProductsShard(t, 24)
+	runWorkerJsonProductsShard(t, 24)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_025(t *testing.T) {
-	runWorkerJSONProductsShard(t, 25)
+	runWorkerJsonProductsShard(t, 25)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_026(t *testing.T) {
-	runWorkerJSONProductsShard(t, 26)
+	runWorkerJsonProductsShard(t, 26)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_027(t *testing.T) {
-	runWorkerJSONProductsShard(t, 27)
+	runWorkerJsonProductsShard(t, 27)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_028(t *testing.T) {
-	runWorkerJSONProductsShard(t, 28)
+	runWorkerJsonProductsShard(t, 28)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_029(t *testing.T) {
-	runWorkerJSONProductsShard(t, 29)
+	runWorkerJsonProductsShard(t, 29)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_030(t *testing.T) {
-	runWorkerJSONProductsShard(t, 30)
+	runWorkerJsonProductsShard(t, 30)
 }
 
 // Not parallel: build products share compiler and runtime inputs.
 func TestProduct_WorkerJSON_031(t *testing.T) {
-	runWorkerJSONProductsShard(t, 31)
+	runWorkerJsonProductsShard(t, 31)
 }
 func TestWorkerMutants_000(t *testing.T) {
 	t.Parallel()

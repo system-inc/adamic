@@ -79,7 +79,12 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 					}
 				}
 			case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach, ir.ArraySort:
-				targets := program.ClosureTargets(node.(ir.Expression))
+				expression, isExpression := node.(ir.Expression)
+				if !isExpression {
+					// Invariant: every type this case names has a value Type method, so each is an ir.Expression.
+					panic(fmt.Sprintf("worker: purity met %T as a closure call, but it is not an ir.Expression", node))
+				}
+				targets := program.ClosureTargets(expression)
 				if targets.Unknown {
 					return fmt.Errorf("calls an unbounded function value")
 				}

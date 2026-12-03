@@ -17,7 +17,7 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 	test.Parallel()
 	const prefix = "import type {HttpRequest,HttpResponse,HttpField} from 'adamic/http';\n"
 	const fix = "; found an unsupported environment contract\n  fix: use a program-declared interface with required readonly string properties"
-	cases := []struct{ name, decl, typ, field, reason string }{
+	cases := []struct{ name, decl, parameterType, field, reason string }{
 		{"valid", "interface Environment { readonly ZONE: string; readonly GREETING: string }", "Environment", "", ""},
 		{"empty", "interface Environment {}", "Environment", "", ""},
 		{"own-alias", "interface Own { readonly ZONE: string } type Environment = Own;", "Environment", "", ""},
@@ -145,7 +145,7 @@ func TestWorkerEnvironmentContract(test *testing.T) {
 					"\nexport "+
 					keyword+
 					"function handle(request: HttpRequest, environment: "+
-					testCase.typ+
+					testCase.parameterType+
 					"): "+
 					result+
 					" { return {status:200,headers:[],body:request.path}; }")
@@ -186,9 +186,9 @@ func TestWorkerEnvironmentParameterExclusions(test *testing.T) {
 		"export function handle(request:HttpRequest, environment:Environment={ZONE:'x'}):HttpResponse {return {status:200,headers:[],body:request.path}}",
 		"export function handle(request:HttpRequest, ...environment:Environment[]):HttpResponse {return {status:200,headers:[],body:request.path}}",
 	} {
-		p := filepath.Join(test.TempDir(), "entry.a")
-		write(test, p, prefix+source)
-		program, loadError := load.Load([]string{p})
+		path := filepath.Join(test.TempDir(), "entry.a")
+		write(test, path, prefix+source)
+		program, loadError := load.Load([]string{path})
 		if loadError != nil {
 			test.Fatal(loadError)
 		}

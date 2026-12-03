@@ -2,6 +2,7 @@ package worker
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -78,29 +79,32 @@ func startWorkerdConfigured(
 	}
 	var previous error
 	oldAddress := address
+	candidateAddress := address
 	for attempt := 0; attempt < 3; attempt++ {
-		listener, err := net.Listen("tcp4", address)
-		if err == nil {
-			address = listener.Addr().String()
-			listener.Close()
+		listener, attemptError := net.Listen("tcp4", candidateAddress)
+		if attemptError == nil {
+			candidateAddress = listener.Addr().String()
+			if closeError := listener.Close(); closeError != nil {
+				return nil, fmt.Errorf("workerd port probe %s: closing its listener: %w", candidateAddress, closeError)
+			}
 			if previous != nil {
-				test.Logf("workerd bind retry: %s -> %s: %v", oldAddress, address, previous)
+				test.Logf("workerd bind retry: %s -> %s: %v", oldAddress, candidateAddress, previous)
 			}
 			if released != nil {
-				released(address)
+				released(candidateAddress)
 			}
-			server, launchError := startWorkerdAttempt(test, directory, address, bindings)
+			server, launchError := startWorkerdAttempt(test, directory, candidateAddress, bindings)
 			if launchError == nil {
 				return server, nil
 			}
-			err = launchError
+			attemptError = launchError
 		}
-		if !strings.Contains(strings.ToLower(err.Error()), "address already in use") &&
-			!strings.Contains(err.Error(), "EADDRINUSE") {
-			return nil, err
+		if !strings.Contains(strings.ToLower(attemptError.Error()), "address already in use") &&
+			!strings.Contains(attemptError.Error(), "EADDRINUSE") {
+			return nil, attemptError
 		}
-		oldAddress, previous = address, err
-		address = "127.0.0.1:0"
+		oldAddress, previous = candidateAddress, attemptError
+		candidateAddress = "127.0.0.1:0"
 	}
 	return nil, fmt.Errorf("workerd bind failed after three ports: %w", previous)
 }
@@ -151,7 +155,13 @@ func startWorkerdAttempt(test *testing.T, directory, address, bindings string) (
 		bindingConfiguration = ", bindings = [" + bindings + "]"
 	}
 	configuration := `using Workerd = import "/workerd/workerd.capnp";
-const config :Workerd.Config = (services = [(name = "compute", worker = (modules = [` + strings.Join(modules, ",") + `], compatibilityDate = "2026-10-07"` + bindingConfiguration + `))], sockets = [(name = "http", address = ` + strconv.Quote(address) + `, http = (), service = "compute")]);`
+const config :Workerd.Config = (services = [(name = "compute", worker = (modules = [` +
+		strings.Join(modules, ",") +
+		`], compatibilityDate = "2026-10-07"` +
+		bindingConfiguration +
+		`))], sockets = [(name = "http", address = ` +
+		strconv.Quote(address) +
+		`, http = (), service = "compute")]);`
 	configurationPath := filepath.Join(scratch, "config.capnp")
 	if writeError := os.WriteFile(configurationPath, []byte(configuration), 0o600); writeError != nil {
 		return nil, writeError
@@ -163,72 +173,93 @@ const config :Workerd.Config = (services = [(name = "compute", worker = (modules
 	}
 	controlRead, controlWrite, pipeError := os.Pipe()
 	if pipeError != nil {
-		log.Close()
-		return nil, pipeError
+		return nil, errors.Join(pipeError, log.Close())
 	}
 	command := exec.Command(binary, "serve", configurationPath, "--control-fd", "3")
 	command.ExtraFiles = []*os.File{controlWrite}
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Stdout, command.Stderr = log, log
 	if startError := command.Start(); startError != nil {
-		controlRead.Close()
-		controlWrite.Close()
-		log.Close()
-		return nil, startError
+		return nil, errors.Join(startError, controlRead.Close(), controlWrite.Close(), log.Close())
 	}
-	controlWrite.Close()
+	// The child holds its own copy of the write end. The parent's is checked once stop can clean up.
+	controlWriteCloseError := controlWrite.Close()
 	done := make(chan struct{})
 	var waitError error
-	go func() { waitError = command.Wait(); log.Close(); close(done) }()
+	var logCloseError error
+	go func() { waitError = command.Wait(); logCloseError = log.Close(); close(done) }()
 	stopped := false
 	stop := func() {
 		if stopped {
 			return
 		}
 		stopped = true
-		controlRead.Close()
-		// Kill the group even if the direct child has already exited.
-		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		if closeError := controlRead.Close(); closeError != nil {
+			test.Errorf("workerd control pipe: %v", closeError)
+		}
+		// Kill the group even if the direct child has already exited. A group that is already gone
+		// answers `ESRCH`, which is the outcome stop wants.
+		if killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); killError != nil &&
+			!errors.Is(killError, syscall.ESRCH) {
+			test.Errorf("workerd process group %d: %v", command.Process.Pid, killError)
+		}
 		select {
 		case <-done:
+			if logCloseError != nil {
+				test.Errorf("workerd log: %v", logCloseError)
+			}
 		case <-time.After(5 * time.Second):
 			test.Error("workerd survived Cleanup: wait timed out")
 		}
 	}
 	test.Cleanup(stop)
+	if controlWriteCloseError != nil {
+		stop()
+		return nil, fmt.Errorf("workerd control pipe: closing the parent's write end: %w", controlWriteCloseError)
+	}
 	ready := make(chan error, 1)
 	go func() {
 		var event struct {
 			Event, Socket string
 			Port          int
 		}
-		err := json.NewDecoder(controlRead).Decode(&event)
-		if err == nil && (event.Event != "listen" ||
+		decodeError := json.NewDecoder(controlRead).Decode(&event)
+		if decodeError == nil && (event.Event != "listen" ||
 			event.Socket != "http" ||
 			net.JoinHostPort("127.0.0.1", strconv.Itoa(event.Port)) != address) {
-			err = fmt.Errorf("unexpected workerd readiness event: %+v", event)
+			decodeError = fmt.Errorf("unexpected workerd readiness event: %+v", event)
 		}
-		ready <- err
+		ready <- decodeError
 	}()
 	// Only workerd's own listen event proves readiness. A TCP probe can connect
 	// to the process that stole our port and falsely declare this server ready.
 	select {
-	case err := <-ready:
-		if err == nil {
+	case readinessError := <-ready:
+		if readinessError == nil {
 			return &workerdServer{address: address, process: command.Process, logPath: logPath}, nil
 		}
 		stop()
-		report, _ := os.ReadFile(logPath)
-		return nil, fmt.Errorf("workerd readiness: %v\n%s", err, report)
+		return nil, workerdFailure(fmt.Errorf("workerd readiness: %w", readinessError), logPath)
 	case <-done:
 		stop()
-		report, _ := os.ReadFile(logPath)
-		return nil, fmt.Errorf("workerd exited: %v\n%s", waitError, report)
+		exitError := errors.New("workerd exited with status 0 before it listened")
+		if waitError != nil {
+			exitError = fmt.Errorf("workerd exited: %w", waitError)
+		}
+		return nil, workerdFailure(exitError, logPath)
 	case <-time.After(10 * time.Second):
 		stop()
-		report, _ := os.ReadFile(logPath)
-		return nil, fmt.Errorf("workerd readiness timed out\n%s", report)
+		return nil, workerdFailure(errors.New("workerd readiness timed out"), logPath)
 	}
+}
+
+// workerdFailure is serverError with the server's log after it, or with why the log could not be read.
+func workerdFailure(serverError error, logPath string) error {
+	report, readError := os.ReadFile(logPath)
+	if readError != nil {
+		return fmt.Errorf("%w\nreading the workerd log: %w", serverError, readError)
+	}
+	return fmt.Errorf("%w\n%s", serverError, report)
 }
 
 func TestWorkerdRetriesAnOccupiedPort(test *testing.T) {
@@ -250,7 +281,11 @@ func TestWorkerdRetriesAnOccupiedPort(test *testing.T) {
 			test.Fatal(listenError)
 		}
 		occupiedAddress = address
-		test.Cleanup(func() { listener.Close() })
+		test.Cleanup(func() {
+			if closeError := listener.Close(); closeError != nil {
+				test.Errorf("occupied port %s: %v", address, closeError)
+			}
+		})
 	})
 	if startWorkerdWithPortHookError != nil {
 		test.Fatal(startWorkerdWithPortHookError)
@@ -300,8 +335,13 @@ func TestWorkerdCleanupLeavesNoServer(test *testing.T) {
 	var process *os.Process
 	// Backstop makes the kill-removal mutant safe even when the assertion fails.
 	test.Cleanup(func() {
-		if process != nil {
-			_ = syscall.Kill(-process.Pid, syscall.SIGKILL)
+		if process == nil {
+			return
+		}
+		// The server subtest's own Cleanup has normally killed the group already, which answers `ESRCH`.
+		if killError := syscall.Kill(-process.Pid, syscall.SIGKILL); killError != nil &&
+			!errors.Is(killError, syscall.ESRCH) {
+			test.Errorf("workerd process group %d: %v", process.Pid, killError)
 		}
 	})
 	test.Run("server", func(test *testing.T) {
@@ -358,7 +398,8 @@ func runWorkerdCorpusShard(test *testing.T, shard int, wasm bool) {
 	if len(requestRows) != 600 || len(responseRows) != 600 {
 		test.Fatal("compute corpus must contain 600 requests and responses")
 	}
-	var selectedRequests, selectedResponses []string
+	var selectedRequests []string
+	var selectedResponses []string
 	for index, key := range workerdCorpusKeys() {
 		if familyOwns(family, shard, key) {
 			if !json.Valid([]byte(requestRows[index])) || !json.Valid([]byte(responseRows[index])) {
@@ -374,14 +415,14 @@ func runWorkerdCorpusShard(test *testing.T, shard int, wasm bool) {
 	write(test, requestPath, strings.Join(selectedRequests, "\n")+"\n")
 	write(test, responsePath, strings.Join(selectedResponses, "\n")+"\n")
 	replay := filepath.Join(root, "workers/replay.mjs")
-	for _, args := range [][]string{
+	for _, commandArguments := range [][]string{
 		{filepath.Join(root, "workers/compute/twin/worker.ts"), requestPath, "--compare", responsePath},
 		{"--url", "http://" + server.address, requestPath, "--compare", responsePath},
 	} {
 		command := exec.CommandContext(
 			test.Context(),
 			"node",
-			append([]string{"--disable-warning=ExperimentalWarning", replay}, args...)...,
+			append([]string{"--disable-warning=ExperimentalWarning", replay}, commandArguments...)...,
 		)
 		if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 			test.Fatalf("corpus: %v\n%s", combinedOutputError, output)

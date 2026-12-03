@@ -111,7 +111,7 @@ func runWorkerMutantsShard(test *testing.T, shard int) {
 	requireMutants(test, false)
 	for _, mutant := range workerMutants {
 		if familyOwns("TestWorkerMutants", shard, mutant.name) {
-			test.Run(mutant.name, func(test *testing.T) { runWorkerMutant(test, mutant) })
+			test.Run(mutant.name, func(test *testing.T) { test.Parallel(); runWorkerMutant(test, mutant) })
 		}
 	}
 }
@@ -142,7 +142,8 @@ func runWorkerMutant(test *testing.T, mutant workerMutation) {
 	if report, mutantCheckError := mutantCheck(test, nil, check); mutantCheckError != nil {
 		test.Fatalf("unmutated check failed: %v\n%s", mutantCheckError, report)
 	}
-	report, mutantCheckError := mutantCheck(test, &mutant, check)
+	planted := mutant
+	report, mutantCheckError := mutantCheck(test, &planted, check)
 	assertMutantCaught(test, report, mutantCheckError, check, mutant.witness)
 }
 

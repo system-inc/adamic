@@ -3,6 +3,7 @@ package worker
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,7 +21,7 @@ import (
 // Options keeps the ordinary four-file Worker contract when Wasm is empty.
 type Options struct {
 	Wasm []string
-	// BuildWasm invokes the compiler's build/export/ABI pipeline on the same entry.
+	// BuildWasm invokes the compiler's build, export and `ABI` pipeline on the same entry.
 	BuildWasm func(entry, module, abi string, names []string) error
 }
 
@@ -29,7 +30,7 @@ type workerFile struct{ name, text string }
 //go:embed wasm/generate-crossing.mjs wasm/wtf8.mjs wasm/crossing-runtime.mjs wasm/wasi.mjs
 var crossingGenerator embed.FS
 
-// generateCrossing is the build-time seam to the ABI crossing generator.
+// generateCrossing is the build-time seam to the `ABI` crossing generator.
 func generateCrossing(abiPath, outputPath string) error {
 	directory := filepath.Join(filepath.Dir(outputPath), "generator")
 	if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
@@ -107,7 +108,7 @@ func wasmFiles(
 	lowered *ir.Program,
 	options Options,
 	capabilities map[ir.SourcePosition]bool,
-) (map[int]string, string, []workerFile, error) {
+) (external map[int]string, handlerImport string, files []workerFile, wasmFilesError error) {
 	selected, selectedFunctionsError := selectedFunctions(checked, lowered, options.Wasm, capabilities)
 	if selectedFunctionsError != nil {
 		return nil, "", nil, selectedFunctionsError
@@ -119,7 +120,16 @@ func wasmFiles(
 	if temporaryDirectoryError != nil {
 		return nil, "", nil, temporaryDirectoryError
 	}
-	defer os.RemoveAll(scratch)
+	// The scratch directory holds only what this build made, and every file it returns is already read into
+	// memory, so a failed removal leaves the Worker whole. It still fails the build, since it leaks a directory.
+	defer func() {
+		if removeError := os.RemoveAll(scratch); removeError != nil {
+			wasmFilesError = errors.Join(
+				wasmFilesError,
+				fmt.Errorf("worker: removing the Wasm scratch directory %s: %w", scratch, removeError),
+			)
+		}
+	}()
 	modulePath, abiPath := filepath.Join(scratch, "handler.wasm"), filepath.Join(scratch, "abi.json")
 	if buildWasmError := options.BuildWasm(entry, modulePath, abiPath, options.Wasm); buildWasmError != nil {
 		return nil, "", nil, buildWasmError
@@ -133,11 +143,16 @@ func wasmFiles(
 		return nil, "", nil, readError
 	}
 	var table native.ABITable
-	if decodeError := json.Unmarshal(
-		abi,
-		&table,
-	); decodeError != nil || table.Version != 1 || len(table.Exports) != len(selected) {
-		return nil, "", nil, fmt.Errorf("worker: build emitted an invalid ABI table: %v", decodeError)
+	if decodeError := json.Unmarshal(abi, &table); decodeError != nil {
+		return nil, "", nil, fmt.Errorf("worker: build emitted an invalid ABI table: %w", decodeError)
+	}
+	if table.Version != 1 || len(table.Exports) != len(selected) {
+		return nil, "", nil, fmt.Errorf(
+			"worker: build emitted an invalid ABI table: version %d with %d exports for %d selected functions",
+			table.Version,
+			len(table.Exports),
+			len(selected),
+		)
 	}
 	crossingPath := filepath.Join(scratch, "crossing.mjs")
 	if generateCrossingError := generateCrossing(abiPath, crossingPath); generateCrossingError != nil {
@@ -148,7 +163,7 @@ func wasmFiles(
 		indices = append(indices, index)
 	}
 	sort.Ints(indices)
-	external := map[int]string{}
+	external = map[int]string{}
 	imports := []string{}
 	var state strings.Builder
 	state.WriteString(`import module from './handler.wasm';
@@ -185,7 +200,7 @@ initializeCrossing();
 			selected[index],
 		)
 	}
-	files := []workerFile{
+	files = []workerFile{
 		{"handler.wasm", string(module)},
 		{"abi.json", string(abi)},
 		{"wasm-state.mjs", state.String()},
@@ -213,11 +228,11 @@ func initializeWasmBridge(bridge string) (string, error) {
 			count,
 		)
 	}
-	bridge = strings.Replace(
+	initialized := strings.Replace(
 		bridge,
 		"export default {",
 		"import { initializeCrossing } from './wasm-state.mjs';\ninitializeCrossing();\n\nexport default {",
 		1,
 	)
-	return bridge, nil
+	return initialized, nil
 }

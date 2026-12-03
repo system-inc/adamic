@@ -138,7 +138,9 @@ func TestWorkerdEnvironmentPrivacy(test *testing.T) {
 				test.Fatal(getError)
 			}
 			body, readError := io.ReadAll(response.Body)
-			response.Body.Close()
+			if closeError := response.Body.Close(); closeError != nil {
+				test.Fatal(closeError)
+			}
 			if readError != nil {
 				test.Fatal(readError)
 			}

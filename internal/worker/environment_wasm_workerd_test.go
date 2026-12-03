@@ -157,7 +157,9 @@ func TestWorkerdEnvironmentWasmMissingBinding(test *testing.T) {
 			test.Fatal(requestError)
 		}
 		body, readError := io.ReadAll(response.Body)
-		response.Body.Close()
+		if closeError := response.Body.Close(); closeError != nil {
+			test.Fatal(closeError)
+		}
 		if readError != nil {
 			test.Fatal(readError)
 		}

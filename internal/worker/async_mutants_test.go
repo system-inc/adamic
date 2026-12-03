@@ -32,8 +32,8 @@ var asyncWorkerMutants = []workerMutation{
 	{
 		"async-remove-wasm-refusal",
 		"internal/worker/worker.go",
-		`if err := refuseAsyncWasm(program, asyncHandle, options.Wasm); err != nil {`,
-		`if err := refuseAsyncWasm(program, asyncHandle, options.Wasm); false {`,
+		`if refuseAsyncWasmError := refuseAsyncWasm(program, asyncHandle, options.Wasm); refuseAsyncWasmError != nil {`,
+		`if refuseAsyncWasmError := refuseAsyncWasm(program, asyncHandle, options.Wasm); false {`,
 		"TestWorkerAsyncWasmRefusals",
 		"async Wasm refusal",
 	},

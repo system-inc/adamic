@@ -31,7 +31,8 @@ func node(test *testing.T, worker, requests string, oracle bool, source ...strin
 	if oracle && len(source) != 0 {
 		command.Env = append(os.Environ(), jsonTypesEnvironment(test, source[0])...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil {
 		test.Fatalf("Node: %v\nstdout: %s\nstderr: %s", runError, &stdout, &stderr)
@@ -121,8 +122,14 @@ func TestWorkerModulesMatchSourceResponses(test *testing.T) {
 			if readDirectoryError != nil || len(entries) != 4 {
 				test.Fatalf("want exactly four generated files: %v, %v", entries, readDirectoryError)
 			}
-			source, _ := filepath.Abs(fixture)
-			requests, _ := filepath.Abs(strings.TrimSuffix(fixture, ".a") + ".jsonl")
+			source, absoluteSourceError := filepath.Abs(fixture)
+			if absoluteSourceError != nil {
+				test.Fatal(absoluteSourceError)
+			}
+			requests, absoluteRequestsError := filepath.Abs(strings.TrimSuffix(fixture, ".a") + ".jsonl")
+			if absoluteRequestsError != nil {
+				test.Fatal(absoluteRequestsError)
+			}
 			oracleDirectory := test.TempDir()
 			// Only the handler import changes. The bridge bytes otherwise stay identical.
 			bridge, readError := os.ReadFile(filepath.Join(directory, "worker.mjs"))
@@ -134,7 +141,10 @@ func TestWorkerModulesMatchSourceResponses(test *testing.T) {
 				filepath.Join(oracleDirectory, "worker.mjs"),
 				strings.Replace(string(bridge), `"./handler.mjs"`, fmt.Sprintf("%q", source), 1),
 			)
-			runtime, _ := filepath.Abs("../../oracle/adamic.mjs")
+			runtime, absoluteRuntimeError := filepath.Abs("../../oracle/adamic.mjs")
+			if absoluteRuntimeError != nil {
+				test.Fatal(absoluteRuntimeError)
+			}
 			write(test, filepath.Join(oracleDirectory, "adamic.mjs"), fmt.Sprintf("export * from %q;\n", runtime))
 			actual, stderr := node(test, filepath.Join(directory, "worker.mjs"), requests, false)
 			expected, oracleStderr := node(test, filepath.Join(oracleDirectory, "worker.mjs"), requests, true, source)
@@ -283,6 +293,7 @@ func TestSignature(test *testing.T) {
 	}
 	for _, fixture := range cases {
 		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
 			path := filepath.Join(test.TempDir(), "entry.a")
 			write(test, path, fixture.source)
 			program, loadError := load.Load([]string{path})
@@ -312,7 +323,10 @@ func TestRefusalPreservesOutput(test *testing.T) {
 	if readDirectoryError != nil || len(entries) != 1 {
 		test.Fatalf("refusal changed directory: %v %v", entries, readDirectoryError)
 	}
-	contents, _ := os.ReadFile(filepath.Join(directory, "handler.mjs"))
+	contents, readError := os.ReadFile(filepath.Join(directory, "handler.mjs"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if string(contents) != "sentinel" {
 		test.Fatalf("refusal overwrote handler: %s", contents)
 	}
@@ -336,7 +350,10 @@ for (const text of texts) {
  assert.equal(runtime.utf8Length(text), bytes.length);
  for (let index = 0; index < bytes.length; index++) assert.equal(runtime.utf8At(text, index), bytes[index]);
  for (const index of [-1, bytes.length, 0.5, NaN, Infinity, -Infinity]) {
-  assert.throws(() => runtime.utf8At(text, index), error => error instanceof runtime.AdamicPanic && error.message === ` + "`RangeError: utf8At index ${index} is not a byte of a text of ${bytes.length} bytes`" + `);
+  assert.throws(() => runtime.utf8At(text, index), error => error instanceof runtime.AdamicPanic &&
+   error.message === ` +
+		"`RangeError: utf8At index ${index} is not a byte of a text of ${bytes.length} bytes`" +
+		`);
  }
 }
 for (const name of ['readTextFile', 'writeTextFile', 'readDirectory', 'fileStatus', 'programArguments']) {
@@ -472,7 +489,9 @@ func TestDroppedExportRefused(test *testing.T) {
 			write(
 				test,
 				entry,
-				"import type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status: 200, headers: [], body: ''}; }\n"+
+				"import type { HttpRequest, HttpResponse } from 'adamic/http';\n"+
+					"export function handle(request: HttpRequest): HttpResponse "+
+					"{ return {status: 200, headers: [], body: ''}; }\n"+
 					testCase.source+
 					"\n",
 			)

@@ -35,20 +35,26 @@ func wasmOracle(test *testing.T, directory, entry string) string {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	entry, _ = filepath.Abs(entry)
-	runtime, _ := filepath.Abs("../../oracle/adamic.mjs")
+	absoluteEntry, absoluteEntryError := filepath.Abs(entry)
+	if absoluteEntryError != nil {
+		test.Fatal(absoluteEntryError)
+	}
+	runtime, absoluteRuntimeError := filepath.Abs("../../oracle/adamic.mjs")
+	if absoluteRuntimeError != nil {
+		test.Fatal(absoluteRuntimeError)
+	}
 	write(
 		test,
 		filepath.Join(oracle, "worker.mjs"),
-		strings.Replace(string(bridge), `"./handler.mjs"`, `"`+filepath.ToSlash(entry)+`"`, 1),
+		strings.Replace(string(bridge), `"./handler.mjs"`, `"`+filepath.ToSlash(absoluteEntry)+`"`, 1),
 	)
-	write(test, filepath.Join(oracle, "adamic.mjs"), "export * from "+string(mustJSON(test, runtime))+";\n")
+	write(test, filepath.Join(oracle, "adamic.mjs"), "export * from "+string(mustJson(test, runtime))+";\n")
 	// The exact same bridge drives source, with no Wasm module or crossing.
 	write(test, filepath.Join(oracle, "wasm-state.mjs"), "export async function initializeCrossing() {}\n")
 	return filepath.Join(oracle, "worker.mjs")
 }
 
-func mustJSON(test *testing.T, value any) []byte {
+func mustJson[Value any](test *testing.T, value Value) []byte {
 	test.Helper()
 	encoded, encodeError := json.Marshal(value)
 	if encodeError != nil {
@@ -77,7 +83,8 @@ func wasmObserve(
 	}
 	arguments = append(arguments, stress, strconv.Itoa(expectedCalls))
 	command := exec.Command("node", arguments...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil {
 		test.Fatalf("Wasm witness: %v\nstderr: %s", runError, &stderr)
@@ -102,7 +109,10 @@ func runWasmWorkersShard(test *testing.T, shard int) {
 		test.Run(fixture.name, func(test *testing.T) {
 			test.Parallel()
 			entry := filepath.Join("testdata", "wasm", fixture.name+".a")
-			requests, _ := filepath.Abs(strings.TrimSuffix(entry, ".a") + ".jsonl")
+			requests, absolutePathError := filepath.Abs(strings.TrimSuffix(entry, ".a") + ".jsonl")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
+			}
 			directory := workerWasmProduct(test, fixture.name, activeMutation(test), false)
 			actual, stderr, evidence := wasmObserve(test, directory, requests, "", 0)
 			expected, oracleStderr := node(test, wasmOracle(test, directory, entry), requests, true, entry)
@@ -140,7 +150,10 @@ func runWasmWorkersShard(test *testing.T, shard int) {
 					test.Fatalf("%s uses Workers-unavailable %s", file.Name(), forbidden)
 				}
 			}
-			configuration, _ := os.ReadFile(filepath.Join(directory, "wrangler.toml"))
+			configuration, readError := os.ReadFile(filepath.Join(directory, "wrangler.toml"))
+			if readError != nil {
+				test.Fatal(readError)
+			}
 			if !strings.Contains(string(configuration), "type = \"CompiledWasm\"") {
 				test.Fatal("missing CompiledWasm rule")
 			}
@@ -161,9 +174,13 @@ func runWasmWorkerMemoryShard(test *testing.T, shard int) {
 		return
 	}
 	test.Run("transform", func(test *testing.T) {
+		test.Parallel()
 		entry := "testdata/wasm/transform.a"
 		directory := workerWasmProduct(test, "counted", activeMutation(test), false)
-		requests, _ := filepath.Abs("testdata/wasm/transform.jsonl")
+		requests, absolutePathError := filepath.Abs("testdata/wasm/transform.jsonl")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		_, _, evidence := wasmObserve(test, directory, requests, entry, 0)
 		if evidence.BaselineMemory != evidence.MaximumMemory || evidence.Live != 0 {
 			test.Fatalf("10,000 requests leaked: %#v", evidence)
@@ -273,7 +290,10 @@ func runWasmMultipleFunctionsShard(test *testing.T, shard int) {
 		return
 	}
 	entry := "testdata/wasm/multiple.a"
-	requests, _ := filepath.Abs("testdata/wasm/multiple.jsonl")
+	requests, absolutePathError := filepath.Abs("testdata/wasm/multiple.jsonl")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := workerWasmProduct(test, "multiple", activeMutation(test), false)
 	actual, stderr, evidence := wasmObserve(test, directory, requests, "", 5)
 	expected, oracleStderr := node(test, wasmOracle(test, directory, entry), requests, true, entry)

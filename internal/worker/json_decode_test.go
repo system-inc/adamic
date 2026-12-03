@@ -13,10 +13,34 @@ import (
 	"time"
 )
 
+var workerJsonDecodeMutants = []struct{ name, before, after string }{
+	{
+		"duplicate-first",
+		"object[key] = value(depth + 1);",
+		"const parsed = value(depth + 1); if (!Object.hasOwn(object, key)) object[key] = parsed;",
+	},
+	{"wrong-descriptor-cache", "workerDecodeWalkers.get(descriptor)", "workerDecodeWalkers.get(workerDecodeWalkers)"},
+	{"skip-depth-scan", "if (!withinWorkerJsonDepth(text)) return parseWorkerJson(text);", ""},
+	{"depth-128-accepted", "if (depth >= 128)", "if (depth >= 129)"},
+	{"missing-required", "if (field.optional) continue;", "if (field.optional || name === 'required') continue;"},
+	{
+		"reject-extra",
+		"const result = {};",
+		"const result = {}; if (Object.keys(value).some(name => !fields.some(field => field.name === name))) workerJsonMismatch(expected, path, value);",
+	},
+	{"reword-error", "missing field ${name}", "required field ${name} is missing"},
+	// Failure-path-only mutant; direct pin: TestWorkerDecodeJSONLazyScalarFailurePaths.
+	{
+		"lazy-scalar-index-plus-one",
+		"index === undefined ? parentPath : `${parentPath}[${index}]`",
+		"index === undefined ? parentPath : `${parentPath}[${index + 1}]`",
+	},
+}
+
 // Only find prepared products here; every owned case makes fresh backend observations.
 func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 	family := "TestWorkerDecodeJSON"
-	if !workerJSONShardHasCases(family, shard) {
+	if !workerJsonShardHasCases(family, shard) {
 		return
 	}
 	for _, tool := range []string{"go", "clang", "node"} {
@@ -38,15 +62,15 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 		test.Fatal(absolutePathError)
 	}
 	jsonTypesPath := ""
-	run := func(name string, args ...string) []byte {
+	run := func(name string, arguments ...string) []byte {
 		test.Helper()
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Dir = root
 		if name == "node" {
-			for index, arg := range args {
-				if arg == "oracle/node.mjs" && index+1 < len(args) {
+			for index, argument := range arguments {
+				if argument == "oracle/node.mjs" && index+1 < len(arguments) {
 					if jsonTypesPath == "" {
 						jsonTypesPath = jsonTypes(test)
 					}
@@ -54,11 +78,12 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 				}
 			}
 		}
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout = &stdout
 		command.Stderr = &stderr
 		if runError := command.Run(); runError != nil {
-			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, args, runError, &stdout, &stderr)
+			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, runError, &stdout, &stderr)
 		}
 		return stdout.Bytes()
 	}
@@ -71,7 +96,7 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 	}
 	fixtures = append(fixtures, filepath.Join(root, "internal/worker/testdata/json_decode/fast_risks.a"))
 	for _, fixture := range fixtures {
-		if !workerJSONCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
+		if !workerJsonCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
 			continue
 		}
 		test.Run(filepath.Base(fixture), func(test *testing.T) {
@@ -90,18 +115,18 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 				fixture,
 			); name == "json_decode_empty_object.a" || name == "json_decode_coverage_empty.a" {
 				compiler := workerCompilerProduct(test, nil, false)
-				for _, args := range [][]string{
+				for _, commandArguments := range [][]string{
 					{"worker", entry, "--out", generated},
 					{"build", fixture, "-o", filepath.Join(directory, "native")},
 				} {
-					command := exec.Command(compiler, args...)
+					command := exec.Command(compiler, commandArguments...)
 					command.Dir = root
 					output, combinedOutputError := command.CombinedOutput()
 					if combinedOutputError == nil ||
 						!bytes.Contains(output, []byte("stage 0 can't lower Object.keys on a non-object yet")) {
 						test.Fatalf(
 							"want main's empty-object enumeration NotYet for %v: %v\n%s",
-							args,
+							commandArguments,
 							combinedOutputError,
 							output,
 						)
@@ -110,7 +135,7 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 				test.Log("Worker and native retain main's empty-object enumeration NotYet")
 				return
 			}
-			product := workerJSONProduct(test, "decode/"+filepath.Base(fixture), false)
+			product := workerJsonProduct(test, "decode/"+filepath.Base(fixture), false)
 			generated = filepath.Join(directory, "generated")
 			if copyFsError := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); copyFsError != nil {
 				test.Fatal(copyFsError)
@@ -150,19 +175,20 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 		})
 	}
 
-	inputs := workerJSONCorpusProduct(test, "decode", false)
-	product := workerJSONProduct(test, "decode/corpus", false)
+	inputs := workerJsonCorpusProduct(test, "decode", false)
+	product := workerJsonProduct(test, "decode/corpus", false)
 	native := filepath.Join(product, "native")
 	for start := 0; start < 40000; start += 1000 {
 		key := fmt.Sprintf("corpus/%05d", start)
-		if !workerJSONCaseOwns(family, shard, key) {
+		if !workerJsonCaseOwns(family, shard, key) {
 			continue
 		}
 		test.Run(key, func(test *testing.T) {
 			corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-			offsets := workerJSONBlockOffsets(start)
-			offset := workerJSONOffsetsArgument(offsets)
-			var expected, oracle []byte
+			offsets := workerJsonBlockOffsets(start)
+			offset := workerJsonOffsetsArgument(offsets)
+			var expected []byte
+			var oracle []byte
 			for _, original := range offsets {
 				part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
 				position := strconv.Itoa(original)
@@ -180,7 +206,7 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 				test.Fatal("native corpus output differs from Node source")
 			}
 
-			if workerJSONProbe(family, key) {
+			if workerJsonProbe(family, key) {
 				expected = append([]byte("planted wrong case\n"), expected...)
 			}
 			observations := filepath.Join(test.TempDir(), "expected.txt")
@@ -199,8 +225,8 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 	}
 	// Mutants retain all 40,000 potential witnesses and fresh native observations.
 
-	for _, mutant := range workerJSONDecodeMutants {
-		if !workerJSONCaseOwns(family, shard, "mutant/"+mutant.name) {
+	for _, mutant := range workerJsonDecodeMutants {
+		if !workerJsonCaseOwns(family, shard, "mutant/"+mutant.name) {
 			continue
 		}
 		test.Run(mutant.name, func(test *testing.T) {
@@ -238,11 +264,11 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 			// The old comparison also stopped at its first disagreement. Use
 			// bounded blocks so parsing the outer 40,000-text array is not an
 			// expensive shared prelude. An escaped mutant visits every text.
-			starts := workerJSONMutantBlocks()
+			starts := workerJsonMutantBlocks()
 			for _, start := range starts {
 				corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-				offsets := workerJSONBlockOffsets(start)
-				offset := workerJSONOffsetsArgument(offsets)
+				offsets := workerJsonBlockOffsets(start)
+				offset := workerJsonOffsetsArgument(offsets)
 				var expected []byte
 				for _, original := range offsets {
 					part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
@@ -286,30 +312,6 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 	}
 }
 
-var workerJSONDecodeMutants = []struct{ name, before, after string }{
-	{
-		"duplicate-first",
-		"object[key] = value(depth + 1);",
-		"const parsed = value(depth + 1); if (!Object.hasOwn(object, key)) object[key] = parsed;",
-	},
-	{"wrong-descriptor-cache", "workerDecodeWalkers.get(descriptor)", "workerDecodeWalkers.get(workerDecodeWalkers)"},
-	{"skip-depth-scan", "if (!withinWorkerJsonDepth(text)) return parseWorkerJson(text);", ""},
-	{"depth-128-accepted", "if (depth >= 128)", "if (depth >= 129)"},
-	{"missing-required", "if (field.optional) continue;", "if (field.optional || name === 'required') continue;"},
-	{
-		"reject-extra",
-		"const result = {};",
-		"const result = {}; if (Object.keys(value).some(name => !fields.some(field => field.name === name))) workerJsonMismatch(expected, path, value);",
-	},
-	{"reword-error", "missing field ${name}", "required field ${name} is missing"},
-	// Failure-path-only mutant; direct pin: TestWorkerDecodeJSONLazyScalarFailurePaths.
-	{
-		"lazy-scalar-index-plus-one",
-		"index === undefined ? parentPath : `${parentPath}[${index}]`",
-		"index === undefined ? parentPath : `${parentPath}[${index + 1}]`",
-	},
-}
-
 // Pin scalar failure locations separately from the corpus, and retain projection
 // and copying while optimizing only successful scalar-array reads.
 func TestWorkerDecodeJSONLazyScalarFailurePaths(test *testing.T) {
@@ -346,7 +348,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
 func TestWorkerDecodeJSONNestedArrayScalarFailurePaths(test *testing.T) {
 	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"array","expected":"number[][][]","children":[1]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
-	checkWorkerDecodeJSONNestedScalarPath(
+	checkWorkerDecodeJsonNestedScalarPath(
 		test,
 		schema,
 		`[[[0]],[[1,2,3]]]`,
@@ -358,7 +360,7 @@ func TestWorkerDecodeJSONNestedArrayScalarFailurePaths(test *testing.T) {
 func TestWorkerDecodeJSONRecordNestedArrayScalarFailurePaths(test *testing.T) {
 	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"object","expected":"Rows","fields":[{"name":"rows","node":1}]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
-	checkWorkerDecodeJSONNestedScalarPath(
+	checkWorkerDecodeJsonNestedScalarPath(
 		test,
 		schema,
 		`{"rows":[[0],[1],[2,3]]}`,
@@ -367,7 +369,7 @@ func TestWorkerDecodeJSONRecordNestedArrayScalarFailurePaths(test *testing.T) {
 	)
 }
 
-func checkWorkerDecodeJSONNestedScalarPath(test *testing.T, schema, valid, invalid, message string) {
+func checkWorkerDecodeJsonNestedScalarPath(test *testing.T, schema, valid, invalid, message string) {
 	test.Helper()
 	runtime := filepath.Join(test.TempDir(), "decoder.mjs")
 	write(test, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
