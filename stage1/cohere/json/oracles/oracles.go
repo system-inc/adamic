@@ -96,7 +96,8 @@ func escape(text string) string {
 
 // Protocol is shared with the parent json tests.
 func Protocol(cases []ComparisonCase, answers []ComparisonAnswer) (string, string) {
-	var inputs, outputs strings.Builder
+	var inputs strings.Builder
+	var outputs strings.Builder
 	for index, item := range cases {
 		fmt.Fprintf(&inputs, "%s\t%s\n", item.Name, escape(item.Text))
 		value := answers[index]
@@ -245,7 +246,7 @@ func PrinterMutant(test *testing.T, planted []buildcache.Mutation) string {
 		test.Fatal(absolutePathError)
 	}
 	overlayPath := filepath.Join(test.TempDir(), "overlay.json")
-	writeJSON(test, overlayPath, map[string]any{"Replace": map[string]string{
+	writeJSON(test, overlayPath, map[string]map[string]string{"Replace": {
 		filepath.Join(cohere, "internal/format/javascript/adamic_json_audit_test.go"): side,
 	}})
 	return stockOracle(
@@ -258,7 +259,7 @@ func PrinterMutant(test *testing.T, planted []buildcache.Mutation) string {
 	)
 }
 
-func writeJSON(test *testing.T, path string, value any) {
+func writeJSON(test *testing.T, path string, value map[string]map[string]string) {
 	test.Helper()
 	encoded, encodeError := json.Marshal(value)
 	if encodeError != nil {
@@ -354,7 +355,8 @@ type execution struct {
 func executeResult(_ []string, binary string, args ...string) (execution, error) {
 	command := toolchain.CommandIn("", binary, args...)
 	command.Env = nil
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := childguard.Run(command, jsonGuard)
 	var exitError interface{ ExitCode() int }

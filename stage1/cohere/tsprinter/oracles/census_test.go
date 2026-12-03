@@ -78,6 +78,7 @@ func TestAProcessThatMayNotBuildAnOracleOnlyFindsIt(test *testing.T) {
 		{"a process outside a trace builds", false, false, false},
 		{"another process under a trace only looks, and a missing product refuses it", false, true, true},
 	} {
+		// Not parallel: every row looks up one product in the build cache the parent's test.Setenv points at.
 		test.Run(each.name, func(test *testing.T) {
 			directory, found, oracleFoundError := oracleFound(inputs, each.producer, each.tracing)
 			switch {

@@ -39,12 +39,13 @@ func Run(binary, manifest string, count int, countOnly bool) ([]byte, error) {
 			if countOnly {
 				arguments = append(arguments, "--count")
 			}
-			var stdout, stderr bytes.Buffer
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
 			command := exec.Command(binary, arguments...)
 			command.Stdout = &stdout
 			command.Stderr = &stderr
 			if runError := command.Run(); runError != nil {
-				failures[index] = fmt.Errorf("shard %d/%d: %v: %s", index, count, runError, stderr.Bytes())
+				failures[index] = fmt.Errorf("shard %d/%d: %w: %s", index, count, runError, stderr.Bytes())
 				return
 			}
 			outputs[index] = stdout.Bytes()

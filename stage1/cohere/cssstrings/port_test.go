@@ -35,7 +35,8 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	command := exec.Command(name, arguments...)
 	test.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			// Ignored: Kill fails only when the process group already exited, the state cleanup is reaching for.
+			syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 		}
 	})
 	return command
@@ -47,7 +48,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})
@@ -116,7 +118,10 @@ func prepareCSSStringsSetup(test *testing.T) {
 			write(test, keep+".files.json", manifest)
 		}
 		goBinary := stringsPreparedOracle(test)
-		main, _ := filepath.Abs("main.ts")
+		main, mainPathError := filepath.Abs("main.ts")
+		if mainPathError != nil {
+			test.Fatal(mainPathError)
+		}
 		build := stringsPreparedProgram(test, -1)
 		sanitized := stringsPreparedNative(test, -1, true)
 		fast := stringsPreparedNative(test, -1, false)
@@ -129,7 +134,10 @@ func prepareCSSStringsSetup(test *testing.T) {
 			mutantBinaries[mutation.name] = stringsPreparedNative(test, index, true)
 		}
 		library := os.Getenv("ADAMIC_CSSSTRINGS_LIBRARY")
-		script, _ := filepath.Abs("testdata/library.mjs")
+		script, scriptPathError := filepath.Abs("testdata/library.mjs")
+		if scriptPathError != nil {
+			test.Fatal(scriptPathError)
+		}
 		goIdentity := stringsOracleIdentity(test, goBinary)
 		libraryIdentity := ""
 		if library != "" {
@@ -243,7 +251,10 @@ func prepareCSSStringsSetup(test *testing.T) {
 					command = fast
 					args = []string{"--batch", cases}
 				case "Node":
-					runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					runner, runnerPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					if runnerPathError != nil {
+						test.Fatal(runnerPathError)
+					}
 					command = "node"
 					args = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
 				case "Prettier":

@@ -143,10 +143,22 @@ func AnswerInputs(seed int64, generated int, oracleDigest, libraryDigest, node s
 	}
 }
 
+// cohereSideRequest is what cohere's side of the port reads from the JSON file ADAMIC_PORT_REQUEST names: the corpus
+// to generate and where to write its cases, answers and extracted texts.
+type cohereSideRequest struct {
+	Seed      int64  `json:"seed"`
+	Generated int    `json:"generated"`
+	Cases     string `json:"cases"`
+	Answers   string `json:"answers"`
+	Corpus    string `json:"corpus"`
+	TestTexts string `json:"testTexts"`
+}
+
 func selectorAnswers(test *testing.T, seed int64, generated int, root string, files []string, library string) string {
 	test.Helper()
 	oracle, _ := Parser(test)
-	var libraryDigest, node string
+	var libraryDigest string
+	var node string
 	if library != "" {
 		libraryDigest, node = contentDigest(test, library), buildcache.Tool("node", "--version")
 	}
@@ -155,13 +167,13 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 		directory := test.TempDir()
 		corpus := filepath.Join(directory, "corpus.txt")
 		testTexts := filepath.Join(directory, "test-texts.json")
-		request := map[string]any{
-			"seed":      seed,
-			"generated": generated,
-			"cases":     filepath.Join(product, "cases.txt"),
-			"answers":   filepath.Join(product, "answers.txt"),
-			"corpus":    corpus,
-			"testTexts": testTexts,
+		request := cohereSideRequest{
+			Seed:      seed,
+			Generated: generated,
+			Cases:     filepath.Join(product, "cases.txt"),
+			Answers:   filepath.Join(product, "answers.txt"),
+			Corpus:    corpus,
+			TestTexts: testTexts,
 		}
 		cohereSide(test, request)
 		if library != "" {
@@ -179,11 +191,12 @@ func selectorAnswers(test *testing.T, seed int64, generated int, root string, fi
 			}
 			command := toolchain.CommandIn("", "node", script, library, "corpus", root, corpus, testTexts, fileList)
 			command.Env = nil
-			var stdout, stderr bytes.Buffer
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
 			command.Stdout = &stdout
 			command.Stderr = &stderr
 			if runError := childguard.Run(command, childguard.Options{}); runError != nil {
-				return fmt.Errorf("corpus: %v: %s", runError, stderr.Bytes())
+				return fmt.Errorf("corpus: %w: %s", runError, stderr.Bytes())
 			}
 			test.Logf("%s", stdout.Bytes())
 			cohereSide(test, request)
@@ -228,7 +241,7 @@ func contentDigest(test *testing.T, path string) string {
 	return fmt.Sprintf("%x", hash.Sum(nil))
 }
 
-func cohereSide(test *testing.T, request map[string]any) {
+func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")

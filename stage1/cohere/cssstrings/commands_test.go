@@ -50,7 +50,8 @@ func stringsCommandContext(
 	test.Cleanup(func() {
 		cancel()
 		if command.Process != nil && command.ProcessState == nil {
-			_ = command.Cancel()
+			// Ignored: Cancel fails only when the process group already exited, the state cleanup is reaching for.
+			command.Cancel()
 		}
 	})
 	return command

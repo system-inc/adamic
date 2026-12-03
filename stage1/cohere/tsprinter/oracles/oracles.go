@@ -42,6 +42,19 @@ var repositoryCorpusRoots = []string{
 // moves only when this pin does. The checkout that builds the corpus product must hold the commit, as json's does.
 const RepositoryCorpusCommit = "6f7d5d0ba4a7ccafb6ed69fd531d169f9effe443"
 
+const Repository = "../../.."
+
+// oracleProducer is whether this process may settle the oracle products: only this package's test binary, which links
+// no compiler, calls EnableProductProduction. An untraced run (a developer's) still builds them where it is; a traced
+// tsprinter process finds the oracles binary's settlement instead of settling one under its own compiler-linked recipe.
+var oracleProducer bool
+
+// EnableProductProduction grants this process ownership of the oracle products. Only the oracles test binary calls
+// it, from TestMain before its tests run.
+func EnableProductProduction() {
+	oracleProducer = true
+}
+
 // tsPrinterPinnedCorpusInputs keys the pinned corpus by its commit and roots: a different pin, or another root, is
 // another product.
 func TSPrinterPinnedCorpusInputs(pin string) buildcache.Inputs {
@@ -154,8 +167,11 @@ func readingLabelRoots(root, external string) [][2]string {
 func TrackedRootFiles(test *testing.T, checkout, root string) ([]string, error) {
 	test.Helper()
 	info, err := os.Stat(filepath.Join(checkout, root))
-	if err != nil || !info.IsDir() {
-		return nil, fmt.Errorf("corpus root %s: missing directory (%v)", root, err)
+	if err != nil {
+		return nil, fmt.Errorf("corpus root %s: missing directory (%w)", root, err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("corpus root %s: missing directory (not a directory)", root)
 	}
 	// git ls-files where the checkout has .git, else the manifest a Loom runner's unpacked source carries. The listing
 	// is key-time work (buildcache.Keying): every product that reads the corpus keys each listed .ts file itself
@@ -226,7 +242,10 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 			Flags:     []string{"Go oracle sha256=" + statementFileHash(test, oracle)},
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 		}, func(dir string) error {
-			cohere, _ := filepath.Abs(Repository + "/cohere")
+			cohere, absolutePathError := filepath.Abs(Repository + "/cohere")
+			if absolutePathError != nil {
+				return absolutePathError
+			}
 			// The oracle runs in its package's directory and writes docs.txt, answers.txt and docs.json into dir; the
 			// documents are generated, so the product names no path.
 			command := toolchain.Command(oracle, "-test.run=^TestAdamicDocuments$")
@@ -236,7 +255,7 @@ func DocumentCorpus(test *testing.T) (string, string, string) {
 				command,
 				childguard.Options{},
 			); combinedOutputError != nil {
-				return fmt.Errorf("Go doc corpus %v\n%s", combinedOutputError, output)
+				return fmt.Errorf("Go doc corpus %w\n%s", combinedOutputError, output)
 			}
 			return nil
 		})
@@ -292,11 +311,20 @@ func documentOracleInputs(test *testing.T) buildcache.Inputs {
 // documentOracleArguments lay the harness over cohere's doc package.
 func documentOracleArguments(test *testing.T) []string {
 	test.Helper()
-	cohere, _ := filepath.Abs(Repository + "/cohere")
-	side, _ := filepath.Abs("testdata/doc_side_test.go")
-	overlay, _ := json.Marshal(
+	cohere, absolutePathError := filepath.Abs(Repository + "/cohere")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	side, absolutePathError := filepath.Abs("testdata/doc_side_test.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	overlay, encodeError := json.Marshal(
 		map[string]any{"Replace": map[string]string{cohere + "/internal/format/doc/adamic_docs_test.go": side}},
 	)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	path := test.TempDir() + "/overlay.json"
 	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -324,10 +352,16 @@ func ExpressionGateKeys(test *testing.T, cases []PrinterCase) []string {
 // expressionCaseKeys are statement case keys as expressions key them: generated expression cases are owned by their
 // actual generator file.
 func expressionCaseKeys(keys []string) []string {
+	expressionKeys := make([]string, len(keys))
 	for index, key := range keys {
-		keys[index] = strings.Replace(key, "testdata/statements_side_test.go:", "testdata/expressions_side_test.go:", 1)
+		expressionKeys[index] = strings.Replace(
+			key,
+			"testdata/statements_side_test.go:",
+			"testdata/expressions_side_test.go:",
+			1,
+		)
 	}
-	return keys
+	return expressionKeys
 }
 
 func ExpressionGateOwners(keys []string, count int) [][]int {
@@ -596,7 +630,8 @@ func ExpressionUnits(test *testing.T, path, want string, count int) (*CorpusPlan
 			Text:    filepath.Join(directory, fmt.Sprintf("shard-%03d.txt", number)),
 			Specs:   filepath.Join(directory, fmt.Sprintf("shard-%03d.json", number)),
 		}
-		var protocol, expected bytes.Buffer
+		var protocol bytes.Buffer
+		var expected bytes.Buffer
 		subset := make([]PrinterCase, 0, len(indices))
 		for _, index := range indices {
 			protocol.Write(rows[index])
@@ -663,6 +698,8 @@ func ExpressionUnits(test *testing.T, path, want string, count int) (*CorpusPlan
 	)
 	return plan, outputs
 }
+
+const ExpressionsAgainstGoAndPrettierShards = 65
 
 // The plan as every unit of one process shares it. Each unit's protocol and
 // specifications are held as bytes: the files expressionUnits wrote belong to
@@ -801,9 +838,15 @@ func ExpressionUnion(plan *CorpusPlan, outputs [][]byte, want []byte) error {
 
 func ExpressionCorpus(test *testing.T, processPlan ...bool) (string, string, string) {
 	test.Helper()
-	root, _ := filepath.Abs(Repository)
+	root, absolutePathError := filepath.Abs(Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	files := printerCorpusFiles(test)
-	gaps, _ := filepath.Abs("testdata/notyet.json")
+	gaps, absolutePathError := filepath.Abs("testdata/notyet.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := tsPrinterOracleOutputs(test, root, files, gaps, "expressions", PrinterGateGoOracle(test)+"/oracle")
 	answers, readError := os.ReadFile(directory + "/answers.txt")
 	if readError != nil {
@@ -840,8 +883,14 @@ func ExpressionCorpus(test *testing.T, processPlan ...bool) (string, string, str
 // expressionCorpusProduct is the product ExpressionCorpus copies, its labels canonical.
 func expressionCorpusProduct(test *testing.T) string {
 	test.Helper()
-	root, _ := filepath.Abs(Repository)
-	gaps, _ := filepath.Abs("testdata/notyet.json")
+	root, absolutePathError := filepath.Abs(Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	gaps, absolutePathError := filepath.Abs("testdata/notyet.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	return tsPrinterOracleCorpus(
 		test,
 		root,
@@ -851,8 +900,6 @@ func expressionCorpusProduct(test *testing.T) string {
 		PrinterGateGoOracle(test)+"/oracle",
 	)
 }
-
-const ExpressionsAgainstGoAndPrettierShards = 65
 
 // expressionLibraryOracle is a case shard's npm (side 0) or embedded (side 1) Prettier answers, the product
 // statementLibraryOracle makes for a statement shard and keyed the same way. The gap unit's proof still runs live.
@@ -934,12 +981,231 @@ func expressionKey(test *testing.T, inputs PrinterBuildInputs) buildcache.Inputs
 	return key
 }
 
-const Repository = "../../.."
-
 type Run struct {
 	Stdout, Stderr []byte
 	ExitCode       int
 }
+
+// Mutation tests need witnesses, while the agreement tests exercise every
+// corpus input on unchanged ports. Select independent Go-oracle cases from
+// the relevant generated families, keeping runs small even as tracked sources
+// grow. Evenly spaced cases retain different operators, widths and contexts.
+var MutantFamilies = map[string][]string{
+	"program loses its statement separator":  {"program-sequence", "program-boundary"},
+	"declaration loses its function keyword": {"program-sequence", "program-boundary"},
+	"assignment chain ignores statement boundaries": {
+		"statement-composition-regression",
+		"variable-statement-edge",
+	},
+	"variable statement loses its keyword": {
+		"variable-statement-composition",
+		"variable-statement-edge",
+	},
+	"await loses its keyword":                             {"await-composition", "await-yield-edge"},
+	"yield loses delegation":                              {"yield-composition", "await-yield-edge"},
+	"tagged template loses its tag":                       {"tagged-template-composition"},
+	"template preview loses optional stopping boundaries": {"template-optional-boundary-composition"},
+	"computed key forgets its clean text":                 {"computed-short-key-boundary"},
+	"method loses its key":                                {"object-method-composition", "object-accessor-composition"},
+	"function loses its keyword":                          {"named-function-composition"},
+	"optional chain loses its stopping parentheses":       {"optional-chain-boundary"},
+	"return and throw lose their keyword":                 {"named-function-composition", "arrow-composition"},
+	"statement expression loses its semicolon": {
+		"named-function-composition",
+		"statement-composition-regression",
+	},
+	"body loses its opening brace":            {"named-function-composition", "arrow-composition"},
+	"simple statement loses debugger":         {"named-function-composition", "arrow-composition"},
+	"arrow loses its arrow token":             {"arrow-composition", "arrow-chain"},
+	"template loses its interpolation dollar": {"template-interpolation", "template-width"},
+	"member chain loses its method dot":       {"member-call-composition", "member-call-width"},
+	"arguments lose their trailing comma":     {"expanded-arguments", "argument-width"},
+	"object loses its property colon":         {"object-composition", "object-width"},
+	"conditional swaps its separator":         {"conditional-composition", "conditional-nesting"},
+	"assignment loses its operator":           {"assignment-composition", "assignment-chain"},
+	"sequence loses a comma":                  {"sequence-composition", "sequence-width", "sequence"},
+	"expression loses required parentheses":   {"operator-pair", "edge"},
+}
+
+type Mutation struct{ Name, File, From, To, Entry string }
+
+var Mutations = []Mutation{
+	{
+		"protocol width confuses Number with parseFloat",
+		"docMain.ts",
+		"printWidth: Number(fields[1] ?? '')",
+		"printWidth: Number.parseFloat(fields[1] ?? '')",
+		"docMain.ts",
+	},
+	{
+		"program loses its statement separator",
+		"expressions.ts",
+		"if(parts.length > 0) parts.push(this.docs.hardline());\n                    const previous =",
+		"if(false) parts.push(this.docs.hardline());\n                    const previous =",
+		"statementsMain.ts",
+	},
+	{
+		"declaration loses its function keyword",
+		"expressions.ts",
+		"`${async}function${generator}${name}`",
+		"`${async}${node.kind === 'FunctionDeclaration' ? '' : 'function'}${generator}${name}`",
+		"statementsMain.ts",
+	},
+	{
+		"assignment chain ignores statement boundaries",
+		"expressions.ts",
+		"!['ExpressionStatement', 'VariableDeclarationList', 'VariableStatement']",
+		"!['UnrelatedStatement', 'VariableDeclarationList', 'VariableStatement']",
+		"main.ts",
+	},
+	{
+		"hashbang loses its refusal",
+		"expressions.ts",
+		"source.startsWith('#!') || source.startsWith('\\ufeff#!') || ",
+		"",
+		"main.ts",
+	},
+	{
+		"variable statement loses its keyword",
+		"expressions.ts",
+		"this.docs.text(kind),",
+		"this.docs.text(''),",
+		"main.ts",
+	},
+	{"await loses its keyword", "expressions.ts", "this.docs.text('await ')", "this.docs.text('void ')", "main.ts"},
+	{
+		"yield loses delegation",
+		"expressions.ts",
+		"delegated ? 'yield*' : 'yield'",
+		"delegated ? 'yield' : 'yield'",
+		"main.ts",
+	},
+	{
+		"tagged template loses its tag",
+		"expressions.ts",
+		"this.print(this.child(id, 0), id, 'tag')",
+		"this.docs.text('')",
+		"main.ts",
+	},
+	{
+		"template preview loses optional stopping boundaries",
+		"expressions.ts",
+		"for(const boundary of this.optionalBoundaries) flatPrinter.optionalBoundaries.add(boundary);",
+		"for(const boundary of this.optionalBoundaries) flatPrinter.sequenceBoundaries.add(boundary);",
+		"main.ts",
+	},
+	{
+		"computed key forgets its clean text",
+		"expressions.ts",
+		"const keyText = this.docs.textContent(left);",
+		"const keyText = this.docs.get(left).kind === 'text' ? this.docs.get(left).text : undefined;",
+		"main.ts",
+	},
+	{"method loses its key", "expressions.ts", "this.propertyKey(index, offset)", "this.docs.text(\"\")", "main.ts"},
+	{
+		"function loses its keyword",
+		"expressions.ts",
+		"`${async}function${generator}${name}`",
+		"`${async}${generator}${name}`",
+		"main.ts",
+	},
+	{
+		"optional chain loses its stopping parentheses",
+		"parentheses.ts",
+		"if(optionalBoundaries.has(index) && parent >= 0)",
+		"if(false && parent >= 0)",
+		"main.ts",
+	},
+	{
+		"return and throw lose their keyword",
+		"expressions.ts",
+		"this.docs.text(node.kind === 'ReturnStatement' ? 'return' : 'throw')",
+		"this.docs.text(node.kind === 'ReturnStatement' ? 'throw' : 'throw')",
+		"main.ts",
+	},
+	{
+		"statement expression loses its semicolon",
+		"expressions.ts",
+		"return this.docs.concat([printed, this.docs.text(';')]);",
+		"return this.docs.concat([printed, this.docs.text('')]);",
+		"main.ts",
+	},
+	{
+		"body loses its opening brace",
+		"expressions.ts",
+		"this.docs.text('{'),\n                    this.docs.indent(",
+		"this.docs.text('['),\n                    this.docs.indent(",
+		"main.ts",
+	},
+	{
+		"simple statement loses debugger",
+		"expressions.ts",
+		"return this.docs.text('debugger;');",
+		"return this.docs.text(';');",
+		"main.ts",
+	},
+	{
+		"arrow loses its arrow token",
+		"expressions.ts",
+		"this.docs.text(' =>'),\n                chain ?",
+		"this.docs.text(' '),\n                chain ?",
+		"main.ts",
+	},
+	{
+		"template loses its interpolation dollar",
+		"expressions.ts",
+		"this.docs.text('${')",
+		"this.docs.text('{')",
+		"main.ts",
+	},
+	{
+		"member chain loses its method dot",
+		"expressions.ts",
+		"this.docs.text(this.ownOptional(index) ? '?.' : '.')",
+		"this.docs.text(this.ownOptional(index) ? '?.' : '')",
+		"main.ts",
+	},
+	{
+		"arguments lose their trailing comma",
+		"expressions.ts",
+		"const trailing = this.docs.ifBreak(this.docs.text(','), this.docs.text(''));",
+		"const trailing = this.docs.text('');",
+		"main.ts",
+	},
+	{"object loses its property colon", "expressions.ts", "this.docs.text(':')", "this.docs.text('')", "main.ts"},
+	{"conditional swaps its separator", "expressions.ts", "this.docs.text('? ')", "this.docs.text(': ')", "main.ts"},
+	{
+		"assignment loses its operator",
+		"expressions.ts",
+		"this.docs.text(` ${this.operator(index)}`)",
+		"this.docs.text(' ')",
+		"main.ts",
+	},
+	{
+		"sequence loses a comma",
+		"expressions.ts",
+		"parts.push(this.docs.text(','));",
+		"parts.push(this.docs.text(''));",
+		"main.ts",
+	},
+	{
+		"group ignores width",
+		"doc.ts",
+		"!document.broken &&\n                        this.fits(flat",
+		"!document.broken ||\n                        this.fits(flat",
+		"docMain.ts",
+	},
+	{"fill never packs a pair", "doc.ts", "separatorMode = fitsPair ? 2 : 1;", "separatorMode = 1;", "docMain.ts"},
+	{
+		"expression loses required parentheses",
+		"expressions.ts",
+		"return this.parenthesize(id, parent, role)",
+		"return parent < -1 && this.parenthesize(id, parent, role)",
+		"main.ts",
+	},
+}
+
+const MutantsShards = 29
 
 // The mutation witnesses are generated families, fixed by their generator's
 // seeds and loops. Repository files cannot change their membership. Reuse the
@@ -1175,227 +1441,6 @@ func MutantOracleKey(test *testing.T, root string, index int) string {
 	return key
 }
 
-// Mutation tests need witnesses, while the agreement tests exercise every
-// corpus input on unchanged ports. Select independent Go-oracle cases from
-// the relevant generated families, keeping runs small even as tracked sources
-// grow. Evenly spaced cases retain different operators, widths and contexts.
-var MutantFamilies = map[string][]string{
-	"program loses its statement separator":  {"program-sequence", "program-boundary"},
-	"declaration loses its function keyword": {"program-sequence", "program-boundary"},
-	"assignment chain ignores statement boundaries": {
-		"statement-composition-regression",
-		"variable-statement-edge",
-	},
-	"variable statement loses its keyword": {
-		"variable-statement-composition",
-		"variable-statement-edge",
-	},
-	"await loses its keyword":                             {"await-composition", "await-yield-edge"},
-	"yield loses delegation":                              {"yield-composition", "await-yield-edge"},
-	"tagged template loses its tag":                       {"tagged-template-composition"},
-	"template preview loses optional stopping boundaries": {"template-optional-boundary-composition"},
-	"computed key forgets its clean text":                 {"computed-short-key-boundary"},
-	"method loses its key":                                {"object-method-composition", "object-accessor-composition"},
-	"function loses its keyword":                          {"named-function-composition"},
-	"optional chain loses its stopping parentheses":       {"optional-chain-boundary"},
-	"return and throw lose their keyword":                 {"named-function-composition", "arrow-composition"},
-	"statement expression loses its semicolon": {
-		"named-function-composition",
-		"statement-composition-regression",
-	},
-	"body loses its opening brace":            {"named-function-composition", "arrow-composition"},
-	"simple statement loses debugger":         {"named-function-composition", "arrow-composition"},
-	"arrow loses its arrow token":             {"arrow-composition", "arrow-chain"},
-	"template loses its interpolation dollar": {"template-interpolation", "template-width"},
-	"member chain loses its method dot":       {"member-call-composition", "member-call-width"},
-	"arguments lose their trailing comma":     {"expanded-arguments", "argument-width"},
-	"object loses its property colon":         {"object-composition", "object-width"},
-	"conditional swaps its separator":         {"conditional-composition", "conditional-nesting"},
-	"assignment loses its operator":           {"assignment-composition", "assignment-chain"},
-	"sequence loses a comma":                  {"sequence-composition", "sequence-width", "sequence"},
-	"expression loses required parentheses":   {"operator-pair", "edge"},
-}
-
-type Mutation struct{ Name, File, From, To, Entry string }
-
-var Mutations = []Mutation{
-	{
-		"protocol width confuses Number with parseFloat",
-		"docMain.ts",
-		"printWidth: Number(fields[1] ?? '')",
-		"printWidth: Number.parseFloat(fields[1] ?? '')",
-		"docMain.ts",
-	},
-	{
-		"program loses its statement separator",
-		"expressions.ts",
-		"if(parts.length > 0) parts.push(this.docs.hardline());\n                    const previous =",
-		"if(false) parts.push(this.docs.hardline());\n                    const previous =",
-		"statementsMain.ts",
-	},
-	{
-		"declaration loses its function keyword",
-		"expressions.ts",
-		"`${async}function${generator}${name}`",
-		"`${async}${node.kind === 'FunctionDeclaration' ? '' : 'function'}${generator}${name}`",
-		"statementsMain.ts",
-	},
-	{
-		"assignment chain ignores statement boundaries",
-		"expressions.ts",
-		"!['ExpressionStatement', 'VariableDeclarationList', 'VariableStatement']",
-		"!['UnrelatedStatement', 'VariableDeclarationList', 'VariableStatement']",
-		"main.ts",
-	},
-	{
-		"hashbang loses its refusal",
-		"expressions.ts",
-		"source.startsWith('#!') || source.startsWith('\\ufeff#!') || ",
-		"",
-		"main.ts",
-	},
-	{
-		"variable statement loses its keyword",
-		"expressions.ts",
-		"this.docs.text(kind),",
-		"this.docs.text(''),",
-		"main.ts",
-	},
-	{"await loses its keyword", "expressions.ts", "this.docs.text('await ')", "this.docs.text('void ')", "main.ts"},
-	{
-		"yield loses delegation",
-		"expressions.ts",
-		"delegated ? 'yield*' : 'yield'",
-		"delegated ? 'yield' : 'yield'",
-		"main.ts",
-	},
-	{
-		"tagged template loses its tag",
-		"expressions.ts",
-		"this.print(this.child(id, 0), id, 'tag')",
-		"this.docs.text('')",
-		"main.ts",
-	},
-	{
-		"template preview loses optional stopping boundaries",
-		"expressions.ts",
-		"for(const boundary of this.optionalBoundaries) flatPrinter.optionalBoundaries.add(boundary);",
-		"for(const boundary of this.optionalBoundaries) flatPrinter.sequenceBoundaries.add(boundary);",
-		"main.ts",
-	},
-	{
-		"computed key forgets its clean text",
-		"expressions.ts",
-		"const keyText = this.docs.textContent(left);",
-		"const keyText = this.docs.get(left).kind === 'text' ? this.docs.get(left).text : undefined;",
-		"main.ts",
-	},
-	{"method loses its key", "expressions.ts", "this.propertyKey(index, offset)", "this.docs.text(\"\")", "main.ts"},
-	{
-		"function loses its keyword",
-		"expressions.ts",
-		"`${async}function${generator}${name}`",
-		"`${async}${generator}${name}`",
-		"main.ts",
-	},
-	{
-		"optional chain loses its stopping parentheses",
-		"parentheses.ts",
-		"if(optionalBoundaries.has(index) && parent >= 0)",
-		"if(false && parent >= 0)",
-		"main.ts",
-	},
-	{
-		"return and throw lose their keyword",
-		"expressions.ts",
-		"this.docs.text(node.kind === 'ReturnStatement' ? 'return' : 'throw')",
-		"this.docs.text(node.kind === 'ReturnStatement' ? 'throw' : 'throw')",
-		"main.ts",
-	},
-	{
-		"statement expression loses its semicolon",
-		"expressions.ts",
-		"return this.docs.concat([printed, this.docs.text(';')]);",
-		"return this.docs.concat([printed, this.docs.text('')]);",
-		"main.ts",
-	},
-	{
-		"body loses its opening brace",
-		"expressions.ts",
-		"this.docs.text('{'),\n                    this.docs.indent(",
-		"this.docs.text('['),\n                    this.docs.indent(",
-		"main.ts",
-	},
-	{
-		"simple statement loses debugger",
-		"expressions.ts",
-		"return this.docs.text('debugger;');",
-		"return this.docs.text(';');",
-		"main.ts",
-	},
-	{
-		"arrow loses its arrow token",
-		"expressions.ts",
-		"this.docs.text(' =>'),\n                chain ?",
-		"this.docs.text(' '),\n                chain ?",
-		"main.ts",
-	},
-	{
-		"template loses its interpolation dollar",
-		"expressions.ts",
-		"this.docs.text('${')",
-		"this.docs.text('{')",
-		"main.ts",
-	},
-	{
-		"member chain loses its method dot",
-		"expressions.ts",
-		"this.docs.text(this.ownOptional(index) ? '?.' : '.')",
-		"this.docs.text(this.ownOptional(index) ? '?.' : '')",
-		"main.ts",
-	},
-	{
-		"arguments lose their trailing comma",
-		"expressions.ts",
-		"const trailing = this.docs.ifBreak(this.docs.text(','), this.docs.text(''));",
-		"const trailing = this.docs.text('');",
-		"main.ts",
-	},
-	{"object loses its property colon", "expressions.ts", "this.docs.text(':')", "this.docs.text('')", "main.ts"},
-	{"conditional swaps its separator", "expressions.ts", "this.docs.text('? ')", "this.docs.text(': ')", "main.ts"},
-	{
-		"assignment loses its operator",
-		"expressions.ts",
-		"this.docs.text(` ${this.operator(index)}`)",
-		"this.docs.text(' ')",
-		"main.ts",
-	},
-	{
-		"sequence loses a comma",
-		"expressions.ts",
-		"parts.push(this.docs.text(','));",
-		"parts.push(this.docs.text(''));",
-		"main.ts",
-	},
-	{
-		"group ignores width",
-		"doc.ts",
-		"!document.broken &&\n                        this.fits(flat",
-		"!document.broken ||\n                        this.fits(flat",
-		"docMain.ts",
-	},
-	{"fill never packs a pair", "doc.ts", "separatorMode = fitsPair ? 2 : 1;", "separatorMode = 1;", "docMain.ts"},
-	{
-		"expression loses required parentheses",
-		"expressions.ts",
-		"return this.parenthesize(id, parent, role)",
-		"return parent < -1 && this.parenthesize(id, parent, role)",
-		"main.ts",
-	},
-}
-
-const MutantsShards = 29
-
 func printerGateTSCCorpus(test *testing.T, family string) {
 	test.Helper()
 	root, absolutePathError := filepath.Abs(Repository)
@@ -1406,7 +1451,10 @@ func printerGateTSCCorpus(test *testing.T, family string) {
 	if trackedRootFilesError != nil {
 		test.Fatal(trackedRootFilesError)
 	}
-	gaps, _ := filepath.Abs("testdata/notyet.json")
+	gaps, absolutePathError := filepath.Abs("testdata/notyet.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	tsPrinterOracleOutputs(test, root, files, gaps, family, PrinterGateGoOracle(test)+"/oracle")
 }
 
@@ -1451,7 +1499,10 @@ var printerGateProducts sync.Map
 func PrinterGateOnce(test *testing.T, name string, build func() string) string {
 	test.Helper()
 	value, _ := printerGateProducts.LoadOrStore(name, &printerGateProductState{})
-	state := value.(*printerGateProductState)
+	state, isState := value.(*printerGateProductState)
+	if !isState {
+		test.Fatalf("product %s: printerGateProducts holds a %T, not a product's state", name, value)
+	}
 	state.once.Do(func() { state.directory = build() })
 	if state.directory == "" {
 		test.Fatalf("product %s preparation failed", name)
@@ -1512,8 +1563,8 @@ var corpusPlans sync.Map
 // Source bytes approximate parser and printer work. Ties use the original case
 // number and then the shard number, making the assignment reproducible.
 func AssignCorpus(weights []int, count int) [][]int {
-	count = min(count, len(weights))
-	if count == 0 {
+	shardCount := min(count, len(weights))
+	if shardCount == 0 {
 		return nil
 	}
 	order := make([]int, len(weights))
@@ -1526,10 +1577,10 @@ func AssignCorpus(weights []int, count int) [][]int {
 		}
 		return order[left] < order[right]
 	})
-	result, totals := make([][]int, count), make([]int, count)
+	result, totals := make([][]int, shardCount), make([]int, shardCount)
 	for _, index := range order {
 		shard := 0
-		for index := 1; index < count; index++ {
+		for index := 1; index < shardCount; index++ {
 			if totals[index] < totals[shard] {
 				shard = index
 			}
@@ -1543,7 +1594,11 @@ func AssignCorpus(weights []int, count int) [][]int {
 func PlanCorpus(test *testing.T, path string) *CorpusPlan {
 	test.Helper()
 	if cached, ok := corpusPlans.Load(path); ok {
-		return cached.(*CorpusPlan)
+		plan, isPlan := cached.(*CorpusPlan)
+		if !isPlan {
+			test.Fatalf("%s: corpusPlans holds a %T, not a plan", path, cached)
+		}
+		return plan
 	}
 	base := strings.TrimSuffix(path, filepath.Ext(path))
 	textPath, specsPath := base+".txt", base+".json"
@@ -1822,11 +1877,14 @@ func StatementDirectoryHash(test *testing.T, directory string) string {
 
 // Linux accounting includes all reaped descendants (oracle, Node and clang).
 func StatementCPU() float64 {
-	var self, children syscall.Rusage
+	var self syscall.Rusage
+	var children syscall.Rusage
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &self); getrusageError != nil {
+		// Invariant: getrusage fails only for an unknown who or an unwritable buffer, and both are fixed here.
 		panic(getrusageError)
 	}
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_CHILDREN, &children); getrusageError != nil {
+		// Invariant: getrusage fails only for an unknown who or an unwritable buffer, and both are fixed here.
 		panic(getrusageError)
 	}
 	return float64(self.Utime.Sec+self.Stime.Sec+children.Utime.Sec+children.Stime.Sec) +
@@ -1883,6 +1941,8 @@ func StatementCaseKeys(items []PrinterCase, root, upstream string) ([]string, er
 	}
 	return keys, nil
 }
+
+const StatementsAgainstGoAndPrettierShards = 16
 
 func StatementPartition(keys []string) ([][]int, error) {
 	shards := make([][]int, StatementsAgainstGoAndPrettierShards)
@@ -2002,7 +2062,8 @@ func StatementShards(test *testing.T, cases, want, specs string) []statementShar
 			Text:    filepath.Join(dir, fmt.Sprintf("statement-shard-%03d.txt", number)),
 			Specs:   filepath.Join(dir, fmt.Sprintf("statement-shard-%03d.json", number)),
 		}
-		var input, expected strings.Builder
+		var input strings.Builder
+		var expected strings.Builder
 		subset := make([]PrinterCase, 0, len(ids))
 		for _, id := range ids {
 			input.WriteString(rows[id] + "\n")
@@ -2035,7 +2096,11 @@ func StatementShards(test *testing.T, cases, want, specs string) []statementShar
 func statementContext(test *testing.T) context.Context {
 	test.Helper()
 	if value, ok := StatementCaseContexts.Load(test); ok {
-		return value.(context.Context)
+		caseContext, isContext := value.(context.Context)
+		if !isContext {
+			test.Fatalf("StatementCaseContexts holds a %T for %s, not a context", value, test.Name())
+		}
+		return caseContext
 	}
 	cancelContext, cancel := context.WithCancel(context.Background())
 	test.Cleanup(cancel)
@@ -2067,7 +2132,10 @@ func StatementExecute(test *testing.T, environment []string, name string, argume
 func statementCorpusBuild(test *testing.T) (string, string, string) {
 	test.Helper()
 	directory := test.TempDir()
-	root, _ := filepath.Abs(Repository)
+	root, absolutePathError := filepath.Abs(Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	files := printerCorpusFiles(test)
 	// This count is fixed by the upstream commit, never by the live case total.
 	upstream, absolutePathError := filepath.Abs(os.Getenv("ADAMIC_TYPESCRIPT_SOURCE"))
@@ -2136,7 +2204,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		command.Dir = root + "/cohere"
 		command.Env = append(os.Environ(), "ADAMIC_TS_STATEMENT_REQUEST="+directory+"/request.json")
 		// Read through childguard.Capture for StatementExecute's reason, stdout then stderr: a five-second WaitDelay
-		// could fail a corpus run that had finished. The stall guard it loses watched a run that prints its one RUN
+		// could fail a corpus run that had finished. The stall guard it loses watched a run that prints its one `RUN`
 		// line and then nothing until its summary, so it was never progress; the product unit's ceiling bounds it.
 		stdout, stderr, captureError := childguard.Capture(ctx, command)
 		output := append(stdout, stderr...)
@@ -2170,8 +2238,6 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 	PlanCorpus(test, directory+"/cases.txt")
 	return directory + "/cases.txt", string(answers), directory + "/cases.json"
 }
-
-const StatementsAgainstGoAndPrettierShards = 16
 
 func StatementLibraryOracle(
 	test *testing.T,
@@ -2210,9 +2276,14 @@ func libraryOracle(
 		"stage1/cohere/tsprinter/testdata/tsc-upstream-differences.json",
 		"stage1/cohere/tsprinter/testdata/prettier-differences.json",
 	}, []string{"npm bytes sha256=" + libraryHash}
+	libraryDirectory := library
 	if side == 1 {
 		name, script = "embedded", "testdata/embedded.mjs"
-		library, _ = filepath.Abs(filepath.Join(Repository, "cohere/internal/format/prettier/bundles"))
+		bundles, absolutePathError := filepath.Abs(filepath.Join(Repository, "cohere/internal/format/prettier/bundles"))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
+		libraryDirectory = bundles
 		files = []string{
 			"stage1/cohere/tsprinter/testdata/embedded.mjs",
 			"stage1/cohere/tsprinter/testdata/tsc-upstream-differences.json",
@@ -2220,9 +2291,18 @@ func libraryOracle(
 		}
 		oracleFlags = nil
 	}
-	script, _ = filepath.Abs(script)
-	root, _ := filepath.Abs(Repository)
-	upstream, _ := filepath.Abs(os.Getenv("ADAMIC_TYPESCRIPT_SOURCE"))
+	scriptPath, absolutePathError := filepath.Abs(script)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	root, absolutePathError := filepath.Abs(Repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	upstream, absolutePathError := filepath.Abs(os.Getenv("ADAMIC_TYPESCRIPT_SOURCE"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	data, readError := os.ReadFile(specs)
 	if readError != nil {
 		test.Fatal(readError)
@@ -2237,7 +2317,7 @@ func libraryOracle(
 			oracleFlags,
 			"cases sha256="+cases,
 			"library="+name,
-			"script="+script,
+			"script="+scriptPath,
 			"width=80",
 			"NODE_OPTIONS="+os.Getenv("NODE_OPTIONS"),
 		),
@@ -2271,7 +2351,7 @@ func libraryOracle(
 	start, cpu := time.Now(), StatementCPU()
 	directory := buildcache.LeanProductOf(
 		test,
-		buildcache.Handed{Inputs: inputs, Paths: []string{script, library, held}},
+		buildcache.Handed{Inputs: inputs, Paths: []string{scriptPath, libraryDirectory, held}},
 		libraryOracleBuild,
 	)
 	test.Logf("%s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCPU()-cpu)
@@ -2537,13 +2617,17 @@ func tscCorpus(
 	oracle string,
 ) ([]PrinterCase, string) {
 	test.Helper()
-	gaps, _ := filepath.Abs("testdata/notyet.json")
+	gaps, absolutePathError := filepath.Abs("testdata/notyet.json")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := tsPrinterOracleOutputs(test, root, files, gaps, family, oracle)
 	data, readError := os.ReadFile(filepath.Join(directory, "cases.json"))
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var selected, cases []PrinterCase
+	var selected []PrinterCase
+	var cases []PrinterCase
 	if decodeError := json.Unmarshal(data, &selected); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -2599,17 +2683,6 @@ func UpstreamOutcomes(test *testing.T) []upstreamOutcome {
 	return pinned.Records
 }
 
-// oracleProducer is whether this process may settle the oracle products: only this package's test binary, which links
-// no compiler, calls EnableProductProduction. An untraced run (a developer's) still builds them where it is; a traced
-// tsprinter process finds the oracles binary's settlement instead of settling one under its own compiler-linked recipe.
-var oracleProducer bool
-
-// EnableProductProduction grants this process ownership of the oracle products. Only the oracles test binary calls
-// it, from TestMain before its tests run.
-func EnableProductProduction() {
-	oracleProducer = true
-}
-
 // oracleInputs is an oracle product's key: its name with ' oracle-owner-v1', as css's are (#dkzphq7), so recordUnion
 // never keeps a read set a compiler-linked tsprinter recipe settled under the old name.
 func oracleInputs(inputs buildcache.Inputs) buildcache.Inputs {
@@ -2630,6 +2703,9 @@ func oracleBuild(name string, build func(directory string) error) func(directory
 	}
 }
 
+// errorOracleElsewhere is the build a process that may not build an oracle product hands buildcache.Get.
+var errorOracleElsewhere = errors.New("built by stage1/cohere/tsprinter/oracles")
+
 // oracleFound is the oracle product inputs keys, found, when this process may not build it: under a trace, in a process
 // that isn't the oracles binary (producer), it's looked for and never built, so a missing one fails at once, naming its
 // owner, as buildcache.BuiltElsewhere says why. Otherwise it isn't found here (false), and the caller builds it. The
@@ -2649,14 +2725,11 @@ func oracleFound(inputs buildcache.Inputs, producer, tracing bool) (string, bool
 	return directory, true, nil
 }
 
-// errorOracleElsewhere is the build a process that may not build an oracle product hands buildcache.Get.
-var errorOracleElsewhere = errors.New("built by stage1/cohere/tsprinter/oracles")
-
 // oracleProduct is buildcache.Product for an oracle product, keyed and gated as oracleInputs and oracleBuild say.
 func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(directory string) error) string {
 	test.Helper()
-	inputs = oracleInputs(inputs)
-	return buildcache.Product(test, inputs, oracleBuild(inputs.Name, build))
+	key := oracleInputs(inputs)
+	return buildcache.Product(test, key, oracleBuild(key.Name, build))
 }
 
 // goTestOracle is cohere's go test -c of pkg, mutated when mutations are given: built by owner, an oracles

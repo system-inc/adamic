@@ -234,6 +234,7 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 		if err != nil {
 			return err
 		}
+		// Ignored: scratch is outside the product, so a failed removal leaves litter and changes no answer.
 		defer os.RemoveAll(scratch)
 		casesPath, protocolPath := filepath.Join(scratch, "cases.json"), filepath.Join(scratch, "cases.txt")
 		encoded, err := json.Marshal(cases)
@@ -262,7 +263,9 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			}
 			return answers, nil
 		}
-		var goAnswers, auditAnswers, prettierAnswers []ComparisonAnswer
+		var goAnswers []ComparisonAnswer
+		var auditAnswers []ComparisonAnswer
+		var prettierAnswers []ComparisonAnswer
 		errs := make([]error, 3)
 		var group sync.WaitGroup
 		group.Add(3)
@@ -289,7 +292,7 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 				command,
 				jsonGuard,
 			); combinedOutputError != nil {
-				errs[1] = fmt.Errorf("cohere audit: %v\n%s", combinedOutputError, output)
+				errs[1] = fmt.Errorf("cohere audit: %w\n%s", combinedOutputError, output)
 				return
 			}
 			auditAnswers, errs[1] = readAnswers("cohere audit", answersPath)
@@ -310,7 +313,7 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 				command,
 				jsonGuard,
 			); combinedOutputError != nil {
-				errs[2] = fmt.Errorf("Prettier: %v\n%s", combinedOutputError, output)
+				errs[2] = fmt.Errorf("Prettier: %w\n%s", combinedOutputError, output)
 				return
 			}
 			prettierAnswers, errs[2] = readAnswers("Prettier", answersPath)

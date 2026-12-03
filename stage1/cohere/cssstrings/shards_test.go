@@ -246,7 +246,7 @@ func stringsProgramInputs(name, main string) stringsInputs {
 	return stringsInputs{
 		Name:      name + " lowering and backends",
 		Files:     append(stringsLowering(), main, filepath.Join(filepath.Dir(main), "strings.ts")),
-		Toolchain: runtime.Version() + "; checker " + "d92d9bfee114c80be2c375d72edae966176e3a4f",
+		Toolchain: runtime.Version() + "; checker d92d9bfee114c80be2c375d72edae966176e3a4f",
 	}
 }
 
@@ -511,7 +511,8 @@ func TestCSSStringsPlantedDisagreement(test *testing.T) {
 			}
 			test.Run(unit.name, func(test *testing.T) {
 				test.Parallel()
-				var want, got strings.Builder
+				var want strings.Builder
+				var got strings.Builder
 				for _, id := range unit.ids {
 					want.WriteString(id + "\n")
 					if id == planted {
@@ -547,11 +548,6 @@ func TestCSSStringsPlantedDisagreement(test *testing.T) {
 		test.Fatalf("expected only shard %s to catch %s:\n%s", owner, planted, run.stdout)
 	}
 	test.Logf("planted disagreement %s caught by exactly shard %s", planted, owner)
-}
-
-// Oracle answers are immutable inputs; throughput still executes every original round.
-func stringsOracleAnswers(test *testing.T, name, command string, arguments []string, data []byte, identity string) run {
-	return stringsOracleAnswersWithCommand(test, name, command, arguments, data, identity, stringsCommand)
 }
 
 func stringsSetupOracleAnswers(
@@ -591,8 +587,11 @@ func stringsOracleAnswersWithCommand(
 		// none, and the unit's own ceiling bounds it.
 		osCommand, ctx := makeCommand(test, command, append(append([]string{}, arguments...), path)...)
 		stdout, stderr, captureError := childguard.Capture(ctx, osCommand)
-		if captureError != nil || len(stderr) != 0 {
-			return fmt.Errorf("%s oracle: %v; %s", name, captureError, stderr)
+		if captureError != nil {
+			return fmt.Errorf("%s oracle: %w; %s", name, captureError, stderr)
+		}
+		if len(stderr) != 0 {
+			return fmt.Errorf("%s oracle: %s", name, stderr)
 		}
 		return os.WriteFile(filepath.Join(dir, "answers.txt"), stdout, 0o644)
 	})

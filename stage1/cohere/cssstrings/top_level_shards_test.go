@@ -1,4 +1,4 @@
-// Code generated for the fixed top-level shard table; DO NOT EDIT individual wrappers.
+// Code generated for the fixed top-level shard table; do not edit individual wrappers.
 package cssstrings
 
 import (

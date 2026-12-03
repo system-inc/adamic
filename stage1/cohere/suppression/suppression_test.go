@@ -45,6 +45,105 @@ type run struct {
 	exitCode int
 }
 
+// mutant is one change to one port file.
+type mutant struct {
+	name, file, from, to string
+}
+
+var mutants = []mutant{
+	// An edge of a class or a keyword's case: after `)` a slash divides; read as a pattern, `(a) / b // c` swallows the
+	// comment.
+	{
+		name: "a ) opening a regular expression",
+		file: "scan.ts",
+		from: "        case '%':\n            return true;",
+		to:   "        case '%':\n\t\tcase ')':\n            return true;",
+	},
+	// An edge of a class or a keyword's case: the scanner skips only space, tab, newline and carriage return; skipping
+	// \v too makes `(\v/x/` a pattern.
+	{
+		name: "a vertical tab skipped as space",
+		file: "scan.ts",
+		from: "return character === ' ' || character === '\\t' || character === '\\n' || character === '\\r';",
+		to:   "return character === ' ' || character === '\\t' || character === '\\n' || character === '\\r' || character === '\\v';",
+	},
+	// Restore the old boundary that wrongly rejected JavaScript whitespace after a directive word.
+	{
+		name: "only space or tab ending a directive word",
+		file: "directives.ts",
+		from: "return rest === '' || isJavaScriptSpace(rest.charCodeAt(0));",
+		to:   "return rest === '' || rest.startsWith(' ') || rest.startsWith('\\t');",
+	},
+	// An edge of a class or a keyword's case: `ESLINT-DISABLE-LINE` is no directive.
+	{
+		name: "a directive word in any case",
+		file: "directives.ts",
+		from: "if(body.startsWith(candidate)) {",
+		to:   "if(body.toLowerCase().startsWith(candidate)) {",
+	},
+	// An edge of a class or a keyword's case: an unterminated string ends at its line's end, so the comments after it
+	// are still found.
+	{
+		name: "a string running past its line",
+		file: "scan.ts",
+		from: "        if(character === '\\n') {\n            return index + 1;\n        }\n        index++;",
+		to:   "        index++;",
+	},
+	// An edge of a class or a keyword's case: a `/` inside `[...]` doesn't end the pattern.
+	{
+		name: "a regular expression's class ignored",
+		file: "scan.ts",
+		from: "            case '[':\n                inClass = true;",
+		to:   "            case '[':\n                inClass = false;",
+	},
+	// A file-scope disable in a line comment honored, which ESLint doesn't and cohere stopped doing on
+	// Kirk's ruling of 2026-10-01: prose such as `// eslint-disable + generated banner` disabled a file.
+	{
+		name: "a // file-scope disable honored",
+		file: "directives.ts",
+		from: "if(scopeRead.scope === 'file' && isLineComment(commentText)) {",
+		to:   "if(scopeRead.scope === 'file' && isLineComment(commentText) && false) {",
+	},
+	// Restore Go's whitespace set, which wrongly trims `U+0085` and leaves `U+FEFF`.
+	{
+		name: "Go whitespace instead of JavaScript whitespace",
+		file: "directives.ts",
+		from: "        case 0xfeff:\n",
+		to:   "        case 0x85:\n",
+	},
+	// A rule name matched by any suffix, not one on a `/`, so `no-enum` names `consistency-no-enum`.
+	{
+		name: "a suffix match off a / boundary",
+		file: "suppression.ts",
+		from: "return prefix.endsWith('/');",
+		to:   "return true;",
+	},
+	// A directive that silences the finding about itself: a same-line directive covers a rule that
+	// reports on directives.
+	{
+		name: "a directive covering the finding about itself",
+		file: "suppression.ts",
+		from: "return candidate.kind === 'file' && candidate.line < line;",
+		to:   "return candidate.kind === 'file' ? candidate.line < line : true;",
+	},
+	// An enable on the block's own line closes it, so `/* eslint-disable */ /* eslint-enable */` covers
+	// that line only.
+	{
+		name: "an enable on the block's own line closing it",
+		file: "suppression.ts",
+		from: "if(enable.line <= block.line) {",
+		to:   "if(enable.line < block.line) {",
+	},
+	// The braces an interpolation opens are no longer counted, so `${ {a: 1}.a }` closes on the object's
+	// brace and the rest of the template is read as code.
+	{
+		name: "an interpolation closing on an object's brace",
+		file: "scan.ts",
+		from: "            if(character === '{') {\n                depth++;",
+		to:   "            if(character === '{') {\n                depth += 0;",
+	},
+}
+
 // The port finds the comments and directives Go cohere finds in every source cohere's tests build an
 // index of, and in thousands generated, and answers every question about them as Go cohere does, in
 // the same order, so the counts of what each directive withheld agree too: natively, on Node and
@@ -146,105 +245,6 @@ func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 	}
 }
 
-// mutant is one change to one port file.
-type mutant struct {
-	name, file, from, to string
-}
-
-var mutants = []mutant{
-	// An edge of a class or a keyword's case: after `)` a slash divides; read as a pattern, `(a) / b // c` swallows the
-	// comment.
-	{
-		name: "a ) opening a regular expression",
-		file: "scan.ts",
-		from: "        case '%':\n            return true;",
-		to:   "        case '%':\n\t\tcase ')':\n            return true;",
-	},
-	// An edge of a class or a keyword's case: the scanner skips only space, tab, newline and carriage return; skipping
-	// \v too makes `(\v/x/` a pattern.
-	{
-		name: "a vertical tab skipped as space",
-		file: "scan.ts",
-		from: "return character === ' ' || character === '\\t' || character === '\\n' || character === '\\r';",
-		to:   "return character === ' ' || character === '\\t' || character === '\\n' || character === '\\r' || character === '\\v';",
-	},
-	// Restore the old boundary that wrongly rejected JavaScript whitespace after a directive word.
-	{
-		name: "only space or tab ending a directive word",
-		file: "directives.ts",
-		from: "return rest === '' || isJavaScriptSpace(rest.charCodeAt(0));",
-		to:   "return rest === '' || rest.startsWith(' ') || rest.startsWith('\\t');",
-	},
-	// An edge of a class or a keyword's case: `ESLINT-DISABLE-LINE` is no directive.
-	{
-		name: "a directive word in any case",
-		file: "directives.ts",
-		from: "if(body.startsWith(candidate)) {",
-		to:   "if(body.toLowerCase().startsWith(candidate)) {",
-	},
-	// An edge of a class or a keyword's case: an unterminated string ends at its line's end, so the comments after it
-	// are still found.
-	{
-		name: "a string running past its line",
-		file: "scan.ts",
-		from: "        if(character === '\\n') {\n            return index + 1;\n        }\n        index++;",
-		to:   "        index++;",
-	},
-	// An edge of a class or a keyword's case: a `/` inside `[...]` doesn't end the pattern.
-	{
-		name: "a regular expression's class ignored",
-		file: "scan.ts",
-		from: "            case '[':\n                inClass = true;",
-		to:   "            case '[':\n                inClass = false;",
-	},
-	// A file-scope disable in a line comment honored, which ESLint doesn't and cohere stopped doing on
-	// Kirk's ruling of 2026-10-01: prose such as `// eslint-disable + generated banner` disabled a file.
-	{
-		name: "a // file-scope disable honored",
-		file: "directives.ts",
-		from: "if(scopeRead.scope === 'file' && isLineComment(commentText)) {",
-		to:   "if(scopeRead.scope === 'file' && isLineComment(commentText) && false) {",
-	},
-	// Restore Go's whitespace set, which wrongly trims U+0085 and leaves U+FEFF.
-	{
-		name: "Go whitespace instead of JavaScript whitespace",
-		file: "directives.ts",
-		from: "        case 0xfeff:\n",
-		to:   "        case 0x85:\n",
-	},
-	// A rule name matched by any suffix, not one on a `/`, so `no-enum` names `consistency-no-enum`.
-	{
-		name: "a suffix match off a / boundary",
-		file: "suppression.ts",
-		from: "return prefix.endsWith('/');",
-		to:   "return true;",
-	},
-	// A directive that silences the finding about itself: a same-line directive covers a rule that
-	// reports on directives.
-	{
-		name: "a directive covering the finding about itself",
-		file: "suppression.ts",
-		from: "return candidate.kind === 'file' && candidate.line < line;",
-		to:   "return candidate.kind === 'file' ? candidate.line < line : true;",
-	},
-	// An enable on the block's own line closes it, so `/* eslint-disable */ /* eslint-enable */` covers
-	// that line only.
-	{
-		name: "an enable on the block's own line closing it",
-		file: "suppression.ts",
-		from: "if(enable.line <= block.line) {",
-		to:   "if(enable.line < block.line) {",
-	},
-	// The braces an interpolation opens are no longer counted, so `${ {a: 1}.a }` closes on the object's
-	// brace and the rest of the template is read as code.
-	{
-		name: "an interpolation closing on an object's brace",
-		file: "scan.ts",
-		from: "            if(character === '{') {\n                depth++;",
-		to:   "            if(character === '{') {\n                depth += 0;",
-	},
-}
-
 // askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
 // file's path and the answers.
 func askedCases(test *testing.T) (string, string) {
@@ -265,7 +265,7 @@ func askedCases(test *testing.T) (string, string) {
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, map[string]any{"seed": seed, "generated": generated, "cases": casesPath, "answers": answersPath})
+	cohereSide(test, cohereSideRequest{Seed: seed, Generated: generated, Cases: casesPath, Answers: answersPath})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -283,10 +283,19 @@ func askedCases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
+// cohereSideRequest is what testdata/cohere_side_test.go reads from the JSON file ADAMIC_PORT_REQUEST names: the
+// generated sources to make, and where to write the cases and Go cohere's answers.
+type cohereSideRequest struct {
+	Seed      int64  `json:"seed"`
+	Generated int    `json:"generated"`
+	Cases     string `json:"cases"`
+	Answers   string `json:"answers"`
+}
+
 // cohereSide runs testdata/cohere_side_test.go inside cohere's suppression package, by overlay, with a
 // request. The package's test binary with the harness laid over it is a product (buildcache.GoTest), built ahead, and
 // run here in the package's directory, where go test would run it.
-func cohereSide(test *testing.T, request map[string]any) {
+func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")
@@ -339,7 +348,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -379,7 +389,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

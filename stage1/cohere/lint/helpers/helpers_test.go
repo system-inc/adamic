@@ -36,6 +36,8 @@ func run(test *testing.T, dir, name string, args ...string) []byte {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
+	// Ignored: the child writes through its own descriptor and the output is read back by name, so this handle's close
+	// changes nothing read.
 	defer file.Close()
 	command.Stdout = file
 	var stderr bytes.Buffer
@@ -94,10 +96,10 @@ func TestHelpersMatchCohere(test *testing.T) {
 		test.Fatal("regenerate catalog against pinned Go cohere")
 	}
 	cases := fixture(test)
-	catalogPath, _ := filepath.Abs("testdata/catalog.json")
+	catalogPath := absolutePath(test, "testdata/catalog.json")
 	want := run(test, "", goOracle, cases)
-	runner, _ := filepath.Abs("../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	runner := absolutePath(test, "../../../../oracle/node.mjs")
+	entry := absolutePath(test, "main.ts")
 	node := run(test, "", "node", "--disable-warning=ExperimentalWarning", runner, entry, cases, catalogPath)
 	compare(test, node, want)
 	compare(test, run(test, "", helperMutantProduct(test, helperClean), cases, catalogPath), want)
@@ -120,17 +122,29 @@ func compare(test *testing.T, got, want []byte) {
 	test.Fatalf("output size: got %d Go %d", len(got), len(want))
 }
 
+// absolutePath is path from this package's directory, made absolute for a child that runs elsewhere.
+func absolutePath(test *testing.T, path string) string {
+	test.Helper()
+	absolute, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	return absolute
+}
+
 func fixture(test *testing.T) string {
 	test.Helper()
 	file, openError := os.Open("testdata/cases.json.gz")
 	if openError != nil {
 		test.Fatal(openError)
 	}
+	// Ignored: the file is only read, and io.Copy below has read all of it and reported any failure.
 	defer file.Close()
 	reader, gzipError := gzip.NewReader(file)
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
+	// Ignored: io.Copy below reads the stream to its end and reports its error, which Close would only repeat.
 	defer reader.Close()
 	path := filepath.Join(test.TempDir(), "cases.json")
 	out, createError := os.Create(path)
@@ -146,7 +160,7 @@ func fixture(test *testing.T) string {
 	return path
 }
 
-func smallFixture(test *testing.T, corpus any) string {
+func smallFixture[Corpus any](test *testing.T, corpus Corpus) string {
 	test.Helper()
 	data, encodeError := json.Marshal(corpus)
 	if encodeError != nil {
@@ -163,9 +177,9 @@ func TestMessageRefusalsMatchGo(test *testing.T) {
 	test.Parallel()
 	binary := helperMutantProduct(test, helperClean)
 	goOracle := oracle(test)
-	catalog, _ := filepath.Abs("testdata/catalog.json")
-	runner, _ := filepath.Abs("../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	catalog := absolutePath(test, "testdata/catalog.json")
+	runner := absolutePath(test, "../../../../oracle/node.mjs")
+	entry := absolutePath(test, "main.ts")
 	cases := []map[string]any{
 		{"Kind": "message", "Rule": "missing/rule", "Id": "missing", "Values": map[string]string{}},
 		{"Kind": "message", "Rule": "nexus/consistency-no-for-in", "Id": "missing", "Values": map[string]string{}},
@@ -241,6 +255,7 @@ func TestMessageRefusalsMatchGo(test *testing.T) {
 			var stderr bytes.Buffer
 			osCommand.Stderr = &stderr
 			runError := childguard.Run(osCommand, childguard.Options{})
+			// Ignored: the child's stdout is never read; the file only gives it somewhere to write.
 			output.Close()
 			exit, ok := runError.(*exec.ExitError)
 			if !ok || exit.ExitCode() != 70 || stderr.String() != expected {
@@ -264,9 +279,9 @@ func TestKnownGapsAreExplicit(test *testing.T) {
 		{"Kind": "decode", "Schema": "fold", "Input": "{}"},
 	}}
 	path := smallFixture(test, corpus)
-	catalog, _ := filepath.Abs("testdata/catalog.json")
-	runner, _ := filepath.Abs("../../../../oracle/node.mjs")
-	entry, _ := filepath.Abs("main.ts")
+	catalog := absolutePath(test, "testdata/catalog.json")
+	runner := absolutePath(test, "../../../../oracle/node.mjs")
+	entry := absolutePath(test, "main.ts")
 	want := []byte(
 		"NotYet: unsupported schema keyword pattern\nNotYet: custom or unsupported Go option type\nNotYet: Unicode fold for untagged option keys\nvalid\n",
 	)

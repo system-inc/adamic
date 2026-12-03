@@ -20,6 +20,22 @@ import (
 	"github.com/system-inc/adamic/internal/tracked"
 )
 
+var jsonTrackedSources struct {
+	once  sync.Once
+	files []string
+	err   error
+}
+
+var pinnedCorpusRead struct {
+	once                 sync.Once
+	tracked, provisioned []ComparisonCase
+	err                  error
+}
+
+const RepositoryCorpusCommit = "2b4dbde172c1c2f23c065ecae8b906f8fcb72a20"
+
+const ProvisionedCorpusPrefix = "stage3/api/node_modules/"
+
 type CaseIdentity struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
@@ -434,22 +450,6 @@ func ValidatePinnedCorpus(test testing.TB, cases []ComparisonCase, expected Corp
 	}
 	return ValidateCorpusState(state.paths, state.dirty, cases, expected)
 }
-
-var jsonTrackedSources struct {
-	once  sync.Once
-	files []string
-	err   error
-}
-
-var pinnedCorpusRead struct {
-	once                 sync.Once
-	tracked, provisioned []ComparisonCase
-	err                  error
-}
-
-const RepositoryCorpusCommit = "2b4dbde172c1c2f23c065ecae8b906f8fcb72a20"
-
-const ProvisionedCorpusPrefix = "stage3/api/node_modules/"
 
 type repositoryJSON struct {
 	paths map[string]bool

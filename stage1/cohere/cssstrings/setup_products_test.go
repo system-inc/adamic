@@ -54,7 +54,7 @@ func stringsPreparedNative(test *testing.T, mutation int, sanitize bool) string 
 // The oracle answers the batch and raw units compare against are three products: every batch's Go answers, every
 // batch's Prettier answers and every raw case's Go answers. Each answer is still its own oracle run on the input its
 // unit ran the oracle on before, kept as one file per batch or raw case, so a unit compares the same bytes, and a
-// build runs them GOMAXPROCS at a time. A unit and the product's TestProduct_ fetch it through the same function.
+// build runs them `GOMAXPROCS` at a time. A unit and the product's TestProduct_ fetch it through the same function.
 type stringsAnswerCase struct {
 	file  string
 	input []byte
@@ -113,9 +113,10 @@ func stringsAnswerProductInputs(
 	return oracles.AnswerProductInputs(name, identity, toolchain, files, shared)
 }
 
-func stringsAnswerDirectory(
+// answerDirectory builds or finds the product once per process and returns its directory, or stops test on the first
+// failure.
+func (product *stringsAnswerProduct) answerDirectory(
 	test *testing.T,
-	product *stringsAnswerProduct,
 	prepare func() (stringsInputs, []stringsAnswerCase),
 	command func(test *testing.T, input string) (*exec.Cmd, context.Context),
 ) string {
@@ -176,11 +177,17 @@ func stringsAnswerRun(
 	if writeError := os.WriteFile(input, each.input, 0o644); writeError != nil {
 		return writeError
 	}
-	defer os.Remove(input)
 	command, ctx := oracleCommand(test, input)
 	stdout, stderr, captureError := childguard.Capture(ctx, command)
-	if captureError != nil || len(stderr) != 0 {
-		return fmt.Errorf("oracle on %s: %v; %s", each.file, captureError, stderr)
+	// The input would otherwise stay in the product's directory and be kept with its answers.
+	if removeError := os.Remove(input); removeError != nil {
+		return fmt.Errorf("removing %s: %w", input, removeError)
+	}
+	if captureError != nil {
+		return fmt.Errorf("oracle on %s: %w; %s", each.file, captureError, stderr)
+	}
+	if len(stderr) != 0 {
+		return fmt.Errorf("oracle on %s: %s", each.file, stderr)
 	}
 	return os.WriteFile(filepath.Join(dir, each.file), stdout, 0o644)
 }
@@ -204,7 +211,7 @@ func stringsPrettierBatchAnswersDirectory(
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return stringsAnswerDirectory(test, &stringsPrettierBatchAnswers, func() (stringsInputs, []stringsAnswerCase) {
+	return stringsPrettierBatchAnswers.answerDirectory(test, func() (stringsInputs, []stringsAnswerCase) {
 		cases := stringsBatchCases(corpus)
 		return stringsAnswerProductInputs(
 			"Prettier batch oracle answers",
