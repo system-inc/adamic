@@ -8,7 +8,7 @@ Each is one edit, run on a house box, then put back. The presence design is Diag
 | No void guard | unbranded.go, `unbranded`: the voidBrandMember test dropped | TestUnbrandedVoidBrandStops, the length row lowers whole |
 | A cast that unbrands | cast_proof.go, `arrayLikeType`: the phantomExtension guard removed (survived every program pin on Home for 1663124c, so pinned directly) | TestUnbrandedCastSeesTheBrand, SortedReadonlyArray reads as an array |
 | A raw array question | expression.go, `representation`: `lowering.checker.IsArrayType(proven)` put back in the Array case | TestArrayQuestionsGoThroughUnbranded |
-| A real member admitted | brand_mint.go, `phantomExtension`: `!lowering.phantomBrandMember(property) ||` made `false ||` | TestUnbrandedOnlyPhantomExtensions, the real-member row lowers; TestBrandMintRecognitionIsExact, its real-member row passes the cast |
+| A real member admitted | brand_mint.go, `phantomExtension`: `!lowering.phantomBrandMember(property) \|\|` made `false \|\|` | TestUnbrandedOnlyPhantomExtensions, the real-member row lowers; TestBrandMintRecognitionIsExact, its real-member row passes the cast |
 | No `in` road | phantom_array_presence.go: the `in` clause made `false &&` | TestUnbrandedPresenceIsRefused, the three `in` rows (b09's union heard as inProperty's union refusal) |
 | No Object.hasOwn road | phantom_array_presence.go: the hasOwn case made `false &&` | TestUnbrandedPresenceIsRefused, the Object.hasOwn row |
 | No whole-value road | phantom_array_presence.go: the keys, values, entries, getOwnPropertyNames and assign case made `false &&` | TestUnbrandedPresenceIsRefused, those six rows |

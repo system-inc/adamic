@@ -115,9 +115,9 @@ File: the same, objectPrototypeName.
 Old: `	if strings.HasPrefix(name, "__") {`
 New: `	if false && strings.HasPrefix(name, "__") {`
 Run: as M9.
-Red: the two __lookupGetter__ rows lower, where Node finds Object.prototype.__lookupGetter__ on `{}`.
+Red: the two `__lookupGetter__` rows lower, where Node finds `Object.prototype.__lookupGetter__` on `{}`.
 
-## M11. A __proto__ key not refused
+## M11. A `__proto__` key not refused
 
 File: internal/lower/object.go, objectLiteral.
 Old: `			if property.Kind == ast.KindPropertyAssignment && fieldName == "__proto__" {`
