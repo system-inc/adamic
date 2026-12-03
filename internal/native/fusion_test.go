@@ -118,7 +118,7 @@ type fusionReporter interface {
 	Logf(format string, arguments ...any)
 }
 
-// handled holds one of the sweep's answers to the list, on architecture (GOARCH). A listed question
+// handled holds one of the sweep's answers to the list, on architecture (`GOARCH`). A listed question
 // must answer its pinned value natively, everywhere, and Node the pinned value too, except on arm64,
 // where an audited case explains Node's recorded fused answer. Anywhere else Node can't have fused, so
 // a fused answer there is red: it's the only independent proof of a pinned value -update-fusion took
@@ -429,13 +429,15 @@ func TestParseIntFusionListIsV8sLoop(test *testing.T) {
 // fusionRecorder counts the errors handled reports, so a test can show a check fails.
 type fusionRecorder struct{ errors []string }
 
-func (recorder *fusionRecorder) Helper() {}
+func (recorder *fusionRecorder) Helper() { /* A recorder has no call frames to mark: it only collects errors. */ }
 
 func (recorder *fusionRecorder) Errorf(format string, arguments ...any) {
 	recorder.errors = append(recorder.errors, fmt.Sprintf(format, arguments...))
 }
 
-func (recorder *fusionRecorder) Logf(format string, arguments ...any) {}
+func (recorder *fusionRecorder) Logf(format string, arguments ...any) {
+	/* Only errors are counted: a log changes no check's outcome. */
+}
 
 // A listed case explains a fused answer from Node only on arm64. On x86-64 that answer is red: the x86
 // run is the only independent proof of an IEEE 754 pinned value, which -update-fusion took from

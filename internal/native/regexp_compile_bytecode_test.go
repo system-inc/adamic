@@ -93,22 +93,22 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 	}
 	expected := make([][]byte, len(cases))
 	accepted, refused := 0, 0
-	for index, c := range cases {
-		program, err := reference.Compile(c[0], c[1])
+	for index, testCase := range cases {
+		program, compileError := reference.Compile(testCase[0], testCase[1])
 		status := uint64(0)
 		refusal := ""
-		if err == nil && checked {
-			err = program.NativeCompatibility()
+		if compileError == nil && checked {
+			compileError = program.NativeCompatibility()
 		}
-		if err != nil {
+		if compileError != nil {
 			var divergence *reference.V8DivergenceError
-			if errors.As(err, &divergence) {
+			if errors.As(compileError, &divergence) {
 				status = 3
-				refusal = err.Error()
+				refusal = compileError.Error()
 			} else {
 				var syntax *reference.SyntaxError
-				if !errors.As(err, &syntax) {
-					test.Fatalf("unexpected Go compilation error: %v", err)
+				if !errors.As(compileError, &syntax) {
+					test.Fatalf("unexpected Go compilation error: %v", compileError)
 				}
 				status = 1
 			}
@@ -132,7 +132,14 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 			expected[index] = binary.LittleEndian.AppendUint64(expected[index], uint64(len(refusal)))
 			expected[index] = append(expected[index], refusal...)
 		}
-		fmt.Fprintf(&source, "{%s,%s,%d,%d},\n", emit(c[0]), emit(c[1]), len(c[0]), len(c[1]))
+		fmt.Fprintf(
+			&source,
+			"{%s,%s,%d,%d},\n",
+			emit(testCase[0]),
+			emit(testCase[1]),
+			len(testCase[0]),
+			len(testCase[1]),
+		)
 	}
 	if checked {
 		source.WriteString("#define adamic_regex_compile_bytecode adamic_regex_compile_checked\n")
@@ -156,7 +163,10 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 	if writeError := os.WriteFile(main, []byte(source.String()), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	runtimeDirectory, _ := filepath.Abs("../native_runtime/c")
+	runtimeDirectory, absolutePathError := filepath.Abs("../native_runtime/c")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	bytecode := filepath.Join(runtimeDirectory, "regexp_compile_bytecode.c")
 	parser := filepath.Join(runtimeDirectory, "regexp_compile_parser.c")
 	if mutant == "set opcode" {
@@ -211,7 +221,7 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 		}
 	}
 	binaryPath := filepath.Join(dir, "check")
-	args := []string{
+	arguments := []string{
 		"-std=c11",
 		"-Wall",
 		"-Wextra",
@@ -233,7 +243,7 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 		binaryPath,
 	}
 	if checked {
-		args = append(args, v8)
+		arguments = append(arguments, v8)
 	}
 	compiler := "clang"
 	if wasi {
@@ -242,22 +252,24 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 			test.Fatal("WASI_SYSROOT required")
 		}
 		compiler = filepath.Join(filepath.Dir(filepath.Dir(sysroot)), "bin", "clang")
-		args = append([]string{
+		arguments = append([]string{
 			"--target=wasm32-wasi",
 			"--sysroot=" + sysroot,
 			"-DADAMIC_TARGET_WASI=1",
 			"-mno-atomics",
 			"-Wl,-z,stack-size=1048576",
-		}, args...)
-		filtered := args[:0]
-		for _, arg := range args {
-			if arg != "-fsanitize=address,undefined" && arg != "-fno-sanitize-recover=all" && arg != "-g" {
-				filtered = append(filtered, arg)
+		}, arguments...)
+		filtered := arguments[:0]
+		for _, argument := range arguments {
+			if argument != "-fsanitize=address,undefined" &&
+				argument != "-fno-sanitize-recover=all" &&
+				argument != "-g" {
+				filtered = append(filtered, argument)
 			}
 		}
-		args = filtered
+		arguments = filtered
 	}
-	command := exec.Command(compiler, args...)
+	command := exec.Command(compiler, arguments...)
 	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("compile: %v %s", combinedOutputError, output)
 	}
@@ -281,7 +293,9 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 	command.Stdout = out
 	command.Stderr = &diagnostics
 	runError := command.Run()
-	out.Close()
+	if closeError := out.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
 	if runError != nil {
 		test.Fatalf("execution: %v %s", runError, diagnostics.Bytes())
 	}
@@ -289,7 +303,11 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 	if openError != nil {
 		test.Fatal(openError)
 	}
-	defer actual.Close()
+	defer func() {
+		if closeError := actual.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	mismatch := ""
 	for index, want := range expected {
 		got := make([]byte, len(want))
@@ -325,7 +343,7 @@ func runtimeBytecodeIdentity(test *testing.T, wasi bool, mutant string) {
 		test.Fatal(mismatch)
 	}
 	var extra [1]byte
-	if n, readError := actual.Read(extra[:]); n != 0 || readError != io.EOF {
+	if count, readError := actual.Read(extra[:]); count != 0 || readError != io.EOF {
 		test.Fatal("extra C bytecode output")
 	}
 	test.Logf("byte-identical: %d programs, %d syntax/refusal cases (WASI=%v)", accepted, refused, wasi)

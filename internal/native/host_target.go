@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// TargetRefused distinguishes an unsupported host member from a broken WASI build.
+// TargetRefused distinguishes an unsupported host member from a broken `WASI` build.
 // Lowering is target independent; the build boundary knows the selected target.
 type TargetRefused struct{ Member, Reason string }
 
@@ -54,7 +54,9 @@ func validateBuild(source string, options native_runtime.Options) error {
 	// selected host entry even when the operation is in a closure or dead branch.
 	var tokens scanner.Scanner
 	tokens.Init(strings.NewReader(source))
-	tokens.Error = func(*scanner.Scanner, string) {} // C permits escapes such as \? that Go does not.
+	tokens.Error = func(*scanner.Scanner, string) {
+		// C permits escapes such as \? that Go does not, so a scan error refuses nothing: only identifiers are read.
+	}
 	tokens.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanChars | scanner.ScanComments | scanner.SkipComments
 	for token := tokens.Scan(); token != scanner.EOF; token = tokens.Scan() {
 		if token == scanner.Ident {

@@ -33,7 +33,7 @@ for(const step of steps(2)) {
 // body's source lines, and each yield's terminal (the hand-over, the kill set, the state and the
 // return) sits under its yield's own line, so a debugger stopped there reads the .a line of the
 // yield (Diagnostics' should 7 on #qk8rztp). This reads the emitted C. The line table a debugger
-// reads is clang's from these directives; on the Mac a linked binary keeps no DWARF of its own (it
+// reads is clang's from these directives; on the Mac a linked binary keeps no `DWARF` of its own (it
 // stays in the objects), and the toolchain has no llvm-dwarfdump, so the line table itself is the
 // box's to read. Mutant: generatorFunction handing suspensionBlocks no source lines; no #line in
 // the resume, and this goes red.
@@ -60,7 +60,11 @@ func TestDebugGeneratorSourceLines(test *testing.T) {
 	var yields []int
 	for _, text := range strings.Split(resume, "\n") {
 		if match := directive.FindStringSubmatch(text); match != nil {
-			current, _ = strconv.Atoi(match[1])
+			line, atoiError := strconv.Atoi(match[1])
+			if atoiError != nil {
+				test.Fatal(atoiError)
+			}
+			current = line
 			if filepath.Base(match[2]) == "fixture.a" {
 				lines[current] = true
 			}

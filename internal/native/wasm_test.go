@@ -26,7 +26,7 @@ import (
 )
 
 // Not parallel: this opt-in integration probe builds one complete runtime and runs a request
-// benchmark. Native tests keep the native clang; every WASI build here runs wasiCompiler, the SDK's.
+// benchmark. Native tests keep the native clang; every `WASI` build here runs wasiCompiler, the SDK's.
 var wasiFixtures = []string{
 	"internal/load/testdata/0.1/compile/01_hello.ts",
 	"internal/load/testdata/0.1/compile/02_fizzbuzz.ts",
@@ -54,16 +54,16 @@ var wasiFixtures = []string{
 	"internal/oracle/testdata/write_stderr_order.a",
 }
 
-// wasiCompiler is the clang every WASI build in this file runs and keys its products by: the WASI SDK's, beside
+// wasiCompiler is the clang every `WASI` build in this file runs and keys its products by: the `WASI` SDK's, beside
 // WASI_SYSROOT (native_runtime.CompilerName), as the module emission and decode-ascii-wasi already were, never the
 // box's tools/bin/clang that toolchain finds for "clang" (#jzc9yne). A path passes toolchain.Path unchanged.
 func wasiCompiler() string {
 	return native_runtime.CompilerName(native_runtime.Options{Target: "wasm32-wasi"})
 }
 
-// runWASIUnit runs unit's share of the WASI fixtures, opted in by ADAMIC_TEST_WASI=1. Opted in, anything it needs
-// that's missing (WASI_SYSROOT, the WASI SDK's clang beside it, node, go, a probe that links, Node 24 with node:wasi)
-// fails the unit, never skips it, so a run that asked for WASI can't pass on none (#p3rd3vn).
+// runWASIUnit runs unit's share of the `WASI` fixtures, opted in by ADAMIC_TEST_WASI=1. Opted in, anything it needs
+// that's missing (WASI_SYSROOT, the `WASI` SDK's clang beside it, node, go, a probe that links, Node 24 with node:wasi)
+// fails the unit, never skips it, so a run that asked for `WASI` can't pass on none (#p3rd3vn).
 func runWASIUnit(test *testing.T, unit int) {
 	test.Helper()
 	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
@@ -117,7 +117,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		defer func() {
 			test.Logf("WASI runtime fetch phase %s %.3fs", variant, time.Since(started).Seconds())
 		}()
-		return strictWASIRuntimeVariant(test, strictWASIRuntime(test), variant)
+		return strictWasiRuntimeVariant(test, strictWasiRuntime(test), variant)
 	}
 	var objects []string
 	directory, objects = runtimeVariant(test, "plain")
@@ -165,6 +165,7 @@ func runWASIUnit(test *testing.T, unit int) {
 		if !shard.owns(index) {
 			continue
 		}
+		// Not parallel: each subtest counts into passed, which runWASIUnit logs once every subtest has run.
 		test.Run(fixture, func(test *testing.T) {
 			scratch := test.TempDir()
 			source := filepath.Join(scratch, "main.c")
@@ -225,6 +226,7 @@ func runWASIUnit(test *testing.T, unit int) {
 	if !shard.owns(len(wasiFixtures)) {
 		return
 	}
+	// Not parallel: it points directory and objects, which link reads, at the counted runtime.
 	test.Run("requests", func(test *testing.T) {
 		// Counters are for the memory probe only; oracle command stderr stays untouched.
 		directory, objects = runtimeVariant(test, "counted")
@@ -301,7 +303,8 @@ func observeWASI(test *testing.T, directory, name string, arguments ...string) w
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	command := programCommand(timeoutContext, directory, name, arguments...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	exit := 0
@@ -315,14 +318,14 @@ func observeWASI(test *testing.T, directory, name string, arguments ...string) w
 	return wasiObservation{stdout.Bytes(), stderr.Bytes(), exit}
 }
 
-// TestProduct_WASICompiler builds the stage 0 compiler the WASI units run, so the tree build builds it ahead. It is the
-// one product test that builds it (buildcache.AdamicOwner): every other package's finds it, so it has one key.
+// TestProduct_WASICompiler builds the stage 0 compiler the `WASI` units run, so the tree build builds it ahead. It is
+// the one product test that builds it (buildcache.AdamicOwner): every other package's finds it, so it has one key.
 func TestProduct_WASICompiler(test *testing.T) {
 	test.Parallel()
 	buildcache.Adamic(test)
 }
 
-// wasiFlags are what the WASI units compile the runtime and link every module with, without the generated-C unused
+// wasiFlags are what the `WASI` units compile the runtime and link every module with, without the generated-C unused
 // warnings exemptions, which only a module's own C gets.
 func wasiFlags(sysroot string) []string {
 	return []string{
@@ -340,15 +343,15 @@ func wasiFlags(sysroot string) []string {
 	}
 }
 
-// strictWASIRuntimeVariants are the strict runtime's two builds: plain, which every fixture's module links, and
+// strictWasiRuntimeVariants are the strict runtime's two builds: plain, which every fixture's module links, and
 // counted (-DADAMIC_COUNT), which only the request benchmark's memory probe links.
-var strictWASIRuntimeVariants = map[string][]string{"plain": nil, "counted": {"-DADAMIC_COUNT"}}
+var strictWasiRuntimeVariants = map[string][]string{"plain": nil, "counted": {"-DADAMIC_COUNT"}}
 
-// strictWASIRuntime is every translation unit of the runtime compiled with wasiFlags, plain and counted, a product
+// strictWasiRuntime is every translation unit of the runtime compiled with wasiFlags, plain and counted, a product
 // built ahead by TestProduct_StrictWASIRuntime: a directory per variant holding the runtime's files beside their
 // objects. Every unit used to compile it into a cache keyed by the test binary's hash, which no product declares, so a
 // runner that reads products never found it.
-func strictWASIRuntime(test *testing.T) string {
+func strictWasiRuntime(test *testing.T) string {
 	test.Helper()
 	sysroot := os.Getenv("WASI_SYSROOT")
 	if sysroot == "" {
@@ -359,7 +362,7 @@ func strictWASIRuntime(test *testing.T) string {
 		test.Fatal(wasiClangError)
 	}
 	flags := wasiFlags(sysroot)
-	variants := slices.Sorted(maps.Keys(strictWASIRuntimeVariants))
+	variants := slices.Sorted(maps.Keys(strictWasiRuntimeVariants))
 	inputs := buildcache.Inputs{
 		Name: "strict-wasi-runtime",
 		Files: []string{
@@ -374,7 +377,7 @@ func strictWASIRuntime(test *testing.T) string {
 	for _, variant := range variants {
 		inputs.Flags = append(
 			inputs.Flags,
-			fmt.Sprintf("variant %s %s", variant, strings.Join(strictWASIRuntimeVariants[variant], " ")),
+			fmt.Sprintf("variant %s %s", variant, strings.Join(strictWasiRuntimeVariants[variant], " ")),
 		)
 	}
 	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
@@ -412,7 +415,7 @@ func strictWASIRuntime(test *testing.T) string {
 			}
 			// Each unit compiles from inside the variant's directory, mapped, so no object names where it was built.
 			compileFlags := append(
-				append(slices.Clone(flags), strictWASIRuntimeVariants[variant]...),
+				append(slices.Clone(flags), strictWasiRuntimeVariants[variant]...),
 				native_runtime.PrefixMaps(destination, "/adamic-runtime")...,
 			)
 			if eachInParallelError := eachInParallel(len(sources), func(index int) error {
@@ -433,11 +436,11 @@ func strictWASIRuntime(test *testing.T) string {
 	})
 }
 
-// strictWASIRuntimeVariant is one variant of the strict runtime product: its directory, which holds the headers a
+// strictWasiRuntimeVariant is one variant of the strict runtime product: its directory, which holds the headers a
 // module includes, and its objects in the runtime's order.
-func strictWASIRuntimeVariant(test *testing.T, product, variant string) (string, []string) {
+func strictWasiRuntimeVariant(test *testing.T, product, variant string) (string, []string) {
 	test.Helper()
-	if _, ok := strictWASIRuntimeVariants[variant]; !ok {
+	if _, ok := strictWasiRuntimeVariants[variant]; !ok {
 		test.Fatalf("no strict WASI runtime variant %q", variant)
 	}
 	directory := filepath.Join(product, variant)
@@ -451,197 +454,197 @@ func strictWASIRuntimeVariant(test *testing.T, product, variant string) (string,
 	return directory, objects
 }
 
-// TestProduct_StrictWASIRuntime builds the strict runtime the WASI units link, where they run, so the tree build
+// TestProduct_StrictWASIRuntime builds the strict runtime the `WASI` units link, where they run, so the tree build
 // builds it ahead. Opted in without WASI_SYSROOT, it fails rather than skipping (#p3rd3vn).
 func TestProduct_StrictWASIRuntime(test *testing.T) {
 	test.Parallel()
 	wasitest.Require(test, "ADAMIC_TEST_WASI")
-	strictWASIRuntime(test)
+	strictWasiRuntime(test)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit00(test *testing.T) {
 	runWASIUnit(test, 0)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit01(test *testing.T) {
 	runWASIUnit(test, 1)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit02(test *testing.T) {
 	runWASIUnit(test, 2)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit03(test *testing.T) {
 	runWASIUnit(test, 3)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit04(test *testing.T) {
 	runWASIUnit(test, 4)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit05(test *testing.T) {
 	runWASIUnit(test, 5)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit06(test *testing.T) {
 	runWASIUnit(test, 6)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit07(test *testing.T) {
 	runWASIUnit(test, 7)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit08(test *testing.T) {
 	runWASIUnit(test, 8)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit09(test *testing.T) {
 	runWASIUnit(test, 9)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit10(test *testing.T) {
 	runWASIUnit(test, 10)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit11(test *testing.T) {
 	runWASIUnit(test, 11)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit12(test *testing.T) {
 	runWASIUnit(test, 12)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit13(test *testing.T) {
 	runWASIUnit(test, 13)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit14(test *testing.T) {
 	runWASIUnit(test, 14)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit15(test *testing.T) {
 	runWASIUnit(test, 15)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit16(test *testing.T) {
 	runWASIUnit(test, 16)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit17(test *testing.T) {
 	runWASIUnit(test, 17)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit18(test *testing.T) {
 	runWASIUnit(test, 18)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit19(test *testing.T) {
 	runWASIUnit(test, 19)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit20(test *testing.T) {
 	runWASIUnit(test, 20)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit21(test *testing.T) {
 	runWASIUnit(test, 21)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit22(test *testing.T) {
 	runWASIUnit(test, 22)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit23(test *testing.T) {
 	runWASIUnit(test, 23)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit24(test *testing.T) {
 	runWASIUnit(test, 24)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit25(test *testing.T) {
 	runWASIUnit(test, 25)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit26(test *testing.T) {
 	runWASIUnit(test, 26)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit27(test *testing.T) {
 	runWASIUnit(test, 27)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit28(test *testing.T) {
 	runWASIUnit(test, 28)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit29(test *testing.T) {
 	runWASIUnit(test, 29)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit30(test *testing.T) {
 	runWASIUnit(test, 30)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit31(test *testing.T) {
 	runWASIUnit(test, 31)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit32(test *testing.T) {
 	runWASIUnit(test, 32)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit33(test *testing.T) {
 	runWASIUnit(test, 33)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit34(test *testing.T) {
 	runWASIUnit(test, 34)
 }
 
-// Not parallel: this unit changes process environment or uses the WASI toolchain.
+// Not parallel: this unit changes process environment or uses the `WASI` toolchain.
 func TestWASIUnit35(test *testing.T) {
 	runWASIUnit(test, 35)
 }
 
-// Every WASI build in this file runs wasiCompiler: none names "clang", which toolchain resolves to the box's own clang
-// rather than the SDK's beside WASI_SYSROOT, so a build of one and a key of the other could each work and disagree
-// (#jzc9yne). Mutant: one site back to "clang".
+// Every `WASI` build in this file runs wasiCompiler: none names "clang", which toolchain resolves to the box's own
+// clang rather than the SDK's beside WASI_SYSROOT, so a build of one and a key of the other could each work and
+// disagree (#jzc9yne). Mutant: one site back to "clang".
 func TestTheWASIBuildsNameNoBareClang(test *testing.T) {
 	test.Parallel()
 	files := token.NewFileSet()
@@ -657,7 +660,7 @@ func TestTheWASIBuildsNameNoBareClang(test *testing.T) {
 	})
 }
 
-// The ABI adapter locates the source-qualified handler, independent of ordinals.
+// The `ABI` adapter locates the source-qualified handler, independent of ordinals.
 func wasiRequestHandler(code string) []string {
 	return regexp.MustCompile(
 		`static adamic_string \* (adamic_function_[A-Za-z0-9_]*handleRequest_[a-f0-9]{32})\(`,

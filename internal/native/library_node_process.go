@@ -35,11 +35,11 @@ func (nativeEmitter *emitter) nodeProcessCall(call ir.ProcessCall) (string, bool
 	if !known {
 		return "", false
 	}
-	args := []string{}
+	arguments := []string{}
 	for _, argument := range call.Arguments {
-		args = append(args, nativeEmitter.value(argument))
+		arguments = append(arguments, nativeEmitter.value(argument))
 	}
-	code := function + "(" + strings.Join(args, ", ") + ")"
+	code := function + "(" + strings.Join(arguments, ", ") + ")"
 	if call.Operation == "clearMarks" ||
 		call.Operation == "clearMeasures" ||
 		call.Operation == "stdoutWrite" ||

@@ -39,9 +39,19 @@ func runtimePropertyAliases(test *testing.T) []string {
 			if !ok || len(value.Names) != 1 || value.Names[0].Name != "stringProperties" {
 				continue
 			}
-			table := value.Values[0].(*ast.CompositeLit)
+			table, isComposite := value.Values[0].(*ast.CompositeLit)
+			if !isComposite {
+				test.Fatalf("stringProperties is a %T, not a composite literal", value.Values[0])
+			}
 			for _, element := range table.Elts {
-				literal := element.(*ast.KeyValueExpr).Key.(*ast.BasicLit)
+				entry, isKeyValue := element.(*ast.KeyValueExpr)
+				if !isKeyValue {
+					test.Fatalf("a stringProperties element is a %T, not a key and value", element)
+				}
+				literal, isBasic := entry.Key.(*ast.BasicLit)
+				if !isBasic {
+					test.Fatalf("a stringProperties key is a %T, not a literal", entry.Key)
+				}
 				name, unquoteError := strconv.Unquote(literal.Value)
 				if unquoteError != nil {
 					test.Fatal(unquoteError)
@@ -80,20 +90,26 @@ func TestRegExpRuntimePropertiesGenerated(test *testing.T) {
 func runtimePropertyHarness(test *testing.T) string {
 	test.Helper()
 	aliases := runtimePropertyAliases(test)
-	var source, rows strings.Builder
+	var source strings.Builder
+	var rows strings.Builder
 	source.WriteString("#include \"regexp_compile.h\"\n")
 	// Every spelling of one property shares its Set, or for a property of
 	// strings its sequences, so that identity is the property's.
-	names := map[any]string{}
+	// A propertyIdentity is one property's storage: its Set, or for a property of strings its first sequence.
+	type propertyIdentity struct {
+		set       *unicodeproperties.Set
+		sequences *string
+	}
+	names := map[propertyIdentity]string{}
 	rangeEntries, stringEntries := 0, 0
 	for _, alias := range aliases {
 		property, ok := unicodeproperties.Lookup(alias, true)
 		if !ok {
 			test.Fatalf("Go provider rejected %q", alias)
 		}
-		var key any = property.Set
+		key := propertyIdentity{set: property.Set}
 		if property.Kind == unicodeproperties.KindStrings {
-			key = &property.Sequences[0]
+			key = propertyIdentity{sequences: &property.Sequences[0]}
 		}
 		name, exists := names[key]
 		if !exists {
@@ -249,7 +265,7 @@ func TestRegExpRuntimePropertyIdentity(test *testing.T) {
 func TestRegExpRuntimePropertiesWASI(test *testing.T) {
 	test.Parallel()
 	// This table unit uses no allocation, libc, atomics or runtime host services.
-	// WASI runs the same entry comparisons with 32-bit pointers. The Linux
+	// `WASI` runs the same entry comparisons with 32-bit pointers. The Linux
 	// identity gate above is the sanitizer gate of record.
 	source := runtimePropertyHarness(test)
 	directory := test.TempDir()

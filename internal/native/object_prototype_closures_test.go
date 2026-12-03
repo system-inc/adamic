@@ -67,7 +67,8 @@ func TestObjectPrototypeClosuresStopWhenCalled(test *testing.T) {
 			test.Parallel()
 			command := exec.Command(binary, probe.key, probe.object)
 			command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0")
-			var stdout, stderr bytes.Buffer
+			var stdout bytes.Buffer
+			var stderr bytes.Buffer
 			command.Stdout, command.Stderr = &stdout, &stderr
 			runError := command.Run()
 			exit, ok := runError.(*exec.ExitError)

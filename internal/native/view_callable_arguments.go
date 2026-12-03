@@ -11,6 +11,8 @@ import (
 func (nativeEmitter *emitter) checkedCallableArguments(call ir.CallClosure, closure string) (string, string) {
 	nativeEmitter.declarations = append(nativeEmitter.declarations, "#include \"view_callables_contract.h\"")
 	if len(call.Spread) != 0 {
+		// Invariant: lowering refuses spread arguments through a checked callable view (expression.go's notYet),
+		// so no such call reaches here.
 		panic("compiler bug: unavailable checked callable spread adapter")
 	}
 	slots := []string{}

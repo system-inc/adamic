@@ -48,8 +48,8 @@ func (nativeEmitter *emitter) mapGetSlot(expression ir.MapGet) string {
 	return slot
 }
 
-// weakMapGetSlot is a WeakMap's entry for a key as Map's lookup gives one, the value's slot or NULL: the
-// key's handle, not made (NULL when it has none, which no entry holds), and the value copied out of the
+// weakMapGetSlot is a WeakMap's entry for a key as Map's lookup gives one, the value's slot or `NULL`: the
+// key's handle, not made (`NULL` when it has none, which no entry holds), and the value copied out of the
 // entry, borrowed.
 func (nativeEmitter *emitter) weakMapGetSlot(expression ir.WeakMapGet) string {
 	collection := nativeEmitter.value(expression.Map)
@@ -72,7 +72,8 @@ func (nativeEmitter *emitter) weakMapGetSlot(expression ir.WeakMapGet) string {
 // undefined could otherwise collapse into the same pointer. The classifier remains union_typeof.
 func (nativeEmitter *emitter) typeOfReference(observation ir.TypeOf) (string, string) {
 	if observation.Null {
-		var slot, popped string
+		var slot string
+		var popped string
 		var of ir.Type
 		retain := true
 		switch value := observation.Value.(type) {
@@ -98,7 +99,7 @@ func (nativeEmitter *emitter) typeOfReference(observation ir.TypeOf) (string, st
 			} else if popped != "" && len(nativeEmitter.program.GraphTypes) != 0 {
 				// The array's reference to the element becomes the statement's, as ArrayPop's own arm
 				// hands it over: an edge inside a graph region carries no count, so escape gives the
-				// statement one (#3ejqtwp, the writers audit's raw entry 4). It's NULL-safe for a
+				// statement one (#3ejqtwp, the writers audit's raw entry 4). It's `NULL`-safe for a
 				// popped null.
 				reference = fmt.Sprintf("adamic_graph_escape(%s, %s)", popped, reference)
 			}

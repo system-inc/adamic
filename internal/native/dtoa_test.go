@@ -398,7 +398,8 @@ func outcome(test *testing.T, name string, arguments ...string) ran {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	command := programCommand(timeoutContext, "", name, arguments...)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := command.Run()

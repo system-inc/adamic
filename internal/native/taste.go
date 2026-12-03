@@ -7,39 +7,40 @@ import (
 
 // toBoolean snapshots before testing: neither a call nor a lazy C read is evaluated twice.
 func (nativeEmitter *emitter) toBoolean(of ir.Type, value string) string {
-	value = nativeEmitter.snapshot(of, value)
+	// tested is value snapshotted, so the tests below read it once.
+	tested := nativeEmitter.snapshot(of, value)
 	switch of {
 	case ir.Boolean:
-		return value
+		return tested
 	case ir.Number:
-		return fmt.Sprintf("(%s != 0.0 && !isnan(%s))", value, value)
+		return fmt.Sprintf("(%s != 0.0 && !isnan(%s))", tested, tested)
 	case ir.MaybeNumber:
-		return fmt.Sprintf("(%s.present && %s.number != 0.0 && !isnan(%s.number))", value, value, value)
+		return fmt.Sprintf("(%s.present && %s.number != 0.0 && !isnan(%s.number))", tested, tested, tested)
 	case ir.MaybeBoolean:
-		return fmt.Sprintf("(%s.present && %s.boolean)", value, value)
+		return fmt.Sprintf("(%s.present && %s.boolean)", tested, tested)
 	case ir.String:
-		return fmt.Sprintf("(%s != NULL && %s->length != 0)", value, value)
+		return fmt.Sprintf("(%s != NULL && %s->length != 0)", tested, tested)
 	case ir.Union:
 		result := nativeEmitter.temporary()
-		nativeEmitter.line("bool %s = %s != NULL && %s != &adamic_null;", result, value, value)
+		nativeEmitter.line("bool %s = %s != NULL && %s != &adamic_null;", result, tested, tested)
 		nativeEmitter.line("if (%s) {", result)
 		nativeEmitter.indent++
-		nativeEmitter.line("switch (%s->kind) {", value)
+		nativeEmitter.line("switch (%s->kind) {", tested)
 		nativeEmitter.line(
 			"case adamic_kind_number: %s = ((adamic_number_box *)%s)->number != 0.0 && !isnan(((adamic_number_box *)%s)->number); break;",
 			result,
-			value,
-			value,
+			tested,
+			tested,
 		)
-		nativeEmitter.line("case adamic_kind_boolean: %s = ((adamic_boolean_box *)%s)->boolean; break;", result, value)
-		nativeEmitter.line("case adamic_kind_string: %s = ((adamic_string *)%s)->length != 0; break;", result, value)
+		nativeEmitter.line("case adamic_kind_boolean: %s = ((adamic_boolean_box *)%s)->boolean; break;", result, tested)
+		nativeEmitter.line("case adamic_kind_string: %s = ((adamic_string *)%s)->length != 0; break;", result, tested)
 		nativeEmitter.line("default: break;")
 		nativeEmitter.line("}")
 		nativeEmitter.indent--
 		nativeEmitter.line("}")
 		return result
 	default:
-		return fmt.Sprintf("(%s != NULL)", value)
+		return fmt.Sprintf("(%s != NULL)", tested)
 	}
 }
 

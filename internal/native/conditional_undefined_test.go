@@ -9,7 +9,7 @@ import (
 )
 
 // A conditional held as a number or a boolean with a bare undefined arm is a compiler bug said out
-// loud, never NULL in a double (clang refuses it) or in a bool (it reads false, #qgthc6g). The same
+// loud, never `NULL` in a double (clang refuses it) or in a bool (it reads false, #qgthc6g). The same
 // arm in a conditional held as a reference, and a maybe's absent arm, are the forms lowering makes,
 // so they emit.
 func TestConditionalRefusesUndefinedInAScalar(test *testing.T) {

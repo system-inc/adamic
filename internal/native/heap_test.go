@@ -147,7 +147,9 @@ int main(int count, char **arguments) {
 		if combinedOutputError != nil {
 			test.Fatalf("%s: %v\n%s", mode, combinedOutputError, output)
 		}
-		var kilobytes, acquired, generation int
+		var kilobytes int
+		var acquired int
+		var generation int
 		_, scanError := fmt.Sscanf(string(output), "%d %d %d", &kilobytes, &acquired, &generation)
 		if scanError != nil {
 			test.Fatalf("%s: %q", mode, output)

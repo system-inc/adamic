@@ -32,7 +32,10 @@ func TestIRTypeTags(test *testing.T) {
 	seen := map[string]bool{}
 	for _, definition := range definitions {
 		name := definition[1]
-		number, _ := strconv.Atoi(definition[2])
+		number, atoiError := strconv.Atoi(definition[2])
+		if atoiError != nil {
+			test.Fatal(atoiError)
+		}
 		tag, exists := tags[name]
 		if !exists || seen[name] {
 			test.Fatalf("unknown or duplicate C IR tag %s", name)

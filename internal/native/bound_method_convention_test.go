@@ -13,14 +13,14 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// Not parallel: uses the WASI toolchain and the strict runtime product.
+// Not parallel: uses the `WASI` toolchain and the strict runtime product.
 // The producer uses the counted entry representation while closure.c uses the
 // plain convention. The ordinary oracle builds both sides with matching flags.
 func TestWASIBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
 	}
-	directory, objects := strictWASIRuntimeVariant(test, strictWASIRuntime(test), "plain")
+	directory, objects := strictWasiRuntimeVariant(test, strictWasiRuntime(test), "plain")
 	scratch := test.TempDir()
 	source := filepath.Join(scratch, "main.c")
 	writeWASIFile(test, source, `#define ADAMIC_CLOSURE_CONVENTION 1
@@ -86,7 +86,7 @@ int main(void) {
 	}
 }
 
-// Not parallel: uses the WASI toolchain. Only closure.c changes conventions;
+// Not parallel: uses the `WASI` toolchain. Only closure.c changes conventions;
 // class lookup and method tables retain the generated program's convention.
 func TestWASICountedBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
@@ -160,6 +160,7 @@ func TestWASICountedBoundMethodConvention(test *testing.T) {
 			runtimeSource = strings.Replace(runtimeSource, dispatch, "", 1)
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			scratch := test.TempDir()
 			// Cached headers stamp the archive's features before their include guard.
 			// Copy them together so a nested include cannot turn the convention back on.

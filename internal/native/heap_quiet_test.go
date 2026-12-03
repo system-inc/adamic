@@ -168,7 +168,8 @@ func TestHeapQuietRelease(test *testing.T) {
 	run := func(binary, mode, threads string) (string, string, int) {
 		command := exec.Command(binary, mode, threads)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		exit := 0
@@ -192,6 +193,7 @@ func TestHeapQuietRelease(test *testing.T) {
 		return value
 	}
 	test.Run("drop", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "drop", "1")
 		if exit != 0 {
 			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
@@ -210,6 +212,7 @@ func TestHeapQuietRelease(test *testing.T) {
 		}
 	})
 	test.Run("reuse", func(test *testing.T) {
+		test.Parallel()
 		for _, binary := range []string{counted, slabs} {
 			mode := "reuse"
 			if binary == slabs {
@@ -233,6 +236,7 @@ func TestHeapQuietRelease(test *testing.T) {
 	// its aligned interior (two pages a chunk, Runtime's formula), plus 2 MB for the threads' stacks and
 	// malloc's own bookkeeping, as the region cache's pin allows.
 	test.Run("idle", func(test *testing.T) {
+		test.Parallel()
 		if goruntime.GOOS != "linux" {
 			test.Skip("reads /proc/self/status")
 		}
@@ -264,6 +268,7 @@ func TestHeapQuietRelease(test *testing.T) {
 		}
 	})
 	test.Run("remote", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, exit := run(counted, "remote", "1")
 		if exit != 0 {
 			test.Fatalf("exit %d: %s%s", exit, stdout, stderr)
@@ -276,6 +281,7 @@ func TestHeapQuietRelease(test *testing.T) {
 		}
 	})
 	test.Run("stale", func(test *testing.T) {
+		test.Parallel()
 		stdout, stderr, _ := run(slabs, "stale", "1")
 		if number(`released (\d+)`, stdout) == 0 {
 			test.Fatalf("nothing was released, so the read pins nothing: %s", stdout)

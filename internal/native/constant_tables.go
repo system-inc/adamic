@@ -185,20 +185,23 @@ func (nativeEmitter *emitter) constantRecordOf(expression ir.Expression) (consta
 			row.slots = append(row.slots, "{.number = "+cNumber(value)+"}")
 			continue
 		}
-		switch value := field.Value.(type) {
+		switch fieldValue := field.Value.(type) {
 		case ir.BooleanConstant:
-			row.slots = append(row.slots, fmt.Sprintf("{.boolean = %t}", value.Value))
+			row.slots = append(row.slots, fmt.Sprintf("{.boolean = %t}", fieldValue.Value))
 		case ir.StringConstant:
-			row.slots = append(row.slots, "{.reference = &"+stringName(nativeEmitter.program.Strings[value.Index])+"}")
+			row.slots = append(
+				row.slots,
+				"{.reference = &"+stringName(nativeEmitter.program.Strings[fieldValue.Index])+"}",
+			)
 		case ir.ArrayLiteral:
-			if value.Element != ir.Number ||
-				value.Spread != nil ||
-				value.ProgramRegion ||
-				nativeEmitter.graphTypes(value.GraphTypes) {
+			if fieldValue.Element != ir.Number ||
+				fieldValue.Spread != nil ||
+				fieldValue.ProgramRegion ||
+				nativeEmitter.graphTypes(fieldValue.GraphTypes) {
 				return constantRecord{}, false
 			}
 			values := []string{}
-			for _, element := range value.Elements {
+			for _, element := range fieldValue.Elements {
 				number, ok := constantTableNumber(element)
 				if !ok {
 					return constantRecord{}, false
@@ -217,7 +220,9 @@ func (nativeEmitter *emitter) constantRecordOf(expression ir.Expression) (consta
 func (nativeEmitter *emitter) emitConstantRecords(array string, rows []constantRecord) {
 	first := rows[0]
 	shape := nativeEmitter.literalShape(first.literal)
-	var slots, numbers, offsets []string
+	var slots []string
+	var numbers []string
+	var offsets []string
 	offsets = append(offsets, "0")
 	for _, row := range rows {
 		slots = append(slots, "{"+strings.Join(row.slots, ", ")+"}")

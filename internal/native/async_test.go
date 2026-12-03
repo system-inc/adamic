@@ -63,7 +63,8 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 		command, release := boundedrun.Command(10*time.Second, name, arguments...)
 		defer release()
 		command.Env = append(os.Environ(), environment...)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		if command.ProcessState == nil {
@@ -113,7 +114,7 @@ func compilerConcurrencyMatchesNode(test *testing.T, name, source, expected stri
 	test.Log("source Node, JavaScript, ASan/UBSan native and leak check agree")
 }
 
-// Async entry must copy the ordinary callable ABI, including hidden actual
+// Async entry must copy the ordinary callable `ABI`, including hidden actual
 // counts and packed default/rest parameters, into the suspension frame.
 func TestAsyncOrdinaryCallableArgumentsMatchNode(test *testing.T) {
 	test.Parallel()

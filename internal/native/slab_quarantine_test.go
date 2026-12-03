@@ -65,7 +65,8 @@ int main(void) {
 		test.Logf("%s build: %s", build.name, time.Since(started))
 		started = time.Now()
 		command := exec.Command(binary)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		test.Logf("%s process: %s", build.name, time.Since(started))
@@ -105,31 +106,31 @@ func buildWithFlags(test *testing.T, source string, flags []string) string {
 
 func runtimeWithFlags(test *testing.T, flags []string) (string, string) {
 	test.Helper()
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
-	compiler, err := exec.LookPath(native_runtime.CompilerName(native_runtime.Options{}))
-	if err != nil {
-		test.Fatal(err)
+	compiler, lookPathError := exec.LookPath(native_runtime.CompilerName(native_runtime.Options{}))
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	version, err := exec.Command(compiler, "--version").CombinedOutput()
-	if err != nil {
-		test.Fatalf("clang --version: %v\n%s", err, version)
+	version, combinedOutputError := exec.Command(compiler, "--version").CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("clang --version: %v\n%s", combinedOutputError, version)
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		test.Fatal(err)
+	cache, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		test.Fatal(userCacheDirectoryError)
 	}
-	library, err := native_runtime.CachedRuntime(
+	library, cachedRuntimeError := native_runtime.CachedRuntime(
 		files,
 		flags,
 		compiler,
 		string(version),
 		filepath.Join(cache, "adamic", "runtime"),
 	)
-	if err != nil {
-		test.Fatal(err)
+	if cachedRuntimeError != nil {
+		test.Fatal(cachedRuntimeError)
 	}
 	return compiler, library
 }
@@ -241,9 +242,9 @@ func TestQuarantineIsPerThreadUnderTSan(test *testing.T) {
 	test.Run("shared_ring_mutant", func(test *testing.T) {
 		test.Parallel()
 		directory := test.TempDir()
-		files, err := fs.ReadDir(native_runtime.Sources, "c")
-		if err != nil {
-			test.Fatal(err)
+		files, readDirectoryError := fs.ReadDir(native_runtime.Sources, "c")
+		if readDirectoryError != nil {
+			test.Fatal(readDirectoryError)
 		}
 		for _, file := range files {
 			contents, readFileError := fs.ReadFile(native_runtime.Sources, "c/"+file.Name())

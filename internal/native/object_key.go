@@ -205,6 +205,7 @@ func objectKeyer() func(
 		return nil
 	}
 	if why, off := unitCacheOff(units); off {
+		// Ignored: main.c compiles uncached either way, and stderr is the only place this build says why.
 		fmt.Fprintf(os.Stderr, "native: main.c compiles uncached: %s\n", why)
 		return nil
 	}
@@ -244,6 +245,7 @@ func (cache objectCache) compile(
 ) error {
 	keying, newObjectKeyingError := newObjectKeying(compile, source, compileFlags, program, jobserver)
 	if errors.Is(newObjectKeyingError, errorUncachedObject) {
+		// Ignored: main.c compiles uncached either way, and stderr is the only place this build says why.
 		fmt.Fprintln(os.Stderr, newObjectKeyingError)
 		clang, compileMainError := compileMain(compile, jobserver)
 		if compileMainError != nil {
@@ -274,6 +276,7 @@ func (cache objectCache) compileKeyed(
 		if !whole {
 			// A crash or a disk mid-write: the entry's bytes aren't the ones its sum names, so it's passed over as a
 			// miss.
+			// Ignored: the entry is passed over either way, and stderr is the only place this build says why.
 			fmt.Fprintf(
 				os.Stderr,
 				"native: main.c's object under %s in %s isn't the bytes its sum names; it isn't used\n",
@@ -291,6 +294,7 @@ func (cache objectCache) compileKeyed(
 	// clang compiled it, so it is a miss whether or not it's stored.
 	native_runtime.BuildLog("cCompile", "main.c", keying.key, "miss", clang)
 	if differs := keying.recheck(jobserver); differs != "" {
+		// Ignored: the object is left unstored either way, and stderr is the only place this build says why.
 		fmt.Fprintf(os.Stderr, "native: main.c's object isn't stored: %s\n", differs)
 		return nil
 	}
@@ -362,6 +366,8 @@ func (cache objectCache) hit(
 		if markUnitCacheOffError := markUnitCacheOff(cache.units, mismatch); markUnitCacheOffError != nil {
 			marked = "its mark couldn't be written: " + markUnitCacheOffError.Error()
 		}
+		// Ignored: the build goes on with the cold object either way, and this line is how Loom's builder hears of the
+		// mismatch when stderr is read; noteUnitMismatch writes it to the build log too.
 		fmt.Fprintln(os.Stderr, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
 		noteUnitMismatch(mismatch)
 		native_runtime.BuildLog("cCompile", "main.c", key, "miss", clang)
@@ -386,6 +392,8 @@ func (cache objectCache) store(key string, object string) error {
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// Ignored: once a rename below succeeds this directory is gone, and a leftover .publish- directory is never read as
+	// an entry, whose name is a key.
 	defer os.RemoveAll(published)
 	if writeError := os.WriteFile(filepath.Join(published, "main.o"), contents, 0o644); writeError != nil {
 		return writeError
@@ -462,12 +470,12 @@ func newObjectKeying(
 	keying := &objectKeying{compile: compile, preprocess: append(slices.Clone(compileFlags), "-E", program)}
 	preprocessed, preprocessing, runError := keying.run(jobserver, "main.i", "-MD", "-MF", "main.d")
 	if runError != nil {
-		return nil, fmt.Errorf("%w: its preprocessing failed: %v", errorUncachedObject, runError)
+		return nil, fmt.Errorf("%w: its preprocessing failed: %w", errorUncachedObject, runError)
 	}
 	keying.preprocessed = preprocessed
 	rules, readError := os.ReadFile(filepath.Join(compile.Dir, "main.d"))
 	if readError != nil {
-		return nil, fmt.Errorf("%w: its preprocessing's dependencies: %v", errorUncachedObject, readError)
+		return nil, fmt.Errorf("%w: its preprocessing's dependencies: %w", errorUncachedObject, readError)
 	}
 	// A name the make rules spell in a way dependencies doesn't read ($$, \#) fails its stat, and refuses. Each file is
 	// stated before it's hashed, so bytes that change after the hash move the change time the recheck looks at again.
@@ -480,7 +488,7 @@ func newObjectKeying(
 		seen[name] = true
 		read, objectReadOfError := objectReadOf(compile.Dir, name)
 		if objectReadOfError != nil {
-			return nil, fmt.Errorf("%w: a file its preprocessing read: %v", errorUncachedObject, objectReadOfError)
+			return nil, fmt.Errorf("%w: a file its preprocessing read: %w", errorUncachedObject, objectReadOfError)
 		}
 		keying.reads = append(keying.reads, read)
 		path := name
@@ -489,7 +497,7 @@ func newObjectKeying(
 		}
 		digest, fileDigestError := fileDigest(path)
 		if fileDigestError != nil {
-			return nil, fmt.Errorf("%w: a file its preprocessing read: %v", errorUncachedObject, fileDigestError)
+			return nil, fmt.Errorf("%w: a file its preprocessing read: %w", errorUncachedObject, fileDigestError)
 		}
 		files = append(files, "file "+placeheld.Replace(name)+" "+digest)
 	}
@@ -541,7 +549,10 @@ func (keying *objectKeying) run(
 	var combined []byte
 	var clang time.Duration
 	if holdError := jobserver.Hold(func() error {
-		return native_runtime.Timed(&clang, func() (err error) { combined, err = command.CombinedOutput(); return err })
+		return native_runtime.Timed(&clang, func() (combinedOutputError error) {
+			combined, combinedOutputError = command.CombinedOutput()
+			return combinedOutputError
+		})
 	}); holdError != nil {
 		return nil, clang, fmt.Errorf("%w\n%s", holdError, combined)
 	}
@@ -563,20 +574,19 @@ func (keying *objectKeying) recheck(jobserver *native_runtime.Jobserver) string 
 	case !bytes.Equal(preprocessed, keying.preprocessed):
 		differences = append(differences, "main.c preprocessed to other bytes after its compile than before it")
 	}
-	native_runtime.Timed(&rechecking, func() error {
-		for _, read := range keying.reads {
-			if again, objectReadOfError := objectReadOf(
-				keying.compile.Dir,
-				read.name,
-			); objectReadOfError != nil || again != read {
-				differences = append(
-					differences,
-					read.name+" changed between main.c's key and its recheck (its inode or change time moved)",
-				)
-			}
+	looking := time.Now()
+	for _, read := range keying.reads {
+		if again, objectReadOfError := objectReadOf(
+			keying.compile.Dir,
+			read.name,
+		); objectReadOfError != nil || again != read {
+			differences = append(
+				differences,
+				read.name+" changed between main.c's key and its recheck (its inode or change time moved)",
+			)
 		}
-		return nil
-	})
+	}
+	rechecking += time.Since(looking)
 	native_runtime.BuildLog("cRecheck", "main.c", keying.key, "off", rechecking)
 	return strings.Join(differences, "; ")
 }

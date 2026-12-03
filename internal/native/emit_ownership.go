@@ -8,6 +8,10 @@ import (
 	"slices"
 )
 
+// constantUndefined matches C that is the null pointer constant, as Undefined and a missing argument
+// are emitted: `NULL`, perhaps parenthesized and cast to a pointer type.
+var constantUndefined = regexp.MustCompile(`^\(*(\([a-z_]+ \*\)\(*)?NULL\)*$`)
+
 // releaseScopes releases the string locals of every scope from depth inward.
 func (nativeEmitter *emitter) releaseScopes(depth int) {
 	for scope := len(nativeEmitter.scopes) - 1; scope >= depth; scope-- {
@@ -24,7 +28,7 @@ func (nativeEmitter *emitter) releaseScopes(depth int) {
 				}
 			}
 			if nativeEmitter.mostlyNull[nativeEmitter.scopes[scope][index]] {
-				// Held only on the rare path (a fallback's owner): NULL, the common case, needs no call.
+				// Held only on the rare path (a fallback's owner): `NULL`, the common case, needs no call.
 				nativeEmitter.line("if (%s != NULL) {", nativeEmitter.scopes[scope][index])
 				nativeEmitter.line("\tadamic_release(%s);", nativeEmitter.scopes[scope][index])
 				nativeEmitter.line("}")
@@ -81,10 +85,6 @@ func retained(value string) string {
 	}
 	return "adamic_retain(" + value + ")"
 }
-
-// constantUndefined matches C that is the null pointer constant, as Undefined and a missing argument
-// are emitted: NULL, perhaps parenthesized and cast to a pointer type.
-var constantUndefined = regexp.MustCompile(`^\(*(\([a-z_]+ \*\)\(*)?NULL\)*$`)
 
 // kept is a reference handed to a place that holds it past the statement's end and can't let go of
 // it before: a field of an object the statement made, or what a function returns. A temporary the

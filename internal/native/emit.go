@@ -10,6 +10,16 @@ import (
 	"time"
 )
 
+// mainLines is about the most lines of C main's top-level code is given in one function. clang -O2
+// spends time superlinear in a function's size once it passes about 12,500 lines, and every module's
+// top-level code runs in main, so a long main is cut into parts that main calls in order
+// (docs/tsc-generated-c.md). A part can be longer only by holding one statement that is.
+const mainLines = 4000
+
+// longestLiteral is the longest string literal C11 promises to compile (5.2.4.1: 4,095 characters),
+// which clang holds a program to under -pedantic. A longer string is written as bytes (cBytes).
+const longestLiteral = 4095
+
 // C is a program as one C translation unit, to be compiled with the runtime.
 //
 // Expressions are evaluated in JavaScript's order. Each one yields a C expression that stays valid
@@ -43,11 +53,13 @@ func CWithOptions(program *ir.Program, options EmitOptions) string {
 	return cProgram(program, -1, mainLines, options)
 }
 
-// cProgram is every road from an ir.Program to C: C, CWithOptions, WASI, WASIExports and TSGoC through C. It panics on
-// a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions can, so
-// such a program builds only through cmd/adamic-firstlink.
+// cProgram is every road from an ir.Program to C: C, CWithOptions, `WASI`, `WASIExports` and TSGoC through C. It
+// panics on a program lowered in first-link trap mode unless its options set FirstLinkTraps, which only CWithOptions
+// can, so such a program builds only through cmd/adamic-firstlink.
 func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) string {
 	if len(program.Traps) > 0 && (len(options) == 0 || !options[0].Options.FirstLinkTraps) {
+		// Invariant: only cmd/adamic-firstlink lowers in trap mode (lower's Options.FirstLinkTraps), and it emits
+		// through CWithOptions with FirstLinkTraps set.
 		panic(fmt.Sprintf(
 			"native: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)",
 			program.Traps[0].Site,
@@ -247,6 +259,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			definition := "static " + signature + " {\n" + body + "}\n\n"
 			if previous, found := emittedBodies[name]; found {
 				if previous != definition {
+					// Invariant: a stable symbol names one source declaration, and functionBody's stack panic names
+					// the declaration, not the instance, so every instance sharing the symbol emits one body.
 					panic("native: conflicting definitions for stable symbol " + name)
 				}
 			} else {
@@ -353,12 +367,6 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	))
 	return unmarked(resolveSourceLines(builder.String(), "main.c"))
 }
-
-// mainLines is about the most lines of C main's top-level code is given in one function. clang -O2
-// spends time superlinear in a function's size once it passes about 12,500 lines, and every module's
-// top-level code runs in main, so a long main is cut into parts that main calls in order
-// (docs/tsc-generated-c.md). A part can be longer only by holding one statement that is.
-const mainLines = 4000
 
 // mainParts groups main's statements, each one top-level statement's C (the last what main's scope
 // releases at its end), into parts of about lines lines, in order. A cut falls only between two
@@ -484,10 +492,6 @@ func declaredName(line string, tokens []cToken) string {
 	}
 	return ""
 }
-
-// longestLiteral is the longest string literal C11 promises to compile (5.2.4.1: 4,095 characters),
-// which clang holds a program to under -pedantic. A longer string is written as bytes (cBytes).
-const longestLiteral = 4095
 
 // cBytes is a string's bytes as an array initializer, as many as it has, with no terminator.
 func cBytes(value string) string {

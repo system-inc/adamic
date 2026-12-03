@@ -64,13 +64,13 @@ func gccArithmeticProduct(test *testing.T) string {
 					}
 				}
 			}
-			args := append(
+			arguments := append(
 				append(selected, native_runtime.PrefixMaps(directory, "/adamic-gcc-arithmetic")...),
 				"main.c",
 				"-o",
 				variant,
 			)
-			command, release := boundedrun.Command(30*time.Second, compiler, args...)
+			command, release := boundedrun.Command(30*time.Second, compiler, arguments...)
 			command.Dir = directory
 			output, combinedOutputError := command.CombinedOutput()
 			release()
@@ -81,7 +81,7 @@ func gccArithmeticProduct(test *testing.T) string {
 		return nil
 	})
 }
-func checkGCCArithmetic(test *testing.T, mutant bool) {
+func checkGccArithmetic(test *testing.T, mutant bool) {
 	test.Helper()
 	variant := "control"
 	if mutant {
@@ -104,8 +104,8 @@ func checkGCCArithmetic(test *testing.T, mutant bool) {
 	)
 }
 func TestProduct_GCCArithmetic(test *testing.T) { test.Parallel(); gccArithmeticProduct(test) }
-func TestGCCArithmeticUnfused(test *testing.T)  { test.Parallel(); checkGCCArithmetic(test, false) }
+func TestGCCArithmeticUnfused(test *testing.T)  { test.Parallel(); checkGccArithmetic(test, false) }
 func TestGCCArithmeticContractionMutant(test *testing.T) {
 	test.Parallel()
-	checkGCCArithmetic(test, true)
+	checkGccArithmetic(test, true)
 }

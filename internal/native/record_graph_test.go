@@ -1,6 +1,7 @@
 package native
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -220,7 +221,8 @@ func recordGraphExecute(test *testing.T, binary, mode string) recordGraphRun {
 	test.Helper()
 	command := exec.Command(binary, mode)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr strings.Builder
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	// A binary that never ran says nothing about its row, and must not read as a red one.
@@ -411,7 +413,7 @@ func recordGraphMutants(test *testing.T) string {
 		Flags:     slices.Clone(flags),
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return buildcache.Product(test, inputs, func(directory string) (productError error) {
 		files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 		if readRuntimeError != nil {
 			return readRuntimeError
@@ -426,7 +428,7 @@ func recordGraphMutants(test *testing.T) string {
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		compile := func(within, source string) error {
 			arguments := append(
 				append(slices.Clone(flags), native_runtime.PrefixMaps(within, "/adamic-runtime")...),

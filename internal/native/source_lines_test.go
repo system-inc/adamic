@@ -6,7 +6,7 @@ import (
 	"debug/dwarf"
 	"debug/elf"
 	"debug/macho"
-	"encoding/json"
+	"encoding/gob"
 	"errors"
 	"io"
 	"io/fs"
@@ -137,6 +137,7 @@ func debugCorpus(test *testing.T) []string {
 func runDebugStrippedIR(test *testing.T, shard int) {
 	classAllocators := 0
 	for _, path := range debugFamilyPaths(debugCorpus(test), shard, true) {
+		// Not parallel: each subtest adds to classAllocators, which this function reads once every subtest has run.
 		test.Run(path, func(test *testing.T) {
 			release, debugProgramError := debugProgram(test, path, false)
 			debug, debugError := debugProgram(test, path, true)
@@ -174,29 +175,39 @@ func runDebugStrippedIR(test *testing.T, shard int) {
 				!reflect.DeepEqual(releasePlan.fresh, debugPlan.fresh) {
 				test.Fatal("debug metadata changed region eligibility")
 			}
-			stripped := stripSourceLines(reflect.ValueOf(debug)).Interface().(*ir.Program)
-			if !equalSourceIR(reflect.ValueOf(release), reflect.ValueOf(stripped)) {
-				a, _ := json.Marshal(release)
-				b, _ := json.Marshal(stripped)
-				for index := 0; index < len(a) && index < len(b); index++ {
-					if a[index] != b[index] {
-						end := index + 180
-						if end > len(a) {
-							end = len(a)
-						}
-						end2 := index + 180
-						if end2 > len(b) {
-							end2 = len(b)
-						}
+			strippedValue := stripSourceLines(reflect.ValueOf(debug)).Interface()
+			stripped, isProgram := strippedValue.(*ir.Program)
+			if !isProgram {
+				test.Fatalf("stripping source lines made a %T, not a program", strippedValue)
+			}
+			if !equalSourceIr(reflect.ValueOf(release), reflect.ValueOf(stripped)) {
+				// gob, since a program's maps have keys JSON can't spell (ir.SortedMap), and ir's encoding of them is
+				// sorted, so two equal programs encode alike.
+				var releaseEncoding bytes.Buffer
+				if encodeError := gob.NewEncoder(&releaseEncoding).Encode(release); encodeError != nil {
+					test.Fatal(encodeError)
+				}
+				var strippedEncoding bytes.Buffer
+				if encodeError := gob.NewEncoder(&strippedEncoding).Encode(stripped); encodeError != nil {
+					test.Fatal(encodeError)
+				}
+				releaseBytes, strippedBytes := releaseEncoding.Bytes(), strippedEncoding.Bytes()
+				for index := 0; index < len(releaseBytes) && index < len(strippedBytes); index++ {
+					if releaseBytes[index] != strippedBytes[index] {
 						test.Fatalf(
-							"IR differs at JSON byte %d: release %s debug %s",
+							"IR differs at gob byte %d: release %q debug %q",
 							index,
-							a[index:end],
-							b[index:end2],
+							releaseBytes[index:min(index+180, len(releaseBytes))],
+							strippedBytes[index:min(index+180, len(strippedBytes))],
 						)
 					}
 				}
-				test.Fatalf("IR differs: JSON lengths %d/%d equal=%t", len(a), len(b), bytes.Equal(a, b))
+				test.Fatalf(
+					"IR differs: gob lengths %d/%d equal=%t",
+					len(releaseBytes),
+					len(strippedBytes),
+					bytes.Equal(releaseBytes, strippedBytes),
+				)
 			}
 		})
 	}
@@ -217,6 +228,7 @@ func TestDebugTwoDirectories(test *testing.T) {
 		{"debug", native_runtime.Options{Debug: true}},
 	} {
 		test.Run(mode.name, func(test *testing.T) {
+			test.Parallel()
 			var firstBinary []byte
 			var first string
 			var firstKeys []string
@@ -482,6 +494,8 @@ func checkDebugByteIdentity(test *testing.T, path string) bool {
 func runDebugByteIdentity(test *testing.T, shard int) {
 	compiled, refused := 0, 0
 	for _, path := range debugFamilyPaths(debugByteIdentityPaths(test), shard, false) {
+		// Not parallel: each subtest counts into compiled or refused, which this function logs once every subtest has
+		// run.
 		test.Run(path, func(test *testing.T) {
 			if checkDebugByteIdentity(test, path) {
 				compiled++
@@ -526,14 +540,22 @@ func TestDebugLineTable(test *testing.T) {
 	var dwarfData *dwarf.Data
 	var dwarfError error
 	if object, openError := elf.Open(binary); openError == nil {
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		dwarfData, dwarfError = object.DWARF()
 	} else {
 		object, openError := macho.Open(binary)
 		if openError != nil {
 			test.Fatal(openError)
 		}
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		dwarfData, dwarfError = object.DWARF()
 	}
 	if dwarfError != nil {
@@ -658,7 +680,8 @@ func debugRunBinary(test *testing.T, binary string) mainPartsRun {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, binary)
 	command.Env = append(command.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "LSAN_OPTIONS=exitcode=99")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := command.Run()
@@ -680,6 +703,7 @@ func runDebugReviewOutputAndOwnership(test *testing.T, shard int) {
 		}
 	}
 	for _, path := range debugFamilyPaths(paths, shard, false) {
+		// Not parallel: each subtest counts into exercised, which this function logs once every subtest has run.
 		test.Run(filepath.Base(path), func(test *testing.T) {
 
 			want := debugRunBinary(test, filepath.Join(debugReviewProduct(test, path, 0, false), "program"))
@@ -698,7 +722,7 @@ func runDebugReviewOutputAndOwnership(test *testing.T, shard int) {
 }
 
 // DeepEqual considers NaN unequal to itself. IR constants compare by their IEEE bits.
-func equalSourceIR(left, right reflect.Value) bool {
+func equalSourceIr(left, right reflect.Value) bool {
 	if !left.IsValid() || !right.IsValid() {
 		return left.IsValid() == right.IsValid()
 	}
@@ -712,10 +736,10 @@ func equalSourceIR(left, right reflect.Value) bool {
 		if left.IsNil() || right.IsNil() {
 			return left.IsNil() == right.IsNil()
 		}
-		return equalSourceIR(left.Elem(), right.Elem())
+		return equalSourceIr(left.Elem(), right.Elem())
 	case reflect.Struct:
 		for index := 0; index < left.NumField(); index++ {
-			if !equalSourceIR(left.Field(index), right.Field(index)) {
+			if !equalSourceIr(left.Field(index), right.Field(index)) {
 				return false
 			}
 		}
@@ -725,7 +749,7 @@ func equalSourceIR(left, right reflect.Value) bool {
 			return false
 		}
 		for index := 0; index < left.Len(); index++ {
-			if !equalSourceIR(left.Index(index), right.Index(index)) {
+			if !equalSourceIr(left.Index(index), right.Index(index)) {
 				return false
 			}
 		}
@@ -735,7 +759,7 @@ func equalSourceIR(left, right reflect.Value) bool {
 			return false
 		}
 		for _, key := range left.MapKeys() {
-			if !equalSourceIR(left.MapIndex(key), right.MapIndex(key)) {
+			if !equalSourceIr(left.MapIndex(key), right.MapIndex(key)) {
 				return false
 			}
 		}

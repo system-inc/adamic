@@ -16,7 +16,7 @@ import (
 // runtimeObjectTagsHarness makes a Map's, a Set's and a string's iterator, reads their shapes through volatile
 // pointers, so each comparison is made at run time on the addresses the link gave them, and then asks
 // adamic_object_tag and adamic_object_to_string of each, of a WeakMap, a WeakSet and a Promise, and of a program's
-// own object and NULL, which have no tag.
+// own object and `NULL`, which have no tag.
 const runtimeObjectTagsHarness = `#include "adamic.h"
 #include "async.h"
 #include <stdio.h>
@@ -115,7 +115,8 @@ func TestRuntimeObjectTagsAreIRs(test *testing.T) {
 	if start < 0 || end < 0 {
 		test.Fatal("map_set.c no longer holds object_tags")
 	}
-	var spelled, want []string
+	var spelled []string
+	var want []string
 	for _, match := range runtimeObjectTagLiteral.FindAllStringSubmatch(string(source)[start:start+end], -1) {
 		spelled = append(spelled, match[1])
 	}

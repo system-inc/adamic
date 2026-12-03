@@ -94,7 +94,8 @@ type unitClangFacts struct {
 	parts []string
 	// search is clang's search path for `<name>` includes, in order, as `clang -E -v` lists it.
 	search []searchDirectory
-	err    error
+	// readError is why clang's build couldn't be read, kept so every later caller under the same key hears it too.
+	readError error
 }
 
 var unitClangs sync.Map
@@ -105,8 +106,14 @@ var unitClangs sync.Map
 func unitClang(compiler string, flags []string, environment []string) (*unitClangFacts, error) {
 	identity := []string{compiler}
 	if program, resolveSymlinksError := filepath.EvalSymlinks(compiler); resolveSymlinksError == nil {
-		configs, _ := filepath.Glob(filepath.Join(filepath.Dir(program), "*.cfg"))
-		spelled, _ := filepath.Glob(filepath.Join(filepath.Dir(compiler), "*.cfg"))
+		configs, globError := filepath.Glob(filepath.Join(filepath.Dir(program), "*.cfg"))
+		if globError != nil {
+			return nil, globError
+		}
+		spelled, globError := filepath.Glob(filepath.Join(filepath.Dir(compiler), "*.cfg"))
+		if globError != nil {
+			return nil, globError
+		}
 		for _, path := range append(append([]string{program}, configs...), spelled...) {
 			identity = append(identity, fileIdentity(path))
 		}
@@ -115,9 +122,13 @@ func unitClang(compiler string, flags []string, environment []string) (*unitClan
 		native_runtime.PartsKey(append(append(identity, flags...), environment...)),
 		&unitClangFacts{},
 	)
-	facts := value.(*unitClangFacts)
-	facts.once.Do(func() { facts.parts, facts.search, facts.err = readUnitClang(compiler, flags, environment) })
-	return facts, facts.err
+	facts, isFacts := value.(*unitClangFacts)
+	if !isFacts {
+		// Invariant: unitClangs holds only what the LoadOrStore above stores, a *unitClangFacts for every key.
+		panic(fmt.Sprintf("clang's facts for %s are a %T", compiler, value))
+	}
+	facts.once.Do(func() { facts.parts, facts.search, facts.readError = readUnitClang(compiler, flags, environment) })
+	return facts, facts.readError
 }
 
 // readUnitClang reads clang's build: its program by the sha256 of what it holds, the config files beside it by theirs,
@@ -127,17 +138,17 @@ func unitClang(compiler string, flags []string, environment []string) (*unitClan
 func readUnitClang(compiler string, flags []string, environment []string) ([]string, []searchDirectory, error) {
 	program, resolveSymlinksError := filepath.EvalSymlinks(compiler)
 	if resolveSymlinksError != nil {
-		return nil, nil, fmt.Errorf("%w: resolving clang: %v", errorUncachedUnit, resolveSymlinksError)
+		return nil, nil, fmt.Errorf("%w: resolving clang: %w", errorUncachedUnit, resolveSymlinksError)
 	}
 	digest, fileDigestError := fileDigest(program)
 	if fileDigestError != nil {
-		return nil, nil, fmt.Errorf("%w: reading clang: %v", errorUncachedUnit, fileDigestError)
+		return nil, nil, fmt.Errorf("%w: reading clang: %w", errorUncachedUnit, fileDigestError)
 	}
 	parts := []string{"clang " + digest}
 	libraries, programLibrariesError := programLibraries(program)
 	if programLibrariesError != nil {
 		return nil, nil, fmt.Errorf(
-			"%w: reading clang's shared libraries: %v",
+			"%w: reading clang's shared libraries: %w",
 			errorUncachedUnit,
 			programLibrariesError,
 		)
@@ -172,7 +183,7 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 		lines, configurationFileError := toolchain.ConfigurationFile(configuration)
 		if configurationFileError != nil {
 			return nil, nil, fmt.Errorf(
-				"%w: reading clang's config %s: %v",
+				"%w: reading clang's config %s: %w",
 				errorUncachedUnit,
 				configuration,
 				configurationFileError,
@@ -188,6 +199,8 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 	if temporaryDirectoryError != nil {
 		return nil, nil, temporaryDirectoryError
 	}
+	// Ignored: clang's facts are read before this runs, and a leftover adamic-units-clang- directory under the system's
+	// temporary directory holds nothing a later build reads.
 	defer os.RemoveAll(probe)
 	run := func(arguments ...string) ([]byte, error) {
 		command := exec.Command(compiler, arguments...)
@@ -195,7 +208,7 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 		output, combinedOutputError := command.CombinedOutput()
 		if combinedOutputError != nil {
 			return nil, fmt.Errorf(
-				"%w: clang %s: %v\n%s",
+				"%w: clang %s: %w\n%s",
 				errorUncachedUnit,
 				strings.Join(arguments, " "),
 				combinedOutputError,
@@ -218,7 +231,7 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 	}
 	configured, configurationsByContentError := toolchain.ConfigurationsByContent(string(version))
 	if configurationsByContentError != nil {
-		return nil, nil, fmt.Errorf("%w: %v", errorUncachedUnit, configurationsByContentError)
+		return nil, nil, fmt.Errorf("%w: %w", errorUncachedUnit, configurationsByContentError)
 	}
 	var versionLines []string
 	for _, line := range strings.Split(configured, "\n") {
@@ -238,7 +251,7 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 		lines, treeDigestsError := treeDigests(filepath.Join(resourceDirectory, tree))
 		if treeDigestsError != nil {
 			return nil, nil, fmt.Errorf(
-				"%w: reading clang's resource %s: %v",
+				"%w: reading clang's resource %s: %w",
 				errorUncachedUnit,
 				tree,
 				treeDigestsError,
@@ -387,6 +400,8 @@ func unitHeaderParts(
 	if temporaryDirectoryError != nil {
 		return nil, temporaryDirectoryError
 	}
+	// Ignored: the resolution table is read before this runs, and a leftover adamic-units-headers- directory under the
+	// system's temporary directory holds nothing a later build reads.
 	defer os.RemoveAll(probe)
 	for _, file := range common {
 		if writeError := os.WriteFile(filepath.Join(probe, file.Name), file.Contents, 0o644); writeError != nil {
@@ -403,13 +418,13 @@ func unitHeaderParts(
 		var exit *exec.ExitError
 		if errors.As(outputError, &exit) {
 			return nil, fmt.Errorf(
-				"%w: listing the units' headers: %v\n%s",
+				"%w: listing the units' headers: %w\n%s",
 				errorUncachedUnit,
 				outputError,
 				exit.Stderr,
 			)
 		}
-		return nil, fmt.Errorf("%w: listing the units' headers: %v", errorUncachedUnit, outputError)
+		return nil, fmt.Errorf("%w: listing the units' headers: %w", errorUncachedUnit, outputError)
 	}
 	resolvedProbe, resolveSymlinksError := filepath.EvalSymlinks(probe)
 	if resolveSymlinksError != nil {
@@ -417,7 +432,7 @@ func unitHeaderParts(
 	}
 	place := func(name string) string {
 		if !filepath.IsAbs(name) {
-			name = filepath.Join(probe, name)
+			return filepath.Clean(filepath.Join(probe, name))
 		}
 		return filepath.Clean(name)
 	}
@@ -445,7 +460,7 @@ func unitHeaderParts(
 		}
 		contents, readError := os.ReadFile(header)
 		if readError != nil {
-			return nil, fmt.Errorf("%w: reading header %s: %v", errorUncachedUnit, header, readError)
+			return nil, fmt.Errorf("%w: reading header %s: %w", errorUncachedUnit, header, readError)
 		}
 		if unitTime.Match(contents) {
 			return nil, fmt.Errorf("%w: %s reads the time of the compile", errorUncachedUnit, header)
@@ -506,13 +521,13 @@ func unitHeaderParts(
 		case errors.Is(statError, fs.ErrNotExist):
 			parts = append(parts, "candidate "+candidate+" absent")
 		case statError != nil:
-			return nil, fmt.Errorf("%w: looking for %s: %v", errorUncachedUnit, candidate, statError)
+			return nil, fmt.Errorf("%w: looking for %s: %w", errorUncachedUnit, candidate, statError)
 		case info.IsDir():
 			parts = append(parts, "candidate "+candidate+" directory")
 		default:
 			digest, fileDigestError := fileDigest(candidate)
 			if fileDigestError != nil {
-				return nil, fmt.Errorf("%w: reading %s: %v", errorUncachedUnit, candidate, fileDigestError)
+				return nil, fmt.Errorf("%w: reading %s: %w", errorUncachedUnit, candidate, fileDigestError)
 			}
 			parts = append(parts, "candidate "+candidate+" "+digest)
 		}
@@ -651,8 +666,7 @@ func unitCompileArguments(name string, directory string, flags []string, sanitiz
 	for _, flag := range flags {
 		if strings.HasPrefix(flag, "-fdebug-compilation-dir=") && !sanitized {
 			arguments = append(arguments, "-I", directory)
-			name = filepath.Join(directory, name)
-			break
+			return append(arguments, "-c", filepath.Join(directory, name), "-o", "unit.o")
 		}
 	}
 	return append(arguments, "-c", name, "-o", "unit.o")
@@ -693,11 +707,12 @@ func treeDigests(root string) ([]string, error) {
 	return lines, walkError
 }
 
-// programLibraries are the shared libraries program names for the dynamic loader, as its ELF or Mach-O header lists
+// programLibraries are the shared libraries program names for the dynamic loader, as its `ELF` or Mach-O header lists
 // them, sorted; none for a static program, and an error for one it can't read as either.
 func programLibraries(program string) ([]string, error) {
 	var libraries []string
 	if file, openError := elf.Open(program); openError == nil {
+		// Ignored: the file is only read, and its libraries are read before this runs.
 		defer file.Close()
 		var importedLibrariesError error
 		libraries, importedLibrariesError = file.ImportedLibraries()
@@ -705,6 +720,7 @@ func programLibraries(program string) ([]string, error) {
 			return nil, importedLibrariesError
 		}
 	} else if file, openError := macho.Open(program); openError == nil {
+		// Ignored: the file is only read, and its libraries are read before this runs.
 		defer file.Close()
 		var importedLibrariesError error
 		libraries, importedLibrariesError = file.ImportedLibraries()
@@ -712,6 +728,7 @@ func programLibraries(program string) ([]string, error) {
 			return nil, importedLibrariesError
 		}
 	} else if fat, openFatError := macho.OpenFat(program); openFatError == nil {
+		// Ignored: the file is only read, and its libraries are read before this runs.
 		defer fat.Close()
 		for _, architecture := range fat.Arches {
 			more, importedLibrariesError := architecture.ImportedLibraries()

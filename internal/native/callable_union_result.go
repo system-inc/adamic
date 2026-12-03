@@ -6,7 +6,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// callableUnionResult decodes the producer's ABI before boxing the invocation's
+// callableUnionResult decodes the producer's `ABI` before boxing the invocation's
 // result. A synthesized union signature does not change its producers' slots.
 // References already come back owned; scalar boxes acquire their own ownership.
 func (nativeEmitter *emitter) callableUnionResult(result, closure, method string) string {

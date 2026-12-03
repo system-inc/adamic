@@ -17,19 +17,19 @@ import (
 // closure-convention method tables meet adamic.h's older entry type and clang refuses the C.
 func TestTSGoBuildSeesTheProgramsFeatures(test *testing.T) {
 	test.Parallel()
-	loaded, err := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
-	if err != nil {
-		test.Fatal(err)
+	loaded, loadError := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		test.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	source := C(program)
 	directory := test.TempDir()
-	entries, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		test.Fatal(err)
+	entries, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() {

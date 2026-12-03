@@ -330,14 +330,18 @@ func joinKind(element ir.Type) string {
 // each element names its own kind by its heap header. An array whose kind isn't known is made with 0,
 // written where it's made; here a missing element type is a compiler bug.
 func arrayElement(element ir.Type) string {
+	// kind is element, or Union for any reference.
+	kind := element
 	if element.IsReference() {
-		element = ir.Union
+		kind = ir.Union
 	}
 	for name, tag := range ir.TypeTags() {
-		if tag == element {
+		if tag == kind {
 			return "adamic_ir_" + name
 		}
 	}
+	// Invariant: a caller whose array has no known element type writes 0 where the array is made and never calls
+	// this, and ir.TypeTags names every other type.
 	panic(fmt.Sprintf("native: an array made with no element type (%d)", element))
 }
 

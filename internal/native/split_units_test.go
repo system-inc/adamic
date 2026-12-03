@@ -44,6 +44,7 @@ func TestSplitUnitCoverage(test *testing.T) {
 		{"normalize_points", 0x110000, normalizePointUnitSize, 17},
 	} {
 		test.Run(plan.name, func(test *testing.T) {
+			test.Parallel()
 			pieces := unitRanges(plan.total, plan.width)
 			if len(pieces) != plan.units {
 				test.Fatalf("got %d units, want %d", len(pieces), plan.units)
@@ -165,9 +166,9 @@ func eachInParallel(count int, job func(index int) error) error {
 	}
 	close(jobs)
 	workers.Wait()
-	for _, err := range failures {
-		if err != nil {
-			return err
+	for _, failure := range failures {
+		if failure != nil {
+			return failure
 		}
 	}
 	return nil
@@ -208,14 +209,6 @@ func parseTestShard(value string) (testShard, error) {
 	}
 	return testShard{index, count}, nil
 }
-func currentTestShard(test *testing.T) testShard {
-	test.Helper()
-	shard, parseTestShardError := parseTestShard(os.Getenv("ADAMIC_TEST_SHARD"))
-	if parseTestShardError != nil {
-		test.Fatal(parseTestShardError)
-	}
-	return shard
-}
 func (shard testShard) owns(piece int) bool { return piece%shard.count == shard.index }
 
 func TestShardSelection(test *testing.T) {
@@ -230,20 +223,6 @@ func TestShardSelection(test *testing.T) {
 	}
 }
 
-func runRegexPartitions(test *testing.T, cases []regexCase) {
-	test.Helper()
-	if len(cases) != randomRegexCases {
-		test.Fatalf("random regex corpus: got %d, want %d", len(cases), randomRegexCases)
-	}
-	shard := currentTestShard(test)
-	for index, piece := range unitRanges(len(cases), randomRegexUnitSize) {
-		if !shard.owns(index) {
-			continue
-		}
-		test.Run(piece.name(), func(test *testing.T) { runRegexCases(test, cases[piece.first:piece.last]) })
-	}
-}
-
 func TestRetainedSplitCoverage(test *testing.T) {
 	test.Parallel()
 	if randomRegexCases != 10000 ||
@@ -252,6 +231,7 @@ func TestRetainedSplitCoverage(test *testing.T) {
 		test.Fatal("random regex units must partition all 10000 cases into 40 units of 250")
 	}
 	test.Run("shard_union", func(test *testing.T) {
+		test.Parallel()
 		for _, pieces := range []int{90, 40, 18, 36, 2, 6} {
 			for count := 1; count <= 100; count++ {
 				seen := make([]int, pieces)
@@ -275,11 +255,13 @@ func TestRetainedSplitCoverage(test *testing.T) {
 		}
 	})
 	test.Run("decode_targets", func(test *testing.T) {
+		test.Parallel()
 		if strings.Join(decodeTargets, ",") != "native,wasi" {
 			test.Fatal("native and WASI decoder targets must both run")
 		}
 	})
 	test.Run("WASI", func(test *testing.T) {
+		test.Parallel()
 		if len(wasiFixtures) != 35 {
 			test.Fatalf("got %d WASI fixtures, want 35", len(wasiFixtures))
 		}
@@ -289,6 +271,7 @@ func TestRetainedSplitCoverage(test *testing.T) {
 		}
 	})
 	test.Run("record_mutants", func(test *testing.T) {
+		test.Parallel()
 		if len(recordMutationCases) != 8 {
 			test.Fatalf("got %d record mutants, want 8", len(recordMutationCases))
 		}
@@ -327,8 +310,14 @@ func TestRetainedTopLevelCoverage(test *testing.T) {
 				test.Fatalf("invalid unit %s", function.Name.Name)
 			}
 			seen[index] = true
-			statement := function.Body.List[len(function.Body.List)-1].(*ast.ExprStmt)
-			call := statement.X.(*ast.CallExpr)
+			statement, isExpression := function.Body.List[len(function.Body.List)-1].(*ast.ExprStmt)
+			if !isExpression {
+				test.Fatalf("%s doesn't end in a call of %s", function.Name.Name, plan.helper)
+			}
+			call, isCall := statement.X.(*ast.CallExpr)
+			if !isCall {
+				test.Fatalf("%s doesn't end in a call of %s", function.Name.Name, plan.helper)
+			}
 			helper, ok := call.Fun.(*ast.Ident)
 			if !ok || helper.Name != plan.helper || len(call.Args) != 2 {
 				test.Fatalf("wrong helper in %s", function.Name.Name)
@@ -455,7 +444,11 @@ func checkNamedWrappers[Row any](test *testing.T, file, prefix, helper string, r
 		label, isLiteral := call.Args[1].(*ast.BasicLit)
 		named := ""
 		if isLiteral && label.Kind == token.STRING {
-			named, _ = strconv.Unquote(label.Value)
+			unquoted, unquoteError := strconv.Unquote(label.Value)
+			if unquoteError != nil {
+				test.Fatalf("%s's label %s doesn't unquote: %v", function.Name.Name, label.Value, unquoteError)
+			}
+			named = unquoted
 		}
 		if !isHelper || called.Name != helper || !isT || argument.Name != "test" || named != row {
 			test.Errorf("%s must then call %s(test, %q)", function.Name.Name, helper, row)

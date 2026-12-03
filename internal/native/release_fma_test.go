@@ -13,7 +13,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// Runtime-loaded operands and an FMA-capable target expose lost contraction protection.
+// Runtime-loaded operands and an `FMA`-capable target expose lost contraction protection.
 func TestReleaseFixtureKeepsArithmeticUnfused(test *testing.T) {
 	test.Parallel()
 	cpu, why, ok := fusingProcessor()

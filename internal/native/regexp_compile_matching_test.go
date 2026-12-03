@@ -62,7 +62,7 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 	source.WriteString(
 		"#include \"adamic.h\"\n#include \"regexp_compile_v8.h\"\n#include <stdio.h>\n#include <string.h>\nint main(int argc,char **argv){adamic_start(argc,argv);unsigned failures=0;\n",
 	)
-	for i, regexCase := range cases {
+	for caseIndex, regexCase := range cases {
 		fmt.Fprintf(
 			&source,
 			"{const unsigned char pattern[]=%s,flags[]=%s;adamic_regex_parse_result parsed;adamic_regex_parse_native(pattern,%d,flags,%d,&parsed);adamic_regex_program *p=adamic_regex_compile_checked(&parsed);\n",
@@ -71,14 +71,14 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 			len(regexCase.Pattern),
 			len(regexCase.Flags)+1,
 		)
-		if i == len(cases)-1 {
+		if caseIndex == len(cases)-1 {
 			source.WriteString("if(p==NULL&&parsed.status==3){adamic_regex_parse_free(&parsed);}else{\n")
 		} else {
 			source.WriteString("if(p==NULL){fprintf(stderr,\"unexpected compilation refusal\\n\");return 1;}\n")
 		}
 		source.WriteString("double units[]={")
-		for _, u := range regexCase.Input {
-			fmt.Fprintf(&source, "%d,", u)
+		for _, unit := range regexCase.Input {
+			fmt.Fprintf(&source, "%d,", unit)
 		}
 		source.WriteString("0};\n")
 		fmt.Fprintf(
@@ -113,9 +113,9 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 		fmt.Fprintf(
 			&source,
 			"if(!same){fprintf(stderr,\"DISAGREEMENT Node case %d\\n\");failures++;}adamic_release(m);adamic_release(r);adamic_release(input);adamic_regex_parse_free(&parsed);\n",
-			i,
+			caseIndex,
 		)
-		if i == len(cases)-1 {
+		if caseIndex == len(cases)-1 {
 			source.WriteString("}\n")
 		}
 		source.WriteString("}\n")
@@ -153,12 +153,12 @@ func runtimeCompilerMatching(test *testing.T, wasm bool) {
 	if buildFlagsError := BuildFlags(source.String(), binary, options, flags); buildFlagsError != nil {
 		test.Fatal(buildFlagsError)
 	}
-	ctxRun, cancelRun := context.WithTimeout(context.Background(), 30*time.Second)
+	runContext, cancelRun := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelRun()
-	command = exec.CommandContext(ctxRun, binary)
+	command = exec.CommandContext(runContext, binary)
 	if wasm {
 		command = exec.CommandContext(
-			ctxRun,
+			runContext,
 			"node",
 			"--disable-warning=ExperimentalWarning",
 			"../../oracle/wasi.mjs",

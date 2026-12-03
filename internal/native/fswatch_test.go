@@ -21,7 +21,7 @@ import (
 // fs.watch's programs are held to Node in internal/oracle (library_node_watch_test.go). This harness
 // pins what no program reaches: a rename, against Node running the same operations, and the error
 // path, which Node takes only when libuv fails reading its descriptor and so has no Node answer: a
-// pipe whose writer is gone stands in for the inotify descriptor, and the next wait sees POLLHUP.
+// pipe whose writer is gone stands in for the inotify descriptor, and the next wait sees `POLLHUP`.
 func fsWatchHarness(test *testing.T) string {
 	test.Helper()
 	source, readError := os.ReadFile("testdata/fswatch/harness.c")
@@ -36,7 +36,7 @@ const (
 	fsWatchUncaught     = "adamic: panic: Error: watch: the inotify descriptor hung up or became invalid\n"
 	fsWatchCustomHooks  = "adamic: panic: NotYet: readiness sources with custom host loop hooks\n"
 	fsWatchHarnessLimit = 3 * time.Second
-	// shared.c returns this after verifying EMFILE at watch and releasing its values.
+	// shared.c returns this after verifying `EMFILE` at watch and releasing its values.
 	fsWatchCapFailureStatus     = 17
 	fsWatchRefnessFailureStatus = 18
 )
@@ -54,7 +54,7 @@ var fsWatchVariants = []struct {
 	{"sanitized", native_runtime.Options{Sanitize: true, Count: true}, fsWatchSanitizers},
 }
 
-// fsWatchRun runs mode in a fresh TMPDIR, the harness's own deadline its failure.
+// fsWatchRun runs mode in a fresh `TMPDIR`, the harness's own deadline its failure.
 func fsWatchRun(test *testing.T, environment []string, binary, mode string) (leakcheck.Run, bool) {
 	test.Helper()
 	return timerRunWithin(
@@ -578,7 +578,7 @@ func TestFSWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 	if string(leakcheck.CountsLine.Find(got.Stderr)) != string(got.Stderr) {
 		test.Fatalf("cap fixture must report only its final counts: %q", got.Stderr)
 	}
-	// The exact chosen status and EMFILE line were checked above. Unbalanced
+	// The exact chosen status and `EMFILE` line were checked above. Unbalanced
 	// expects a zero status; normalize only its copy so it still checks every count.
 	counted := got
 	counted.ExitCode = 0

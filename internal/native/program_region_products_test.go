@@ -2,6 +2,7 @@ package native
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -115,12 +116,12 @@ func programCoreProduct(test *testing.T, index int) string {
 			sha256.Sum256([]byte(mutation.after)),
 		))
 	}
-	return buildcache.Product(test, inputs, func(directory string) error {
+	return buildcache.Product(test, inputs, func(directory string) (productError error) {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-program-core-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		within := filepath.Join(scratch, "runtime")
 		if createDirectoryError := os.MkdirAll(within, 0o755); createDirectoryError != nil {
 			return createDirectoryError
@@ -135,9 +136,9 @@ func programCoreProduct(test *testing.T, index int) string {
 			}
 		}
 		compile := func(root, source string) error {
-			args := append(slices.Clone(flags), native_runtime.PrefixMaps(root, "/adamic-runtime")...)
-			args = append(args, "-c", source, "-o", strings.TrimSuffix(source, ".c")+".o")
-			command := toolchain.CommandIn(root, compiler, args...)
+			arguments := append(slices.Clone(flags), native_runtime.PrefixMaps(root, "/adamic-runtime")...)
+			arguments = append(arguments, "-c", source, "-o", strings.TrimSuffix(source, ".c")+".o")
+			command := toolchain.CommandIn(root, compiler, arguments...)
 			if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 				return fmt.Errorf("compile %s: %w\n%s", source, combinedOutputError, output)
 			}
@@ -153,21 +154,21 @@ func programCoreProduct(test *testing.T, index int) string {
 			if writeError := os.WriteFile(filepath.Join(scratch, "main.c"), []byte(source), 0o644); writeError != nil {
 				return writeError
 			}
-			args := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
-			args = append(args, "-I", "runtime", "-o", filepath.Join(directory, name), "main.c")
+			arguments := append(slices.Clone(flags), native_runtime.PrefixMaps(scratch, "/adamic-build")...)
+			arguments = append(arguments, "-I", "runtime", "-o", filepath.Join(directory, name), "main.c")
 			for _, file := range sources {
 				if file == changed {
-					args = append(args, object)
+					arguments = append(arguments, object)
 				} else {
-					args = append(args, filepath.Join("runtime", strings.TrimSuffix(file, ".c")+".o"))
+					arguments = append(arguments, filepath.Join("runtime", strings.TrimSuffix(file, ".c")+".o"))
 				}
 			}
-			args = append(args, objectPrefixFlags()...)
-			args = append(args, "-lm")
+			arguments = append(arguments, objectPrefixFlags()...)
+			arguments = append(arguments, "-lm")
 			if output, combinedOutputError := toolchain.CommandIn(
 				scratch,
 				compiler,
-				args...,
+				arguments...,
 			).CombinedOutput(); combinedOutputError != nil {
 				return fmt.Errorf("link %s: %w\n%s", name, combinedOutputError, output)
 			}

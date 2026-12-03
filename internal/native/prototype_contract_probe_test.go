@@ -53,7 +53,8 @@ func prototypeNode(test *testing.T, source string) string {
 const source = stripTypeScriptTypes(process.argv[1], {mode: 'transform'});
 await import('data:text/javascript,' + encodeURIComponent(source));`, source)
 	command.Env = append(os.Environ(), "NODE_NO_WARNINGS=1")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("Node: %v\n%s", runError, stderr.String())
@@ -89,6 +90,7 @@ func TestPrototypeNodeResearch(test *testing.T) {
 	}
 	for _, fixture := range cases {
 		test.Run(fixture.name, func(test *testing.T) {
+			test.Parallel()
 			source := prototypeFixture(test, fixture.name)
 			if got := prototypeNode(test, source); got != fixture.expected {
 				test.Fatalf("got %q, want %q", got, fixture.expected)
@@ -119,7 +121,8 @@ func TestPrototypeMixedCountedCycleProbe(test *testing.T) {
 	); buildError != nil {
 		test.Fatal(buildError)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command := exec.Command(counted)
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stdout.String() != expected {
@@ -190,6 +193,7 @@ func TestPrototypeDebugSiteRefusals(test *testing.T) {
 	}
 	for _, fixture := range cases {
 		test.Run("debug_"+fixture.line, func(test *testing.T) {
+			test.Parallel()
 			name := filepath.Join("testdata", "prototypes", "sites", "debug_"+fixture.line+".a")
 			source, readError := os.ReadFile(name)
 			if readError != nil {
@@ -266,7 +270,8 @@ func prototypeBackendsPrint(test *testing.T, program *ir.Program, expected strin
 		{"javascript", exec.Command("node", "--disable-warning=ExperimentalWarning", "../../oracle/node.mjs", script)},
 		{"native", exec.Command(binary)},
 	} {
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		backend.command.Stdout, backend.command.Stderr = &stdout, &stderr
 		if runError := backend.command.Run(); runError != nil || stdout.String() != expected {
 			test.Fatalf(
@@ -332,7 +337,8 @@ func prototypeLeaks(test *testing.T, source, binary string) string {
 			test.Fatal(buildError)
 		}
 		command := exec.Command(counted)
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		runError := command.Run()
 		if runError != nil {

@@ -422,9 +422,15 @@ func streamLines(test *testing.T, arguments []string) (*bufio.Scanner, func()) {
 		for scanner.Scan() {
 		}
 		waitError := command.Wait()
-		stderr.Close()
+		if closeError := stderr.Close(); closeError != nil {
+			test.Errorf("%s's stderr: %v", arguments[0], closeError)
+		}
 		if waitError != nil {
-			written, _ := os.ReadFile(stderr.Name())
+			written, readError := os.ReadFile(stderr.Name())
+			if readError != nil {
+				test.Errorf("%s: %v, and its stderr doesn't read: %v", arguments[0], waitError, readError)
+				return
+			}
 			test.Errorf("%s: %v\n%s", arguments[0], waitError, written)
 		}
 	}

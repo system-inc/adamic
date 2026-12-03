@@ -72,9 +72,9 @@ func portabilityFixture(test *testing.T) (*ir.Program, string) {
 func longUnicodePortability(test *testing.T, compiler string) {
 	test.Helper()
 	program, file := portabilityFixture(test)
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		test.Fatal(err)
+	runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	want := portabilityRun(test, "node", "--disable-warning=ExperimentalWarning", runner, file)
 	directory := test.TempDir()
@@ -173,7 +173,8 @@ func portabilityRun(test *testing.T, name string, arguments ...string) []byte {
 		"LSAN_OPTIONS=exitcode=23",
 		"UBSAN_OPTIONS=halt_on_error=1",
 	)
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 		test.Fatalf("%s: %v\n%s", name, runError, stderr.String())

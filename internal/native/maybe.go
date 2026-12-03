@@ -15,7 +15,7 @@ func maybe(of ir.Type, value string) string {
 	return fmt.Sprintf("((%s){true, %s})", cType(of), value)
 }
 
-// maybeSlot is the Maybe pair for an element's slot that may be NULL (missing), holding a value of
+// maybeSlot is the Maybe pair for an element's slot that may be `NULL` (missing), holding a value of
 // the element's type: a number or a boolean, or number | undefined, packed.
 func maybeSlot(element ir.Type, slot string) string {
 	of := ir.Maybe(element)

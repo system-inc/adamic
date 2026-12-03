@@ -284,7 +284,8 @@ func splitC(source string) (string, []compilationUnit, error) {
 		}
 		return out.String()
 	}
-	var header, state strings.Builder
+	var header strings.Builder
+	var state strings.Builder
 	header.WriteString("#ifndef ADAMIC_UNITS_H\n#define ADAMIC_UNITS_H\n")
 	var units []compilationUnit
 	defined := map[string]bool{}
@@ -395,7 +396,10 @@ func unitCacheOff(cache string) (string, bool) {
 		return unitCacheOffVariable + "=off", true
 	}
 	if mark, ok := native_runtime.CachedFile(filepath.Join(cache, unitCacheOffName)); ok {
-		contents, _ := os.ReadFile(mark)
+		contents, readError := os.ReadFile(mark)
+		if readError != nil {
+			return fmt.Sprintf("a cold check's mismatch is marked at %s, which doesn't read: %v", mark, readError), true
+		}
 		return fmt.Sprintf("a cold check's mismatch is marked at %s: %s", mark, bytes.TrimSpace(contents)), true
 	}
 	return "", false
@@ -440,12 +444,17 @@ func noteUnitMismatch(mismatch unitMismatch) {
 	}
 	file, openError := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if openError != nil {
+		// Ignored: the mismatch's line already went to stderr (compileUnitAs, objectCache.hit), and the build goes on
+		// with the cold object either way, so a note that can't be said is lost with nothing to stop.
 		fmt.Fprintf(os.Stderr, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, openError)
 		return
 	}
-	defer file.Close()
-	if _, writeStringError := file.WriteString(unitMismatchLine(mismatch) + "\n"); writeStringError != nil {
-		fmt.Fprintf(os.Stderr, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, writeStringError)
+	// A write that only lands when the file closes fails at the close, so the close is part of the note.
+	_, writeStringError := file.WriteString(unitMismatchLine(mismatch) + "\n")
+	if noteError := errors.Join(writeStringError, file.Close()); noteError != nil {
+		// Ignored: the mismatch's line already went to stderr (compileUnitAs, objectCache.hit), and the build goes on
+		// with the cold object either way, so a note that can't be said is lost with nothing to stop.
+		fmt.Fprintf(os.Stderr, "native: the unit cache mismatch couldn't be noted in %s: %v\n", path, noteError)
 	}
 }
 
@@ -462,10 +471,11 @@ func markUnitCacheOff(cache string, mismatch unitMismatch) error {
 	if temporaryFileError != nil {
 		return temporaryFileError
 	}
+	// Ignored: once the rename below succeeds this name is gone, and on any earlier return the error already says the
+	// mark wasn't written; a leftover .off- file is never read as the mark, which is unitCacheOffName alone.
 	defer os.Remove(temporary.Name())
 	if _, writeError := temporary.Write(append(content, '\n')); writeError != nil {
-		temporary.Close()
-		return writeError
+		return errors.Join(writeError, temporary.Close())
 	}
 	if closeError := temporary.Close(); closeError != nil {
 		return closeError
@@ -506,14 +516,17 @@ func compileUnitAs(
 	sanitized bool,
 ) (string, error) {
 	environment := toolchain.Env()
+	// cacheKeying is keying, or nil when this unit's source is one the key can't take.
+	cacheKeying := keying
 	if keying != nil {
 		environment = keying.environment
 		if why := unitSourceRefusal(unit, keying.first); why != "" {
+			// Ignored: the unit compiles uncached either way, and stderr is the only place this build says why.
 			fmt.Fprintf(os.Stderr, "native: unit %s compiles uncached: %s\n", unit.name, why)
-			keying = nil
+			cacheKeying = nil
 		}
 	}
-	if keying == nil {
+	if cacheKeying == nil {
 		object, clang, compileUnitObjectError := compileUnitObject(
 			unit,
 			common,
@@ -534,19 +547,23 @@ func compileUnitAs(
 		return path, os.WriteFile(path, object, 0o644)
 	}
 	// keyed is the seconds the unit's key took, a hit's whole cost here, since a hit runs no clang (#m62spx0).
-	var keyed time.Duration
-	var key string
-	native_runtime.Timed(&keyed, func() error { key = keying.key(unit); return nil })
+	keyStarted := time.Now()
+	key := cacheKeying.key(unit)
+	keyed := time.Since(keyStarted)
 	entry := filepath.Join(cache, key)
 	object := filepath.Join(entry, "unit.o")
 	value, _ := unitBuilds.LoadOrStore(entry, &sync.Mutex{})
-	lock := value.(*sync.Mutex)
+	lock, isMutex := value.(*sync.Mutex)
+	if !isMutex {
+		// Invariant: unitBuilds holds only what the LoadOrStore above stores, a *sync.Mutex for every entry.
+		panic(fmt.Sprintf("unit build lock for %s is a %T", entry, value))
+	}
 	lock.Lock()
 	defer lock.Unlock()
 	// Where this process writes, then the build cache: the link the units' directory makes to it names wherever it was
 	// found.
 	if found, ok := native_runtime.CachedFile(object); ok {
-		if !keying.checked(unit) {
+		if !cacheKeying.checked(unit) {
 			native_runtime.BuildLog("cCompile", unit.name, key, "hit", keyed)
 			return found, nil
 		}
@@ -582,9 +599,11 @@ func compileUnitAs(
 			if markUnitCacheOffError := markUnitCacheOff(cache, mismatch); markUnitCacheOffError != nil {
 				marked = "its mark couldn't be written: " + markUnitCacheOffError.Error()
 			}
+			// Ignored: the build goes on with the cold object either way, and this line is how Loom's builder hears of
+			// the mismatch when stderr is read; noteUnitMismatch writes it to the build log too.
 			fmt.Fprintln(os.Stderr, unitMismatchLine(mismatch)+"; the unit cache is "+marked)
 			noteUnitMismatch(mismatch)
-			keying.mismatched.Store(true)
+			cacheKeying.mismatched.Store(true)
 			// The cold bytes are the object, so clang made it: a miss, with the cold compile's seconds.
 			native_runtime.BuildLog("cCompile", unit.name, key, "miss", keyed+clang)
 			path := filepath.Join(directory, "checked-"+unit.name+".o")
@@ -616,6 +635,8 @@ func compileUnitAs(
 	if temporaryDirectoryError != nil {
 		return "", temporaryDirectoryError
 	}
+	// Ignored: once the rename below succeeds this directory is gone, and a leftover .publish- directory is never read
+	// as an entry, whose name is a key.
 	defer os.RemoveAll(published)
 	if writeError := os.WriteFile(filepath.Join(published, "unit.o"), contents, 0o644); writeError != nil {
 		return "", writeError
@@ -647,6 +668,8 @@ func compileUnitObject(
 	if temporaryDirectoryError != nil {
 		return nil, 0, temporaryDirectoryError
 	}
+	// Ignored: the object's bytes are read before this runs, and a leftover .unit- directory sits inside the build's
+	// own directory, which buildUnitsWithLibrary removes.
 	defer os.RemoveAll(temporary)
 	for _, file := range append(
 		[]native_runtime.RuntimeFile{{Name: unit.name, Contents: []byte(unit.source)}},
@@ -672,7 +695,10 @@ func compileUnitObject(
 	var output []byte
 	var clang time.Duration
 	if holdError := jobserver.Hold(func() error {
-		return native_runtime.Timed(&clang, func() (err error) { output, err = command.CombinedOutput(); return err })
+		return native_runtime.Timed(&clang, func() (combinedOutputError error) {
+			output, combinedOutputError = command.CombinedOutput()
+			return combinedOutputError
+		})
 	}); holdError != nil {
 		return nil, 0, fmt.Errorf("native: compiling unit %s: %w\n%s", unit.name, holdError, output)
 	}
@@ -728,6 +754,7 @@ func compileUnits(
 		return nil, passError
 	}
 	if keying != nil && keying.mismatched.Load() {
+		// Ignored: every unit compiles again uncached either way, and stderr is the only place this build says why.
 		fmt.Fprintln(
 			os.Stderr,
 			"native: units compile uncached: a unit's cold check mismatched in this build, so every unit compiles again",
@@ -763,13 +790,21 @@ func buildUnitsWithLibrary(
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// Ignored: the link below has already written the output or failed, and a leftover adamic-units- directory under
+	// the system's temporary directory holds nothing a later build reads.
 	defer os.RemoveAll(directory)
+	// runtimeLibrary is library, or the program's own runtime when library is empty.
+	runtimeLibrary := library
 	if library == "" {
 		// Split and Jobs describe program compilation, never a different runtime archive.
 		runtimeOptions := options
 		runtimeOptions.Split, runtimeOptions.Jobs = false, 0
 		var runtimeLibraryForSourceError error
-		library, runtimeLibraryForSourceError = native_runtime.RuntimeLibraryForSource("", source, runtimeOptions)
+		runtimeLibrary, runtimeLibraryForSourceError = native_runtime.RuntimeLibraryForSource(
+			"",
+			source,
+			runtimeOptions,
+		)
 		if runtimeLibraryForSourceError != nil {
 			return runtimeLibraryForSourceError
 		}
@@ -821,6 +856,7 @@ func buildUnitsWithLibrary(
 	if os.Getenv("ADAMIC_GATE_UNCACHED") != "1" {
 		var newUnitKeyingError error
 		if why, off := unitCacheOff(cache); off {
+			// Ignored: every unit compiles uncached either way, and stderr is the only place this build says why.
 			fmt.Fprintf(os.Stderr, "native: units compile uncached: %s\n", why)
 		} else if keying, newUnitKeyingError = newUnitKeying(
 			unitFirst,
@@ -830,6 +866,7 @@ func buildUnitsWithLibrary(
 			toolchain.Env(),
 			sanitized,
 		); errors.Is(newUnitKeyingError, errorUncachedUnit) {
+			// Ignored: every unit compiles uncached either way, and stderr is the only place this build says why.
 			fmt.Fprintf(os.Stderr, "%v\n", newUnitKeyingError)
 			keying = nil
 		} else if newUnitKeyingError != nil {
@@ -856,11 +893,11 @@ func buildUnitsWithLibrary(
 	// as BuildTSGo links. On macOS ld's debug map records every object it links that carries debug info, a sanitized
 	// build's all do, by the path it was given made absolute, which -oso_prefix takes the directory back off. Named by
 	// their places, a sanitized split binary held the build cache's path 57 times (measured on a Mac, Oct 11).
-	output, absolutePathError := filepath.Abs(output)
+	absoluteOutput, absolutePathError := filepath.Abs(output)
 	if absolutePathError != nil {
 		return absolutePathError
 	}
-	arguments := append(LinkFlags(options), "-o", output)
+	arguments := append(LinkFlags(options), "-o", absoluteOutput)
 	for index, object := range objects {
 		name := fmt.Sprintf("unit-%d.o", index)
 		if symlinkError := os.Symlink(object, filepath.Join(directory, name)); symlinkError != nil {
@@ -868,10 +905,16 @@ func buildUnitsWithLibrary(
 		}
 		arguments = append(arguments, name)
 	}
-	if symlinkError := os.Symlink(filepath.Dir(library), filepath.Join(directory, "runtime")); symlinkError != nil {
+	if symlinkError := os.Symlink(
+		filepath.Dir(runtimeLibrary),
+		filepath.Join(directory, "runtime"),
+	); symlinkError != nil {
 		return symlinkError
 	}
-	arguments = append(arguments, native_runtime.RuntimeLinkFlags(filepath.Join("runtime", filepath.Base(library)))...)
+	arguments = append(
+		arguments,
+		native_runtime.RuntimeLinkFlags(filepath.Join("runtime", filepath.Base(runtimeLibrary)))...,
+	)
 	if archive != "" {
 		if symlinkError := os.Symlink(archive, filepath.Join(directory, checkerArchive)); symlinkError != nil {
 			return symlinkError
@@ -889,10 +932,13 @@ func buildUnitsWithLibrary(
 	var linked []byte
 	var linking time.Duration
 	if holdError := jobserver.Hold(func() error {
-		return native_runtime.Timed(&linking, func() (err error) { linked, err = link.CombinedOutput(); return err })
+		return native_runtime.Timed(&linking, func() (combinedOutputError error) {
+			linked, combinedOutputError = link.CombinedOutput()
+			return combinedOutputError
+		})
 	}); holdError != nil {
 		return fmt.Errorf("native: linking units: %w\n%s", holdError, linked)
 	}
-	native_runtime.BuildLog("cLink", filepath.Base(output), "", "off", linking)
+	native_runtime.BuildLog("cLink", filepath.Base(absoluteOutput), "", "off", linking)
 	return nil
 }

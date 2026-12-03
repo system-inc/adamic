@@ -31,6 +31,7 @@ int main(int argc,char **argv){
 }`
 	for _, sanitized := range []bool{false, true} {
 		test.Run(strconv.FormatBool(sanitized), func(test *testing.T) {
+			test.Parallel()
 			binary := filepath.Join(test.TempDir(), "mixed-union")
 			if buildError := Build(
 				source+"\n",
@@ -48,8 +49,10 @@ int main(int argc,char **argv){
 				{"5", "string", "string"},
 			} {
 				test.Run(sample.argument, func(test *testing.T) {
+					test.Parallel()
 					command := exec.Command(binary, sample.argument)
-					var out, errout bytes.Buffer
+					var out bytes.Buffer
+					var errout bytes.Buffer
 					command.Stdout = &out
 					command.Stderr = &errout
 					runError := command.Run()

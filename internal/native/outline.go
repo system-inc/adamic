@@ -34,6 +34,8 @@ func (nativeEmitter *emitter) moduleMain() string {
 		prefix -= module.Statements
 	}
 	if prefix < 0 {
+		// Invariant: lowering appends each module's statements to Main as it counts them (moduleStatements), so the
+		// counts never sum past Main.
 		panic("native: invalid main module boundaries")
 	}
 	starts := map[int]string{}
@@ -78,6 +80,8 @@ func (nativeEmitter *emitter) moduleMain() string {
 func initializerStatements(source string) []string {
 	tokens, cTokensError := cTokens(source)
 	if cTokensError != nil {
+		// Invariant: source is C the emitter wrote, which closes every literal and comment it opens, all cTokens
+		// refuses.
 		panic(cTokensError)
 	}
 	if len(tokens) > 0 && tokens[0].text == "{" {
@@ -113,6 +117,8 @@ func initializerStatements(source string) []string {
 		}
 	}
 	if strings.TrimSpace(source[begin:]) != "" {
+		// Invariant: the emitter ends every flat statement with a semicolon outside braces and parentheses; a block and
+		// every statement holding a keyword above were returned whole.
 		panic("native: incomplete initializer statement")
 	}
 	return statements
@@ -123,21 +129,25 @@ func initializerStatements(source string) []string {
 func initializerLocals(source string) []initializerLocal {
 	tokens, cTokensError := cTokens(source)
 	if cTokensError != nil {
+		// Invariant: source is C the emitter wrote, which closes every literal and comment it opens, all cTokens
+		// refuses.
 		panic(cTokensError)
 	}
 	var locals []initializerLocal
 	depth, paren, begin := 0, 0, 0
 	for tokenIndex, token := range tokens {
 		if depth == 0 && paren == 0 && tokenIndex == begin {
-			j := tokenIndex
-			for j < len(tokens) && (tokens[j].text == "*" || initializerType(tokens[j].text)) {
-				j++
+			nameIndex := tokenIndex
+			for nameIndex < len(tokens) && (tokens[nameIndex].text == "*" || initializerType(tokens[nameIndex].text)) {
+				nameIndex++
 			}
-			if j > tokenIndex && j < len(tokens) && (strings.HasPrefix(tokens[j].text, "adamic_temporary_") ||
-				strings.HasPrefix(tokens[j].text, "adamic_local_")) {
+			if nameIndex > tokenIndex &&
+				nameIndex < len(tokens) &&
+				(strings.HasPrefix(tokens[nameIndex].text, "adamic_temporary_") ||
+					strings.HasPrefix(tokens[nameIndex].text, "adamic_local_")) {
 				local := initializerLocal{
-					name:  tokens[j].text,
-					of:    strings.TrimSpace(source[token.start:tokens[j].start]),
+					name:  tokens[nameIndex].text,
+					of:    strings.TrimSpace(source[token.start:tokens[nameIndex].start]),
 					start: token.start,
 				}
 				// Lifted initialization is an assignment into backing storage. Pointee
@@ -145,17 +155,20 @@ func initializerLocals(source string) []initializerLocal {
 				if !strings.Contains(local.of, "*") {
 					local.of = strings.TrimPrefix(local.of, "const ")
 				}
-				if j+1 >= len(tokens) {
+				if nameIndex+1 >= len(tokens) {
+					// Invariant: the emitter ends every declaration it writes with a semicolon, so a name is never its
+					// last token.
 					panic("native: incomplete initializer declaration")
 				}
-				switch tokens[j+1].text {
+				switch tokens[nameIndex+1].text {
 				case "=":
 					local.initialized = true
 					// ADAMIC_REGION is also a brace initializer after macro expansion.
-					local.braced = j+2 < len(tokens) && (tokens[j+2].text == "{" || tokens[j+2].text == "ADAMIC_REGION")
-					local.end = tokens[j+1].end
+					local.braced = nameIndex+2 < len(tokens) &&
+						(tokens[nameIndex+2].text == "{" || tokens[nameIndex+2].text == "ADAMIC_REGION")
+					local.end = tokens[nameIndex+1].end
 				case ";":
-					local.end = tokens[j+1].end
+					local.end = tokens[nameIndex+1].end
 				case "[":
 					// initializerStatements keeps this argument buffer with its consumer.
 					continue
@@ -164,6 +177,8 @@ func initializerLocals(source string) []initializerLocal {
 					// structured source statement, which is never cut into chunks.
 					continue
 				default:
+					// Invariant: the emitter declares a root local only as one of the four forms above: initialized,
+					// bare, an argument buffer or an iterator's pair.
 					panic("native: unsupported initializer declarator " + local.name)
 				}
 				locals = append(locals, local)
@@ -200,6 +215,8 @@ func initializerType(token string) bool {
 func initializerTokens(source string) []cToken {
 	tokens, cTokensError := cTokens(source)
 	if cTokensError != nil {
+		// Invariant: source is C the emitter wrote, which closes every literal and comment it opens, all cTokens
+		// refuses.
 		panic(cTokensError)
 	}
 	return tokens
@@ -249,6 +266,8 @@ func (nativeEmitter *emitter) outlineInitializers(parts []initializerPart, clean
 	for index, chunk := range chunks {
 		for _, local := range initializerLocals(chunk.body) {
 			if _, found := owner[local.name]; found {
+				// Invariant: the emitter names a temporary by its module and count, and a local by its number in the
+				// whole program, so no two declarations share a name.
 				panic("native: repeated initializer local " + local.name)
 			}
 			owner[local.name] = index

@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-// Inspect both counted-reference ABI cases; the oracle executes the generated programs.
+// Inspect both counted-reference `ABI` cases; the oracle executes the generated programs.
 func TestParallelMapCompilerABI(test *testing.T) {
 	test.Parallel()
 	for _, result := range []ir.Type{ir.Number, ir.String} {

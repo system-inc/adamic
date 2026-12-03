@@ -9,6 +9,10 @@ import (
 	"strings"
 )
 
+// narrowedAwayMessage is the panic of a number or a boolean the checker narrowed undefined out of,
+// read where a call since put it back (ir.Unwrap). JavaScript would go on computing with undefined.
+const narrowedAwayMessage = "undefined where the checker narrowed it away: a call since the narrowing put it back"
+
 // value emits what an expression needs evaluated first, in JavaScript's order, and returns a C
 // expression that stays valid to the end of the statement.
 func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
@@ -59,8 +63,12 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 	case ir.PromiseValue:
 		return nativeEmitter.promiseValue(expression)
 	case ir.Await:
+		// Invariant: normalization moves every await into a Declare or an Evaluate of its own, and the async emitter
+		// (async_ordinary.go) emits only its operand, so no await reaches an expression.
 		panic("native: await was not exposed before state cutting")
 	case ir.Yield:
+		// Invariant: a yield appears only as an Evaluate of its own (ir.Yield), whose operand alone the state emitter
+		// (async_ordinary.go) emits, so no yield reaches an expression.
 		panic("native: yield was not exposed before state cutting")
 	case ir.GeneratorNext:
 		return nativeEmitter.generatorNext(expression)
@@ -540,7 +548,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 		)
 		target := nativeEmitter.temporary()
 		nativeEmitter.line("const adamic_closure *%s = %s->cells[0]->value.reference;", target, closure)
-		// For a class-method entry, the bind factory captures NULL in cells[0],
+		// For a class-method entry, the bind factory captures `NULL` in cells[0],
 		// with the entry stored separately in bound_method_storage. Other targets
 		// are closures from adamic_object_callee or the ordinary function operand.
 		// boundLengthMethodEntry refuses observations of entry-backed bindings.
@@ -562,7 +570,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			return nativeEmitter.callThrough(expression, nativeEmitter.value(expression.Closure), "")
 		}
 		if check != nil && property.Optional {
-			// lower's callClosure keeps a checked o?.m() on the plain road.
+			// Invariant: lower's callClosure keeps a checked o?.m() on the plain road, never a method callee.
 			panic("compiler bug: a checked method callee read through ?.")
 		}
 		// object.name(...) through an interface, checked or not (ir.MethodCallee). The object stays
@@ -575,13 +583,13 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 		}
 		// object?.name(...): undefined, the method not looked up and the arguments not evaluated,
 		// where the object is undefined, as JavaScript's chain stops there. object?.name?.(...) is this
-		// around callThrough's optional call (optionalCallThrough); null is NULL in an object's slot too.
+		// around callThrough's optional call (optionalCallThrough); null is `NULL` in an object's slot too.
 		text, value, owned := nativeEmitter.asideWith(
 			func() string { return nativeEmitter.callThrough(expression, "", receiver) },
 		)
 		result := "0"
 		if expression.Returns != 0 {
-			// Undefined: NULL for a reference, which zero isn't for a string.
+			// Undefined: `NULL` for a reference, which zero isn't for a string.
 			undefined := "NULL"
 			if !expression.Returns.IsReference() {
 				undefined = zero(expression.Returns)
@@ -1076,7 +1084,7 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 			fmt.Sprintf("%s == NULL ? NULL : adamic_retain(%s->reference)", slot, slot),
 		)
 	case ir.WeakCollectionHas:
-		// A key with no handle was never in any collection: adamic_weak_key_find gives NULL, which the
+		// A key with no handle was never in any collection: adamic_weak_key_find gives `NULL`, which the
 		// lookup answers false.
 		collection := nativeEmitter.value(expression.Collection)
 		key := nativeEmitter.value(expression.Key)
@@ -1414,10 +1422,6 @@ func (nativeEmitter *emitter) binary(operator ir.Operator, operandType ir.Type, 
 	}
 	return fmt.Sprintf("(%s %s %s)", left, cOperators[operator], right)
 }
-
-// narrowedAwayMessage is the panic of a number or a boolean the checker narrowed undefined out of,
-// read where a call since put it back (ir.Unwrap). JavaScript would go on computing with undefined.
-const narrowedAwayMessage = "undefined where the checker narrowed it away: a call since the narrowing put it back"
 
 func (nativeEmitter *emitter) makeClosure(expression ir.MakeClosure, bound bool, graphTypes []int) string {
 	target := nativeEmitter.program.Functions[expression.Function]

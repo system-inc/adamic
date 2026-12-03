@@ -29,34 +29,34 @@ func regexCompatibleCases(test *testing.T, cases []regexCase) []regexCase {
 			flags += "d"
 		}
 		key := regexCase.Pattern + flags + fmt.Sprint(regexCase.PatternUnits)
-		err, seen := programs[key]
+		compatibilityError, seen := programs[key]
 		if !seen {
 			var program *regex.Program
 			if regexCase.PatternUnits != nil {
-				program, err = regex.CompileUTF16(regexCase.PatternUnits, flags)
+				program, compatibilityError = regex.CompileUTF16(regexCase.PatternUnits, flags)
 			} else {
-				program, err = regex.Compile(regexCase.Pattern, flags)
+				program, compatibilityError = regex.Compile(regexCase.Pattern, flags)
 			}
-			if err != nil {
-				test.Fatal(err)
+			if compatibilityError != nil {
+				test.Fatal(compatibilityError)
 			}
-			err = program.NativeCompatibility()
-			programs[key] = err
-			if err != nil {
+			compatibilityError = program.NativeCompatibility()
+			programs[key] = compatibilityError
+			if compatibilityError != nil {
 				var divergence *regex.V8DivergenceError
-				if !errors.As(err, &divergence) {
-					test.Fatal(err)
+				if !errors.As(compatibilityError, &divergence) {
+					test.Fatal(compatibilityError)
 				}
 				test.Logf(
 					"REFUSED pattern=%q units=%v flags=%q: %v",
 					regexCase.Pattern,
 					regexCase.PatternUnits,
 					flags,
-					err,
+					compatibilityError,
 				)
 			}
 		}
-		if err != nil {
+		if compatibilityError != nil {
 			refused++
 			continue
 		}

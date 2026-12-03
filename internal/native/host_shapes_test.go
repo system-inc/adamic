@@ -24,7 +24,7 @@ import (
 
 // A runtime shape is a host's when its methods are adamic_host_methods, or adamic_groups_methods for a
 // RegExp match's groups object (adamic.h's adamic_host_shape), and nothing makes
-// that so: a shape whose methods are NULL reads as a plain object by a run-time key, so
+// that so: a shape whose methods are `NULL` reads as a plain object by a run-time key, so
 // Object.prototype's closures stand in for a Stats' members and an iterator's internal slots go out
 // as values. Nothing at run time catches that, so this test
 // is the guard (#ey7aysy, Adamic's and Language's conditions): it finds every adamic_shape the runtime
@@ -531,7 +531,7 @@ var hostShapeTable = []hostShapeRow{
 		refused: nullableRefusal,
 	},
 	// adamic_object_spread_with's results (#5c0z219): a spread's object is a plain one on Node, and so is its
-	// shape here, interned with NULL methods. No program lowers to the call until Emit's half of #7nhzq7h, so
+	// shape here, interned with `NULL` methods. No program lowers to the call until Emit's half of #7nhzq7h, so
 	// object_spread_test.go's harness is the pin: it reads each result by a run-time key beside Node.
 	{
 		file:    hostShapeRuntime + "object_spread.c",
@@ -1161,7 +1161,7 @@ var hostShapeScan struct {
 	once         sync.Once
 	shapes       []foundShape
 	unclassified []string
-	err          error
+	scanError    error
 }
 
 // scannedHostShapes scans the runtime and the generators once for every test that reads them.
@@ -1171,19 +1171,19 @@ func scannedHostShapes(test *testing.T) ([]foundShape, []string) {
 		// Reads: internal/native_runtime/c/*.[ch]
 		shapes, unclassified, runtimeShapesError := runtimeShapes(filepath.Join("..", "..", hostShapeRuntime))
 		if runtimeShapesError != nil {
-			hostShapeScan.err = runtimeShapesError
+			hostShapeScan.scanError = runtimeShapesError
 			return
 		}
 		generated, generatedUnclassified, generatedShapesError := generatedShapes(filepath.Join("..", ".."))
 		if generatedShapesError != nil {
-			hostShapeScan.err = generatedShapesError
+			hostShapeScan.scanError = generatedShapesError
 			return
 		}
 		hostShapeScan.shapes = append(shapes, generated...)
 		hostShapeScan.unclassified = append(unclassified, generatedUnclassified...)
 	})
-	if hostShapeScan.err != nil {
-		test.Fatal(hostShapeScan.err)
+	if hostShapeScan.scanError != nil {
+		test.Fatal(hostShapeScan.scanError)
 	}
 	return hostShapeScan.shapes, hostShapeScan.unclassified
 }

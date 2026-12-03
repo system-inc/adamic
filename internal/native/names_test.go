@@ -78,12 +78,12 @@ func TestSourceNamesDoNotMove(test *testing.T) {
 	}
 	original := C(before)
 	bodies := map[string]string{}
-	e := &emitter{program: before}
+	namingEmitter := &emitter{program: before}
 	for index, function := range before.Functions {
 		if function.Source.Module == "" {
 			test.Fatalf("missing source for %s", function.Name)
 		}
-		name := e.functionName(index)
+		name := namingEmitter.functionName(index)
 		if _, found := bodies[name]; found {
 			test.Fatalf("colliding declaration %s", name)
 		}
@@ -422,8 +422,8 @@ func TestStableLiteralIdentity(test *testing.T) {
 	if stringName("preceding") == name || !strings.Contains(before, "&"+name) || !strings.Contains(after, "&"+name) {
 		test.Fatal("literal contents lost their identity")
 	}
-	a, b := strings.Index(before, "int main("), strings.Index(after, "int main(")
-	if before[a:] != after[b:] {
+	beforeMain, afterMain := strings.Index(before, "int main("), strings.Index(after, "int main(")
+	if before[beforeMain:] != after[afterMain:] {
 		test.Fatal("preceding literal moved emitted reference")
 	}
 }
@@ -465,16 +465,16 @@ func TestStableEmissionIsDeterministic(test *testing.T) {
 	if C(first) != want || C(second) != want {
 		test.Fatal("same source changed emitted C")
 	}
-	h, a, splitCError := splitC(want)
+	firstHeader, firstUnits, splitCError := splitC(want)
 	if splitCError != nil {
 		test.Fatal(splitCError)
 	}
-	h2, b, splitCError := splitC(C(second))
-	if splitCError != nil || h != h2 || len(a) != len(b) {
+	secondHeader, secondUnits, splitCError := splitC(C(second))
+	if splitCError != nil || firstHeader != secondHeader || len(firstUnits) != len(secondUnits) {
 		test.Fatal("same source changed split output")
 	}
-	for index := range a {
-		if a[index] != b[index] {
+	for index := range firstUnits {
+		if firstUnits[index] != secondUnits[index] {
 			test.Fatal("same source changed split unit")
 		}
 	}
@@ -611,7 +611,8 @@ func stableProgramMatchesNode(test *testing.T, entry, code string) {
 		command, release := boundedrun.Command(15*time.Second, name, arguments...)
 		defer release()
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
 		if runError := command.Run(); runError != nil || stderr.Len() != 0 {
 			test.Fatalf("%s: %v; stderr %s", name, runError, &stderr)
@@ -872,9 +873,12 @@ func TestStableCFromDifferentCheckoutsAndWorkingDirectories(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	var wantC, wantJS string
+	var wantC string
+	var wantJs string
 	for _, absolute := range entries {
 		for _, cwd := range working {
+			// Not parallel: each subtest changes the process's working directory (test.Chdir), and compares its C and
+			// JavaScript with the first subtest's, held in wantC and wantJs.
 			test.Run(filepath.ToSlash(strings.TrimPrefix(absolute, root))+
 				"/"+
 				filepath.Base(cwd), func(test *testing.T) {
@@ -894,16 +898,16 @@ func TestStableCFromDifferentCheckoutsAndWorkingDirectories(test *testing.T) {
 				if lowerError != nil {
 					test.Fatal(lowerError)
 				}
-				gotC, gotJS := C(lowered), javascript.JavaScript(lowered)
-				if strings.Contains(gotC, root) || strings.Contains(gotJS, root) {
+				gotC, gotJs := C(lowered), javascript.JavaScript(lowered)
+				if strings.Contains(gotC, root) || strings.Contains(gotJs, root) {
 					test.Fatal("emitted code contains checkout or working directory")
 				}
 				if wantC == "" {
-					wantC, wantJS = gotC, gotJS
-				} else if gotC != wantC || gotJS != wantJS {
+					wantC, wantJs = gotC, gotJs
+				} else if gotC != wantC || gotJs != wantJs {
 					test.Fatal("source path or working directory changed C or JS bytes")
 				}
-				test.Logf("%d C bytes and %d JS bytes identical", len(gotC), len(gotJS))
+				test.Logf("%d C bytes and %d JS bytes identical", len(gotC), len(gotJs))
 			})
 		}
 	}

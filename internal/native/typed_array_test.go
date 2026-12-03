@@ -28,6 +28,7 @@ func TestTypedArrayRuntime(test *testing.T) {
 			name = "sanitized"
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			binary := filepath.Join(test.TempDir(), "typed-arrays")
 			if buildError := Build(
 				string(source),

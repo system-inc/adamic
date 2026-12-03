@@ -41,7 +41,7 @@ func (nativeEmitter *emitter) signature(function int) string {
 	parameters := []string{}
 	name := nativeEmitter.functionName(function)
 	if nativeEmitter.inRegion {
-		// The version that makes its result in the region it's handed, never NULL (region.go).
+		// The version that makes its result in the region it's handed, never `NULL` (region.go).
 		parameters = append(parameters, "adamic_region *region")
 		name = nativeEmitter.regionFunctionName(function)
 	}
@@ -73,7 +73,9 @@ func stackCheck(name string) string {
 // functionBody emits a function's body. A string parameter is retained on entry and released on
 // every way out, like any local, so a function may reassign it without touching its caller's.
 func (nativeEmitter *emitter) functionBody(function ir.Function) {
-	nativeEmitter.function = &function
+	// emitting is the emitter's own copy of function, which its statements read through nativeEmitter.function.
+	emitting := function
+	nativeEmitter.function = &emitting
 	nativeEmitter.functionDepth = len(nativeEmitter.scopes)
 	nativeEmitter.scopes = append(nativeEmitter.scopes, nil)
 	// Recursion that runs out of stack panics, as Node's does, rather than crashing (stack.c). The
@@ -141,6 +143,8 @@ func (nativeEmitter *emitter) functionBody(function ir.Function) {
 		local := nativeEmitter.program.Locals[parameter]
 		if local.Captured {
 			if local.EnvironmentCell && local.Type.IsReference() && local.Borrowed {
+				// Invariant: lowering's borrow runs once every environment cell is made, and never marks a parameter
+				// a cell holds borrowed, since the cell owns it.
 				panic(fmt.Sprintf("native: a store into the borrowed parameter %s", local.Name))
 			}
 			// The cell owns the incoming value. No independent raw parameter survives entry.
@@ -360,6 +364,8 @@ func (nativeEmitter *emitter) arguments(call ir.Call) []string {
 // Method), the receiver's own function value or its class's method, found before the arguments are
 // evaluated, as JavaScript reads object.name first.
 func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure string, receiver string) string {
+	// functionValue is closure, or the function value the receiver's lookup finds in its place.
+	functionValue := closure
 	method := ""
 	exactCount := false
 	// What a void call releases of its result: closureArm where it calls closure (or the proven
@@ -395,20 +401,22 @@ func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure str
 			}
 			if property.View != "" {
 				if expression.Optional {
-					// Lowering stops an optional call through a checked view (unemittableCheckedViewRead).
+					// Invariant: lowering stops an optional call through a checked view (unemittableCheckedViewRead).
 					panic("compiler bug: an optional call through a checked view")
 				}
 				property.Method = false
 				var checked bool
-				closure, checked = readUnionViewAt(nativeEmitter, property, receiver)
+				functionValue, checked = readUnionViewAt(nativeEmitter, property, receiver)
 				if !checked {
+					// Invariant: lowering's readiness keeps a method's view only where certifiedUntaggedCallableRead
+					// holds of its contract, a certified callable or a union of them, which readUnionViewAt reads.
 					panic("compiler bug: unavailable callable view read")
 				}
 				if check != nil {
-					nativeEmitter.checkMethodCallee(check, closure+" == NULL")
+					nativeEmitter.checkMethodCallee(check, functionValue+" == NULL")
 				}
 			} else {
-				closure = nativeEmitter.own(ir.Closure, fmt.Sprintf(
+				functionValue = nativeEmitter.own(ir.Closure, fmt.Sprintf(
 					"adamic_retain(adamic_object_callee(%s, %s, &%s, &%s))",
 					receiver,
 					cString(property.Name),
@@ -420,7 +428,7 @@ func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure str
 					// non-null assertion) included, as Node's o.m?.() does.
 					return nativeEmitter.optionalCallThrough(
 						expression,
-						closure,
+						functionValue,
 						receiver,
 						method,
 						closureArm,
@@ -430,13 +438,13 @@ func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure str
 				if check != nil {
 					nativeEmitter.checkMethodCallee(
 						check,
-						fmt.Sprintf("%s == NULL && !(%s)", closure, nativeEmitter.methodPresent(method)),
+						fmt.Sprintf("%s == NULL && !(%s)", functionValue, nativeEmitter.methodPresent(method)),
 					)
 				} else {
 					const missing = "compiler bug: a method the checker proved is there is missing"
 					nativeEmitter.line(
 						"if (%s == NULL && !(%s)) adamic_panic(%s, %d);",
-						closure,
+						functionValue,
 						nativeEmitter.methodPresent(method),
 						cString(missing),
 						len(missing),
@@ -445,9 +453,10 @@ func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure str
 			}
 		}
 	} else if expression.Optional {
-		// callback?.(...) on a function value that may be undefined (ir.CallClosure's Optional). A bound
-		// call's target and a sibling's code are always there: lowering makes neither optional.
+		// callback?.(...) on a function value that may be undefined (ir.CallClosure's Optional).
 		if expression.Bound || expression.Direct > 0 {
+			// Invariant: a bound call's target and a sibling's code are always there, so lowering makes neither
+			// optional.
 			panic("compiler bug: an optional call of a bound target or a sibling's code")
 		}
 		// closure may be C that reads where the value lives, a global's retained read or a field's, so
@@ -458,10 +467,10 @@ func (nativeEmitter *emitter) callThrough(expression ir.CallClosure, closure str
 		// or an expression-assigned local's too, and an argument that writes the place, a clear() setting
 		// cb = undefined, lets go of the place's count, not this one.
 		callee := nativeEmitter.temporary()
-		nativeEmitter.line("%s %s = %s;", cType(ir.Closure), callee, closure)
+		nativeEmitter.line("%s %s = %s;", cType(ir.Closure), callee, functionValue)
 		return nativeEmitter.optionalCallThrough(expression, callee, receiver, method, closureArm, methodArm)
 	}
-	return nativeEmitter.calledThrough(expression, closure, receiver, method, exactCount, closureArm, methodArm)
+	return nativeEmitter.calledThrough(expression, functionValue, receiver, method, exactCount, closureArm, methodArm)
 }
 
 // optionalCallThrough is an optional call once its callee is read, the one read of it: object.name?.(...)
@@ -479,7 +488,7 @@ func (nativeEmitter *emitter) optionalCallThrough(
 	})
 	result := "0"
 	if expression.Returns != 0 {
-		// Undefined: NULL for a reference, which zero isn't for a string.
+		// Undefined: `NULL` for a reference, which zero isn't for a string.
 		undefined := "NULL"
 		if !expression.Returns.IsReference() {
 			undefined = zero(expression.Returns)
@@ -514,7 +523,7 @@ func (nativeEmitter *emitter) optionalCallThrough(
 }
 
 // calledThrough is callThrough once what it calls is found: closure, or through an interface the
-// receiver's own function value (closure, NULL where its class's method, method, runs instead), or
+// receiver's own function value (closure, `NULL` where its class's method, method, runs instead), or
 // the proven method alone (method, called with its count where exactCount says so).
 func (nativeEmitter *emitter) calledThrough(
 	expression ir.CallClosure,
@@ -522,7 +531,8 @@ func (nativeEmitter *emitter) calledThrough(
 	exactCount bool,
 	closureArm, methodArm ir.Discard,
 ) string {
-	var packed, count string
+	var packed string
+	var count string
 	// A bare field's call through a checked callable view packs by the view's signature. A narrowed
 	// one packs as the plain road did before it took this one (#0bxc4jh), as lowering's spread stop
 	// asks only of a bare field.
@@ -656,7 +666,7 @@ func (nativeEmitter *emitter) calledThrough(
 			nativeEmitter.line("%s", nativeEmitter.discard(closureArm, closure, result))
 			return "0"
 		}
-		// Whichever arm ran: closure is NULL where the class's method did.
+		// Whichever arm ran: closure is `NULL` where the class's method did.
 		if nativeEmitter.discarding(closureArm) {
 			nativeEmitter.line("if (%s != NULL) {", closure)
 			nativeEmitter.line("\t%s", nativeEmitter.discard(closureArm, closure, result))
@@ -705,6 +715,8 @@ func (nativeEmitter *emitter) checkMethodCallee(check ir.Expression, absent stri
 		nativeEmitter.line("\tadamic_panic((%s)->bytes, (%s)->length);", message, message)
 		nativeEmitter.line("}")
 	default:
+		// Invariant: ir.MethodCallee hands back a check only as a Defined or a Coalesce, and its callers pass none it
+		// gave as nil.
 		panic(fmt.Sprintf("compiler bug: a method callee checked by %T", check))
 	}
 }
@@ -729,7 +741,7 @@ func (nativeEmitter *emitter) discard(discard ir.Discard, closure, result string
 			return fmt.Sprintf("adamic_closure_discard(%s, %s);", closure, result)
 		}
 	case ir.DiscardMixed:
-		// Lowering says not yet to such a call (voidDiscards): it never reaches the emitter.
+		// Invariant: lowering says not yet to such a call (voidDiscards), so it never reaches the emitter.
 		panic("native: a void call whose targets disagree on releasing their result")
 	}
 	return ""

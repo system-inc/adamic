@@ -18,6 +18,7 @@ func (nativeEmitter *emitter) libraryLanguageValue(value ir.Expression) string {
 	case ir.LibraryGlobal:
 		return fmt.Sprintf("(%s)adamic_library_identity(%d)", cType(value.Type()), libraryIdentityIndex(value.Name))
 	}
+	// Invariant: evaluate (emit_expressions.go) hands this only an ObjectKeys, a ClosureSelf or a LibraryGlobal.
 	panic(fmt.Sprintf("native: no library language value for %T", value))
 }
 
@@ -27,5 +28,6 @@ func libraryIdentityIndex(name string) int {
 			return index
 		}
 	}
+	// Invariant: lowering's libraryGlobalValue makes a LibraryGlobal only of the seven names above.
 	panic("native: unknown library identity " + name)
 }

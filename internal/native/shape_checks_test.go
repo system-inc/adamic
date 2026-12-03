@@ -2,7 +2,6 @@ package native
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -48,7 +47,8 @@ func checkUnallocatedShapeStartup(test *testing.T, source, kind string) {
 	code := C(program)
 	declarations := regexp.MustCompile(`static const adamic_shape (\w+) =`).FindAllStringSubmatch(code, -1)
 	checks := regexp.MustCompile(`(?m)^\tadamic_shape_check\(&([A-Za-z_0-9]+)\);$`).FindAllStringSubmatch(code, -1)
-	var names, checked []string
+	var names []string
+	var checked []string
 	for _, declaration := range declarations {
 		names = append(names, declaration[1])
 	}
@@ -101,7 +101,7 @@ func checkUnallocatedShapeStartup(test *testing.T, source, kind string) {
 		!strings.Contains(string(mutant.stderr), "inconsistent shape kind for field") {
 		test.Fatalf("startup mutant escaped before user code: %+v", mutant)
 	}
-	test.Log(fmt.Sprintf("unallocated %s bitmap mismatch caught before Node's alive line", kind))
+	test.Logf("unallocated %s bitmap mismatch caught before Node's alive line", kind)
 }
 
 func TestCountedPublicShapeStartup(test *testing.T) {

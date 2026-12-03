@@ -52,12 +52,18 @@ func TestNodeBufferRuntimeWithoutDeclarations(test *testing.T) {
 	source.WriteString("import { Buffer } from 'node:buffer'; import { createHash } from 'node:crypto';\n")
 	for _, value := range []string{"", "YQ==", " Y W\nJ\tj = = ", "YWJj====", "-__v", "Y!W@J#j"} {
 		print(stringify(call("buffer_from", 2, ir.Uint8Array, text(value)), 3))
-		quoted, _ := json.Marshal(value)
+		quoted, encodeError := json.Marshal(value)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(&source, "console.log(Buffer.from(%s,'base64').toString('hex'));\n", quoted)
 	}
 	for _, value := range []string{"", "abc", "héllo 🌍", "a\x00b"} {
 		print(stringify(call("buffer_from", 0, ir.Uint8Array, text(value)), 2))
-		quoted, _ := json.Marshal(value)
+		quoted, encodeError := json.Marshal(value)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(&source, "console.log(Buffer.from(%s,'utf8').toString('base64'));\n", quoted)
 	}
 	for _, values := range [][]int{
@@ -68,7 +74,10 @@ func TestNodeBufferRuntimeWithoutDeclarations(test *testing.T) {
 		{0xf4, 0x90, 0x80, 0x80},
 	} {
 		print(stringify(call("buffer_from", 0, ir.Uint8Array, stringify(bytes(values), 0)), 3))
-		encoded, _ := json.Marshal(values)
+		encoded, encodeError := json.Marshal(values)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(
 			&source,
 			"console.log(Buffer.from(Buffer.from(%s).toString('utf8'),'utf8').toString('hex'));\n",
@@ -89,7 +98,10 @@ func TestNodeBufferRuntimeWithoutDeclarations(test *testing.T) {
 			ir.String,
 			call("hash_update", 0, ir.Object, call("hash_new", 0, ir.Object), decoded),
 		))
-		encoded, _ := json.Marshal(values)
+		encoded, encodeError := json.Marshal(values)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		fmt.Fprintf(
 			&source,
 			"{ const text=Buffer.from(%s).toString('utf16le'); console.log(Buffer.from(text,'utf16le').toString('hex')); console.log(createHash('sha256').update(text).digest('hex')); }\n",

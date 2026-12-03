@@ -13,7 +13,7 @@ func (nativeEmitter *emitter) parallelMap(expression ir.ParallelMap) string {
 	if expression.Moved {
 		name = "adamic_parallel_map_move"
 	}
-	// Keep the ordinary program's explicit ABI declaration. Async programs use
+	// Keep the ordinary program's explicit `ABI` declaration. Async programs use
 	// adamic.h's declaration so split units need no external prototype ownership.
 	if expression.Moved || !nativeEmitter.program.HasPromises() {
 		declaration := fmt.Sprintf(
@@ -32,10 +32,12 @@ func (nativeEmitter *emitter) parallelMap(expression ir.ParallelMap) string {
 			nativeEmitter.program.Locals[read.Local].Global ||
 			nativeEmitter.program.Locals[read.Local].Captured ||
 			nativeEmitter.program.Locals[read.Local].Borrowed {
+			// Invariant: lowering's checkMove admits a move only of a const local declared in the call's own block
+			// inside a function and read nowhere else, so neither a global, a captured local nor a parameter.
 			panic("parallel move without an owned local binding")
 		}
 		// Operand evaluation has completed. The statement now owns the shell;
-		// source scope cleanup sees NULL, including when the join propagates error.
+		// source scope cleanup sees `NULL`, including when the join propagates error.
 		items = nativeEmitter.own(ir.Array, items)
 		nativeEmitter.line("%s = NULL;", nativeEmitter.localName(read.Local))
 	}

@@ -6,7 +6,10 @@ import (
 )
 
 func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment) string {
-	var left, receiver, key, index string
+	var left string
+	var receiver string
+	var key string
+	var index string
 	var storage ir.Type
 	var right ir.Expression
 	// Through a checked view, the field is read and written as a plain read and = through it are.
@@ -71,6 +74,7 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 			)
 		}
 	default:
+		// Invariant: lowering's logicalAssignment writes only an Assign, a SetProperty or a SetIndex.
 		panic(fmt.Sprintf("native: no logical assignment for %T", expression.Write))
 	}
 	leftType := expression.Read.Type()
@@ -161,6 +165,9 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 			member(storage),
 			slotted(storage, stored),
 		)
+	default:
+		// Invariant: the switch on expression.Write above panics on any write but these three.
+		panic(fmt.Sprintf("native: no logical assignment for %T", expression.Write))
 	}
 	nativeEmitter.assignLogicalResult(result, storage, expression.Of, value)
 	for index := len(owned) - 1; index >= 0; index-- {
@@ -179,12 +186,14 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 }
 
 func (nativeEmitter *emitter) assignLogicalResult(result string, from, to ir.Type, value string) {
+	// unwrapped is value, or a maybe's present member where to is the type it holds, and unwrappedType its type.
+	unwrapped, unwrappedType := value, from
 	if from.IsMaybe() && to == from.Present() {
-		value, from = value+"."+member(from.Present()), from.Present()
+		unwrapped, unwrappedType = value+"."+member(from.Present()), from.Present()
 	}
-	value, fresh := logicalConverted(from, to, value)
+	assigned, fresh := logicalConverted(unwrappedType, to, unwrapped)
 	if to.IsReference() && !fresh {
-		value = retained(value)
+		assigned = retained(assigned)
 	}
-	nativeEmitter.line("%s = %s;", result, value)
+	nativeEmitter.line("%s = %s;", result, assigned)
 }

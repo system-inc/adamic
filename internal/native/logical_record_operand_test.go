@@ -30,7 +30,7 @@ console.log(` + "`${again && again['built']}`" + `);
 console.log(` + "`${again && again['absent']}`" + `);
 console.log(` + "`${made(false, 'built') && 'never'}`" + `);
 const kept = made(true, 'built') && ['joined', 'late'].join(' ');
-console.log(` + "`${kept}`" + `);`
+console.log(` + "`${kept}`);"
 
 // Node prints fallback-a, localized-a, fallback-b, value, made here, undefined, undefined and
 // joined late. Lowered with the missing arm as the right side instead of undefined, native prints

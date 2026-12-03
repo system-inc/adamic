@@ -10,27 +10,27 @@ func (nativeEmitter *emitter) nodeBufferCall(call ir.NodeBufferCall) string {
 	if call.Function == "buffer_index_of" {
 		return nativeEmitter.nodeBufferIndexOf(call)
 	}
-	args := []string{}
-	for _, arg := range call.Arguments {
-		args = append(args, nativeEmitter.value(arg))
+	arguments := []string{}
+	for _, argument := range call.Arguments {
+		arguments = append(arguments, nativeEmitter.value(argument))
 	}
 	switch call.Function {
 	case "buffer_from", "buffer_string", "hash_update":
-		args = append(args, fmt.Sprint(call.Encoding))
+		arguments = append(arguments, fmt.Sprint(call.Encoding))
 	}
-	code := "adamic_node_" + call.Function + "(" + strings.Join(args, ", ") + ")"
+	code := "adamic_node_" + call.Function + "(" + strings.Join(arguments, ", ") + ")"
 	// Buffer.from(number[]) converts each number with ToUint8, as a Uint8Array made from them does;
 	// Buffer.from(aBuffer) copies bytes. One name serves both, so the JavaScript backend's
 	// Buffer.from stays one call.
 	if call.Function == "buffer_copy" && call.Arguments[0].Type() == ir.Array {
-		code = "adamic_typed_array_from_numbers(adamic_typed_array_uint8, " + args[0] + ")"
+		code = "adamic_typed_array_from_numbers(adamic_typed_array_uint8, " + arguments[0] + ")"
 	}
 	if !call.Returns.IsReference() {
 		return nativeEmitter.snapshot(call.Returns, code)
 	}
 	result := nativeEmitter.own(call.Returns, code)
 	// Buffer.allocUnsafe's size out of range, or one it can't allocate, leaves Node's RangeError
-	// pending and makes no Buffer: the NULL it owns is let go of on the way to the catch.
+	// pending and makes no Buffer: the `NULL` it owns is let go of on the way to the catch.
 	if call.MayThrow() {
 		nativeEmitter.checkThrown()
 	}

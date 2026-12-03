@@ -97,6 +97,8 @@ func (nativeEmitter *emitter) narrow(narrow ir.Narrow) string {
 		// Union would take its bits for a pointer.
 		if narrow.ReferencesMessage != "" {
 			if narrow.To.Present() != ir.Record {
+				// Invariant: lowering sets ReferencesMessage only on cast_dictionary_view.go's checked narrow to a
+				// Record.
 				panic("compiler bug: a references test on a narrow to other than a record")
 			}
 			nativeEmitter.line(
@@ -109,6 +111,7 @@ func (nativeEmitter *emitter) narrow(narrow ir.Narrow) string {
 			nativeEmitter.line("}")
 		}
 	} else if narrow.ReferencesMessage != "" {
+		// Invariant: lowering sets ReferencesMessage only on cast_dictionary_view.go's checked narrow to a Record.
 		panic("compiler bug: a references test on an unchecked narrow")
 	}
 	switch narrow.To {

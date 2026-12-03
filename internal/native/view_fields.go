@@ -27,10 +27,11 @@ func (nativeEmitter *emitter) viewFieldAt(property ir.Property, object string) s
 	if property.Unset {
 		return nativeEmitter.placeholderViewField(property, object)
 	}
-	if object == "" {
-		object = nativeEmitter.value(property.Object)
+	receiver := object
+	if receiver == "" {
+		receiver = nativeEmitter.value(property.Object)
 	}
-	value := nativeEmitter.viewFieldObject(property, object)
+	value := nativeEmitter.viewFieldObject(property, receiver)
 	nativeEmitter.staticViewRead(property, value)
 	return value
 }

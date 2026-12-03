@@ -63,12 +63,13 @@ func arrayElementWitness(
 	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
-	run := func(env []string, name string, args ...string) ([]byte, []byte, error) {
+	run := func(env []string, name string, arguments ...string) ([]byte, []byte, error) {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		command := exec.CommandContext(timeoutContext, name, args...)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
 		command.Env = append(os.Environ(), env...)
-		var out, diagnostic bytes.Buffer
+		var out bytes.Buffer
+		var diagnostic bytes.Buffer
 		command.Stdout = &out
 		command.Stderr = &diagnostic
 		runError := command.Run()
@@ -495,7 +496,8 @@ func scalarElementAnswer(test *testing.T, binary, kind, which string) string {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	var out, diagnostic bytes.Buffer
+	var out bytes.Buffer
+	var diagnostic bytes.Buffer
 	command := exec.CommandContext(timeoutContext, binary, kind, which)
 	command.Stdout = &out
 	command.Stderr = &diagnostic
