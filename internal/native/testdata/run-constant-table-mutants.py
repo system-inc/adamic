@@ -4,10 +4,10 @@ import json, os, subprocess, tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[3]
 mutants=[
- ('small-function-table','if e.function != nil && len(literal.Elements) < constantNumbers {','if false && e.function != nil && len(literal.Elements) < constantNumbers {','TestConstantNumbersSmallFunctionsInline'),
+ ('small-function-table','if nativeEmitter.function != nil && len(literal.Elements) < constantNumbers {','if false && nativeEmitter.function != nil && len(literal.Elements) < constantNumbers {','TestConstantNumbersSmallFunctionsInline'),
  ('shared-template-not-copy','adamic_array *array = adamic_array_make(count, adamic_ir_Number);\n for (size_t index = 0; index < count; index++) {\n  adamic_array_push(array, (adamic_value){.number = values[index]});\n }\n return array;','static adamic_array template; template.heap.kind = adamic_kind_array; template.length = count; template.capacity = count; template.elements = (adamic_value *)(void *)values; return &template;','TestConstantTablesLoopFreshness'),
- ('number-table-identity','e.sharedDeclaration("adamic_numbers", data)','e.sharedDeclaration("adamic_numbers", "constant")','TestConstantTablesSplitSanitized'),
- ('record-table-identity','e.sharedDeclaration("adamic_record_table", data)','e.sharedDeclaration("adamic_record_table", "constant")','TestConstantTablesSplitSanitized'),
+ ('number-table-identity','nativeEmitter.sharedDeclaration("adamic_numbers", data)','nativeEmitter.sharedDeclaration("adamic_numbers", "constant")','TestConstantTablesSplitSanitized'),
+ ('record-table-identity','nativeEmitter.sharedDeclaration("adamic_record_table", data)','nativeEmitter.sharedDeclaration("adamic_record_table", "constant")','TestConstantTablesSplitSanitized'),
  ('truncated-number-copy','index < count','index + 1 < count','TestConstantNumbersFreshAndSignedZero'),
  ('lost-signed-zero','value = -value','value = 0 - value','TestConstantNumbersFreshAndSignedZero'),
  ('runtime-call-as-constant','case ir.NumberConstant:','case ir.Call: return 0, true\n case ir.NumberConstant:','TestConstantEvaluationOrder'),
@@ -15,8 +15,8 @@ mutants=[
  ('wrong-record-row','object->slots[%d] = values[row][%d];','object->slots[%d] = values[0][%d];','TestConstantTablesSplitSanitized'),
  ('wrong-array-offset','offsets[row * %d + %d]','offsets[0 * %d + %d]','TestConstantTablesSplitSanitized'),
  ('unbounded-constructor','const constantRecordFields = 16','const constantRecordFields = 256','TestConstantRecordConstructorsStayBounded'),
- ('lost-program-placement','literal.Record || literal.ProgramRegion ||','literal.Record ||','TestConstantRecordsKeepPlacement'),
- ('lost-graph-placement','e.adoptGraph(array, "sizeof *"+array, e.graphTypes(literal.GraphTypes) && !literal.ProgramRegion)','// lost adoption','TestConstantNumbersKeepPlacement'),
+ ('lost-program-placement','literal.Record ||\n\t\tliteral.ProgramRegion ||','literal.Record ||','TestConstantRecordsKeepPlacement'),
+ ('lost-graph-placement','nativeEmitter.adoptGraph(\n\t\tarray,\n\t\t"sizeof *"+array,\n\t\tnativeEmitter.graphTypes(literal.GraphTypes) && !literal.ProgramRegion,\n\t)','// lost adoption','TestConstantNumbersKeepPlacement'),
 ]
 selected=os.environ.get('ADAMIC_CONSTANT_MUTANTS','').split(',')
 with tempfile.TemporaryDirectory(prefix='constant-mutants-') as d:

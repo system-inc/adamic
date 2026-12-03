@@ -24,14 +24,14 @@ def repeated_fixed(text):
     return change(text, 'arguments := append([]ir.Expression{}, reads[2:]...)', 'arguments := append([]ir.Expression{}, values[2:]...)')
 
 def widened_path(text):
-    text = change(text, 'method = ast.IsIdentifier(receiver) && ast.IsIdentifier(argument) && l.symbol(receiver) == l.symbol(argument)', 'method = sourceExpression(receiver) == sourceExpression(argument)')
+    text = change(text, 'method = ast.IsIdentifier(receiver) &&\n\t\t\tast.IsIdentifier(argument) &&\n\t\t\tlowering.symbol(receiver) == lowering.symbol(argument)', 'method = sourceExpression(receiver) == sourceExpression(argument)')
     text = change(text, 'if !ast.IsIdentifier(receiver) {', 'if !ast.IsIdentifier(receiver) && receiver.Kind != ast.KindPropertyAccessExpression {')
-    text = change(text, 'same := ast.IsIdentifier(argument) && l.symbol(receiver) == l.symbol(argument)', 'same := sourceExpression(receiver) == sourceExpression(argument)')
-    text = change(text, 'return ast.IsIdentifier(receiver) && ast.IsIdentifier(argument) && l.symbol(receiver) == l.symbol(argument) && l.stableBindReceiver(receiver) && l.bindReceiverRule(outer) == nil', 'return sourceExpression(receiver) == sourceExpression(argument) && l.stableBindReceiver(receiver) && l.bindReceiverRule(outer) == nil')
-    return change(text, 'func (l *lowering) stableBindReceiver(node *ast.Node) bool {', 'func (l *lowering) stableBindReceiver(node *ast.Node) bool {\n if node.Kind == ast.KindPropertyAccessExpression { return l.stableBindReceiver(node.AsPropertyAccessExpression().Expression) }')
+    text = change(text, 'same := ast.IsIdentifier(argument) && lowering.symbol(receiver) == lowering.symbol(argument)', 'same := sourceExpression(receiver) == sourceExpression(argument)')
+    text = change(text, 'return ast.IsIdentifier(receiver) &&\n\t\tast.IsIdentifier(argument) &&\n\t\tlowering.symbol(receiver) == lowering.symbol(argument) &&\n\t\tlowering.stableBindReceiver(receiver) &&\n\t\tlowering.bindReceiverRule(outer) == nil', 'return sourceExpression(receiver) == sourceExpression(argument) && lowering.stableBindReceiver(receiver) && lowering.bindReceiverRule(outer) == nil')
+    return change(text, 'func (lowering *lowering) stableBindReceiver(node *ast.Node) bool {', 'func (lowering *lowering) stableBindReceiver(node *ast.Node) bool {\n if node.Kind == ast.KindPropertyAccessExpression { return lowering.stableBindReceiver(node.AsPropertyAccessExpression().Expression) }')
 
 def dropped_links(text):
-    return change(text, 'func (l *lowering) closureLinks(closure closureRecord) []int {', 'func (l *lowering) closureLinks(closure closureRecord) []int {\n if l.result.Functions[closure.function].Source.Role == "bound_function" { return nil }')
+    return change(text, 'func (lowering *lowering) closureLinks(closure closureRecord) []int {', 'func (lowering *lowering) closureLinks(closure closureRecord) []int {\n if lowering.result.Functions[closure.function].Source.Role == "bound_function" { return nil }')
 
 def late_lookup(text):
     return change(text, 'invoke.BoundName = target.Name().Text()', 'invoke.Bound = false\n invoke.Closure = ir.Property{Object: reads[1], Name: target.Name().Text(), Of: ir.Closure, Method: true}')
@@ -40,7 +40,7 @@ def dropped_optional(text):
     return change(text, 'if !expression.Optional {\n\t\treturn makeValue()\n\t}', 'if true {\n\t\treturn makeValue()\n\t}')
 
 def allowed_suspension(text):
-    return change(text, '\tcase ir.BoundMethod:\n\t\t// The lookup and nullish guard must precede a suspending fixed operand.\n\t\t// Generic operand normalization would move that operand before both.\n\t\tn.failure = n.errorAt(value, "suspension inside method binding operands is not yet proven")\n\t\treturn value\n', '')
+    return change(text, '\tcase ir.BoundMethod:\n\t\t// The lookup and nullish guard must precede a suspending fixed operand.\n\t\t// Generic operand normalization would move that operand before both.\n\t\tnormalizer.failure = normalizer.errorAt(value, "suspension inside method binding operands is not yet proven")\n\t\treturn value\n', '')
 
 mutants = [
  ('repeated-fixed', lower, repeated_fixed, '^TestFunctionBind$', 'javascript: stdout differs'),
