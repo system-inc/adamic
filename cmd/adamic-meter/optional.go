@@ -82,7 +82,7 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 		Lib: []string{"lib.es2024.d.ts"}, Types: []string{},
 	}
 	fileSystem := cachedvfs.From(bundled.WrapFS(fs))
-	config := tsoptions.NewParsedCommandLine(
+	configuration := tsoptions.NewParsedCommandLine(
 		options,
 		roots,
 		nil,
@@ -90,7 +90,9 @@ func optionalProgram(paths []string, overlay map[string]string) (*compiler.Progr
 		fileSystem.CaseSensitivity(),
 	)
 	host := compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil)
-	program := compiler.NewProgram(compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue})
+	program := compiler.NewProgram(
+		compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
+	)
 	if program == nil {
 		return nil, nil, errors.New("building optional-property declaration resolver")
 	}
@@ -243,13 +245,13 @@ func optionalAdaptations(paths []string, overlay map[string]string, before error
 			name = strings.TrimSuffix(name, ".ts")
 		}
 		sources[name] = file.Text()
-		typ := declaration.Type()
-		start := scanner.GetTokenPosOfNode(typ, file, false)
+		node := declaration.Type()
+		start := scanner.GetTokenPosOfNode(node, file, false)
 		ownerStart := declaration.Pos()
-		edits[name] = append(edits[name], optionalEdit{typ.End(), typ.End(), ") | undefined", ownerStart})
+		edits[name] = append(edits[name], optionalEdit{node.End(), node.End(), ") | undefined", ownerStart})
 		if declaration.Kind == ast.KindMethodSignature {
 			start = declaration.AsMethodSignatureDeclaration().PostfixToken.End()
-			colon := typ.Pos() - 1
+			colon := node.Pos() - 1
 			// Type.Pos includes the trivia after the return colon. Validate the delimiter;
 			// never interpret the method's return annotation as the callable slot type.
 			if colon < start || file.Text()[colon] != ':' {

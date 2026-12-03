@@ -199,14 +199,15 @@ func collectAllocationFlowGraph(program *ir.Program, calls *closureCalls) *alloc
 	// move what lands at that position.
 	pass := func(target int, arguments []ir.Expression, spread []bool) {
 		function := &program.Functions[target]
-		for index, param := range function.Parameters {
+		for index, parameter := range function.Parameters {
 			switch {
 			case index < len(arguments):
-				graph.sources[param+1] = append(graph.sources[param+1], arguments[index])
-			case function.OptionalParameters[param] && !slices.Contains(spread, true):
-				graph.sources[param+1] = append(graph.sources[param+1], ir.Undefined{Of: program.Locals[param].Type})
+				graph.sources[parameter+1] = append(graph.sources[parameter+1], arguments[index])
+			case function.OptionalParameters[parameter] && !slices.Contains(spread, true):
+				graph.sources[parameter+
+					1] = append(graph.sources[parameter+1], ir.Undefined{Of: program.Locals[parameter].Type})
 			default:
-				graph.unknownParameters[param+1] = true
+				graph.unknownParameters[parameter+1] = true
 			}
 		}
 	}

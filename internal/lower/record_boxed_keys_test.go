@@ -76,8 +76,8 @@ function keys(
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
 	defer release()
-	for _, param := range file.Statements.Nodes[0].AsFunctionDeclaration().Parameters.Nodes {
-		name := param.Name()
+	for _, parameter := range file.Statements.Nodes[0].AsFunctionDeclaration().Parameters.Nodes {
+		name := parameter.Name()
 		want := name.Text() == "mixed" || name.Text() == "literals"
 		if got := recordBoxedKeyType(checked.GetTypeAtLocation(name)); got != want {
 			test.Errorf("%s: admitted %t, want %t", name.Text(), got, want)

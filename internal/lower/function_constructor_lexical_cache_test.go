@@ -39,8 +39,8 @@ func TestFunctionConstructorLexicalCacheAgrees(test *testing.T) {
 	} {
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
-			src := functionConstructorLexicalCacheProgram(probe.cacheType, "", "", "objectAllocator")
-			program := lowersAndAgreesWithNodeAs(test, src, ".ts")
+			source := functionConstructorLexicalCacheProgram(probe.cacheType, "", "", "objectAllocator")
+			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 			code, out, errs := brandedNative(test, program)
 			if code != 0 || out != "7 -1 -1\n9\n" {
 				test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
@@ -53,8 +53,8 @@ func TestFunctionConstructorLexicalCacheAgrees(test *testing.T) {
 // Adding a receiver or getter capture makes its environment too large.
 func TestFunctionConstructorLexicalCacheCapturesOnlyCache(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorLexicalCacheProgram(lexicalConstructorType, "", "", "objectAllocator")
-	program, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	source := functionConstructorLexicalCacheProgram(lexicalConstructorType, "", "", "objectAllocator")
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	if lowerSourceAsError != nil {
 		test.Fatal(lowerSourceAsError)
 	}
@@ -79,13 +79,13 @@ func TestFunctionConstructorLexicalCacheCapturesOnlyCache(test *testing.T) {
 // Admitting any zero-argument closure call loses this stop.
 func TestFunctionConstructorLexicalCacheLocalReceiverStops(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorLexicalCacheProgram(
+	source := functionConstructorLexicalCacheProgram(
 		lexicalConstructorType,
 		"",
 		"    const allocator = objectAllocator;\n",
 		"allocator",
 	)
-	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const words = "needing additional captures"
 	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
 		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
@@ -96,13 +96,13 @@ func TestFunctionConstructorLexicalCacheLocalReceiverStops(test *testing.T) {
 // Treating the read as undefined would construct and print a node.
 func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorLexicalCacheProgram(
+	source := functionConstructorLexicalCacheProgram(
 		lexicalConstructorType,
 		"    console.log(String(createBaseNode(7).kind));\n",
 		"",
 		"objectAllocator",
 	)
-	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", src))
+	node := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	const referenceError = "ReferenceError: Cannot access 'NodeConstructor' before initialization"
 	if node.code == 0 || len(node.stdout) != 0 || !strings.Contains(string(node.stderr), referenceError) {
 		test.Fatalf(
@@ -112,7 +112,7 @@ func TestFunctionConstructorLexicalCacheDeadZone(test *testing.T) {
 			node.stderr,
 		)
 	}
-	program, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	if lowerSourceAsError != nil {
 		test.Fatalf("early call stopped during lowering: %v", lowerSourceAsError)
 	}

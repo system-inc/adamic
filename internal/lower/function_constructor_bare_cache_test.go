@@ -22,13 +22,13 @@ func TestFunctionConstructorBareCacheModuleAgrees(test *testing.T) {
 	for _, operator := range []string{"||", "??"} {
 		test.Run(operator, func(test *testing.T) {
 			test.Parallel()
-			src := strings.Replace(
+			source := strings.Replace(
 				functionConstructorBareCacheProgram(""),
 				"NodeConstructor ||",
 				"NodeConstructor "+operator,
 				1,
 			)
-			program := lowersAndAgreesWithNodeAs(test, src, ".ts")
+			program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 			code, out, errs := brandedNative(test, program)
 			if code != 0 || out != "7 -1 -1\n9\n" {
 				test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
@@ -41,15 +41,15 @@ func TestFunctionConstructorBareCacheModuleAgrees(test *testing.T) {
 // Checking only direct function bodies for the fill refuses this parser shape.
 func TestFunctionConstructorBareCacheLiteralArrowsAgree(test *testing.T) {
 	test.Parallel()
-	src := strings.Replace(
+	source := strings.Replace(
 		functionConstructorBareCacheProgram(""),
 		"function createBaseNode(kind: number): Nd {\n    return new (NodeConstructor || (NodeConstructor = objectAllocator.getNodeConstructor()))(kind, -1, -1);\n}\n",
 		"interface Factory { createBaseNode(kind: number): Nd }\n"+
 			"const factory: Factory = { createBaseNode: kind => new (NodeConstructor || (NodeConstructor = objectAllocator.getNodeConstructor()))(kind, -1, -1) };\n",
 		1,
 	)
-	src = strings.ReplaceAll(src, "= createBaseNode(", "= factory.createBaseNode(")
-	program := lowersAndAgreesWithNodeAs(test, src, ".ts")
+	source = strings.ReplaceAll(source, "= createBaseNode(", "= factory.createBaseNode(")
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 	code, out, errs := brandedNative(test, program)
 	if code != 0 || out != "7 -1 -1\n9\n" {
 		test.Fatalf("native: exit %d stdout %q stderr %q, want exit 0 and Node's output", code, out, errs)
@@ -60,10 +60,10 @@ func TestFunctionConstructorBareCacheLiteralArrowsAgree(test *testing.T) {
 // Replacing every cache's nil source lets the raw new through.
 func TestFunctionConstructorBareCacheRawNewStops(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorBareCacheProgram(
+	source := functionConstructorBareCacheProgram(
 		"function rawNew(): Nd { return new NodeConstructor(1, 2, 3); }\nrawNew();\n",
 	)
-	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const words = "whose constructor value's reach isn't known"
 	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
 		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
@@ -74,10 +74,10 @@ func TestFunctionConstructorBareCacheRawNewStops(test *testing.T) {
 // Skipping the uses rule loses the deferred refusal of the getter's cast.
 func TestFunctionConstructorBareCacheNonGetterWriteStops(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorBareCacheProgram(
+	source := functionConstructorBareCacheProgram(
 		"const other = objectAllocator.getNodeConstructor();\nNodeConstructor = other;\n",
 	)
-	_, lowerSourceAsError := lowerSourceAs(test, src, ".ts")
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	const words = "a cast the runtime can't check"
 	if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), words) {
 		test.Fatalf("want a stop holding %q, got %v", words, lowerSourceAsError)
@@ -88,11 +88,11 @@ func TestFunctionConstructorBareCacheNonGetterWriteStops(test *testing.T) {
 // Treating the read as undefined at runtime would construct and print a node.
 func TestFunctionConstructorBareCacheDeadZone(test *testing.T) {
 	test.Parallel()
-	src := functionConstructorBareCacheProgram("")
+	source := functionConstructorBareCacheProgram("")
 	const first = "const first = createBaseNode(7);\n"
-	src = strings.Replace(src, first, "", 1)
-	src = strings.Replace(src, "let NodeConstructor:", first+"let NodeConstructor:", 1)
-	path := writeAgreementSource(test, "main.ts", src)
+	source = strings.Replace(source, first, "", 1)
+	source = strings.Replace(source, "let NodeConstructor:", first+"let NodeConstructor:", 1)
+	path := writeAgreementSource(test, "main.ts", source)
 	const words = "ReferenceError: Cannot access 'NodeConstructor' before initialization"
 	node := runAgreementNode(test, path)
 	if node.code == 0 || len(node.stdout) != 0 || !strings.Contains(string(node.stderr), words) {

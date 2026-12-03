@@ -118,11 +118,11 @@ func cohereIDs(root string) (map[string]bool, error) {
 				if !ok {
 					continue
 				}
-				for index, expr := range value.Values {
+				for index, expression := range value.Values {
 					if index >= len(value.Names) {
 						continue
 					}
-					literal, ok := expr.(*ast.CompositeLit)
+					literal, ok := expression.(*ast.CompositeLit)
 					if !ok {
 						continue
 					}
@@ -211,12 +211,12 @@ func cohereIDs(root string) (map[string]bool, error) {
 	return registered, nil
 }
 
-func stringValue(expr ast.Expr) (string, bool) {
-	return resolvedString(expr, map[*ast.Object]bool{})
+func stringValue(expression ast.Expr) (string, bool) {
+	return resolvedString(expression, map[*ast.Object]bool{})
 }
 
-func resolvedString(expr ast.Expr, visiting map[*ast.Object]bool) (string, bool) {
-	switch value := expr.(type) {
+func resolvedString(expression ast.Expr, visiting map[*ast.Object]bool) (string, bool) {
+	switch value := expression.(type) {
 	case *ast.Ident:
 		if value.Obj == nil || visiting[value.Obj] {
 			return "", false
@@ -440,8 +440,8 @@ func checkMirrors(root string) ([]string, error) {
 				}
 				if name == "Rule" || name == "Refused" {
 					ast.Inspect(literal, func(node ast.Node) bool {
-						if expr, ok := node.(ast.Expr); ok {
-							if value, ok := stringValue(expr); ok {
+						if expression, ok := node.(ast.Expr); ok {
+							if value, ok := stringValue(expression); ok {
 								literals = append(literals, value)
 							}
 						}
@@ -458,8 +458,8 @@ func checkMirrors(root string) ([]string, error) {
 			if literal, ok := node.(*ast.BasicLit); ok && imports[literal] {
 				return false
 			}
-			if expr, ok := node.(ast.Expr); ok {
-				if value, ok := stringValue(expr); ok {
+			if expression, ok := node.(ast.Expr); ok {
+				if value, ok := stringValue(expression); ok {
 					literals = append(literals, value)
 				}
 			}

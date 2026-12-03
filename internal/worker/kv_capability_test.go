@@ -143,8 +143,8 @@ func TestWorkerKVImportIsWorkerOnly(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	for _, mode := range []string{"c", "js"} {
-		cmd := exec.CommandContext(test.Context(), compiler, mode, entry)
-		out, combinedOutputError := cmd.CombinedOutput()
+		command := exec.CommandContext(test.Context(), compiler, mode, entry)
+		out, combinedOutputError := command.CombinedOutput()
 		if combinedOutputError == nil ||
 			!strings.Contains(string(out), "adamic/workers") ||
 			!strings.Contains(string(out), "compile it with adamic worker") {

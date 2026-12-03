@@ -243,7 +243,7 @@ func environmentBridgeNode(test *testing.T, async bool, names []string, handler,
 	write(test, filepath.Join(dir, "worker.mjs"), bridge)
 	write(test, filepath.Join(dir, "adamic.mjs"), "export class AdamicPanic extends Error {}\n")
 	write(test, filepath.Join(dir, "handler.mjs"), handler)
-	cmd := exec.CommandContext(
+	command := exec.CommandContext(
 		test.Context(),
 		"node",
 		"--input-type=module",
@@ -251,7 +251,7 @@ func environmentBridgeNode(test *testing.T, async bool, names []string, handler,
 		script,
 		filepath.Join(dir, "worker.mjs"),
 	)
-	if out, combinedOutputError := cmd.CombinedOutput(); combinedOutputError != nil {
+	if out, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 		test.Fatalf("environment bridge: %v\n%s", combinedOutputError, out)
 	}
 }

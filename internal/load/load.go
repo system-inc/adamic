@@ -120,7 +120,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		built.fileSystem = cachedvfs.From(&regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(built.fs)}})
 		options := compilerOptions()
 		options.TypeRoots = []tspath.RootedDirectoryPath{tspath.RootedDirectoryPathFromNormalized(nodeTypesRoot)}
-		config := tsoptions.NewParsedCommandLine(
+		configuration := tsoptions.NewParsedCommandLine(
 			options,
 			built.roots,
 			nil,
@@ -129,7 +129,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		)
 		host := compiler.NewCachedFSCompilerHost(built.fileSystem, bundled.LibPath(), nil, nil, nil)
 		built.program = compiler.NewProgram(
-			compiler.ProgramOptions{Config: config, Host: host, SingleThreaded: core.TSTrue},
+			compiler.ProgramOptions{Config: configuration, Host: host, SingleThreaded: core.TSTrue},
 		)
 		if built.program == nil {
 			return nil, errors.New("load: the compiler built no Node program")
@@ -204,7 +204,7 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	// bundled.WrapFS lays the embedded lib.*.d.ts files over the source view, and cachedvfs memoizes
 	// the stats module resolution repeats.
 	fileSystem := cachedvfs.From(&appleFS{FS: &regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(fs)}}})
-	config := tsoptions.NewParsedCommandLine(
+	configuration := tsoptions.NewParsedCommandLine(
 		compilerOptions(),
 		roots,
 		nil,
@@ -213,7 +213,7 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	)
 	host := compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil)
 	program := compiler.NewProgram(compiler.ProgramOptions{
-		Config:         config,
+		Config:         configuration,
 		Host:           host,
 		SingleThreaded: core.TSTrue,
 	})

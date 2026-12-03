@@ -58,8 +58,8 @@ func compilerReportMoves(
 	test.Helper()
 	report := func(define string) string {
 		test.Helper()
-		for _, config := range configs {
-			write(test, directory, config, "-DADAMIC_CONFIG_PROBE="+define+"\n")
+		for _, configuration := range configs {
+			write(test, directory, configuration, "-DADAMIC_CONFIG_PROBE="+define+"\n")
 		}
 		// toolValue, not Tool: Tool runs a command once per process, and the edit has to be read again.
 		arguments := append(append([]string{}, extra...), compilerReportArguments(environment)...)

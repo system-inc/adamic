@@ -316,8 +316,8 @@ func (proof *destructuredMethodProof) parameterArguments(owner *ast.Node, prove 
 		return false
 	}
 	index := -1
-	for parameterIndex, param := range parameters {
-		if param == owner {
+	for parameterIndex, parameter := range parameters {
+		if parameter == owner {
 			index = parameterIndex
 			break
 		}

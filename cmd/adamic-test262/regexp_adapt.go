@@ -393,8 +393,8 @@ func adaptRegExpReads(source string, counts map[string]int) string {
 	}
 	tokens := parsed.toks
 	var edits []edit
-	for _, ref := range parsed.refs {
-		binding := lookup(ref.scope, ref.name)
+	for _, reference := range parsed.refs {
+		binding := lookup(reference.scope, reference.name)
 		if binding == nil ||
 			binding.poison ||
 			len(binding.assigns) != 0 ||
@@ -408,7 +408,7 @@ func adaptRegExpReads(source string, counts map[string]int) string {
 		if method != "exec" && method != "match" {
 			continue
 		}
-		index := ref.at
+		index := reference.at
 		if index < 0 || index+1 >= len(tokens) || (tokens[index+1].text != "." && tokens[index+1].text != "[") {
 			continue
 		}
@@ -421,7 +421,7 @@ func adaptRegExpReads(source string, counts map[string]int) string {
 		if method == "match" {
 			fn = "requiredRegexMatch"
 		}
-		edits = append(edits, edit{tokens[index].start, tokens[index].end, fn + "(" + ref.name + ")"})
+		edits = append(edits, edit{tokens[index].start, tokens[index].end, fn + "(" + reference.name + ")"})
 		counts["regex-checked-match-read"]++
 	}
 	return applyEdits(source, edits)

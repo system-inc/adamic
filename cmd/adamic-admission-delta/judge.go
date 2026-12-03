@@ -58,18 +58,18 @@ func (runner *programRunner) observe(
 	if observeError != nil {
 		return
 	}
-	var nodeEnv []string
+	var nodeEnvironment []string
 	if bytes.Contains(text, []byte("decodeJson")) || bytes.Contains(text, []byte("encodeJson")) {
 		var tool string
 		if tool, observeError = runner.jsonTypesTool(); observeError != nil {
 			return
 		}
-		nodeEnv = []string{"ADAMIC_JSON_TYPES=" + tool}
+		nodeEnvironment = []string{"ADAMIC_JSON_TYPES=" + tool}
 	}
 	node = executeWith(
 		runner.headTree,
 		runner.limit,
-		nodeEnv,
+		nodeEnvironment,
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		filepath.Join(runner.headTree, "oracle/node.mjs"),

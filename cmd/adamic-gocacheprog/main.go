@@ -202,21 +202,21 @@ func (cache *cache) get(req request) response {
 			break
 		}
 		for _, ns := range namespaces {
-			var ref []byte
+			var reference []byte
 			if remote {
 				var ok bool
-				ref, ok = cache.readRemote("/refs/"+ns+"/"+action, 256)
+				reference, ok = cache.readRemote("/refs/"+ns+"/"+action, 256)
 				if !ok {
 					continue
 				}
 			} else {
 				var readError error
-				ref, readError = os.ReadFile(cache.refPath(ns, action))
+				reference, readError = os.ReadFile(cache.refPath(ns, action))
 				if readError != nil {
 					continue
 				}
 			}
-			hash := strings.TrimSpace(string(ref))
+			hash := strings.TrimSpace(string(reference))
 			if !validHash(hash) {
 				continue
 			}
@@ -284,13 +284,13 @@ func (cache *cache) get(req request) response {
 }
 
 func (cache *cache) upload(path string, b []byte) bool {
-	req, newRequestError := http.NewRequest(http.MethodPut, cache.writer+path, bytes.NewReader(b))
+	request, newRequestError := http.NewRequest(http.MethodPut, cache.writer+path, bytes.NewReader(b))
 	if newRequestError != nil {
 		cache.log("write: %v", newRequestError)
 		return false
 	}
-	req.Header.Set("Authorization", "Bearer "+cache.token)
-	res, requestError := cache.client.Do(req)
+	request.Header.Set("Authorization", "Bearer "+cache.token)
+	res, requestError := cache.client.Do(request)
 	if requestError != nil {
 		cache.log("write: %v", requestError)
 		return false
@@ -348,11 +348,11 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 	if encodeError := enc.Encode(response{KnownCommands: []string{"get", "put", "close"}}); encodeError != nil {
 		return encodeError
 	}
-	var wg sync.WaitGroup
-	var mu sync.Mutex
+	var waitGroup sync.WaitGroup
+	var mutex sync.Mutex
 	send := func(response response) {
-		mu.Lock()
-		defer mu.Unlock()
+		mutex.Lock()
+		defer mutex.Unlock()
 		if encodeError := enc.Encode(response); encodeError != nil {
 			cache.log("protocol output: %v", encodeError)
 		}
@@ -380,7 +380,7 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 	for {
 		line, nextError := next()
 		if nextError != nil {
-			wg.Wait()
+			waitGroup.Wait()
 			if nextError == io.EOF {
 				return nil
 			}
@@ -388,14 +388,14 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 		}
 		var req request
 		if decodeError := json.Unmarshal(line, &req); decodeError != nil {
-			wg.Wait()
+			waitGroup.Wait()
 			return decodeError
 		}
 		var body []byte
 		if req.Command == "put" && req.BodySize > 0 {
 			line, nextError := next()
 			if nextError != nil && nextError != io.EOF {
-				wg.Wait()
+				waitGroup.Wait()
 				return nextError
 			}
 			// Base64 never holds a quote or a brace, so a body line that is not one
@@ -403,7 +403,7 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 			brace := bytes.IndexByte(line, '{')
 			if len(line) >= 2 && line[0] == '"' && line[len(line)-1] == '"' && brace < 0 {
 				if decodeError := json.Unmarshal(line, &body); decodeError != nil {
-					wg.Wait()
+					waitGroup.Wait()
 					return decodeError
 				}
 			} else if len(line) == 0 || line[0] == '"' {
@@ -420,19 +420,19 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 				)
 				continue
 			} else {
-				wg.Wait()
+				waitGroup.Wait()
 				return fmt.Errorf("put %d: body is not a JSON string", req.ID)
 			}
 		}
 		if req.Command == "close" {
-			wg.Wait()
+			waitGroup.Wait()
 			send(response{ID: req.ID})
 			return nil
 		}
 		slots <- struct{}{}
-		wg.Add(1)
+		waitGroup.Add(1)
 		go func(req request, body []byte) {
-			defer wg.Done()
+			defer waitGroup.Done()
 			defer func() { <-slots }()
 			switch req.Command {
 			case "get":

@@ -326,9 +326,9 @@ func (finder *cycleFinder) graphFlows() error {
 					if target < 0 || target >= len(program.Functions) {
 						continue
 					}
-					for index, param := range program.Functions[target].Parameters {
+					for index, parameter := range program.Functions[target].Parameters {
 						if index < len(value.Arguments) {
-							sources[param+1] = append(sources[param+1], value.Arguments[index])
+							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
 						}
 					}
 				}
@@ -344,9 +344,9 @@ func (finder *cycleFinder) graphFlows() error {
 					break
 				}
 				for _, target := range targets.Functions {
-					for index, param := range program.Functions[target].Parameters {
+					for index, parameter := range program.Functions[target].Parameters {
 						if index < len(value.Arguments) {
-							sources[param+1] = append(sources[param+1], value.Arguments[index])
+							sources[parameter+1] = append(sources[parameter+1], value.Arguments[index])
 						}
 					}
 				}

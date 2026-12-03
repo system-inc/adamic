@@ -152,12 +152,12 @@ func Rewrite(source []byte) ([]byte, error) {
 			if _, ok := node.(*ast.FuncLit); ok {
 				return false
 			}
-			if expr, ok := node.(*ast.ExprStmt); ok {
-				if call, ok := expr.X.(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Args[0], name) {
+			if expression, ok := node.(*ast.ExprStmt); ok {
+				if call, ok := expression.X.(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Args[0], name) {
 					if sel, ok := call.Fun.(*ast.SelectorExpr); ok &&
 						ident(sel.X, "node") &&
 						sel.Sel.Name == "ForEachChild" {
-						expr.X = ast.NewIdent("nil")
+						expression.X = ast.NewIdent("nil")
 						count++
 					}
 				}
@@ -301,7 +301,7 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 
 func eraseWalks(block *ast.BlockStmt) {
 	rewriteBlocks(block, func(statement ast.Stmt) []ast.Stmt {
-		if expr, ok := statement.(*ast.ExprStmt); ok && ident(expr.X, "nil") {
+		if expression, ok := statement.(*ast.ExprStmt); ok && ident(expression.X, "nil") {
 			return nil
 		}
 		return []ast.Stmt{statement}

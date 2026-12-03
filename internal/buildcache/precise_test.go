@@ -3495,7 +3495,7 @@ func TestATracedListingCountsTestFiles(test *testing.T) {
 // listedRecipe is the recipe of pkg's binary in a module of its own, files committed at a temporary root, and the root.
 // Each tree value is read afresh: a trace or read mode holds what it values for the process's life (heldForLife). Its
 // callers aren't parallel: go list runs in the module, and test.Setenv takes the trace and read modes away.
-func listedRecipe(test *testing.T, files map[string]string, pkg string) (string, recipe) {
+func listedRecipe(test *testing.T, files map[string]string, packagePath string) (string, recipe) {
 	test.Helper()
 	root, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
 	if resolveSymlinksError != nil {
@@ -3511,9 +3511,9 @@ func listedRecipe(test *testing.T, files map[string]string, pkg string) (string,
 	test.Setenv("GOWORK", "off")
 	test.Setenv("ADAMIC_BUILD_TRACE", "")
 	test.Setenv("ADAMIC_BUILD_CACHE", "")
-	found := recipeOf(root, journalEntry{Package: pkg})
+	found := recipeOf(root, journalEntry{Package: packagePath})
 	if found.reason != "" {
-		test.Fatalf("%s's recipe: %s", pkg, found.reason)
+		test.Fatalf("%s's recipe: %s", packagePath, found.reason)
 	}
 	return root, found
 }
@@ -4582,8 +4582,8 @@ func TestEveryLeanCallersCensusIsATestOfItsPackage(test *testing.T) {
 // censusMissing says why test, one a census names, isn't a test pkg's test binary runs on the line (linux/amd64), under
 // root, or "" when it is one: a func with test's name, no receiver, no type parameters and one *testing.T parameter, in
 // a _test.go file of pkg's directory that go builds there.
-func censusMissing(root, pkg, test string) string {
-	directory := filepath.Join(root, filepath.FromSlash(pkg))
+func censusMissing(root, packagePath, test string) string {
+	directory := filepath.Join(root, filepath.FromSlash(packagePath))
 	entries, readDirectoryError := os.ReadDir(directory)
 	if readDirectoryError != nil {
 		return "is in no package there: " + readDirectoryError.Error()

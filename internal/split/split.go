@@ -79,10 +79,10 @@ func summarize(program *ir.Program) *analysis {
 	}
 	for index, function := range program.Functions {
 		analysis.returns[index], analysis.writes[index] = roots{}, roots{}
-		for _, param := range function.Parameters {
-			if reference(program.Locals[param].Type) {
-				analysis.aliases[param][param] = true
-				analysis.contents[param][param] = true
+		for _, parameter := range function.Parameters {
+			if reference(program.Locals[parameter].Type) {
+				analysis.aliases[parameter][parameter] = true
+				analysis.contents[parameter][parameter] = true
 			}
 		}
 	}
@@ -174,9 +174,9 @@ func Analyze(program *ir.Program) []Function {
 			reason = "signature: constructor not crossable"
 		}
 		if pure[functionIndex] && reason == "" {
-			for parameterIndex, param := range function.Parameters {
-				if reason == "" && program.Locals[param].Type.IsTypedArray() {
-					if analysis.writes[functionIndex][param] {
+			for parameterIndex, parameter := range function.Parameters {
+				if reason == "" && program.Locals[parameter].Type.IsTypedArray() {
+					if analysis.writes[functionIndex][parameter] {
 						reason = fmt.Sprintf("writes parameter %d", parameterIndex+1)
 					} else {
 						reason = fmt.Sprintf("signature: typed-array parameter %d not crossable", parameterIndex+1)
@@ -197,8 +197,8 @@ func Analyze(program *ir.Program) []Function {
 			if reason == "" && !crossable(function.Boundary.Return) {
 				reason = "signature: return not crossable"
 			}
-			for parameterIndex, param := range function.Parameters {
-				if reason == "" && analysis.writes[functionIndex][param] {
+			for parameterIndex, parameter := range function.Parameters {
+				if reason == "" && analysis.writes[functionIndex][parameter] {
 					reason = fmt.Sprintf("writes parameter %d", parameterIndex+1)
 				}
 			}
@@ -515,8 +515,8 @@ func (analysis *analysis) substitute(target int, value roots, args []ir.Expressi
 	function := analysis.program.Functions[target]
 	for root := range value {
 		mapped := false
-		for index, param := range function.Parameters {
-			if root == param {
+		for index, parameter := range function.Parameters {
+			if root == parameter {
 				if index < len(args) {
 					add(result, analysis.contained(args[index]))
 				}
@@ -707,8 +707,8 @@ func (analysis *analysis) closureTargets(call ir.Expression) targets {
 			}
 			walk(analysis.program.Main, definitions)
 			for _, function := range analysis.program.Functions {
-				for _, param := range function.Parameters {
-					if param == node.Local {
+				for _, parameter := range function.Parameters {
+					if parameter == node.Local {
 						result.Unknown = true
 					}
 				}
@@ -785,8 +785,8 @@ func (analysis *analysis) schema(value ir.Expression) (*ir.JSONDecodeSchema, int
 	switch node := value.(type) {
 	case ir.Read:
 		for _, function := range analysis.program.Functions {
-			for index, param := range function.Parameters {
-				if param == node.Local && index < len(function.Boundary.Parameters) {
+			for index, parameter := range function.Parameters {
+				if parameter == node.Local && index < len(function.Boundary.Parameters) {
 					schema := function.Boundary.Parameters[index].Schema
 					if schema != nil {
 						return schema, schema.Root

@@ -213,8 +213,8 @@ func latentErrorPrepasses(root string, production string) (map[string]bool, erro
 				continue
 			}
 			receiver := fn.Recv.List[0].Type
-			if ptr, ok := receiver.(*ast.StarExpr); ok {
-				receiver = ptr.X
+			if pointer, ok := receiver.(*ast.StarExpr); ok {
+				receiver = pointer.X
 			}
 			id, ok := receiver.(*ast.Ident)
 			if !ok || id.Name != "lowering" {

@@ -40,7 +40,7 @@ func loweringSettings(source, function string) (map[string]string, error) {
 	var literals []*ast.CompositeLit
 	ast.Inspect(scope, func(node ast.Node) bool {
 		if lit, ok := node.(*ast.CompositeLit); ok {
-			if typ, ok := lit.Type.(*ast.Ident); ok && typ.Name == "lowering" {
+			if ident, ok := lit.Type.(*ast.Ident); ok && ident.Name == "lowering" {
 				literals = append(literals, lit)
 			}
 		}

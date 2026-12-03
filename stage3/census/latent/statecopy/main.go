@@ -353,12 +353,12 @@ func generate(repository, lowerInput string) []byte {
 					panic("state copy: " + name + ": embedded field unsupported")
 				}
 				for _, id := range field.Names {
-					var expr string
+					var expression string
 					if name == "lowering" && loweringFieldPolicies[id.Name] == scopedASTIdentity {
 						if printed(field.Type) != "*ast.Node" {
 							panic("state copy: scoped AST identity type changed: " + id.Name)
 						}
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "impliedTargetQuery" &&
 						printed(field.Type) == "func(*ast.Node) *checker.Type" {
@@ -367,12 +367,12 @@ func generate(repository, lowerInput string) []byte {
 							&body,
 							"if value.impliedTargetQuery != nil {panic(\"latent state copy: populated impliedTargetQuery is unsupported\")};",
 						)
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "namespaceValues" &&
 						printed(field.Type) == "map[*ast.Symbol]bool" {
 						// The production prepass publishes this read-only program map once.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "firstLinkOverflowCheck" &&
 						printed(field.Type) == "func() string" {
@@ -381,14 +381,14 @@ func generate(repository, lowerInput string) []byte {
 							&body,
 							"if value.firstLinkOverflowCheck != nil {panic(\"latent state copy: populated firstLinkOverflowCheck is unsupported\")};",
 						)
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "sourceIdentities" &&
 						printed(field.Type) == "map[*ast.Node]ir.SourceIdentity" {
 						// Shared on purpose: a cache of identities that are functions of the program alone, one map for
 						// every lowering of a latent run (lower.go.txt's latentRun), so a copy reads and fills the same
 						// one.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" && id.Name == "viewSites" && printed(field.Type) == "*viewSiteIndex" {
 						// Shared on purpose: a function of the program alone, every property access and getter of its
 						// modules, which view checks against the module order it asks each time and builds again from
@@ -397,7 +397,7 @@ func generate(repository, lowerInput string) []byte {
 						// counts and judged accesses beside it, checkedFieldWrites, viewSiteSeen, viewSiteTrue and
 						// viewSiteJudged, are deep copies, and roll back with CheckedFields; viewSiteJudged's errors
 						// are shared values nothing writes, as unlowerable's is (#715zjph).
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "placeholderSlots" &&
 						printed(field.Type) == "*placeholderSlotCache" {
@@ -406,7 +406,7 @@ func generate(repository, lowerInput string) []byte {
 						// nor fills (placeholder.go, #6xt6p1f). A lowering only ever clones its maps out, so a copy
 						// sharing the holder can't write into another lowering's answer, and the PlaceholderSources and
 						// PlaceholderViews it holds are deep copies with the rest of its IR.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "viewedElements" &&
 						printed(field.Type) == "*viewedElementsCache" {
@@ -415,7 +415,7 @@ func generate(repository, lowerInput string) []byte {
 						// fills (viewed_elements_cache.go, #hjspb3b). A lowering only ever takes copies out, so a copy
 						// sharing the holder can't write into another lowering's answer, and the fields a hit installs
 						// are deep copies with the rest of the lowering.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "inheritance" &&
 						printed(field.Type) == "*inheritanceCache" {
@@ -424,7 +424,7 @@ func generate(repository, lowerInput string) []byte {
 						// ever clones derivedAncestors out, so a copy sharing the holder can't write into another
 						// lowering's answer, and the derivedAncestors it holds is a deep copy with the rest of the
 						// lowering.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "accessorNamesHeld" &&
 						printed(field.Type) == "*accessorNamesCache" {
@@ -432,7 +432,7 @@ func generate(repository, lowerInput string) []byte {
 						// the modules' syntax alone (accessor_names_cache.go, #hjspb3b). A lowering only ever clones
 						// accessorNames out, so a copy sharing the holder can't write into another lowering's answer,
 						// and the accessorNames it holds is a deep copy with the rest of the lowering.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else if name == "lowering" &&
 						id.Name == "expansiveGenericsHeld" &&
 						printed(field.Type) == "*expansiveGenericsCache" {
@@ -440,12 +440,12 @@ func generate(repository, lowerInput string) []byte {
 						// function of the two and the modules alone (expansive_generics_cache.go, #bmqm0k1). A lowering
 						// holds nothing of the answer, only returns its stop, a *Refused nothing writes, so a copy
 						// sharing the holder can't write into another lowering's answer.
-						expr = "value." + id.Name
+						expression = "value." + id.Name
 					} else {
-						expr = generator.copyField(name, id, field)
+						expression = generator.copyField(name, id, field)
 					}
-					if expr != "value."+id.Name {
-						fmt.Fprintf(&body, "result.%s=%s;", id.Name, expr)
+					if expression != "value."+id.Name {
+						fmt.Fprintf(&body, "result.%s=%s;", id.Name, expression)
 					}
 				}
 			}

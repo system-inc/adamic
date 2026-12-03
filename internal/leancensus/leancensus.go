@@ -68,13 +68,13 @@ func Imports(product string) (exports map[string]string, tree []string, listed m
 		return nil, nil, nil, decodeError
 	}
 	exports, listed = map[string]string{}, map[string]bool{}
-	for _, pkg := range listing {
-		path, _, _ := strings.Cut(pkg.ImportPath, " [")
+	for _, listingPackage := range listing {
+		path, _, _ := strings.Cut(listingPackage.ImportPath, " [")
 		listed[path] = true
-		if pkg.Export == "" || path != pkg.ImportPath {
+		if listingPackage.Export == "" || path != listingPackage.ImportPath {
 			continue
 		}
-		exports[path] = filepath.Join(product, pkg.Export)
+		exports[path] = filepath.Join(product, listingPackage.Export)
 		if strings.HasPrefix(path, ModulePath+"/") && !strings.HasSuffix(path, ".test") {
 			tree = append(tree, path)
 		}
@@ -249,8 +249,8 @@ func (census Census) Findings() ([]string, error) {
 	// reached code dispatches to any value of it, wherever that value was made. A type of the tree outside Slice that
 	// implements it is a finding, since no lean recipe keys its methods.
 	implementers := func(iface *types.Interface, what string, node ast.Node) {
-		implements := func(typ types.Type) bool {
-			return types.Implements(typ, iface) || types.Implements(types.NewPointer(typ), iface)
+		implements := func(goType types.Type) bool {
+			return types.Implements(goType, iface) || types.Implements(types.NewPointer(goType), iface)
 		}
 		for _, name := range checked.Scope().Names() {
 			object, isType := checked.Scope().Lookup(name).(*types.TypeName)
@@ -545,12 +545,12 @@ func (census Census) Findings() ([]string, error) {
 
 // interfacesIn is each interface type typ holds: itself, or through its pointers, elements, keys and the fields of its
 // structs, the named ones' underlying types included.
-func interfacesIn(typ types.Type, seen map[types.Type]bool) []types.Type {
-	if seen[typ] {
+func interfacesIn(goType types.Type, seen map[types.Type]bool) []types.Type {
+	if seen[goType] {
 		return nil
 	}
-	seen[typ] = true
-	switch underlying := typ.Underlying().(type) {
+	seen[goType] = true
+	switch underlying := goType.Underlying().(type) {
 	case *types.Interface:
 		return []types.Type{underlying}
 	case *types.Pointer:
@@ -768,12 +768,12 @@ func eachShare(
 
 // SharesStorage says whether a copy of a value of typ shares storage with it, so writing the copy writes the original:
 // a pointer, slice, map, channel, function or interface, or a struct or array holding one.
-func SharesStorage(typ types.Type, seen map[types.Type]bool) bool {
-	if seen[typ] {
+func SharesStorage(goType types.Type, seen map[types.Type]bool) bool {
+	if seen[goType] {
 		return false
 	}
-	seen[typ] = true
-	switch typ := typ.Underlying().(type) {
+	seen[goType] = true
+	switch typ := goType.Underlying().(type) {
 	case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
 		return true
 	case *types.Array:
@@ -859,8 +859,8 @@ func linknames(root string, packages []string) []string {
 			if len(fields) < 3 || fields[0] != "//go:linkname" {
 				continue
 			}
-			for _, pkg := range packages {
-				if strings.HasPrefix(fields[2], pkg+".") {
+			for _, packagePath := range packages {
+				if strings.HasPrefix(fields[2], packagePath+".") {
 					found = append(found, fmt.Sprintf(
 						"%s:%d: a go:linkname names %s, which reaches past the census",
 						filepath.ToSlash(relative),

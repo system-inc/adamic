@@ -111,7 +111,7 @@ func main() {
 		"",
 		"with -compare, \"candidate\" appends a fixed busy loop of -plant-ms to every candidate program, to prove the comparison can fail",
 	)
-	plantMs := flag.Int("plant-ms", 25, "with -plant candidate, the plant's milliseconds of busy CPU")
+	plantInMilliseconds := flag.Int("plant-ms", 25, "with -plant candidate, the plant's milliseconds of busy CPU")
 	seed := flag.Uint64(
 		"seed",
 		0,
@@ -195,7 +195,7 @@ func main() {
 			suite:     *suiteName,
 			samples:   *samples,
 			plant:     *plant,
-			plantMs:   *plantMs,
+			plantMs:   *plantInMilliseconds,
 			only:      *only,
 			timeout:   *timeout,
 			seed:      *seed,

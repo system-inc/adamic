@@ -115,14 +115,14 @@ func TestAConfigMayNameADirectoryInsideItsOwnInstallation(test *testing.T) {
 		"--sysroot=relative/sysroot\n":               "--sysroot=",
 	} {
 		installation := filepath.Join(test.TempDir(), "wasi-sdk")
-		config := filepath.Join(installation, "bin", "clang.cfg")
-		if createDirectoryError := os.MkdirAll(filepath.Dir(config), 0o755); createDirectoryError != nil {
+		configuration := filepath.Join(installation, "bin", "clang.cfg")
+		if createDirectoryError := os.MkdirAll(filepath.Dir(configuration), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(config, []byte(contents), 0o644); writeError != nil {
+		if writeError := os.WriteFile(configuration, []byte(contents), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		lines, configurationFileError := ConfigurationFile(config)
+		lines, configurationFileError := ConfigurationFile(configuration)
 		if refused == "" {
 			if configurationFileError != nil ||
 				len(lines) != 1 ||

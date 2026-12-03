@@ -165,13 +165,13 @@ func censusImports(
 		return nil, nil, nil, decodeError
 	}
 	exports, listed = map[string]string{}, map[string]bool{}
-	for _, pkg := range listing {
-		path, _, _ := strings.Cut(pkg.ImportPath, " [")
+	for _, listingPackage := range listing {
+		path, _, _ := strings.Cut(listingPackage.ImportPath, " [")
 		listed[path] = true
-		if pkg.Export == "" || path != pkg.ImportPath {
+		if listingPackage.Export == "" || path != listingPackage.ImportPath {
 			continue
 		}
-		exports[path] = filepath.Join(product, pkg.Export)
+		exports[path] = filepath.Join(product, listingPackage.Export)
 		if strings.HasPrefix(path, modulePath+"/") && !strings.HasSuffix(path, ".test") {
 			tree = append(tree, path)
 		}
@@ -370,8 +370,8 @@ func leanCensus(
 	// reached code dispatches to any value of it, wherever that value was made. A type of the tree outside leanSlice
 	// that implements it is a finding, since no lean recipe keys its methods.
 	implementers := func(iface *types.Interface, method string, node ast.Node) {
-		implements := func(typ types.Type) bool {
-			return types.Implements(typ, iface) || types.Implements(types.NewPointer(typ), iface)
+		implements := func(goType types.Type) bool {
+			return types.Implements(goType, iface) || types.Implements(types.NewPointer(goType), iface)
 		}
 		for _, name := range checked.Scope().Names() {
 			object, isType := checked.Scope().Lookup(name).(*types.TypeName)
@@ -735,14 +735,14 @@ func followedName(function *types.Func) string {
 	if receiver == nil {
 		return function.Name()
 	}
-	typ := receiver.Type()
-	if pointer, ok := typ.(*types.Pointer); ok {
-		typ = pointer.Elem()
+	goType := receiver.Type()
+	if pointer, ok := goType.(*types.Pointer); ok {
+		goType = pointer.Elem()
 	}
-	if named, ok := types.Unalias(typ).(*types.Named); ok {
+	if named, ok := types.Unalias(goType).(*types.Named); ok {
 		return named.Obj().Name() + "." + function.Name()
 	}
-	return typ.String() + "." + function.Name()
+	return goType.String() + "." + function.Name()
 }
 
 // scheduled says whether variable is a package variable of checked that scheduling names.
@@ -775,12 +775,12 @@ func takenByTheReach(declaration ast.Decl, info *types.Info, reached map[types.O
 
 // sharesStorage says whether a copy of a value of typ shares storage with it, so writing the copy writes the original:
 // a pointer, slice, map, channel, function or interface, or a struct or array holding one.
-func sharesStorage(typ types.Type, seen map[types.Type]bool) bool {
-	if seen[typ] {
+func sharesStorage(goType types.Type, seen map[types.Type]bool) bool {
+	if seen[goType] {
 		return false
 	}
-	seen[typ] = true
-	switch typ := typ.Underlying().(type) {
+	seen[goType] = true
+	switch typ := goType.Underlying().(type) {
 	case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Signature, *types.Interface:
 		return true
 	case *types.Array:
@@ -1720,19 +1720,19 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 				buildcacheName = cmp.Or(name, "buildcache")
 			}
 		}
-		qualified := func(expression ast.Expr, pkg, name string) bool {
+		qualified := func(expression ast.Expr, packagePath, name string) bool {
 			selector, ok := ast.Unparen(expression).(*ast.SelectorExpr)
-			if !ok || pkg == "" {
+			if !ok || packagePath == "" {
 				return false
 			}
 			qualifier, ok := selector.X.(*ast.Ident)
-			return ok && qualifier.Name == pkg && selector.Sel.Name == name
+			return ok && qualifier.Name == packagePath && selector.Sel.Name == name
 		}
-		isRequest := func(typ ast.Expr) bool {
-			if star, ok := typ.(*ast.StarExpr); ok {
-				typ = star.X
+		isRequest := func(expression ast.Expr) bool {
+			if star, ok := expression.(*ast.StarExpr); ok {
+				expression = star.X
 			}
-			return qualified(typ, nativeName, "RuntimeRequest")
+			return qualified(expression, nativeName, "RuntimeRequest")
 		}
 		for _, declaration := range file.Decls {
 			function, ok := declaration.(*ast.FuncDecl)

@@ -795,7 +795,7 @@ func (parser *parser) semi() {
 
 func (parser *parser) parseDeclaration(forHeader bool) {
 	keyword := parser.next()
-	stmt := &varStmt{keyword: keyword}
+	statement := &varStmt{keyword: keyword}
 	for !parser.failed {
 		if parser.peek().kind != "ident" || isKeyword(parser.peek().text) {
 			parser.fail()
@@ -811,7 +811,7 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 			fn:      parser.scope.fn,
 			loop:    parser.scope.loop,
 			loopVar: forHeader && keyword.text == "var",
-			stmt:    stmt,
+			stmt:    statement,
 		}
 		if keyword.text == "var" {
 			existing := parser.scope.fn.names[nameTok.text]
@@ -840,7 +840,7 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 				binding.fn = binding.init.fn
 			}
 		}
-		stmt.decls = append(stmt.decls, decl)
+		statement.decls = append(statement.decls, decl)
 		if parser.is(",") {
 			parser.next()
 			continue
@@ -848,7 +848,7 @@ func (parser *parser) parseDeclaration(forHeader bool) {
 		break
 	}
 	if keyword.text == "var" {
-		parser.varStmts = append(parser.varStmts, stmt)
+		parser.varStmts = append(parser.varStmts, statement)
 	}
 }
 
@@ -1018,36 +1018,36 @@ func (parser *parser) parseFunction(statement bool) *fnInfo {
 func (parser *parser) parseParamList(info *fnInfo, fnScope *scope) {
 	parser.expect("(")
 	for !parser.failed && !parser.is(")") && !parser.eof() {
-		param := param{}
+		parameter := param{}
 		if parser.is("...") {
 			parser.next()
-			param.rest = true
+			parameter.rest = true
 		}
 		if parser.is("{") || parser.is("[") {
-			param.pattern = true
+			parameter.pattern = true
 			parser.skipBalanced(parser.peek().text, matchingClose(parser.peek().text))
 		} else if parser.peek().kind == "ident" && !isKeyword(parser.peek().text) {
 			name := parser.next()
-			param.name = name.text
-			param.nameEnd = name.end
+			parameter.name = name.text
+			parameter.nameEnd = name.end
 			if parser.is(":") {
-				param.typed = true
+				parameter.typed = true
 				parser.next()
 				parser.skipType()
 			}
 			if parser.is("=") {
-				param.hasDefault = true
+				parameter.hasDefault = true
 				parser.next()
 				parser.parseAssign(false)
 			}
-			if param.name != "" {
-				fnScope.names[param.name] = &binding{kind: "param", name: param.name}
+			if parameter.name != "" {
+				fnScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
 			}
 		} else {
 			parser.fail()
 			break
 		}
-		info.params = append(info.params, param)
+		info.params = append(info.params, parameter)
 		if parser.is(",") {
 			parser.next()
 			continue
@@ -1123,12 +1123,12 @@ func (parser *parser) skipBraced() {
 }
 
 func (parser *parser) parseSequence(noIn bool) *texpr {
-	expr := parser.parseAssign(noIn)
+	expression := parser.parseAssign(noIn)
 	for parser.is(",") && !parser.failed {
 		parser.next()
-		expr = parser.parseAssign(noIn)
+		expression = parser.parseAssign(noIn)
 	}
-	return expr
+	return expression
 }
 
 func (parser *parser) parseAssign(noIn bool) *texpr {
@@ -1164,23 +1164,23 @@ func (parser *parser) parseAssign(noIn bool) *texpr {
 }
 
 func (parser *parser) parseConditional(noIn bool) *texpr {
-	expr := parser.parseBinary(noIn, 1)
+	expression := parser.parseBinary(noIn, 1)
 	if !parser.is("?") {
-		return expr
+		return expression
 	}
 	parser.next()
 	yes := parser.parseAssign(false)
 	parser.expect(":")
 	no := parser.parseAssign(noIn)
-	return &texpr{op: "ternary", left: yes, right: no, elems: []*texpr{expr}}
+	return &texpr{op: "ternary", left: yes, right: no, elems: []*texpr{expression}}
 }
 
-func (parser *parser) parseBinary(noIn bool, min int) *texpr {
+func (parser *parser) parseBinary(noIn bool, minimum int) *texpr {
 	left := parser.parseUnary()
 	for !parser.failed {
 		op := parser.peek()
 		prec := precedence(op.text, noIn)
-		if prec < min {
+		if prec < minimum {
 			break
 		}
 		parser.next()
@@ -1287,44 +1287,44 @@ func (parser *parser) noteInc(operand *texpr) {
 }
 
 func (parser *parser) parsePostfix() *texpr {
-	expr := parser.parsePrimary()
-	for !parser.failed && expr != nil {
+	expression := parser.parsePrimary()
+	for !parser.failed && expression != nil {
 		switch {
 		case parser.is(".") || parser.is("?."):
 			optional := parser.next().text == "?."
 			if optional && parser.is("(") {
 				parser.parseCall(&texpr{op: "unknown"})
-				expr = &texpr{op: "unknown"}
+				expression = &texpr{op: "unknown"}
 				continue
 			}
 			name := parser.peek()
 			if name.kind != "ident" {
 				parser.fail()
-				return expr
+				return expression
 			}
 			parser.next()
-			expr = &texpr{op: "member", prop: name.text, left: expr}
+			expression = &texpr{op: "member", prop: name.text, left: expression}
 		case parser.is("("):
-			if expr.op == "name" && expr.name == "Array" {
-				call := parser.finishCall(expr)
-				expr = &texpr{op: "array", elems: call, arrayCtor: true}
+			if expression.op == "name" && expression.name == "Array" {
+				call := parser.finishCall(expression)
+				expression = &texpr{op: "array", elems: call, arrayCtor: true}
 				continue
 			}
-			expr = parser.parseCall(expr)
+			expression = parser.parseCall(expression)
 		case parser.is("["):
 			parser.next()
 			parser.parseSequence(false)
 			parser.expect("]")
-			expr = &texpr{op: "index", left: expr}
+			expression = &texpr{op: "index", left: expression}
 		case (parser.is("++") || parser.is("--")) && !parser.peek().newlineBefore:
-			parser.noteInc(expr)
+			parser.noteInc(expression)
 			parser.next()
-			expr = &texpr{op: "inc", left: expr}
+			expression = &texpr{op: "inc", left: expression}
 		default:
-			return expr
+			return expression
 		}
 	}
-	return expr
+	return expression
 }
 
 func (parser *parser) parseCall(callee *texpr) *texpr {
@@ -1419,9 +1419,9 @@ func (parser *parser) parsePrimary() *texpr {
 			return parser.parseArrow()
 		}
 		parser.next()
-		expr := parser.parseSequence(false)
+		expression := parser.parseSequence(false)
 		parser.expect(")")
-		return expr
+		return expression
 	case "ident":
 		return parser.parseIdent()
 	}
@@ -1434,12 +1434,16 @@ func (parser *parser) parsePrimary() *texpr {
 
 func (parser *parser) parseNew() *texpr {
 	parser.next()
-	expr := parser.parsePostfix()
-	if expr != nil && expr.arrayCtor {
-		return expr
+	expression := parser.parsePostfix()
+	if expression != nil && expression.arrayCtor {
+		return expression
 	}
-	if expr != nil && expr.op == "call" && expr.left != nil && expr.left.op == "name" && expr.left.name == "Array" {
-		return &texpr{op: "array", elems: expr.elems, arrayCtor: true}
+	if expression != nil &&
+		expression.op == "call" &&
+		expression.left != nil &&
+		expression.left.op == "name" &&
+		expression.left.name == "Array" {
+		return &texpr{op: "array", elems: expression.elems, arrayCtor: true}
 	}
 	return &texpr{op: "unknown"}
 }
@@ -1624,37 +1628,37 @@ func (parser *parser) looksArrow() bool {
 func (parser *parser) parseArrow() *texpr {
 	parser.next()
 	fnScope := parser.push("func")
-	var params []param
+	var parameters []param
 	for !parser.failed && !parser.is(")") && !parser.eof() {
-		param := param{}
+		parameter := param{}
 		if parser.is("...") {
 			parser.next()
-			param.rest = true
+			parameter.rest = true
 		}
 		if parser.is("[") || parser.is("{") {
-			param.pattern = true
+			parameter.pattern = true
 			open := parser.peek().text
 			parser.skipBalanced(open, matchingClose(open))
 		} else if parser.peek().kind == "ident" && !isKeyword(parser.peek().text) {
 			name := parser.next()
-			param.name = name.text
-			param.nameEnd = name.end
+			parameter.name = name.text
+			parameter.nameEnd = name.end
 			if parser.is(":") {
-				param.typed = true
+				parameter.typed = true
 				parser.next()
 				parser.skipType()
 			}
 			if parser.is("=") {
-				param.hasDefault = true
+				parameter.hasDefault = true
 				parser.next()
 				parser.parseAssign(false)
 			}
-			fnScope.names[param.name] = &binding{kind: "param", name: param.name}
+			fnScope.names[parameter.name] = &binding{kind: "param", name: parameter.name}
 		} else {
 			parser.fail()
 			break
 		}
-		params = append(params, param)
+		parameters = append(parameters, parameter)
 		if parser.is(",") {
 			parser.next()
 			continue
@@ -1662,11 +1666,11 @@ func (parser *parser) parseArrow() *texpr {
 		break
 	}
 	parser.expect(")")
-	return parser.finishArrow(params, fnScope)
+	return parser.finishArrow(parameters, fnScope)
 }
 
-func (parser *parser) finishArrow(params []param, fnScope *scope) *texpr {
-	info := &fnInfo{params: params, scope: fnScope}
+func (parser *parser) finishArrow(parameters []param, fnScope *scope) *texpr {
+	info := &fnInfo{params: parameters, scope: fnScope}
 	parser.expect("=>")
 	if parser.is("{") {
 		parser.next()
@@ -1720,9 +1724,9 @@ func (parser *parser) finish() {
 }
 
 func (parser *parser) rewriteVars() {
-	for _, stmt := range parser.varStmts {
-		safe := len(stmt.decls) > 0
-		for _, decl := range stmt.decls {
+	for _, statement := range parser.varStmts {
+		safe := len(statement.decls) > 0
+		for _, decl := range statement.decls {
 			if !parser.declSafe(decl) {
 				safe = false
 				break
@@ -1731,8 +1735,11 @@ func (parser *parser) rewriteVars() {
 		if !safe {
 			continue
 		}
-		parser.edits = append(parser.edits, edit{start: stmt.keyword.start, end: stmt.keyword.end, text: "let"})
-		parser.counts[adaptVarToLet] += len(stmt.decls)
+		parser.edits = append(
+			parser.edits,
+			edit{start: statement.keyword.start, end: statement.keyword.end, text: "let"},
+		)
+		parser.counts[adaptVarToLet] += len(statement.decls)
 	}
 }
 
@@ -1745,8 +1752,8 @@ func (parser *parser) declSafe(decl *varDecl) bool {
 		return false
 	}
 	decls := 0
-	for _, stmt := range parser.varStmts {
-		for _, other := range stmt.decls {
+	for _, statement := range parser.varStmts {
+		for _, other := range statement.decls {
 			if other.binding == decl.binding {
 				decls++
 			}
@@ -1755,36 +1762,36 @@ func (parser *parser) declSafe(decl *varDecl) bool {
 	if decls != 1 {
 		return false
 	}
-	for _, ref := range parser.refs {
-		binding := lookup(ref.scope, ref.name)
+	for _, reference := range parser.refs {
+		binding := lookup(reference.scope, reference.name)
 		if binding != decl.binding {
 			continue
 		}
-		if ref.inInit == decl.binding {
+		if reference.inInit == decl.binding {
 			return false
 		}
 		// A use whose token sits before the declarator is the var/let split: var reads undefined,
 		// let is in the temporal dead zone. That includes a closure written above the declarator.
-		if ref.at >= 0 && ref.at < decl.nameAt {
+		if reference.at >= 0 && reference.at < decl.nameAt {
 			return false
 		}
 		// let is scoped to the block that holds the declarator. A read from outside that block,
 		// including from a function that is not inside it, would stop seeing the binding.
-		if decl.block != nil && !scopeWithin(ref.scope, decl.block) {
+		if decl.block != nil && !scopeWithin(reference.scope, decl.block) {
 			return false
 		}
-		if parser.capturedAcrossLoop(decl, ref) {
+		if parser.capturedAcrossLoop(decl, reference) {
 			return false
 		}
 	}
 	return true
 }
 
-func (parser *parser) capturedAcrossLoop(decl *varDecl, ref reference) bool {
-	if ref.scope == nil || ref.scope.fn == decl.fn {
+func (parser *parser) capturedAcrossLoop(decl *varDecl, reference reference) bool {
+	if reference.scope == nil || reference.scope.fn == decl.fn {
 		return false
 	}
-	for scope := ref.scope; scope != nil && scope != decl.fn; scope = scope.parent {
+	for scope := reference.scope; scope != nil && scope != decl.fn; scope = scope.parent {
 		if scope.kind != "loop" {
 			continue
 		}
@@ -1821,8 +1828,8 @@ func (parser *parser) annotateCallbacks() {
 		if len(inferences) == 0 {
 			continue
 		}
-		for index, param := range fn.params {
-			if param.name == "" || param.typed || param.rest || param.pattern || param.hasDefault {
+		for index, parameter := range fn.params {
+			if parameter.name == "" || parameter.typed || parameter.rest || parameter.pattern || parameter.hasDefault {
 				continue
 			}
 			var chosen *jtype
@@ -1848,10 +1855,13 @@ func (parser *parser) annotateCallbacks() {
 			if rendered == "" {
 				continue
 			}
-			parser.edits = append(parser.edits, edit{start: param.nameEnd, end: param.nameEnd, text: ": " + rendered})
+			parser.edits = append(
+				parser.edits,
+				edit{start: parameter.nameEnd, end: parameter.nameEnd, text: ": " + rendered},
+			)
 			parser.counts[adaptCallbackParam]++
 			if fn.scope != nil {
-				if binding := fn.scope.names[param.name]; binding != nil && binding.kind == "param" {
+				if binding := fn.scope.names[parameter.name]; binding != nil && binding.kind == "param" {
 					binding.typ = chosen
 				}
 			}
@@ -1918,11 +1928,11 @@ func (parser *parser) receiverElem(call callNote) *jtype {
 	} else {
 		recv = call.recv
 	}
-	typ := parser.eval(recv)
-	if typ == nil || typ.kind != "array" || typ.elem == nil {
+	jtype := parser.eval(recv)
+	if jtype == nil || jtype.kind != "array" || jtype.elem == nil {
 		return nil
 	}
-	return typ.elem
+	return jtype.elem
 }
 
 func (parser *parser) rewriteEquals() {
@@ -1946,11 +1956,11 @@ func (parser *parser) rewriteThrows() {
 	}
 }
 
-func (parser *parser) eval(expr *texpr) *jtype {
-	if expr == nil {
+func (parser *parser) eval(expression *texpr) *jtype {
+	if expression == nil {
 		return nil
 	}
-	switch expr.op {
+	switch expression.op {
 	case "num":
 		return typeNumber
 	case "str":
@@ -1964,44 +1974,44 @@ func (parser *parser) eval(expr *texpr) *jtype {
 	case "typeof":
 		return typeString
 	case "name":
-		binding := lookup(expr.scope, expr.name)
+		binding := lookup(expression.scope, expression.name)
 		if binding == nil {
-			if expr.name == "undefined" {
+			if expression.name == "undefined" {
 				return typeUndefined
 			}
 			return nil
 		}
 		return parser.bindingType(binding)
 	case "array":
-		return parser.evalArray(expr)
+		return parser.evalArray(expression)
 	case "object":
-		return parser.evalObject(expr)
+		return parser.evalObject(expression)
 	case "member":
-		if expr.prop == "length" {
-			recv := parser.eval(expr.left)
+		if expression.prop == "length" {
+			recv := parser.eval(expression.left)
 			if recv != nil && (recv.kind == "array" || recv.kind == "string") {
 				return typeNumber
 			}
 		}
 		return nil
 	case "add":
-		return addType(parser.eval(expr.left), parser.eval(expr.right))
+		return addType(parser.eval(expression.left), parser.eval(expression.right))
 	case "sub", "mul":
-		left := parser.eval(expr.left)
-		right := parser.eval(expr.right)
+		left := parser.eval(expression.left)
+		right := parser.eval(expression.right)
 		if left != nil && right != nil && left.kind == "number" && right.kind == "number" {
 			return typeNumber
 		}
 		return nil
 	case "inc":
-		inner := parser.eval(expr.left)
+		inner := parser.eval(expression.left)
 		if inner != nil && inner.kind == "number" {
 			return typeNumber
 		}
 		return nil
 	case "ternary":
-		left := parser.eval(expr.left)
-		right := parser.eval(expr.right)
+		left := parser.eval(expression.left)
+		right := parser.eval(expression.right)
 		if sameType(left, right) {
 			return left
 		}
@@ -2024,26 +2034,26 @@ func (parser *parser) bindingType(binding *binding) *jtype {
 		return binding.typ
 	}
 	binding.visiting = true
-	var typ *jtype
+	var jtype *jtype
 	if binding.init != nil {
-		typ = parser.eval(binding.init)
+		jtype = parser.eval(binding.init)
 	}
 	for _, assign := range binding.assigns {
 		if assign.inc {
-			if typ == nil || typ.kind != "number" {
-				typ = nil
+			if jtype == nil || jtype.kind != "number" {
+				jtype = nil
 				binding.poison = true
 				break
 			}
 			continue
 		}
 		rhs := parser.eval(assign.rhs)
-		if typ == nil {
-			typ = rhs
+		if jtype == nil {
+			jtype = rhs
 			continue
 		}
-		if rhs == nil || !sameType(typ, rhs) {
-			typ = nil
+		if rhs == nil || !sameType(jtype, rhs) {
+			jtype = nil
 			binding.poison = true
 			break
 		}
@@ -2052,22 +2062,22 @@ func (parser *parser) bindingType(binding *binding) *jtype {
 	if binding.poison {
 		return nil
 	}
-	binding.typ = typ
-	return typ
+	binding.typ = jtype
+	return jtype
 }
 
-func (parser *parser) evalArray(expr *texpr) *jtype {
-	if expr.arrayCtor && len(expr.elems) == 1 {
-		only := parser.eval(expr.elems[0])
+func (parser *parser) evalArray(expression *texpr) *jtype {
+	if expression.arrayCtor && len(expression.elems) == 1 {
+		only := parser.eval(expression.elems[0])
 		if only != nil && only.kind == "number" {
 			return nil
 		}
 	}
-	if len(expr.elems) == 0 {
+	if len(expression.elems) == 0 {
 		return nil
 	}
 	var elem *jtype
-	for _, item := range expr.elems {
+	for _, item := range expression.elems {
 		next := parser.eval(item)
 		if next == nil {
 			return nil
@@ -2103,22 +2113,22 @@ func mergeUnion(left *jtype, right *jtype) *jtype {
 	return nil
 }
 
-func (parser *parser) evalObject(expr *texpr) *jtype {
-	if len(expr.fields) == 0 {
+func (parser *parser) evalObject(expression *texpr) *jtype {
+	if len(expression.fields) == 0 {
 		return nil
 	}
 	seen := map[string]bool{}
 	var fields []jfield
-	for _, field := range expr.fields {
+	for _, field := range expression.fields {
 		if !identText(field.name) || seen[field.name] {
 			return nil
 		}
 		seen[field.name] = true
-		typ := parser.eval(field.expr)
-		if typ == nil || typ.string() == "" {
+		jtype := parser.eval(field.expr)
+		if jtype == nil || jtype.string() == "" {
 			return nil
 		}
-		fields = append(fields, jfield{name: field.name, typ: typ})
+		fields = append(fields, jfield{name: field.name, typ: jtype})
 	}
 	return &jtype{kind: "object", fields: fields}
 }

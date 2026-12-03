@@ -168,13 +168,13 @@ func readUnitClang(compiler string, flags []string, environment []string) ([]str
 	}
 	// Each by what it holds and the files it names, never where it sits (Node's rule on #t3rw158): the same clang and
 	// configs kept at another place key the same, and an edit of either moves the key.
-	for _, config := range configs {
-		lines, configurationFileError := toolchain.ConfigurationFile(config)
+	for _, configuration := range configs {
+		lines, configurationFileError := toolchain.ConfigurationFile(configuration)
 		if configurationFileError != nil {
 			return nil, nil, fmt.Errorf(
 				"%w: reading clang's config %s: %v",
 				errorUncachedUnit,
-				config,
+				configuration,
 				configurationFileError,
 			)
 		}

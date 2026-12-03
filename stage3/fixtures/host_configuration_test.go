@@ -125,13 +125,13 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 					[]string{"-test.run=" + selector, "-test.count=1", "-test.v", "-fixtures=" + root},
 					childTestTimeout(test)...,
 				)
-				cmd := exec.Command(executable, arguments...)
+				command := exec.Command(executable, arguments...)
 				selected := ""
 				if mode == "selected" {
 					selected = stub
 				}
-				cmd.Env = append(os.Environ(), "ADAMIC_HOST_NODE_WITHOUT_INSPECTOR="+selected)
-				out, combinedOutputError := cmd.CombinedOutput()
+				command.Env = append(os.Environ(), "ADAMIC_HOST_NODE_WITHOUT_INSPECTOR="+selected)
+				out, combinedOutputError := command.CombinedOutput()
 				test.Logf("%s", out)
 				if mode == "wrong-recorded" {
 					if combinedOutputError == nil ||

@@ -159,8 +159,12 @@ func v8Divergence(tree *Pattern, properties PropertyProvider) error {
 // A non-v Unicode class uses the builder's flags for literals and ranges,
 // but V8 expands word escapes with its parser flags first. Combine the raw
 // operands before the builder folds them, preserving masks such as [\w\W].
-func v8UnicodeClass(expr ClassExpression, flags, parserFlags Flags, properties PropertyProvider) (characterSet, error) {
-	switch expr := expr.(type) {
+func v8UnicodeClass(
+	expression ClassExpression,
+	flags, parserFlags Flags,
+	properties PropertyProvider,
+) (characterSet, error) {
+	switch expr := expression.(type) {
 	case *ClassCharacter:
 		operandFlags := flags
 		if expr.Character.Kind == ClassEscape && strings.EqualFold(expr.Character.Raw, `\w`) {
@@ -225,8 +229,8 @@ func sameCharacterSets(left, right characterSet) bool {
 
 // V8 expands ordinary v operands to their equivalence classes, but puts a
 // one-code-point ClassString directly in the ranges as its folded spelling.
-func v8Class(expr ClassExpression, flags Flags, properties PropertyProvider) (characterSet, error) {
-	switch expr := expr.(type) {
+func v8Class(expression ClassExpression, flags Flags, properties PropertyProvider) (characterSet, error) {
+	switch expr := expression.(type) {
 	case *ClassString:
 		return compileClass(expr, flags, properties)
 	case *ClassUnion:
@@ -265,8 +269,8 @@ func v8Class(expr ClassExpression, flags Flags, properties PropertyProvider) (ch
 	}
 }
 
-func classWordEscape(expr ClassExpression, uppercaseOnly bool) bool {
-	switch expr := expr.(type) {
+func classWordEscape(expression ClassExpression, uppercaseOnly bool) bool {
+	switch expr := expression.(type) {
 	case *ClassCharacter:
 		return expr.Character.Kind == ClassEscape &&
 			(expr.Character.Raw == `\W` || !uppercaseOnly && expr.Character.Raw == `\w`)

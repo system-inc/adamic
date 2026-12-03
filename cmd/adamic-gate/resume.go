@@ -275,16 +275,16 @@ type packageEvidence struct {
 	Invocations                           []invocation
 }
 
-func checkpointKey(state resumeState, pkg string, patterns []string) string {
+func checkpointKey(state resumeState, packagePath string, patterns []string) string {
 	return digestJSON(struct {
 		State    resumeState
 		Package  string
 		Patterns []string
 		Flags    []string
-	}{state, pkg, patterns, []string{"-count=1", "-json", "-timeout", "60m", "ADAMIC_GATE_UNCACHED=1"}})
+	}{state, packagePath, patterns, []string{"-count=1", "-json", "-timeout", "60m", "ADAMIC_GATE_UNCACHED=1"}})
 }
-func testArgs(pkg, pattern string) []string {
-	return []string{"test", "-count=1", "-json", "-timeout", "60m", "-run", pattern, pkg}
+func testArgs(packagePath, pattern string) []string {
+	return []string{"test", "-count=1", "-json", "-timeout", "60m", "-run", pattern, packagePath}
 }
 func appendFile(out io.Writer, path string) error {
 	file, openError := os.Open(path)
@@ -300,8 +300,8 @@ func atomicJSON(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	tmp := f.Name()
-	defer os.Remove(tmp)
+	temporary := f.Name()
+	defer os.Remove(temporary)
 	err = writeJSON(f, v)
 	if err == nil {
 		err = f.Sync()
@@ -310,7 +310,7 @@ func atomicJSON(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	if renameError := os.Rename(tmp, path); renameError != nil {
+	if renameError := os.Rename(temporary, path); renameError != nil {
 		return renameError
 	}
 	d, err := os.Open(filepath.Dir(path))
@@ -320,7 +320,7 @@ func atomicJSON(path string, v any) error {
 	defer d.Close()
 	return d.Sync()
 }
-func completePackage(dir string, evidence packageEvidence, plan plan, index int, pkg string) error {
+func completePackage(dir string, evidence packageEvidence, plan plan, index int, packagePath string) error {
 	results, lines, _, readLogError := readLog(filepath.Join(dir, "test.jsonl"))
 	if readLogError != nil {
 		return readLogError
@@ -331,7 +331,7 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 	}
 	units := []unit{}
 	for _, unit := range plan.Units {
-		if unit.Package == pkg && unit.Shard == index {
+		if unit.Package == packagePath && unit.Shard == index {
 			units = append(units, unit)
 		}
 	}
@@ -340,7 +340,9 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 		return errors.New("package invocation count differs")
 	}
 	for index, call := range evidence.Invocations {
-		if call.Package != pkg || !call.Uncached || !reflect.DeepEqual(call.Args, testArgs(pkg, selectors[index])) {
+		if call.Package != packagePath ||
+			!call.Uncached ||
+			!reflect.DeepEqual(call.Args, testArgs(packagePath, selectors[index])) {
 			return errors.New("package invocation inputs differ")
 		}
 	}
@@ -358,7 +360,7 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 		starts[run.key()]++
 	}
 	for _, result := range results {
-		if result.Package != pkg {
+		if result.Package != packagePath {
 			problems = append(problems, "foreign package in checkpoint")
 		}
 		if result.Test == "" {
@@ -391,7 +393,7 @@ func completePackage(dir string, evidence packageEvidence, plan plan, index int,
 	}
 	return nil
 }
-func loadPackage(dir, key string, plan plan, index int, pkg string) (packageEvidence, bool, error) {
+func loadPackage(dir, key string, plan plan, index int, packagePath string) (packageEvidence, bool, error) {
 	var evidence packageEvidence
 	path := filepath.Join(dir, "complete.json")
 	if _, statError := os.Stat(path); os.IsNotExist(statError) {
@@ -402,7 +404,7 @@ func loadPackage(dir, key string, plan plan, index int, pkg string) (packageEvid
 	if loadJsonError := loadJSON(path, &evidence); loadJsonError != nil {
 		return evidence, false, loadJsonError
 	}
-	if evidence.Key != key || evidence.Package != pkg {
+	if evidence.Key != key || evidence.Package != packagePath {
 		return evidence, false, errors.New("package resume key differs")
 	}
 	log, fileDigestError := fileDigest(filepath.Join(dir, "test.jsonl"))
@@ -416,7 +418,7 @@ func loadPackage(dir, key string, plan plan, index int, pkg string) (packageEvid
 	if log != evidence.LogDigest || stderr != evidence.StderrDigest {
 		return evidence, false, errors.New("package checkpoint checksum differs")
 	}
-	if completePackageError := completePackage(dir, evidence, plan, index, pkg); completePackageError != nil {
+	if completePackageError := completePackage(dir, evidence, plan, index, packagePath); completePackageError != nil {
 		return evidence, false, completePackageError
 	}
 	return evidence, true, nil
@@ -439,26 +441,31 @@ func validatePackageFiles(dir string, plan plan, summary summary) []string {
 		}
 	}
 	packages := []string{}
-	for pkg := range byPackage {
-		packages = append(packages, pkg)
+	for packagePath := range byPackage {
+		packages = append(packages, packagePath)
 	}
 	sort.Strings(packages)
 	hash := sha256.New()
 	var calls []invocation
 	var problems []string
-	for _, pkg := range packages {
-		packageDir := filepath.Join(dir, "packages", shortHash(pkg))
+	for _, packagePath := range packages {
+		packageDir := filepath.Join(dir, "packages", shortHash(packagePath))
 		evidence, found, loadPackageError := loadPackage(
 			packageDir,
-			checkpointKey(state, pkg, patterns(byPackage[pkg])),
+			checkpointKey(state, packagePath, patterns(byPackage[packagePath])),
 			plan,
 			summary.Index,
-			pkg,
+			packagePath,
 		)
 		if loadPackageError != nil || !found {
 			problems = append(
 				problems,
-				fmt.Sprintf("shard %d package %s has no valid complete log: %v", summary.Index, pkg, loadPackageError),
+				fmt.Sprintf(
+					"shard %d package %s has no valid complete log: %v",
+					summary.Index,
+					packagePath,
+					loadPackageError,
+				),
 			)
 			continue
 		}

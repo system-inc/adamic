@@ -31,7 +31,7 @@ func TestAnchoredSelectors(test *testing.T) {
 		if createError != nil {
 			test.Fatal(createError)
 		}
-		cmd := exec.Command(
+		command := exec.Command(
 			test2json,
 			"-t",
 			"-p",
@@ -42,10 +42,10 @@ func TestAnchoredSelectors(test *testing.T) {
 			"-test.count=1",
 			"-test.run="+pattern,
 		)
-		cmd.Dir = filepath.Dir(probe)
-		cmd.Stdout = file
-		cmd.Stderr = file
-		runError := cmd.Run()
+		command.Dir = filepath.Dir(probe)
+		command.Stdout = file
+		command.Stderr = file
+		runError := command.Run()
 		file.Close()
 		if runError != nil {
 			test.Fatal(runError)

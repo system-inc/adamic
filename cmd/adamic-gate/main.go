@@ -314,11 +314,11 @@ func literalChildren(file, parent string, table ...string) ([]string, error) {
 	}
 	return names, nil
 }
-func children(pkg, parent string) ([]string, error) {
-	if strings.HasSuffix(pkg, "/stage1/cohere/typeaware") && parent == "TestVolumeAgreementAndMutants" {
+func children(packagePath, parent string) ([]string, error) {
+	if strings.HasSuffix(packagePath, "/stage1/cohere/typeaware") && parent == "TestVolumeAgreementAndMutants" {
 		return literalChildren("stage1/cohere/typeaware/volume_test.go", parent, "changes")
 	}
-	if strings.HasSuffix(pkg, "/internal/oracle") {
+	if strings.HasSuffix(packagePath, "/internal/oracle") {
 		switch parent {
 		case "TestInputAgreesWithNode":
 			return fixtureRows("internal/oracle/input_test.go", "inputFixtures")
@@ -333,10 +333,10 @@ func children(pkg, parent string) ([]string, error) {
 			return paths, globError
 		}
 	}
-	if strings.HasSuffix(pkg, "/stage1/cohere/css") && parent == "TestCSSPrinterAgreesWithGo" {
+	if strings.HasSuffix(packagePath, "/stage1/cohere/css") && parent == "TestCSSPrinterAgreesWithGo" {
 		return literalChildren("stage1/cohere/css/print_test.go", parent)
 	}
-	if strings.HasSuffix(pkg, "/stage1/cohere/lint") {
+	if strings.HasSuffix(packagePath, "/stage1/cohere/lint") {
 		switch parent {
 		case "TestMutants":
 			return literalChildren("stage1/cohere/lint/lint_test.go", parent)
@@ -344,7 +344,7 @@ func children(pkg, parent string) ([]string, error) {
 			return literalChildren("stage1/cohere/lint/volume_test.go", parent)
 		}
 	}
-	if strings.HasSuffix(pkg, "/internal/native") {
+	if strings.HasSuffix(packagePath, "/internal/native") {
 		switch parent {
 		case "TestNormalizeMatchesNode":
 			return literalChildren("internal/native/normalize_test.go", parent)
@@ -441,22 +441,22 @@ func makePlan(count int) (plan, error) {
 			tests[event.Package] = append(tests[event.Package], name)
 		}
 	}
-	for _, pkg := range strings.Split(packages, "\n") {
-		for _, testCase := range tests[pkg] {
-			names, childrenError := children(pkg, testCase)
+	for _, packagePath := range strings.Split(packages, "\n") {
+		for _, testCase := range tests[packagePath] {
+			names, childrenError := children(packagePath, testCase)
 			if childrenError != nil {
 				return plan, childrenError
 			}
 			if len(names) == 0 {
-				plan.Units = append(plan.Units, unit{Package: pkg, Test: testCase})
+				plan.Units = append(plan.Units, unit{Package: packagePath, Test: testCase})
 			} else {
 				for _, name := range names {
-					plan.Units = append(plan.Units, unit{Package: pkg, Test: testCase + "/" + name})
+					plan.Units = append(plan.Units, unit{Package: packagePath, Test: testCase + "/" + name})
 				}
 			}
 		}
-		if len(tests[pkg]) == 0 {
-			plan.Units = append(plan.Units, unit{Package: pkg})
+		if len(tests[packagePath]) == 0 {
+			plan.Units = append(plan.Units, unit{Package: packagePath})
 		}
 	}
 
@@ -757,13 +757,13 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		return createError
 	}
 	var commandStderr io.Writer = stderr
-	runCommand := func(name string, args []string, tmp string, writer io.Writer) int {
-		cmd := exec.Command(name, args...)
-		cmd.Env = append(os.Environ(), "ADAMIC_GATE_UNCACHED=1", "TMPDIR="+tmp)
-		cmd.Stdout = writer
-		cmd.Stderr = commandStderr
+	runCommand := func(name string, args []string, temporary string, writer io.Writer) int {
+		command := exec.Command(name, args...)
+		command.Env = append(os.Environ(), "ADAMIC_GATE_UNCACHED=1", "TMPDIR="+temporary)
+		command.Stdout = writer
+		command.Stderr = commandStderr
 		t := time.Now()
-		runError := cmd.Run()
+		runError := command.Run()
 		code := 0
 		if runError != nil {
 			code = 1
@@ -774,7 +774,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		}
 		if name == "go" && len(args) > 0 && args[0] == "test" {
 			uncached := false
-			for _, value := range cmd.Env {
+			for _, value := range command.Env {
 				if strings.HasPrefix(value, "ADAMIC_GATE_UNCACHED=") {
 					uncached = value == "ADAMIC_GATE_UNCACHED=1"
 				}
@@ -826,8 +826,8 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		}
 	}
 	pkgs := []string{}
-	for pkg := range byPackage {
-		pkgs = append(pkgs, pkg)
+	for packagePath := range byPackage {
+		pkgs = append(pkgs, packagePath)
 	}
 	sort.Strings(pkgs)
 	fmt.Printf(
@@ -838,9 +838,9 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		free("/tmp"),
 		tmpfs("/tmp"),
 	)
-	for _, pkg := range pkgs {
-		packageDir := filepath.Join(out, "packages", shortHash(pkg))
-		key := checkpointKey(state, pkg, patterns(byPackage[pkg]))
+	for _, packagePath := range pkgs {
+		packageDir := filepath.Join(out, "packages", shortHash(packagePath))
+		key := checkpointKey(state, packagePath, patterns(byPackage[packagePath]))
 		if cleanupPackageScratchError := cleanupPackageScratch(
 			packageDir,
 			key,
@@ -849,7 +849,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			return cleanupPackageScratchError
 		}
 		if resume {
-			saved, found, loadPackageError := loadPackage(packageDir, key, plan, index, pkg)
+			saved, found, loadPackageError := loadPackage(packageDir, key, plan, index, packagePath)
 			if loadPackageError != nil {
 				return loadPackageError
 			}
@@ -864,7 +864,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 					return appendFileError
 				}
 				summary.Invocations = append(summary.Invocations, saved.Invocations...)
-				fmt.Printf("resumed %s from complete log\n", pkg)
+				fmt.Printf("resumed %s from complete log\n", packagePath)
 				continue
 			}
 		}
@@ -880,23 +880,23 @@ func shard(index, count int, out, scratch string, resume bool) error {
 			packageLog.Close()
 			return err
 		}
-		tmp, err := os.MkdirTemp(root, "package-")
+		temporary, err := os.MkdirTemp(root, "package-")
 		if err != nil {
 			return err
 		}
-		if changeModeError := os.Chmod(tmp, 0755); changeModeError != nil {
+		if changeModeError := os.Chmod(temporary, 0755); changeModeError != nil {
 			return changeModeError
 		}
 		if atomicJsonError := atomicJSON(
 			filepath.Join(packageDir, "scratch.json"),
-			scratchRecord{Key: key, Path: tmp},
+			scratchRecord{Key: key, Path: temporary},
 		); atomicJsonError != nil {
 			return atomicJsonError
 		}
 		first := len(summary.Invocations)
 		commandStderr = io.MultiWriter(stderr, packageStderr)
-		for _, pattern := range patterns(byPackage[pkg]) {
-			runCommand("go", testArgs(pkg, pattern), tmp, io.MultiWriter(raw, packageLog))
+		for _, pattern := range patterns(byPackage[packagePath]) {
+			runCommand("go", testArgs(packagePath, pattern), temporary, io.MultiWriter(raw, packageLog))
 		}
 		commandStderr = stderr
 		err = errors.Join(packageLog.Sync(), packageStderr.Sync(), packageLog.Close(), packageStderr.Close())
@@ -915,13 +915,13 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		); renameError != nil {
 			return renameError
 		}
-		checkpoint := packageEvidence{Key: key, Package: pkg, Invocations: summary.Invocations[first:]}
+		checkpoint := packageEvidence{Key: key, Package: packagePath, Invocations: summary.Invocations[first:]}
 		if completePackageError := completePackage(
 			packageDir,
 			checkpoint,
 			plan,
 			index,
-			pkg,
+			packagePath,
 		); completePackageError != nil {
 			summary.Errors = append(summary.Errors, completePackageError.Error())
 		} else {
@@ -948,7 +948,7 @@ func shard(index, count int, out, scratch string, resume bool) error {
 		); cleanupPackageScratchError != nil {
 			summary.Errors = append(summary.Errors, cleanupPackageScratchError.Error())
 		}
-		fmt.Printf("finished %s free=%d bytes\n", pkg, free(root))
+		fmt.Printf("finished %s free=%d bytes\n", packagePath, free(root))
 	}
 	raw.Close()
 	stderr.Close()
@@ -1324,14 +1324,14 @@ func merge(dirs []string, out string) error {
 // a record's errors are the same bytes on every run (ranging over the maps would order them by Go's per-run hash seed).
 func invocationCountErrors(declared, observed map[string]int) []string {
 	var problems []string
-	for _, pkg := range sortedKeys(declared) {
-		if observed[pkg] != declared[pkg] {
-			problems = append(problems, "invocation/terminal count mismatch: "+pkg)
+	for _, packagePath := range sortedKeys(declared) {
+		if observed[packagePath] != declared[packagePath] {
+			problems = append(problems, "invocation/terminal count mismatch: "+packagePath)
 		}
 	}
-	for _, pkg := range sortedKeys(observed) {
-		if declared[pkg] != observed[pkg] {
-			problems = append(problems, "unrecorded package invocation: "+pkg)
+	for _, packagePath := range sortedKeys(observed) {
+		if declared[packagePath] != observed[packagePath] {
+			problems = append(problems, "unrecorded package invocation: "+packagePath)
 		}
 	}
 	return problems

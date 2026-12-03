@@ -114,7 +114,7 @@ func TestWorkerEnvironmentFieldReadRoads(test *testing.T) {
 			if name == "parameter_destructure" || name == "async_field_read" {
 				want = "zhi/ok"
 			}
-			cmd := exec.CommandContext(
+			command := exec.CommandContext(
 				test.Context(),
 				"node",
 				"--input-type=module",
@@ -123,7 +123,7 @@ func TestWorkerEnvironmentFieldReadRoads(test *testing.T) {
 				filepath.Join(out, "worker.mjs"),
 				want,
 			)
-			if report, combinedOutputError := cmd.CombinedOutput(); combinedOutputError != nil {
+			if report, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
 				test.Fatalf("environment field read execution: %v\n%s", combinedOutputError, report)
 			}
 		})

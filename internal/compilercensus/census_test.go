@@ -245,7 +245,8 @@ func TestEveryRunnerTimeCompileNamesItsTarget(test *testing.T) {
 			ast.Inspect(function.Body, func(node ast.Node) bool {
 				switch node := node.(type) {
 				case *ast.SelectorExpr:
-					if pkg, ok := node.X.(*ast.Ident); ok && slices.Contains(targetNamers, pkg.Name+"."+node.Sel.Name) {
+					if ident, ok := node.X.(*ast.Ident); ok &&
+						slices.Contains(targetNamers, ident.Name+"."+node.Sel.Name) {
 						named = true
 					}
 				case *ast.BasicLit:
@@ -278,7 +279,7 @@ func versionQuery(call *ast.CallExpr) bool {
 	if !ok {
 		return false
 	}
-	if pkg, ok := selector.X.(*ast.Ident); !ok || pkg.Name != "buildcache" {
+	if ident, ok := selector.X.(*ast.Ident); !ok || ident.Name != "buildcache" {
 		return false
 	}
 	switch {

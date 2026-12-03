@@ -563,20 +563,20 @@ func (falseFlow *predicateFalseFlow) condition(flow *ast.FlowNode) *ast.Node {
 // does, never less: both sides of every comparison, and a let alias as well as a const one, so a
 // form the checker narrows through is never missed; the step's own type change then says whether
 // the checker narrowed.
-func (falseFlow *predicateFalseFlow) conditionCall(expr *ast.Node, truth predicateTruth, depth int) *ast.Node {
+func (falseFlow *predicateFalseFlow) conditionCall(expression *ast.Node, truth predicateTruth, depth int) *ast.Node {
 	// For a?.b and the left of ??, the checker narrows by presence only.
-	if ast.IsExpressionOfOptionalChainRoot(expr) || (expr.Parent != nil &&
-		expr.Parent.Kind == ast.KindBinaryExpression &&
-		expr.Parent.AsBinaryExpression().Left == expr &&
-		(expr.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken ||
-			expr.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionEqualsToken)) {
+	if ast.IsExpressionOfOptionalChainRoot(expression) || (expression.Parent != nil &&
+		expression.Parent.Kind == ast.KindBinaryExpression &&
+		expression.Parent.AsBinaryExpression().Left == expression &&
+		(expression.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionToken ||
+			expression.Parent.AsBinaryExpression().OperatorToken.Kind == ast.KindQuestionQuestionEqualsToken)) {
 		return nil
 	}
-	switch expr.Kind {
+	switch expression.Kind {
 	case ast.KindIdentifier:
 		// The checker reads a condition alias through its initializer, up to five levels:
 		// const ok = test(n); if (!ok).
-		symbol := falseFlow.l.symbol(expr)
+		symbol := falseFlow.l.symbol(expression)
 		if depth < 5 &&
 			symbol != nil &&
 			symbol.ValueDeclaration != nil &&
@@ -586,19 +586,19 @@ func (falseFlow *predicateFalseFlow) conditionCall(expr *ast.Node, truth predica
 			return falseFlow.conditionCall(symbol.ValueDeclaration.Initializer(), truth, depth+1)
 		}
 	case ast.KindCallExpression:
-		return falseFlow.valueCall(expr, truth)
+		return falseFlow.valueCall(expression, truth)
 	case ast.KindParenthesizedExpression, ast.KindNonNullExpression, ast.KindSatisfiesExpression:
-		return falseFlow.conditionCall(expr.Expression(), truth, depth)
+		return falseFlow.conditionCall(expression.Expression(), truth, depth)
 	case ast.KindPrefixUnaryExpression:
-		if expr.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
+		if expression.AsPrefixUnaryExpression().Operator == ast.KindExclamationToken {
 			flipped := truth
 			if truth != predicateEither {
 				flipped = predicateEither &^ truth
 			}
-			return falseFlow.conditionCall(expr.AsPrefixUnaryExpression().Operand, flipped, depth)
+			return falseFlow.conditionCall(expression.AsPrefixUnaryExpression().Operand, flipped, depth)
 		}
 	case ast.KindBinaryExpression:
-		binary := expr.AsBinaryExpression()
+		binary := expression.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
 		case ast.KindEqualsToken, ast.KindBarBarEqualsToken, ast.KindAmpersandAmpersandEqualsToken, ast.KindQuestionQuestionEqualsToken, ast.KindCommaToken:
 			return falseFlow.conditionCall(binary.Right, truth, depth)
@@ -615,7 +615,7 @@ func (falseFlow *predicateFalseFlow) conditionCall(expr *ast.Node, truth predica
 			return falseFlow.conditionCall(binary.Right, truth, depth)
 		case ast.KindInstanceOfKeyword:
 			// A [Symbol.hasInstance] predicate narrows as a call does.
-			return falseFlow.valueCall(expr, truth)
+			return falseFlow.valueCall(expression, truth)
 		}
 	}
 	return nil

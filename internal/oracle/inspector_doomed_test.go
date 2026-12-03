@@ -194,9 +194,9 @@ func inspectorDoomedOracleChild(test *testing.T, binary, pin string, environment
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 120*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
-	cmd.Env = append(os.Environ(), environment...)
-	stdout, stderr, captureError := childguard.Capture(timeoutContext, cmd)
+	command := exec.CommandContext(timeoutContext, binary, "-test.run", "^"+pin+"$", "-test.count=1", "-test.v")
+	command.Env = append(os.Environ(), environment...)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	if len(stderr) != 0 {
 		test.Logf("child stderr: %s", stderr)
 	}
