@@ -203,7 +203,10 @@ func runCSSPrinterShard(test *testing.T, shard int) {
 	if unit.mutant < 0 && runtime.GOOS == "darwin" {
 		leakBinary = cssPrinterProduct(test, 3).binary
 	}
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	test.Logf("setup including products: %s", time.Since(setup))
 	defer cssPrinterOwnDeadline(test)()
 	path := cssShardFile(test, unit.cases)

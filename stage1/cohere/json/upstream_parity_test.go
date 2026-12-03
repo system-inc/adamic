@@ -25,10 +25,6 @@ import (
 // whole corpus or a subset of it). Each checked the same allowed list, the same known report and that every known
 // difference is a corpus case, and so does this, over every case for both Go answer sets.
 
-// The pinned Prettier the gate installs at ADAMIC_JSON_PRETTIER, which adamic's tree doesn't hold: its version and the
-// sha256 of the package-lock.json npm installed it from. The build refuses an installed Prettier that doesn't match.
-type prettierPin = oracles.PrettierPin
-
 // jsonUpstreamParityFiles are the verdict's spec: the comparison (this file), the generated cases and the allowed list
 // (audit_test.go), the known report, the Prettier driver and the two pins the repository holds.
 var jsonUpstreamParityFiles = oracles.UpstreamParityInputFiles()

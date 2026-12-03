@@ -9,13 +9,11 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/json/oracles"
 )
 
-type caseIdentity = oracles.CaseIdentity
-type groupPin = oracles.GroupPin
 type corpusPin = oracles.CorpusPin
 
 func caseGroup(path string) string { return oracles.CaseGroup(path) }
 
-// The digest is SHA256 of sorted path<TAB>SHA256(text)<LF> identities.
+// The digest is SHA256 of sorted `path<TAB>SHA256(text)<LF>` identities.
 func pinForCases(cases []textCase) corpusPin { return oracles.PinForCases(oracleCases(cases)) }
 
 func corpusPinError(want, got corpusPin) error { return oracles.CorpusPinError(want, got) }
@@ -42,6 +40,7 @@ func TestCorpusPinDiagnostics(test *testing.T) {
 		{"one byte", []textCase{{"a.json", "{ }"}, cases[1], cases[2], cases[3]}, "changed text a.json"},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			err := corpusPinError(pin, pinForCases(mutant.cases))
 			if err == nil ||
 				!strings.Contains(err.Error(), mutant.message) ||

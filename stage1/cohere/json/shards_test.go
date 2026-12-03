@@ -139,6 +139,7 @@ func TestJSONPortShardUnion(test *testing.T) {
 		{"out of bounds", []nativeChunk{{start: 0, end: len(cases) + 1}}},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if jsonPortUnionError := jsonPortUnion(cases, mutant.shards); jsonPortUnionError == nil {
 				test.Fatal("invalid union survived")
 			}
@@ -312,7 +313,11 @@ func TestEveryTopShardHasAnAgreementTest(test *testing.T) {
 			if parseError != nil || len(function.Body.List) != 2 {
 				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
 			}
-			call, ok := function.Body.List[1].(*ast.ExprStmt).X.(*ast.CallExpr)
+			statement, isStatement := function.Body.List[1].(*ast.ExprStmt)
+			if !isStatement {
+				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
+			}
+			call, ok := statement.X.(*ast.CallExpr)
 			if !ok || len(call.Args) != 2 {
 				test.Fatalf("%s: not a generated wrapper", function.Name.Name)
 			}

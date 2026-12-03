@@ -135,7 +135,10 @@ func compositionRunShard(test *testing.T, index int) {
 	if writeError := os.WriteFile(cases, []byte(strings.Join(shard, "\n")+"\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	request, _ := json.Marshal(map[string]string{"Cases": cases, "Answers": answers})
+	request, encodeError := json.Marshal(map[string]string{"Cases": cases, "Answers": answers})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	requestPath := filepath.Join(dir, "request.json")
 	if writeError := os.WriteFile(requestPath, request, 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -194,6 +197,57 @@ func TestCompositionMatchesGo_Setup(test *testing.T) {
 	compositionNativeProduct(test)
 }
 
+var compositionShardFunctions = [...]func(*testing.T){
+	TestCompositionMatchesGo_000,
+	TestCompositionMatchesGo_001,
+	TestCompositionMatchesGo_002,
+	TestCompositionMatchesGo_003,
+	TestCompositionMatchesGo_004,
+	TestCompositionMatchesGo_005,
+	TestCompositionMatchesGo_006,
+	TestCompositionMatchesGo_007,
+	TestCompositionMatchesGo_008,
+	TestCompositionMatchesGo_009,
+	TestCompositionMatchesGo_010,
+	TestCompositionMatchesGo_011,
+	TestCompositionMatchesGo_012,
+	TestCompositionMatchesGo_013,
+	TestCompositionMatchesGo_014,
+	TestCompositionMatchesGo_015,
+	TestCompositionMatchesGo_016,
+	TestCompositionMatchesGo_017,
+	TestCompositionMatchesGo_018,
+	TestCompositionMatchesGo_019,
+	TestCompositionMatchesGo_020,
+	TestCompositionMatchesGo_021,
+	TestCompositionMatchesGo_022,
+	TestCompositionMatchesGo_023,
+	TestCompositionMatchesGo_024,
+	TestCompositionMatchesGo_025,
+	TestCompositionMatchesGo_026,
+	TestCompositionMatchesGo_027,
+	TestCompositionMatchesGo_028,
+	TestCompositionMatchesGo_029,
+	TestCompositionMatchesGo_030,
+	TestCompositionMatchesGo_031,
+	TestCompositionMatchesGo_032,
+	TestCompositionMatchesGo_033,
+	TestCompositionMatchesGo_034,
+	TestCompositionMatchesGo_035,
+	TestCompositionMatchesGo_036,
+	TestCompositionMatchesGo_037,
+	TestCompositionMatchesGo_038,
+	TestCompositionMatchesGo_039,
+	TestCompositionMatchesGo_040,
+	TestCompositionMatchesGo_041,
+	TestCompositionMatchesGo_042,
+	TestCompositionMatchesGo_043,
+	TestCompositionMatchesGo_044,
+	TestCompositionMatchesGo_045,
+	TestCompositionMatchesGo_046,
+	TestCompositionMatchesGo_047,
+}
+
 func TestCompositionMatchesGoUnion(test *testing.T) {
 	test.Parallel()
 	state := compositionSetup(test)
@@ -211,7 +265,8 @@ func TestCompositionMatchesGoUnion(test *testing.T) {
 	owner := compositionShard(lines[0])
 	offset := 0
 	for shardIndex, shard := range shards {
-		var got, want strings.Builder
+		var got strings.Builder
+		var want strings.Builder
 		for j := range shard {
 			fmt.Fprintf(&got, "case %d\nanswer\n", j)
 			answer := "answer"
@@ -245,7 +300,10 @@ func compositionCatchesMutant(test *testing.T, index int) {
 	if writeError := os.WriteFile(cases, []byte(strings.Join(state.lines, "\n")+"\n"), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	source, _ := filepath.Abs("compose_main.ts")
+	source, absolutePathError := filepath.Abs("compose_main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	mutation := mutants[index]
 	mutated := portDirectory(test, &mutation)
 	// The baseline and the mutant are two independent whole-corpus Node runs, so they run at once: 45 to 48 s one after
@@ -319,13 +377,19 @@ func compositionCases(test *testing.T) string {
 	test.Helper()
 	dir := test.TempDir()
 	cases := filepath.Join(dir, "cases.txt")
-	repo, _ := filepath.Abs(repository)
-	request, _ := json.Marshal(map[string]any{
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	request, encodeError := json.Marshal(map[string]any{
 		"cases":      cases,
 		"repository": repo,
 		"roots":      oracles.CorpusRoots(),
 		"fixtures":   os.Getenv("ADAMIC_CSS_FIXTURES"),
 	})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	requestPath := filepath.Join(dir, "request.json")
 	if writeError := os.WriteFile(requestPath, request, 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -597,57 +661,6 @@ func TestCompositionMatchesGo_047(test *testing.T) {
 	compositionRunShard(test, 47)
 }
 
-var compositionShardFunctions = [...]func(*testing.T){
-	TestCompositionMatchesGo_000,
-	TestCompositionMatchesGo_001,
-	TestCompositionMatchesGo_002,
-	TestCompositionMatchesGo_003,
-	TestCompositionMatchesGo_004,
-	TestCompositionMatchesGo_005,
-	TestCompositionMatchesGo_006,
-	TestCompositionMatchesGo_007,
-	TestCompositionMatchesGo_008,
-	TestCompositionMatchesGo_009,
-	TestCompositionMatchesGo_010,
-	TestCompositionMatchesGo_011,
-	TestCompositionMatchesGo_012,
-	TestCompositionMatchesGo_013,
-	TestCompositionMatchesGo_014,
-	TestCompositionMatchesGo_015,
-	TestCompositionMatchesGo_016,
-	TestCompositionMatchesGo_017,
-	TestCompositionMatchesGo_018,
-	TestCompositionMatchesGo_019,
-	TestCompositionMatchesGo_020,
-	TestCompositionMatchesGo_021,
-	TestCompositionMatchesGo_022,
-	TestCompositionMatchesGo_023,
-	TestCompositionMatchesGo_024,
-	TestCompositionMatchesGo_025,
-	TestCompositionMatchesGo_026,
-	TestCompositionMatchesGo_027,
-	TestCompositionMatchesGo_028,
-	TestCompositionMatchesGo_029,
-	TestCompositionMatchesGo_030,
-	TestCompositionMatchesGo_031,
-	TestCompositionMatchesGo_032,
-	TestCompositionMatchesGo_033,
-	TestCompositionMatchesGo_034,
-	TestCompositionMatchesGo_035,
-	TestCompositionMatchesGo_036,
-	TestCompositionMatchesGo_037,
-	TestCompositionMatchesGo_038,
-	TestCompositionMatchesGo_039,
-	TestCompositionMatchesGo_040,
-	TestCompositionMatchesGo_041,
-	TestCompositionMatchesGo_042,
-	TestCompositionMatchesGo_043,
-	TestCompositionMatchesGo_044,
-	TestCompositionMatchesGo_045,
-	TestCompositionMatchesGo_046,
-	TestCompositionMatchesGo_047,
-}
-
 // Bound the whole process group, including Go's compiler children, using only
 // the declared command's executable rather than an external timeout utility.
 // It returns the command's context with it, for childguard.Capture to end the reads by.
@@ -682,7 +695,7 @@ func compositionRun(test *testing.T, environment []string, name string, argument
 	stdout, stderr, captureError := childguard.Capture(ctx, command)
 	var exit *exec.ExitError
 	if captureError != nil && !errors.As(captureError, &exit) {
-		return run{}, fmt.Errorf("running %s: %v", name, captureError)
+		return run{}, fmt.Errorf("running %s: %w", name, captureError)
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, nil
 }
@@ -754,7 +767,10 @@ func compositionInputs() buildcache.Inputs {
 
 func compositionLoweredProduct(test *testing.T) (string, string) {
 	test.Helper()
-	source, _ := filepath.Abs("compose_main.ts")
+	source, absolutePathError := filepath.Abs("compose_main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	inputs := compositionInputs()
 	product := buildcache.Product(test, inputs, func(dir string) error {
 		program := lowered(test, source)

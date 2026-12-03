@@ -123,7 +123,10 @@ func TestCSSPrinterOptimizedMatchesGo_Narrow(test *testing.T) {
 // Not parallel: askedCases writes the shared ADAMIC_CSS_KEEP and ADAMIC_CSS_KEEP_RAW paths when configured.
 func TestCSSParserOptimizedMatchesNode(test *testing.T) {
 	cases, _ := askedCases(test)
-	path, _ := filepath.Abs("compose_main.ts")
+	path, absolutePathError := filepath.Abs("compose_main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	binary := cssOptimizedNative(test, 1)
 	expected := onNode(test, path, cases)
 	result := execute(test, nil, binary, cases)

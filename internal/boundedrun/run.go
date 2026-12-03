@@ -34,6 +34,11 @@ var WithTimeout = context.WithTimeout
 type Cmd struct {
 	*exec.Cmd
 	context context.Context
+	// descendantsMutex guards the descendant record, which exec's cancel goroutine and Wait may both write.
+	descendantsMutex sync.Mutex
+	// descendants names what the child's group held when its deadline stopped it, for the error that reports the kill.
+	descendants         []string
+	descendantsRecorded bool
 }
 
 // Command bounds execution and pipe draining. Release its context after reaping,
@@ -51,12 +56,31 @@ func Command(limit time.Duration, name string, arguments ...string) (*Cmd, func(
 	return command, cancel
 }
 
+// recordDescendants names the child's live descendants once, before the group kill ends them.
+func (command *Cmd) recordDescendants() {
+	command.descendantsMutex.Lock()
+	defer command.descendantsMutex.Unlock()
+	if command.descendantsRecorded {
+		return
+	}
+	command.descendants = descendantNames(command.Process.Pid)
+	command.descendantsRecorded = true
+}
+
 func (command *Cmd) finish(sourceError error) error {
 	// Ignored: this sweeps descendants the leader left in its group, which answers os.ErrProcessDone when none are,
 	// and the leader's own result below is the outcome either way.
 	Kill(command.Cmd)
 	if command.context.Err() != nil {
-		return fmt.Errorf("child %s: %w; process group killed", command.Path, context.Cause(command.context))
+		command.descendantsMutex.Lock()
+		defer command.descendantsMutex.Unlock()
+		return fmt.Errorf(
+			"child %s %v: %w; process group killed; descendants=%v",
+			command.Path,
+			command.Args[1:],
+			context.Cause(command.context),
+			command.descendants,
+		)
 	}
 	if errors.Is(sourceError, exec.ErrWaitDelay) {
 		return fmt.Errorf(
@@ -74,6 +98,7 @@ func (command *Cmd) Wait() error {
 	case waitError := <-done:
 		return command.finish(waitError)
 	case <-command.context.Done():
+		command.recordDescendants()
 		// Ignored: the deadline has already decided this wait fails, finish reports it, and the timer below bounds
 		// the reap whether or not this kill landed.
 		Kill(command.Cmd)
@@ -120,23 +145,16 @@ func CommandContext(callerContext context.Context, name string, arguments ...str
 		// the default and the test fixtures' ready clocks, sets a deadline.
 		panic("boundedrun: child deadline required")
 	}
-	command := exec.CommandContext(callerContext, name, arguments...)
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error {
-		// Ignored: the kill below is what the deadline needs, and this line is only the operator's note of what it
-		// stops, so a note that never landed changes nothing the caller sees.
-		fmt.Fprintf(
-			os.Stderr,
-			"child %s %v: deadline/cancellation expired; killing process group; descendants=%v\n",
-			name,
-			arguments,
-			descendantNames(command.Process.Pid),
-		)
-		return Kill(command)
+	bounded := &Cmd{Cmd: exec.CommandContext(callerContext, name, arguments...), context: callerContext}
+	bounded.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// exec runs this when the deadline passes, naming the group for finish's error before the kill ends it.
+	bounded.Cancel = func() error {
+		bounded.recordDescendants()
+		return Kill(bounded.Cmd)
 	}
 	// WaitDelay also covers a leader that exited while a descendant holds a pipe.
-	command.WaitDelay = time.Second
-	return &Cmd{command, callerContext}
+	bounded.WaitDelay = time.Second
+	return bounded
 }
 
 // Kill stops all members of the child's group, including grandchildren.
@@ -149,40 +167,6 @@ func Kill(command *exec.Cmd) error {
 		return os.ErrProcessDone
 	}
 	return killError
-}
-
-// Register isolates an operation whose dependency starts unbounded children. The
-// enclosing group deadline covers every inherited clang/ar child without changing
-// native's runtime cache keys. Registration also works in Go test executables.
-func Register(name string, operation func([]string) (string, error)) {
-	if len(os.Args) < 2 || os.Args[1] != "--adamic-bounded-"+name {
-		return
-	}
-	value, operationError := operation(os.Args[2:])
-	if operationError != nil {
-		// Ignored: exit 1 already reports the failure to Operation, and stderr is the only place left to say why.
-		fmt.Fprintln(os.Stderr, operationError)
-		os.Exit(1)
-	}
-	// stdout is the reply Operation reads, so a reply that never fully landed exits 1 rather than pass a partial value.
-	if _, printError := fmt.Print(value); printError != nil {
-		os.Exit(1)
-	}
-	os.Exit(0)
-}
-
-func Operation(limit time.Duration, name string, arguments ...string) (string, error) {
-	executable, executableError := os.Executable()
-	if executableError != nil {
-		return "", executableError
-	}
-	command, release := Command(limit, executable, append([]string{"--adamic-bounded-" + name}, arguments...)...)
-	defer release()
-	output, combinedOutputError := command.CombinedOutput()
-	if combinedOutputError != nil {
-		return "", fmt.Errorf("child %s: %w: %s", name, combinedOutputError, output)
-	}
-	return string(output), nil
 }
 
 func descendantNames(pid int) []string {

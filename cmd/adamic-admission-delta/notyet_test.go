@@ -118,6 +118,7 @@ func TestRuntimeNotYetRulingMetadata(test *testing.T) {
 		},
 		"header": func(_ *runtimeNotYetStop, list *runtimeNotYetStopList) { list.Comment = "" },
 	} {
+		// Not parallel: every case writes and reads the one stops file at path, as the check after the loop does.
 		test.Run(name, func(test *testing.T) {
 			bad := stop
 			changed := runtimeNotYetStopList{Comment: list.Comment}

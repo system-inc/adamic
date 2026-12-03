@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"testing"
-	"time"
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	_ "github.com/system-inc/adamic/internal/ccjobserver"
@@ -39,7 +37,7 @@ func jsonLoweredPortInputs() jsonBuildInputs {
 		files = append(files, "stage1/cohere/json/"+name)
 	}
 	// It lowers in this process and runs clang, never go: its compiler is keyed by its sources (Files) and the Go
-	// release, not by go env or GOFLAGS, which differ between the tree builder and a runner (#nm31pcn).
+	// release, not by go env or `GOFLAGS`, which differ between the tree builder and a runner (#nm31pcn).
 	return jsonBuildInputs{Name: "json lowered port and backend sources", Files: files, Flags: append(
 		[]string{"load.Load(main.ts)", "lower.Lower", "native.C", "javascript.JavaScript"},
 		jsonBuildEnvironment("GOOS", "GOARCH", "GOAMD64", "GOARM64", "CGO_ENABLED", "GOEXPERIMENT")...,
@@ -126,56 +124,3 @@ func buildJSONSanitizedPort(source string) func(string) error {
 		return native.Build(source, filepath.Join(dir, "port"), native_runtime.Options{Sanitize: true})
 	}
 }
-
-// jsonRunBuildUnit preserves exact gate selectors: filtered build children still
-// prepare their inputs, and local scratch belongs to the parent.
-func jsonRunBuildUnit(parent *testing.T, name string, prepare func(testing.TB) string) string {
-	var dir string
-	called := false
-	run := func(test testing.TB) { called = true; dir = prepare(test) }
-	if !parent.Run(name, func(test *testing.T) { run(test) }) {
-		parent.FailNow()
-	}
-	if !called {
-		run(parent)
-	}
-	return dir
-}
-
-func jsonBuildUnit(parent *testing.T, name string, in buildcache.Inputs, build func(string) error) string {
-	return jsonRunBuildUnit(parent, name, func(test testing.TB) string {
-		start := time.Now()
-		dir := buildcache.Product(test, in, build)
-		test.Logf("shared %s %.3fs; inputs %s", name, time.Since(start).Seconds(), in.Name)
-		return dir
-	})
-}
-
-func jsonLoweredProducts(test *testing.T, dir, entry string) jsonProducts {
-	test.Helper()
-	source, readError := os.ReadFile(filepath.Join(dir, "main.c"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	return jsonProducts{entry: filepath.Join(dir, entry), script: filepath.Join(dir, "program.mjs"), c: string(source)}
-}
-
-func jsonOracleAnswers(test *testing.T, oracle string, cases []textCase) []answer {
-	test.Helper()
-	input, _ := protocol(cases, make([]answer, len(cases)))
-	path := filepath.Join(test.TempDir(), "cases.txt")
-	if writeError := os.WriteFile(path, []byte(input), 0o644); writeError != nil {
-		test.Fatal(writeError)
-	}
-	result := execute(test, nil, oracle, "--cases", path)
-	if result.exitCode != 0 || len(result.stderr) != 0 {
-		test.Fatalf("%s Go oracle: exit %d stderr %s", test.Name(), result.exitCode, result.stderr)
-	}
-	answers, jsonPortAnswersError := jsonPortAnswers(string(result.stdout), len(cases))
-	if jsonPortAnswersError != nil {
-		test.Fatal(jsonPortAnswersError)
-	}
-	return answers
-}
-
-type jsonProducts struct{ oracle, entry, script, release, sanitized, c string }

@@ -28,9 +28,15 @@ func TestCSSProfileArtifacts(test *testing.T) {
 	cases, _ := askedCases(test)
 	expected := printerAnswers(test, cases, "default")
 	narrow := printerAnswers(test, cases, "narrow")
-	script, _ := filepath.Abs("testdata/print_library.mjs")
+	script, absolutePathError := filepath.Abs("testdata/print_library.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	// Reads: internal/native_runtime/c/*.c
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	original := execute(
 		test,
 		nil,
@@ -44,7 +50,10 @@ func TestCSSProfileArtifacts(test *testing.T) {
 	if original.exitCode != 0 || len(original.stderr) != 0 {
 		test.Fatal(string(original.stderr))
 	}
-	data, _ := os.ReadFile(cases)
+	data, readError := os.ReadFile(cases)
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	inputs := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
 	goLines := strings.Split(strings.TrimSuffix(expected, "\n"), "\n")
 	jsLines := strings.Split(strings.TrimSuffix(string(original.stdout), "\n"), "\n")
@@ -53,7 +62,8 @@ func TestCSSProfileArtifacts(test *testing.T) {
 	var manifest strings.Builder
 	largest, largestSize := 0, 0
 	for index, input := range inputs {
-		var a, b string
+		var a string
+		var b string
 		if json.Unmarshal([]byte(goLines[index*2+1]), &a) == nil &&
 			json.Unmarshal([]byte(jsLines[index*2+1]), &b) == nil &&
 			a == b {
@@ -131,7 +141,10 @@ func TestCSSProfileArtifacts(test *testing.T) {
 		}
 	}
 	runtimeDir := filepath.Join(repo, "internal/native_runtime/c")
-	files, _ := filepath.Glob(filepath.Join(runtimeDir, "*.c"))
+	files, globError := filepath.Glob(filepath.Join(runtimeDir, "*.c"))
+	if globError != nil {
+		test.Fatal(globError)
+	}
 	// The runtime's units are compiled with the program's features as flags, as main.c's #defines say.
 	args := append(
 		native_runtime.SourceFlags(code, native_runtime.Options{}),
@@ -149,16 +162,25 @@ func TestCSSProfileArtifacts(test *testing.T) {
 		test.Fatalf("profile build %d %s", result.exitCode, result.stderr)
 	}
 
-	request, _ := json.Marshal(
+	request, encodeError := json.Marshal(
 		map[string]any{"Cases": filepath.Join(directory, "shared.txt"), "Repeat": "once", "Rounds": 1},
 	)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	if writeError := os.WriteFile(filepath.Join(directory, "go-request.json"), request, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	side, _ := filepath.Abs("testdata/print_side_test.go")
-	overlay, _ := json.Marshal(map[string]any{
+	side, absolutePathError := filepath.Abs("testdata/print_side_test.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	overlay, encodeError := json.Marshal(map[string]any{
 		"Replace": map[string]string{filepath.Join(repo, "cohere/internal/format/css/adamic_print_side_test.go"): side},
 	})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	overlayPath := filepath.Join(directory, "go-overlay.json")
 	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 		test.Fatal(writeError)

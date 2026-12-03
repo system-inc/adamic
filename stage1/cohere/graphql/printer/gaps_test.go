@@ -17,7 +17,10 @@ import (
 
 func TestPrinterConstructorGap(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("gaps/nestedConstructor.ts")
+	path, absolutePathError := filepath.Abs("gaps/nestedConstructor.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	result := onNode(test, path)
 	if result.exitCode != 0 || string(result.stdout) != "ready\n" {
 		test.Fatalf("Node: %+v", result)
@@ -77,7 +80,10 @@ func TestPrinterWhitespacePlantedDisagreement(test *testing.T) {
 				answer.WriteString(item.want + "\n")
 			}
 		}
-		encoded, _ := json.Marshal(answer.String())
+		encoded, encodeError := json.Marshal(answer.String())
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		result := execute(test, nil, "node", "-e", "process.stdout.write("+string(encoded)+")")
 		printerShardDisagreementError := printerShardDisagreement(number, shard, result)
 		if printerShardDisagreementError == nil {

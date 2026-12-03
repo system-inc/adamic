@@ -482,7 +482,8 @@ func cssParserTopProbe(test *testing.T, ordinal int) {
 	unit := oracles.ParserAgreementShards(corpus.CaseKeys)[ordinal]
 	for _, group := range unit.Groups {
 		if group.Kind == "agreement" {
-			var want, got strings.Builder
+			var want strings.Builder
+			var got strings.Builder
 			for local, index := range group.Cases {
 				fmt.Fprintf(&want, "case %d\n%s\n", local, corpus.Answers[index])
 				fmt.Fprintf(&got, "case %d\n", local)

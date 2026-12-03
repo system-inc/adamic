@@ -64,6 +64,22 @@ func printerInputFiles(test *testing.T, roots ...string) []string {
 	return files
 }
 
+// printerPortFiles are the port's sources by their path under a source root: stage1/cohere for the package's own
+// main.ts, a product's directory for a copy, which printerDirectoryAt lays out the same way. main.ts's imports reach
+// these and nothing else of the tree (TestPrinterPortFilesAreMainsImports).
+var printerPortFiles = []string{
+	"graphql/token.ts",
+	"graphql/characterClasses.ts",
+	"graphql/blockString.ts",
+	"graphql/lexer.ts",
+	"graphql/parser.ts",
+	"json/width.ts",
+	"json/widthTables.ts",
+	"graphql/printer/doc.ts",
+	"graphql/printer/printer.ts",
+	"graphql/printer/main.ts",
+}
+
 // Two mutant source products reached through links, as a runner holds them, key distinct lowered products, and each
 // keys the same through its link as through its directory, so a real directory's key (Workshop's) doesn't move.
 func TestPrinterLoweredKeyFollowsALinkedSource(test *testing.T) {
@@ -204,38 +220,22 @@ func printerWalk(tree, absolute string) ([]string, error) {
 		if relativePathError != nil {
 			return relativePathError
 		}
-		path = filepath.Join(absolute, relative)
+		named := filepath.Join(absolute, relative)
 		// Only what the tree carries: a checkout's untracked files aren't in a runner's source (#smkk3et).
 		if entry.Name() == ".git" ||
 			entry.Name() == "node_modules" ||
-			path != absolute && !buildcache.Tracked(tree, path, entry.IsDir()) {
+			named != absolute && !buildcache.Tracked(tree, named, entry.IsDir()) {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
 		if entry.Type().IsRegular() {
-			files = append(files, path)
+			files = append(files, named)
 		}
 		return nil
 	})
 	return files, walkError
-}
-
-// printerPortFiles are the port's sources by their path under a source root: stage1/cohere for the package's own
-// main.ts, a product's directory for a copy, which printerDirectoryAt lays out the same way. main.ts's imports reach
-// these and nothing else of the tree (TestPrinterPortFilesAreMainsImports).
-var printerPortFiles = []string{
-	"graphql/token.ts",
-	"graphql/characterClasses.ts",
-	"graphql/blockString.ts",
-	"graphql/lexer.ts",
-	"graphql/parser.ts",
-	"json/width.ts",
-	"json/widthTables.ts",
-	"graphql/printer/doc.ts",
-	"graphql/printer/printer.ts",
-	"graphql/printer/main.ts",
 }
 
 // printerLoweredInputs keys the lowered printer of path, a source root's graphql/printer/main.ts, by what lowering it

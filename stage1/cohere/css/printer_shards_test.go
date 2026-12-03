@@ -114,7 +114,18 @@ func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
 	return cssExecutables[index]
 }
 
-func cssOracleRun(t *testing.T, binary, test string, request any) {
+// cssOracleRequest is what a Go oracle reads from ADAMIC_PORT_REQUEST: the cases it answers and where it writes the
+// answers, with the port's corpus enumeration reading Repository, Roots and Fixtures and the printer reading Mode.
+type cssOracleRequest struct {
+	Answers    string
+	Cases      string
+	Fixtures   string   `json:",omitempty"`
+	Mode       string   `json:",omitempty"`
+	Repository string   `json:",omitempty"`
+	Roots      []string `json:",omitempty"`
+}
+
+func cssOracleRun(t *testing.T, binary, test string, request cssOracleRequest) {
 	t.Helper()
 	data, encodeError := json.Marshal(request)
 	if encodeError != nil {
@@ -125,7 +136,10 @@ func cssOracleRun(t *testing.T, binary, test string, request any) {
 		t.Fatal(writeError)
 	}
 	command := bounded(t, binary, "-test.run=^"+test+"$", "-test.timeout=0", "-test.v")
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		t.Fatal(absolutePathError)
+	}
 	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css")
 	if test == "TestAdamicPortCases" {
 		command.Dir = filepath.Join(command.Dir, "postcss")
@@ -146,13 +160,16 @@ func cssPrinterCases(test *testing.T, oracle string) string {
 	directory := test.TempDir()
 	cases := filepath.Join(directory, "cases.txt")
 	answers := filepath.Join(directory, "answers.txt")
-	repo, _ := filepath.Abs(repository)
-	cssOracleRun(test, oracle, "TestAdamicPortCases", map[string]any{
-		"Cases":      cases,
-		"Answers":    answers,
-		"Repository": repo,
-		"Roots":      oracles.CorpusRoots(),
-		"Fixtures":   os.Getenv("ADAMIC_CSS_FIXTURES"),
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	cssOracleRun(test, oracle, "TestAdamicPortCases", cssOracleRequest{
+		Cases:      cases,
+		Answers:    answers,
+		Repository: repo,
+		Roots:      oracles.CorpusRoots(),
+		Fixtures:   os.Getenv("ADAMIC_CSS_FIXTURES"),
 	})
 	return cases
 }
@@ -164,7 +181,7 @@ func cssPrinterAnswers(test *testing.T, oracle, cases, mode string) string {
 		test,
 		oracle,
 		"TestAdamicPrinterCases",
-		map[string]string{"Cases": cases, "Answers": answers, "Mode": mode},
+		cssOracleRequest{Cases: cases, Answers: answers, Mode: mode},
 	)
 	data, readError := os.ReadFile(answers)
 	if readError != nil {
@@ -220,26 +237,6 @@ func cssUnion(lines []string, shards [][]cssCase, count int) error {
 		}
 	}
 	return nil
-}
-
-func cssShards(test *testing.T, cases string, count int) [][]cssCase {
-	test.Helper()
-	data, readError := os.ReadFile(cases)
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	for id, line := range lines {
-		if len(line) < 2 || line[0] != '>' || (line[1] != 'C' && line[1] != 'S') {
-			test.Fatalf("invalid corpus case %d", id)
-		}
-	}
-	shards := cssPartition(lines, count)
-	if cssUnionError := cssUnion(lines, shards, count); cssUnionError != nil {
-		test.Fatal(cssUnionError)
-	}
-	test.Logf("union: %d unique case ids, %d shards, unsplit SHA256=%x", len(lines), count, sha256.Sum256(data))
-	return shards
 }
 
 func cssShardFile(test *testing.T, cases []cssCase) string {
@@ -431,7 +428,8 @@ func TestCSSPrinterShardingCatchesDisagreement(test *testing.T) {
 	planted := 0
 	var caught []string
 	for id, unit := range plan {
-		var want, got strings.Builder
+		var want strings.Builder
+		var got strings.Builder
 		for _, cssCase := range unit.cases {
 			fmt.Fprintf(&want, "case %d\n%s\n", cssCase.id, cssCase.line)
 			line := cssCase.line

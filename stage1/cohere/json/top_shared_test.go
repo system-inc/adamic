@@ -48,10 +48,11 @@ func jsonTopProduct(test *testing.T, key string, in buildcache.Inputs, build fun
 	test.Helper()
 	portMatchesPrepare(test)
 	v, ready := jsonTopState.products.Load(key)
-	if !ready || v.(*jsonTopBuild).dir == "" {
+	product, isBuild := v.(*jsonTopBuild)
+	if !ready || !isBuild || product.dir == "" {
 		test.Fatal("shared setup did not prepare product: " + key)
 	}
-	return v.(*jsonTopBuild).dir
+	return product.dir
 }
 
 // jsonTopOracle is the Go oracle's binary, as shared setup prepared it.

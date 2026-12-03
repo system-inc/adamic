@@ -21,13 +21,9 @@ import (
 // corpus never fetches, and a missing pin is fatal.
 const repositoryCorpusCommit = oracles.RepositoryCorpusCommit
 
-// SHA256 of sorted name<TAB>SHA256(bytes)<LF>, including upstream inputs and
+// SHA256 of sorted `name<TAB>SHA256(bytes)<LF>`, including upstream inputs and
 // generated controls: 4,084 cases at cohere 5360753e, where 06af2e39 had 3,919.
 const repositoryCorpusIdentity = "66cb1846add346a00d20248856ae86bad5e63137673184e2e682765471b0c8a4"
-
-// The corpus files corpus.pin names under stage3/api/node_modules: npm ci --prefix stage3/api installs them from
-// stage3/api's lockfile, so no archive of tracked files carries them.
-const provisionedCorpusPrefix = oracles.ProvisionedCorpusPrefix
 
 // The corpus product holds every input a runner's source archive lacks: the pin's repository JSON (Git objects,
 // and Loom's source archive is the tree's tracked files with no history) and the provisioned node_modules files
@@ -379,7 +375,7 @@ func TestPinnedRepositoryCorpusBloblessCloneNeverFetches(test *testing.T) {
 	if fetches := gitFetchesTracing(test, func() { _, missing = fixtureCasesAtPin(clone, pin) }); fetches != 0 {
 		test.Fatalf("a blobless clone fetched %d times, want none", fetches)
 	}
-	// A missing input is the checkout's, named, and never reads as a wrong answer (devtools/red-sort's WRONG).
+	// A missing input is the checkout's, named, and never reads as a wrong answer (devtools/red-sort's `WRONG`).
 	wrong := regexp.MustCompile(
 		`(?i)compile error|build.failed|undefined:|syntax error|assertion|\b(?:got|want|expected)\b|assert.*diff`,
 	)

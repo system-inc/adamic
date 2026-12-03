@@ -121,7 +121,10 @@ func askedCasesIn(test *testing.T, directory, oracle string) (string, string) {
 	test.Helper()
 	cases := filepath.Join(directory, "cases.txt")
 	answers := filepath.Join(directory, "answers.txt")
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	packageDirectory := filepath.Join(repo, "cohere", "internal", "format", "css", "postcss")
 	request := map[string]any{
 		"cases":      cases,
@@ -130,17 +133,28 @@ func askedCasesIn(test *testing.T, directory, oracle string) (string, string) {
 		"roots":      oracles.CorpusRoots(),
 		"fixtures":   os.Getenv("ADAMIC_CSS_FIXTURES"),
 	}
-	encoded, _ := json.Marshal(request)
+	encoded, encodeError := json.Marshal(request)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	requestPath := filepath.Join(directory, "request.json")
 	if writeError := os.WriteFile(requestPath, encoded, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	// The Go oracle is css-printer-oracle-0, cohere's postcss with testdata/cohere_side_test.go laid over it, built
 	// ahead; the unit only runs it, in the package's directory (#5qykzj5).
-	if oracle == "" {
-		oracle = oracles.ComparisonOracle(test, false)
+	goOracle := oracle
+	if goOracle == "" {
+		goOracle = oracles.ComparisonOracle(test, false)
 	}
-	command := bounded(test, oracle, "-test.timeout=0", "-test.v", "-test.count=1", "-test.run=^TestAdamicPortCases$")
+	command := bounded(
+		test,
+		goOracle,
+		"-test.timeout=0",
+		"-test.v",
+		"-test.count=1",
+		"-test.run=^TestAdamicPortCases$",
+	)
 	command.Dir = packageDirectory
 	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
 	output, combinedOutputError := childguard.CombinedOutput(
@@ -211,7 +225,10 @@ func prepareThePortParsesAsGoCohereDoesSetup(test *testing.T) {
 			leakBinary = cssParserPreparedLeaks(test)
 		}
 		library := os.Getenv("ADAMIC_CSS_LIBRARY")
-		script, _ := filepath.Abs("testdata/library.mjs")
+		script, absolutePathError := filepath.Abs("testdata/library.mjs")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
+		}
 		libraryIdentity := ""
 		if library != "" {
 			libraryIdentity = oracles.ContentIdentity(test, library)
@@ -350,7 +367,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -392,7 +410,10 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	command := exec.Command(name, arguments...)
 	test.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			if killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL); killError != nil &&
+				!errors.Is(killError, syscall.ESRCH) {
+				test.Errorf("stopping %s's process group: %v", name, killError)
+			}
 		}
 	})
 	return command
@@ -404,7 +425,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{Stall: oracles.ChildStallLimit})
@@ -486,8 +508,14 @@ func TestCSSThroughput(test *testing.T) {
 		test.Fatal(buildError)
 	}
 	count := strings.Count(answers, "\n") / 2 * 10
-	runner, _ := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	script, _ := filepath.Abs("testdata/library.mjs")
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	script, absolutePathError := filepath.Abs("testdata/library.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	var expected string
 	for round := 0; round < 3; round++ {
 		sides := []struct {

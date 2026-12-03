@@ -70,7 +70,7 @@ func oracleInputs() buildcache.Inputs {
 	return inputs
 }
 
-func buildOracle(test *testing.T, directory string) error {
+func buildOracle(test *testing.T, directory string) (buildError error) {
 	root, absolutePathError := filepath.Abs("../../../cohere/TypeScript/tsc")
 	if absolutePathError != nil {
 		return absolutePathError
@@ -89,7 +89,11 @@ func buildOracle(test *testing.T, directory string) error {
 		return writeError
 	}
 	// Checkout paths are build inputs, never artifacts.
-	defer os.Remove(path)
+	defer func() {
+		if removeError := os.Remove(path); removeError != nil && buildError == nil {
+			buildError = fmt.Errorf("removing the oracle's overlay: %w", removeError)
+		}
+	}()
 	command := toolchain.CommandContextIn(test.Context(), root, "go", append(
 		append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 		"-overlay="+path,

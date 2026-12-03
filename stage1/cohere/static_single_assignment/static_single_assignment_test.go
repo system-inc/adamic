@@ -59,6 +59,107 @@ type run struct {
 	exitCode int
 }
 
+// mutant is one change to one port file. A condition a mutant turns off is turned off with a test no id
+// passes (ids are never negative), not with `&& false`, which the checker narrows to unreachable code and
+// refuses.
+type mutant struct {
+	name, file, from, to string
+}
+
+var mutants = []mutant{
+	// reversePostorder: the real successors walked in their own order rather than reversed, so a
+	// conditional's arms and a loop's body come out in another order.
+	{
+		name: "reverse postorder walking successors forwards",
+		file: "graph.ts",
+		from: "for(let index = real.length - 1; index >= 0; index--) {",
+		to:   "for(let index = 0; index < real.length; index++) {",
+	},
+	// reversePostorder: a fallthrough nothing real reaches dropped rather than kept as a placeholder.
+	{
+		name: "a fallthrough nothing reaches dropped",
+		file: "graph.ts",
+		from: "else if(inRange(id, bound) && usedFallthroughs[id] === true) {",
+		to:   "else if(inRange(id, bound) && usedFallthroughs[id] === true && id < 0) {",
+	},
+	// markPredecessors: a block's two edges to one successor make it a predecessor twice.
+	{
+		name: "a predecessor counted once per edge",
+		file: "graph.ts",
+		from: "if(edge.edge === 'Fallthrough' || seen.get(edge.successor) === true) {",
+		to:   "if(edge.edge === 'Fallthrough') {",
+	},
+	// markEvaluationOrder: a terminal shares the next instruction's order rather than taking its own.
+	{
+		name: "a terminal taking no order of its own",
+		file: "graph.ts",
+		from: "        graph.setTerminalOrder(block, order);\n        order++;",
+		to:   "        graph.setTerminalOrder(block, order);",
+	},
+	// construct: a context store versioned like any other store rather than reusing its definition.
+	{
+		name: "a context store versioned",
+		file: "construct.ts",
+		from: "if(contextStore && this.graph.contextual(this.fn, binding)) {",
+		to:   "if(contextStore && this.graph.contextual(this.fn, binding) && binding < 0) {",
+	},
+	// construct: a block with one sealed predecessor gets a phi rather than its predecessor's value,
+	// which elimination removes, after minting values the output counts.
+	{
+		name: "a single predecessor merged by a phi",
+		file: "construct.ts",
+		from: "if(predecessors.length === 1) {",
+		to:   "if(predecessors.length === -1) {",
+	},
+	// construct: the returns place resolved at the first block, not at a block that returns.
+	{
+		name: "the returns place resolved at any block",
+		file: "construct.ts",
+		from: "if(!this.graph.endsInReturn(block)) {",
+		to:   "if(!this.graph.endsInReturn(block) && false) {",
+	},
+	// eliminateRedundantPhis: a phi's own result counted as an operand, so a loop that never writes
+	// keeps its header's phi.
+	{
+		name: "a phi's own result counted as an operand",
+		file: "eliminate.ts",
+		from: "if(operand === result) {",
+		to:   "if(operand === result && false) {",
+	},
+	// withPhiOperand: an operand appended rather than kept in predecessor order.
+	{
+		name: "phi operands out of predecessor order",
+		file: "phi.ts",
+		from: "if(operand.predecessor >= predecessor) {",
+		to:   "if(operand.predecessor === predecessor) {",
+	},
+	// verifySingleAssignment: a phi operand checked at the phi's block rather than its predecessor's
+	// exit, which reports every correct loop phi.
+	{
+		name: "a phi operand checked at the phi's block",
+		file: "verify.ts",
+		from: "graph.identifierOf(operand.place),\n                    operand.predecessor,",
+		to:   "graph.identifierOf(operand.place),\n                    blockId,",
+	},
+	// verifySingleAssignment: every place a context store defines counted, not only its own result.
+	{
+		name: "a context store's every definition counted",
+		file: "verify.ts",
+		from: "!graph.contextStoreDefines(fn, currentBlock, position, place)\n        ) {",
+		to:   "!graph.contextStoreDefines(fn, currentBlock, position, place) &&\n            false\n        ) {",
+	},
+	// computeDominance: one round of Cooper-Harvey-Kennedy rather than its fixed point, so a block whose
+	// dominator only settles once a loop's latch is processed keeps the first round's answer. Over the
+	// real reverse postorder computeDominance walks, most graphs settle in one round; 17 of the
+	// generated functions need a second, which is what catches this.
+	{
+		name: "dominance from one round, not a fixed point",
+		file: "verify.ts",
+		from: "immediate[index] = newImmediate;\n                changed = true;",
+		to:   "immediate[index] = newImmediate;\n                changed = false;",
+	},
+}
+
 // The port makes of every function what Go cohere's module makes of it: the module's own ten tests'
 // functions, thousands generated, and the hundreds React Compiler's fixtures lower to: natively, on Node and through
 // the JavaScript backend, byte for byte; and the native port leaks nothing.
@@ -161,107 +262,6 @@ func TestThePortMakesWhatGoCohereMakes(test *testing.T) {
 	}
 }
 
-// mutant is one change to one port file. A condition a mutant turns off is turned off with a test no id
-// passes (ids are never negative), not with `&& false`, which the checker narrows to unreachable code and
-// refuses.
-type mutant struct {
-	name, file, from, to string
-}
-
-var mutants = []mutant{
-	// reversePostorder: the real successors walked in their own order rather than reversed, so a
-	// conditional's arms and a loop's body come out in another order.
-	{
-		name: "reverse postorder walking successors forwards",
-		file: "graph.ts",
-		from: "for(let index = real.length - 1; index >= 0; index--) {",
-		to:   "for(let index = 0; index < real.length; index++) {",
-	},
-	// reversePostorder: a fallthrough nothing real reaches dropped rather than kept as a placeholder.
-	{
-		name: "a fallthrough nothing reaches dropped",
-		file: "graph.ts",
-		from: "else if(inRange(id, bound) && usedFallthroughs[id] === true) {",
-		to:   "else if(inRange(id, bound) && usedFallthroughs[id] === true && id < 0) {",
-	},
-	// markPredecessors: a block's two edges to one successor make it a predecessor twice.
-	{
-		name: "a predecessor counted once per edge",
-		file: "graph.ts",
-		from: "if(edge.edge === 'Fallthrough' || seen.get(edge.successor) === true) {",
-		to:   "if(edge.edge === 'Fallthrough') {",
-	},
-	// markEvaluationOrder: a terminal shares the next instruction's order rather than taking its own.
-	{
-		name: "a terminal taking no order of its own",
-		file: "graph.ts",
-		from: "        graph.setTerminalOrder(block, order);\n        order++;",
-		to:   "        graph.setTerminalOrder(block, order);",
-	},
-	// construct: a context store versioned like any other store rather than reusing its definition.
-	{
-		name: "a context store versioned",
-		file: "construct.ts",
-		from: "if(contextStore && this.graph.contextual(this.fn, binding)) {",
-		to:   "if(contextStore && this.graph.contextual(this.fn, binding) && binding < 0) {",
-	},
-	// construct: a block with one sealed predecessor gets a phi rather than its predecessor's value,
-	// which elimination removes, after minting values the output counts.
-	{
-		name: "a single predecessor merged by a phi",
-		file: "construct.ts",
-		from: "if(predecessors.length === 1) {",
-		to:   "if(predecessors.length === -1) {",
-	},
-	// construct: the returns place resolved at the first block, not at a block that returns.
-	{
-		name: "the returns place resolved at any block",
-		file: "construct.ts",
-		from: "if(!this.graph.endsInReturn(block)) {",
-		to:   "if(!this.graph.endsInReturn(block) && false) {",
-	},
-	// eliminateRedundantPhis: a phi's own result counted as an operand, so a loop that never writes
-	// keeps its header's phi.
-	{
-		name: "a phi's own result counted as an operand",
-		file: "eliminate.ts",
-		from: "if(operand === result) {",
-		to:   "if(operand === result && false) {",
-	},
-	// withPhiOperand: an operand appended rather than kept in predecessor order.
-	{
-		name: "phi operands out of predecessor order",
-		file: "phi.ts",
-		from: "if(operand.predecessor >= predecessor) {",
-		to:   "if(operand.predecessor === predecessor) {",
-	},
-	// verifySingleAssignment: a phi operand checked at the phi's block rather than its predecessor's
-	// exit, which reports every correct loop phi.
-	{
-		name: "a phi operand checked at the phi's block",
-		file: "verify.ts",
-		from: "graph.identifierOf(operand.place),\n                    operand.predecessor,",
-		to:   "graph.identifierOf(operand.place),\n                    blockId,",
-	},
-	// verifySingleAssignment: every place a context store defines counted, not only its own result.
-	{
-		name: "a context store's every definition counted",
-		file: "verify.ts",
-		from: "!graph.contextStoreDefines(fn, currentBlock, position, place)\n        ) {",
-		to:   "!graph.contextStoreDefines(fn, currentBlock, position, place) &&\n            false\n        ) {",
-	},
-	// computeDominance: one round of Cooper-Harvey-Kennedy rather than its fixed point, so a block whose
-	// dominator only settles once a loop's latch is processed keeps the first round's answer. Over the
-	// real reverse postorder computeDominance walks, most graphs settle in one round; 17 of the
-	// generated functions need a second, which is what catches this.
-	{
-		name: "dominance from one round, not a fixed point",
-		file: "verify.ts",
-		from: "immediate[index] = newImmediate;\n                changed = true;",
-		to:   "immediate[index] = newImmediate;\n                changed = false;",
-	},
-}
-
 // askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
 // file's path and the answers.
 func askedCases(test *testing.T) (string, string) {
@@ -294,12 +294,12 @@ func askedCases(test *testing.T) (string, string) {
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, map[string]any{
-		"seed":      seed,
-		"generated": generated,
-		"graphs":    graphs,
-		"cases":     casesPath,
-		"answers":   answersPath,
+	cohereSide(test, cohereSideRequest{
+		Seed:      seed,
+		Generated: generated,
+		Graphs:    graphs,
+		Cases:     casesPath,
+		Answers:   answersPath,
 	})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
@@ -309,10 +309,20 @@ func askedCases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
+// cohereSideRequest is what testdata/cohere_side_test.go reads from ADAMIC_PORT_REQUEST: the seed and count of the
+// functions it generates, the graphs files it reads, and where it writes the cases and their answers.
+type cohereSideRequest struct {
+	Answers   string   `json:"answers"`
+	Cases     string   `json:"cases"`
+	Generated int      `json:"generated"`
+	Graphs    []string `json:"graphs"`
+	Seed      int64    `json:"seed"`
+}
+
 // cohereSide runs testdata/cohere_side_test.go inside cohere's static_single_assignment module, by
 // overlay, with a request. The module is one of its own, with no go.work above it that names it, so the
-// side runs with GOWORK off.
-func cohereSide(test *testing.T, request map[string]any) {
+// side runs with `GOWORK` off.
+func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")
@@ -365,7 +375,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -405,7 +416,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

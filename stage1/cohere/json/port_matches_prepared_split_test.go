@@ -67,7 +67,9 @@ func portMatchesPrepareProducts(test *testing.T) {
 		"sanitized": filepath.Dir(portMatchesShared.sanitized),
 	} {
 		product := &jsonTopBuild{dir: directory}
-		product.once.Do(func() {})
+		product.once.Do(func() {
+			// The product is already built at directory: spending its once keeps a later Do from building it again.
+		})
 		jsonTopState.products.Store(name, product)
 	}
 	portMatchesShared.ready = true
@@ -121,7 +123,7 @@ func portMatchesJsonLoweredPortInputs() portMatchesJsonBuildInputs {
 		files = append(files, "stage1/cohere/json/"+name)
 	}
 	// It lowers in this process and runs clang, never go: its compiler is keyed by its sources (Files) and the Go
-	// release, not by go env or GOFLAGS, which differ between the tree builder and a runner (#nm31pcn).
+	// release, not by go env or `GOFLAGS`, which differ between the tree builder and a runner (#nm31pcn).
 	return portMatchesJsonBuildInputs{Name: "json lowered port and backend sources", Files: files, Flags: append(
 		[]string{"load.Load(main.ts)", "lower.Lower", "native.C", "javascript.JavaScript"},
 		portMatchesJsonBuildEnvironment("GOOS", "GOARCH", "GOAMD64", "GOARM64", "CGO_ENABLED", "GOEXPERIMENT")...,
@@ -204,6 +206,8 @@ func portMatchesBuildJSONSanitizedPort(source string) func(string) error {
 // Each independently reported unit owns a full 90-second budget.
 func portMatchesDeadline(name string) *time.Timer {
 	return time.AfterFunc(90*time.Second, func() {
+		// Ignored: exit 124 reports the deadline whether or not this note lands, and stderr is the only place left to
+		// name the unit that ran out.
 		fmt.Fprintf(os.Stderr, "%s exceeded its 90s deadline\n", name)
 		os.Exit(124)
 	})
@@ -216,7 +220,10 @@ var portMatchesProducts sync.Map
 func portMatchesProduct(test *testing.T, name string) string {
 	test.Helper()
 	value, _ := portMatchesProducts.LoadOrStore(name, &jsonTopBuild{})
-	product := value.(*jsonTopBuild)
+	product, isBuild := value.(*jsonTopBuild)
+	if !isBuild {
+		test.Fatalf("product %s is held as a %T", name, value)
+	}
 	product.once.Do(func() {
 		switch name {
 		case "oracle":

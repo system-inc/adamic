@@ -31,6 +31,22 @@ func (once *printerMutantProductOnce) get(test *testing.T, build func() string) 
 
 var mutantSources, mutantLowered, mutantSanitized [3]printerMutantProductOnce
 
+var printerMutations = [...]struct{ name, file, from, to string }{
+	{"line width ignored", "doc.ts", "this.settings.printWidth - column", "100000 - column"},
+	{
+		"end of line comment leads next node",
+		"printer.ts",
+		"if(own && around.following >= 0)",
+		"if((own || end) && around.following >= 0)",
+	},
+	{
+		"block string indentation discarded",
+		"printer.ts",
+		"for(const line of lines) parts.push(documents.text(line));",
+		"for(const line of lines) parts.push(documents.text(line.trim()));",
+	},
+}
+
 func printerMutantSource(test *testing.T, number int) string {
 	test.Helper()
 	return mutantSources[number].get(test, func() string {
@@ -125,22 +141,6 @@ func TestProduct_GraphQLMutantSanitized002(test *testing.T) {
 }
 
 const testPrinterMutantsShards = 3
-
-var printerMutations = [...]struct{ name, file, from, to string }{
-	{"line width ignored", "doc.ts", "this.settings.printWidth - column", "100000 - column"},
-	{
-		"end of line comment leads next node",
-		"printer.ts",
-		"if(own && around.following >= 0)",
-		"if((own || end) && around.following >= 0)",
-	},
-	{
-		"block string indentation discarded",
-		"printer.ts",
-		"for(const line of lines) parts.push(documents.text(line));",
-		"for(const line of lines) parts.push(documents.text(line.trim()));",
-	},
-}
 
 // Each fixed mutant owns one top-level TestPrinterMutants_NNN and checks the corpus on both
 // original sides. ADAMIC_TEST_SHARD=i/n selects indices modulo n equal to i;
@@ -257,7 +257,10 @@ func TestPrinterMutantPlantedSurvivor(test *testing.T) {
 		if number == 1 {
 			answer = "ok\toriginal\n"
 		}
-		encoded, _ := json.Marshal(answer)
+		encoded, encodeError := json.Marshal(answer)
+		if encodeError != nil {
+			test.Fatal(encodeError)
+		}
 		result := execute(test, nil, "node", "-e", "process.stdout.write("+string(encoded)+")")
 		_, printerMutantDisagreementError := printerMutantDisagreement(number, "Node", result, "ok\toriginal\n")
 		if printerMutantDisagreementError == nil {

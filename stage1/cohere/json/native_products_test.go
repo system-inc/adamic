@@ -87,9 +87,11 @@ func mutantPortProduct(test *testing.T, mutation printerMutation, options native
 		if createDirectoryError := os.Mkdir(source, 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
+		// The build reads the mutation through a pointer to its own copy, so mutation stays what the caller passed.
+		appliedMutation := mutation
 		if buildJsonLoweredPortMutationError := buildJSONLoweredPortMutation(
 			source,
-			&mutation,
+			&appliedMutation,
 		); buildJsonLoweredPortMutationError != nil {
 			return buildJsonLoweredPortMutationError
 		}

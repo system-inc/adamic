@@ -84,7 +84,8 @@ func executeResult(environment []string, name string, arguments ...string) (run,
 		command = toolchain.Command(name, arguments...)
 		command.Env = append(command.Env, environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := childguard.Run(command, jsonGuard)
 	var exitError *exec.ExitError
@@ -730,7 +731,13 @@ func TestAdditionalJSONBoundaries(test *testing.T) {
 	entry := filepath.Join(source, "main.ts")
 	result := onNode(test, entry, "--cases", path)
 	if artifacts := os.Getenv("ADAMIC_JSON_ARTIFACTS"); artifacts != "" {
-		os.WriteFile(filepath.Join(artifacts, "boundary-node.txt"), result.stdout, 0o644)
+		if writeError := os.WriteFile(
+			filepath.Join(artifacts, "boundary-node.txt"),
+			result.stdout,
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
+		}
 	}
 	compare(test, "Node boundaries", result, expected, cases)
 	if os.Getenv("ADAMIC_JSON_NODE_ONLY") != "" {

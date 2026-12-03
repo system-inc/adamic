@@ -36,10 +36,16 @@ var printerMutants = []mutant{
 
 func printerAnswers(test *testing.T, cases, mode string) string {
 	test.Helper()
-	repo, _ := filepath.Abs(repository)
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	directory := test.TempDir()
 	answers := filepath.Join(directory, "answers.txt")
-	request, _ := json.Marshal(map[string]string{"Cases": cases, "Answers": answers, "Mode": mode})
+	request, encodeError := json.Marshal(map[string]string{"Cases": cases, "Answers": answers, "Mode": mode})
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	requestPath := filepath.Join(directory, "request.json")
 	if writeError := os.WriteFile(requestPath, request, 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -73,7 +79,10 @@ func printerAnswers(test *testing.T, cases, mode string) string {
 
 // Not parallel: native.Build writes the shared adamic/runtime cache.
 func TestClosedPrinterRegexGap(test *testing.T) {
-	path, _ := filepath.Abs("gaps/6_printer_regex_tree.ts")
+	path, absolutePathError := filepath.Abs("gaps/6_printer_regex_tree.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	program := lowered(test, path)
 	binary := filepath.Join(programSanitized(test, "gaps/6_printer_regex_tree.ts"), "port")
 	nativeRun := sanitizedRun(test, binary)
@@ -103,7 +112,10 @@ type printerGap struct {
 
 func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, variant string) {
 	test.Helper()
-	script, _ := filepath.Abs("testdata/print_library.mjs")
+	script, absolutePathError := filepath.Abs("testdata/print_library.mjs")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	output := execute(test, nil, "node", script, library, cases, mode, variant)
 	if output.exitCode != 0 || len(output.stderr) != 0 {
 		test.Fatalf("Prettier %s: %d %s", variant, output.exitCode, output.stderr)
@@ -137,7 +149,8 @@ func comparePrinterLibrary(test *testing.T, cases, expected, library, mode, vari
 			refuses++
 			continue
 		}
-		var goText, jsText string
+		var goText string
+		var jsText string
 		goOK := json.Unmarshal([]byte(goAnswer), &goText) == nil
 		jsOK := json.Unmarshal([]byte(jsAnswer), &jsText) == nil
 		if goOK && jsOK && goText == jsText {

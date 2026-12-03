@@ -161,6 +161,14 @@ func TestPrinterAsGoCohere_009(test *testing.T)   { test.Parallel(); printerAsGo
 func TestPrinterAsGoCohere_010(test *testing.T)   { test.Parallel(); printerAsGoUnit(test, 10) }
 func TestPrinterAsGoCohere_011(test *testing.T)   { test.Parallel(); printerAsGoUnit(test, 11) }
 
+// Each of the four fixed option modes deals its cases to three buckets by a hash of the case's input, so no shard runs
+// a whole mode's four processes over 3,564 texts (about 20 s of one core's work, Workshop Oct 11), a case keeps its
+// bucket as the corpus grows or reorders, and bucket b holds the same inputs in every mode. Shard mode*3+b owns them.
+var asGoModes = [...]string{"defaults", "narrow", "tight", "tabs"}
+
+const testPrinterAsGoCohereBuckets = 3
+const testPrinterAsGoCohereShards = len(asGoModes) * testPrinterAsGoCohereBuckets
+
 // The gate runs each shard by its wrapper's name, so a wrapper deleted, renumbered or pointed at another shard would
 // drop that shard's cases with nothing red. This file must declare exactly testPrinterAsGoCohereShards wrappers,
 // TestPrinterAsGoCohere_000 on without a gap, each running its own shard.
@@ -191,7 +199,11 @@ func TestPrinterAsGoCohereWrappers(test *testing.T) {
 			}
 			if called, ok := call.Fun.(*ast.Ident); ok && called.Name == "printerAsGoUnit" {
 				if literal, ok := call.Args[1].(*ast.BasicLit); ok && literal.Kind == token.INT {
-					runs, _ = strconv.Atoi(literal.Value)
+					literalRuns, atoiError := strconv.Atoi(literal.Value)
+					if atoiError != nil {
+						test.Fatalf("%s runs shard %s: %v", function.Name.Name, literal.Value, atoiError)
+					}
+					runs = literalRuns
 				}
 			}
 			return true
@@ -294,14 +306,6 @@ func TestPrinterAsGoRunReadsPastADescendant(test *testing.T) {
 	}
 	test.Logf("read past the descendant in %.3fs", result.wall.Seconds())
 }
-
-// Each of the four fixed option modes deals its cases to three buckets by a hash of the case's input, so no shard runs
-// a whole mode's four processes over 3,564 texts (about 20 s of one core's work, Workshop Oct 11), a case keeps its
-// bucket as the corpus grows or reorders, and bucket b holds the same inputs in every mode. Shard mode*3+b owns them.
-var asGoModes = [...]string{"defaults", "narrow", "tight", "tabs"}
-
-const testPrinterAsGoCohereBuckets = 3
-const testPrinterAsGoCohereShards = len(asGoModes) * testPrinterAsGoCohereBuckets
 
 func asGoBucket(input string) int {
 	hash := sha256.Sum256([]byte(input))
@@ -483,7 +487,10 @@ func printerAsGoUnit(test *testing.T, unit int) {
 // disagreement must be caught by exactly the shard asGoBucket names for it.
 func TestPrinterShardPlantedDisagreement(test *testing.T) {
 	test.Parallel()
-	path, _ := filepath.Abs("main.ts")
+	path, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	enumerations := make([][]printerCase, len(asGoModes))
 	for index, mode := range asGoModes {
 		if mode != "defaults" && mode != "tabs" {

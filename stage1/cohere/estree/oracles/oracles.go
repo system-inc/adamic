@@ -30,10 +30,10 @@ type ComparisonAnswer struct {
 	Data   []byte
 }
 
+var oracleProducer bool
+
 // EnableProductProduction is called only by this package's product-test binary.
 func EnableProductProduction() { oracleProducer = true }
-
-var oracleProducer bool
 
 func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
 	test.Helper()
@@ -239,7 +239,11 @@ func estreeGoOracleBuild(test *testing.T, dir string) string {
 		test.Fatal(writeError)
 	}
 	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	defer os.Remove(path)
+	defer func() {
+		if removeError := os.Remove(path); removeError != nil {
+			test.Errorf("removing the oracle's overlay: %v", removeError)
+		}
+	}()
 	binary := filepath.Join(dir, "oracle")
 	command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
 		append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
@@ -255,6 +259,9 @@ func estreeGoOracleBuild(test *testing.T, dir string) string {
 	}
 	return binary
 }
+
+var acceptanceOracleOnce sync.Once
+var acceptanceOraclePath string
 
 // AcceptanceMutantsOracle is the shared Go oracle recipe used by owners and consumers.
 func AcceptanceMutantsOracle(test *testing.T) string {
@@ -294,7 +301,7 @@ func ScalarEdgesOracle(test *testing.T) string {
 		Files:     []string{"cohere", "stage1/cohere/estree/testdata/oracle.go"},
 		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ") + " overlay oracle"},
 		Toolchain: []string{buildcache.Tool("go", "version")},
-	}, func(dir string) error {
+	}, func(dir string) (buildError error) {
 		overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: source}})
 		if encodeError != nil {
 			return encodeError
@@ -304,7 +311,11 @@ func ScalarEdgesOracle(test *testing.T) string {
 			return writeError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(path)
+		defer func() {
+			if removeError := os.Remove(path); removeError != nil && buildError == nil {
+				buildError = fmt.Errorf("removing the oracle's overlay: %w", removeError)
+			}
+		}()
 		command := toolchain.CommandContextIn(test.Context(), filepath.Join(repo, "cohere"), "go", append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 			"-overlay="+path,
@@ -340,7 +351,7 @@ func SyntaxMutantsOracle(test *testing.T) string {
 func ThreePortMutantsOracle(test *testing.T) string {
 	test.Helper()
 	inputs := oracleInputs(test, "three-port-mutants-go-oracle-v1")
-	directory := oracleProduct(test, inputs, func(dir string) error {
+	directory := oracleProduct(test, inputs, func(dir string) (buildError error) {
 		repo := root(test)
 		source := filepath.Join(repo, "stage1/cohere/estree/testdata/oracle.go")
 		virtual := filepath.Join(repo, "cohere/adamic_estree_oracle.go")
@@ -353,7 +364,11 @@ func ThreePortMutantsOracle(test *testing.T) string {
 			return writeError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(path)
+		defer func() {
+			if removeError := os.Remove(path); removeError != nil && buildError == nil {
+				buildError = fmt.Errorf("removing the oracle's overlay: %w", removeError)
+			}
+		}()
 		cancelContext, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		command := toolchain.CommandContextIn(cancelContext, "", "go", append(
@@ -377,8 +392,12 @@ func ThreePortMutantsOracle(test *testing.T) string {
 	return filepath.Join(directory, "oracle")
 }
 
-var acceptanceOracleOnce sync.Once
-var acceptanceOraclePath string
+const DeepMutantsInput = "type T=(A); a+b+c; const t=tag`a${b}c`; a&&(b&&c);"
+
+var deepMutantsFixturePrepared struct {
+	once      sync.Once
+	directory string
+}
 
 // DeepMutantsFixture is the shared Go oracle recipe used by owners and consumers.
 func DeepMutantsFixture(test *testing.T) string {
@@ -402,13 +421,6 @@ func DeepMutantsFixture(test *testing.T) string {
 		test.Fatal("deep fixture preparation failed")
 	}
 	return deepMutantsFixturePrepared.directory
-}
-
-const DeepMutantsInput = "type T=(A); a+b+c; const t=tag`a${b}c`; a&&(b&&c);"
-
-var deepMutantsFixturePrepared struct {
-	once      sync.Once
-	directory string
 }
 
 func CachedComparisonAnswers(test *testing.T, oracle string, cases []ComparisonInput) []ComparisonAnswer {
@@ -496,8 +508,11 @@ func miscReferenceCommand(test *testing.T, oracle string, args ...string) ([]byt
 	command.Stdout = &stdout
 	runError := childguard.Run(command, childguard.Options{Unbounded: true})
 	output := stdout.Bytes()
-	if runError != nil || stderr.Len() != 0 {
-		return nil, fmt.Errorf("oracle %v: %v\n%s", args, runError, &stderr)
+	if runError != nil {
+		return nil, fmt.Errorf("oracle %v: %w\n%s", args, runError, &stderr)
+	}
+	if stderr.Len() != 0 {
+		return nil, fmt.Errorf("oracle %v wrote to stderr:\n%s", args, &stderr)
 	}
 	return output, nil
 }
@@ -535,12 +550,17 @@ func CachedRecoveryAnswer(test *testing.T, oracle, list, mode string) []byte {
 		Flags:     flags,
 		Toolchain: []string{runtime.Version()},
 	}
-	directory := oracleProduct(test, inputs, func(directory string) error {
+	directory := oracleProduct(test, inputs, func(directory string) (buildError error) {
 		work := filepath.Join(directory, "run")
 		if createDirectoryError := os.MkdirAll(work, 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
-		defer os.RemoveAll(work)
+		// The work directory holds the oracle's inputs, which the product never keeps.
+		defer func() {
+			if removeError := os.RemoveAll(work); removeError != nil && buildError == nil {
+				buildError = fmt.Errorf("removing the oracle's work directory: %w", removeError)
+			}
+		}()
 		var names []string
 		for index, source := range sources {
 			name := fmt.Sprintf("input-%06d.ts", index)
@@ -570,8 +590,11 @@ func CachedRecoveryAnswer(test *testing.T, oracle, list, mode string) []byte {
 		runError := childguard.Run(command, childguard.Options{Unbounded: true})
 		answer := stdout.Bytes()
 		test.Logf("BUILD estree-oracle-answer cold wall=%.6fs", time.Since(cold).Seconds())
-		if runError != nil || stderr.Len() != 0 {
-			return fmt.Errorf("oracle answer: %v: %s", runError, &stderr)
+		if runError != nil {
+			return fmt.Errorf("oracle answer: %w: %s", runError, &stderr)
+		}
+		if stderr.Len() != 0 {
+			return fmt.Errorf("oracle answer wrote to stderr: %s", &stderr)
 		}
 		return os.WriteFile(filepath.Join(directory, "answer"), answer, 0o644)
 	})

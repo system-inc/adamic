@@ -28,7 +28,7 @@ func TestPortMatchesGoCohereInventory(test *testing.T) {
 // json#19/32 on Eve at load 63 (Oct 27): _1345 61.75 s over the 60 s law for sites.json, 8.6 MB (Go 8.0 s, Node 8.3 s,
 // release 7.0 s, sanitized 20.1 s, the JavaScript backend 16.3 s), which turned another owner's change red; and in
 // four runs at load 45 to 51 (Oct 23) _0713 38.4 s for discriminant-writes.json, 3.3 MB, _1396 36.2 s for the
-// predicates REPORT.json, 14.2 MB, _1226 35.3 s for cases-reference.json, 10.2 MB, and _1246 27.8 s for
+// predicates `REPORT.json`, 14.2 MB, _1226 35.3 s for cases-reference.json, 10.2 MB, and _1246 27.8 s for
 // cache-local-roots.json, 27.1 MB; and cohere's three tailwind collapse fixtures, about 3.7 MB each, _0731 33.1 s for
 // descriptor_fixtures_public.json, _0195 25.5 s for descriptor_fixtures.json and _0565 24.2 s for
 // utility_fixtures.json. One case doesn't split, but its sides do: each case is owned by three parallel tests,
@@ -332,6 +332,7 @@ func TestJSONPortPartsAreTheWhole(test *testing.T) {
 		}},
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
 			if jsonPortPartsUnion(mutant.parts) == nil {
 				test.Fatal("a broken split survived")
 			}

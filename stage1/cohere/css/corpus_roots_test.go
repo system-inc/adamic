@@ -29,7 +29,8 @@ func TestCSSCorpusRootsHoldEveryCorpusFile(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	var whole, rooted []string
+	var whole []string
+	var rooted []string
 	walkError := filepath.WalkDir(repo, func(path string, entry fs.DirEntry, pathError error) error {
 		if pathError != nil {
 			return pathError
@@ -56,7 +57,10 @@ func TestCSSCorpusRootsHoldEveryCorpusFile(test *testing.T) {
 	}
 	for _, path := range whole {
 		if !slices.Contains(rooted, path) {
-			relative, _ := filepath.Rel(repo, path)
+			relative, relativePathError := filepath.Rel(repo, path)
+			if relativePathError != nil {
+				test.Fatal(relativePathError)
+			}
 			test.Errorf(
 				"%s is a corpus file outside cssCorpusRoots: add its directory to them",
 				filepath.ToSlash(relative),

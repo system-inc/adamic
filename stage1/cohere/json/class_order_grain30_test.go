@@ -406,7 +406,6 @@ func TestJSONDedicatedShardOwnership(test *testing.T) {
 	// to another case or part fails here: every dedicated case but class order's is run whole by one test or in its
 	// three parts by three.
 	constants := map[string]string{}
-	declared := map[string]bool{}
 	owned := map[string][]string{}
 	sides := map[string]string{}
 	for _, file := range []string{"class_order_grain30_test.go", "dedicated_test.go"} {
@@ -417,11 +416,18 @@ func TestJSONDedicatedShardOwnership(test *testing.T) {
 		for _, decl := range tree.Decls {
 			if group, ok := decl.(*ast.GenDecl); ok && group.Tok == token.CONST {
 				for _, spec := range group.Specs {
-					value := spec.(*ast.ValueSpec)
+					value, isValueSpec := spec.(*ast.ValueSpec)
+					if !isValueSpec {
+						test.Fatalf("%s: a const declaration holds a %T", file, spec)
+					}
 					for index, name := range value.Names {
 						if index < len(value.Values) {
 							if literal, ok := value.Values[index].(*ast.BasicLit); ok && literal.Kind == token.STRING {
-								constants[name.Name], _ = strconv.Unquote(literal.Value)
+								unquoted, unquoteError := strconv.Unquote(literal.Value)
+								if unquoteError != nil {
+									test.Fatalf("%s: const %s: %v", file, name.Name, unquoteError)
+								}
+								constants[name.Name] = unquoted
 							}
 						}
 					}
@@ -431,7 +437,6 @@ func TestJSONDedicatedShardOwnership(test *testing.T) {
 			if !ok || !strings.HasPrefix(f.Name.Name, "TestPortMatchesGoCohere") {
 				continue
 			}
-			declared[f.Name.Name] = true
 			if strings.HasPrefix(f.Name.Name, "TestPortMatchesGoCohereClassOrder_") {
 				statement, _ := f.Body.List[len(f.Body.List)-1].(*ast.ExprStmt)
 				var call *ast.CallExpr

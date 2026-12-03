@@ -16,7 +16,7 @@ func TestEachGapStandsWhereGapsMdSaysItDoes(test *testing.T) {
 		{"gaps/2_array_shift.ts", "a\n1\n", "inherited library member shift read as an own field"},
 		{"gaps/5_repeat_in_try.ts", "a\n", "a try around repeat"},
 	} {
-		// Not parallel within the parent: a parallel subtest queues behind every waiting test in the unit, and that
+		// Not parallel: the unit's parallel slots, where a parallel subtest queues behind every waiting test, and that
 		// wait counts as the parent's own time (212.2 s in the package on Home, for two gaps of 0.15 s each alone on
 		// one core).
 		test.Run(gap.path, func(test *testing.T) {
@@ -48,7 +48,10 @@ func TestEachGapStandsWhereGapsMdSaysItDoes(test *testing.T) {
 // number[] slot lowers, so the composition's explicitly typed local is no longer required.
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
 func TestClosedEmptyArrayUnionGap(test *testing.T) {
-	path, _ := filepath.Abs("gaps/4_empty_array_union.ts")
+	path, absolutePathError := filepath.Abs("gaps/4_empty_array_union.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	program := lowered(test, path)
 	binary := filepath.Join(programSanitized(test, "gaps/4_empty_array_union.ts"), "port")
 	nativeRun := sanitizedRun(test, binary)
@@ -69,7 +72,10 @@ func TestClosedEmptyArrayUnionGap(test *testing.T) {
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
 func TestClosedParserRegexGap(test *testing.T) {
-	path, _ := filepath.Abs("gaps/1_regex_and_value_tree.ts")
+	path, absolutePathError := filepath.Abs("gaps/1_regex_and_value_tree.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	program := lowered(test, path)
 	binary := filepath.Join(programSanitized(test, "gaps/1_regex_and_value_tree.ts"), "port")
 	nativeRun := sanitizedRun(test, binary)

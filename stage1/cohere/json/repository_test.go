@@ -84,8 +84,8 @@ func repositoryJSONAtHEAD(root string) (repositoryJSON, error) {
 		}
 	}
 	dirtyPaths := map[string]bool{}
-	// Check index versus HEAD and worktree versus index separately. Comparing
-	// worktree directly with HEAD can hide a staged change which was undone
+	// Check index versus `HEAD` and worktree versus index separately. Comparing
+	// worktree directly with `HEAD` can hide a staged change which was undone
 	// only in the worktree.
 	for _, arguments := range [][]string{
 		{"diff", "--cached", "--name-only", "-z", "HEAD", "--"},
@@ -111,7 +111,7 @@ func repositoryJSONAtHEAD(root string) (repositoryJSON, error) {
 
 // repositoryJSONInManifest is repositoryJSONAtHEAD for a source with no .git, as a Loom runner unpacks it: the tree's
 // manifest (internal/tracked) must record root as the tree's own repository, its *.json entries outside cohere/ are
-// the tracked paths, and each one missing or not as recorded is dirty. The manifest is HEAD and index at once.
+// the tracked paths, and each one missing or not as recorded is dirty. The manifest is `HEAD` and index at once.
 func repositoryJSONInManifest(root string) (repositoryJSON, error) {
 	state := repositoryJSON{paths: map[string]bool{}}
 	if _, headError := tracked.Head(root); headError != nil {
@@ -143,7 +143,7 @@ func repositoryJSONInManifest(root string) (repositoryJSON, error) {
 	return state, nil
 }
 
-// Tracked repository inputs follow Git HEAD. Only externally provisioned or
+// Tracked repository inputs follow Git `HEAD`. Only externally provisioned or
 // generated inputs retain identity pins; arbitrary untracked files are refused.
 func validateCorpus(root string, cases []textCase, expected corpusPin) (corpusPin, int, error) {
 	state, repositoryJsonAtHeadError := repositoryJSONAtHEAD(root)
@@ -310,7 +310,7 @@ func TestRepositoryCorpusMutants(test *testing.T) {
 		for _, manifest := range []bool{false, true} {
 			name := mutant.name
 			if manifest {
-				// The manifest is HEAD and index at once, so a staged change has nowhere to hide.
+				// The manifest is `HEAD` and index at once, so a staged change has nowhere to hide.
 				if mutant.name == "staged change with restored worktree" {
 					continue
 				}

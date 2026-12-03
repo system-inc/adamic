@@ -185,7 +185,7 @@ func cohereAnswers(
 	return readAnswers(goPath), readAnswers(prettierPath)
 }
 
-func writeJSON(test *testing.T, path string, value any) {
+func writeJSON[Value any](test *testing.T, path string, value Value) {
 	test.Helper()
 	encoded, encodeError := json.Marshal(value)
 	if encodeError != nil {

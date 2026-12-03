@@ -10,8 +10,8 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-// gaps are GAPS.md's smallest programs, each with what Node prints running it, and where stage 0 stands
-// on it: refused with the words GAPS.md records (refused, a Refused stage 0 shouldn't give, or notYet),
+// gaps are `GAPS.md`'s smallest programs, each with what Node prints running it, and where stage 0 stands
+// on it: refused with the words `GAPS.md` records (refused, a Refused stage 0 shouldn't give, or notYet),
 // or closed (neither), when it must lower and print natively what it prints on Node, leaking nothing.
 // So when a gap moves, this test says so, and the port's workaround for it can go.
 var gaps = []struct {
