@@ -33,7 +33,7 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"widened-shape",
 			"bridge/tsgo/checker/facts.go",
-			"t = checker.Checker_getWidenedType(c, t)",
+			"subjectType = checker.Checker_getWidenedType(typeChecker, subjectType)",
 			"// Mutant keeps the fresh type.",
 		},
 		{
@@ -46,22 +46,22 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"call-returns",
 			"bridge/tsgo/checker/facts.go",
-			"roots = append(roots, g.add(c.GetReturnTypeOfSignature(signature)))",
-			"_ = signature; roots = append(roots, g.add(checker.Checker_numberType(c)))",
+			"roots = append(roots, graph.add(typeChecker.GetReturnTypeOfSignature(signature)))",
+			"_ = signature; roots = append(roots, graph.add(checker.Checker_numberType(typeChecker)))",
 		},
 		{
 			"property-shape",
 			"bridge/tsgo/checker/facts.go",
-			"g.add(c.GetTypeOfSymbolAtLocation(property, node))",
-			"g.add(checker.Checker_numberType(c))",
+			"graph.add(typeChecker.GetTypeOfSymbolAtLocation(property, node))",
+			"graph.add(checker.Checker_numberType(typeChecker))",
 		},
 		{
 			"contextual-shape",
 			"bridge/tsgo/checker/facts.go",
-			"t := checker.Checker_getContextualType(c, node, checker.ContextFlagsNone)",
-			"t := c.GetTypeAtLocation(node)",
+			"subjectType := checker.Checker_getContextualType(typeChecker, node, checker.ContextFlagsNone)",
+			"subjectType := typeChecker.GetTypeAtLocation(node)",
 		},
-		{"symbol-origin", "bridge/tsgo/checker/facts.go", "file = f.FileName()", "file = source.FileName()"},
+		{"symbol-origin", "bridge/tsgo/checker/facts.go", "file = sourceFile.FileName()", "file = source.FileName()"},
 		{
 			"type-origin",
 			"bridge/tsgo/checker/metadata.go",
@@ -83,16 +83,16 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{
 			"call-parameters",
 			"bridge/tsgo/checker/facts.go",
-			"g.add(checker.Checker_getApparentType(c, c.GetTypeOfSymbolAtLocation(params[0], node)))",
-			"g.add(checker.Checker_numberType(c))",
+			"checker.Checker_getApparentType(typeChecker, typeChecker.GetTypeOfSymbolAtLocation(parameters[0], node)),",
+			"checker.Checker_numberType(typeChecker),",
 		},
 		{
 			"apparent-shape",
 			"bridge/tsgo/checker/facts.go",
-			"g.add(checker.Checker_getApparentType(c, subject))",
-			"g.add(checker.Checker_numberType(c))",
+			"graph.add(checker.Checker_getApparentType(typeChecker, subject))",
+			"graph.add(checker.Checker_numberType(typeChecker))",
 		},
-		{"base-shapes", "bridge/tsgo/checker/facts.go", "roots = append(roots, g.add(base))", "_ = base"},
+		{"base-shapes", "bridge/tsgo/checker/facts.go", "roots = append(roots, graph.add(base))", "_ = base"},
 	}
 }
 

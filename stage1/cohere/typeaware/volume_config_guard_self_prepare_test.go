@@ -305,8 +305,8 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 	case "archive-strict-this-checker":
 		return plantedCheckerArchive(harness.t, "strict-this-checker.a", buildcache.Mutation{
 			File:   checkerFacts,
-			Before: "option = p.Compiler.Options().NoImplicitThis",
-			After:  "option = p.Compiler.Options().StrictNullChecks",
+			Before: "option = program.Compiler.Options().NoImplicitThis",
+			After:  "option = program.Compiler.Options().StrictNullChecks",
 		})
 	case "volume", "volume-asan", "strict-this-native":
 		stage0 := volumeGuardProduct(harness, "stage0")

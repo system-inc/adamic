@@ -48,12 +48,12 @@ var checkerMutants = []checkerMutant{
 	{name: "declaration-source", Mutation: buildcache.Mutation{
 		File:   checkerFacts,
 		Before: "scanner.GetTokenPosOfNode(name, source, false)",
-		After:  "scanner.GetTokenPosOfNode(name, f, false)",
+		After:  "scanner.GetTokenPosOfNode(name, file, false)",
 	}},
 	{name: "type-name", Mutation: buildcache.Mutation{
 		File:   checkerFacts,
-		Before: "out.text(c.TypeToString(p.typesByID[id-1]))",
-		After:  "out.text(c.TypeToString(p.typesByID[0]))",
+		Before: "out.text(typeChecker.TypeToString(program.typesById[id-1]))",
+		After:  "out.text(typeChecker.TypeToString(program.typesById[0]))",
 	}},
 	{name: "raw-shape-constraint", Mutation: buildcache.Mutation{
 		File:   checkerFacts,
