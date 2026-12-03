@@ -24,8 +24,6 @@ func (cohereGraph) Block(function *Function, id ssa.BlockId) (*BasicBlock, bool)
 func (cohereGraph) Blocks(function *Function) []*BasicBlock { return function.Blocks }
 
 // SetBlocks puts function's blocks in the order ReversePostorder found.
-//
-// Mutates: function its Blocks become blocks, which is what ssa.Graph asks of SetBlocks.
 func (cohereGraph) SetBlocks(function *Function, blocks []*BasicBlock) {
 	function.Blocks = blocks
 }
@@ -47,8 +45,6 @@ func (cohereGraph) Predecessors(block *BasicBlock) []ssa.BlockId {
 }
 
 // SetPredecessors gives block the predecessors MarkPredecessors found, reusing its slice.
-//
-// Mutates: block its Predecessors become predecessors, which is what ssa.Graph asks of SetPredecessors.
 func (cohereGraph) SetPredecessors(block *BasicBlock, predecessors []ssa.BlockId) {
 	block.Predecessors = block.Predecessors[:0]
 	for _, id := range predecessors {

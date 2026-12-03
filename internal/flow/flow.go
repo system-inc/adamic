@@ -259,16 +259,19 @@ func (function *Function) NewIdentifier(name string, declaration DeclarationId) 
 	return identifier
 }
 
-// AddInstruction appends an instruction to the table and to a block.
-//
-// Mutates: instruction its Id is set to where it stands in the table, so it names itself.
-// Mutates: block its Instructions gain the new id at the end, which is what adding to a block means.
-func (function *Function) AddInstruction(block *BasicBlock, instruction *Instruction) InstructionId {
-	id := InstructionId(len(function.Instructions))
-	instruction.Id = id
-	function.Instructions = append(function.Instructions, instruction)
-	block.Instructions = append(block.Instructions, id)
-	return id
+// AddInstruction appends an instruction to the table, with its Id set to where it stands there, and to
+// the end of the function's block with blockId, and returns the instruction as the table holds it.
+func (function *Function) AddInstruction(blockId BlockId, instruction Instruction) *Instruction {
+	block, ok := function.blocksById[blockId]
+	if !ok {
+		// Invariant: a builder adds only to a block NewBlock made, and nothing removes one until Finalize.
+		panic(fmt.Sprintf("flow: adding an instruction to bb%d, which isn't a block of %s", blockId, function.Name))
+	}
+	added := instruction
+	added.Id = InstructionId(len(function.Instructions))
+	function.Instructions = append(function.Instructions, &added)
+	block.Instructions = append(block.Instructions, added.Id)
+	return &added
 }
 
 // PlaceString renders a place as its variable's name and its value's id.

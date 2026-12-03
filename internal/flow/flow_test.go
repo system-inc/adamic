@@ -367,32 +367,31 @@ func (definitions definitions) isPhi(value IdentifierId) bool {
 	return ok
 }
 
-// of is every site a value comes to.
+// of is every site a value comes to. The walk passes over a phi it has seen already, so a cycle of
+// phis ends.
 func (definitions definitions) of(value IdentifierId) []site {
-	return definitions.walk(value, map[IdentifierId]bool{})
-}
-
-// walk is every site a value comes to, passing over a phi seen already.
-//
-// Mutates: seen gains each phi walked, so a cycle of phis ends.
-func (definitions definitions) walk(value IdentifierId, seen map[IdentifierId]bool) []site {
-	if each, ok := definitions.definedBy[value]; ok {
-		return []site{each}
-	}
-	phi, ok := definitions.phis[value]
-	if !ok || seen[value] {
-		return nil
-	}
-	seen[value] = true
-	var found []site
-	for _, predecessor := range PhiOperandsInOrder(phi) {
-		for _, each := range definitions.walk(phi.Operands[predecessor].Identifier, seen) {
-			if !slices.Contains(found, each) {
-				found = append(found, each)
+	seen := map[IdentifierId]bool{}
+	var walk func(target IdentifierId) []site
+	walk = func(target IdentifierId) []site {
+		if each, ok := definitions.definedBy[target]; ok {
+			return []site{each}
+		}
+		phi, ok := definitions.phis[target]
+		if !ok || seen[target] {
+			return nil
+		}
+		seen[target] = true
+		var found []site
+		for _, predecessor := range PhiOperandsInOrder(phi) {
+			for _, each := range walk(phi.Operands[predecessor].Identifier) {
+				if !slices.Contains(found, each) {
+					found = append(found, each)
+				}
 			}
 		}
+		return found
 	}
-	return found
+	return walk(value)
 }
 
 // These constructor fixtures deliberately assert NotYet and never enter the oracle's runnable set.

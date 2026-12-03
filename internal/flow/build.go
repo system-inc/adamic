@@ -115,8 +115,10 @@ func (builder *builder) place(local int) Place {
 // emit adds an instruction to the current block: part of the statement at at (see Instruction.Part).
 // One that can throw ends its block, which goes on to the next or to wherever a throw goes from here.
 func (builder *builder) emit(at *ir.Statement, part int, expression ir.Expression, uses []Place, defines []Place) {
-	instruction := &Instruction{At: at, Part: part, Expression: expression, Uses: uses, Defines: defines}
-	builder.function.AddInstruction(builder.current, instruction)
+	instruction := builder.function.AddInstruction(
+		builder.current.Id,
+		Instruction{At: at, Part: part, Expression: expression, Uses: uses, Defines: defines},
+	)
 	if CanThrow(builder.program, instruction) {
 		next := builder.function.NewBlock()
 		builder.current.Terminal = &MayThrow{Next: next.Id, Handler: builder.throwTarget()}
@@ -685,7 +687,10 @@ func (builder *builder) suspend(at *ir.Statement, wait ir.Await, local int) {
 	}
 	builder.current = fulfilled
 	if local >= 0 {
-		builder.function.AddInstruction(builder.current, &Instruction{At: at, Part: 1, Defines: builder.defines(local)})
+		builder.function.AddInstruction(
+			builder.current.Id,
+			Instruction{At: at, Part: 1, Defines: builder.defines(local)},
+		)
 	}
 }
 

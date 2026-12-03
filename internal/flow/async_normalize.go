@@ -10,8 +10,6 @@ import (
 // are snapshots, including mutable reads. Conditional operands remain conditional. A generator's body
 // is normalized as an async body is, so every local lives in a frame cell (rule 3: anything live
 // across a yield is a frame local, never a C local).
-//
-// Mutates: program the pass rewrites in place: its functions, main body, async entry and locals.
 func NormalizeAsync(program *ir.Program) error {
 	if containsAwait(reflect.ValueOf(program.Main)) {
 		index := len(program.Functions)
@@ -142,32 +140,28 @@ func (normalizer *asyncNormalizer) temporary(of ir.Type) int {
 	return local
 }
 
-// snapshot holds value in a new local, so a later suspension can't change what it read.
-//
-// Mutates: out gains the statement that evaluates value, which must run before the returned read.
-func (normalizer *asyncNormalizer) snapshot(value ir.Expression, out *[]ir.Statement) ir.Expression {
+// snapshot holds value in a new local, so a later suspension can't change what it read. It returns the
+// read and the statement that must run before it.
+func (normalizer *asyncNormalizer) snapshot(value ir.Expression) (ir.Expression, []ir.Statement) {
 	if value.Type() == 0 {
-		*out = append(*out, ir.Evaluate{Value: value})
-		return ir.Undefined{}
+		return ir.Undefined{}, []ir.Statement{ir.Evaluate{Value: value}}
 	}
 	local := normalizer.temporary(value.Type())
-	*out = append(*out, ir.Declare{Local: local, Value: value})
-	return ir.Read{Local: local, Of: value.Type()}
+	return ir.Read{Local: local, Of: value.Type()}, []ir.Statement{ir.Declare{Local: local, Value: value}}
 }
 
-// expression exposes the suspensions inside value, as statements that run before the expression it returns.
-//
-// Mutates: out gains the statements that must run before the returned expression is read.
-func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Statement, snapshot bool) ir.Expression {
+// expression exposes the suspensions inside value. It returns the expression to read in value's place
+// and the statements that must run before it, in order.
+func (normalizer *asyncNormalizer) expression(value ir.Expression, snapshot bool) (ir.Expression, []ir.Statement) {
 	if value == nil {
-		return nil
+		return nil, nil
 	}
 	suspends := containsAwait(reflect.ValueOf(value))
 	if !suspends {
 		if snapshot {
-			return normalizer.snapshot(value, out)
+			return normalizer.snapshot(value)
 		}
-		return value
+		return value, nil
 	}
 	// A structural method needs a bound receiver and callee snapshot together.
 	// Do not silently turn that operation into a plain property read.
@@ -183,6 +177,7 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 			"await among structural method operands is not yet proven",
 		)
 	}
+	var before []ir.Statement
 	switch typed := value.(type) {
 	case ir.BoundMethod:
 		// The lookup and nullish guard must precede a suspending fixed operand.
@@ -191,32 +186,28 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 			reflect.ValueOf(typed),
 			"suspension inside method binding operands is not yet proven",
 		)
-		return typed
+		return typed, before
 	case ir.Effects:
 		body, statementsError := normalizer.statements(typed.Body)
 		if statementsError != nil {
 			normalizer.failure = statementsError
-			return typed
+			return typed, before
 		}
-		*out = append(*out, body...)
-		return normalizer.expression(typed.Result, out, snapshot)
+		result, resultBefore := normalizer.expression(typed.Result, snapshot)
+		return result, append(body, resultBefore...)
 	case ir.Logical, ir.LogicalAssignment:
 		normalizer.failure = normalizer.errorAt(
 			reflect.ValueOf(typed),
 			"await inside value-preserving logical operands is not yet proven",
 		)
-		return typed
+		return typed, before
 	case ir.ArrayLiteral:
 		for index, spread := range typed.Spread {
 			if spread {
 				typed.Elements[index] = ir.ArraySlice{Array: typed.Elements[index], Element: typed.Element}
 			}
 		}
-		changed := normalizer.expressionOperands(typed, out)
-		if snapshot {
-			return normalizer.snapshot(changed, out)
-		}
-		return changed
+		return normalizer.copiedOperands(typed, snapshot)
 	case ir.ObjectLiteral:
 		if typed.Spread != nil {
 			typed.Spread = ir.ObjectLiteral{
@@ -226,28 +217,25 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 				Empty:                typed.Empty,
 			}
 		}
-		changed := normalizer.expressionOperands(typed, out)
-		if snapshot {
-			return normalizer.snapshot(changed, out)
-		}
-		return changed
+		return normalizer.copiedOperands(typed, snapshot)
 	case ir.Await:
-		operand := normalizer.expression(typed.Value, out, true)
-		return normalizer.snapshot(ir.Await{Value: operand, Of: typed.Of, Site: typed.Site}, out)
+		operand, operandBefore := normalizer.expression(typed.Value, true)
+		awaited, awaitBefore := normalizer.snapshot(ir.Await{Value: operand, Of: typed.Of, Site: typed.Site})
+		return awaited, append(operandBefore, awaitBefore...)
 	case ir.Conditional:
-		condition := normalizer.expression(typed.Condition, out, true)
+		condition, conditionBefore := normalizer.expression(typed.Condition, true)
+		before = append(before, conditionBefore...)
 		local := normalizer.temporary(typed.Type())
-		*out = append(*out, ir.Declare{Local: local})
-		var consequent []ir.Statement
-		var alternate []ir.Statement
-		yes := normalizer.expression(typed.WhenTrue, &consequent, false)
-		no := normalizer.expression(typed.WhenNot, &alternate, false)
+		before = append(before, ir.Declare{Local: local})
+		yes, consequent := normalizer.expression(typed.WhenTrue, false)
+		no, alternate := normalizer.expression(typed.WhenNot, false)
 		consequent = append(consequent, ir.Assign{Local: local, Value: yes})
 		alternate = append(alternate, ir.Assign{Local: local, Value: no})
-		*out = append(*out, ir.If{Condition: condition, Then: consequent, Else: alternate})
-		return ir.Read{Local: local, Of: typed.Type()}
+		before = append(before, ir.If{Condition: condition, Then: consequent, Else: alternate})
+		return ir.Read{Local: local, Of: typed.Type()}, before
 	case ir.Coalesce:
-		held := normalizer.expression(typed.Value, out, true)
+		held, heldBefore := normalizer.expression(typed.Value, true)
+		before = append(before, heldBefore...)
 		// The split's test is ?? 's own idea of missing, as both backends emit Coalesce: a number or
 		// boolean pair holds no null (lowering boxes number | null into a Union), so for it missing is not
 		// present; a Union holds null as its own box and a nullable reference as a null pointer, so for
@@ -262,21 +250,21 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 		case held.Type() == typed.Of:
 			// A plain number or boolean is never missing, so ?? never evaluates its fallback, and the
 			// fallback's await never runs: the left side is what ?? makes.
-			return held
+			return held, before
 		default:
 			normalizer.failure = normalizer.errorAt(reflect.ValueOf(typed), suspending(
 				normalizer.program.Functions[normalizer.function],
 				"await in the fallback of a ?? whose plain left side converts to another type is not yet proven",
 			))
-			return typed
+			return typed, before
 		}
 		local := normalizer.temporary(typed.Of)
 		result := ir.Read{Local: local, Of: typed.Of}
-		*out = append(*out, ir.Declare{Local: local})
-		var missing []ir.Statement
-		fallback := normalizer.expression(typed.Fallback, &missing, false)
+		before = append(before, ir.Declare{Local: local})
+		fallback, missing := normalizer.expression(typed.Fallback, false)
 		if typed.Panic != nil {
-			message := normalizer.expression(typed.Panic, &missing, false)
+			message, messageBefore := normalizer.expression(typed.Panic, false)
+			missing = append(missing, messageBefore...)
 			missing = append(missing, ir.Panic{Message: message})
 		} else {
 			missing = append(missing, ir.Assign{Local: local, Value: fallback})
@@ -293,8 +281,8 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 			Local: local,
 			Value: ir.Coalesce{Value: held, Panic: ir.StringConstant{Index: index}, Of: typed.Of},
 		}}
-		*out = append(*out, ir.If{Condition: absent, Then: missing, Else: present})
-		return result
+		before = append(before, ir.If{Condition: absent, Then: missing, Else: present})
+		return result, before
 	case ir.Binary:
 		if typed.Operator == ir.And || typed.Operator == ir.Or {
 			if typed.Left.Type() == ir.MaybeBoolean || typed.Right.Type() == ir.MaybeBoolean {
@@ -302,96 +290,114 @@ func (normalizer *asyncNormalizer) expression(value ir.Expression, out *[]ir.Sta
 					reflect.ValueOf(typed),
 					"await inside maybe-boolean logical operands is not yet proven",
 				)
-				return typed
+				return typed, before
 			}
-			condition := normalizer.expression(typed.Left, out, false)
+			condition, conditionBefore := normalizer.expression(typed.Left, false)
+			before = append(before, conditionBefore...)
 			local := normalizer.temporary(ir.Boolean)
-			*out = append(*out, ir.Declare{Local: local, Value: condition})
-			var body []ir.Statement
-			right := normalizer.expression(typed.Right, &body, false)
+			before = append(before, ir.Declare{Local: local, Value: condition})
+			right, body := normalizer.expression(typed.Right, false)
 			body = append(body, ir.Assign{Local: local, Value: right})
 			condition = ir.Read{Local: local, Of: ir.Boolean}
 			if typed.Operator == ir.Or {
 				condition = ir.Unary{Operator: ir.Not, Operand: condition}
 			}
-			*out = append(*out, ir.If{Condition: condition, Then: body})
-			return ir.Read{Local: local, Of: ir.Boolean}
+			before = append(before, ir.If{Condition: condition, Then: body})
+			return ir.Read{Local: local, Of: ir.Boolean}, before
 		}
 	}
-	changed := normalizer.expressionOperands(value, out)
-	if snapshot {
-		return normalizer.snapshot(changed, out)
+	return normalizer.copiedOperands(value, snapshot)
+}
+
+// copiedOperands is value with its operands normalized by operands, held in a snapshot when asked,
+// and the statements that must run before it.
+func (normalizer *asyncNormalizer) copiedOperands(
+	value ir.Expression,
+	snapshot bool,
+) (ir.Expression, []ir.Statement) {
+	changed, before := normalizer.expressionOperands(value)
+	if !snapshot {
+		return changed, before
 	}
-	return changed
+	held, heldBefore := normalizer.snapshot(changed)
+	return held, append(before, heldBefore...)
 }
 
 // expressionOperands is operands for an expression, with the copy's type the expression's own.
-//
-// Mutates: out gains the statements that must run before the returned expression is read.
-func (normalizer *asyncNormalizer) expressionOperands(value ir.Expression, out *[]ir.Statement) ir.Expression {
-	changed, ok := normalizer.operands(reflect.ValueOf(value), out).Interface().(ir.Expression)
+func (normalizer *asyncNormalizer) expressionOperands(value ir.Expression) (ir.Expression, []ir.Statement) {
+	copied, before := normalizer.operands(reflect.ValueOf(value))
+	changed, ok := copied.Interface().(ir.Expression)
 	if !ok {
 		// Invariant: operands copies a value into one of its own type, and value's type is an ir.Expression.
 		panic("flow: copying an expression's operands changed its type")
 	}
-	return changed
+	return changed, before
 }
 
 // statementOperands is operands for a statement, with the copy's type the statement's own.
-//
-// Mutates: out gains the statements that must run before the returned statement.
-func (normalizer *asyncNormalizer) statementOperands(value ir.Statement, out *[]ir.Statement) ir.Statement {
-	changed, ok := normalizer.operands(reflect.ValueOf(value), out).Interface().(ir.Statement)
+func (normalizer *asyncNormalizer) statementOperands(value ir.Statement) (ir.Statement, []ir.Statement) {
+	copied, before := normalizer.operands(reflect.ValueOf(value))
+	changed, ok := copied.Interface().(ir.Statement)
 	if !ok {
 		// Invariant: operands copies a value into one of its own type, and value's type is an ir.Statement.
 		panic("flow: copying a statement's operands changed its type")
 	}
-	return changed
+	return changed, before
 }
 
-// operands walks the IR's evaluation-ordered fields. It copies IR, never lowers source.
-func (normalizer *asyncNormalizer) operands(value reflect.Value, out *[]ir.Statement) reflect.Value {
+// operands walks the IR's evaluation-ordered fields. It copies IR, never lowers source. It returns the
+// copy and the statements its operands' suspensions must run first, in the order the fields stand.
+func (normalizer *asyncNormalizer) operands(value reflect.Value) (reflect.Value, []ir.Statement) {
 	if value.Kind() == reflect.Interface {
 		if value.IsNil() {
-			return value
+			return value, nil
 		}
 		if expression, ok := value.Interface().(ir.Expression); ok {
-			changed := normalizer.expression(expression, out, true)
+			changed, before := normalizer.expression(expression, true)
 			result := reflect.New(value.Type()).Elem()
 			if changed != nil {
 				result.Set(reflect.ValueOf(changed))
 			}
-			return result
+			return result, before
 		}
 		result := reflect.New(value.Type()).Elem()
-		result.Set(normalizer.operands(value.Elem(), out))
-		return result
+		element, before := normalizer.operands(value.Elem())
+		result.Set(element)
+		return result, before
 	}
+	var before []ir.Statement
 	switch value.Kind() {
 	case reflect.Struct:
 		result := reflect.New(value.Type()).Elem()
 		for index := 0; index < value.NumField(); index++ {
-			result.Field(index).Set(normalizer.operands(value.Field(index), out))
+			field, fieldBefore := normalizer.operands(value.Field(index))
+			before = append(before, fieldBefore...)
+			result.Field(index).Set(field)
 		}
-		return result
+		return result, before
 	case reflect.Slice:
 		if value.IsNil() {
-			return value
+			return value, nil
 		}
 		result := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
 		for index := 0; index < value.Len(); index++ {
-			result.Index(index).Set(normalizer.operands(value.Index(index), out))
+			element, elementBefore := normalizer.operands(value.Index(index))
+			before = append(before, elementBefore...)
+			result.Index(index).Set(element)
 		}
-		return result
+		return result, before
 	case reflect.Array:
 		result := reflect.New(value.Type()).Elem()
 		for index := 0; index < value.Len(); index++ {
-			result.Index(index).Set(normalizer.operands(value.Index(index), out))
+			element, elementBefore := normalizer.operands(value.Index(index))
+			before = append(before, elementBefore...)
+			result.Index(index).Set(element)
 		}
-		return result
+		return result, before
 	}
-	return value
+	return value, nil
 }
+
 func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.Statement, error) {
 	var out []ir.Statement
 	for _, statement := range statements {
@@ -399,10 +405,14 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 		var statementsError error
 		switch typed := statement.(type) {
 		case ir.Return:
-			typed.Value = normalizer.expression(typed.Value, &before, true)
+			value, valueBefore := normalizer.expression(typed.Value, true)
+			before = append(before, valueBefore...)
+			typed.Value = value
 			statement = typed
 		case ir.If:
-			typed.Condition = normalizer.expression(typed.Condition, &before, true)
+			condition, conditionBefore := normalizer.expression(typed.Condition, true)
+			before = append(before, conditionBefore...)
+			typed.Condition = condition
 			typed.Then, statementsError = normalizer.statements(typed.Then)
 			if statementsError == nil {
 				typed.Else, statementsError = normalizer.statements(typed.Else)
@@ -440,7 +450,9 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 			}
 			typed.Update = append(copies, typed.Update...)
 			typed.PerIteration = nil
-			typed.Condition = normalizer.expression(typed.Condition, &typed.Test, true)
+			condition, test := normalizer.expression(typed.Condition, true)
+			typed.Test = append(typed.Test, test...)
+			typed.Condition = condition
 			typed.Body, statementsError = normalizer.statements(typed.Body)
 			if statementsError == nil {
 				typed.Update, statementsError = normalizer.statements(typed.Update)
@@ -465,12 +477,16 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 			if yield, ok := typed.Value.(ir.Yield); ok {
 				// The yielded value is a snapshot, so the yield's own instruction is a read that can't
 				// throw (flow.Build's yield) and the value is held by a cell until it is handed over.
-				yield.Value = normalizer.expression(yield.Value, &before, true)
+				yielded, yieldedBefore := normalizer.expression(yield.Value, true)
+				before = append(before, yieldedBefore...)
+				yield.Value = yielded
 				statement = ir.Evaluate{Value: yield}
 				break
 			}
 			if containsAwait(reflect.ValueOf(statement)) {
-				statement = normalizer.statementOperands(statement, &before)
+				changed, changedBefore := normalizer.statementOperands(statement)
+				before = append(before, changedBefore...)
+				statement = changed
 			}
 		case ir.ForOf:
 			if typed.RegexIterator || (typed.Iterable.Type() != ir.Array &&
@@ -482,7 +498,8 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 				))
 			}
 			if typed.Iterable.Type() != ir.Array {
-				iterable := normalizer.expression(typed.Iterable, &before, true)
+				iterable, iterableBefore := normalizer.expression(typed.Iterable, true)
+				before = append(before, iterableBefore...)
 				var iterator ir.Expression = ir.StringIterator{Value: iterable}
 				element := typed.Element
 				if typed.MapPart != "" {
@@ -501,7 +518,8 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 						element = ir.Object
 					}
 				}
-				held := normalizer.snapshot(iterator, &before)
+				held, heldBefore := normalizer.snapshot(iterator)
+				before = append(before, heldBefore...)
 				stepLocal := normalizer.temporary(ir.Object)
 				step := ir.Read{Local: stepLocal, Of: ir.Object}
 				body := []ir.Statement{
@@ -542,7 +560,8 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 			}
 			// Hold the array itself, not a copy or its current length. The next pass
 			// observes mutations made while suspended, like an array iterator on Node.
-			array := normalizer.expression(typed.Iterable, &before, true)
+			array, arrayBefore := normalizer.expression(typed.Iterable, true)
+			before = append(before, arrayBefore...)
 			index := normalizer.temporary(ir.Number)
 			position := ir.Read{Local: index, Of: ir.Number}
 			before = append(before, ir.Declare{Local: index, Value: ir.NumberConstant{Value: 0}})
@@ -569,7 +588,9 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 				statement = normalized[0]
 			}
 		case ir.Switch:
-			typed.Value = normalizer.expression(typed.Value, &before, true)
+			value, valueBefore := normalizer.expression(typed.Value, true)
+			before = append(before, valueBefore...)
+			typed.Value = value
 			for index := range typed.Cases {
 				if containsAwait(reflect.ValueOf(typed.Cases[index].Tests)) {
 					return nil, normalizer.errorAt(
@@ -588,7 +609,9 @@ func (normalizer *asyncNormalizer) statements(statements []ir.Statement) ([]ir.S
 			statement = typed
 		default:
 			if containsAwait(reflect.ValueOf(statement)) {
-				statement = normalizer.statementOperands(statement, &before)
+				changed, changedBefore := normalizer.statementOperands(statement)
+				before = append(before, changedBefore...)
+				statement = changed
 			}
 		}
 		if statementsError != nil {

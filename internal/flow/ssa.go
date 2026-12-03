@@ -192,7 +192,7 @@ func (builder *ssaBuilder) run() {
 	}
 	builder.states[entry.Id] = newSsaState()
 	for index := range builder.function.Params {
-		builder.defineIn(entry.Id, &builder.function.Params[index])
+		builder.function.Params[index].Identifier = builder.defineIn(entry.Id, builder.function.Params[index])
 	}
 
 	for _, block := range builder.function.Blocks {
@@ -208,7 +208,7 @@ func (builder *ssaBuilder) run() {
 			// the new one; visiting in the other order would make the increment read itself.
 			EachInstructionPlacePointer(instruction, func(place *Place, role PlaceRole) {
 				if role != PlaceRoleDefine {
-					builder.useIn(block.Id, place)
+					place.Identifier = builder.useIn(block.Id, place)
 				}
 			})
 			// Adamic: the instruction that may throw ends the block, and a throw never makes its
@@ -219,17 +219,17 @@ func (builder *ssaBuilder) run() {
 			// Adamic: no context store, so every definition is a fresh value.
 			EachInstructionPlacePointer(instruction, func(place *Place, role PlaceRole) {
 				if role == PlaceRoleDefine {
-					builder.defineIn(block.Id, place)
+					place.Identifier = builder.defineIn(block.Id, *place)
 				}
 			})
 		}
 
 		EachTerminalPlacePointer(block.Terminal, func(place *Place, role PlaceRole) {
 			if role == PlaceRoleDefine {
-				builder.defineIn(block.Id, place)
+				place.Identifier = builder.defineIn(block.Id, *place)
 				return
 			}
-			builder.useIn(block.Id, place)
+			place.Identifier = builder.useIn(block.Id, place)
 		})
 
 		// Seal each successor that this block was the last unprocessed predecessor of.
@@ -255,18 +255,17 @@ func newSsaState() *ssaState {
 	return &ssaState{defs: map[DeclarationId]IdentifierId{}}
 }
 
-// defineIn mints a fresh value for a definition and records it as the block's current answer.
+// defineIn mints a fresh value for a definition, records it as the block's current answer, and returns it
+// for the caller to rename the definition's place to.
 //
 // Adamic: cohere's defineIn reuses a context binding's first definition for every later write
 // through a closure (upstream's `SSA/EnterSSA.ts:124`). No captured variable is in this graph, so
 // every definition here mints.
-//
-// Mutates: place its identifier becomes the fresh value, which is the renaming this pass makes.
-func (builder *ssaBuilder) defineIn(blockId BlockId, place *Place) {
+func (builder *ssaBuilder) defineIn(blockId BlockId, place Place) IdentifierId {
 	binding := builder.function.Identifiers[place.Identifier].Declaration
 	renamed := builder.mint(place.Identifier)
 	builder.states[blockId].defs[binding] = renamed
-	place.Identifier = renamed
+	return renamed
 }
 
 // recordBeforeThrow keeps, for each binding a throwing instruction defines, what it holds before the
@@ -291,11 +290,9 @@ func (builder *ssaBuilder) recordBeforeThrow(blockId BlockId, instruction *Instr
 	})
 }
 
-// useIn rewrites a use to whatever value reaches this block.
-//
-// Mutates: place its identifier becomes the value that reaches it, which is the renaming this pass makes.
-func (builder *ssaBuilder) useIn(blockId BlockId, place *Place) {
-	place.Identifier = builder.valueAt(place, blockId)
+// useIn is whatever value reaches this block for a use, for the caller to rename the use's place to.
+func (builder *ssaBuilder) useIn(blockId BlockId, place *Place) IdentifierId {
+	return builder.valueAt(place, blockId)
 }
 
 // mint creates a new value carrying the same source binding as the original.
@@ -340,7 +337,7 @@ func (builder *ssaBuilder) valueAt(place *Place, blockId BlockId) IdentifierId {
 	if renamed, defined := state.defs[binding]; defined {
 		return renamed
 	}
-	return builder.lookupEntry(place, blockId, state, state.defs)
+	return builder.lookupEntry(place, blockId, false)
 }
 
 // valueOnEntry is what a binding holds on entry to a block the walk has already processed: what
@@ -359,21 +356,19 @@ func (builder *ssaBuilder) valueOnEntry(place *Place, blockId BlockId) Identifie
 	if state.entry == nil {
 		state.entry = map[DeclarationId]IdentifierId{}
 	}
-	return builder.lookupEntry(place, blockId, state, state.entry)
+	return builder.lookupEntry(place, blockId, true)
 }
 
 // lookupEntry is valueAt's cases 2 to 5: the binding isn't defined in the block, so its value is
-// what the predecessors hand it, and the answer is recorded in record (the block's defs, or its
-// entry for valueOnEntry) before any recursion that could come back around to it.
-//
-// Mutates: record gains the binding's answer, which keeps a lookup around a cycle from recursing forever.
-// Mutates: state its incomplete phis gain one when a predecessor is still unprocessed, for sealing to fill.
-func (builder *ssaBuilder) lookupEntry(
-	place *Place,
-	blockId BlockId,
-	state *ssaState,
-	record map[DeclarationId]IdentifierId,
-) IdentifierId {
+// what the predecessors hand it, and the answer is recorded in the block's state (its defs, or its
+// entry when onEntry, for valueOnEntry) before any recursion that could come back around to it.
+// The caller has already made the block's state, and its entry when onEntry.
+func (builder *ssaBuilder) lookupEntry(place *Place, blockId BlockId, onEntry bool) IdentifierId {
+	state := builder.states[blockId]
+	record := state.defs
+	if onEntry {
+		record = state.entry
+	}
 	original := place.Identifier
 	binding := builder.function.Identifiers[original].Declaration
 
