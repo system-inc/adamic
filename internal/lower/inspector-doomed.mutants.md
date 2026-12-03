@@ -34,16 +34,16 @@ stop. Marker maps copy with their paired speculative IR and are not carried as
 facts into another lowering (statecopy's `speculativeState` row and
 `TestInspectorDoomedMarkersStaySnapshotOwned`).
 
-| Mutation | Named pin | Catch line |
-| --- | --- | --- |
-| Treat every require as a doomed initializer | `TestInspectorOtherRequireBindingsAreNotDoomed` | `fs require must not create a doomed binding`; `source-map-support require must not create a doomed binding` |
-| Treat a module let as a const | `TestInspectorLetReceiverStaysRefused` | `let receiver must not be doomed` |
-| Remove the doomed-binding requirement for inspector receivers | `TestInspectorNonDoomedMergedMemberStaysNotYet` | `non-doomed Session.post must keep rule 800 NotYet` |
-| Drop the ordinary read, retaining only the Panic | `TestInspectorDoomedEscapedReadRefused`, `TestInspectorDoomedHoistedReadKeepsDeadZone` | `d1.ts must stop at the ordinary read`; `hoisted use lost its ordinary dead-zone read` |
-| A contract skip may return nil without checking its actual trap | `TestInspectorDoomedMemberValueHasPanic` | `lost trap must fail closed` |
-| Gate always answers false | `TestInspectorDoomedMemberValueHasPanic`, `TestInspectorDoomedEnableMeterSites` | `doomed member value lost its read-then-Panic`; `full enable shape must stop only at captured-let guard` |
-| Remove the value() trap hook | `TestInspectorDoomedValueHookRequired` | `skipped inspector contract without its doomed-use Panic` |
-| Remove the require's host_inspector_unavailable Evaluate | `TestInspectorDoomedRequiresThrowBeforeTrap` | `inspector require must throw before a doomed use` |
+| Mutation                                                        | Named pin                                                                              | Catch line                                                                                                   |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Treat every require as a doomed initializer                     | `TestInspectorOtherRequireBindingsAreNotDoomed`                                        | `fs require must not create a doomed binding`; `source-map-support require must not create a doomed binding` |
+| Treat a module let as a const                                   | `TestInspectorLetReceiverStaysRefused`                                                 | `let receiver must not be doomed`                                                                            |
+| Remove the doomed-binding requirement for inspector receivers   | `TestInspectorNonDoomedMergedMemberStaysNotYet`                                        | `non-doomed Session.post must keep rule 800 NotYet`                                                          |
+| Drop the ordinary read, retaining only the Panic                | `TestInspectorDoomedEscapedReadRefused`, `TestInspectorDoomedHoistedReadKeepsDeadZone` | `d1.ts must stop at the ordinary read`; `hoisted use lost its ordinary dead-zone read`                       |
+| A contract skip may return nil without checking its actual trap | `TestInspectorDoomedMemberValueHasPanic`                                               | `lost trap must fail closed`                                                                                 |
+| Gate always answers false                                       | `TestInspectorDoomedMemberValueHasPanic`, `TestInspectorDoomedEnableMeterSites`        | `doomed member value lost its read-then-Panic`; `full enable shape must stop only at captured-let guard`     |
+| Remove the value() trap hook                                    | `TestInspectorDoomedValueHookRequired`                                                 | `skipped inspector contract without its doomed-use Panic`                                                    |
+| Remove the require's host_inspector_unavailable Evaluate        | `TestInspectorDoomedRequiresThrowBeforeTrap`                                           | `inspector require must throw before a doomed use`                                                           |
 
 Each lower mutant is a private `buildcache.GoTestMutated` binary. The IsCaught
 pin runs only its named control and requires exit 1 and its catch line. The
@@ -88,17 +88,16 @@ returns or emits a program. Both runs' loader headers report zero checker diagno
 
 Inspector reasons are unchanged on both runs (adapted coordinates):
 
-| Attempt owner | Sites | Reason |
-| --- | --- | --- |
-| sys.ts:1:1 (module refusal scan) | sys.ts:1692:17 | `node:inspector.Session.post` |
-| sys.ts:1689:9 (disableCPUProfiler unit) | sys.ts:1692:17, sys.ts:1692:31 | `node:inspector.Session.post` |
+| Attempt owner                           | Sites                          | Reason                              |
+| --------------------------------------- | ------------------------------ | ----------------------------------- |
+| sys.ts:1:1 (module refusal scan)        | sys.ts:1692:17                 | `node:inspector.Session.post`       |
+| sys.ts:1689:9 (disableCPUProfiler unit) | sys.ts:1692:17, sys.ts:1692:31 | `node:inspector.Session.post`       |
 | sys.ts:1689:9 (disableCPUProfiler unit) | sys.ts:1706:21, sys.ts:1706:23 | `node:inspector.Session.disconnect` |
 
 The value-hook mutant removes only the `inspectorDoomedValue` hook in `value`.
 The entry recorder and ordinary property road still record the built access.
 `const ctor = inspector.Session` then fails at the final guard, with the exact
 catch line in the mutation table, rather than silently lowering the member.
-
 
 ## Function-local lets (#tk5ggga)
 
@@ -131,32 +130,32 @@ non-null assertion or cast gets its own check first. The diagnostic names only
 the identifier at that receiver's root. Existing 2b const messages are unchanged.
 No lowering state field was added.
 
-| Pin | Requirement |
-| --- | --- |
-| `TestInspectorDoomedLetTSCShape` | The committed fixture has exactly four writes, including the bare declaration, and both guarded post and const-alias disconnect are doomed; the program lowers with final contract checks |
-| `TestInspectorLetParenthesizedCalleeKeepsReceiverFlow` | Parenthesized callees cannot substitute the method function type for the underlying union receiver type |
-| `TestInspectorLetWrappedOptionalCalleeStaysRefused` | A non-null callee cannot admit its inner optional member |
-| `TestInspectorLetDerivedWriteStaysRefused` | A string array derived with split from a doomed let refuses the receiving let and keeps its later narrowed post NotYet |
-| `TestInspectorLetNarrowedUse` | A truthiness guard admits the inspector-only receiver |
-| `TestInspectorLetOptionalStaysRefused` | An optional member remains NotYet |
-| `TestInspectorLetParameterStaysRefused` | An assignment from a Session parameter refuses doom |
-| `TestInspectorLetControlsStayRefused` | Imported Session, module/exported lets, for-of/in targets, inferred for-of declarations, logical assignments, destructuring, bare reachable unproven read, and closure/generator parameter writes remain NotYet |
-| `TestInspectorBareLetDeclaredTypeRequired` | A bare Session lacking declared undefined is unproven |
-| `TestInspectorLetLanguageClosure` | Language's pre-assignment closure read stays NotYet, including when the only explicit write roots at the throwing require |
-| `TestInspectorLetHatchesCheckBeforeTrap` | Non-null retains its check; the cast stops with `adamic/no-unchecked-cast` |
-| `TestInspectorBareLetInitializationAgrees` | The exact bare union declaration reads undefined after declaration; its pre-declaration control throws ReferenceError; native, sanitized, counted and JavaScript agree with Node |
-| `TestInspectorDoomedLetAgrees` | With profiling unrequested, the four-write fixture prints disabled and agrees with Node on native, sanitized, counted, JavaScript and WASI |
-| `TestInspectorLetNonNullCheckPrecedesTrap` | Native, sanitized and JavaScript stop at the non-null assertion's exact diagnostic and exit 70, before the doomed-use trap |
-| `TestInspectorLetCountsRecords` | Both ordinary oracle fixtures have independently measured committed runtime count records |
+| Pin                                                    | Requirement                                                                                                                                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TestInspectorDoomedLetTSCShape`                       | The committed fixture has exactly four writes, including the bare declaration, and both guarded post and const-alias disconnect are doomed; the program lowers with final contract checks                       |
+| `TestInspectorLetParenthesizedCalleeKeepsReceiverFlow` | Parenthesized callees cannot substitute the method function type for the underlying union receiver type                                                                                                         |
+| `TestInspectorLetWrappedOptionalCalleeStaysRefused`    | A non-null callee cannot admit its inner optional member                                                                                                                                                        |
+| `TestInspectorLetDerivedWriteStaysRefused`             | A string array derived with split from a doomed let refuses the receiving let and keeps its later narrowed post NotYet                                                                                          |
+| `TestInspectorLetNarrowedUse`                          | A truthiness guard admits the inspector-only receiver                                                                                                                                                           |
+| `TestInspectorLetOptionalStaysRefused`                 | An optional member remains NotYet                                                                                                                                                                               |
+| `TestInspectorLetParameterStaysRefused`                | An assignment from a Session parameter refuses doom                                                                                                                                                             |
+| `TestInspectorLetControlsStayRefused`                  | Imported Session, module/exported lets, for-of/in targets, inferred for-of declarations, logical assignments, destructuring, bare reachable unproven read, and closure/generator parameter writes remain NotYet |
+| `TestInspectorBareLetDeclaredTypeRequired`             | A bare Session lacking declared undefined is unproven                                                                                                                                                           |
+| `TestInspectorLetLanguageClosure`                      | Language's pre-assignment closure read stays NotYet, including when the only explicit write roots at the throwing require                                                                                       |
+| `TestInspectorLetHatchesCheckBeforeTrap`               | Non-null retains its check; the cast stops with `adamic/no-unchecked-cast`                                                                                                                                      |
+| `TestInspectorBareLetInitializationAgrees`             | The exact bare union declaration reads undefined after declaration; its pre-declaration control throws ReferenceError; native, sanitized, counted and JavaScript agree with Node                                |
+| `TestInspectorDoomedLetAgrees`                         | With profiling unrequested, the four-write fixture prints disabled and agrees with Node on native, sanitized, counted, JavaScript and WASI                                                                      |
+| `TestInspectorLetNonNullCheckPrecedesTrap`             | Native, sanitized and JavaScript stop at the non-null assertion's exact diagnostic and exit 70, before the doomed-use trap                                                                                      |
+| `TestInspectorLetCountsRecords`                        | Both ordinary oracle fixtures have independently measured committed runtime count records                                                                                                                       |
 
-| Mutation | Named pin | Red line |
-| --- | --- | --- |
-| Insert a fifth non-doomed Session write into the fixture text through its test reader | `TestInspectorDoomedLetTSCShape` | `tsc shape post must be doomed` |
-| Treat any let as a const and ignore its later writes | `TestInspectorLetParameterStaysRefused` | `unclassified let must stay refused` |
-| Skip the symbol-reference write scan | `TestInspectorLetParameterStaysRefused` | `unclassified let must stay refused` |
-| Drop the let receiver flow/optional gate | `TestInspectorLetOptionalStaysRefused` | `unclassified let must stay refused` |
-| Drop the declared-type test for a bare declaration | `TestInspectorLetLanguageClosure` | `Language closure must stay refused` |
-| Admit any derived chain rooted at a doomed let | `TestInspectorLetDerivedWriteStaysRefused` | `unclassified let must stay refused` |
+| Mutation                                                                              | Named pin                                  | Red line                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------ |
+| Insert a fifth non-doomed Session write into the fixture text through its test reader | `TestInspectorDoomedLetTSCShape`           | `tsc shape post must be doomed`      |
+| Treat any let as a const and ignore its later writes                                  | `TestInspectorLetParameterStaysRefused`    | `unclassified let must stay refused` |
+| Skip the symbol-reference write scan                                                  | `TestInspectorLetParameterStaysRefused`    | `unclassified let must stay refused` |
+| Drop the let receiver flow/optional gate                                              | `TestInspectorLetOptionalStaysRefused`     | `unclassified let must stay refused` |
+| Drop the declared-type test for a bare declaration                                    | `TestInspectorLetLanguageClosure`          | `Language closure must stay refused` |
+| Admit any derived chain rooted at a doomed let                                        | `TestInspectorLetDerivedWriteStaysRefused` | `unclassified let must stay refused` |
 
 Each is run in a private Go overlay binary, never by editing the compiler under
 another test. The fifth-write overlay plants `function fifth(other: Session):
@@ -166,7 +165,6 @@ doomed answer. This is a source mutant, not an admission of the fifth write.
 The other five IsCaught tests require exit 1 and the listed diagnostic line.
 The fixtures are ordinary top-level oracle programs because their no-profiler
 outcomes agree with Node; neither needs a backend-divergence exception.
-
 
 ## Paired sys.ts measurement
 
@@ -178,10 +176,10 @@ the same completed stage3 adapted tree, and the stock latent census overlay.
 The bare declaration remains bare; no tsc adaptation was added. The toolchain
 is Go 1.27.1, Node 24.19.0 and clang 20.1.8 with WASI SDK 27.
 
-| Mode | Baseline units / findings | Tip units / findings | Attempted / deferred, both sides |
-| --- | --- | --- | --- |
-| First-error | 62 / 44 | 62 / 39 | 60 / 2 |
-| Full | 140 / 322 | 140 / 305 | 137 / 3 |
+| Mode        | Baseline units / findings | Tip units / findings | Attempted / deferred, both sides |
+| ----------- | ------------------------- | -------------------- | -------------------------------- |
+| First-error | 62 / 44                   | 62 / 39              | 60 / 2                           |
+| Full        | 140 / 322                 | 140 / 305            | 137 / 3                          |
 
 Both modes have five inspector findings at baseline and zero at tip. Both loader
 headers report zero checker diagnostics. The meter's fixed measurement label
@@ -204,7 +202,6 @@ binary with `stage3/census/latent/make_overlay.py` and its generated overlay,
 then run it on adapted `src/compiler/sys.ts` with `LATENT_ASSERT_NO_OUTPUT=1`.
 For full mode also set `LATENT_FULL=1` and `LATENT_ONLY_FILE` to that exact file.
 The measurement returns no backend program and emits no native or JavaScript.
-
 
 The paired full-mode guard probe retains each successful statement unit's IR in
 its disposable Main and applies checkInspectorDoomedContracts after successful

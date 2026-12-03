@@ -7,8 +7,8 @@ One edit, run on a house box or a sealed one, then put back.
 In `occurrences` (expansive_generics.go), keep the call and make the expanding test answer false, so
 no edge is ever expanding and no cycle is ever refused:
 
-| Old text | New text |
-|---|---|
+| Old text                                          | New text                 |
+| ------------------------------------------------- | ------------------------ |
 | `			each(parameter, exposure == expansiveExpanding)` | `			each(parameter, false)` |
 
 Run:

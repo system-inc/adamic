@@ -12,8 +12,8 @@ In `notePlaceholderSlots` (placeholder.go), `sources: maps.Clone(lowering.result
 `sources: ir.SortedMap[string, string]{}`, so every lowering that takes the cache's answer has no sources, and
 `placeholderSlotCompare`'s fresh walk panics where it finds them.
 
-| Test | Catch text |
-| --- | --- |
+| Test                                                       | Catch text                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TestPlaceholderSlotsCachedAgreeWithAWalk_0` to `_3`, each | placeholder slot comparison (#6xt6p1f): the cached answer for this checker and program isn't a fresh walk's; PlaceholderSources: only cached [], only fresh [...], at non_null_uninitialized_optional.ts and non_null_uninitialized_capture.ts among others |
 
 ## The shards cover every program
@@ -21,8 +21,8 @@ In `notePlaceholderSlots` (placeholder.go), `sources: maps.Clone(lowering.result
 `placeholderSlotsShardPrograms` gives each shard its share. The mutant leaves out shard 3's last program:
 `return selected` becomes `if shard == 3 { selected = selected[:len(selected)-1] }; return selected`.
 
-| Test | Catch text |
-| --- | --- |
+| Test                                          | Catch text                                                                                                                                     |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TestPlaceholderSlotsShardsCoverEveryProgram` | the shards cover 4316 distinct programs, the comparison has 4317; yield_result_unwrap_refused/recursive.ts falls in 0 shards, want exactly one |
 
 #6xt6p1f's three other mutants (the cache never consulted, the answer held by reference, the guard dropped) go red in

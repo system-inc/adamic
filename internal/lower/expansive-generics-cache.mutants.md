@@ -7,8 +7,8 @@ One edit, run on a house box or a sealed one, then put back.
 In `expansiveGenerics` (expansive_generics_cache.go), walk whether or not the lowering holds a cache, so
 every lowering of a latent census run walks the program again, as before #bmqm0k1:
 
-| Old text | New text |
-|---|---|
+| Old text                                     | New text    |
+| -------------------------------------------- | ----------- |
 | `	if lowering.expansiveGenericsHeld == nil {` | `	if true {` |
 
 Run:

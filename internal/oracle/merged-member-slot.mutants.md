@@ -38,8 +38,8 @@ A merged member whose representation can point onward gets no slot (`mergedLeaf`
 internal/lower/merged_fields.go), because a class with an Absent slot is built down constructionFields,
 whose object is never adopted into a graph region, so a cycle through the slot would never be freed.
 
-| Mutant | Edit | Red test and failure |
-|---|---|---|
+| Mutant             | Edit                                                                     | Red test and failure                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Leaf check dropped | In `classSlot`, `holds: known && mergedLeaf(of)` becomes `holds: known`. | `TestMergedSlotCycleStops` (cycle, second instance, read) lowers instead of stopping. The cycle then builds with one allocation and no frees, counted. |
 
 The record of the run is the Loom job named in the head's commit message.

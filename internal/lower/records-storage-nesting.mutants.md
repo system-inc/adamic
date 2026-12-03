@@ -7,8 +7,8 @@ One edit, run on a house box, then put back.
 In `sameRecordStorage` (records.go), force both `typeNesting.enter` answers true, keeping the
 calls and their deferred leaves:
 
-| Old text | New text |
-|---|---|
+| Old text                  | New text                                             |
+| ------------------------- | ---------------------------------------------------- |
 | `if !fromOK \|\| !toOK {` | `if fromOK, toOK = true, true; !fromOK \|\| !toOK {` |
 
 Run:
@@ -29,8 +29,8 @@ The unmutated pins return in seconds.
 
 In `sameRecordStorage` (records.go), make the Promise and PromiseLike arm never apply:
 
-| Old text | New text |
-|---|---|
+| Old text                                                                                                              | New text                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `if lowering.isLibraryType(from, "Promise", "PromiseLike") && lowering.isLibraryType(to, "Promise", "PromiseLike") {` | `if false && lowering.isLibraryType(from, "Promise", "PromiseLike") && lowering.isLibraryType(to, "Promise", "PromiseLike") {` |
 
 Run:

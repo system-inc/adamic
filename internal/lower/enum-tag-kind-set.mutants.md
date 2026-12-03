@@ -9,17 +9,17 @@ parallel top-level product tests build one binary apiece; their children run the
 named direct grammar control, so another lowering stop cannot mask a mutation.
 Unmutated controls also run in the focused suite and whole internal/lower.
 
-| Mutation | Catching test | Catch line in enum_tag_kind_set_test.go |
-| --- | --- | --- |
-| Disjunction: omit the OR comparisons | TestKindSetBodyGrammar/disjunction | 90, `kind-set grammar disjunction` |
-| Switch: omit switch recognition | TestKindSetBodyGrammar/switch | 90, `kind-set grammar switch` |
-| SwitchTail: ignore false after the switch | TestKindSetBodyGrammar/switch_tail | 90, `kind-set grammar switch_tail` |
-| Alias: forget the const's symbol | TestKindSetBodyGrammar/alias | 90, `kind-set grammar alias` |
-| Guard: omit the parameter && comparisons form | TestKindSetBodyGrammar/guard | 90, `kind-set grammar guard` |
-| DoubleGuard: omit !!p normalization | TestKindSetBodyGrammar/double_guard | 90, `kind-set grammar double_guard` |
-| IfGuard: omit if (p) { ... } return false | TestKindSetBodyGrammar/if_guard_alias | 90, `kind-set grammar if_guard_alias` |
-| FalseSide: drop a tag when it meets the set, instead of when wholly inside it | TestKindSetFalseSideKeepsPartialTag | 227, `kind-set partial tag was dropped from the false side` |
-| FirstKindFit: check only the first selected kind | TestKindSetClosedSourcesFitEveryKind/one_does_not_fit | 279, `kind-set all-kinds fit` |
+| Mutation                                                                      | Catching test                                         | Catch line in enum_tag_kind_set_test.go                     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| Disjunction: omit the OR comparisons                                          | TestKindSetBodyGrammar/disjunction                    | 90, `kind-set grammar disjunction`                          |
+| Switch: omit switch recognition                                               | TestKindSetBodyGrammar/switch                         | 90, `kind-set grammar switch`                               |
+| SwitchTail: ignore false after the switch                                     | TestKindSetBodyGrammar/switch_tail                    | 90, `kind-set grammar switch_tail`                          |
+| Alias: forget the const's symbol                                              | TestKindSetBodyGrammar/alias                          | 90, `kind-set grammar alias`                                |
+| Guard: omit the parameter && comparisons form                                 | TestKindSetBodyGrammar/guard                          | 90, `kind-set grammar guard`                                |
+| DoubleGuard: omit !!p normalization                                           | TestKindSetBodyGrammar/double_guard                   | 90, `kind-set grammar double_guard`                         |
+| IfGuard: omit if (p) { ... } return false                                     | TestKindSetBodyGrammar/if_guard_alias                 | 90, `kind-set grammar if_guard_alias`                       |
+| FalseSide: drop a tag when it meets the set, instead of when wholly inside it | TestKindSetFalseSideKeepsPartialTag                   | 227, `kind-set partial tag was dropped from the false side` |
+| FirstKindFit: check only the first selected kind                              | TestKindSetClosedSourcesFitEveryKind/one_does_not_fit | 279, `kind-set all-kinds fit`                               |
 
 The partial tag is K.B | K.C, and the predicate set K.A, K.B: C must stay on
 the false side. R-T80 currently stops the full program with membership over an
@@ -45,7 +45,6 @@ at enum_tag_kind_set_test.go:184, rather than depending on a later refusal.
 The duplicate_case_true_first row also rejects the reverse duplicate order.
 The primitive guard row isolates the recognizer: a string's truthiness is not a
 nullish test even when its length is compared against enum members.
-
 
 U1 follow-up: k04 in TestKindSetPredicateFallbacksKeepFamilyOne names A = 1
 and D = 1 separately. The checker interns them as one literal type, so the

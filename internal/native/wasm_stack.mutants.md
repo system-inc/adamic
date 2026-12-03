@@ -18,6 +18,6 @@ c6efebac): with the patch applied the deep run printed `checksum 148397688815760
 linear-stack margin was overwritten", exit 1, so the test went red; without it the test passed, and the wasm32 oracle
 held 4,150 passing tests both ways with none moved.
 
-| Mutant | Patch | Red | Run |
-| --- | --- | --- | --- |
+| Mutant                                                                      | Patch                                                    | Red                          | Run                                                                                                                                                                      |
+| --------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | The stack back above the data: `--stack-first` dropped from `WASILinkFlags` | `internal/native/mutants/wasm-stack-first-dropped.patch` | `TestWASIStackOverflowTraps` | `source /opt/adamic-block/environment.sh && source cloud/sandboxed-job.sh && ADAMIC_TEST_WASI=1 go test ./internal/native/ -count=1 -run '^TestWASIStackOverflowTraps$'` |

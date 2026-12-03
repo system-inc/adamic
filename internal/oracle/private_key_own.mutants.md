@@ -4,6 +4,7 @@
 so no own-key or presence test stops for a key that may spell a private slot's native name.
 
 Must turn red:
+
 - `TestPrivateKeyOwnStops/literal.a`, `computed.a`, `detached.a` and `in_literal.a`: each lowers where it must stop.
 - `TestReviewProgramsRefuse/fxspptb_903f25b_private_mangled.a`: the agreement daily's program is accepted again.
 
