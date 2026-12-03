@@ -62,7 +62,7 @@ type held struct {
 // strongReference is one reference a class's instances may hold strongly: a property, or what a
 // method is handed.
 type strongReference struct {
-	// through is where it comes from: NSURL.baseURL, or -[NSData initWithContentsOfURL:].
+	// through is where it comes from: `NSURL.baseURL`, or `-[NSData initWithContentsOfURL:]`.
 	through string
 	held    held
 }
@@ -77,6 +77,7 @@ func (generator *generator) heldType(written writtenType, parameters map[string]
 }
 
 func cleanHeld(text string) string {
+	cleaned := text
 	for _, word := range []string{
 		"_Nullable",
 		"_Nonnull",
@@ -87,9 +88,9 @@ func cleanHeld(text string) string {
 		"__autoreleasing",
 		"const",
 	} {
-		text = strings.ReplaceAll(text, word, " ")
+		cleaned = strings.ReplaceAll(cleaned, word, " ")
 	}
-	return strings.Join(strings.Fields(text), " ")
+	return strings.Join(strings.Fields(cleaned), " ")
 }
 
 func (generator *generator) heldText(text string, parameters map[string]bool) held {
@@ -222,7 +223,7 @@ func (generator *generator) leaves() []byte {
 			// (scheduledTimerWithTimeInterval:target:..., initWithTarget:selector:object:), and so may
 			// a mutator, an instance method that gives nothing back (setObject:forKey:,
 			// addObserver:selector:name:object:) or one Cocoa's naming conventions name one
-			// (setDataProvider:forTypes: gives a BOOL). An escaping block is kept by whatever takes it.
+			// (setDataProvider:forTypes: gives a `BOOL`). An escaping block is kept by whatever takes it.
 			// Any other instance method reads its arguments (descriptionWithLocale:), and keeps what it
 			// keeps in what it gives back.
 			reads := method.Instance &&

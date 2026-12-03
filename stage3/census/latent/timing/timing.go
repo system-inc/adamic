@@ -19,9 +19,11 @@ type UnitTimer struct{ encoder *json.Encoder }
 
 func NewUnitTimer(output io.Writer) *UnitTimer { return &UnitTimer{json.NewEncoder(output)} }
 
-func processCPUSeconds() float64 {
+func processCpuSeconds() float64 {
 	var usage syscall.Rusage
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &usage); getrusageError != nil {
+		// Invariant: Getrusage fails only for an unknown who or an address it can't write, and this asks
+		// `RUSAGE_SELF` into a local.
 		panic(getrusageError)
 	}
 	return float64(usage.Utime.Sec) +
@@ -34,11 +36,13 @@ func processCPUSeconds() float64 {
 // the time record. A nil timer leaves the deterministic census path untimed.
 func (timer *UnitTimer) Start(file, where string) func() {
 	if timer == nil {
-		return func() {}
+		return func() {
+			// An untimed census has no record to write.
+		}
 	}
-	wall, cpu := time.Now(), processCPUSeconds()
+	wall, cpu := time.Now(), processCpuSeconds()
 	return func() {
-		record := UnitTime{file, where, time.Since(wall).Seconds(), processCPUSeconds() - cpu}
+		record := UnitTime{file, where, time.Since(wall).Seconds(), processCpuSeconds() - cpu}
 		if encodeError := timer.encoder.Encode(record); encodeError != nil {
 			panic(encodeError)
 		}

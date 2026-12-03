@@ -87,9 +87,9 @@ func (generator *generator) mapLoop() *Statement {
 
 // splice removes and inserts in an array, below a length so it can't grow without end.
 func (generator *generator) splice(array variable) *Statement {
-	element := map[Type]Type{NumberArray: Number, StringArray: String}[array.t]
+	element := map[Type]Type{NumberArray: Number, StringArray: String}[array.valueType]
 	format := array.name + ".splice(@e, @e"
-	arguments := []any{generator.expression(Number, 1), generator.expression(Number, 1)}
+	arguments := []statementChild{generator.expression(Number, 1), generator.expression(Number, 1)}
 	for range generator.random.IntN(3) {
 		format += ", @e"
 		arguments = append(arguments, generator.element(element))
@@ -105,7 +105,7 @@ func (generator *generator) splice(array variable) *Statement {
 // From the top level only: a comparator calls functions, and a function that sorted with one would
 // multiply the work by every level.
 func (generator *generator) sortChanging(array variable) *Statement {
-	element := map[Type]Type{NumberArray: Number, StringArray: String}[array.t]
+	element := map[Type]Type{NumberArray: Number, StringArray: String}[array.valueType]
 	left, right := generator.name("left"), generator.name("right")
 	generator.push()
 	generator.declare(left, element, false)
@@ -129,9 +129,9 @@ func (generator *generator) sortChanging(array variable) *Statement {
 const linkDeclaration = "interface Link {\n\tvalue: number;\n\tlabel: string;\n\treadonly next: Link | undefined;\n}"
 
 // chainRead is a number or a string read through ?. at some depth, with ?? for where it ends.
-func (generator *generator) chainRead(t Type) *Expression {
+func (generator *generator) chainRead(valueType Type) *Expression {
 	path := "head()" + strings.Repeat("?.next", generator.random.IntN(3))
-	if t == String {
+	if valueType == String {
 		return compose(String, "("+path+"?.label ?? @e)", generator.literal(String))
 	}
 	if generator.chance(1, 3) {
@@ -162,14 +162,14 @@ func (generator *generator) chainWrite() *Statement {
 // defaultParameter is a parameter with a default, which may read the parameters before it or call
 // a function: defaults run at the call, in order, as JavaScript runs them.
 func (generator *generator) defaultParameter() (string, Type) {
-	t := []Type{Number, String, Boolean}[generator.random.IntN(3)]
+	valueType := []Type{Number, String, Boolean}[generator.random.IntN(3)]
 	name := generator.name("parameter")
-	value := generator.expression(t, 1)
-	if t == String {
+	value := generator.expression(valueType, 1)
+	if valueType == String {
 		value = generator.bounded(value)
 	}
-	generator.declare(name, t, false)
-	return name + ": " + string(t) + " = " + value.String(), t
+	generator.declare(name, valueType, false)
+	return name + ": " + string(valueType) + " = " + value.String(), valueType
 }
 
 // widenedStatement is a statement from this round's vocabulary, or nil when none fits here.
@@ -202,10 +202,10 @@ func (generator *generator) widenedStatement(nested bool) *Statement {
 }
 
 // widenedExpression is an expression of a type from this round's vocabulary, or nil when none fits.
-func (generator *generator) widenedExpression(t Type, depth int) *Expression {
+func (generator *generator) widenedExpression(valueType Type, depth int) *Expression {
 	next := depth - 1
 	topLevel := generator.returns == "" && generator.inClosure == 0
-	switch t {
+	switch valueType {
 	case Number:
 		switch generator.random.IntN(3) {
 		case 0:

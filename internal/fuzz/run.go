@@ -56,17 +56,17 @@ func Prepare(root string, directory string) (*Checkout, error) {
 // drives this tree through the shared compiler product (buildcache.Adamic) rather than a go build of
 // its own.
 func PrepareBuilt(root string, adamic string, directory string) (*Checkout, error) {
-	root, absolutePathError := filepath.Abs(root)
+	absoluteRoot, absolutePathError := filepath.Abs(root)
 	if absolutePathError != nil {
 		return nil, absolutePathError
 	}
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 		return nil, createDirectoryError
 	}
-	checkout := &Checkout{Root: root, directory: directory, adamic: adamic}
+	checkout := &Checkout{Root: absoluteRoot, directory: directory, adamic: adamic}
 	// TSan is a separate build. A machine without it still runs; the report says so.
 	tsanRuntime, tsanError := native_runtime.RuntimeLibrary(
-		filepath.Join(root, "internal", "native_runtime", "c"),
+		filepath.Join(absoluteRoot, "internal", "native_runtime", "c"),
 		native_runtime.Options{ThreadSanitize: true},
 	)
 	if tsanError != nil {
@@ -168,6 +168,9 @@ func (checkout *Checkout) Try(source string, directory string) Outcome {
 func (checkout *Checkout) TryFile(path string, directory string) Outcome {
 	return confirm(func() Outcome { return checkout.tryFile(path, directory) })
 }
+
+// clangWarning is the warning -Werror made an error, by its flag, so two kinds of bad C stay apart.
+var clangWarning = regexp.MustCompile(`\[-Werror,(-W[a-z-]+)\]`)
 
 func (checkout *Checkout) tryFile(path string, directory string) Outcome {
 	// The refusal a program expects, and whether it reaches a task boundary, are in its comments.
@@ -287,9 +290,6 @@ func (checkout *Checkout) tryFile(path string, directory string) Outcome {
 var sanitizerReport = regexp.MustCompile(
 	`ERROR: AddressSanitizer: ([a-z-]+)|runtime error: ([^\n]*)|WARNING: ThreadSanitizer: ([^\n]+)|ERROR: ThreadSanitizer: ([^\n]+)|ERROR: LeakSanitizer`,
 )
-
-// clangWarning is the warning -Werror made an error, by its flag, so two kinds of bad C stay apart.
-var clangWarning = regexp.MustCompile(`\[-Werror,(-W[a-z-]+)\]`)
 
 // insertedCheck is the panic line of a check Adamic inserts where JavaScript doesn't stop: it goes
 // on with undefined or null a call put back after a narrowing (ir.Defined, ir.Unwrap), with the
@@ -704,8 +704,8 @@ func executeIsolated(
 	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	// Set both limits so children that ignore SIGXCPU (including Go programs)
-	// are still stopped by the kernel. Some kernels send SIGKILL at the hard
+	// Set both limits so children that ignore `SIGXCPU` (including Go programs)
+	// are still stopped by the kernel. Some kernels send `SIGKILL` at the hard
 	// limit; distinguish that CPU death using the child's recorded CPU usage.
 	// The portable shell interface accepts whole seconds, rounded up.
 	seconds := limit / time.Second
@@ -713,8 +713,8 @@ func executeIsolated(
 		seconds++
 	}
 	// The soft limit is set first (a hard limit below the current soft one is refused), and the hard
-	// limit sits one second past it, so a child that ignores SIGXCPU is killed a
-	// full second after its budget, and the SIGKILL check below compares against the soft limit:
+	// limit sits one second past it, so a child that ignores `SIGXCPU` is killed a
+	// full second after its budget, and the `SIGKILL` check below compares against the soft limit:
 	// rusage is tick-sampled and can read a hair under the hard limit the kernel enforced
 	// (TestExecuteCPULimit/infinite on 6f16a169's whole gate, "TimedOut:false").
 	script := fmt.Sprintf(`ulimit -S -t %d && ulimit -H -t %d || exit; exec "$0" "$@"`, seconds, seconds+1)

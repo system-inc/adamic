@@ -53,10 +53,27 @@ type Options struct {
 	FirstLinkTraps bool
 }
 
+// calleeLookup opens adamicCallee, the runtime's lookup of object.name(...) through an interface, up to the
+// point where each caller says how the function it found is called.
+const calleeLookup = "const adamicCallee = (object, name, own = Object.hasOwn(object, name), slot = []) => { const fn = slot.length ? slot[0] : adamicMethodSlot(object, name, own); "
+
+// checkedCalleeRuntime is a narrowed o.m()'s or an asserted o.m!()'s lookup (ir.MethodCallee): check
+// is the call's, made on what adamicCallee finds, the object's own field, else its class's method,
+// before adamicCallee makes the call's callee of it. Only a program with such a call carries it.
+const checkedCalleeRuntime = "const adamicCheckedCallee = (object, name, check) => { const own = Object.hasOwn(object, name); const fn = adamicMethodSlot(object, name, own); check(fn); return adamicCallee(object, name, own, [fn]); };\n"
+
+// narrowedAwayMessage is native's (internal/native), word for word: the checks are the same on both sides.
+const narrowedAwayMessage = "undefined where the checker narrowed it away: a call since the narrowing put it back"
+
+// stackOverflowMessage is the terminal guard in internal/native_runtime/c/stack.c.
+const stackOverflowMessage = "RangeError: Maximum call stack size exceeded"
+
 // JavaScriptWith is JavaScript with options. It panics on a program lowered in first-link trap mode unless
 // options.FirstLinkTraps is set, so such a program builds only through cmd/adamic-firstlink.
 func JavaScriptWith(program *ir.Program, options Options) string {
 	if len(program.Traps) > 0 && !options.FirstLinkTraps {
+		// Invariant: a program carries traps only when lower ran in first-link trap mode, which only
+		// cmd/adamic-firstlink asks for, and it emits with FirstLinkTraps set.
 		panic(fmt.Sprintf(
 			"javascript: compiler bug: a first-link program, lowered in trap mode, builds only through cmd/adamic-firstlink (first trap: %s %s)",
 			program.Traps[0].Site,
@@ -326,6 +343,8 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 		)
 		if external, ok := options.ExternalFunctions[index]; ok {
 			if function.Closure {
+				// Invariant: the one caller that names external functions, the Worker's wasmFiles, takes only
+				// top-level functions and refuses a closure by name.
 				panic("javascript: external function cannot be a closure")
 			}
 			fmt.Fprintf(&builder, "\treturn %s(%s);\n}\n", external, strings.Join(parameters, ", "))
@@ -433,6 +452,8 @@ func JavaScriptWith(program *ir.Program, options Options) string {
 		code = strings.Replace(code, calleeLookup, calleeLookup+stdoutHandleCallee, 1)
 		if strings.Contains(code, "adamicOptionalMethodCall(") {
 			if strings.Count(code, stdoutHandleOptionalAnchor) != 1 {
+				// Invariant: adamicOptionalMethodCall's runtime text is a constant of this package that holds the
+				// anchor once, and no other runtime text written beside it holds it.
 				panic(
 					"compiler bug: adamicOptionalMethodCall's lookup test isn't where the stdout handle's splice goes",
 				)
@@ -543,13 +564,13 @@ func classCountRuntime(runtime string, counted bool) string {
 	if counted {
 		return runtime
 	}
-	runtime = strings.ReplaceAll(
+	uncounted := strings.ReplaceAll(
 		runtime,
 		"adamicDirect(adamicClasses[adamicClassIdentities.get(value) - 1].methods[slot], [value, ...args])",
 		"adamicClasses[adamicClassIdentities.get(value) - 1].methods[slot](value, ...args)",
 	)
-	runtime = strings.ReplaceAll(runtime, "adamicDirect(get, [value])", "get(value)")
-	return strings.ReplaceAll(runtime, "adamicDirect(set, [value, next])", "set(value, next)")
+	uncounted = strings.ReplaceAll(uncounted, "adamicDirect(get, [value])", "get(value)")
+	return strings.ReplaceAll(uncounted, "adamicDirect(set, [value, next])", "set(value, next)")
 }
 
 type emitter struct {
@@ -1065,6 +1086,8 @@ func (javascriptEmitter *emitter) statement(at *ir.Statement) {
 		}
 		javascriptEmitter.line("}")
 	default:
+		// Invariant: every ir.Statement type lowering makes has a case above, so only a statement type added to ir
+		// without one here reaches this, and the backend's first test of it stops here.
 		panic(fmt.Sprintf("javascript: no JavaScript for %T", statement))
 	}
 }
@@ -1264,7 +1287,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 	case ir.NodeHostCall:
 		return javascriptEmitter.nodeHostCall(expression)
 	case ir.NodeFSFile:
-		return javascriptEmitter.nodeFSFile(expression)
+		return javascriptEmitter.nodeFsFile(expression)
 	case ir.Await:
 		return "(await " + javascriptEmitter.value(expression.Value) + ")"
 	case ir.Yield:
@@ -1272,6 +1295,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		// yield only as ir.Evaluate (generators.go yieldStatement), so one here under tracing is a new
 		// producer, said out loud rather than read as a trace that files the consumer under the generator.
 		if javascriptEmitter.options.Suspend != nil {
+			// Invariant: lowering makes a yield only as an ir.Evaluate statement, which tracedYield emits.
 			panic("compiler bug: a yield outside statement position isn't traced (#7wn0t67)")
 		}
 		return "(yield " + javascriptEmitter.value(expression.Value) + ")"
@@ -1779,6 +1803,7 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		if expression.Name != nil {
 			name, constant := expression.Name.(ir.StringConstant)
 			if !constant {
+				// Invariant: lowering names an error only with lowering.constant of its class, a string constant.
 				panic("compiler bug: a named error needs a string constant")
 			}
 			class := javascriptEmitter.program.Strings[name.Index]
@@ -1787,6 +1812,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 				// The constructor keeps name inherited until the program writes its own.
 				return "new " + class + "(" + javascriptEmitter.value(expression.Message) + ")"
 			default:
+				// Invariant: lowering names an error only for the errorClasses other than Error itself, the four
+				// classes the case above lists.
 				panic("compiler bug: unsupported named error " + class)
 			}
 		}
@@ -2057,7 +2084,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		)
 	case ir.CallClosure:
 		if (expression.Bound || expression.Direct > 0) && expression.Optional {
-			// A bound call's target and a sibling's code are always there: lowering makes neither optional.
+			// Invariant: a bound call's target and a sibling's code are always there, and lowering makes neither
+			// optional.
 			panic("compiler bug: an optional call of a bound target or a sibling's code")
 		}
 		if expression.Bound {
@@ -2075,12 +2103,12 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 		}
 		if property, check, isMethod := ir.MethodCallee(expression.Closure); isMethod {
 			if check != nil && property.Optional {
-				// lower's callClosure keeps a checked o?.m() on the plain road.
+				// Invariant: lower's callClosure keeps a checked o?.m() on the plain road.
 				panic("compiler bug: a checked method callee read through ?.")
 			}
 			if expression.Optional {
 				if property.View != "" {
-					// Lowering stops an optional call through a checked view (unemittableCheckedViewRead).
+					// Invariant: lowering stops an optional call through a checked view (unemittableCheckedViewRead).
 					panic("compiler bug: an optional call through a checked view")
 				}
 				// object.name?.(...): undefined, with the arguments not evaluated, where the object has
@@ -2102,6 +2130,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 				property.Method = false
 				callee, checked := readUnionViewAt(javascriptEmitter, property, "receiver")
 				if !checked {
+					// Invariant: lowering stops a checked view read it can't emit (unemittableCheckedViewRead), so
+					// a callable field read through a view here always has a contract readUnionViewAt reads.
 					panic("compiler bug: unavailable callable view read")
 				}
 				if check != nil {
@@ -2357,6 +2387,8 @@ func (javascriptEmitter *emitter) valueRaw(expression ir.Expression) string {
 			functionName(javascriptEmitter.program, expression.Comparator) +
 			")"
 	}
+	// Invariant: every ir.Expression type lowering makes has a case above, so only an expression type added to ir
+	// without one here reaches this, and the backend's first test of it stops here.
 	panic(fmt.Sprintf("javascript: no JavaScript for %T", expression))
 }
 
@@ -2447,9 +2479,6 @@ func quote(text string) string {
 	return builder.String()
 }
 
-// narrowedAwayMessage is native's (internal/native), word for word: the checks are the same on both sides.
-const narrowedAwayMessage = "undefined where the checker narrowed it away: a call since the narrowing put it back"
-
 // defined is a Defined's check of value, a JavaScript expression: the value, or the TypeError
 // JavaScript throws reading through it, or the panic native's checkDefined makes, in its words.
 func (javascriptEmitter *emitter) defined(defined ir.Defined, value string) string {
@@ -2481,15 +2510,9 @@ func (javascriptEmitter *emitter) methodCalleeCheck(check ir.Expression, value s
 	case ir.Coalesce:
 		return "(" + value + " ?? panic(" + javascriptEmitter.value(check.Panic) + "))"
 	}
+	// Invariant: ir.MethodCallee finds a method callee's check only as a Defined or a Coalesce, the two cases above.
 	panic(fmt.Sprintf("compiler bug: a method callee checked by %T", check))
 }
-
-const calleeLookup = "const adamicCallee = (object, name, own = Object.hasOwn(object, name), slot = []) => { const fn = slot.length ? slot[0] : adamicMethodSlot(object, name, own); "
-
-// checkedCalleeRuntime is a narrowed o.m()'s or an asserted o.m!()'s lookup (ir.MethodCallee): check
-// is the call's, made on what adamicCallee finds, the object's own field, else its class's method,
-// before adamicCallee makes the call's callee of it. Only a program with such a call carries it.
-const checkedCalleeRuntime = "const adamicCheckedCallee = (object, name, check) => { const own = Object.hasOwn(object, name); const fn = adamicMethodSlot(object, name, own); check(fn); return adamicCallee(object, name, own, [fn]); };\n"
 
 func (javascriptEmitter *emitter) allocateEnvironment(cells []int) {
 	if len(cells) == 0 {
@@ -2509,6 +2532,3 @@ func (javascriptEmitter *emitter) allocateEnvironment(cells []int) {
 		javascriptEmitter.line("%s %s = %s[%d];", keyword, javascriptEmitter.cellName(local), environment, position)
 	}
 }
-
-// stackOverflowMessage is the terminal guard in internal/native_runtime/c/stack.c.
-const stackOverflowMessage = "RangeError: Maximum call stack size exceeded"

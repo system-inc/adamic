@@ -537,20 +537,20 @@ func (walker *walker) resolve(call *ast.CallExpr, callee *function, parameter or
 
 // evaluate is where the value of an expression comes from, or of one result of it when result isn't -1.
 func (walker *walker) evaluate(expression ast.Expr, result int) origins {
-	expression = ast.Unparen(expression)
+	unparenthesized := ast.Unparen(expression)
 	if result != -1 {
-		call, ok := expression.(*ast.CallExpr)
+		call, ok := unparenthesized.(*ast.CallExpr)
 		if !ok {
 			return origins{}
 		}
 		return walker.callResult(call, result)
 	}
-	if value, ok := walker.constantString(expression); ok {
-		return walker.source(expression.Pos(), value)
+	if value, ok := walker.constantString(unparenthesized); ok {
+		return walker.source(unparenthesized.Pos(), value)
 	}
-	switch expression := expression.(type) {
+	switch unparenthesized := unparenthesized.(type) {
 	case *ast.Ident:
-		if variable := walker.variableOf(expression); variable != nil {
+		if variable := walker.variableOf(unparenthesized); variable != nil {
 			found := origins{}
 			found.add(walker.variables[variable])
 			return found
@@ -558,12 +558,12 @@ func (walker *walker) evaluate(expression ast.Expr, result int) origins {
 	case *ast.BinaryExpr:
 		// A path built by concatenation starts where its left side does; a right side that starts a new path element
 		// joins it on, and anything else makes the rest of the path unknown.
-		if expression.Op != token.ADD {
+		if unparenthesized.Op != token.ADD {
 			return origins{}
 		}
-		left := walker.evaluate(expression.X, -1)
+		left := walker.evaluate(unparenthesized.X, -1)
 		found := origins{}
-		values := walker.stringValues(expression.Y)
+		values := walker.stringValues(unparenthesized.Y)
 		if values == nil {
 			return walker.joined(left, nil)
 		}
@@ -577,10 +577,10 @@ func (walker *walker) evaluate(expression ast.Expr, result int) origins {
 		}
 		return found
 	case *ast.CallExpr:
-		if walker.pass.TypesInfo.Types[expression.Fun].IsType() && len(expression.Args) == 1 {
-			return walker.evaluate(expression.Args[0], -1)
+		if walker.pass.TypesInfo.Types[unparenthesized.Fun].IsType() && len(unparenthesized.Args) == 1 {
+			return walker.evaluate(unparenthesized.Args[0], -1)
 		}
-		return walker.callResult(expression, 0)
+		return walker.callResult(unparenthesized, 0)
 	}
 	return origins{}
 }

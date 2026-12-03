@@ -24,9 +24,9 @@ const volumeAgreementShards = 32
 
 func volumeAgreementChanges() []struct{ name, path, from, to string } {
 	return []struct{ name, path, from, to string }{
-		{"assignable-types", "bridge/tsgo/checker/facts.go", "out.yes(checker.Checker_isTypeAssignableTo(c, selected[0], selected[1]))", "out.yes(checker.Checker_isTypeAssignableTo(c, selected[1], selected[0]))"},
+		{"assignable-types", "bridge/tsgo/checker/facts.go", "out.yes(checker.Checker_isTypeAssignableTo(typeChecker, selected[0], selected[1]))", "out.yes(checker.Checker_isTypeAssignableTo(typeChecker, selected[1], selected[0]))"},
 		{"widened-shape", "bridge/tsgo/checker/facts.go", "t = checker.Checker_getWidenedType(c, t)", "// Mutant keeps the fresh type."},
-		{"enum-types", "bridge/tsgo/checker/facts.go", "base = c.GetTypeAtLocation(symbol.ValueDeclaration.Parent)", "base = part"},
+		{"enum-types", "bridge/tsgo/checker/facts.go", "base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration.Parent)", "base = part"},
 		{"scope-locals", "bridge/tsgo/checker/scopes.go", "out.text(name)", "out.text(name + \"wrong\")"},
 		{"call-returns", "bridge/tsgo/checker/facts.go", "roots = append(roots, g.add(c.GetReturnTypeOfSignature(signature)))", "_ = signature; roots = append(roots, g.add(checker.Checker_numberType(c)))"},
 		{"property-shape", "bridge/tsgo/checker/facts.go", "g.add(c.GetTypeOfSymbolAtLocation(property, node))", "g.add(checker.Checker_numberType(c))"},
@@ -34,7 +34,7 @@ func volumeAgreementChanges() []struct{ name, path, from, to string } {
 		{"symbol-origin", "bridge/tsgo/checker/facts.go", "file = f.FileName()", "file = source.FileName()"},
 		{"type-origin", "bridge/tsgo/checker/metadata.go", "out.text(symbol.Name)", "out.text(symbol.Name + \"wrong\")"},
 		{"property-info", "bridge/tsgo/checker/metadata.go", "out.text(strings.TrimPrefix(declaration.Kind.String(), \"Kind\"))", "out.text(\"PropertySignature\")"},
-		{"call-count", "bridge/tsgo/checker/facts.go", "out.number(uint64(len(c.GetSignaturesOfType(subject, checker.SignatureKindCall))))", "out.number(0)"},
+		{"call-count", "bridge/tsgo/checker/facts.go", "out.number(uint64(len(typeChecker.GetSignaturesOfType(subject, checker.SignatureKindCall))))", "out.number(0)"},
 		{"call-parameters", "bridge/tsgo/checker/facts.go", "g.add(checker.Checker_getApparentType(c, c.GetTypeOfSymbolAtLocation(params[0], node)))", "g.add(checker.Checker_numberType(c))"},
 		{"apparent-shape", "bridge/tsgo/checker/facts.go", "g.add(checker.Checker_getApparentType(c, subject))", "g.add(checker.Checker_numberType(c))"},
 		{"base-shapes", "bridge/tsgo/checker/facts.go", "roots = append(roots, g.add(base))", "_ = base"},

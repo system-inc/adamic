@@ -64,6 +64,7 @@ func readExpectation(path string) (expectation, error) {
 	if openError != nil {
 		return expectation{}, openError
 	}
+	// Ignored: the file is opened only to read its header, so a failed close loses nothing the scan read.
 	defer file.Close()
 	var found expectation
 	var expected bool
@@ -178,7 +179,8 @@ func runOnNode(test *testing.T, path string) run {
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, node, "--disable-warning=ExperimentalWarning", runner, path)
 	command.Env = toolchain.Env()
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	runError := command.Run()
 	if timeoutContext.Err() != nil {

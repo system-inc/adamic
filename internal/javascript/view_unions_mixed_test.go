@@ -37,6 +37,7 @@ func TestViewMixedUnionUnknownAndUnavailable(test *testing.T) {
 		},
 	} {
 		test.Run(sample.name, func(test *testing.T) {
+			test.Parallel()
 			runViewNode(
 				test,
 				viewTestRuntime+viewMixedUnionsRuntime+sample.source,

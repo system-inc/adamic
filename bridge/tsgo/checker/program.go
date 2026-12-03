@@ -25,8 +25,8 @@ import (
 // The external checker runs Go's runtime and collector; Adamic values never enter it.
 type Program struct {
 	Compiler    *compiler.Program
-	typeIDs     map[*checker.Type]uint64
-	typesByID   []*checker.Type
+	typeIds     map[*checker.Type]uint64
+	typesById   []*checker.Type
 	exactRanges map[*ast.SourceFile]map[nodeRange][]*ast.Node
 }
 type Result struct {
@@ -43,22 +43,22 @@ func Path(path string) (string, error) {
 }
 
 func Open(configurationPath string, files []string) (*Program, error) {
-	configurationPath, pathError := Path(configurationPath)
+	absoluteConfigurationPath, pathError := Path(configurationPath)
 	if pathError != nil {
 		return nil, pathError
 	}
-	directory := filepath.ToSlash(filepath.Dir(configurationPath))
+	directory := filepath.ToSlash(filepath.Dir(absoluteConfigurationPath))
 	fs := cachedvfs.From(bundled.WrapFS(osvfs.FS()))
 	host := compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	configuration, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(
-		tspath.RootedFilePathFromAbsolute(configurationPath),
+		tspath.RootedFilePathFromAbsolute(absoluteConfigurationPath),
 		nil,
 		nil,
 		fs,
 		nil,
 	)
 	if configuration == nil {
-		return nil, fmt.Errorf("cannot parse %s: %s", configurationPath, diagnosticText(diagnostics))
+		return nil, fmt.Errorf("cannot parse %s: %s", absoluteConfigurationPath, diagnosticText(diagnostics))
 	}
 	if len(configuration.Errors) != 0 {
 		return nil, fmt.Errorf("invalid config: %s", diagnosticText(configuration.Errors))
@@ -123,7 +123,7 @@ func Open(configurationPath string, files []string) (*Program, error) {
 		)
 		release()
 	}
-	return &Program{Compiler: program, typeIDs: make(map[*checker.Type]uint64)}, nil
+	return &Program{Compiler: program, typeIds: make(map[*checker.Type]uint64)}, nil
 }
 
 func diagnosticText(diagnostics []*ast.Diagnostic) string {
@@ -139,16 +139,16 @@ func diagnosticText(diagnostics []*ast.Diagnostic) string {
 // Ranges are half open; leading trivia belongs to the following node. EOF is refused.
 // Type errors in the queried TypeScript are allowed, as they are in a lint checker.
 func (program *Program) Query(file string, position uint64) (Result, error) {
-	file, pathError := Path(file)
+	path, pathError := Path(file)
 	if pathError != nil {
 		return Result{}, pathError
 	}
-	source := program.Compiler.GetSourceFile(tspath.RootedFilePathFromAbsolute(file))
+	source := program.Compiler.GetSourceFile(tspath.RootedFilePathFromAbsolute(path))
 	if source == nil {
-		return Result{}, fmt.Errorf("file is not in this program: %s", file)
+		return Result{}, fmt.Errorf("file is not in this program: %s", path)
 	}
 	if position >= uint64(len(source.Text())) {
-		return Result{}, fmt.Errorf("position %d is outside %s", position, file)
+		return Result{}, fmt.Errorf("position %d is outside %s", position, path)
 	}
 	node := ast.GetNodeAtPosition(source, int(position), false)
 	typeChecker, release := program.Compiler.GetTypeCheckerForFile(context.Background(), source)
@@ -164,13 +164,13 @@ func (program *Program) Query(file string, position uint64) (Result, error) {
 // position. A mismatch between parsers is refused instead of querying a neighbor.
 // Frames are flags LF UTF-16-length LF TypeToString, with no trailing separator.
 func (program *Program) TypeParts(file string, start, end uint64, kind string) (string, error) {
-	file, pathError := Path(file)
+	path, pathError := Path(file)
 	if pathError != nil {
 		return "", pathError
 	}
-	source := program.Compiler.GetSourceFile(tspath.RootedFilePathFromAbsolute(file))
+	source := program.Compiler.GetSourceFile(tspath.RootedFilePathFromAbsolute(path))
 	if source == nil {
-		return "", fmt.Errorf("file is not in this program: %s", file)
+		return "", fmt.Errorf("file is not in this program: %s", path)
 	}
 	if start >= end || end > uint64(len(source.Text())) {
 		return "", fmt.Errorf("invalid node range")
@@ -193,7 +193,7 @@ func (program *Program) TypeParts(file string, start, end uint64, kind string) (
 	}
 	find(source.AsNode())
 	if node == nil {
-		return "", fmt.Errorf("no exact %s node at %d:%d in %s", kind, start, end, file)
+		return "", fmt.Errorf("no exact %s node at %d:%d in %s", kind, start, end, path)
 	}
 	typeChecker, release := program.Compiler.GetTypeCheckerForFile(context.Background(), source)
 	defer release()

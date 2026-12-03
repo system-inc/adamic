@@ -12,8 +12,8 @@ import (
 // platformNamed reports whether an availability clause's platform word is the one generated.
 func (generator *generator) platformNamed(word string) bool {
 	platform := generator.configuration.Platform
-	word = strings.ToLower(strings.TrimSpace(word))
-	return word == platform || platform == "macos" && word == "macosx" || platform == "visionos" && word == "xros"
+	spelled := strings.ToLower(strings.TrimSpace(word))
+	return spelled == platform || platform == "macos" && spelled == "macosx" || platform == "visionos" && spelled == "xros"
 }
 
 // deprecatedIn reads one availability attribute's text: API_DEPRECATED("...", macos(10.0, 10.4)),

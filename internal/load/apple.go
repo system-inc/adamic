@@ -48,9 +48,9 @@ var generatedFrameworks = map[string]string{
 const AppleBindingsVariable = "ADAMIC_APPLE_BINDINGS"
 
 var generatedBindings struct {
-	once      sync.Once
-	directory string
-	err       error
+	once            sync.Once
+	directory       string
+	generationError error
 }
 
 // appleBindingsDirectory is where the generated binding files are: AppleBindingsVariable's
@@ -60,15 +60,15 @@ func appleBindingsDirectory() (string, error) {
 		return directory, nil
 	}
 	generatedBindings.once.Do(func() {
-		generatedBindings.directory, generatedBindings.err = cachedAppleBindings()
+		generatedBindings.directory, generatedBindings.generationError = cachedAppleBindings()
 	})
-	return generatedBindings.directory, generatedBindings.err
+	return generatedBindings.directory, generatedBindings.generationError
 }
 
 var appleLeaves struct {
-	once    sync.Once
-	classes map[string]bool
-	err     error
+	once      sync.Once
+	classes   map[string]bool
+	loadError error
 }
 
 // AppleLeaves are the Objective-C classes the cycle finder doesn't walk through, read from the leaf
@@ -78,12 +78,12 @@ func AppleLeaves() (map[string]bool, error) {
 	appleLeaves.once.Do(func() {
 		directory, appleBindingsDirectoryError := appleBindingsDirectory()
 		if appleBindingsDirectoryError != nil {
-			appleLeaves.err = appleBindingsDirectoryError
+			appleLeaves.loadError = appleBindingsDirectoryError
 			return
 		}
 		text, readError := os.ReadFile(filepath.Join(directory, generate.LeavesFile))
 		if readError != nil {
-			appleLeaves.err = fmt.Errorf("the leaf table beside Apple's bindings: %w", readError)
+			appleLeaves.loadError = fmt.Errorf("the leaf table beside Apple's bindings: %w", readError)
 			return
 		}
 		appleLeaves.classes = map[string]bool{}
@@ -93,13 +93,13 @@ func AppleLeaves() (map[string]bool, error) {
 			}
 		}
 	})
-	return appleLeaves.classes, appleLeaves.err
+	return appleLeaves.classes, appleLeaves.loadError
 }
 
 var appleHolds struct {
-	once    sync.Once
-	classes map[string][]string
-	err     error
+	once      sync.Once
+	classes   map[string][]string
+	loadError error
 }
 
 // AppleHolds is what each Apple class that isn't a leaf may hold, by the derivation the leaf table
@@ -109,12 +109,12 @@ func AppleHolds() (map[string][]string, error) {
 	appleHolds.once.Do(func() {
 		directory, appleBindingsDirectoryError := appleBindingsDirectory()
 		if appleBindingsDirectoryError != nil {
-			appleHolds.err = appleBindingsDirectoryError
+			appleHolds.loadError = appleBindingsDirectoryError
 			return
 		}
 		text, readError := os.ReadFile(filepath.Join(directory, generate.HoldsFile))
 		if readError != nil {
-			appleHolds.err = fmt.Errorf("what Apple's classes hold, beside the bindings: %w", readError)
+			appleHolds.loadError = fmt.Errorf("what Apple's classes hold, beside the bindings: %w", readError)
 			return
 		}
 		appleHolds.classes = map[string][]string{}
@@ -130,7 +130,7 @@ func AppleHolds() (map[string][]string, error) {
 			}
 		}
 	})
-	return appleHolds.classes, appleHolds.err
+	return appleHolds.classes, appleHolds.loadError
 }
 
 // cachedAppleBindings generates the SDK's bindings once per SDK build and generator version.
@@ -143,13 +143,13 @@ func cachedAppleBindings() (string, error) {
 			AppleBindingsVariable,
 		)}
 	}
-	build, err := generate.SDKBuild("macosx")
-	if err != nil {
-		return "", err
+	build, sdkBuildError := generate.SDKBuild("macosx")
+	if sdkBuildError != nil {
+		return "", sdkBuildError
 	}
-	caches, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
+	caches, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		return "", userCacheDirectoryError
 	}
 	directory := filepath.Join(caches, "adamic", "apple", "macosx-"+build+"-"+generate.Version())
 	if _, statError := os.Stat(directory); statError == nil {
@@ -158,19 +158,21 @@ func cachedAppleBindings() (string, error) {
 	if createDirectoryError := os.MkdirAll(filepath.Dir(directory), 0o755); createDirectoryError != nil {
 		return "", createDirectoryError
 	}
-	partial, err := os.MkdirTemp(filepath.Dir(directory), filepath.Base(directory)+".partial-")
-	if err != nil {
-		return "", err
+	partial, temporaryDirectoryError := os.MkdirTemp(filepath.Dir(directory), filepath.Base(directory)+".partial-")
+	if temporaryDirectoryError != nil {
+		return "", temporaryDirectoryError
 	}
+	// Ignored: once renamed into place the partial directory is gone and this has nothing to remove, and before
+	// then it is only a ".partial-" directory no run trusts, so a failed removal changes nothing a compile reads.
 	defer os.RemoveAll(partial)
 	frameworks := []string{}
 	for _, name := range generatedFrameworks {
 		frameworks = append(frameworks, name)
 	}
 	sort.Strings(frameworks)
-	output, err := generate.FromSDK(context.Background(), "macosx", "macos", frameworks)
-	if err != nil {
-		return "", fmt.Errorf("generating Apple's bindings: %w", err)
+	output, fromSdkError := generate.FromSDK(context.Background(), "macosx", "macos", frameworks)
+	if fromSdkError != nil {
+		return "", fmt.Errorf("generating Apple's bindings: %w", fromSdkError)
 	}
 	if writeError := output.Write(partial); writeError != nil {
 		return "", writeError
@@ -226,13 +228,23 @@ var appleImport = regexp.MustCompile(`(?:from|import)\s*['"](apple/[a-z0-9/-]+)[
 // relativeImport is an import of one of the program's own modules.
 var relativeImport = regexp.MustCompile(`(?:from|import)\s*['"](\.{1,2}/[^'"]+)['"]`)
 
+// Some apple/ modules are written in Adamic rather than declared: State, which re-renders a view
+// when it's set, or a decoder over what Apple hands back. They're embedded as apple/<path>.a and
+// found by the resolver where it looks for any package, under node_modules: appleFileSystem answers for
+// node_modules/apple/<path>.ts in every directory, and gives each one real path, so a module two
+// directories import is one module.
+const appleImplementations = "/node_modules/apple/"
+
 // appleRoots is every binding file the program reaches, as a root for the checker: the apple/
 // modules its sources import, followed through its own imports and the binding files' imports of
 // each other. It adds each one to overlay, which is how the source file system serves it. A module
 // with no binding file is left out, and the checker says it can't find it; bindings that can't be
 // generated are an error.
+//
+// Mutates: overlay each binding file the walk reaches is added at its root, where the source file system this walk
+// reads through serves it, to the walk's own later reads and then to the checker.
 func appleRoots(
-	source *sourceFS,
+	source *sourceFileSystem,
 	roots []tspath.RootedFilePath,
 	overlay map[tspath.RootedFilePath]string,
 ) ([]tspath.RootedFilePath, error) {
@@ -296,17 +308,10 @@ func sortedPaths(files map[string]string) []string {
 	return paths
 }
 
-// Some apple/ modules are written in Adamic rather than declared: State, which re-renders a view
-// when it's set, or a decoder over what Apple hands back. They're embedded as apple/<path>.a and
-// found by the resolver where it looks for any package, under node_modules: appleFS answers for
-// node_modules/apple/<path>.ts in every directory, and gives each one real path, so a module two
-// directories import is one module.
-const appleImplementations = "/node_modules/apple/"
-
-type appleFS struct{ vfs.FS }
+type appleFileSystem struct{ vfs.FS }
 
 // implementation is the embedded Adamic source behind a path the resolver tries, when there is one.
-func (appleFs *appleFS) implementation(path string) (string, bool) {
+func (appleFs *appleFileSystem) implementation(path string) (string, bool) {
 	at := strings.LastIndex(path, appleImplementations)
 	if at < 0 || !strings.HasSuffix(path, ".ts") {
 		return "", false
@@ -316,21 +321,21 @@ func (appleFs *appleFS) implementation(path string) (string, bool) {
 	return string(source), readFileError == nil
 }
 
-func (appleFs *appleFS) FileExists(path tspath.RootedFilePath) bool {
+func (appleFs *appleFileSystem) FileExists(path tspath.RootedFilePath) bool {
 	if _, found := appleFs.implementation(path.AsString()); found {
 		return true
 	}
 	return appleFs.FS.FileExists(path)
 }
 
-func (appleFs *appleFS) ReadFile(path tspath.RootedFilePath) (string, bool) {
+func (appleFs *appleFileSystem) ReadFile(path tspath.RootedFilePath) (string, bool) {
 	if source, found := appleFs.implementation(path.AsString()); found {
 		return source, true
 	}
 	return appleFs.FS.ReadFile(path)
 }
 
-func (appleFs *appleFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
+func (appleFs *appleFileSystem) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	if at := strings.LastIndex(path.AsString()+"/", appleImplementations); at >= 0 {
 		return true
 	}
@@ -340,7 +345,7 @@ func (appleFs *appleFS) DirectoryExists(path tspath.RootedDirectoryPath) bool {
 	return appleFs.FS.DirectoryExists(path)
 }
 
-func (appleFs *appleFS) Realpath(path tspath.RootedPath) tspath.RootedPath {
+func (appleFs *appleFileSystem) Realpath(path tspath.RootedPath) tspath.RootedPath {
 	if _, found := appleFs.implementation(path.AsString()); found {
 		return tspath.RootedPathFromAbsolute(path.AsString()[strings.LastIndex(path.AsString(), appleImplementations):])
 	}

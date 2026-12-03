@@ -80,14 +80,16 @@ func TestWaitCannotHangInOutputWriter(test *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- command.Run() }()
 	start := testfixture.WaitStarted(test, ready)
-	var err error
+	var runError error
 	select {
-	case err = <-done:
+	case runError = <-done:
 	case <-time.After(5 * time.Second):
 		test.Fatal("reaping exceeded the parent wait bound")
 	}
-	if err == nil || !strings.Contains(err.Error(), "deadline") || time.Since(start) > 5*time.Second {
-		test.Fatalf("reaping hung or lost deadline: %v", err)
+	// Timing assertion: a bounded reap is the claim under test, and the 100 ms deadline plus the 2 s reap grace end
+	// the wait well inside five seconds even on a loaded machine, where a hang never ends at all.
+	if runError == nil || !strings.Contains(runError.Error(), "deadline") || time.Since(start) > 5*time.Second {
+		test.Fatalf("reaping hung or lost deadline: %v", runError)
 	}
 	test.Logf("blocked writer bounded in %.3fs", time.Since(start).Seconds())
 }
@@ -104,8 +106,8 @@ func installReadyClock(
 func waitReadyResult(test *testing.T, done <-chan error) error {
 	test.Helper()
 	select {
-	case err := <-done:
-		return err
+	case resultError := <-done:
+		return resultError
 	case <-time.After(5 * time.Second):
 		test.Fatal("ready child did not stop")
 		return nil
@@ -123,15 +125,15 @@ func TestReadyDeadlineStartsAfterGrandchild(test *testing.T) {
 	done := make(chan error, 1)
 	go func() { _, combinedOutputError := command.CombinedOutput(); done <- combinedOutputError }()
 	var armed time.Time
-	var err error
+	var combinedOutputError error
 	select {
 	case armed = <-ready:
-		err = waitReadyResult(test, done)
-	case err = <-done:
+		combinedOutputError = waitReadyResult(test, done)
+	case combinedOutputError = <-done:
 		select {
 		case armed = <-ready:
 		default:
-			test.Fatalf("child terminated before grandchild readiness: %v", err)
+			test.Fatalf("child terminated before grandchild readiness: %v", combinedOutputError)
 		}
 	case <-time.After(35 * time.Second):
 		test.Fatal("child startup did not finish")
@@ -140,10 +142,10 @@ func TestReadyDeadlineStartsAfterGrandchild(test *testing.T) {
 		test.Fatal("execution clock armed before delayed grandchild")
 	}
 
-	if !errors.Is(err, context.DeadlineExceeded) {
-		test.Fatal("execution deadline cause lost", err)
+	if !errors.Is(combinedOutputError, context.DeadlineExceeded) {
+		test.Fatal("execution deadline cause lost", combinedOutputError)
 	}
-	testfixture.AssertStopped(test, armed, heartbeat, err.Error(), child)
+	testfixture.AssertStopped(test, armed, heartbeat, combinedOutputError.Error(), child)
 }
 
 // Not parallel: changes process-wide ADAMIC_CHILD_DEADLINE.

@@ -68,15 +68,17 @@ type Program struct {
 }
 
 // text makes an expression of literal text alone.
-func text(t Type, value string) *Expression {
-	return &Expression{Type: t, Parts: []Part{{Text: value}}}
+func text(valueType Type, value string) *Expression {
+	return &Expression{Type: valueType, Parts: []Part{{Text: value}}}
 }
 
 // compose makes an expression from a format where each @e takes the next child in order.
-func compose(t Type, format string, children ...*Expression) *Expression {
-	expression := &Expression{Type: t}
+func compose(valueType Type, format string, children ...*Expression) *Expression {
+	expression := &Expression{Type: valueType}
 	pieces := strings.Split(format, "@e")
 	if len(pieces) != len(children)+1 {
+		// Invariant: every format is a constant in this package's generator, written with one @e per child it is
+		// handed.
 		panic("fuzz: format " + format + " doesn't take as many children as it was given")
 	}
 	for index, piece := range pieces {
@@ -90,9 +92,22 @@ func compose(t Type, format string, children ...*Expression) *Expression {
 	return expression
 }
 
+// statementChild is what a statement format's @e or @b takes: an *Expression or a *Block.
+type statementChild interface {
+	isStatementChild()
+}
+
+func (*Expression) isStatementChild() {
+	// Only the type matters: it makes an expression something a statement's @e can take.
+}
+
+func (*Block) isStatementChild() {
+	// Only the type matters: it makes a block something a statement's @b can take.
+}
+
 // statement makes a statement from a format where @e takes the next expression and @b the next
 // block, each in order.
-func statement(format string, children ...any) *Statement {
+func statement(format string, children ...statementChild) *Statement {
 	result := &Statement{}
 	rest := format
 	next := 0
@@ -102,6 +117,7 @@ func statement(format string, children ...any) *Statement {
 			break
 		}
 		if rest[index+1] != 'e' && rest[index+1] != 'b' {
+			// Invariant: every format is a constant in this package's generator, which writes @ only as @e or @b.
 			panic("fuzz: format " + format + " has an @ that isn't @e or @b")
 		}
 		if index > 0 {
@@ -113,12 +129,15 @@ func statement(format string, children ...any) *Statement {
 		case *Block:
 			result.Parts = append(result.Parts, StatementPart{Block: child})
 		default:
+			// Invariant: only *Expression and *Block are statement children, and the generator never hands a nil.
 			panic("fuzz: a statement's child must be an expression or a block")
 		}
 		next++
 		rest = rest[index+2:]
 	}
 	if next != len(children) {
+		// Invariant: every format is a constant in this package's generator, written with one @e or @b per child
+		// it is handed.
 		panic("fuzz: format " + format + " doesn't take as many children as it was given")
 	}
 	if rest != "" {

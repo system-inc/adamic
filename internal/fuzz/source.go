@@ -119,8 +119,8 @@ func (tree *sourceTree) withChild(parent span, child span) *sourceTree {
 	}
 	merged := append([]site{}, *result.sites...)
 	merged = append(merged, inside...)
-	sortSites(merged)
-	result.sites = &merged
+	sorted := sortedSites(merged)
+	result.sites = &sorted
 	return result
 }
 
@@ -138,17 +138,20 @@ func moveSpan(existing span, at span, shift int) (span, bool) {
 	return span{}, false
 }
 
-func sortSites(sites []site) {
-	// Parents before children: by start, and the longer first where two start together.
-	for index := 1; index < len(sites); index++ {
+// sortedSites is a copy of sites with parents before children: by start, and the longer first where two start
+// together.
+func sortedSites(sites []site) []site {
+	sorted := append([]site(nil), sites...)
+	for index := 1; index < len(sorted); index++ {
 		for back := index; back > 0; back-- {
-			left, right := sites[back-1].at, sites[back].at
+			left, right := sorted[back-1].at, sorted[back].at
 			if left.start < right.start || (left.start == right.start && left.end >= right.end) {
 				break
 			}
-			sites[back-1], sites[back] = sites[back], sites[back-1]
+			sorted[back-1], sorted[back] = sorted[back], sorted[back-1]
 		}
 	}
+	return sorted
 }
 
 func (tree *sourceTree) parse() *parsedSource {

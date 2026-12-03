@@ -22,7 +22,7 @@ import (
 // a row admits (internal/lower/host_bindings.go).
 //
 //go:embed host_bindings.json
-var hostBindingsJSON []byte
+var hostBindingsJson []byte
 
 // HostBindingAnswer is what one target's host gives a host binding's name.
 type HostBindingAnswer string
@@ -113,7 +113,7 @@ var hostBindingTypeOfAnswers = map[string]bool{
 
 // HostBindings is the table, parsed and checked once.
 var HostBindings = sync.OnceValues(func() ([]HostBinding, error) {
-	return parseHostBindings(hostBindingsJSON)
+	return parseHostBindings(hostBindingsJson)
 })
 
 func parseHostBindings(data []byte) ([]HostBinding, error) {

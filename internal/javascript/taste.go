@@ -7,7 +7,8 @@ import (
 )
 
 func (javascriptEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment) string {
-	var target, right string
+	var target string
+	var right string
 	switch write := expression.Write.(type) {
 	case ir.Assign:
 		target, right = javascriptEmitter.variable(write.Local), javascriptEmitter.value(write.Value)
@@ -33,6 +34,7 @@ func (javascriptEmitter *emitter) logicalAssignment(expression ir.LogicalAssignm
 			javascriptEmitter.value(write.Index)+
 			"]", javascriptEmitter.value(write.Value)
 	default:
+		// Invariant: lowering makes a logical assignment's write only as an Assign, a SetProperty or a SetIndex.
 		panic(fmt.Sprintf("javascript: no logical assignment for %T", expression.Write))
 	}
 	result := "(" + target + " " + expression.Operator + " " + right + ")"
@@ -56,6 +58,7 @@ func (javascriptEmitter *emitter) viewedLogicalAssignment(
 ) string {
 	read, isProperty := expression.Read.(ir.Property)
 	if !isProperty || read.View == "" {
+		// Invariant: lowering pairs a write through a checked view with its read through the same view, a Property.
 		panic("compiler bug: a logical assignment through a checked view without its checked read")
 	}
 	receiver, current, value := javascriptEmitter.temporary(), javascriptEmitter.temporary(), javascriptEmitter.temporary()

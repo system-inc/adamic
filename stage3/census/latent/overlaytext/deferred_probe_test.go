@@ -24,12 +24,12 @@ func TestLatentDeferredProbeSnapshotBoundaryHcxsh1k(test *testing.T) {
 	}
 	probes, snapshots, resets := 0, 0, 0
 	for _, declaration := range file.Decls {
-		fn, ok := declaration.(*ast.FuncDecl)
-		if !ok || fn.Name.Name != "latentDeferredStop" {
+		declared, ok := declaration.(*ast.FuncDecl)
+		if !ok || declared.Name.Name != "latentDeferredStop" {
 			continue
 		}
 		probes++
-		ast.Inspect(fn.Body, func(node ast.Node) bool {
+		ast.Inspect(declared.Body, func(node ast.Node) bool {
 			assignment, ok := node.(*ast.AssignStmt)
 			if !ok || len(assignment.Lhs) != 1 || len(assignment.Rhs) != 1 {
 				return true

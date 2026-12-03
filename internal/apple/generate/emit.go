@@ -55,12 +55,12 @@ func (generator *generator) build() (Output, error) {
 		case "VarDecl":
 			generator.skipped(node, "global constants have no native load tag yet")
 		case "TypedefDecl":
-			q := cleanType(node.Type.Qual)
+			aliased := cleanType(node.Type.Qual)
 			if generator.types[node.Name] == nil &&
-				q != "double" &&
-				q != "long" &&
-				q != "unsigned long" &&
-				q != "signed char" {
+				aliased != "double" &&
+				aliased != "long" &&
+				aliased != "unsigned long" &&
+				aliased != "signed char" {
 				generator.skipped(node, "typedef alias has no independent bridge representation")
 			}
 		}
@@ -111,6 +111,9 @@ func (generator *generator) build() (Output, error) {
 }
 
 // emitDefinition writes a class or protocol once, its superclass first.
+//
+// Mutates: def marks it emitted, the generator's own record on its definition that it was written once, which a
+// subclass reads to know its ancestors' members are settled.
 func (generator *generator) emitDefinition(def *definition) error {
 	if def.emitted {
 		return nil
@@ -147,15 +150,6 @@ func taken(def *definition, static bool, selector string) []string {
 	sort.Strings(names)
 	return names
 }
-func contains(names []string, name string) bool {
-	for _, candidate := range names {
-		if candidate == name {
-			return true
-		}
-	}
-	return false
-}
-
 func doc(original string, tags []string, indent string) string {
 	text := indent + "/**\n" + indent + " * " + original + "\n"
 	for _, tag := range tags {
@@ -163,31 +157,33 @@ func doc(original string, tags []string, indent string) string {
 	}
 	return text + indent + " */\n"
 }
-func (generator *generator) propertyNames(def *definition, seen map[string]bool) []string {
-	if seen[def.node.Name] {
-		return nil
-	}
-	seen[def.node.Name] = true
+// propertyNames is every property def declares, then its superclass's, up its chain of bound superclasses, each
+// class read once.
+func (generator *generator) propertyNames(def *definition) []string {
+	seen := map[string]bool{}
 	var names []string
-	for _, child := range children(def.node, "ObjCPropertyDecl") {
-		names = append(names, child.Name)
-	}
-	if parent := generator.types[def.node.Super.Name]; parent != nil {
-		names = append(names, generator.propertyNames(parent, seen)...)
+	for current := def; current != nil && !seen[current.node.Name]; current = generator.types[current.node.Super.Name] {
+		seen[current.node.Name] = true
+		for _, child := range children(current.node, "ObjCPropertyDecl") {
+			names = append(names, child.Name)
+		}
 	}
 	return names
 }
+// emitClass writes a class or protocol's declaration and gives back its text.
+//
+// Mutates: def sets its surface, every member the class has by Adamic name, which its subclasses read when they are
+// written after it.
 func (generator *generator) emitClass(def *definition) (string, error) {
-	n := def.node
 	module := generator.getModule(def.output.Module)
 	protocol := def.declaration.Kind == naming.Protocol
-	nodes := append([]*node{}, n.Children...)
+	nodes := append([]*node{}, def.node.Children...)
 	for _, category := range generator.nodes {
-		if !protocol && category.Kind == "ObjCCategoryDecl" && category.Interface.Name == n.Name {
+		if !protocol && category.Kind == "ObjCCategoryDecl" && category.Interface.Name == def.node.Name {
 			// A category on the root class is an informal protocol (NSURLClient's
 			// url(_:resourceDataDidBecomeAvailable:)): methods a delegate may implement, declared
 			// on NSObject for the compiler, not methods NSObject has.
-			if n.Name == "NSObject" {
+			if def.node.Name == "NSObject" {
 				module.comments = append(
 					module.comments,
 					"// Skipped category "+category.Name+": an informal protocol on NSObject, not its own methods.",
@@ -203,17 +199,17 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 				continue
 			}
 			for _, member := range category.Children {
-				member.Framework = n.Framework
+				member.Framework = def.node.Framework
 				nodes = append(nodes, member)
 			}
 		}
 	}
 	for _, child := range nodes {
-		child.Framework = n.Framework
+		child.Framework = def.node.Framework
 	}
 	// Clang synthesizes implicit property accessors. Explicit getter/setter pairs
 	// without @property are also combined, with both selectors in the tag.
-	properties := children(n, "ObjCPropertyDecl")
+	properties := children(def.node, "ObjCPropertyDecl")
 	for _, child := range nodes {
 		if child.Kind != "ObjCPropertyDecl" || containsNode(properties, child) {
 			continue
@@ -262,11 +258,11 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 				len(parameters) == 1 &&
 				cleanType(parameters[0].Type.Qual) == cleanType(getter.Result.Qual) {
 				if protocol {
-					getterOptional, protocolOptionalError := generator.protocolOptional(n, getter)
+					getterOptional, protocolOptionalError := generator.protocolOptional(def.node, getter)
 					if protocolOptionalError != nil {
 						return "", protocolOptionalError
 					}
-					setterOptional, protocolOptionalError := generator.protocolOptional(n, setter)
+					setterOptional, protocolOptionalError := generator.protocolOptional(def.node, setter)
 					if protocolOptionalError != nil {
 						return "", protocolOptionalError
 					}
@@ -280,7 +276,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 					Location:      getter.Location,
 					Kind:          "ObjCPropertyDecl",
 					Name:          getter.Name,
-					Framework:     n.Framework,
+					Framework:     def.node.Framework,
 					Type:          getter.Result,
 					Getter:        reference{Name: getter.Name},
 					Setter:        reference{Name: setter.Name},
@@ -306,7 +302,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 			_, out, _, _, reason, callableError := generator.callable(
 				child,
 				naming.InstanceMethod,
-				n.Name,
+				def.node.Name,
 				def.declaration.SwiftName,
 				nil,
 				nil,
@@ -321,10 +317,10 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 	if !protocol {
 		for _, property := range properties {
 			_, setter := propertySelectors(property)
-			if _, nativeError := generator.native(property.Type, n.Name, true); nativeError == nil || setter == "" {
+			if _, nativeError := generator.native(property.Type, def.node.Name, true); nativeError == nil || setter == "" {
 				continue
 			}
-			if _, nativeError := generator.native(property.Type, n.Name, false); nativeError != nil {
+			if _, nativeError := generator.native(property.Type, def.node.Name, false); nativeError != nil {
 				continue
 			}
 			attributes := []*node{}
@@ -340,7 +336,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 				Begin:     property.Begin,
 				End:       property.End,
 				Location:  property.Location,
-				Framework: n.Framework,
+				Framework: def.node.Framework,
 			}
 			nodes = append(nodes, &node{
 				Kind:       "ObjCMethodDecl",
@@ -349,7 +345,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 				Begin:      property.Begin,
 				End:        property.End,
 				Location:   property.Location,
-				Framework:  n.Framework,
+				Framework:  def.node.Framework,
 				Result:     writtenType{Qual: "void"},
 				Children:   append(attributes, parameter),
 				SetterOnly: true,
@@ -362,7 +358,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 	// its own give way to or reconcile with.
 	inherited := map[bool]map[string][]member{false: {}, true: {}}
 	def.surface = map[bool]map[string][]member{false: {}, true: {}}
-	if parent := generator.types[n.Super.Name]; parent != nil && !protocol && parent.emitted {
+	if parent := generator.types[def.node.Super.Name]; parent != nil && !protocol && parent.emitted {
 		for _, static := range []bool{false, true} {
 			for name, entries := range parent.surface[static] {
 				inherited[static][name] = entries
@@ -470,12 +466,12 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 	sortMembers(members)
 	var text strings.Builder
 	if protocol {
-		text.WriteString(doc(n.Name, []string{"protocol " + n.Name}, "\t"))
+		text.WriteString(doc(def.node.Name, []string{"protocol " + def.node.Name}, "\t"))
 		text.WriteString("\texport interface " + def.output.Name + " {\n")
 	} else {
-		text.WriteString(doc(n.Name, []string{"class " + n.Name}, "\t"))
+		text.WriteString(doc(def.node.Name, []string{"class " + def.node.Name}, "\t"))
 		text.WriteString("\texport class " + def.output.Name)
-		if parent := generator.types[n.Super.Name]; parent != nil {
+		if parent := generator.types[def.node.Super.Name]; parent != nil {
 			generator.addImport(module, def.output.Module, parent)
 			text.WriteString(" extends " + parent.output.Name)
 		}
@@ -483,7 +479,7 @@ func (generator *generator) emitClass(def *definition) (string, error) {
 		if !constructor {
 			visibility := "private"
 			for _, candidate := range generator.types {
-				if candidate.node.Super.Name == n.Name {
+				if candidate.node.Super.Name == def.node.Name {
 					visibility = "protected"
 				}
 			}
@@ -514,16 +510,16 @@ func sortMembers(members []string) {
 		}
 		return name, strings.Count(declaration, ": ")
 	}
-	sort.SliceStable(members, func(i, j int) bool {
-		left, leftFields := key(members[i])
-		right, rightFields := key(members[j])
+	sort.SliceStable(members, func(leftIndex, rightIndex int) bool {
+		left, leftFields := key(members[leftIndex])
+		right, rightFields := key(members[rightIndex])
 		if left != right {
 			return left < right
 		}
 		if leftFields != rightFields {
 			return leftFields > rightFields
 		}
-		return members[i] < members[j]
+		return members[leftIndex] < members[rightIndex]
 	})
 }
 
@@ -538,7 +534,7 @@ func (generator *generator) methodKey(owner *definition, node *node, values []st
 		kind,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		generator.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner),
 		values,
 	)
 	if callableError != nil || reason != "" {
@@ -606,7 +602,7 @@ func (generator *generator) emitProperty(
 	declaration.Setter = setter
 	declaration.Result = naming.Type{
 		Spelling:    namingSpelling(node.Type, native),
-		Object:      native.c == "id",
+		Object:      native.cType == "id",
 		Framework:   referenceFramework(native, node.Framework),
 		Nullability: naming.Nonnull,
 	}
@@ -661,7 +657,7 @@ func (generator *generator) emitProperty(
 			selector:   setter,
 			instance:   !node.ClassProperty,
 			parameters: []nativeType{native},
-			result:     nativeType{tag: "void", c: "void", header: "void"},
+			result:     nativeType{tag: "void", cType: "void", header: "void"},
 		})
 	}
 	return doc(original, tags, "\t\t") +
@@ -718,8 +714,8 @@ func (generator *generator) callable(
 			cleanType(parameters[index+1].Type.Qual) == "SEL" {
 			natives = append(
 				natives,
-				nativeType{hidden: true, c: "id", header: "id"},
-				nativeType{tag: "action", adamic: "() => void", c: "id", header: "SEL"},
+				nativeType{hidden: true, cType: "id", header: "id"},
+				nativeType{tag: "action", adamic: "() => void", cType: "id", header: "SEL"},
 			)
 			declaration.Parameters = append(declaration.Parameters,
 				naming.Parameter{
@@ -749,7 +745,7 @@ func (generator *generator) callable(
 		}
 		parameterType := naming.Type{
 			Spelling:    namingSpelling(parameter.Type, native),
-			Object:      native.c == "id",
+			Object:      native.cType == "id",
 			Nullability: naming.Nonnull,
 			Framework:   referenceFramework(native, node.Framework),
 		}
@@ -760,7 +756,7 @@ func (generator *generator) callable(
 			for _, member := range native.members {
 				function.Parameters = append(function.Parameters, naming.Type{
 					Spelling:    member.header,
-					Object:      member.c == "id",
+					Object:      member.cType == "id",
 					Nullability: naming.Nonnull,
 					Framework:   referenceFramework(member, node.Framework),
 				})
@@ -784,7 +780,7 @@ func (generator *generator) callable(
 	}
 	declaration.Result = naming.Type{
 		Spelling:    namingSpelling(node.Result, result),
-		Object:      result.c == "id",
+		Object:      result.cType == "id",
 		Framework:   referenceFramework(result, node.Framework),
 		Nullability: naming.Nonnull,
 	}
@@ -801,32 +797,32 @@ func signature(out naming.Output, natives []nativeType) (string, string) {
 	parameters := []string{}
 	sources := make([]string, len(natives))
 	// A target an action carries is no argument of its own; its action's source stands for both.
-	for _, arg := range out.Arguments.Positional {
-		if natives[arg.Index].hidden {
+	for _, argument := range out.Arguments.Positional {
+		if natives[argument.Index].hidden {
 			continue
 		}
-		sources[arg.Index] = fmt.Sprintf("%d:%s", len(parameters), natives[arg.Index].tag)
-		parameters = append(parameters, arg.Name+": "+natives[arg.Index].adamic)
+		sources[argument.Index] = fmt.Sprintf("%d:%s", len(parameters), natives[argument.Index].tag)
+		parameters = append(parameters, argument.Name+": "+natives[argument.Index].adamic)
 	}
 	visible := 0
-	for _, arg := range out.Arguments.Options {
-		if !natives[arg.Index].hidden {
+	for _, argument := range out.Arguments.Options {
+		if !natives[argument.Index].hidden {
 			visible++
 		}
 	}
 	if visible > 0 {
 		fields := []string{}
 		position := len(parameters)
-		for _, arg := range out.Arguments.Options {
-			if natives[arg.Index].hidden {
+		for _, argument := range out.Arguments.Options {
+			if natives[argument.Index].hidden {
 				continue
 			}
-			fields = append(fields, "readonly "+arg.Name+": "+natives[arg.Index].adamic)
-			sources[arg.Index] = fmt.Sprintf("%d.%s:%s", position, arg.Name, natives[arg.Index].tag)
+			fields = append(fields, "readonly "+argument.Name+": "+natives[argument.Index].adamic)
+			sources[argument.Index] = fmt.Sprintf("%d.%s:%s", position, argument.Name, natives[argument.Index].tag)
 		}
 		optionsName := "options"
-		for _, arg := range out.Arguments.Positional {
-			if arg.Name == optionsName {
+		for _, argument := range out.Arguments.Positional {
+			if argument.Name == optionsName {
 				optionsName = "argumentOptions"
 			}
 		}
@@ -860,7 +856,7 @@ func (generator *generator) emitMethod(
 		kind,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		generator.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner),
 		values,
 	)
 	if callableError != nil {
@@ -918,7 +914,7 @@ func (generator *generator) emitMethod(
 		returns = ""
 	}
 	if !constructor &&
-		result.c == "id" &&
+		result.cType == "id" &&
 		(has(node, "NSReturnsRetainedAttr") || retainedFamily(node.Name) && !has(node, "NSReturnsNotRetainedAttr")) {
 		returns = " -> new " + result.tag
 	}
@@ -950,15 +946,18 @@ func retainedFamily(selector string) bool {
 	return false
 }
 func (generator *generator) emitFunction(node *node) error {
-	q := node.Type.Qual
-	left := strings.IndexByte(q, '(')
+	functionType := node.Type.Qual
+	left := strings.IndexByte(functionType, '(')
 	if left < 0 {
 		generator.skipped(node, "cannot recover C function result")
 		return nil
 	}
-	node.Result = writtenType{Qual: strings.TrimSpace(q[:left])}
+	// callable reads a result from its node, and clang spells a function's only inside its type, so callable gets a
+	// copy with the result recovered, and the parsed node stays as clang wrote it.
+	withResult := *node
+	withResult.Result = writtenType{Qual: strings.TrimSpace(functionType[:left])}
 	declaration, out, natives, result, reason, callableError := generator.callable(
-		node,
+		&withResult,
 		naming.CFunction,
 		"",
 		"",
@@ -981,7 +980,7 @@ func (generator *generator) emitFunction(node *node) error {
 	}
 	parameters, sources := signature(out, natives)
 	returns := " -> " + result.tag
-	if result.c == "id" && has(node, "NSReturnsRetainedAttr") {
+	if result.cType == "id" && has(node, "NSReturnsRetainedAttr") {
 		returns = " -> new " + result.tag
 	}
 	module.declarations = append(

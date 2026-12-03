@@ -22,10 +22,22 @@ func Shrink(program *Program, key string, try func(*Program) Outcome) *Program {
 		if program.RefusalFix != "" && !strings.Contains(candidate.Source(), "parallelMap(") {
 			return false
 		}
-		outcome := try(candidate.(*programTree).program)
+		tree, isProgramTree := candidate.(*programTree)
+		if !isProgramTree {
+			// Invariant: reduce hands keep only candidates of the tree it was given, and a programTree's are
+			// programTrees.
+			panic(fmt.Sprintf("shrinking a program reached a %T", candidate))
+		}
+		outcome := try(tree.program)
 		return outcome.Verdict == Finding && outcome.Key == key
 	}, 1, 3000)
-	return reduced.(*programTree).program
+	reducedTree, isProgramTree := reduced.(*programTree)
+	if !isProgramTree {
+		// Invariant: reduce gives back the tree it was given or one of its candidates, and a programTree's are
+		// programTrees.
+		panic(fmt.Sprintf("shrinking a program gave back a %T", reduced))
+	}
+	return reducedTree.program
 }
 
 // Reducible is a program the shrinker can make smaller: lists whose items can go, compounds that can
@@ -312,8 +324,8 @@ func slotsOf(program *Program) []**Expression {
 }
 
 // simplest is the plainest literal of a type, or nil where there's none worth writing.
-func simplest(t Type) *Expression {
-	switch t {
+func simplest(valueType Type) *Expression {
+	switch valueType {
 	case Number:
 		return text(Number, "0")
 	case String:

@@ -36,9 +36,14 @@ func main() {
 		}
 		data, encodeError := json.Marshal(result)
 		if encodeError != nil {
+			// Invariant: a result holds strings and a list of them, which always encode as JSON.
 			panic(encodeError)
 		}
-		fmt.Println(string(data))
+		if _, printError := fmt.Println(string(data)); printError != nil {
+			// Ignored: exit 1 already reports the failed write, and stderr is the only place left to say why.
+			fmt.Fprintln(os.Stderr, "probe-stage0: writing a result: "+printError.Error())
+			os.Exit(1)
+		}
 		if whole {
 			break
 		}

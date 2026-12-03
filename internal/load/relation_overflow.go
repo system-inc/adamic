@@ -44,6 +44,9 @@ func (program *Program) RelationOverflow(typeChecker *checker.Checker) string {
 	if !field.IsValid() || field.Type() != reflect.TypeOf(ast.DiagnosticsCollection{}) {
 		return "the checker's diagnostics collection isn't readable, so an overflowed relation can't be ruled out"
 	}
+	// Unsafe: field is the checker's own diagnostics field, held just above to be an ast.DiagnosticsCollection by its
+	// type, and addressable since it is reached through the checker's pointer, so the pointer is to a live value of
+	// that type, read here and never kept.
 	all := (*ast.DiagnosticsCollection)(field.Addr().UnsafePointer()).GetDiagnostics()
 	if RelationOverflowMarked(typeChecker) {
 		// addDiagnostic drops a diagnostic made while TypeToString is at its deepest nesting

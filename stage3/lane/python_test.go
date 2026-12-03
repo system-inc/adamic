@@ -108,9 +108,9 @@ func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			if !ok || name.Name != "runPython" {
 				return true
 			}
-			directory, directoryOK := call.Args[1].(*ast.BasicLit)
-			module, moduleOK := call.Args[2].(*ast.BasicLit)
-			if directoryOK && moduleOK && directory.Value == `"stage3"` && module.Value == `"test_apply"` {
+			directory, directoryOk := call.Args[1].(*ast.BasicLit)
+			module, moduleOk := call.Args[2].(*ast.BasicLit)
+			if directoryOk && moduleOk && directory.Value == `"stage3"` && module.Value == `"test_apply"` {
 				active[function.Name.Name] = true
 			}
 			return true
@@ -306,9 +306,9 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
 			if !ok || name.Name != "runPython" {
 				return true
 			}
-			directory, directoryOK := call.Args[1].(*ast.BasicLit)
-			module, moduleOK := call.Args[2].(*ast.BasicLit)
-			if directoryOK && moduleOK && directory.Value == `"stage3/lane"` && module.Value == `"test_generate_api"` {
+			directory, directoryOk := call.Args[1].(*ast.BasicLit)
+			module, moduleOk := call.Args[2].(*ast.BasicLit)
+			if directoryOk && moduleOk && directory.Value == `"stage3/lane"` && module.Value == `"test_generate_api"` {
 				active[function.Name.Name] = true
 			}
 			return true
@@ -519,20 +519,21 @@ func TestReplayOrderPython(test *testing.T) {
 func runPython(test *testing.T, directory string, modules ...string) {
 	test.Helper()
 	// Select by wrapper name while retaining the module literal for the file census.
+	selected := modules
 	if directory == "stage3" && len(modules) == 1 && modules[0] == "test_apply" {
-		modules = applyPythonGroups[test.Name()]
-		if len(modules) == 0 {
+		selected = applyPythonGroups[test.Name()]
+		if len(selected) == 0 {
 			test.Fatalf("apply wrapper %s has no test names", test.Name())
 		}
 	}
 	if directory == "stage3/lane" && len(modules) == 1 && modules[0] == "test_generate_api" {
-		modules = generateApiPythonGroups[test.Name()]
-		if len(modules) == 0 {
+		selected = generateApiPythonGroups[test.Name()]
+		if len(selected) == 0 {
 			test.Fatal("generator wrapper has no test names")
 		}
 	}
 
-	runPythonCommand(test, directory, nil, append([]string{"-m", "unittest"}, modules...)...)
+	runPythonCommand(test, directory, nil, append([]string{"-m", "unittest"}, selected...)...)
 }
 
 func pythonUnitBudget(directory string) time.Duration {
@@ -555,23 +556,26 @@ func TestPythonUnitBudget(test *testing.T) {
 		"stage3/lane":    55 * time.Second,
 	} {
 		test.Run(directory, func(test *testing.T) {
+			test.Parallel()
 			synctest.Test(test, func(test *testing.T) {
 				start := time.Now()
-				ctx, cancel, limit := pythonUnitContext(directory)
+				budgetContext, cancel, limit := pythonUnitContext(directory)
 				defer cancel()
 
-				<-ctx.Done()
+				<-budgetContext.Done()
 				elapsed := time.Since(start)
-				if limit != want || elapsed != want || ctx.Err() != context.DeadlineExceeded {
+				// Timing assertion: inside synctest's bubble the clock is fake and moves only when every goroutine
+				// waits, so elapsed is exactly the budget however loaded the machine is.
+				if limit != want || elapsed != want || budgetContext.Err() != context.DeadlineExceeded {
 					test.Fatalf(
 						"unit budget %s, context expired after %s with %v; want %s and context deadline exceeded",
 						limit,
 						elapsed,
-						ctx.Err(),
+						budgetContext.Err(),
 						want,
 					)
 				}
-				test.Logf("unit budget %s, context expired after %s with %v", limit, elapsed, ctx.Err())
+				test.Logf("unit budget %s, context expired after %s with %v", limit, elapsed, budgetContext.Err())
 			})
 		})
 	}
@@ -599,8 +603,8 @@ func (unit expiredPythonUnit) TempDir() string {
 	return unit.TB.TempDir()
 }
 
-func (unit expiredPythonUnit) Fatalf(format string, args ...any) {
-	unit.diagnostics <- fmt.Sprintf(format, args...)
+func (unit expiredPythonUnit) Fatalf(format string, arguments ...any) {
+	unit.diagnostics <- fmt.Sprintf(format, arguments...)
 	runtime.Goexit()
 }
 
@@ -636,14 +640,14 @@ func TestRunPythonCommandVerdictBudget(test *testing.T) {
 func runPythonCommand(test testing.TB, directory string, environment []string, arguments ...string) []byte {
 	test.Helper()
 	root := repositoryRoot(test)
-	ctx, cancel, limit := pythonUnitContext(directory)
+	budgetContext, cancel, limit := pythonUnitContext(directory)
 	defer cancel()
 	if observer, ok := test.(interface{ observePythonUnitContext(context.Context) }); ok {
-		observer.observePythonUnitContext(ctx)
+		observer.observePythonUnitContext(budgetContext)
 	}
-	// -E and -S keep python off the box's PYTHON* settings and site directories, as the adapted tree's build runs it.
-	command := boundedPython(ctx, filepath.Join(root, directory), append([]string{"-E", "-S", "-B"}, arguments...)...)
-	// -B is this python's; the suites' own python children read PYTHONDONTWRITEBYTECODE, so none writes a
+	// -E and -S keep python off the box's `PYTHON*` settings and site directories, as the adapted tree's build runs it.
+	command := boundedPython(budgetContext, filepath.Join(root, directory), append([]string{"-E", "-S", "-B"}, arguments...)...)
+	// -B is this python's; the suites' own python children read `PYTHONDONTWRITEBYTECODE`, so none writes a
 	// __pycache__ into the tree (stage3/oracle's, on Cloud, before).
 	command.Env = append(command.Env, "STAGE3_CACHE="+test.TempDir(), "PYTHONDONTWRITEBYTECODE=1")
 	// Ordinary apply clones the pinned TypeScript from the gate input, which the toolchain's environment doesn't carry.
@@ -651,9 +655,9 @@ func runPythonCommand(test testing.TB, directory string, environment []string, a
 		command.Env = append(command.Env, "ADAMIC_TYPESCRIPT_SOURCE="+source)
 	}
 	command.Env = append(command.Env, environment...)
-	output, capturePythonCommandError := capturePythonCommand(ctx, command)
-	if ctx.Err() != nil {
-		test.Fatalf("%s in %s exceeded its %s unit budget: %v\n%s", command, directory, limit, ctx.Err(), output)
+	output, capturePythonCommandError := capturePythonCommand(budgetContext, command)
+	if budgetContext.Err() != nil {
+		test.Fatalf("%s in %s exceeded its %s unit budget: %v\n%s", command, directory, limit, budgetContext.Err(), output)
 	}
 	if capturePythonCommandError != nil {
 		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)
@@ -693,6 +697,8 @@ func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
 			output,
 		)
 	}
+	// Timing assertion: the claim is that capture stops at the 500 ms deadline rather than wait out the descendant's
+	// 4 s sleep, and 2 s keeps those apart on a loaded machine, where a capture that waits still takes the full 4 s.
 	if elapsed >= 2*time.Second {
 		test.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)
 	}

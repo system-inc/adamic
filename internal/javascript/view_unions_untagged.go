@@ -8,10 +8,7 @@ import (
 	"strings"
 )
 
-// UntaggedUnionRuntime consumes shared non-panicking probes and membership
-// adapters. Dispatch must preserve the returned contract on subsequent reads.
-func UntaggedUnionRuntime() string { return viewUntaggedUnionsRuntime }
-
+// viewUntaggedUnionsRuntime selects an untagged union's member by its tags, through the shared probe and match.
 const viewUntaggedUnionsRuntime = `
 const adamicViewUntaggedUnionSelect = (snapshot, members, probe, match, expression, declared) => {
  if (snapshot.kind === 'object' && snapshot.value !== null && snapshot.value !== undefined && match !== undefined) {
@@ -33,30 +30,9 @@ const adamicViewUntaggedUnionSelect = (snapshot, members, probe, match, expressi
 };
 `
 
-// Named handoff to shared union dispatch. The wrapper evaluates its operand once
-// and every later field read still uses the shared readiness/type checks.
-func (javascriptEmitter *emitter) viewUntaggedObjectUnion(property ir.Property, value string) string {
-	if property.ViewType == "" && property.ViewContract > 0 {
-		property.ViewType = javascriptEmitter.program.ViewContracts[property.ViewContract-1].Name
-	}
-
-	encoded, encodeError := json.Marshal(javascriptEmitter.program.ViewContracts)
-	if encodeError != nil {
-		panic(encodeError)
-	}
-	return fmt.Sprintf(
-		"((adamicUntaggedValue) => { %s; adamicUntaggedPlainSelect(adamicUntaggedValue, %s, %d, %s, %s); return adamicUntaggedValue; })(%s)",
-		unionCallableShapeRuntime+
-			viewUntaggedPlainRuntime+
-			"; const adamicUntaggedCallableRecorded=(value)=>"+
-			javascriptEmitter.unionCallableRecorded("value"),
-		string(encoded),
-		property.ViewContract,
-		quote(property.View),
-		quote(property.ViewType),
-		value,
-	)
-}
+// UntaggedUnionRuntime consumes shared non-panicking probes and membership
+// adapters. Dispatch must preserve the returned contract on subsequent reads.
+func UntaggedUnionRuntime() string { return viewUntaggedUnionsRuntime }
 
 // The closure representation is ir.Closure's number, spelled from Go so the runtime can't drift from it.
 var viewUntaggedPlainRuntime = `
@@ -134,9 +110,31 @@ const adamicUntaggedPlainSelect = (value, contracts, id, expression, declared, e
 };
 `
 
-// Preserve the existing shared-discriminant dispatch.
-func untaggedObjectUnion(contracts []ir.ViewContract, contract ir.ViewContract) bool {
-	return len(contract.Members) != 0 && !ir.ViewUnionHasDiscriminant(contracts, contract)
+// Named handoff to shared union dispatch. The wrapper evaluates its operand once
+// and every later field read still uses the shared readiness/type checks.
+func (javascriptEmitter *emitter) viewUntaggedObjectUnion(property ir.Property, value string) string {
+	if property.ViewType == "" && property.ViewContract > 0 {
+		property.ViewType = javascriptEmitter.program.ViewContracts[property.ViewContract-1].Name
+	}
+
+	encoded, encodeError := json.Marshal(javascriptEmitter.program.ViewContracts)
+	if encodeError != nil {
+		// Invariant: a view contract holds strings, integers, booleans and literal numbers, which a literal type
+		// spells only finite, so it always encodes as JSON.
+		panic(encodeError)
+	}
+	return fmt.Sprintf(
+		"((adamicUntaggedValue) => { %s; adamicUntaggedPlainSelect(adamicUntaggedValue, %s, %d, %s, %s); return adamicUntaggedValue; })(%s)",
+		unionCallableShapeRuntime+
+			viewUntaggedPlainRuntime+
+			"; const adamicUntaggedCallableRecorded=(value)=>"+
+			javascriptEmitter.unionCallableRecorded("value"),
+		string(encoded),
+		property.ViewContract,
+		quote(property.View),
+		quote(property.ViewType),
+		value,
+	)
 }
 
 func (javascriptEmitter *emitter) untaggedCallableUnionExpected(
@@ -197,7 +195,11 @@ func (javascriptEmitter *emitter) untaggedCallableRecorded(property ir.Property,
 	if !certified {
 		return recorded
 	}
-	encoded, _ := json.Marshal(functions)
+	encoded, encodeError := json.Marshal(functions)
+	if encodeError != nil {
+		// Invariant: a list of integers always encodes as JSON.
+		panic(encodeError)
+	}
 	return "((recorded)=>!adamicViewCallableSignaturesMatch(recorded," +
 		expected +
 		") || " +

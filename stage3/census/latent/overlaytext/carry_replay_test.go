@@ -35,11 +35,11 @@ func carryReplayBodyGaps(source []byte) []string {
 	}
 	actual := map[string]string{}
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Recv == nil || len(fn.Recv.List) != 1 || fn.Body == nil {
+		method, ok := decl.(*ast.FuncDecl)
+		if !ok || method.Recv == nil || len(method.Recv.List) != 1 || method.Body == nil {
 			continue
 		}
-		pointer, ok := fn.Recv.List[0].Type.(*ast.StarExpr)
+		pointer, ok := method.Recv.List[0].Type.(*ast.StarExpr)
 		if !ok {
 			continue
 		}
@@ -47,14 +47,14 @@ func carryReplayBodyGaps(source []byte) []string {
 		if !ok || owner.Name != "lowering" {
 			continue
 		}
-		if _, ok := carryReplayBodies[fn.Name.Name]; !ok {
+		if _, ok := carryReplayBodies[method.Name.Name]; !ok {
 			continue
 		}
 		var body bytes.Buffer
-		if nodeError := format.Node(&body, token.NewFileSet(), fn.Body); nodeError != nil {
-			return []string{fmt.Sprintf("entries_records.go: %s: %v; %s", fn.Name.Name, nodeError, proof)}
+		if nodeError := format.Node(&body, token.NewFileSet(), method.Body); nodeError != nil {
+			return []string{fmt.Sprintf("entries_records.go: %s: %v; %s", method.Name.Name, nodeError, proof)}
 		}
-		actual[fn.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
+		actual[method.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
 	}
 	names := []string{}
 	for name := range carryReplayBodies {

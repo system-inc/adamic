@@ -42,10 +42,10 @@ type astStream struct {
 	file    string
 }
 
-// readAST consumes the translation unit's inner array individually. No raw JSON
+// readAst consumes the translation unit's inner array individually. No raw JSON
 // translation unit or complete syntax tree is retained. Even discarded nodes
 // are walked because their locations affect the next declaration's file delta.
-func readAST(input io.Reader, visit func(*node) error) error {
+func readAst(input io.Reader, visit func(*node) error) error {
 	stream := &astStream{decoder: json.NewDecoder(input)}
 	if expectError := stream.expect('{'); expectError != nil {
 		return expectError
@@ -56,14 +56,18 @@ func readAST(input io.Reader, visit func(*node) error) error {
 		if tokenError != nil {
 			return tokenError
 		}
-		key := token.(string)
+		key, isKey := token.(string)
+		if !isKey {
+			// Invariant: inside an object, json.Decoder hands back each key as a string before its value.
+			panic(fmt.Sprintf("JSON object key is %T", token))
+		}
 		switch key {
 		case "loc":
 			if _, readLocationError := stream.readLocation(); readLocationError != nil {
 				return readLocationError
 			}
 		case "range":
-			if readRangeError := stream.readRange(&node{}); readRangeError != nil {
+			if _, _, readRangeError := stream.readRange(); readRangeError != nil {
 				return readRangeError
 			}
 		case "kind":
@@ -101,8 +105,11 @@ func readAST(input io.Reader, visit func(*node) error) error {
 	if kind != "TranslationUnitDecl" {
 		return fmt.Errorf("expected translation unit")
 	}
-	if _, tokenError := stream.decoder.Token(); tokenError != io.EOF {
-		return fmt.Errorf("trailing JSON: %v", tokenError)
+	if trailing, tokenError := stream.decoder.Token(); tokenError != io.EOF {
+		if tokenError != nil {
+			return fmt.Errorf("trailing JSON: %w", tokenError)
+		}
+		return fmt.Errorf("trailing JSON: %v", trailing)
 	}
 	return nil
 }
@@ -135,7 +142,7 @@ func (stream *astStream) discard() error {
 					continue
 				}
 				if key == "range" {
-					if readRangeError := stream.readRange(&node{}); readRangeError != nil {
+					if _, _, readRangeError := stream.readRange(); readRangeError != nil {
 						return readRangeError
 					}
 					continue
@@ -159,7 +166,12 @@ func (stream *astStream) readLocation() (location, error) {
 		if tokenError != nil {
 			return result, tokenError
 		}
-		switch token.(string) {
+		key, isKey := token.(string)
+		if !isKey {
+			// Invariant: inside an object, json.Decoder hands back each key as a string before its value.
+			panic(fmt.Sprintf("JSON object key is %T", token))
+		}
+		switch key {
 		case "file":
 			if decodeError := stream.decoder.Decode(&stream.file); decodeError != nil {
 				return result, decodeError
@@ -194,122 +206,135 @@ func (stream *astStream) readLocation() (location, error) {
 	}
 	return result, stream.expect('}')
 }
-func (stream *astStream) readRange(node *node) error {
+// readRange reads a range's begin and end, each the zero location when the range names none.
+func (stream *astStream) readRange() (location, location, error) {
+	var begin location
+	var end location
 	if expectError := stream.expect('{'); expectError != nil {
-		return expectError
+		return begin, end, expectError
 	}
 	for stream.decoder.More() {
-		token, err := stream.decoder.Token()
-		if err != nil {
-			return err
+		token, fieldError := stream.decoder.Token()
+		if fieldError != nil {
+			return begin, end, fieldError
 		}
-		switch token.(string) {
+		key, isKey := token.(string)
+		if !isKey {
+			// Invariant: inside an object, json.Decoder hands back each key as a string before its value.
+			panic(fmt.Sprintf("JSON object key is %T", token))
+		}
+		switch key {
 		case "begin":
-			node.Begin, err = stream.readLocation()
+			begin, fieldError = stream.readLocation()
 		case "end":
-			node.End, err = stream.readLocation()
+			end, fieldError = stream.readLocation()
 		default:
-			err = stream.discard()
+			fieldError = stream.discard()
 		}
-		if err != nil {
-			return err
+		if fieldError != nil {
+			return begin, end, fieldError
 		}
 	}
-	return stream.expect('}')
+	return begin, end, stream.expect('}')
 }
 func (stream *astStream) readNode() (*node, error) {
-	n := &node{}
+	parsed := &node{}
 	if expectError := stream.expect('{'); expectError != nil {
 		return nil, expectError
 	}
 	for stream.decoder.More() {
-		token, err := stream.decoder.Token()
-		if err != nil {
-			return nil, err
+		token, fieldError := stream.decoder.Token()
+		if fieldError != nil {
+			return nil, fieldError
 		}
-		switch token.(string) {
+		key, isKey := token.(string)
+		if !isKey {
+			// Invariant: inside an object, json.Decoder hands back each key as a string before its value.
+			panic(fmt.Sprintf("JSON object key is %T", token))
+		}
+		switch key {
 		case "kind":
-			err = stream.decoder.Decode(&n.Kind)
+			fieldError = stream.decoder.Decode(&parsed.Kind)
 		case "name":
-			err = stream.decoder.Decode(&n.Name)
+			fieldError = stream.decoder.Decode(&parsed.Name)
 		case "value":
 			var value json.Token
-			value, err = stream.decoder.Token()
-			if err == nil {
+			value, fieldError = stream.decoder.Token()
+			if fieldError == nil {
 				switch typed := value.(type) {
 				case string:
-					n.Value = typed
+					parsed.Value = typed
 				case bool:
-					n.Value = fmt.Sprint(typed)
+					parsed.Value = fmt.Sprint(typed)
 				case float64:
-					n.Value = fmt.Sprint(typed)
+					parsed.Value = fmt.Sprint(typed)
 				default:
-					err = fmt.Errorf("unexpected AST value %v", value)
+					fieldError = fmt.Errorf("unexpected AST value %v", value)
 				}
 			}
 		case "tagUsed":
-			err = stream.decoder.Decode(&n.Tag)
+			fieldError = stream.decoder.Decode(&parsed.Tag)
 		case "type":
-			err = stream.decoder.Decode(&n.Type)
+			fieldError = stream.decoder.Decode(&parsed.Type)
 		case "returnType":
-			err = stream.decoder.Decode(&n.Result)
+			fieldError = stream.decoder.Decode(&parsed.Result)
 		case "fixedUnderlyingType":
-			err = stream.decoder.Decode(&n.Underlying)
+			fieldError = stream.decoder.Decode(&parsed.Underlying)
 		case "super":
-			err = stream.decoder.Decode(&n.Super)
+			fieldError = stream.decoder.Decode(&parsed.Super)
 		case "interface":
-			err = stream.decoder.Decode(&n.Interface)
+			fieldError = stream.decoder.Decode(&parsed.Interface)
 		case "getter":
-			err = stream.decoder.Decode(&n.Getter)
+			fieldError = stream.decoder.Decode(&parsed.Getter)
 		case "setter":
-			err = stream.decoder.Decode(&n.Setter)
+			fieldError = stream.decoder.Decode(&parsed.Setter)
 		case "instance":
-			err = stream.decoder.Decode(&n.Instance)
+			fieldError = stream.decoder.Decode(&parsed.Instance)
 		case "isImplicit":
-			err = stream.decoder.Decode(&n.Implicit)
+			fieldError = stream.decoder.Decode(&parsed.Implicit)
 		case "variadic":
-			err = stream.decoder.Decode(&n.Variadic)
+			fieldError = stream.decoder.Decode(&parsed.Variadic)
 		case "readonly":
-			err = stream.decoder.Decode(&n.Readonly)
+			fieldError = stream.decoder.Decode(&parsed.Readonly)
 		case "weak", "assign", "unsafe_unretained":
 			var set bool
-			err = stream.decoder.Decode(&set)
-			n.Unowned = n.Unowned || set
+			fieldError = stream.decoder.Decode(&set)
+			parsed.Unowned = parsed.Unowned || set
 		case "class":
-			err = stream.decoder.Decode(&n.ClassProperty)
+			fieldError = stream.decoder.Decode(&parsed.ClassProperty)
 		case "completeDefinition":
-			err = stream.decoder.Decode(&n.Complete)
+			fieldError = stream.decoder.Decode(&parsed.Complete)
 		case "loc":
-			n.Location, err = stream.readLocation()
+			parsed.Location, fieldError = stream.readLocation()
 		case "range":
-			err = stream.readRange(n)
+			parsed.Begin, parsed.End, fieldError = stream.readRange()
 		case "inner":
-			if err = stream.expect('['); err == nil {
+			if fieldError = stream.expect('['); fieldError == nil {
 				for stream.decoder.More() {
 					var child *node
-					child, err = stream.readNode()
-					if err != nil {
+					child, fieldError = stream.readNode()
+					if fieldError != nil {
 						break
 					}
-					if keepChildren(n.Kind) {
-						n.Children = append(n.Children, child)
+					if keepChildren(parsed.Kind) {
+						parsed.Children = append(parsed.Children, child)
 					}
 				}
-				if err == nil {
-					err = stream.expect(']')
+				if fieldError == nil {
+					fieldError = stream.expect(']')
 				}
 			}
 		default:
-			err = stream.discard()
+			fieldError = stream.discard()
 		}
-		if err != nil {
-			return nil, err
+		if fieldError != nil {
+			return nil, fieldError
 		}
 	}
 	if expectError := stream.expect('}'); expectError != nil {
 		return nil, expectError
 	}
-	return n, nil
+	return parsed, nil
 }
 
 // Keep only declaration facts and evaluated enum expressions. Function bodies,

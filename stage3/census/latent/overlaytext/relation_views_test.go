@@ -73,8 +73,8 @@ func TestRelationViewUntakenCheckStaysOutOfScopedTail(test *testing.T) {
 				continue
 			}
 			key, named := field.Key.(*ast.Ident)
-			value, quoted := field.Value.(*ast.BasicLit)
-			if named && key.Name == "Name" && quoted && value.Value == strconv.Quote(name) {
+			quotedName, quoted := field.Value.(*ast.BasicLit)
+			if named && key.Name == "Name" && quoted && quotedName.Value == strconv.Quote(name) {
 				entries++
 				if len(literal.Elts) != 1 {
 					test.Error("revisit the whole-file relation-view install before scoping the untaken check")

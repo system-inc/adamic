@@ -30,6 +30,8 @@ var stringIteratorRuntime = "const adamicStringIterator = string => { const iter
 func libraryObjectTag(name string) string {
 	tag := ir.LibraryObjectTag(name)
 	if tag == "" {
+		// Invariant: every caller is one of this package's var initializers, naming a library interface
+		// ir.LibraryObjectTags lists, so a missing tag stops the compiler as it starts.
 		panic("ir.LibraryObjectTags has no tag for " + name)
 	}
 	return quote(tag)

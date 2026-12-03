@@ -23,10 +23,10 @@ func nodeTypesIndex() (tspath.RootedFilePath, error) {
 	if validateNodeHostAxiomsError := validateNodeHostAxioms(embeddedNodeTypes); validateNodeHostAxiomsError != nil {
 		return "", validateNodeHostAxiomsError
 	}
-	return nodeTypesIndexFromFS(embeddedNodeTypes)
+	return nodeTypesIndexFromFileSystem(embeddedNodeTypes)
 }
 
-func nodeTypesIndexFromFS(files fs.FS) (tspath.RootedFilePath, error) {
+func nodeTypesIndexFromFileSystem(files fs.FS) (tspath.RootedFilePath, error) {
 	data, readFileError := fs.ReadFile(files, "node_types/node_modules/@types/node/package.json")
 	if readFileError != nil {
 		return "", fmt.Errorf("load: this compiler is missing its bundled Node declarations; reinstall Adamic")
@@ -48,6 +48,41 @@ func nodeTypesIndexFromFS(files fs.FS) (tspath.RootedFilePath, error) {
 	}
 	return tspath.RootedDirectoryPathFromNormalized(nodeTypesDirectory).ResolveFile("index.d.ts"), nil
 }
+
+// moduleDeclaration is a published declaration file's declare module "name" line.
+var moduleDeclaration = regexp.MustCompile(`(?m)^declare module "([^"]+)"`)
+
+// Read module names from the pinned published declarations, so builtin subpaths
+// and prefix-only modules follow the bundled Node version rather than a hand list.
+var nodeBuiltinModules = sync.OnceValue(func() map[string]bool {
+	modules := map[string]bool{}
+	walkDirectoryError := fs.WalkDir(embeddedNodeTypes, "node_types/node_modules/@types/node", func(
+		name string,
+		entry fs.DirEntry,
+		pathError error,
+	) error {
+		if pathError != nil {
+			return pathError
+		}
+		if entry.IsDir() || !strings.HasSuffix(name, ".d.ts") {
+			return nil
+		}
+		data, readFileError := embeddedNodeTypes.ReadFile(name)
+		if readFileError != nil {
+			return readFileError
+		}
+		for _, match := range moduleDeclaration.FindAllSubmatch(data, -1) {
+			modules[string(match[1])] = true
+		}
+		return nil
+	})
+	if walkDirectoryError != nil {
+		// Invariant: the embedded Node declarations are fixed at build time, where the integrity tests read every
+		// byte, and the walk reads only files it listed.
+		panic(walkDirectoryError)
+	}
+	return modules
+})
 
 // UsesNodeModules reports whether a program is given Node's declarations: it names the node type library, or one of its
 // files imports or exports from a node: specifier, requires a builtin by one string, or imports a builtin's types. Load
@@ -99,37 +134,6 @@ func UsesNodeModules(program *compiler.Program) bool {
 	}
 	return false
 }
-
-// Read module names from the pinned published declarations, so builtin subpaths
-// and prefix-only modules follow the bundled Node version rather than a hand list.
-var nodeBuiltinModules = sync.OnceValue(func() map[string]bool {
-	modules := map[string]bool{}
-	declaration := regexp.MustCompile(`(?m)^declare module "([^"]+)"`)
-	err := fs.WalkDir(embeddedNodeTypes, "node_types/node_modules/@types/node", func(
-		name string,
-		entry fs.DirEntry,
-		pathError error,
-	) error {
-		if pathError != nil {
-			return pathError
-		}
-		if entry.IsDir() || !strings.HasSuffix(name, ".d.ts") {
-			return nil
-		}
-		data, readFileError := embeddedNodeTypes.ReadFile(name)
-		if readFileError != nil {
-			return readFileError
-		}
-		for _, match := range declaration.FindAllSubmatch(data, -1) {
-			modules[string(match[1])] = true
-		}
-		return nil
-	})
-	if err != nil {
-		panic(err) // The embedded filesystem is fixed at build time.
-	}
-	return modules
-})
 
 // Unit lowerers use declaration identity, not the spelling of an imported name.
 func IsNodeLibrary(file *ast.SourceFile) bool {

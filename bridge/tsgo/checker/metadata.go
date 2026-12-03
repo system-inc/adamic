@@ -16,6 +16,8 @@ func writeSymbolOrigin(out *fields, program *Program, symbol *ast.Symbol) {
 	for _, declaration := range symbol.Declarations {
 		source := ast.GetSourceFileOfNode(declaration)
 		if source == nil {
+			// Invariant: every declaration a checker symbol holds was parsed from one of the program's source files,
+			// so its chain of parents ends at that file.
 			panic("symbol declaration has no source")
 		}
 		out.text(source.FileName().AsString())

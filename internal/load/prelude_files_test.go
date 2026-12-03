@@ -37,7 +37,7 @@ func TestThePreludeIsThreeFiles(test *testing.T) {
 	}
 
 	// Served: each file's bytes at its path, and nothing at a path in the directory nobody names.
-	view := &sourceFS{FS: osvfs.FS()}
+	view := &sourceFileSystem{FS: osvfs.FS()}
 	for file, path := range named {
 		data, readError := os.ReadFile(file)
 		if readError != nil {

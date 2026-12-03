@@ -39,7 +39,7 @@ func (generator *generator) protocolNames(def *definition, nodes []*node, access
 			naming.InstanceMethod,
 			def.node.Name,
 			def.declaration.SwiftName,
-			generator.propertyNames(def, map[string]bool{}),
+			generator.propertyNames(def),
 			nil,
 		)
 		if callableError != nil || reason != "" {
@@ -121,24 +121,25 @@ func implementable(selector string, natives []nativeType, result nativeType) str
 	default:
 		return "a program's class can't give back a " + result.tag + " yet"
 	}
-	if result.c == "id" && retainedFamily(selector) {
+	if result.cType == "id" && retainedFamily(selector) {
 		return "a result its caller owns can't be given back by a program's class yet"
 	}
 	return ""
 }
 
 // parameterName is an Objective-C parameter's name as an Adamic parameter: the same word, unless
-// it's one JavaScript reserves.
+// it's one JavaScript reserves, numbered past any name in used.
 func parameterName(name string, used map[string]bool) string {
+	base := name
 	switch name {
 	case "", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "import", "in", "instanceof", "new", "null", "return", "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void", "while", "with", "yield", "let", "static", "implements", "interface", "package", "private", "protected", "public", "await":
-		name += "Value"
+		base = name + "Value"
 	}
-	for base, index := name, 2; used[name]; index++ {
-		name = fmt.Sprintf("%s%d", base, index)
+	chosen := base
+	for index := 2; used[chosen]; index++ {
+		chosen = fmt.Sprintf("%s%d", base, index)
 	}
-	used[name] = true
-	return name
+	return chosen
 }
 
 // emitProtocolMethod writes one of a protocol's methods, named by protocolNames.
@@ -161,7 +162,7 @@ func (generator *generator) emitProtocolMethod(owner *definition, node *node, na
 		naming.InstanceMethod,
 		owner.node.Name,
 		owner.declaration.SwiftName,
-		generator.propertyNames(owner, map[string]bool{}),
+		generator.propertyNames(owner),
 		nil,
 	)
 	if callableError != nil {
@@ -195,13 +196,15 @@ func (generator *generator) emitProtocolMethod(owner *definition, node *node, na
 	written, sources := []string{}, []string{}
 	used := map[string]bool{}
 	for index, native := range natives {
-		written = append(written, parameterName(parameters[index].Name, used)+": "+native.adamic)
+		parameterAdamicName := parameterName(parameters[index].Name, used)
+		used[parameterAdamicName] = true
+		written = append(written, parameterAdamicName+": "+native.adamic)
 		sources = append(sources, fmt.Sprintf(" %d:%s", index, native.tag))
 	}
 	tags := []string{}
 	if !optional {
 		returns := " -> " + result.tag
-		if result.c == "id" &&
+		if result.cType == "id" &&
 			(has(node, "NSReturnsRetainedAttr") ||
 				retainedFamily(node.Name) && !has(node, "NSReturnsNotRetainedAttr")) {
 			returns = " -> new " + result.tag
@@ -298,10 +301,10 @@ func (generator *generator) emitImplementChecks(text *strings.Builder) {
 // once an assertion written before the class holds it to the bridge's long, the same 64 bits, which
 // is all a method's conflicting-type check can't be told.
 func implementType(text *strings.Builder, selector string, native nativeType) string {
-	c := tagCType(strings.TrimSuffix(native.tag, "?"))
-	if (c == "long" || c == "unsigned long") && native.header != c {
-		fmt.Fprintf(text, "_Static_assert(%s, \"%s implemented ABI\");\n", compatible(c, native.header), selector)
+	cType := tagCType(strings.TrimSuffix(native.tag, "?"))
+	if (cType == "long" || cType == "unsigned long") && native.header != cType {
+		fmt.Fprintf(text, "_Static_assert(%s, \"%s implemented ABI\");\n", compatible(cType, native.header), selector)
 		return native.header
 	}
-	return c
+	return cType
 }

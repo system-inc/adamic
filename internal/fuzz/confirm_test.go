@@ -95,6 +95,8 @@ func TestFindingReproducesAlone(test *testing.T) {
 		{"backend death", "backend", false, false, Flaked},
 		{"leak runner death", "leak", false, false, Flaked},
 	} {
+		// Not parallel: flakyCheckout sets `ADAMIC_TOOLS` and the `FUZZ_FAIL_*` variables for the whole process
+		// with test.Setenv, which each case sets to its own stage.
 		test.Run(testCase.name, func(test *testing.T) {
 			checkout, calls := flakyCheckout(test, testCase.stage, testCase.always, testCase.silent)
 			outcome := checkout.Try("fixture", filepath.Join(checkout.Root, "program"))
@@ -196,6 +198,8 @@ func TestCompileFindingConfirmation(test *testing.T) {
 		{"timeout", "kill -XCPU $$", "compiler never finished", Flaked, 2},
 		{"death", "kill -TERM $$", "refusal did not name the path", Flaked, 2},
 	} {
+		// Not parallel: each case asserts on the process-wide programRuns lock, which a sibling's confirmation
+		// would be holding.
 		test.Run(testCase.name, func(test *testing.T) {
 			directory := test.TempDir()
 			compiler := filepath.Join(directory, "compiler")

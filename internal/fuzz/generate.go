@@ -142,9 +142,9 @@ type function struct {
 
 // variable is a name in scope, or a field reached through one.
 type variable struct {
-	name     string
-	t        Type
-	writable bool
+	name      string
+	valueType Type
+	writable  bool
 }
 
 type scope struct {
@@ -160,16 +160,16 @@ func (generator *generator) pop() {
 	generator.scope = generator.scope.parent
 }
 
-func (generator *generator) declare(name string, t Type, writable bool) {
-	generator.scope.variables = append(generator.scope.variables, variable{name: name, t: t, writable: writable})
+func (generator *generator) declare(name string, valueType Type, writable bool) {
+	generator.scope.variables = append(generator.scope.variables, variable{name: name, valueType: valueType, writable: writable})
 }
 
 // visible is every variable in scope of a type, innermost last.
-func (generator *generator) visible(t Type, writableOnly bool) []variable {
+func (generator *generator) visible(valueType Type, writableOnly bool) []variable {
 	var found []variable
 	for current := generator.scope; current != nil; current = current.parent {
 		for _, candidate := range current.variables {
-			if candidate.t == t && (candidate.writable || !writableOnly) {
+			if candidate.valueType == valueType && (candidate.writable || !writableOnly) {
 				found = append(found, candidate)
 			}
 		}
@@ -217,8 +217,8 @@ func (generator *generator) program() *Program {
 		generator.literal(Number), generator.literal(String), generator.literal(Number), generator.literal(Number)))
 	generator.addCounters(add)
 	for range 2 + generator.random.IntN(3) {
-		t := []Type{Number, Number, String, String, Boolean, NumberArray, StringArray}[generator.random.IntN(7)]
-		add(generator.declaration(t, true))
+		valueType := []Type{Number, Number, String, String, Boolean, NumberArray, StringArray}[generator.random.IntN(7)]
+		add(generator.declaration(valueType, true))
 	}
 	add(statement("const table = new Map<string, number>();"))
 	generator.declare("table", NumberMap, false)
@@ -284,7 +284,8 @@ func (generator *generator) program() *Program {
 	// Generate it before the ownership scenes so both draw from the random stream in a fixed order,
 	// but run the scenes first: a share probe that overflows would otherwise be the crash the run
 	// reports, and the scene past it would never be what shrinks.
-	var shareDeclaration, shareCall *Statement
+	var shareDeclaration *Statement
+	var shareCall *Statement
 	if generator.allowed("shared-slices") {
 		shareDeclaration, shareCall = generator.sharedSliceProbe()
 	}
@@ -327,7 +328,7 @@ func (generator *generator) program() *Program {
 	var everything []*Expression
 	for current := generator.scope; current != nil; current = current.parent {
 		for _, global := range current.variables {
-			everything = append(everything, generator.show(text(global.t, global.name)))
+			everything = append(everything, generator.show(text(global.valueType, global.name)))
 		}
 	}
 	for _, shown := range everything {
@@ -390,35 +391,35 @@ func (generator *generator) show(value *Expression) *Expression {
 }
 
 // declaration declares a variable of a type, initialized without calls when it's a global.
-func (generator *generator) declaration(t Type, global bool) *Statement {
+func (generator *generator) declaration(valueType Type, global bool) *Statement {
 	name := generator.name(map[Type]string{
 		Number:      "number",
 		String:      "text",
 		Boolean:     "flag",
 		NumberArray: "numbers",
 		StringArray: "texts",
-	}[t])
+	}[valueType])
 	var initial *Expression
 	if global {
-		initial = generator.pure(t)
+		initial = generator.pure(valueType)
 	} else {
-		initial = generator.expression(t, 2)
+		initial = generator.expression(valueType, 2)
 	}
-	if t == String {
+	if valueType == String {
 		initial = generator.bounded(initial)
 	}
 	keyword := "let"
-	if t == NumberArray || t == StringArray {
+	if valueType == NumberArray || valueType == StringArray {
 		keyword = "const"
 	}
-	declared := statement(keyword+" "+name+": "+string(t)+" = @e;", initial)
-	generator.declare(name, t, keyword == "let")
+	declared := statement(keyword+" "+name+": "+string(valueType)+" = @e;", initial)
+	generator.declare(name, valueType, keyword == "let")
 	return declared
 }
 
 // pure is an expression without calls, for a global's initializer.
-func (generator *generator) pure(t Type) *Expression {
-	switch t {
+func (generator *generator) pure(valueType Type) *Expression {
+	switch valueType {
 	case NumberArray:
 		return compose(
 			NumberArray,
@@ -430,7 +431,7 @@ func (generator *generator) pure(t Type) *Expression {
 	case StringArray:
 		return compose(StringArray, "[@e, @e]", generator.literal(String), generator.literal(String))
 	}
-	return generator.literal(t)
+	return generator.literal(valueType)
 }
 
 // function declares a function with side effects: it writes to globals and fields, then returns a
@@ -443,17 +444,17 @@ func (generator *generator) function() *Statement {
 	generator.push()
 	generator.returns = returns
 	for range generator.random.IntN(3) {
-		t := []Type{Number, String, NumberArray}[generator.random.IntN(3)]
+		valueType := []Type{Number, String, NumberArray}[generator.random.IntN(3)]
 		parameter := generator.name("parameter")
-		parameters = append(parameters, t)
-		declared = append(declared, parameter+": "+string(t))
-		generator.declare(parameter, t, false)
+		parameters = append(parameters, valueType)
+		declared = append(declared, parameter+": "+string(valueType))
+		generator.declare(parameter, valueType, false)
 	}
 	required := len(parameters)
 	if generator.allowed("defaults") {
 		for range generator.random.IntN(3) {
-			written, t := generator.defaultParameter()
-			parameters = append(parameters, t)
+			written, valueType := generator.defaultParameter()
+			parameters = append(parameters, valueType)
 			declared = append(declared, written)
 		}
 	}
@@ -523,7 +524,7 @@ func (generator *generator) statement() *Statement {
 		item := generator.name("item")
 		generator.loopDepth++
 		generator.push()
-		generator.declare(item, map[Type]Type{NumberArray: Number, StringArray: String}[array.t], false)
+		generator.declare(item, map[Type]Type{NumberArray: Number, StringArray: String}[array.valueType], false)
 		body := generator.block(1 + generator.random.IntN(3))
 		generator.pop()
 		generator.loopDepth--
@@ -629,7 +630,7 @@ func (generator *generator) mutation() *Statement {
 			arrays := append(generator.visible(NumberArray, false), generator.visible(StringArray, false)...)
 			if len(arrays) > 0 {
 				array := arrays[generator.random.IntN(len(arrays))]
-				element := map[Type]Type{NumberArray: Number, StringArray: String}[array.t]
+				element := map[Type]Type{NumberArray: Number, StringArray: String}[array.valueType]
 				if generator.allowed("splice") && generator.chance(1, 6) {
 					return generator.splice(array)
 				}
@@ -687,8 +688,8 @@ func (generator *generator) mutation() *Statement {
 }
 
 // element is a value to put in an array: strings are kept short so an array of them stays small.
-func (generator *generator) element(t Type) *Expression {
-	if t == String {
+func (generator *generator) element(valueType Type) *Expression {
+	if valueType == String {
 		return generator.short()
 	}
 	return generator.expression(Number, 2)
@@ -742,8 +743,8 @@ func (generator *generator) briefString() *Expression {
 }
 
 // literal is a constant of a type.
-func (generator *generator) literal(t Type) *Expression {
-	switch t {
+func (generator *generator) literal(valueType Type) *Expression {
+	switch valueType {
 	case Number:
 		return text(Number, generator.pick(
 			"0",
@@ -791,7 +792,10 @@ func (generator *generator) literal(t Type) *Expression {
 	case StringArray:
 		return compose(StringArray, "[@e]", generator.literal(String))
 	}
-	panic("fuzz: no literal of type " + string(t))
+	// Invariant: every type the generator asks this of is Number, String, Boolean, NumberArray or StringArray,
+	// the only types its declarations, parameters and calls draw from; maps, sets and Other are built by their own
+	// scenes and never asked for here.
+	panic("fuzz: no literal of type " + string(valueType))
 }
 
 // isLiteral says whether an expression is a constant, which the checker can see the value of: two
@@ -811,11 +815,11 @@ func isLiteral(expression *Expression) bool {
 		value == "false"
 }
 
-// call calls a function with side effects that returns t, or any function when t is Other.
-func (generator *generator) call(t Type) *Expression {
+// call calls a function with side effects that returns valueType, or any function when valueType is Other.
+func (generator *generator) call(valueType Type) *Expression {
 	var candidates []function
 	for _, candidate := range generator.functions {
-		if t == Other || candidate.returns == t {
+		if valueType == Other || candidate.returns == valueType {
 			candidates = append(candidates, candidate)
 		}
 	}
@@ -841,22 +845,22 @@ func (generator *generator) call(t Type) *Expression {
 }
 
 // expression is a random expression of a type, at most depth deep.
-func (generator *generator) expression(t Type, depth int) *Expression {
+func (generator *generator) expression(valueType Type, depth int) *Expression {
 	if depth <= 0 || generator.chance(1, 5) {
-		return generator.leaf(t)
+		return generator.leaf(valueType)
 	}
 	// A call with side effects, in the middle of whatever is being built.
 	if generator.chance(1, 4) {
-		if call := generator.call(t); call != nil {
+		if call := generator.call(valueType); call != nil {
 			return call
 		}
 	}
 	if generator.chance(1, 6) {
-		if widened := generator.widenedExpression(t, depth); widened != nil {
+		if widened := generator.widenedExpression(valueType, depth); widened != nil {
 			return widened
 		}
 	}
-	switch t {
+	switch valueType {
 	case Number:
 		return generator.number(depth)
 	case String:
@@ -868,15 +872,18 @@ func (generator *generator) expression(t Type, depth int) *Expression {
 	case StringArray:
 		return generator.stringArray(depth)
 	}
-	panic("fuzz: no expression of type " + string(t))
+	// Invariant: every type the generator asks this of is Number, String, Boolean, NumberArray or StringArray,
+	// the only types its declarations, parameters and calls draw from; maps, sets and Other are built by their own
+	// scenes and never asked for here.
+	panic("fuzz: no expression of type " + string(valueType))
 }
 
 // leaf is a variable or a field of a type when one is in scope, and a literal otherwise.
-func (generator *generator) leaf(t Type) *Expression {
-	if candidates := generator.visible(t, false); len(candidates) > 0 && generator.chance(3, 4) {
-		return text(t, candidates[generator.random.IntN(len(candidates))].name)
+func (generator *generator) leaf(valueType Type) *Expression {
+	if candidates := generator.visible(valueType, false); len(candidates) > 0 && generator.chance(3, 4) {
+		return text(valueType, candidates[generator.random.IntN(len(candidates))].name)
 	}
-	return generator.literal(t)
+	return generator.literal(valueType)
 }
 
 func (generator *generator) number(depth int) *Expression {
@@ -1340,11 +1347,11 @@ func constantString(expression *Expression) bool {
 
 // leafVariable is a variable of a type in place of a literal, or the literal parenthesized into an
 // expression the checker can't see through when there's no variable.
-func (generator *generator) leafVariable(t Type, fallback *Expression) *Expression {
-	if candidates := generator.visible(t, false); len(candidates) > 0 {
-		return text(t, candidates[generator.random.IntN(len(candidates))].name)
+func (generator *generator) leafVariable(valueType Type, fallback *Expression) *Expression {
+	if candidates := generator.visible(valueType, false); len(candidates) > 0 {
+		return text(valueType, candidates[generator.random.IntN(len(candidates))].name)
 	}
-	if t == Number {
+	if valueType == Number {
 		return compose(Number, "Math.abs(@e)", fallback)
 	}
 	return compose(String, "@e.trim()", fallback)
@@ -1616,6 +1623,8 @@ func bytesShared(sliceBytes, ownerBytes int) bool {
 
 func mustShare(sliceBytes, ownerBytes int) {
 	if !bytesShared(sliceBytes, ownerBytes) {
+		// Invariant: allShareCuts picks every length to meet bytesShared's rule, so a slice that misses it is a
+		// generator bug, stopped here before it runs as a false finding.
 		panic(fmt.Sprintf("fuzz: a slice of %d bytes does not share an owner of %d", sliceBytes, ownerBytes))
 	}
 }
@@ -1640,10 +1649,13 @@ type shareCut struct {
 
 func (cut shareCut) check() {
 	if cut.align < 1 || cut.ownerUnits < 1 || cut.owner == nil {
+		// Invariant: allShareCuts builds every scene from an owner and a group of at least one unit.
 		panic("fuzz: shared slice has no owner")
 	}
 	for _, bound := range []int{cut.keptStart, cut.keptEnd, cut.pieceStart, cut.pieceEnd} {
 		if bound%cut.align != 0 {
+			// Invariant: allShareCuts places every bound on a multiple of the group's width, so no cut splits a
+			// code point.
 			panic(fmt.Sprintf("fuzz: slice bound %d is not on a code point boundary of %d", bound, cut.align))
 		}
 	}
@@ -1653,6 +1665,7 @@ func (cut shareCut) check() {
 		cut.pieceStart >= cut.pieceEnd ||
 		cut.keptEnd > cut.ownerUnits ||
 		cut.pieceEnd > cut.ownerUnits {
+		// Invariant: allShareCuts takes every bound from inside the owner it built, each start before its end.
 		panic("fuzz: shared slice bounds fall outside their owner")
 	}
 	mustShare(cut.keptBytes, cut.ownerBytes)
@@ -1660,6 +1673,7 @@ func (cut shareCut) check() {
 		if cut.pieceStart < cut.keptStart ||
 			cut.pieceEnd > cut.keptEnd ||
 			(cut.pieceStart == cut.keptStart && cut.pieceEnd == cut.keptEnd) {
+			// Invariant: allShareCuts cuts a nested scene's inner slice from strictly inside its outer one.
 			panic("fuzz: inner slice is not a proper slice of the outer one")
 		}
 		if cut.constant {
@@ -1681,6 +1695,8 @@ type uniformLength struct {
 
 func measureGroup(groupUnits, groupBytes, count int) uniformLength {
 	if groupUnits < 1 || groupBytes < groupUnits || count < 1 || groupBytes%groupUnits != 0 {
+		// Invariant: every caller measures a constant group, a code point repeated, whose bytes are a whole
+		// multiple of its units.
 		panic("fuzz: a repeated group has no uniform width")
 	}
 	return uniformLength{units: count * groupUnits, bytes: count * groupBytes, align: groupUnits}
@@ -1793,15 +1809,13 @@ func sliceCall(name string, start, end, length int) *Expression {
 // shareIndex is a unit inside the slice, past the first position-index checkpoint when the slice is
 // long enough, and on a code point boundary.
 func shareIndex(units, align int) int {
-	if align < 1 {
-		align = 1
-	}
+	step := max(align, 1)
 	if units <= 36 {
 		return 0
 	}
 	index := 0
 	for index < 32 {
-		index += align
+		index += step
 	}
 	if index >= units {
 		return 0
@@ -1810,15 +1824,13 @@ func shareIndex(units, align int) int {
 }
 
 func shareFrom(units, align int) int {
-	if align < 1 {
-		align = 1
-	}
+	step := max(align, 1)
 	if units <= 24 {
 		return 0
 	}
 	from := 0
 	for from < 8 {
-		from += align
+		from += step
 	}
 	if from >= units {
 		return 0

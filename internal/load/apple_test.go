@@ -19,7 +19,7 @@ import (
 // it's found is one real path, so two directories importing it import one module.
 func TestAppleImplementationsAreOneModuleWhereverTheyreFound(test *testing.T) {
 	test.Parallel()
-	fs := &appleFS{FS: osvfs.FS()}
+	fs := &appleFileSystem{FS: osvfs.FS()}
 	near := tspath.RootedFilePathFromAbsolute("/work/app/node_modules/apple/swiftui/state.ts")
 	far := tspath.RootedFilePathFromAbsolute("/node_modules/apple/swiftui/state.ts")
 	for _, path := range []tspath.RootedFilePath{near, far} {

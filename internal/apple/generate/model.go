@@ -58,7 +58,7 @@ type generator struct {
 	importError error
 }
 type nativeType struct {
-	tag, adamic, c, header string
+	tag, adamic, cType, header string
 	reference              *definition
 	nullable               bool
 	// A block's parameters, what Apple hands the closure; their types are imports too.
@@ -80,6 +80,7 @@ func (nativeType nativeType) references() []*definition {
 }
 
 func cleanType(text string) string {
+	cleaned := text
 	for _, qualifier := range []string{
 		"_Nonnull",
 		"_Nullable",
@@ -88,17 +89,17 @@ func cleanType(text string) string {
 		"volatile ",
 		"__kindof ",
 	} {
-		text = strings.ReplaceAll(text, qualifier, "")
+		cleaned = strings.ReplaceAll(cleaned, qualifier, "")
 	}
-	return strings.TrimSpace(text)
+	return strings.TrimSpace(cleaned)
 }
 func (generator *generator) getModule(path string) *module {
-	m := generator.modules[path]
-	if m == nil {
-		m = &module{imports: map[string]string{}}
-		generator.modules[path] = m
+	existing := generator.modules[path]
+	if existing == nil {
+		existing = &module{imports: map[string]string{}}
+		generator.modules[path] = existing
 	}
-	return m
+	return existing
 }
 func (generator *generator) addImport(module *module, own string, definition *definition) {
 	if definition != nil && definition.output.Module != own {
@@ -126,9 +127,9 @@ func (generator *generator) addImport(module *module, own string, definition *de
 		module.imports[definition.output.Name] = definition.output.Module
 	}
 }
-func children(n *node, kind string) []*node {
+func children(parent *node, kind string) []*node {
 	var result []*node
-	for _, child := range n.Children {
+	for _, child := range parent.Children {
 		if child.Kind == kind {
 			result = append(result, child)
 		}
@@ -210,8 +211,8 @@ func (generator *generator) text(location location) (string, error) {
 var regionMacro = regexp.MustCompile(`^[A-Z0-9_]*?(AVAILABLE|DEPRECATED)[A-Z0-9_]*`)
 
 // unavailableByName reports whether a macro like APPKIT_API_UNAVAILABLE_BEGIN_MACCATALYST makes its
-// declarations unavailable on the platform being generated: the words after UNAVAILABLE name the
-// platforms it removes. AVAILABLE and DEPRECATED regions keep them.
+// declarations unavailable on the platform being generated: the words after `UNAVAILABLE` name the
+// platforms it removes. `AVAILABLE` and `DEPRECATED` regions keep them.
 func (generator *generator) unavailableByName(macro string) bool {
 	at := strings.Index(macro, "UNAVAILABLE")
 	if at < 0 {
@@ -259,7 +260,7 @@ func (generator *generator) attributes(node *node) (swift string, refined bool, 
 			right := strings.LastIndexByte(text, ')')
 			if (left < 0 || right <= left) && child.Kind == "AvailabilityAttr" && regionMacro.MatchString(text) {
 				// A region's macro names its platforms instead of taking them:
-				// APPKIT_API_UNAVAILABLE_BEGIN_MACCATALYST covers the declarations up to its END.
+				// APPKIT_API_UNAVAILABLE_BEGIN_MACCATALYST covers the declarations up to its `END`.
 				if generator.unavailableByName(regionMacro.FindString(text)) {
 					unavailable = true
 				}
@@ -347,7 +348,7 @@ func (generator *generator) unavailableIn(text string) bool {
 	}
 }
 
-// expandMacro expands one use of a function-like macro, NAME(arguments), from its #define in the
+// expandMacro expands one use of a function-like macro, `NAME(arguments)`, from its #define in the
 // use's own header or any header of the frameworks being generated. It substitutes whole-word
 // parameters and nothing else: enough for a framework's availability macros, which is all it's for.
 func (generator *generator) expandMacro(use, file string) (string, bool) {
@@ -357,12 +358,21 @@ func (generator *generator) expandMacro(use, file string) (string, bool) {
 	}
 	name := use[:left]
 	arguments := strings.Split(use[left+1:len(use)-1], ",")
-	definition := regexp.MustCompile(
+	definition, compileError := regexp.Compile(
 		`(?m)^[ \t]*#[ \t]*define[ \t]+` + regexp.QuoteMeta(name) + `\(([^)]*)\)((?:[^\n]*\\\n)*[^\n]*)`,
 	)
+	if compileError != nil {
+		// Invariant: name enters the pattern through regexp.QuoteMeta, and the rest of it is a constant that compiles.
+		panic(compileError)
+	}
 	files := []string{file}
 	for _, framework := range generator.configuration.Frameworks {
-		entries, _ := os.ReadDir(framework.Headers)
+		entries, readDirectoryError := os.ReadDir(framework.Headers)
+		if readDirectoryError != nil {
+			// A framework whose headers can't be listed is passed over, as a header that can't be read is below: the
+			// use's own header is still searched, and a test's in-memory sources name directories not on disk.
+			continue
+		}
 		for _, entry := range entries {
 			if strings.HasSuffix(entry.Name(), ".h") {
 				files = append(files, filepath.Join(framework.Headers, entry.Name()))
@@ -384,7 +394,11 @@ func (generator *generator) expandMacro(use, file string) (string, bool) {
 		}
 		body := strings.ReplaceAll(string(match[2]), "\\\n", " ")
 		for index, parameter := range parameters {
-			word := regexp.MustCompile(`\b` + regexp.QuoteMeta(strings.TrimSpace(parameter)) + `\b`)
+			word, compileError := regexp.Compile(`\b` + regexp.QuoteMeta(strings.TrimSpace(parameter)) + `\b`)
+			if compileError != nil {
+				// Invariant: the parameter enters the pattern through regexp.QuoteMeta, between two word boundaries.
+				panic(compileError)
+			}
 			body = word.ReplaceAllLiteralString(body, strings.TrimSpace(arguments[index]))
 		}
 		return body, true
@@ -497,7 +511,7 @@ func (generator *generator) inventory() error {
 				key = protocolKey(node.Name)
 			case declaration.Kind == naming.Class && old.declaration.Kind == naming.Protocol:
 				delete(generator.types, key)
-				protocolSwiftName(&old.declaration)
+				old.declaration.SwiftName = protocolSwiftName(old.declaration)
 				renamed, nameError := naming.Name(old.declaration)
 				if nameError != nil {
 					return nameError
@@ -509,7 +523,7 @@ func (generator *generator) inventory() error {
 			}
 		}
 		if key != node.Name {
-			protocolSwiftName(&declaration)
+			declaration.SwiftName = protocolSwiftName(declaration)
 		}
 		out, nameError := naming.Name(declaration)
 		if nameError != nil {
@@ -627,28 +641,29 @@ func (generator *generator) protocol(name string) *definition {
 
 // protocolSwiftName gives a protocol beside a same-named class Swift's imported name, unless
 // the header already names it.
-func protocolSwiftName(declaration *naming.Declaration) {
-	if declaration.SwiftName == "" {
-		declaration.SwiftName = declaration.Name + "Protocol"
+func protocolSwiftName(declaration naming.Declaration) string {
+	if declaration.SwiftName != "" {
+		return declaration.SwiftName
 	}
+	return declaration.Name + "Protocol"
 }
 
-func sortedKeys[T any](m map[string]T) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
+func sortedKeys[T any](keyed map[string]T) []string {
+	keys := make([]string, 0, len(keyed))
+	for key := range keyed {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 	return keys
 }
 func (generator *generator) native(writtenType writtenType, parent string, result bool) (nativeType, error) {
-	q := cleanType(writtenType.Qual)
+	spelled := cleanType(writtenType.Qual)
 	desugared := cleanType(writtenType.Desugared)
 	if desugared == "" {
-		desugared = q
+		desugared = spelled
 	}
-	if desugared == q {
-		switch q {
+	if desugared == spelled {
+		switch spelled {
 		case "NSInteger", "long long", "int64_t":
 			desugared = "long"
 		case "NSUInteger":
@@ -657,57 +672,57 @@ func (generator *generator) native(writtenType writtenType, parent string, resul
 			desugared = "double"
 		}
 	}
-	mapped := nativeType{header: q, nullable: !strings.Contains(writtenType.Qual, "_Nonnull")}
-	if strings.Contains(q, "^") {
+	mapped := nativeType{header: spelled, nullable: !strings.Contains(writtenType.Qual, "_Nonnull")}
+	if strings.Contains(spelled, "^") {
 		if result {
 			return mapped, fmt.Errorf("block results are not carried by the bridge")
 		}
 		return generator.block(writtenType.Qual, parent)
 	}
-	if strings.ContainsAny(q, "[]") {
+	if strings.ContainsAny(spelled, "[]") {
 		return mapped, fmt.Errorf("C arrays are not carried by the bridge")
 	}
-	if strings.Contains(q, "(") || strings.Contains(desugared, "(") {
+	if strings.Contains(spelled, "(") || strings.Contains(desugared, "(") {
 		return mapped, fmt.Errorf("function pointers are not carried by the bridge")
 	}
-	if strings.HasPrefix(q, "union ") || strings.HasPrefix(desugared, "union ") {
+	if strings.HasPrefix(spelled, "union ") || strings.HasPrefix(desugared, "union ") {
 		return mapped, fmt.Errorf("unions are not carried by the bridge")
 	}
-	if q == "instancetype" {
-		q = parent + " *"
-		mapped.header = q
+	if spelled == "instancetype" {
+		spelled = parent + " *"
+		mapped.header = spelled
 	}
-	if q == "void" {
+	if spelled == "void" {
 		mapped.tag = "void"
 		mapped.adamic = "void"
-		mapped.c = "void"
+		mapped.cType = "void"
 		return mapped, nil
 	}
-	if q == "BOOL" {
+	if spelled == "BOOL" {
 		mapped.tag = "boolean"
 		mapped.adamic = "boolean"
-		mapped.c = "BOOL"
+		mapped.cType = "BOOL"
 		return mapped, nil
 	}
 	switch desugared {
 	case "double":
 		mapped.tag = "double"
 		mapped.adamic = "number"
-		mapped.c = "double"
+		mapped.cType = "double"
 		return mapped, nil
 	case "long", "long long":
 		// long long is long's 64 bits on every Apple target the bridge builds for.
 		mapped.tag = "integer"
 		mapped.adamic = "number"
-		mapped.c = "long"
+		mapped.cType = "long"
 		return mapped, nil
 	case "unsigned long", "unsigned long long":
 		mapped.tag = "unsigned"
 		mapped.adamic = "number"
-		mapped.c = "unsigned long"
+		mapped.cType = "unsigned long"
 		return mapped, nil
 	}
-	base := strings.TrimPrefix(q, "enum ")
+	base := strings.TrimPrefix(spelled, "enum ")
 	if def := generator.types[base]; def != nil && (def.declaration.Kind == naming.Enum || def.options) {
 		underlying := cleanType(def.node.Underlying.Desugared)
 		if underlying == "" {
@@ -746,11 +761,11 @@ func (generator *generator) native(writtenType writtenType, parent string, resul
 			pairs = append(pairs, strings.Trim(name, "'")+"="+def.values[index])
 		}
 		mapped.tag = tag + "(" + strings.Join(pairs, ",") + ")"
-		mapped.c = want
+		mapped.cType = want
 		mapped.reference = def
 		return mapped, nil
 	}
-	if q == "CGRect" || q == "NSRect" || desugared == "struct CGRect" {
+	if spelled == "CGRect" || spelled == "NSRect" || desugared == "struct CGRect" {
 		if result {
 			return mapped, fmt.Errorf("rectangle results are not carried by the bridge")
 		}
@@ -760,23 +775,23 @@ func (generator *generator) native(writtenType writtenType, parent string, resul
 		}
 		mapped.tag = "rectangle"
 		mapped.adamic = def.output.Name
-		mapped.c = "adamic_apple_rectangle"
+		mapped.cType = "adamic_apple_rectangle"
 		mapped.reference = def
 		return mapped, nil
 	}
-	if q == "id" {
+	if spelled == "id" {
 		// Any object: every object the bridge holds is an NSObject (FoundationObject).
-		q = "NSObject *"
+		spelled = "NSObject *"
 	}
-	if q == "NSString *" {
+	if spelled == "NSString *" {
 		mapped.tag = "string"
 		mapped.adamic = "string"
-		mapped.c = "id"
+		mapped.cType = "id"
 	} else {
-		if strings.Count(q, "*") > 1 {
+		if strings.Count(spelled, "*") > 1 {
 			return mapped, fmt.Errorf("pointer-to-pointer types are not carried by the bridge")
 		}
-		base = strings.TrimSpace(strings.TrimSuffix(q, "*"))
+		base = strings.TrimSpace(strings.TrimSuffix(spelled, "*"))
 		def := generator.types[base]
 		if strings.HasPrefix(base, "id<") {
 			def = generator.protocol(strings.TrimSuffix(strings.TrimPrefix(base, "id<"), ">"))
@@ -784,12 +799,12 @@ func (generator *generator) native(writtenType writtenType, parent string, resul
 		if def == nil || def.declaration.Kind != naming.Class && def.declaration.Kind != naming.Protocol {
 			return mapped, fmt.Errorf("unsupported or unbound native type %q", writtenType.Qual)
 		}
-		if !strings.HasSuffix(q, "*") && !strings.HasPrefix(q, "id<") {
+		if !strings.HasSuffix(spelled, "*") && !strings.HasPrefix(spelled, "id<") {
 			return mapped, fmt.Errorf("object type needs a pointer")
 		}
 		mapped.tag = "object"
 		mapped.adamic = def.output.Name
-		mapped.c = "id"
+		mapped.cType = "id"
 		mapped.reference = def
 	}
 	if mapped.nullable {
@@ -804,7 +819,7 @@ func (generator *generator) native(writtenType writtenType, parent string, resul
 // block(object?,object?,object?). Its parameters are named argument1 onward until blockNames
 // reads the header's names.
 func (generator *generator) block(written, parent string) (nativeType, error) {
-	mapped := nativeType{header: cleanType(written), c: "id"}
+	mapped := nativeType{header: cleanType(written), cType: "id"}
 	caret := strings.Index(written, "(^")
 	close := strings.Index(written[caret:], ")")
 	if caret < 0 || close < 0 {
@@ -842,21 +857,24 @@ func (generator *generator) block(written, parent string) (nativeType, error) {
 	return mapped, nil
 }
 
+// attributeGroup is one __attribute__((...)) group.
+var attributeGroup = regexp.MustCompile(`__attribute__\(\([^)]*(?:\([^)]*\)[^)]*)*\)\)`)
+
+// macroWord is a macro that spells an attribute, a word in capitals with an underscore in it.
+var macroWord = regexp.MustCompile(`^[A-Z][A-Z0-9_]*_[A-Z0-9_]*$`)
+
 // withoutAttributes drops what only annotates a type: __attribute__((...)) groups, and the macros
 // that spell them (NS_SWIFT_SENDABLE void is a void).
 func withoutAttributes(text string) string {
-	text = attributeGroup.ReplaceAllString(text, " ")
+	stripped := attributeGroup.ReplaceAllString(text, " ")
 	words := []string{}
-	for _, word := range strings.Fields(text) {
+	for _, word := range strings.Fields(stripped) {
 		if !macroWord.MatchString(word) {
 			words = append(words, word)
 		}
 	}
 	return strings.Join(words, " ")
 }
-
-var attributeGroup = regexp.MustCompile(`__attribute__\(\([^)]*(?:\([^)]*\)[^)]*)*\)\)`)
-var macroWord = regexp.MustCompile(`^[A-Z][A-Z0-9_]*_[A-Z0-9_]*$`)
 
 // splitTopLevel splits a parameter list at the commas outside any parentheses or angle brackets.
 func splitTopLevel(list string) []string {
@@ -876,6 +894,9 @@ func splitTopLevel(list string) []string {
 	}
 	return append(parts, strings.TrimSpace(list[start:]))
 }
+
+// identifierPattern is a parameter name a header may write.
+var identifierPattern = regexp.MustCompile(`^[a-z][A-Za-z0-9]*$`)
 
 // blockNames gives a block's closure type the parameter names its header wrote
 // (completionHandler:(void (^)(NSData *data, NSURLResponse *response, NSError *error))), where
@@ -930,8 +951,6 @@ func blockNames(native nativeType, source string) nativeType {
 	native.adamic = "(" + strings.Join(types, ", ") + ") => void"
 	return native
 }
-
-var identifierPattern = regexp.MustCompile(`^[a-z][A-Za-z0-9]*$`)
 
 func (generator *generator) sourceRange(node *node) (string, error) {
 	if !node.Begin.Valid || !node.End.Valid || node.Begin.File != node.End.File {

@@ -24,17 +24,20 @@ func readUnionViewAt(emitter *emitter, property ir.Property, object string) (str
 		property.Absent && !contract.Undefined ||
 		(property.Optional || property.Absent) && contract.Of == ir.Closure ||
 		property.Method {
+		// Invariant: lowering stops each of these reads before emission (unemittableCheckedViewRead): an unsupported
+		// contract, an absent field whose union lacks undefined, an optional callable, and a method read.
 		panic("compiler bug: unavailable checked union read")
 	}
-	if object == "" {
-		object = emitter.value(property.Object)
+	receiver := object
+	if receiver == "" {
+		receiver = emitter.value(property.Object)
 	}
 	if property.Optional {
-		return throughOptionalReceiver(emitter, property, object, readUnionViewAt), true
+		return throughOptionalReceiver(emitter, property, receiver, readUnionViewAt), true
 	}
 	raw := fmt.Sprintf(
 		"adamicReadField(%s,%s,%s,false,%t,%s)",
-		object,
+		receiver,
 		quote(property.Name),
 		quote(property.View),
 		property.Absent,
@@ -75,6 +78,7 @@ func readUnionViewAt(emitter *emitter, property ir.Property, object string) (str
 			test = "v===undefined || (" + test + ")"
 		}
 		if test == "" {
+			// Invariant: a narrowed read's type is one a view's union member can be, each with its test above.
 			panic("compiler bug: unavailable narrowed union read")
 		}
 		checked = "((v)=>{if (!(" +

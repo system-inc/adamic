@@ -20,7 +20,8 @@ func runViewNode(test *testing.T, source, stdout, stderr string, exit int) {
 	test.Helper()
 	command := toolchain.Command("node", "--input-type=module")
 	command.Stdin = strings.NewReader(source)
-	var out, errout bytes.Buffer
+	var out bytes.Buffer
+	var errout bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errout
 	runError := command.Run()
 	code := 0

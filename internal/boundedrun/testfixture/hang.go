@@ -3,7 +3,9 @@ package testfixture
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -23,14 +25,16 @@ func Tree(test *testing.T, name string, startupDelay ...time.Duration) (string, 
 	pidfile := filepath.Join(directory, "pid")
 	groupfile := filepath.Join(directory, "group")
 	test.Cleanup(func() {
-		data, _ := os.ReadFile(pidfile)
-		pid, _ := strconv.Atoi(strings.TrimSpace(string(data)))
-		groupBytes, _ := os.ReadFile(groupfile)
-		group, _ := strconv.Atoi(strings.TrimSpace(string(groupBytes)))
+		pid := recordedNumber(test, pidfile)
+		group := recordedNumber(test, groupfile)
 		if group > 0 && group != syscall.Getpgrp() {
-			_ = syscall.Kill(-group, syscall.SIGKILL)
+			// Ignored: this is a backstop after the test, whose code under test already stopped the tree, so the
+			// group is usually gone, and a sweep that fails cannot change the test's verdict.
+			syscall.Kill(-group, syscall.SIGKILL)
 		} else if pid > 0 {
-			_ = syscall.Kill(pid, syscall.SIGKILL)
+			// Ignored: this is a backstop after the test, whose code under test already stopped the tree, so the
+			// leader is usually gone, and a sweep that fails cannot change the test's verdict.
+			syscall.Kill(pid, syscall.SIGKILL)
 		}
 	})
 	delay := time.Duration(0)
@@ -50,6 +54,29 @@ func Tree(test *testing.T, name string, startupDelay ...time.Duration) (string, 
 		test.Fatal(writeError)
 	}
 	return child, heartbeat
+}
+
+// recordedNumber is the number the tree's script wrote to path, or 0 when it wrote none: a tree whose script never
+// ran, or is still writing, leaves no number and nothing of its own to stop. Anything else unreadable fails the test.
+func recordedNumber(test *testing.T, path string) int {
+	data, readError := os.ReadFile(path)
+	if errors.Is(readError, fs.ErrNotExist) {
+		return 0
+	}
+	if readError != nil {
+		test.Errorf("reading the tree's %s: %v", filepath.Base(path), readError)
+		return 0
+	}
+	text := strings.TrimSpace(string(data))
+	if text == "" {
+		return 0
+	}
+	number, parseError := strconv.Atoi(text)
+	if parseError != nil {
+		test.Errorf("the tree's %s holds %q, not a number: %v", filepath.Base(path), text, parseError)
+		return 0
+	}
+	return number
 }
 
 func AssertStopped(test *testing.T, started time.Time, heartbeat, diagnostic, child string) {

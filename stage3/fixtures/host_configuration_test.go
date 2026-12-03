@@ -54,6 +54,7 @@ func TestHostConfigurationFixtureReaders(test *testing.T) {
 		}
 		for _, mode := range modes {
 			test.Run(reader+"/"+mode, func(test *testing.T) {
+				test.Parallel()
 				root := test.TempDir()
 				// Metadata readers see the whole union, including configured entries.
 				walkError := filepath.WalkDir(".", func(path string, entry fs.DirEntry, pathError error) error {

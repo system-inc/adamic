@@ -3,9 +3,11 @@
 package testguard
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -17,8 +19,8 @@ const Budget = 10 * time.Minute
 const Ceiling = 60 * time.Minute
 
 // Re-exec the importing test binary, then replace it with the original child.
-// RLIMIT_CPU counts this process's own CPU, never time waiting for a core.
-// The hard limit prevents a child handling SIGXCPU from evading the guard.
+// `RLIMIT_CPU` counts this process's own CPU, never time waiting for a core.
+// The hard limit prevents a child handling `SIGXCPU` from evading the guard.
 func init() {
 	if os.Getenv(marker) != "1" {
 		return
@@ -34,12 +36,17 @@ func init() {
 		syscall.RLIMIT_CPU,
 		&syscall.Rlimit{Cur: seconds, Max: seconds + 1},
 	); setrlimitError != nil {
+		// Ignored: exit 125 already reports the failed setup, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "child CPU guard setup:", setrlimitError)
 		os.Exit(125)
 	}
-	os.Unsetenv(marker)
+	// The original child runs without the marker, so its own testguard init leaves it alone.
+	environment := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, marker+"=")
+	})
 	argv := os.Args[3:]
-	if execError := syscall.Exec(argv[0], argv, os.Environ()); execError != nil {
+	if execError := syscall.Exec(argv[0], argv, environment); execError != nil {
+		// Ignored: exit 125 already reports the failed exec, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "child CPU guard exec:", execError)
 		os.Exit(125)
 	}
@@ -47,6 +54,9 @@ func init() {
 
 // PrepareCPU installs Run's re-exec CPU limit without starting the command.
 // Callers using childguard must retain Run's wall ceiling themselves.
+//
+// Mutates: command its Path, Args, Env and process group become the re-exec through this binary's CPU guard, the
+// preparation the caller hands it over for, and the caller starts that same command afterwards.
 func PrepareCPU(command *exec.Cmd, budget time.Duration) error {
 	if command.Err != nil {
 		return command.Err
@@ -74,7 +84,7 @@ func Run(command *exec.Cmd, budget, ceiling time.Duration) error {
 	if prepareCpuError := PrepareCPU(command, budget); prepareCpuError != nil {
 		return prepareCpuError
 	}
-	var err error
+	var waitError error
 	if startError := command.Start(); startError != nil {
 		return startError
 	}
@@ -83,21 +93,31 @@ func Run(command *exec.Cmd, budget, ceiling time.Duration) error {
 	timer := time.NewTimer(ceiling)
 	defer timer.Stop()
 	select {
-	case err = <-done:
+	case waitError = <-done:
 		// Clean up descendants even if the group leader exited first.
-		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		// Ignored: the leader's own result below is the outcome, and this kill only sweeps descendants left in its
+		// group, which answers `ESRCH` when none are.
+		syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	case <-timer.C:
-		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 		<-done
+		if killError != nil && !errors.Is(killError, syscall.ESRCH) {
+			return fmt.Errorf("%s: wall backstop exceeded: ceiling %s: killing its process group: %w", label, ceiling, killError)
+		}
 		return fmt.Errorf("%s: wall backstop exceeded: ceiling %s", label, ceiling)
 	}
-	if err != nil && command.ProcessState != nil {
+	if waitError != nil && command.ProcessState != nil {
 		cpu := command.ProcessState.UserTime() + command.ProcessState.SystemTime()
-		status := command.ProcessState.Sys().(syscall.WaitStatus)
+		status, isWaitStatus := command.ProcessState.Sys().(syscall.WaitStatus)
+		if !isWaitStatus {
+			// Invariant: this package builds only where syscall has Setrlimit and Kill, the POSIX systems, and there
+			// os.ProcessState.Sys is always a syscall.WaitStatus.
+			panic(fmt.Sprintf("process state is %T, not a syscall.WaitStatus", command.ProcessState.Sys()))
+		}
 		if status.Signaled() &&
 			(status.Signal() == syscall.SIGXCPU || (status.Signal() == syscall.SIGKILL && cpu >= budget)) {
-			return fmt.Errorf("%s: child CPU hang guard exceeded: CPU %s, budget %s: %w", label, cpu, budget, err)
+			return fmt.Errorf("%s: child CPU hang guard exceeded: CPU %s, budget %s: %w", label, cpu, budget, waitError)
 		}
 	}
-	return err
+	return waitError
 }

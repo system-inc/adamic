@@ -191,7 +191,8 @@ func mismatchLine(outcome Outcome) string {
 func firstDifference(node Run, other Run, name string) string {
 	expected, actual := strings.Split(string(node.Stdout), "\n"), strings.Split(string(other.Stdout), "\n")
 	for index := range max(len(expected), len(actual)) {
-		var want, got string
+		var want string
+		var got string
 		if index < len(expected) {
 			want = expected[index]
 		}
@@ -269,7 +270,12 @@ func Reduce(
 	}
 	var tried atomic.Int64
 	keep := func(candidate Reducible) bool {
-		tree := candidate.(*sourceTree)
+		tree, isSourceTree := candidate.(*sourceTree)
+		if !isSourceTree {
+			// Invariant: reduce hands keep only candidates of the tree it was given, and a sourceTree's are
+			// sourceTrees.
+			panic(fmt.Sprintf("reducing source reached a %T", candidate))
+		}
 		if !tree.parse().clean {
 			return false
 		}

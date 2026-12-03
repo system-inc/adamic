@@ -117,7 +117,7 @@ func TestNodeLibraryDamagedBundleError(test *testing.T) {
 			Data: []byte(`{"name":"@types/node","version":"25.3.3"}`),
 		}},
 	} {
-		_, nodeTypesIndexFromFsError := nodeTypesIndexFromFS(files)
+		_, nodeTypesIndexFromFsError := nodeTypesIndexFromFileSystem(files)
 		if nodeTypesIndexFromFsError == nil ||
 			!strings.Contains(nodeTypesIndexFromFsError.Error(), "reinstall Adamic") ||
 			strings.Contains(nodeTypesIndexFromFsError.Error(), "stage3/") ||

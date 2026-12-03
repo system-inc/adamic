@@ -9,6 +9,8 @@ import (
 func (javascriptEmitter *emitter) jsonDescriptor(schema ir.JSONDecodeSchema) string {
 	descriptor, encodeError := json.Marshal(schema)
 	if encodeError != nil {
+		// Invariant: a schema encodes only strings, integers, booleans and lists of them, its float kept out of the
+		// encoding, so it always encodes as JSON.
 		panic(encodeError)
 	}
 	key := string(descriptor)

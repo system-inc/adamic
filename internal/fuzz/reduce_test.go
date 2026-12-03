@@ -12,7 +12,8 @@ import (
 func TestSourceTreeCutsAtItems(test *testing.T) {
 	test.Parallel()
 	tree := newSourceTree("cut.ts", "f(a, b, c,);\n[1, 2];\n")
-	var arguments, elements = -1, -1
+	arguments := -1
+	elements := -1
 	for list := range tree.Lists() {
 		switch tree.Items(list) {
 		case 3:

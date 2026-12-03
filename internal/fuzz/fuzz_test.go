@@ -301,7 +301,9 @@ func TestSharedSliceCutsShare(test *testing.T) {
 	if !sawNested || !sawConstant || !sawEnd {
 		test.Errorf("scenes missing a kind: nested %v constant %v to-the-end %v", sawNested, sawConstant, sawEnd)
 	}
-	var sawProbe, sawLong, sawSlice bool
+	var sawProbe bool
+	var sawLong bool
+	var sawSlice bool
 	for seed := uint64(1); seed <= 24; seed++ {
 		source := Generate(seed).Source()
 		if strings.Contains(source, "function share") &&

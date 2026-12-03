@@ -7,6 +7,19 @@ import (
 	"testing"
 )
 
+// hostBindingHeadings are the audit table's columns, in order.
+var hostBindingHeadings = []string{
+	"Name",
+	"Declaration",
+	"Node",
+	"native",
+	"javascript",
+	"wasm32",
+	"Model",
+	"Divergence",
+	"Ruling",
+}
+
 // The host-binding table is an axiom under Language's audit (#00qn5az): docs/axioms/host-bindings.md's
 // Rows section and host_bindings.json say the same rows, cell for cell, both ways, and every row names
 // the ruling or task that made it. A row is its name in its declaration's file, so core.ts's process and
@@ -46,19 +59,6 @@ func TestHostBindingsAudit(test *testing.T) {
 			test.Errorf("%s: the audit's row names no ruling", key)
 		}
 	}
-}
-
-// hostBindingHeadings are the audit table's columns, in order.
-var hostBindingHeadings = []string{
-	"Name",
-	"Declaration",
-	"Node",
-	"native",
-	"javascript",
-	"wasm32",
-	"Model",
-	"Divergence",
-	"Ruling",
 }
 
 // hostBindingKey names a row as the table keys it, its name in its declaration's file.

@@ -150,6 +150,7 @@ int main(void) {
 			code = strings.Replace(code, "adamic_release(results);", "(void)results;", 1)
 		}
 		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			directory := test.TempDir()
 			if writeError := os.WriteFile(filepath.Join(directory, "main.c"), []byte(code), 0o600); writeError != nil {
 				test.Fatal(writeError)

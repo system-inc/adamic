@@ -46,6 +46,13 @@ var CountsLine = regexp.MustCompile(
 // IntentionalExitLine is emitted only by the runtime exit primitive in counted/leak-check runs.
 var IntentionalExitLine = regexp.MustCompile(`(?m)^adamic: intentional exit: status (\d+)\n`)
 
+// runtimeRecords are the fixed records the runtime may write between an intentional exit's marker and its counts:
+// graph counters, the heap's released chunks (#vea9pph) and the weak collections' entries, never arbitrary
+// diagnostics.
+var runtimeRecords = regexp.MustCompile(
+	`^(adamic: graph counts: regions \d+ merges \d+\n)?(adamic: heap counts: released \d+\n)?(adamic: weak entries: live \d+ peak \d+\n)?`,
+)
+
 func intentionalExit(run Run) bool {
 	match := IntentionalExitLine.FindSubmatch(run.Stderr)
 	if match == nil {
@@ -60,12 +67,7 @@ func intentionalExit(run Run) bool {
 	if len(tail) == 0 {
 		return true
 	}
-	// Graph counters, the heap's released chunks (#vea9pph) and the weak collections' entries are fixed
-	// runtime records, never arbitrary diagnostics.
-	records := regexp.MustCompile(
-		`^(adamic: graph counts: regions \d+ merges \d+\n)?(adamic: heap counts: released \d+\n)?(adamic: weak entries: live \d+ peak \d+\n)?`,
-	)
-	tail = records.ReplaceAll(tail, nil)
+	tail = runtimeRecords.ReplaceAll(tail, nil)
 	location := CountsLine.FindIndex(tail)
 	return location != nil && location[0] == 0 && location[1] == len(tail)
 }
@@ -221,7 +223,8 @@ func bounded(test testing.TB, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	captureToError := childguard.CaptureTo(timeoutContext, command, &stdout, &stderr)
 	var exitError *exec.ExitError
 	if captureToError != nil && !errors.As(captureToError, &exitError) {

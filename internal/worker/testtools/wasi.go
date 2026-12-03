@@ -1,4 +1,4 @@
-// Package testtools locates setup.sh's WASI SDK for Worker integration tests.
+// Package testtools locates setup.sh's `wasi-sdk` for Worker integration tests.
 package testtools
 
 import (
@@ -30,6 +30,8 @@ func ConfigureWASI() {
 		root = filepath.Clean(root)
 		if info, statError := os.Stat(root); statError == nil && info.IsDir() {
 			if setenvError := os.Setenv("WASI_SYSROOT", root); setenvError != nil {
+				// Invariant: Setenv refuses only a key that is empty or holds = or NUL, or a value that holds NUL, and
+				// the key is a constant while root is built from environment values, which never hold NUL.
 				panic(setenvError)
 			}
 			return

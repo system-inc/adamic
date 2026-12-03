@@ -124,7 +124,7 @@ func TestPatterns(test *testing.T) {
 			test.Errorf("record missing %q", want)
 		}
 	}
-	if readAstError := readAST(strings.NewReader(
+	if readAstError := readAst(strings.NewReader(
 		`{"kind":"TranslationUnitDecl","inner":[{"kind":"VarDecl","inner":[{"kind":"ObjCBoolLiteralExpr","value":true}]}]}`,
 	), func(*node) error { return nil }); readAstError != nil {
 		test.Fatal("boolean AST literal rejected", readAstError)
@@ -320,7 +320,7 @@ func TestDocumentOrderFileDelta(test *testing.T) {
  {"kind":"ObjCInterfaceDecl","name":"Third","loc":{"file":"A.h","offset":5}}
  ]}`
 	var files []string
-	if readAstError := readAST(
+	if readAstError := readAst(
 		strings.NewReader(input),
 		func(node *node) error { files = append(files, node.Location.File); return nil },
 	); readAstError != nil {
@@ -337,19 +337,30 @@ type oneByteReader struct {
 }
 
 func (reader *oneByteReader) Read(data []byte) (int, error) {
-	if len(data) > 1 {
-		data = data[:1]
+	window := data
+	if len(window) > 1 {
+		window = window[:1]
 	}
-	n, readError := reader.reader.Read(data)
-	reader.consumed += n
-	return n, readError
+	count, readError := reader.reader.Read(window)
+	reader.consumed += count
+	return count, readError
+}
+
+// quoted is text as a JSON string, for splicing a path into a hand-written AST.
+func quoted(test *testing.T, text string) string {
+	test.Helper()
+	encoded, marshalError := json.Marshal(text)
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
+	return string(encoded)
 }
 func TestStreamVisitsBeforeEOF(test *testing.T) {
 	test.Parallel()
 	input := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"First"},{"kind":"ObjCInterfaceDecl","name":"Second"}]}`
 	reader := &oneByteReader{reader: strings.NewReader(input)}
 	count := 0
-	if readAstError := readAST(reader, func(node *node) error {
+	if readAstError := readAst(reader, func(node *node) error {
 		count++
 		if count == 1 && reader.consumed >= len(input) {
 			test.Error("whole AST buffered before first declaration")
@@ -362,7 +373,7 @@ func TestStreamVisitsBeforeEOF(test *testing.T) {
 		test.Fatal("lost declarations")
 	}
 	for _, bad := range []string{`{}`, `{"kind":"NotAnAST","inner":[]}`, input + `{}`, input[:len(input)-2]} {
-		if readAstError := readAST(strings.NewReader(bad), func(*node) error { return nil }); readAstError == nil {
+		if readAstError := readAst(strings.NewReader(bad), func(*node) error { return nil }); readAstError == nil {
 			test.Errorf("invalid AST accepted: %s", bad)
 		}
 	}
@@ -371,8 +382,8 @@ func TestGenerationErrors(test *testing.T) {
 	test.Parallel()
 	configuration := fixtureConfiguration(test)
 	ast := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"NSError","loc":{"file":FILE,"offset":1},"inner":[{"kind":"ObjCRootClassAttr"}]},{"kind":"ObjCInterfaceDecl","name":"FoundationError","loc":{"offset":2},"inner":[{"kind":"ObjCRootClassAttr"}]}]}`
-	file, _ := json.Marshal(filepath.Join(configuration.Frameworks[1].Headers, "Fixture.h"))
-	ast = strings.ReplaceAll(ast, "FILE", string(file))
+	file := quoted(test, filepath.Join(configuration.Frameworks[1].Headers, "Fixture.h"))
+	ast = strings.ReplaceAll(ast, "FILE", file)
 	if _, generateError := Generate(
 		strings.NewReader(ast),
 		configuration,
@@ -585,13 +596,13 @@ func TestDeprecatedIn(test *testing.T) {
 func TestImportNameCollision(test *testing.T) {
 	test.Parallel()
 	configuration := fixtureConfiguration(test)
-	first, _ := json.Marshal(filepath.Join(configuration.Frameworks[0].Headers, "Fixture.h"))
-	second, _ := json.Marshal(filepath.Join(configuration.Frameworks[1].Headers, "Fixture.h"))
+	first := quoted(test, filepath.Join(configuration.Frameworks[0].Headers, "Fixture.h"))
+	second := quoted(test, filepath.Join(configuration.Frameworks[1].Headers, "Fixture.h"))
 	input := `{"kind":"TranslationUnitDecl","inner":[
  {"kind":"ObjCInterfaceDecl","name":"NSView","loc":{"file":FIRST,"offset":1},"inner":[{"kind":"ObjCRootClassAttr"},{"kind":"ObjCMethodDecl","name":"takeOther:","instance":true,"returnType":{"qualType":"void"},"inner":[{"kind":"ParmVarDecl","name":"other","type":{"qualType":"UIView * _Nonnull"}}]}]},
  {"kind":"ObjCInterfaceDecl","name":"UIView","loc":{"file":SECOND,"offset":2},"inner":[{"kind":"ObjCRootClassAttr"}]}
  ]}`
-	input = strings.ReplaceAll(strings.ReplaceAll(input, "FIRST", string(first)), "SECOND", string(second))
+	input = strings.ReplaceAll(strings.ReplaceAll(input, "FIRST", first), "SECOND", second)
 	if _, generateError := Generate(
 		strings.NewReader(input),
 		configuration,
@@ -854,13 +865,13 @@ func TestMovedHeaders(test *testing.T) {
 		Platform:   "macos",
 		ReadSource: func(string) ([]byte, error) { return nil, nil },
 	}
-	moved, _ := json.Marshal(filepath.Join(root, "CoreFoundation.framework/Headers/CFCGTypes.h"))
-	elsewhere, _ := json.Marshal(filepath.Join(root, "CoreFoundation.framework/Headers/CFBase.h"))
+	moved := quoted(test, filepath.Join(root, "CoreFoundation.framework/Headers/CFCGTypes.h"))
+	elsewhere := quoted(test, filepath.Join(root, "CoreFoundation.framework/Headers/CFBase.h"))
 	input := `{"kind":"TranslationUnitDecl","inner":[
  {"kind":"RecordDecl","name":"CGRect","tagUsed":"struct","completeDefinition":true,"loc":{"file":MOVED,"offset":1}},
  {"kind":"RecordDecl","name":"CFRange","tagUsed":"struct","completeDefinition":true,"loc":{"file":ELSEWHERE,"offset":1}}
  ]}`
-	input = strings.ReplaceAll(strings.ReplaceAll(input, "MOVED", string(moved)), "ELSEWHERE", string(elsewhere))
+	input = strings.ReplaceAll(strings.ReplaceAll(input, "MOVED", moved), "ELSEWHERE", elsewhere)
 	output, generateError := Generate(strings.NewReader(input), configuration)
 	if generateError != nil {
 		test.Fatal(generateError)

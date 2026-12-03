@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -14,8 +13,8 @@ import (
 	"github.com/system-inc/adamic/internal/native"
 )
 
-// Not parallel: main reads process-wide os.Args.
 func TestRuntimeFeaturesMatchNode(test *testing.T) {
+	test.Parallel()
 	fixture := "../../../internal/oracle/testdata/closure_convention_nested.a"
 	program, loadError := load.Load([]string{fixture})
 	if loadError != nil {
@@ -29,10 +28,10 @@ func TestRuntimeFeaturesMatchNode(test *testing.T) {
 		test.Fatal("fixture does not enable closure convention")
 	}
 	binary := filepath.Join(test.TempDir(), "program")
-	previous := os.Args
-	defer func() { os.Args = previous }()
-	os.Args = []string{"decode-ascii", "../../../internal/native_runtime/c", fixture, "native", binary}
-	main()
+	runError := run([]string{"decode-ascii", "../../../internal/native_runtime/c", fixture, "native", binary})
+	if runError != nil {
+		test.Fatal(runError)
+	}
 	timeoutContext, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	actual, combinedOutputError := exec.CommandContext(timeoutContext, binary).CombinedOutput()

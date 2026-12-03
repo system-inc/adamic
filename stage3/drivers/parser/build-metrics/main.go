@@ -5,6 +5,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strconv"
 	"time"
@@ -15,40 +16,53 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 6 {
-		panic("usage: build-metrics C OUTPUT MODE JOBS REPORT")
+	built, metricsError := metrics(os.Args)
+	if metricsError != nil {
+		// Ignored: exit 2 already reports the failure, as the panic it replaces did, and stderr is the only place
+		// left to say why.
+		fmt.Fprintln(os.Stderr, "build-metrics: "+metricsError.Error())
+		os.Exit(2)
 	}
-	source, err := os.ReadFile(os.Args[1])
-	if err != nil {
-		panic(err)
+	if !built {
+		os.Exit(1)
 	}
-	jobs, err := strconv.Atoi(os.Args[4])
-	if err != nil {
-		panic(err)
+}
+
+// metrics builds the C at arguments[1] into arguments[2] and writes the build's report to arguments[5], saying whether
+// the build succeeded. arguments is the command line as os.Args holds it, its program name first.
+func metrics(arguments []string) (bool, error) {
+	if len(arguments) != 6 {
+		return false, fmt.Errorf("usage: build-metrics C OUTPUT MODE JOBS REPORT")
 	}
-	options := native_runtime.Options{Split: os.Args[3] != "unsplit", Jobs: jobs}
+	source, readError := os.ReadFile(arguments[1])
+	if readError != nil {
+		return false, fmt.Errorf("reading %s: %w", arguments[1], readError)
+	}
+	jobs, parseError := strconv.Atoi(arguments[4])
+	if parseError != nil {
+		return false, fmt.Errorf("reading the job count: %w", parseError)
+	}
+	options := native_runtime.Options{Split: arguments[3] != "unsplit", Jobs: jobs}
 	started := time.Now()
-	buildErr := native.Build(string(source), os.Args[2], options)
-	result := map[string]any{"mode": os.Args[3], "jobs": jobs,
+	buildError := native.Build(string(source), arguments[2], options)
+	result := map[string]any{"mode": arguments[3], "jobs": jobs,
 		"native_build_wall_seconds": time.Since(started).Seconds(),
 		"timing_scope":              "native.Build only: runtime preparation, splitting, preprocessing, object cache, clang compilation and linking; excludes checking, lowering and C emission", "flags": native_runtime.Flags(options)}
-	if buildErr != nil {
-		result["error"] = buildErr.Error()
+	if buildError != nil {
+		result["error"] = buildError.Error()
 	} else {
-		stat, err := os.Stat(os.Args[2])
-		if err != nil {
-			panic(err)
+		stat, statError := os.Stat(arguments[2])
+		if statError != nil {
+			return false, fmt.Errorf("reading the built binary: %w", statError)
 		}
 		result["binary_bytes"] = stat.Size()
 	}
-	data, err := json.MarshalIndent(result, "", "  ")
-	if err != nil {
-		panic(err)
+	data, marshalError := json.MarshalIndent(result, "", "  ")
+	if marshalError != nil {
+		return false, fmt.Errorf("encoding the report: %w", marshalError)
 	}
-	if err := os.WriteFile(os.Args[5], append(data, '\n'), 0644); err != nil {
-		panic(err)
+	if writeError := os.WriteFile(arguments[5], append(data, '\n'), 0o644); writeError != nil {
+		return false, fmt.Errorf("writing %s: %w", arguments[5], writeError)
 	}
-	if buildErr != nil {
-		os.Exit(1)
-	}
+	return buildError == nil, nil
 }

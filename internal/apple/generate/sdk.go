@@ -29,10 +29,18 @@ var sources embed.FS
 func Version() string {
 	hash := sha256.New()
 	for _, files := range []fs.FS{sources, naming.Sources} {
-		names, _ := fs.Glob(files, "*.go")
+		names, globError := fs.Glob(files, "*.go")
+		if globError != nil {
+			// Invariant: Glob fails only on a malformed pattern, and *.go is a well-formed constant.
+			panic(globError)
+		}
 		sort.Strings(names)
 		for _, name := range names {
-			content, _ := fs.ReadFile(files, name)
+			content, readFileError := fs.ReadFile(files, name)
+			if readFileError != nil {
+				// Invariant: files is an embedded file system and name came from globbing it, so the file is there.
+				panic(readFileError)
+			}
 			fmt.Fprintf(hash, "%s %d\n", name, len(content))
 			hash.Write(content)
 		}
@@ -40,24 +48,31 @@ func Version() string {
 	return hex.EncodeToString(hash.Sum(nil))[:16]
 }
 
+// sdkBuildPattern is how an SDK build reads, letters, digits and dots.
+var sdkBuildPattern = regexp.MustCompile(`^[A-Za-z0-9.]+$`)
+
 // SDKBuild is the build of Apple's SDK selected by sdk (macosx, iphoneos, ...), as Xcode names it.
 func SDKBuild(sdk string) (string, error) {
 	data, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-build-version").Output()
 	if outputError != nil {
-		return "", missingSDK(sdk, outputError)
+		return "", missingSdk(sdk, outputError)
 	}
 	build := strings.TrimSpace(string(data))
-	if !regexp.MustCompile(`^[A-Za-z0-9.]+$`).MatchString(build) {
+	if !sdkBuildPattern.MatchString(build) {
 		return "", fmt.Errorf("Apple's SDK %s has an unreadable build %q", sdk, build)
 	}
 	return build, nil
 }
 
+// sdkVersionPattern is how an SDK version reads, numbers joined by dots.
+var sdkVersionPattern = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`)
+
 // FromSDK generates bindings for frameworks from Apple's SDK selected by sdk, through the SDK's own
 // clang, for platform (macos, ios, ...; empty takes the SDK's).
 func FromSDK(callerContext context.Context, sdk, platform string, frameworks []string) (Output, error) {
-	if platform == "" {
-		platform = map[string]string{
+	targetPlatform := platform
+	if targetPlatform == "" {
+		targetPlatform = map[string]string{
 			"macosx":           "macos",
 			"iphoneos":         "ios",
 			"iphonesimulator":  "ios",
@@ -68,13 +83,13 @@ func FromSDK(callerContext context.Context, sdk, platform string, frameworks []s
 			"xros":             "visionos",
 			"xrsimulator":      "visionos",
 		}[sdk]
-		if platform == "" {
+		if targetPlatform == "" {
 			return Output{}, fmt.Errorf("unknown SDK %s: name its platform", sdk)
 		}
 	}
 	data, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-path").Output()
 	if outputError != nil {
-		return Output{}, missingSDK(sdk, outputError)
+		return Output{}, missingSdk(sdk, outputError)
 	}
 	sdkPath := strings.TrimSpace(string(data))
 	versionData, outputError := exec.Command("xcrun", "--sdk", sdk, "--show-sdk-version").Output()
@@ -82,7 +97,7 @@ func FromSDK(callerContext context.Context, sdk, platform string, frameworks []s
 		return Output{}, fmt.Errorf("Apple's SDK %s version: %w", sdk, outputError)
 	}
 	version := strings.TrimSpace(string(versionData))
-	if !regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`).MatchString(version) {
+	if !sdkVersionPattern.MatchString(version) {
 		return Output{}, fmt.Errorf("invalid SDK version %q", version)
 	}
 	operatingSystem := map[string]string{
@@ -91,9 +106,9 @@ func FromSDK(callerContext context.Context, sdk, platform string, frameworks []s
 		"tvos":     "tvos",
 		"watchos":  "watchos",
 		"visionos": "xros",
-	}[platform]
+	}[targetPlatform]
 	if operatingSystem == "" {
-		return Output{}, fmt.Errorf("unsupported target platform %q", platform)
+		return Output{}, fmt.Errorf("unsupported target platform %q", targetPlatform)
 	}
 	target := "arm64-apple-" + operatingSystem + version
 	if strings.Contains(sdk, "simulator") {
@@ -104,7 +119,7 @@ func FromSDK(callerContext context.Context, sdk, platform string, frameworks []s
 		return Output{}, outputError
 	}
 	headerRoot := filepath.Join(sdkPath, "System", "Library", "Frameworks")
-	configuration, frameworkConfigurationError := FrameworkConfiguration(headerRoot, platform, frameworks)
+	configuration, frameworkConfigurationError := FrameworkConfiguration(headerRoot, targetPlatform, frameworks)
 	if frameworkConfigurationError != nil {
 		return Output{}, frameworkConfigurationError
 	}
@@ -112,9 +127,12 @@ func FromSDK(callerContext context.Context, sdk, platform string, frameworks []s
 	if temporaryFileError != nil {
 		return Output{}, temporaryFileError
 	}
+	// Ignored: the umbrella is a scratch header under the system's temporary directory, read by clang before this
+	// runs, so a failed removal leaves only scratch behind and changes nothing generated.
 	defer os.Remove(umbrella.Name())
 	for _, name := range frameworks {
 		if _, fprintfError := fmt.Fprintf(umbrella, "#import <%s/%s.h>\n", name, name); fprintfError != nil {
+			// Ignored: the failed write is returned, which is the outcome, and the scratch file is removed above.
 			umbrella.Close()
 			return Output{}, fprintfError
 		}
@@ -140,6 +158,9 @@ func ClangArguments() []string {
 	}
 }
 
+// frameworkNamePattern is how a framework's name reads, a letter and then letters, digits and underscores.
+var frameworkNamePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
+
 // FrameworkConfiguration names each framework's public headers below headerRoot, refusing a name
 // twice or a framework with no headers.
 func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (Configuration, error) {
@@ -150,7 +171,7 @@ func FrameworkConfiguration(headerRoot, platform string, frameworks []string) (C
 			return Configuration{}, fmt.Errorf("duplicate framework %s", name)
 		}
 		seen[name] = true
-		if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`).MatchString(name) {
+		if !frameworkNamePattern.MatchString(name) {
 			return Configuration{}, fmt.Errorf("invalid framework name %q", name)
 		}
 		headers := filepath.Join(headerRoot, name+".framework", "Headers")
@@ -202,7 +223,7 @@ func CheckSDK(callerContext context.Context, sdk, directory string) error {
 
 // Discovery failures mean the selected SDK is unavailable. Filesystem and
 // process-launch failures other than missing xcrun remain ordinary errors.
-func missingSDK(sdk string, outputError error) error {
+func missingSdk(sdk string, outputError error) error {
 	var exit *exec.ExitError
 	if errors.Is(outputError, exec.ErrNotFound) || errors.As(outputError, &exit) {
 		return &platform.Missing{Platform: "darwin", Requirement: fmt.Sprintf("Apple's SDK %s: %v", sdk, outputError)}

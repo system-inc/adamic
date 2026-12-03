@@ -82,11 +82,11 @@ func (generator *generator) emitCheck() (string, error) {
 		if !call.function {
 			if call.instance {
 				receiver = "receiver"
-				typ := call.owner.node.Name + " *"
+				receiverType := call.owner.node.Name + " *"
 				if call.owner.declaration.Kind == "protocol" {
-					typ = "id<" + call.owner.node.Name + ">"
+					receiverType = "id<" + call.owner.node.Name + ">"
 				}
-				parameters = append(parameters, typ+" _Nonnull receiver")
+				parameters = append(parameters, receiverType+" _Nonnull receiver")
 			} else {
 				receiver = call.owner.node.Name
 			}
@@ -116,7 +116,7 @@ func (generator *generator) emitCheck() (string, error) {
 		for index, native := range call.parameters {
 			argument := fmt.Sprintf("argument%d", index)
 			if native.tag == "rectangle" {
-				// C's nominal struct types differ although their ABI agrees. Compare
+				// C's nominal struct types differ although their binary layout agrees. Compare
 				// each coordinate's size, offset and alignment before copying the bits.
 				header := native.header
 				fmt.Fprintf(
@@ -172,7 +172,7 @@ func (generator *generator) emitCheck() (string, error) {
 					call.selector,
 					index,
 				)
-			} else if native.c != "id" {
+			} else if native.cType != "id" {
 				fmt.Fprintf(
 					&text,
 					"\t_Static_assert(%s, \"%s parameter %d ABI\");\n",
@@ -201,10 +201,10 @@ func (generator *generator) emitCheck() (string, error) {
 			}
 			expression = "[" + receiver + " " + message + "]"
 		}
-		if call.result.c == "void" {
+		if call.result.cType == "void" {
 			text.WriteString("\t" + expression + ";\n")
 		} else {
-			if call.result.c != "id" {
+			if call.result.cType != "id" {
 				fmt.Fprintf(
 					&text,
 					"\t_Static_assert(%s, \"%s result ABI\");\n",
@@ -230,16 +230,16 @@ func checkKey(call checkCall) string {
 
 // compatible asserts that header is the C type a tag crosses as; a 64-bit integer may be spelled
 // long or long long (int64_t, the progress counts), the same 64 bits.
-func compatible(c, header string) string {
-	text := fmt.Sprintf("__builtin_types_compatible_p(%s, %s)", c, header)
-	if c == "long" || c == "unsigned long" {
-		text += fmt.Sprintf(" || __builtin_types_compatible_p(%s long, %s)", c, header)
+func compatible(cType, header string) string {
+	text := fmt.Sprintf("__builtin_types_compatible_p(%s, %s)", cType, header)
+	if cType == "long" || cType == "unsigned long" {
+		text += fmt.Sprintf(" || __builtin_types_compatible_p(%s long, %s)", cType, header)
 	}
 	return text
 }
 
 // Derive the witness's native types from the tags themselves, independently
-// of the mapper's metadata. This mirrors the documented bridge ABI.
+// of the mapper's metadata. This mirrors the C types the bridge documents.
 func tagCType(tag string) string {
 	switch tag {
 	case "void":

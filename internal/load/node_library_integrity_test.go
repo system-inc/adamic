@@ -34,6 +34,8 @@ func publishedNodeTypeFiles(test *testing.T, archive, integrity string) map[stri
 	if gzipError != nil {
 		test.Fatal(gzipError)
 	}
+	// Ignored: the gzip reader only reads from bytes in memory, and every byte it gave is checked below, so a failed
+	// close loses nothing the test reads.
 	defer compressed.Close()
 	reader := tar.NewReader(compressed)
 	files := map[string][]byte{}
@@ -108,7 +110,7 @@ func TestEmbeddedNodeTypesIntegrity(test *testing.T) {
 				test.Errorf("embedded byte mismatch: %s/%s", pin.Name, name)
 			}
 		}
-		err := fs.WalkDir(embeddedNodeTypes, "node_types/"+
+		walkDirectoryError := fs.WalkDir(embeddedNodeTypes, "node_types/"+
 			pin.Directory, func(file string, entry fs.DirEntry, pathError error) error {
 			if pathError != nil {
 				return pathError
@@ -122,8 +124,8 @@ func TestEmbeddedNodeTypesIntegrity(test *testing.T) {
 			}
 			return nil
 		})
-		if err != nil {
-			test.Fatal(err)
+		if walkDirectoryError != nil {
+			test.Fatal(walkDirectoryError)
 		}
 	}
 }

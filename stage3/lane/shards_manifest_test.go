@@ -34,7 +34,8 @@ func TestShardsMatchManifest(test *testing.T) {
 	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	var expected, actual []string
+	var expected []string
+	var actual []string
 	for _, row := range manifest.Units {
 		parts := strings.Split(row.Name, "-")
 		for index, part := range parts {

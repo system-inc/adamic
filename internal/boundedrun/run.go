@@ -38,85 +38,94 @@ type Cmd struct {
 
 // Command bounds execution and pipe draining. Release its context after reaping,
 // including failed starts. Successful completion also stops residual descendants.
-func Command(limit time.Duration, name string, args ...string) (*Cmd, func()) {
+func Command(limit time.Duration, name string, arguments ...string) (*Cmd, func()) {
+	childLimit := limit
 	if cap, parseError := strconv.ParseFloat(
 		os.Getenv("ADAMIC_CHILD_DEADLINE"),
 		64,
 	); parseError == nil && cap > 0 && cap < limit.Seconds() {
-		limit = time.Duration(cap * float64(time.Second))
+		childLimit = time.Duration(cap * float64(time.Second))
 	}
-	ctx, cancel := WithTimeout(context.Background(), limit)
-	command := CommandContext(ctx, name, args...)
+	timeoutContext, cancel := WithTimeout(context.Background(), childLimit)
+	command := CommandContext(timeoutContext, name, arguments...)
 	return command, cancel
 }
 
-func (cmd *Cmd) finish(sourceError error) error {
-	_ = Kill(cmd.Cmd)
-	if cmd.context.Err() != nil {
-		return fmt.Errorf("child %s: %w; process group killed", cmd.Path, context.Cause(cmd.context))
+func (command *Cmd) finish(sourceError error) error {
+	// Ignored: this sweeps descendants the leader left in its group, which answers os.ErrProcessDone when none are,
+	// and the leader's own result below is the outcome either way.
+	Kill(command.Cmd)
+	if command.context.Err() != nil {
+		return fmt.Errorf("child %s: %w; process group killed", command.Path, context.Cause(command.context))
 	}
 	if errors.Is(sourceError, exec.ErrWaitDelay) {
-		return fmt.Errorf("child %s: output pipe deadline exceeded; process group killed: %w", cmd.Path, sourceError)
+		return fmt.Errorf("child %s: output pipe deadline exceeded; process group killed: %w", command.Path, sourceError)
 	}
 	return sourceError
 }
-func (cmd *Cmd) Wait() error {
+func (command *Cmd) Wait() error {
 	done := make(chan error, 1)
-	go func() { done <- cmd.Cmd.Wait() }()
+	go func() { done <- command.Cmd.Wait() }()
 	select {
-	case err := <-done:
-		return cmd.finish(err)
-	case <-cmd.context.Done():
-		_ = Kill(cmd.Cmd)
+	case waitError := <-done:
+		return command.finish(waitError)
+	case <-command.context.Done():
+		// Ignored: the deadline has already decided this wait fails, finish reports it, and the timer below bounds
+		// the reap whether or not this kill landed.
+		Kill(command.Cmd)
 		// Reaping itself must not hold the tool forever (for example a child stuck
-		// in kernel I/O). SIGKILL is issued immediately, with at most 2s to reap.
+		// in kernel I/O). `SIGKILL` is issued immediately, with at most 2s to reap.
 		timer := time.NewTimer(2 * time.Second)
 		defer timer.Stop()
 		select {
-		case err := <-done:
-			return cmd.finish(err)
+		case waitError := <-done:
+			return command.finish(waitError)
 		case <-timer.C:
-			return cmd.finish(cmd.context.Err())
+			return command.finish(command.context.Err())
 		}
 	}
 }
-func (cmd *Cmd) Run() error {
-	if startError := cmd.Start(); startError != nil {
+func (command *Cmd) Run() error {
+	if startError := command.Start(); startError != nil {
 		return startError
 	}
-	return cmd.Wait()
+	return command.Wait()
 }
-func (cmd *Cmd) CombinedOutput() ([]byte, error) {
-	if cmd.Stdout != nil || cmd.Stderr != nil {
+func (command *Cmd) CombinedOutput() ([]byte, error) {
+	if command.Stdout != nil || command.Stderr != nil {
 		return nil, errors.New("boundedrun: output already set")
 	}
 	var output captureBuffer
-	cmd.Stdout, cmd.Stderr = &output, &output
-	runError := cmd.Run()
+	command.Stdout, command.Stderr = &output, &output
+	runError := command.Run()
 	return output.Bytes(), runError
 }
-func (cmd *Cmd) Output() ([]byte, error) {
-	if cmd.Stdout != nil {
+func (command *Cmd) Output() ([]byte, error) {
+	if command.Stdout != nil {
 		return nil, errors.New("boundedrun: stdout already set")
 	}
 	var output captureBuffer
-	cmd.Stdout = &output
-	runError := cmd.Run()
+	command.Stdout = &output
+	runError := command.Run()
 	return output.Bytes(), runError
 }
 
-func CommandContext(callerContext context.Context, name string, args ...string) *Cmd {
+func CommandContext(callerContext context.Context, name string, arguments ...string) *Cmd {
 	if _, ok := callerContext.Deadline(); !ok {
+		// Invariant: Command, the one caller, makes this context with WithTimeout, and every clock installed there,
+		// the default and the test fixtures' ready clocks, sets a deadline.
 		panic("boundedrun: child deadline required")
 	}
-	command := exec.CommandContext(callerContext, name, args...)
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
+		// Ignored: the kill below is what the deadline needs, and this line is only the operator's note of what it
+		// stops, so a note that never landed changes nothing the caller sees.
 		fmt.Fprintf(
 			os.Stderr,
 			"child %s %v: deadline/cancellation expired; killing process group; descendants=%v\n",
 			name,
-			args,
+			arguments,
 			descendantNames(command.Process.Pid),
 		)
 		return Kill(command)
@@ -147,19 +156,23 @@ func Register(name string, operation func([]string) (string, error)) {
 	}
 	value, operationError := operation(os.Args[2:])
 	if operationError != nil {
+		// Ignored: exit 1 already reports the failure to Operation, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, operationError)
 		os.Exit(1)
 	}
-	fmt.Print(value)
+	// stdout is the reply Operation reads, so a reply that never fully landed exits 1 rather than pass a partial value.
+	if _, printError := fmt.Print(value); printError != nil {
+		os.Exit(1)
+	}
 	os.Exit(0)
 }
 
-func Operation(limit time.Duration, name string, args ...string) (string, error) {
+func Operation(limit time.Duration, name string, arguments ...string) (string, error) {
 	executable, executableError := os.Executable()
 	if executableError != nil {
 		return "", executableError
 	}
-	command, release := Command(limit, executable, append([]string{"--adamic-bounded-" + name}, args...)...)
+	command, release := Command(limit, executable, append([]string{"--adamic-bounded-" + name}, arguments...)...)
 	defer release()
 	output, combinedOutputError := command.CombinedOutput()
 	if combinedOutputError != nil {
@@ -175,7 +188,11 @@ func descendantNames(pid int) []string {
 	}
 	var children []byte
 	for _, task := range tasks {
-		data, _ := os.ReadFile(task)
+		data, readError := os.ReadFile(task)
+		if readError != nil {
+			// A thread that ended since the glob listed it has no children left to name.
+			continue
+		}
 		children = append(children, data...)
 		children = append(children, ' ')
 	}
@@ -186,7 +203,11 @@ func descendantNames(pid int) []string {
 		if parseError != nil {
 			continue
 		}
-		name, _ := os.ReadFile(fmt.Sprintf("/proc/%d/comm", number))
+		name, readError := os.ReadFile(fmt.Sprintf("/proc/%d/comm", number))
+		if readError != nil {
+			// A child that exited since its parent listed it has no name and no descendants left to name.
+			continue
+		}
 		names = append(names, strings.TrimSpace(string(name)))
 		names = append(names, descendantNames(number)...)
 	}

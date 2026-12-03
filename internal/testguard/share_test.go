@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Not parallel: this test changes GOMAXPROCS and -test.parallel for the whole process.
+// Not parallel: this test changes `GOMAXPROCS` and -test.parallel for the whole process.
 func TestShareDividesTheUnitsCPUsAmongParallelTests(test *testing.T) {
 	setting := flag.Lookup("test.parallel")
 	previous, previousParallel := runtime.GOMAXPROCS(8), setting.Value.String()
@@ -31,7 +31,7 @@ func TestShareDividesTheUnitsCPUsAmongParallelTests(test *testing.T) {
 	}
 }
 
-// Not parallel: this test changes GOMAXPROCS and -test.parallel for the whole process.
+// Not parallel: this test changes `GOMAXPROCS` and -test.parallel for the whole process.
 func TestEachRunsEveryIndexAtMostShareAtOnce(test *testing.T) {
 	setting := flag.Lookup("test.parallel")
 	previous, previousParallel := runtime.GOMAXPROCS(8), setting.Value.String()
@@ -45,7 +45,8 @@ func TestEachRunsEveryIndexAtMostShareAtOnce(test *testing.T) {
 		if setError := flag.Set("test.parallel", parallel); setError != nil {
 			test.Fatal(setError)
 		}
-		var running, most atomic.Int32
+		var running atomic.Int32
+		var most atomic.Int32
 		var ran [12]atomic.Bool
 		Each(len(ran), func(index int) {
 			now := running.Add(1)

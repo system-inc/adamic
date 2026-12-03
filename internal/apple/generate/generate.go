@@ -33,6 +33,17 @@ type Output struct {
 	Holds  []byte
 }
 
+// movedHeaders are headers Apple moved below the framework their declarations belong to: CGRect,
+// CGPoint and CGSize are defined in CoreFoundation's CFCGTypes.h, while Swift and every caller
+// find them in CoreGraphics, so they're generated there when CoreGraphics is.
+//
+// NSObject is declared by the Objective-C runtime's objc/NSObject.h; the rename table already names
+// it FoundationObject, so it's generated with Foundation, and any object (id) binds to it.
+var movedHeaders = map[string]string{
+	"CoreFoundation.framework/Headers/CFCGTypes.h": "CoreGraphics",
+	"usr/include/objc/NSObject.h":                  "Foundation",
+}
+
 // Generate is the loader-facing library entry. The caller owns clang's stream
 // and checks its process exit status before publishing Output.
 func Generate(input io.Reader, configuration Configuration) (Output, error) {
@@ -68,7 +79,7 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 		modules:       map[string]*module{},
 		bound:         map[string]bool{},
 	}
-	readAstError := readAST(input, func(node *node) error {
+	readAstError := readAst(input, func(node *node) error {
 		if !node.Location.Valid {
 			return nil
 		}
@@ -100,17 +111,6 @@ func Generate(input io.Reader, configuration Configuration) (Output, error) {
 		return Output{}, fmt.Errorf("clang JSON: %w", readAstError)
 	}
 	return generator.build()
-}
-
-// movedHeaders are headers Apple moved below the framework their declarations belong to: CGRect,
-// CGPoint and CGSize are defined in CoreFoundation's CFCGTypes.h, while Swift and every caller
-// find them in CoreGraphics, so they're generated there when CoreGraphics is.
-//
-// NSObject is declared by the Objective-C runtime's objc/NSObject.h; the rename table already names
-// it FoundationObject, so it's generated with Foundation, and any object (id) binds to it.
-var movedHeaders = map[string]string{
-	"CoreFoundation.framework/Headers/CFCGTypes.h": "CoreGraphics",
-	"usr/include/objc/NSObject.h":                  "Foundation",
 }
 
 func safeName(text string) bool {
@@ -148,12 +148,14 @@ func RunClang(
 	}
 	output, generateError := Generate(stream, configuration)
 	if generateError != nil {
-		_ = command.Process.Kill()
+		// Ignored: generation has already failed, which is the outcome, and the kill only stops clang early; clang is
+		// this process's own child, so the one failure it can meet is a clang that already exited.
+		command.Process.Kill()
 	}
 	waitError := command.Wait()
 	if generateError != nil {
 		if waitError != nil {
-			return Output{}, fmt.Errorf("generation: %w\nclang: %v\n%s", generateError, waitError, diagnostics.String())
+			return Output{}, fmt.Errorf("generation: %w\nclang: %w\n%s", generateError, waitError, diagnostics.String())
 		}
 		return Output{}, generateError
 	}

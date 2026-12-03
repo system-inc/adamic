@@ -22,11 +22,12 @@ func (javascriptEmitter *emitter) checkedViewFieldAt(property ir.Property, objec
 			return value
 		}
 	}
-	if object == "" {
-		object = javascriptEmitter.value(property.Object)
+	receiver := object
+	if receiver == "" {
+		receiver = javascriptEmitter.value(property.Object)
 	}
 	if property.Optional {
-		return throughOptionalReceiver(javascriptEmitter, property, object, func(
+		return throughOptionalReceiver(javascriptEmitter, property, receiver, func(
 			emitter *emitter,
 			property ir.Property,
 			object string,
@@ -47,7 +48,7 @@ func (javascriptEmitter *emitter) checkedViewFieldAt(property ir.Property, objec
 	}
 	return fmt.Sprintf(
 		"adamicViewField(%s, %s, %s, %d, %s, [%s]%s)",
-		object,
+		receiver,
 		quote(property.Name),
 		quote(property.View),
 		property.Of,

@@ -1,7 +1,6 @@
 package fuzz
 
 import (
-	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -225,7 +224,8 @@ func TestMovesRunnerCanFail(test *testing.T) {
 	if prepareBuiltError != nil {
 		test.Fatal(prepareBuiltError)
 	}
-	var accepted, refused *Program
+	var accepted *Program
+	var refused *Program
 	for seed := uint64(1); seed <= 300 && (accepted == nil || refused == nil); seed++ {
 		program := GenerateMoves(seed)
 		if program.Refusal == "" {
@@ -266,7 +266,7 @@ func TestMovesRunnerCanFail(test *testing.T) {
 	}
 	bytes, readError := os.ReadFile(path)
 	if readError != nil || !strings.Contains(string(bytes), "-only-moves") {
-		test.Fatal(fmt.Sprintf("focused replay lost: %v %s", readError, bytes))
+		test.Fatalf("focused replay lost: %v %s", readError, bytes)
 	}
 }
 

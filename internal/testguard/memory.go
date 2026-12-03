@@ -8,7 +8,7 @@ import (
 )
 
 // MemoryLimit is the bytes the unit may hold: the smallest cgroup v2 memory.max from this process's own cgroup up to
-// the root, read the way Share reads the unit's CPUs from GOMAXPROCS rather than the host's. A runner starts a unit
+// the root, read the way Share reads the unit's CPUs from `GOMAXPROCS` rather than the host's. A runner starts a unit
 // into a cgroup of its own (memory.max 16 GiB beside 8 CPUs) without a cgroup namespace, so /sys/fs/cgroup/memory.max
 // is the root's, which states none; the unit's limit is under the path /proc/self/cgroup names. A test that admits
 // children by weight sizes its budget from this, not from a constant: json's assumed 8 GiB in a 16 GiB unit and ran one

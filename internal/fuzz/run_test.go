@@ -15,7 +15,7 @@ import (
 
 // The subprocess measures CPU rather than elapsed time, so contention cannot
 // shorten the finite workload. Keep it single-threaded like a generated loop.
-// Not parallel: changes process-wide runtime.GOMAXPROCS in the CPU helper subprocess.
+// Not parallel: changes process-wide `runtime.GOMAXPROCS` in the CPU helper subprocess.
 func TestExecuteCPUHelper(test *testing.T) {
 	mode := os.Getenv("ADAMIC_FUZZ_CPU_HELPER")
 	if mode == "" {
@@ -57,6 +57,8 @@ func TestExecuteCPULimit(test *testing.T) {
 		if !run.TimedOut {
 			test.Fatalf("infinite CPU loop was not timed out: %+v", run)
 		}
+		// Timing assertion: the claim is that the 1 s CPU budget, not execute's 2 minute wall backstop, stopped the
+		// loop, and a child scheduled at all spends one second of CPU long before two minutes pass, however loaded.
 		if elapsed := time.Since(start); elapsed >= 2*time.Minute {
 			test.Fatalf("infinite CPU loop reached the wall backstop: %s", elapsed)
 		}
@@ -72,15 +74,17 @@ func TestExecuteCPULimit(test *testing.T) {
 		test.Parallel()
 		// Separate single-threaded processes keep all workers runnable even when
 		// the Go scheduler would preempt busy goroutines in this test process.
-		// Twice the unit's CPUs (GOMAXPROCS), never the host's cores.
+		// Twice the unit's CPUs (`GOMAXPROCS`), never the host's cores.
 		for index := 0; index < 2*runtime.GOMAXPROCS(0); index++ {
 			worker := exec.Command("/bin/sh", "-c", "while :; do :; done")
 			if startError := worker.Start(); startError != nil {
 				test.Fatal(startError)
 			}
 			test.Cleanup(func() {
-				_ = worker.Process.Kill()
-				_ = worker.Wait()
+				// Ignored: the worker is this test's own spinning child, and a kill can fail only once it has gone.
+				worker.Process.Kill()
+				// Ignored: a killed worker always reports its signal here, and reaping it is all this is for.
+				worker.Wait()
 			})
 		}
 		const limit = 2 * time.Second
@@ -157,7 +161,9 @@ func TestExecuteCapturesWholeOutput(test *testing.T) {
 				// Also clean up when testing the old runner, which leaves this child alive.
 				if data, readError := os.ReadFile(pidFile); readError == nil {
 					if pid, parseError := strconv.Atoi(strings.TrimSpace(string(data))); parseError == nil {
-						_ = syscall.Kill(pid, syscall.SIGKILL)
+						// Ignored: this is the test's own background sleep, which the runner under test has usually
+						// killed already, and a sweep that fails cannot change the verdict.
+						syscall.Kill(pid, syscall.SIGKILL)
 					}
 				}
 			})

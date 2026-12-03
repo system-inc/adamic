@@ -157,7 +157,8 @@ func TestFixtureDirectoriesHaveTopLevelTests(test *testing.T) {
 	if readDirectoryError != nil {
 		test.Fatal(readDirectoryError)
 	}
-	var directories, fixtures int
+	var directories int
+	var fixtures int
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue

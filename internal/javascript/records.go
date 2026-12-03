@@ -41,41 +41,42 @@ const adamicRecordSet = (record, key, value) => {
 `
 
 func (javascriptEmitter *emitter) recordCall(call ir.RecordCall) string {
-	args := javascriptEmitter.values(call.Arguments)
+	arguments := javascriptEmitter.values(call.Arguments)
 	switch call.Method {
 	case "get":
 		if call.Returns == ir.Union {
 			if call.OwnOnly {
 				return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : (Object.hasOwn(r,k) ? r[k] : undefined))(" +
-					args +
+					arguments +
 					")"
 			}
-			return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : adamicRecordGet(r,k))(" + args + ")"
+			return "((r,k) => Array.isArray(r) ? adamicDynamicGet(r,k) : adamicRecordGet(r,k))(" + arguments + ")"
 		}
 		if call.OwnOnly {
-			return "((r,k) => Object.hasOwn(r,k) ? r[k] : undefined)(" + args + ")"
+			return "((r,k) => Object.hasOwn(r,k) ? r[k] : undefined)(" + arguments + ")"
 		}
-		return "adamicRecordGet(" + args + ")"
+		return "adamicRecordGet(" + arguments + ")"
 	case "has":
-		return "adamicRecordHas(" + args + ")"
+		return "adamicRecordHas(" + arguments + ")"
 	case "set":
-		return "adamicRecordSet(" + args + ")"
+		return "adamicRecordSet(" + arguments + ")"
 	case "delete":
-		return "((r, k) => delete r[k])(" + args + ")"
+		return "((r, k) => delete r[k])(" + arguments + ")"
 	case "defineHidden":
 		// Node throws the redefinition's TypeError itself, so the call is always true here, and the
 		// caller's throw on false never runs.
 		return "((r, k, v) => (Object.defineProperty(r, k, {enumerable: false, writable: false, value: v}), true))(" +
-			args +
+			arguments +
 			")"
 	case "entries":
-		return "Object.entries(" + args + ").map(adamicTuple)"
+		return "Object.entries(" + arguments + ").map(adamicTuple)"
 	case "hasOwn", "keys", "values":
-		return "Object." + call.Method + "(" + args + ")"
+		return "Object." + call.Method + "(" + arguments + ")"
 	case "forInKeys":
 		// A for...in's own-key list, which native may share between loops; here each loop has its own.
-		return "Object.keys(" + args + ")"
+		return "Object.keys(" + arguments + ")"
 	}
+	// Invariant: lowering makes an ir.RecordCall only with one of the methods above.
 	panic("javascript: unknown record operation")
 }
 func (javascriptEmitter *emitter) recordLiteral(literal ir.RecordLiteral) string {

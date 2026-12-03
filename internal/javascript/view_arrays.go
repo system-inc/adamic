@@ -55,6 +55,8 @@ const referencesForCheck=check=>[3,4,5,6,8,10].includes(adamicArrayContracts?.[c
 func (javascriptEmitter *emitter) viewArrayRuntime() string {
 	contracts, encodeError := json.Marshal(javascriptEmitter.program.ViewContracts)
 	if encodeError != nil {
+		// Invariant: a view contract holds strings, integers, booleans and literal numbers, which a literal type
+		// spells only finite, so it always encodes as JSON.
 		panic(encodeError)
 	}
 	return unionCallableShapeRuntime +
@@ -74,6 +76,7 @@ func (javascriptEmitter *emitter) checkedElement(
 ) string {
 	encoded, encodeError := json.Marshal(check)
 	if encodeError != nil {
+		// Invariant: an element check holds a contract's number, strings and booleans, which always encode as JSON.
 		panic(encodeError)
 	}
 	return fmt.Sprintf("adamicViewElement(%s,%s,%t,%s)", array, index, relative, encoded)
@@ -88,6 +91,7 @@ func (javascriptEmitter *emitter) checkedArrayRoad(
 ) string {
 	encoded, encodeError := json.Marshal(check)
 	if encodeError != nil {
+		// Invariant: an element check holds a contract's number, strings and booleans, which always encode as JSON.
 		panic(encodeError)
 	}
 	start := "undefined"

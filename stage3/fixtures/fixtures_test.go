@@ -135,8 +135,11 @@ func equal(test *testing.T, check string, got, want behavior) {
 func replaceStage0(raw json.RawMessage, value stage0) (json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	token, tokenError := decoder.Token()
-	if tokenError != nil || token != json.Delim('{') {
-		return nil, fmt.Errorf("fixture must be an object: %v", tokenError)
+	if tokenError != nil {
+		return nil, fmt.Errorf("fixture must be an object: %w", tokenError)
+	}
+	if token != json.Delim('{') {
+		return nil, fmt.Errorf("fixture must be an object: %v", token)
 	}
 	for decoder.More() {
 		key, tokenError := decoder.Token()
@@ -212,11 +215,11 @@ func transformedNodeRunner(test *testing.T, repository string) string {
 			1,
 		)
 	}
-	oracleURL := (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()
+	oracleUrl := (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()
 	text = strings.Replace(
 		text,
 		"new URL('./adamic.mjs', import.meta.url)",
-		fmt.Sprintf("new URL('./adamic.mjs', %q)", oracleURL),
+		fmt.Sprintf("new URL('./adamic.mjs', %q)", oracleUrl),
 		1,
 	)
 	transformed := filepath.Join(test.TempDir(), "node-transform.mjs")
@@ -330,28 +333,30 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 					cursor = start + len(raw)
 				}
 				result.Write(data[cursor:])
-				current, err := os.ReadFile(status)
-				if err != nil {
-					test.Fatal(err)
+				current, readError := os.ReadFile(status)
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				if !bytes.Equal(current, data) {
 					test.Fatal("status.json changed during the test; refusing to overwrite it")
 				}
-				temporary, err := os.CreateTemp(filepath.Dir(status), ".status-*")
-				if err != nil {
-					test.Fatal(err)
+				temporary, temporaryFileError := os.CreateTemp(filepath.Dir(status), ".status-*")
+				if temporaryFileError != nil {
+					test.Fatal(temporaryFileError)
 				}
+				// Ignored: once renamed over status.json the temporary name is gone and this has nothing to remove, and
+				// before then it is a dot-file no reader takes for status.json.
 				defer os.Remove(temporary.Name())
-				info, err := os.Stat(status)
-				if err == nil {
-					err = temporary.Chmod(info.Mode().Perm())
+				info, writeError := os.Stat(status)
+				if writeError == nil {
+					writeError = temporary.Chmod(info.Mode().Perm())
 				}
-				if err == nil {
-					_, err = temporary.Write(result.Bytes())
+				if writeError == nil {
+					_, writeError = temporary.Write(result.Bytes())
 				}
 				closeError := temporary.Close()
-				if err != nil {
-					test.Fatal(err)
+				if writeError != nil {
+					test.Fatal(writeError)
 				}
 				if closeError != nil {
 					test.Fatal(closeError)
@@ -409,6 +414,8 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 					}
 					node := entry.Node // Backend checks never depend on an available reference binary.
 					nodeChecked := false
+					// Not parallel: the row reads this step's verdict and nodeChecked as soon as Run returns, which a
+					// parallel subtest returns before it has run.
 					recordedNodeAgrees := test.Run("node", func(test *testing.T) {
 						if why := hostconfiguration.Skip(index+1, entry.Configuration); why != "" {
 							test.Skipf(
@@ -429,33 +436,33 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 						equal(test, "recorded Node", actualNode, entry.Node)
 						nodeChecked = true
 					}) && nodeChecked
-					program, err := load.Load([]string{path})
+					program, stageError := load.Load([]string{path})
 					actual := stage0{Outcome: "Compiles"}
 					var checkedJavaScript string
-					if err == nil {
+					if stageError == nil {
 						lowered, lowerError := lower.Lower(context.Background(), program)
-						err = lowerError
-						if err == nil && entry.Stage0.Outcome == "CheckedStop" {
+						stageError = lowerError
+						if stageError == nil && entry.Stage0.Outcome == "CheckedStop" {
 							checkedJavaScript = javascript.JavaScript(lowered)
 						}
 					}
-					if err != nil {
+					if stageError != nil {
 						var checker *load.CheckError
 						var refused *lower.Refused
 						var notYet *lower.NotYet
 						switch {
-						case errors.As(err, &checker):
+						case errors.As(stageError, &checker):
 							actual.Outcome = "Checker"
-						case errors.As(err, &refused):
+						case errors.As(stageError, &refused):
 							actual.Outcome = "Refused"
-						case errors.As(err, &notYet):
+						case errors.As(stageError, &notYet):
 							actual.Outcome = "NotYet"
 						default:
-							test.Fatalf("unexpected stage 0 error: %v", err)
+							test.Fatalf("unexpected stage 0 error: %v", stageError)
 						}
 						// Exact diagnostic text with repository-relative paths for portability.
 						actual.What = strings.ReplaceAll(
-							err.Error(),
+							stageError.Error(),
 							root+string(filepath.Separator),
 							"stage3/fixtures/",
 						)
@@ -463,6 +470,8 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 					}
 					nativeAgrees := false
 					if actual.Outcome == "Compiles" {
+						// Not parallel: the row reads this step's verdict and the outcome it records in actual as soon
+						// as Run returns, which a parallel subtest returns before it has run.
 						nativeAgrees = test.Run("native", func(test *testing.T) {
 							resultPath := filepath.Join(test.TempDir(), "result.json")
 							result := execute(
@@ -492,7 +501,8 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 							if len(fields) != 3 {
 								test.Fatal("invalid oracle hook result")
 							}
-							var stdout, stderr []byte
+							var stdout []byte
+							var stderr []byte
 							var exit int
 							for index, target := range []any{&stdout, &stderr, &exit} {
 								if decodeError := json.Unmarshal(fields[index], target); decodeError != nil {
@@ -521,6 +531,7 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 									}
 								}
 								test.Run("javascript", func(test *testing.T) {
+									test.Parallel()
 									if why := hostconfiguration.Skip(index+1, entry.Configuration); why != "" {
 										test.Skipf(
 											"fixture row %d: the CheckedStop javascript check needs node-without-inspector; set ADAMIC_HOST_NODE_WITHOUT_INSPECTOR",
@@ -558,6 +569,7 @@ func testFixtureDirectory(test *testing.T, directory string, selectedFiles ...st
 						return
 					}
 					test.Run("stage0", func(test *testing.T) {
+						test.Parallel()
 						if actual != entry.Stage0 {
 							test.Errorf(
 								"gap changed: update status.json and check the native output; got %+v; recorded %+v",

@@ -32,9 +32,9 @@ func BuildCache() (string, error) {
 			"ADAMIC_SANDBOX=1 keeps products only where ADAMIC_BUILD_CACHE_DIR says, and ADAMIC_BUILD_CACHE_DIR is unset",
 		)
 	}
-	user, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
+	user, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		return "", userCacheDirectoryError
 	}
 	return filepath.Join(user, "adamic-build"), nil
 }
@@ -99,12 +99,12 @@ func WritePlace(path string) string {
 
 // within is path relative to root, when it is root or under it.
 func within(root, path string) (string, bool) {
-	path = filepath.Clean(path)
-	if path == root {
+	cleaned := filepath.Clean(path)
+	if cleaned == root {
 		return ".", true
 	}
 	if rest, ok := strings.CutPrefix(
-		path,
+		cleaned,
 		strings.TrimSuffix(root, string(filepath.Separator))+string(filepath.Separator),
 	); ok {
 		return rest, true

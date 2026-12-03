@@ -1,5 +1,5 @@
 // The oracle calls typescript-go directly. It imports no bridge implementation,
-// goes through no C ABI, and has an independent config loader and query loop.
+// never crosses into C, and has an independent config loader and query loop.
 package main
 
 import (
@@ -22,6 +22,7 @@ import (
 
 func main() {
 	if runError := run(); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, runError)
 		os.Exit(1)
 	}
@@ -98,14 +99,20 @@ func run() error {
 		release()
 		queryTime += time.Since(start)
 		count++
-		fmt.Printf("%d %d %d\n%s%s\n", node.Kind, len(symbolName), len(typeName), symbolName, typeName)
+		_, printError := fmt.Printf("%d %d %d\n%s%s\n", node.Kind, len(symbolName), len(typeName), symbolName, typeName)
+		if printError != nil {
+			return fmt.Errorf("writing the answer to %s: %w", line, printError)
+		}
 	}
-	fmt.Fprintf(
+	_, timingsError := fmt.Fprintf(
 		os.Stderr,
 		"tsgo: load_ns=%d query_ns=%d queries=%d\n",
 		loadTime.Nanoseconds(),
 		queryTime.Nanoseconds(),
 		count,
 	)
+	if timingsError != nil {
+		return fmt.Errorf("writing the timings: %w", timingsError)
+	}
 	return nil
 }

@@ -23,7 +23,7 @@ import (
 // compiler binaries and their content hashes identify the toolchain. Each is
 // labelled by what it is (a module file by its module-cache path, a tool by its
 // role), never by where this machine keeps it (#t37sw0f); go's own locations,
-// the GOTOOLCHAIN policy and the python and bootstrap go running this script
+// the `GOTOOLCHAIN` policy and the python and bootstrap go running this script
 // aren't inputs: go version names the release that builds.
 const fixtureHookInputsScript = `
 import hashlib, json, os, pathlib, runpy, shlex, shutil, subprocess, sys
@@ -84,6 +84,12 @@ locations = {'GOWORK','GOTOOLDIR','GOTOOLCHAIN','GOENV','GOROOT','GOPATH'}
 print(json.dumps({'Name':'stage3-fixture-oracle-hook','Files':sorted(files),'Flags':hook['reproducible_flags'] + ['-c','./internal/oracle','repository='+str(root), workspace] + flags + [k+'='+str(v) for k,v in sorted(settings.items()) if k not in locations], 'Toolchain':tools}))
 `
 
+// fixtureHookKeys holds each repository's oracle hook key once fixtureHookInputs has discovered it.
+var fixtureHookKeys struct {
+	sync.Mutex
+	inputs map[string]buildcache.Inputs
+}
+
 // fixtureHookInputs is the oracle hook's key for repository, discovered once per process: every fixture asks for the
 // product, and discovery runs python, go list, go env and go version (16 callers ran it 16 times). Parallel fixtures
 // wait on the first discovery; a failed one isn't remembered.
@@ -100,11 +106,6 @@ func fixtureHookInputs(test testing.TB, repository string) buildcache.Inputs {
 	}
 	fixtureHookKeys.inputs[repository] = inputs
 	return inputs
-}
-
-var fixtureHookKeys struct {
-	sync.Mutex
-	inputs map[string]buildcache.Inputs
 }
 
 func fixtureHookInputsEnvironment(test testing.TB, repository string, environment []string) buildcache.Inputs {
@@ -125,7 +126,7 @@ func fixtureHookInputsEnvironment(test testing.TB, repository string, environmen
 // traced fallback, a write into the tree), as stage3/verdict/run.py turns it off for its driver. -I and -S keep it off
 // the box's python setup: without -S python imports site, which lists the site directories, and that listing lands in
 // the product's reads, so its key turned on which packages a box has installed (lap A.3, a runner's miss on "system
-// /usr/lib/python3/dist-packages"); -I drops PYTHON* settings, the user site and the script's directory on sys.path.
+// /usr/lib/python3/dist-packages"); -I drops `PYTHON*` settings, the user site and the script's directory on sys.path.
 // The hook and its discovery need only the standard library, and build-hook.py puts stage3 on sys.path itself.
 func hookPython(test testing.TB, directory string, environment []string, arguments ...string) behavior {
 	test.Helper()
@@ -138,7 +139,7 @@ func fixtureOracleHook(test testing.TB, repository string) string {
 	test.Helper()
 	directory := buildcache.Product(test, fixtureHookInputs(test, repository), func(directory string) error {
 		// The helper's store names its manifest, build log and lock by an action key that hashes absolute paths (the
-		// checkout, each package's directory, GOTOOLDIR), so they differ by box: it builds into a store of its own
+		// checkout, each package's directory, `GOTOOLDIR`), so they differ by box: it builds into a store of its own
 		// here, and only the executable stays (#dhm3wav: Workshop and Adam held the same 47 MB executable under
 		// 892955... and a9aa6f... named files).
 		store := filepath.Join(directory, "store")
@@ -147,7 +148,7 @@ func fixtureOracleHook(test testing.TB, repository string) string {
 			return fmt.Errorf("oracle preparation: %s%s", result.Stdout, result.Stderr)
 		}
 		// Save the content-addressed executable name. The helper's action
-		// manifest includes GOCACHE paths and must not be consulted on fetch.
+		// manifest includes `GOCACHE` paths and must not be consulted on fetch.
 		name := filepath.Base(strings.TrimSpace(result.Stdout))
 		if renameError := os.Rename(filepath.Join(store, name), filepath.Join(directory, name)); renameError != nil {
 			return renameError
@@ -303,7 +304,7 @@ func TestFixtureOracleProductIgnoresGoCacheLocation(test *testing.T) {
 	}
 }
 
-// The hook's python writes no bytecode into the tree with PYTHONDONTWRITEBYTECODE unset: build-hook.py, run as the
+// The hook's python writes no bytecode into the tree with `PYTHONDONTWRITEBYTECODE` unset: build-hook.py, run as the
 // preparation runs it, in a tree holding it and the stage3/caches.py it imports, leaves no __pycache__ beside either.
 // Mutant: hookPython without -B (stage3/__pycache__/caches.cpython-*.pyc).
 func TestTheFixtureOracleHookWritesNoBytecode(test *testing.T) {
@@ -340,10 +341,10 @@ func TestTheFixtureOracleHookWritesNoBytecode(test *testing.T) {
 	}
 }
 
-// The hook's python reads no site directory and no PYTHON* setting: it never imports site, so sys.path holds the
-// standard library alone, no site-packages or dist-packages, no user site, no PYTHONPATH directory and no current
+// The hook's python reads no site directory and no `PYTHON*` setting: it never imports site, so sys.path holds the
+// standard library alone, no site-packages or dist-packages, no user site, no `PYTHONPATH` directory and no current
 // directory. Mutants: hookPython without -S (no_site 0, site imported, the box's site-packages on sys.path), without -I
-// (isolated 0, PYTHONPATH's directory and the current directory on sys.path).
+// (isolated 0, `PYTHONPATH`'s directory and the current directory on sys.path).
 func TestTheFixtureOracleHooksPythonReadsNoSiteDirectory(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()

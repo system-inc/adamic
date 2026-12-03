@@ -41,7 +41,7 @@ type Program struct {
 	tsgo bool
 
 	compiler *compiler.Program
-	fs       *sourceFS
+	fs       *sourceFileSystem
 
 	// files is the program's own source, in the order Load was given it: no prelude, no lib.
 	files []*ast.SourceFile
@@ -117,7 +117,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 		// Node's console and NodeJS.Process's recordreplay in the standalone console's place (source_fs.go).
 		built.roots[len(paths)] = preludeNodePath
 		built.roots = append(built.roots, index)
-		built.fileSystem = cachedvfs.From(&regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(built.fs)}})
+		built.fileSystem = cachedvfs.From(&regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(built.fs)}})
 		options := compilerOptions()
 		options.TypeRoots = []tspath.RootedDirectoryPath{tspath.RootedDirectoryPathFromNormalized(nodeTypesRoot)}
 		configuration := tsoptions.NewParsedCommandLine(
@@ -158,7 +158,7 @@ func load(paths []string, overlay map[string]string, display func(string) string
 
 // programBuild is a program load built, with what it built it from: its source view, roots, directory and file system.
 type programBuild struct {
-	fs               *sourceFS
+	fs               *sourceFileSystem
 	roots            []tspath.RootedFilePath
 	currentDirectory tspath.RootedDirectoryPath
 	fileSystem       vfs.FS
@@ -182,7 +182,7 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 	for name, source := range overlay {
 		normalizedOverlay[currentDirectory.ResolveFile(name)] = source
 	}
-	fs := &sourceFS{FS: osvfs.FS(), overlay: normalizedOverlay, display: display}
+	fs := &sourceFileSystem{FS: osvfs.FS(), overlay: normalizedOverlay, display: display}
 	roots := make([]tspath.RootedFilePath, 0, len(paths)+2)
 	for _, path := range paths {
 		root, rootFileNameError := rootFileName(fs, currentDirectory, path)
@@ -203,7 +203,7 @@ func firstProgram(paths []string, overlay map[string]string, display func(string
 
 	// bundled.WrapFS lays the embedded lib.*.d.ts files over the source view, and cachedvfs memoizes
 	// the stats module resolution repeats.
-	fileSystem := cachedvfs.From(&appleFS{FS: &regexpLibraryFS{FS: &nodeLibraryFS{FS: bundled.WrapFS(fs)}}})
+	fileSystem := cachedvfs.From(&appleFileSystem{FS: &regexpLibraryFileSystem{FS: &nodeLibraryFileSystem{FS: bundled.WrapFS(fs)}}})
 	configuration := tsoptions.NewParsedCommandLine(
 		compilerOptions(),
 		roots,
@@ -303,20 +303,20 @@ func IsPrelude(sourceFile *ast.SourceFile) bool {
 	return sourceFile != nil && strings.HasPrefix(sourceFile.FileName().AsString(), preludeDirectory+"/")
 }
 
+// libraryPrefix is bundled.LibPath() as a string, read once. The library's root is fixed for the process (a
+// constant scheme path when the library is embedded, the bundled package's own directory otherwise), and rooting
+// it again on every IsLibrary was 3.4% of tsc's whole entry census, 48 s of 1,413 (#715zjph).
+var libraryPrefix = sync.OnceValue(func() string { return bundled.LibPath().AsString() })
+
 // IsLibrary reports whether a declaration comes from TypeScript's bundled library (lib.es2024.d.ts and
 // the files it includes), which is where Math, Array and String are declared.
 func IsLibrary(sourceFile *ast.SourceFile) bool {
 	return sourceFile != nil && strings.HasPrefix(sourceFile.FileName().AsString(), libraryPrefix())
 }
 
-// libraryPrefix is bundled.LibPath() as a string, read once. The library's root is fixed for the process (a
-// constant scheme path when the library is embedded, the bundled package's own directory otherwise), and rooting
-// it again on every IsLibrary was 3.4% of tsc's whole entry census, 48 s of 1,413 (#715zjph).
-var libraryPrefix = sync.OnceValue(func() string { return bundled.LibPath().AsString() })
-
 // rootFileName is the name the checker knows a source file by, refusing anything that isn't Adamic.
 func rootFileName(
-	fs *sourceFS,
+	fs *sourceFileSystem,
 	currentDirectory tspath.RootedDirectoryPath,
 	path string,
 ) (tspath.RootedFilePath, error) {
@@ -365,6 +365,10 @@ func (program *Program) diagnostics(callerContext context.Context) []string {
 	return formatted
 }
 
+// english is the compiler's own message text. A diagnostic stores a message key and its arguments,
+// not text (MessageText is empty for most of them), and the zero locale is upstream's default.
+var english locale.Locale
+
 // formatDiagnostic writes one diagnostic as file:line:column: error TS<code>: message, with the
 // checker's elaboration indented beneath it.
 func (program *Program) formatDiagnostic(diagnostic *ast.Diagnostic) string {
@@ -381,10 +385,6 @@ func (program *Program) formatDiagnostic(diagnostic *ast.Diagnostic) string {
 	writeChain(&builder, diagnostic.MessageChain(), 1)
 	return builder.String()
 }
-
-// english is the compiler's own message text. A diagnostic stores a message key and its arguments,
-// not text (MessageText is empty for most of them), and the zero locale is upstream's default.
-var english locale.Locale
 
 func writeChain(builder *strings.Builder, chain []*ast.Diagnostic, depth int) {
 	for _, link := range chain {
