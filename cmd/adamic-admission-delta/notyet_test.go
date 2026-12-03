@@ -278,8 +278,8 @@ func TestRuntimeNotYetCollatorForms(test *testing.T) {
 	}
 }
 
-// internal/ir's two compiler-bug stops are never a NotYet, listed or allowlisted. Not parallel: it widens
-// the allowlist for its run, before the parallel tests resume.
+// internal/ir's two compiler-bug stops are never a NotYet, listed or allowlisted.
+// Not parallel: it widens the allowlist for its run, before the parallel tests resume.
 func TestRuntimeNotYetCompilerBugNeverQualifies(test *testing.T) {
 	source, stop, list := runtimeNotYetFixture(test)
 	path := filepath.Join(test.TempDir(), "stops.json")
