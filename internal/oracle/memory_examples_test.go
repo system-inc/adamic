@@ -2,9 +2,9 @@ package oracle
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,16 +53,16 @@ func checkMemoryExample(test *testing.T, name, output string) {
 	if counted.exitCode != 0 || match == nil {
 		test.Fatalf("counted exit %d: %s", counted.exitCode, counted.stderr)
 	}
-	row := fmt.Sprintf(
-		"| %s | %s | %s | %s | %s | %s | %s |",
+	cells := []string{
 		path,
-		match[1],
-		match[2],
-		match[3],
-		match[4],
-		match[5],
-		match[6],
-	)
+		string(match[1]),
+		string(match[2]),
+		string(match[3]),
+		string(match[4]),
+		string(match[5]),
+		string(match[6]),
+	}
+	row := "| " + strings.Join(cells, " | ") + " |"
 	document, readError := os.ReadFile(filepath.Join(repository, "docs/memory.md"))
 	if readError != nil {
 		test.Fatal(readError)
@@ -72,10 +72,30 @@ func checkMemoryExample(test *testing.T, name, output string) {
 		test.Fatal("missing Worked examples")
 	}
 	worked := strings.SplitN(section[1], "## Counting\n", 2)[0]
-	if strings.Count(worked, row+"\n") != 1 {
-		test.Errorf("docs/memory.md must contain exactly one measured row:\n%s", row)
+	measured := 0
+	for _, line := range strings.Split(worked, "\n") {
+		if slices.Equal(tableRowCells(line), cells) {
+			measured++
+		}
+	}
+	if measured != 1 {
+		test.Errorf("docs/memory.md must contain exactly one measured row, found %d:\n%s", measured, row)
 	}
 	test.Log(row)
+}
+
+// tableRowCells is a markdown table row's cells, each trimmed, or nil for a line that isn't a row, so a row is read by
+// what its cells say however the formatter pads them to align the columns.
+func tableRowCells(line string) []string {
+	trimmed := strings.TrimSpace(line)
+	if !strings.HasPrefix(trimmed, "|") || !strings.HasSuffix(trimmed, "|") || len(trimmed) < 2 {
+		return nil
+	}
+	cells := strings.Split(trimmed[1:len(trimmed)-1], "|")
+	for index, cell := range cells {
+		cells[index] = strings.TrimSpace(cell)
+	}
+	return cells
 }
 
 func checkMemoryExampleRefusal(test *testing.T, name, output, reason string) {

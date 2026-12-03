@@ -1090,235 +1090,235 @@
         {
             "path": "stage3/interface-downcasts/fx7/p09.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of readonly [string, number]; expected readonly [string, number], found array\n",
-            "hatch": "cast, line 7: const viewed = base as View;",
+            "hatch": "cast, line 11: const viewed = base as View;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP09"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p32.ts",
             "stderr": "adamic: panic: field read failed: viewed.name is not a string; expected string, found number\n",
-            "hatch": "cast, line 7: const viewed = base as View;",
+            "hatch": "cast, line 11: const viewed = base as View;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP32"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p33.ts",
             "stderr": "adamic: panic: field read failed: value.name is not a string; expected string, found number\n",
-            "hatch": "cast, line 9: const value = (base as View).value;",
+            "hatch": "cast, line 19: const value = (base as View).value;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP33"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p72.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of readonly [string, number]; expected readonly [string, number], found array\n",
-            "hatch": "cast, line 6: const viewed = base as View;",
+            "hatch": "cast, line 10: const viewed = base as View;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP72"
         },
         {
             "path": "stage3/interface-downcasts/fx7/scalar-static.ts",
             "stderr": "adamic: panic: field read failed: viewed.value is not a boolean; expected boolean, found function\n",
-            "hatch": "cast, line 6: const viewed = base as View;",
+            "hatch": "cast, line 12: const viewed = base as View;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextScalarStatic"
         },
         {
             "path": "stage3/interface-downcasts/fx7/scalar-tuple.ts",
             "stderr": "adamic: panic: field read failed: viewed.value is not a boolean; expected boolean, found array\n",
-            "hatch": "cast, line 6: const viewed = base as View;",
+            "hatch": "cast, line 10: const viewed = base as View;",
             "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextScalarTuple"
         },
         {
             "path": "stage3/interface-downcasts/lane1/flag-downcast-wrong.ts",
             "stderr": "adamic: panic: field read failed: (symbol as TransientSymbol).links.checkFlags is not a number; expected number, found boolean\n",
-            "hatch": "cast, line 7: return symbol.flags & SymbolFlags.Transient ? (symbol as TransientSymbol).links.checkFlags : 0;",
+            "hatch": "cast, line 11: return symbol.flags & SymbolFlags.Transient ? (symbol as TransientSymbol).links.checkFlags : 0;",
             "test": "internal/oracle/checked_views_flag_downcast_test.go: TestCheckedViewFlagDowncast"
         },
         {
             "path": "stage3/interface-downcasts/lane1/interfaces-missing-inherited.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not initialized; expected boolean, found missing\n",
-            "hatch": "cast, line 5: function narrow(node:Node):Container{return node as Container;}",
+            "hatch": "cast, line 16: return node as Container;",
             "test": "internal/oracle/checked_views_interfaces_test.go: TestCheckedViewInterfaces"
         },
         {
             "path": "stage3/interface-downcasts/lane1/interfaces-wrong-inherited.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not a boolean; expected boolean, found number\n",
-            "hatch": "cast, line 5: function narrow(node:Node):Container{return node as Container;}",
+            "hatch": "cast, line 16: return node as Container;",
             "test": "internal/oracle/checked_views_interfaces_test.go: TestCheckedViewInterfaces"
         },
         {
             "path": "stage3/interface-downcasts/lane1/objects-missing-nested.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not initialized; expected boolean, found missing\n",
-            "hatch": "cast, line 3: function narrow(node: Node): Container { return node as Container; }",
+            "hatch": "cast, line 9: return node as Container;",
             "test": "internal/oracle/checked_views_objects_test.go: TestCheckedViewObjects"
         },
         {
             "path": "stage3/interface-downcasts/lane1/objects-uninitialized-nested.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not initialized; expected boolean, found uninitialized\n",
-            "hatch": "definite-assignment, line 4: class Child { ready!: boolean; readonly label='ok'; }",
+            "hatch": "definite-assignment, line 12: ready!: boolean;",
             "test": "internal/oracle/checked_views_objects_test.go: TestCheckedViewObjects"
         },
         {
             "path": "stage3/interface-downcasts/lane1/objects-untagged-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not a boolean; expected boolean, found number\n",
-            "hatch": "cast, line 3: const raw={id:1,child:{ready:0}}; const held:Base=raw; const view=held as Detailed;",
+            "hatch": "cast, line 9: const view = held as Detailed;",
             "test": "internal/oracle/checked_views_objects_test.go: TestCheckedViewObjects"
         },
         {
             "path": "stage3/interface-downcasts/lane1/objects-wrong-nested.ts",
             "stderr": "adamic: panic: field read failed: view.child.ready is not a boolean; expected boolean, found number\n",
-            "hatch": "cast, line 3: function narrow(node: Node): Container { return node as Container; }",
+            "hatch": "cast, line 9: return node as Container;",
             "test": "internal/oracle/checked_views_objects_test.go: TestCheckedViewObjects"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/diagnostic-boolean.ts",
             "stderr": "adamic: panic: field read failed: value.messageText matches no member of string | Chain; expected string | Chain, found boolean\n",
-            "hatch": "cast, line 10: console.log(read(source0 as Box));",
+            "hatch": "cast, line 20: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/diagnostic-code-wrong.ts",
             "stderr": "adamic: panic: field read failed: value.messageText matches no member of string | Chain; expected string | Chain, found object\n",
-            "hatch": "cast, line 10: console.log(read(source0 as Box));",
+            "hatch": "cast, line 18: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/diagnostic-wrong.ts",
             "stderr": "adamic: panic: field read failed: value.messageText matches no member of string | Chain; expected string | Chain, found object\n",
-            "hatch": "cast, line 10: console.log(read(source0 as Box));",
+            "hatch": "cast, line 17: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/literal-boolean.ts",
             "stderr": "adamic: panic: field read failed: type.value matches no member of string | number | PseudoBigInt; expected string | number | PseudoBigInt, found boolean\n",
-            "hatch": "cast, line 14: console.log(read(source as LiteralType));",
+            "hatch": "cast, line 21: console.log(read(source as LiteralType));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/literal-negative-wrong.ts",
             "stderr": "adamic: panic: field read failed: type.value matches no member of string | number | PseudoBigInt; expected string | number | PseudoBigInt, found object\n",
-            "hatch": "cast, line 13: console.log(read(source as LiteralType));",
+            "hatch": "cast, line 20: console.log(read(source as LiteralType));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/literal-text-wrong.ts",
             "stderr": "adamic: panic: field read failed: member.base10Value is not a string; expected string, found number\n",
-            "hatch": "cast, line 13: console.log(read(source as LiteralType));",
+            "hatch": "cast, line 20: console.log(read(source as LiteralType));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/node-indicator-false.ts",
             "stderr": "adamic: panic: field read failed: value.externalModuleIndicator matches no member of true | Node | undefined; expected true | Node | undefined, found boolean\n",
-            "hatch": "cast, line 12: console.log(read(source0 as Box));",
+            "hatch": "cast, line 22: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/node-indicator-flags-wrong.ts",
             "stderr": "adamic: panic: field read failed: member.flags is not a number; expected number, found boolean\n",
-            "hatch": "cast, line 12: console.log(read(source0 as Box));",
+            "hatch": "cast, line 20: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/node-indicator-wrong.ts",
             "stderr": "adamic: panic: field read failed: value.externalModuleIndicator matches no member of true | Node | undefined; expected true | Node | undefined, found object\n",
-            "hatch": "cast, line 12: console.log(read(source0 as Box));",
+            "hatch": "cast, line 19: console.log(read(source0 as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/lane4b/fixtures/required-missing.ts",
             "stderr": "adamic: panic: field read failed: value.value is not initialized; expected true | Node | undefined, found missing\n",
-            "hatch": "cast, line 10: console.log(read(source as Box));",
+            "hatch": "cast, line 17: console.log(read(source as Box));",
             "test": "internal/oracle/checked_views_v2_object_primitive_test.go: TestCheckedViewObjectPrimitiveSource"
         },
         {
             "path": "stage3/interface-downcasts/missing-name.ts",
             "stderr": "adamic: panic: field read failed: identifier(malformed).name is not initialized; expected string, found missing\n",
-            "hatch": "cast, line 2: function identifier(node: Node): Identifier { return node as Identifier; }",
+            "hatch": "cast, line 3: return node as Identifier;",
             "test": "internal/oracle/interface_cast_test.go: TestInterfaceCastChecksMalformedRead"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/binding-name-source-nested.ts",
             "stderr": "adamic: panic: field read failed: value.payload matches no member of { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | ... 4 more ... | ...; expected { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | ... 4 more ... | ..., found object\n",
-            "hatch": "cast, line 18: const view = base as Holder;",
+            "hatch": "cast, line 93: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/binding-name-source-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 18: const view = base as Holder;",
+            "hatch": "cast, line 81: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/class-data-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 8: const view=base as Holder;",
+            "hatch": "cast, line 22: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedOwnClassData"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/flow-callback-wrong.ts",
             "stderr": "adamic: panic: field read failed: holder.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 20: const view=base as Holder;",
+            "hatch": "cast, line 87: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceFlows"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/flow-generic-wrong.ts",
             "stderr": "adamic: panic: field read failed: holder.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 19: const view=base as Holder;",
+            "hatch": "cast, line 84: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceFlows"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/flow-helper-wrong.ts",
             "stderr": "adamic: panic: field read failed: holder.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 19: const view=base as Holder;",
+            "hatch": "cast, line 84: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceFlows"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/flow-stored-wrong.ts",
             "stderr": "adamic: panic: field read failed: holder.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 19: const view=base as Holder;",
+            "hatch": "cast, line 84: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceFlows"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/option-element-source-nested.ts",
             "stderr": "adamic: panic: field read failed: value.payload matches no member of { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; }; expected { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; } | { readonly label: string; }, found object\n",
-            "hatch": "cast, line 11: const view = base as Holder;",
+            "hatch": "cast, line 39: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/option-element-source-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 11: const view = base as Holder;",
+            "hatch": "cast, line 34: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/recursive-nested.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 8: const view=base as Receiver;",
+            "hatch": "cast, line 17: const view = base as Receiver;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedRecursive"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/recursive-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 8: const view=base as Receiver;",
+            "hatch": "cast, line 17: const view = base as Receiver;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedRecursive"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/structural-source-nested.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 8: const view = base as Holder;",
+            "hatch": "cast, line 19: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/untagged/fixtures/structural-source-wrong.ts",
             "stderr": "adamic: panic: field read failed: view.value matches no member of Target; expected Target, found object\n",
-            "hatch": "cast, line 8: const view = base as Holder;",
+            "hatch": "cast, line 17: const view = base as Holder;",
             "test": "internal/oracle/checked_views_v2_source_test.go: TestCheckedViewUntaggedSourceDispatch"
         },
         {
             "path": "stage3/interface-downcasts/v2/tuple-identity-wrong.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of readonly [string, number]; expected readonly [string, number], found object\n",
-            "hatch": "cast, line 5: const viewed=base as View;",
+            "hatch": "cast, line 9: const viewed = base as View;",
             "test": "internal/oracle/checked_views_v2_migration_test.go: TestCheckedViewV2TupleIdentityMutant"
         },
         {
             "path": "stage3/interface-downcasts/wrong-kind.ts",
             "stderr": "adamic: panic: cast failed: this Node is not a Identifier\n",
-            "hatch": "cast, line 2: function identifier(node: Node): Identifier { return node as Identifier; }",
+            "hatch": "cast, line 3: return node as Identifier;",
             "test": "internal/oracle/interface_cast_test.go: TestInterfaceCastOracle"
         }
     ]

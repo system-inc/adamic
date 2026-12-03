@@ -97,9 +97,36 @@ func readExpectation(path string) (expectation, error) {
 	return found, nil
 }
 
+// cellsSpaced writes each markdown table row of text, a line that opens with `|`, as its cells, each trimmed, joined
+// by " | ", so a phrase citing a row's cells reads that row however the formatter pads its cells to align the columns.
+// An escaped `\|` is a cell's text, not a separator. Every other line is left as it is.
+func cellsSpaced(text string) string {
+	lines := strings.Split(text, "\n")
+	for index, line := range lines {
+		if !strings.HasPrefix(strings.TrimSpace(line), "|") {
+			continue
+		}
+		var cells []string
+		start := 0
+		for at := 0; at < len(line); at++ {
+			switch line[at] {
+			case '\\':
+				at++
+			case '|':
+				cells = append(cells, strings.TrimSpace(line[start:at]))
+				start = at + 1
+			}
+		}
+		cells = append(cells, strings.TrimSpace(line[start:]))
+		lines[index] = strings.TrimSpace(strings.Join(cells, " | "))
+	}
+	return strings.Join(lines, "\n")
+}
+
 // judge says how a case broke its promise, given the spec's text and what lowering it returned, or "" when it kept it.
+// A spec phrase is read by cellsSpaced on both sides, so one citing a table row's cells reads the row as padded.
 func judge(promise expectation, spec string, lowered error) string {
-	if !strings.Contains(spec, promise.spec) {
+	if !strings.Contains(cellsSpaced(spec), cellsSpaced(promise.spec)) {
 		return fmt.Sprintf("cites %q, which docs/0.1.md doesn't say", promise.spec)
 	}
 	switch promise.outcome {
@@ -351,6 +378,35 @@ func TestTheJudgeTellsAKeptPromiseFromABrokenOne(test *testing.T) {
 		test.Run(row.name, func(test *testing.T) {
 			test.Parallel()
 			if broken := judge(row.promise, spec, row.lowered); (broken == "") != row.kept {
+				test.Errorf("kept %v, judge said %q", row.kept, broken)
+			}
+		})
+	}
+}
+
+// A spec phrase citing a table row reads the row with its cells padded to align, as cohere's formatter writes the
+// spec, and a phrase naming no row is still broken. Mutant: judge's plain strings.Contains, so a padded row reads as
+// unsaid.
+func TestACitedTableRowReadsHoweverItsCellsArePadded(test *testing.T) {
+	test.Parallel()
+	const spec = "| Rule                 | Why        |\n| -------------------- | ---------- |\n| `adamic/invariant`   | `a \\| b`   |\n| Decorators           | erased     |\n"
+	for _, row := range []struct {
+		cited string
+		kept  bool
+	}{
+		{"| `adamic/invariant` |", true},
+		{"| Decorators | erased |", true},
+		{"| `adamic/invariant`   |", true},
+		{"| `a \\| b` |", true},
+		{"| Decorators", true},
+		{"`adamic/invariant`", true},
+		{"| `adamic/invariants` |", false},
+		{"| Decorators | kept |", false},
+		{"| `a` |", false},
+	} {
+		test.Run(row.cited, func(test *testing.T) {
+			test.Parallel()
+			if broken := judge(expectation{spec: row.cited}, spec, nil); (broken == "") != row.kept {
 				test.Errorf("kept %v, judge said %q", row.kept, broken)
 			}
 		})
