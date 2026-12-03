@@ -6,5 +6,5 @@ refused file from its own directory, and the guard reads every call of relative 
 
 | Mutant | Edit | Patch | Red | Run |
 |---|---|---|---|---|
-| A | compileLibrary shortens `"adamic: "+err` again, so the refusal names refused.a by its absolute path. | `cmd/adamic/mutants/relative-paths/compile-library-prefix-inside.patch` | `TestLoweringRefusalNamesTheFileAsTyped` | `source cloud/sandboxed-job.sh && go test -count=1 -run '^TestLoweringRefusalNamesTheFileAsTyped$' ./cmd/adamic/` |
+| A | compileLibrary shortens `"adamic: "+lowerWithOptionsError.Error()` again, so the refusal names refused.a by its absolute path. | `cmd/adamic/mutants/relative-paths/compile-library-prefix-inside.patch` | `TestLoweringRefusalNamesTheFileAsTyped` | `source cloud/sandboxed-job.sh && go test -count=1 -run '^TestLoweringRefusalNamesTheFileAsTyped$' ./cmd/adamic/` |
 | B | worker's build error is shortened with its prefix inside, a road no test runs through the command. | `cmd/adamic/mutants/relative-paths/worker-prefix-inside.patch` | `TestRelativeIsNeverHandedAPrefixedText` | `source cloud/sandboxed-job.sh && go test -count=1 -run '^TestRelativeIsNeverHandedAPrefixedText$' ./cmd/adamic/` |

@@ -538,7 +538,9 @@ func serveReleases(test *testing.T, latest string, files map[string][]byte) stri
 			http.NotFound(writer, request)
 			return
 		}
-		writer.Write(body)
+		if _, writeError := writer.Write(body); writeError != nil {
+			test.Errorf("serving %s: %v", request.URL, writeError)
+		}
 	}))
 	test.Cleanup(server.Close)
 	return server.URL + "/releases"
@@ -601,9 +603,6 @@ func assertNames(test *testing.T, directory string, want ...string) {
 	for _, entry := range entries {
 		names = append(names, entry.Name())
 	}
-	if want == nil {
-		want = []string{}
-	}
 	if !slices.Equal(names, want) {
 		test.Errorf("%s holds %q, want %q", directory, names, want)
 	}
@@ -621,7 +620,8 @@ func linkTarget(test *testing.T, link string) string {
 
 // runUpgrade runs upgrade in this process and returns its exit code, stdout and stderr.
 func runUpgrade(settings upgradeSettings) (int, string, string) {
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	code := upgrade(settings, &output, &diagnostic)
 	return code, output.String(), diagnostic.String()
 }

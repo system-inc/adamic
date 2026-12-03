@@ -15,8 +15,9 @@ import (
 
 // A lowering refusal names its file as the command was typed, relative to the working directory, as docs/cli.md
 // promises (#vr4g8tk). A var is refused by lowering ("use const or let"), so `adamic c refused.a` run beside the file
-// stops there. Mutant (cmd/adamic/relative-paths.mutants.md, A): compileLibrary shortening "adamic: "+err again,
-// which never matches the working directory, so the absolute path comes back.
+// stops there. Mutant (cmd/adamic/relative-paths.mutants.md, A): compileLibrary shortening
+// "adamic: "+lowerWithOptionsError.Error() again, which never matches the working directory, so the absolute path comes
+// back.
 func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
@@ -30,7 +31,8 @@ func TestLoweringRefusalNamesTheFileAsTyped(test *testing.T) {
 	command := exec.Command(os.Args[0], "-test.run=^TestExplainChecksDriver$", "--", "c", "refused.a")
 	command.Dir = directory
 	command.Env = append(os.Environ(), "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
 	if runError := command.Run(); runError != nil {

@@ -97,7 +97,11 @@ func TestBuildDebugBinary(test *testing.T) {
 		test.Fatalf("build --debug: %v: %s", combinedOutputError, output)
 	}
 	if object, openError := elf.Open(binary); openError == nil {
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		if _, dwarfError := object.DWARF(); dwarfError != nil {
 			test.Fatal(dwarfError)
 		}
@@ -106,7 +110,11 @@ func TestBuildDebugBinary(test *testing.T) {
 		if openError != nil {
 			test.Fatal(openError)
 		}
-		defer object.Close()
+		defer func() {
+			if closeError := object.Close(); closeError != nil {
+				test.Error(closeError)
+			}
+		}()
 		if _, dwarfError := object.DWARF(); dwarfError != nil {
 			test.Fatal(dwarfError)
 		}

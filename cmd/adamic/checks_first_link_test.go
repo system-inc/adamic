@@ -13,15 +13,19 @@ import (
 func TestExplainChecksNamesFirstLinkTraps(test *testing.T) {
 	test.Parallel()
 	var trapped strings.Builder
-	explainPredicateChecks(
+	if explainError := explainPredicateChecks(
 		&trapped,
 		&ir.Program{Traps: []ir.Trap{{Kind: "NotYet", Phase: "Body"}, {Kind: "Refused", Phase: "Refusal"}}},
-	)
+	); explainError != nil {
+		test.Fatal(explainError)
+	}
 	if !strings.HasPrefix(trapped.String(), "adamic: first-link traps: 2\n") {
 		test.Errorf("a trap-mode program's report doesn't start with its traps:\n%s", trapped.String())
 	}
 	var ordinary strings.Builder
-	explainPredicateChecks(&ordinary, &ir.Program{})
+	if explainError := explainPredicateChecks(&ordinary, &ir.Program{}); explainError != nil {
+		test.Fatal(explainError)
+	}
 	if strings.Contains(ordinary.String(), "first-link") {
 		test.Errorf("an ordinary program's report names first-link traps:\n%s", ordinary.String())
 	}

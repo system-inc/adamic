@@ -113,22 +113,22 @@ func productsBuildKey(test *testing.T, root, key string, features []string) bool
 // A shared product must already exist when its finder starts. Mutant: remove the
 // sanitized finder's wait; BuiltElsewhere's missing-owner failure is also exercised
 // under the real tracer, with an empty cache, in the unit's review evidence.
-func TestCommandRuntimeProductsWaitForOwners(t *testing.T) {
-	t.Parallel()
+func TestCommandRuntimeProductsWaitForOwners(test *testing.T) {
+	test.Parallel()
 	contents, readError := os.ReadFile("../../cloud/fast-gate/product-order.json")
 	if readError != nil {
-		t.Fatal(readError)
+		test.Fatal(readError)
 	}
 	var order struct {
 		Waits map[string][]string `json:"waits"`
 	}
 	if decodeError := json.Unmarshal(contents, &order); decodeError != nil {
-		t.Fatal(decodeError)
+		test.Fatal(decodeError)
 	}
 	tests := map[string]string{}
 	file, parseFileError := parser.ParseFile(token.NewFileSet(), "runtimes_test.go", nil, 0)
 	if parseFileError != nil {
-		t.Fatal(parseFileError)
+		test.Fatal(parseFileError)
 	}
 	for _, declaration := range file.Decls {
 		function, ok := declaration.(*ast.FuncDecl)
@@ -146,24 +146,24 @@ func TestCommandRuntimeProductsWaitForOwners(t *testing.T) {
 			}
 			argument, ok := call.Args[1].(*ast.BasicLit)
 			if !ok {
-				t.Fatal("runtime product name must be a literal")
+				test.Fatal("runtime product name must be a literal")
 			}
 			product, unquoteError := strconv.Unquote(argument.Value)
 			if unquoteError != nil {
-				t.Fatal(unquoteError)
+				test.Fatal(unquoteError)
 			}
 			tests[product] = "cmd/adamic " + function.Name.Name
 			return true
 		})
 	}
 	for _, product := range commandRuntimes {
-		test, exists := tests[product.name]
+		productTest, exists := tests[product.name]
 		if !exists {
-			t.Errorf("no product test for %s", product.name)
+			test.Errorf("no product test for %s", product.name)
 			continue
 		}
-		if product.owner != "" && !slices.Contains(order.Waits[test], product.owner) {
-			t.Errorf("%s must wait for %s in product-order.json", test, product.owner)
+		if product.owner != "" && !slices.Contains(order.Waits[productTest], product.owner) {
+			test.Errorf("%s must wait for %s in product-order.json", productTest, product.owner)
 		}
 	}
 }

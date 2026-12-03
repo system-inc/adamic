@@ -46,6 +46,9 @@ func TestCompilerBugExitsFour(test *testing.T) {
 	}
 }
 
+// supplierPanic is what the driver's runtime supplier panics with, so the command's report can be read for it.
+const supplierPanic = "probe: the runtime supplier panicked"
+
 // A panic deep in a real build, through the real command: the driver below supplies native's runtime archive with a
 // function that panics, so `adamic build` panics inside native.Build on run's goroutine, as a compiler bug there
 // would. Real programs that panic the compiler come and go as they're fixed (#my60v84), which is why this one is made.
@@ -63,7 +66,8 @@ func TestCompilerPanicExitsFourThroughTheCommand(test *testing.T) {
 		filepath.Join(test.TempDir(), "program"),
 	)
 	command.Env = append(os.Environ(), "ADAMIC_COMPILER_BUG_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
 	if runError := command.Run(); runError != nil {
@@ -85,8 +89,6 @@ func TestCompilerPanicExitsFourThroughTheCommand(test *testing.T) {
 		)
 	}
 }
-
-const supplierPanic = "probe: the runtime supplier panicked"
 
 // Not parallel: it replaces native's process-wide runtime supplier, in the driver's own process only.
 func TestCompilerBugDriver(test *testing.T) {

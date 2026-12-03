@@ -46,10 +46,10 @@ func buildWithNativeExports(
 	// only when the working directory can't be read, which is the machine, so 3 (#z1ba56x's ruling).
 	absoluteOutput, absoluteError := filepath.Abs(output)
 	if absoluteError != nil {
+		// Ignored: exit 3 already reports the machine's failure, and stderr is the only place left to say why.
 		fmt.Fprintf(os.Stderr, "adamic: -o %s: %v\n", output, absoluteError)
 		return 3
 	}
-	output = absoluteOutput
 	options := native_runtime.Options{Release: true, ProgramRegion: programRegionRequested()}
 	archive := ""
 	explain := false
@@ -62,6 +62,7 @@ func buildWithNativeExports(
 		case "--target":
 			index++
 			if index >= len(arguments) || options.Target == "wasm32-wasi" || arguments[index] != "wasm32-wasi" {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
@@ -74,6 +75,7 @@ func buildWithNativeExports(
 			flag := arguments[index]
 			index++
 			if index >= len(arguments) {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
@@ -92,6 +94,7 @@ func buildWithNativeExports(
 		case "--tsgo":
 			index++
 			if index >= len(arguments) || archive != "" {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
@@ -99,41 +102,49 @@ func buildWithNativeExports(
 		case "--module-format":
 			index++
 			if index >= len(arguments) || formatGiven {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
 			declared, known := moduleFormats[arguments[index]]
 			if refusal, refused := moduleFormatRefusals[arguments[index]]; refused {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, refusal)
 				return 2
 			}
 			if !known {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
 			format, formatGiven = declared, true
 		default:
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, usage)
 			return 2
 		}
 	}
 	if (reactor || abiPath != "") && options.Target != "wasm32-wasi" {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: export ABI requires wasm32-wasi")
 		return 1
 	}
 	if options.Target == "wasm32-wasi" && archive != "" {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: --tsgo is not supported for wasm32-wasi")
 		return 1
 	}
 	if options.Debug {
 		entry, absolutePathError := filepath.Abs(path)
 		if absolutePathError != nil {
+			// Ignored: exit 3 already reports the machine's failure, and stderr is the only place left to say why.
 			fmt.Fprintf(os.Stderr, "adamic: %v\n", absolutePathError)
 			return 3
 		}
 		options.DebugDirectory = filepath.Dir(entry)
 	}
 	if validateOptionsError := native_runtime.ValidateOptions(options); validateOptionsError != nil {
+		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintf(os.Stderr, "adamic: %v\n", validateOptionsError)
 		return compilerErrorExit(validateOptionsError)
 	}
@@ -145,8 +156,8 @@ func buildWithNativeExports(
 		program, exports, code = compileExportsWith(path, names, entryFunctions, format)
 		if program != nil && len(exports) == 0 && !reactor {
 			// An export alias is outside the per-function crossing set (docs/wasm-abi.md), but an
-			// aliased handleRequest still selects the request ABI, as it did before those exports.
-			program, handler, code = compileWASI(path, format)
+			// aliased handleRequest still selects the request `ABI`, as it did before those exports.
+			program, handler, code = compileWasi(path, format)
 		}
 		reactor = reactor || len(exports) > 0
 		options.Request = reactor || handler >= 0
@@ -157,48 +168,53 @@ func buildWithNativeExports(
 		return code
 	}
 	if explain {
-		explainPredicateChecks(os.Stderr, program)
+		if explainError := explainPredicateChecks(os.Stderr, program); explainError != nil {
+			return writeFailed("the check explanation", explainError)
+		}
 	}
-	var err error
+	var buildError error
 	if native.UsesTSGo(program) {
 		if archive == "" {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo requires a linked checker archive; build with --tsgo <archive>")
 			return 1
 		}
 		source, renderError := native.TSGoC(program)
 		if renderError != nil {
-			err = renderError
+			buildError = renderError
 		} else {
-			err = native.BuildTSGo(source, output, archive, options)
+			buildError = native.BuildTSGo(source, absoluteOutput, archive, options)
 		}
 	} else if native.UsesApple(program) {
-		err = native.BuildApple(native.C(program), output, options)
+		buildError = native.BuildApple(native.C(program), absoluteOutput, options)
 	} else {
 		var source string
 		if options.Target == "wasm32-wasi" {
 			if reactor {
-				source, err = native.WASIExports(program, exports)
+				source, buildError = native.WASIExports(program, exports)
 			} else {
-				source, err = native.WASI(program, handler)
+				source, buildError = native.WASI(program, handler)
 			}
 		} else {
 			source = native.CWithOptions(program, native.EmitOptions{Options: options})
 		}
-		if err == nil {
-			err = buildNative(source, output, options)
+		if buildError == nil {
+			buildError = buildNative(source, absoluteOutput, options)
 		}
 	}
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "adamic: %v\n", err)
-		return compilerErrorExit(err)
+	if buildError != nil {
+		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintf(os.Stderr, "adamic: %v\n", buildError)
+		return compilerErrorExit(buildError)
 	}
 	if abiPath != "" {
-		bytes, err := json.MarshalIndent(native.ABITable{Version: 1, Exports: exports}, "", "  ")
-		if err == nil {
-			err = os.WriteFile(abiPath, append(bytes, '\n'), 0o644)
+		table, abiTableError := json.MarshalIndent(native.ABITable{Version: 1, Exports: exports}, "", "  ")
+		if abiTableError == nil {
+			abiTableError = os.WriteFile(abiPath, append(table, '\n'), 0o644)
 		}
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "adamic: ABI JSON: %v\n", err)
+		if abiTableError != nil {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
+			fmt.Fprintf(os.Stderr, "adamic: ABI JSON: %v\n", abiTableError)
 			return 1
 		}
 	}

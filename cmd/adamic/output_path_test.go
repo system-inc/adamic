@@ -57,11 +57,12 @@ func TestBuildWritesARelativeOutputUnderTheWorkingDirectory(test *testing.T) {
 
 // When the working directory can't be read, a relative -o has nowhere to go: that's the machine, so exit 3, and the
 // message keeps -o as it was typed. The driver removes its own working directory before run. Mutants: return 1, and
-// the message names the reassigned output.
+// the message names the absolute output.
 func TestBuildExitsThreeWhenTheWorkingDirectoryIsGone(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS == "darwin" {
-		// macOS's getcwd still answers with a removed directory's old path, so Abs succeeds there; Linux's says ENOENT.
+		// macOS's getcwd still answers with a removed directory's old path, so Abs succeeds there; Linux's says
+		// `ENOENT`.
 		test.Skip("macOS reads a removed working directory")
 	}
 	source, absolutePathError := filepath.Abs("testdata/build_target.a")
@@ -86,7 +87,8 @@ func TestBuildExitsThreeWhenTheWorkingDirectoryIsGone(test *testing.T) {
 	)
 	command.Dir = directory
 	command.Env = append(os.Environ(), "ADAMIC_REMOVED_DIRECTORY_TEST_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
 	if runError := command.Run(); runError != nil {

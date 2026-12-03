@@ -200,7 +200,7 @@ func TestRevisionReadsTheStamp(test *testing.T) {
 func TestBuildWASISanitizeTargetBeforeSource(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
-	assertWASISanitizeRefusal(test, source, []string{
+	assertWasiSanitizeRefusal(test, source, []string{
 		"build",
 		"--target",
 		"wasm32-wasi",
@@ -214,7 +214,7 @@ func TestBuildWASISanitizeTargetBeforeSource(test *testing.T) {
 func TestBuildWASISanitizeTargetAfterSource(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
-	assertWASISanitizeRefusal(test, source, []string{
+	assertWasiSanitizeRefusal(test, source, []string{
 		"build",
 		source,
 		"-o",
@@ -230,7 +230,7 @@ func TestBuildWASISanitizeTargetAfterSource(test *testing.T) {
 func TestBuildWASIDebugTarget(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
-	assertWASITargetRefusal(test, source, []string{
+	assertWasiTargetRefusal(test, source, []string{
 		"build",
 		"--target",
 		"wasm32-wasi",
@@ -241,12 +241,12 @@ func TestBuildWASIDebugTarget(test *testing.T) {
 	}, "adamic: native: debug builds are not supported for wasm32-wasi\n")
 }
 
-func assertWASISanitizeRefusal(test *testing.T, source string, arguments []string) {
+func assertWasiSanitizeRefusal(test *testing.T, source string, arguments []string) {
 	test.Helper()
-	assertWASITargetRefusal(test, source, arguments, "adamic: native: sanitizers are not supported for wasm32-wasi\n")
+	assertWasiTargetRefusal(test, source, arguments, "adamic: native: sanitizers are not supported for wasm32-wasi\n")
 }
 
-func assertWASITargetRefusal(test *testing.T, source string, arguments []string, want string) {
+func assertWasiTargetRefusal(test *testing.T, source string, arguments []string, want string) {
 	test.Helper()
 	// A failed load must not stand in for the unsupported-options refusal.
 	if code, _, diagnostic := runGuardCommand(test, []string{"types", source}); code != 0 || diagnostic != "" {
@@ -282,7 +282,8 @@ func runGuardCommandIn(test *testing.T, environment []string, arguments []string
 		append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 	)
 	command.Env = append(environment, "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	code := 0
 	if runError := command.Run(); runError != nil {

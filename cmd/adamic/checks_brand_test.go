@@ -13,11 +13,13 @@ import (
 func TestExplainChecksListsBrandMints(test *testing.T) {
 	test.Parallel()
 	var output strings.Builder
-	explainPredicateChecks(&output, &ir.Program{BrandMints: []ir.BrandMint{
+	if explainError := explainPredicateChecks(&output, &ir.Program{BrandMints: []ir.BrandMint{
 		{Where: "/b.ts:3:12", Target: "SortedArray<number>", Members: []string{" __sortedArrayBrand"}},
 		{Where: "/a.ts:9:4", Target: "SortedReadonlyArray<string>", Members: []string{" __sortedArrayBrand"}},
 		{Where: "/c.ts:2:1", Target: "Sorted<number>", Members: []string{"__sorted"}, Overload: "overload 1 of sorted"},
-	}})
+	}}); explainError != nil {
+		test.Fatal(explainError)
+	}
 	text := output.String()
 	for _, want := range []string{
 		`a.ts:9:4: brand mint SortedReadonlyArray<string> adds  __sortedArrayBrand: erased, unchecked`,

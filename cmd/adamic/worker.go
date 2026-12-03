@@ -15,12 +15,14 @@ func workerCommand(arguments []string) int {
 		flag := arguments[index]
 		index++
 		if index >= len(arguments) {
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, usage)
 			return 2
 		}
 		switch flag {
 		case "--out":
 			if output != "" {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, usage)
 				return 2
 			}
@@ -28,17 +30,20 @@ func workerCommand(arguments []string) int {
 		case "--wasm":
 			for _, name := range strings.Split(arguments[index], ",") {
 				if name == "" {
+					// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 					fmt.Fprintln(os.Stderr, "adamic: --wasm requires function names; fix: use --wasm first,second")
 					return 2
 				}
 				names = append(names, name)
 			}
 		default:
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, usage)
 			return 2
 		}
 	}
 	if output == "" {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(os.Stderr, usage)
 		return 2
 	}
@@ -55,6 +60,7 @@ func workerCommand(arguments []string) int {
 		return nil
 	}}
 	if buildWithError := worker.BuildWith(entry, output, options); buildWithError != nil {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+relative(buildWithError.Error()))
 		return 1
 	}

@@ -54,7 +54,8 @@ func TestExplainChecksOutput(test *testing.T) {
 					)
 					command.Dir = repository
 					command.Env = explainDriverEnvironment(test, os.Environ())
-					var output, diagnostic bytes.Buffer
+					var output bytes.Buffer
+					var diagnostic bytes.Buffer
 					command.Stdout, command.Stderr = &output, &diagnostic
 					if runError := command.Run(); runError != nil {
 						test.Fatalf("%s: %v, %s", backend, runError, diagnostic.Bytes())
@@ -164,7 +165,8 @@ func assertPlaceholderExplainChecksOutput(test *testing.T, backend string) {
 	command := exec.Command(os.Args[0], append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...)
 	command.Dir = repository
 	command.Env = append(os.Environ(), "ADAMIC_EXPLAIN_TEST_DRIVER=1")
-	var output, diagnostic bytes.Buffer
+	var output bytes.Buffer
+	var diagnostic bytes.Buffer
 	command.Stdout, command.Stderr = &output, &diagnostic
 	if runError := command.Run(); runError != nil {
 		test.Fatalf("%v: %s", runError, diagnostic.Bytes())

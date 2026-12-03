@@ -19,12 +19,16 @@ import (
 func TestPlatformMissingExitReserved(test *testing.T) {
 	test.Parallel()
 	missing := &platform.Missing{Platform: "darwin", Requirement: "Xcode SDK"}
-	for _, err := range []error{missing, fmt.Errorf("load: %w", missing), errors.Join(errors.New("context"), missing)} {
-		if got := compilerErrorExit(err); got != platform.MissingExitCode {
+	for _, typedError := range []error{
+		missing,
+		fmt.Errorf("load: %w", missing),
+		errors.Join(errors.New("context"), missing),
+	} {
+		if got := compilerErrorExit(typedError); got != platform.MissingExitCode {
 			test.Fatalf("typed platform error: exit %d", got)
 		}
 	}
-	for _, err := range []error{
+	for _, ordinaryError := range []error{
 		nil,
 		errors.New("compile failed"),
 		errors.New(missing.Error()),
@@ -36,12 +40,14 @@ func TestPlatformMissingExitReserved(test *testing.T) {
 		&exec.ExitError{},
 		fmt.Errorf("wrapped: %w", os.ErrInvalid),
 	} {
-		if got := compilerErrorExit(err); got == platform.MissingExitCode {
-			test.Fatalf("ordinary error %T reserved exit 5", err)
+		if got := compilerErrorExit(ordinaryError); got == platform.MissingExitCode {
+			test.Fatalf("ordinary error %T reserved exit 5", ordinaryError)
 		}
-		_, code := checkWithLoader([]string{"source.a"}, func([]string) (*load.Program, error) { return nil, err })
+		_, code := checkWithLoader([]string{"source.a"}, func([]string) (*load.Program, error) {
+			return nil, ordinaryError
+		})
 		if code == platform.MissingExitCode {
-			test.Fatalf("ordinary load error %T reserved exit 5", err)
+			test.Fatalf("ordinary load error %T reserved exit 5", ordinaryError)
 		}
 
 	}

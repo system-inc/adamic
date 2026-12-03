@@ -9,15 +9,15 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// commonJSSource reads __filename and __dirname, which bind only in a .ts file of a build that declares one bundled
+// commonJsSource reads __filename and __dirname, which bind only in a .ts file of a build that declares one bundled
 // image (Adamic's ruling, Nov 6, #redxes2). Node's globals are typed only for a program that imports a node: module.
-const commonJSSource = "import 'node:process';\nconst file: string = __filename;\nconst directory: string = __dirname;\nconsole.log(file);\nconsole.log(directory);\n"
+const commonJsSource = "import 'node:process';\nconst file: string = __filename;\nconst directory: string = __dirname;\nconsole.log(file);\nconsole.log(directory);\n"
 
-// commonJSProgram writes commonJSSource as a .ts program of the test's own.
-func commonJSProgram(test *testing.T) string {
+// commonJsProgram writes commonJsSource as a .ts program of the test's own.
+func commonJsProgram(test *testing.T) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(commonJSSource), 0o600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(commonJsSource), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return path
@@ -88,7 +88,7 @@ func TestModuleFormatCommonJSIsRefusedByName(test *testing.T) {
 // buildWithNativeExports dropping the format on its way to compileLibrary, and the commonjs-bundle row exits 1.
 func TestModuleFormatReachesBuild(test *testing.T) {
 	test.Parallel()
-	path := commonJSProgram(test)
+	path := commonJsProgram(test)
 	for _, one := range []struct {
 		arguments []string
 		want      int
@@ -121,7 +121,7 @@ func TestModuleFormatReachesBuild(test *testing.T) {
 // given, and the commonjs-bundle rows exit 1.
 func TestModuleFormatReachesCAndJavaScript(test *testing.T) {
 	test.Parallel()
-	path := commonJSProgram(test)
+	path := commonJsProgram(test)
 	for _, one := range []struct {
 		arguments []string
 		want      int

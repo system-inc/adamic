@@ -107,7 +107,7 @@ func TestWASIRequestSelection(test *testing.T) {
 			if testCase.name == "alias" && name != "serve" {
 				test.Fatalf("alias selected %q, want serve", name)
 			}
-			program, handler, code := compileWASI(path, lower.ModuleFormatEcmaScript)
+			program, handler, code := compileWasi(path, lower.ModuleFormatEcmaScript)
 			if testCase.refused {
 				if code != 1 || program != nil {
 					test.Fatalf("accepted invalid handler, code %d", code)
@@ -204,7 +204,7 @@ func TestWASIRequestModuleSelection(test *testing.T) {
 		if writeError := os.WriteFile(path, []byte(testCase.source), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		program, handler, code := compileWASI(path, lower.ModuleFormatEcmaScript)
+		program, handler, code := compileWasi(path, lower.ModuleFormatEcmaScript)
 		if testCase.refused {
 			if code != 1 || program != nil {
 				test.Fatal("accepted ambiguous IR function names")

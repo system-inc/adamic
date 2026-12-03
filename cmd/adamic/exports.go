@@ -13,7 +13,12 @@ import (
 	"sort"
 )
 
-func crossingType(c *checker.Checker, subjectType *checker.Type, path string, depth int) (native.ABIType, error) {
+func crossingType(
+	typeChecker *checker.Checker,
+	subjectType *checker.Type,
+	path string,
+	depth int,
+) (native.ABIType, error) {
 	fail := func(reason string) (native.ABIType, error) {
 		return native.ABIType{}, fmt.Errorf("%s: %s", path, reason)
 	}
@@ -30,16 +35,16 @@ func crossingType(c *checker.Checker, subjectType *checker.Type, path string, de
 		subjectType.Types()[1].Flags()&checker.TypeFlagsBooleanLiteral != 0) {
 		return native.ABIType{Kind: "boolean"}, nil
 	}
-	if c.IsArrayType(subjectType) {
+	if typeChecker.IsArrayType(subjectType) {
 		symbol := subjectType.Symbol()
 		if symbol == nil || symbol.Name != "ReadonlyArray" {
 			return fail("ABI requires a readonly array")
 		}
-		args := c.GetTypeArguments(subjectType)
-		if len(args) != 1 {
+		typeArguments := typeChecker.GetTypeArguments(subjectType)
+		if len(typeArguments) != 1 {
 			return fail("ABI array must have one element type")
 		}
-		element, crossingTypeError := crossingType(c, args[0], path+"[]", depth)
+		element, crossingTypeError := crossingType(typeChecker, typeArguments[0], path+"[]", depth)
 		if crossingTypeError != nil {
 			return native.ABIType{}, crossingTypeError
 		}
@@ -62,20 +67,20 @@ func crossingType(c *checker.Checker, subjectType *checker.Type, path string, de
 			}
 		}
 	}
-	if len(c.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 ||
-		len(c.GetSignaturesOfType(subjectType, checker.SignatureKindConstruct)) != 0 {
+	if len(typeChecker.GetSignaturesOfType(subjectType, checker.SignatureKindCall)) != 0 ||
+		len(typeChecker.GetSignaturesOfType(subjectType, checker.SignatureKindConstruct)) != 0 {
 		return fail("callable objects are outside ABI version 1")
 	}
-	if len(c.GetIndexInfosOfType(subjectType)) != 0 {
+	if len(typeChecker.GetIndexInfosOfType(subjectType)) != 0 {
 		return fail("index signatures are outside ABI version 1")
 	}
 	result := native.ABIType{Kind: "record", Fields: []native.ABIField{}}
-	for _, field := range c.GetPropertiesOfType(subjectType) {
+	for _, field := range typeChecker.GetPropertiesOfType(subjectType) {
 		fieldPath := path + "." + field.Name
 		if field.Flags&ast.SymbolFlagsOptional != 0 {
 			return native.ABIType{}, fmt.Errorf("%s: optional fields are outside ABI version 1", fieldPath)
 		}
-		if !c.IsReadonlySymbol(field) {
+		if !typeChecker.IsReadonlySymbol(field) {
 			return native.ABIType{}, fmt.Errorf("%s: ABI requires readonly fields", fieldPath)
 		}
 		for _, declaration := range field.Declarations {
@@ -83,7 +88,7 @@ func crossingType(c *checker.Checker, subjectType *checker.Type, path string, de
 				return native.ABIType{}, fmt.Errorf("%s: ABI requires record data fields", fieldPath)
 			}
 		}
-		ft, crossingTypeError := crossingType(c, c.GetTypeOfSymbol(field), fieldPath, depth+1)
+		ft, crossingTypeError := crossingType(typeChecker, typeChecker.GetTypeOfSymbol(field), fieldPath, depth+1)
 		if crossingTypeError != nil {
 			return native.ABIType{}, crossingTypeError
 		}
@@ -99,29 +104,29 @@ func exportSignatures(program *load.Program, names []string) ([]native.ABIExport
 	return exportSignaturesWith(program, names, false)
 }
 
-// Workers may select private entry declarations without changing the public build ABI.
+// Workers may select private entry declarations without changing the public build `ABI`.
 func exportSignaturesWith(program *load.Program, names []string, entryFunctions bool) ([]native.ABIExport, error) {
 	entry := program.Files()[0]
-	c, release := program.Checker(context.Background(), entry)
+	typeChecker, release := program.Checker(context.Background(), entry)
 	defer release()
 	wanted := map[string]bool{}
 	for _, name := range names {
 		wanted[name] = true
 	}
 	exports := []native.ABIExport{}
-	module := c.GetSymbolAtLocation(entry.AsNode())
+	module := typeChecker.GetSymbolAtLocation(entry.AsNode())
 	if module == nil {
 		if len(names) > 0 {
 			return nil, fmt.Errorf("entry module has no exports")
 		}
 		return exports, nil
 	}
-	symbols := c.GetExportsOfModule(module)
+	symbols := typeChecker.GetExportsOfModule(module)
 	if entryFunctions {
 		symbols = nil
 		for _, statement := range entry.Statements.Nodes {
 			if statement.Kind == ast.KindFunctionDeclaration && statement.Name() != nil {
-				symbols = append(symbols, c.GetSymbolAtLocation(statement.Name()))
+				symbols = append(symbols, typeChecker.GetSymbolAtLocation(statement.Name()))
 			}
 		}
 	}
@@ -166,8 +171,8 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 				break
 			}
 			abiType, crossingTypeError := crossingType(
-				c,
-				c.GetTypeAtLocation(parameter),
+				typeChecker,
+				typeChecker.GetTypeAtLocation(parameter),
 				symbol.Name+"."+parameter.Name().Text(),
 				0,
 			)
@@ -177,12 +182,12 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 			}
 			export.Parameters = append(export.Parameters, native.ABIField{Name: parameter.Name().Text(), Type: abiType})
 		}
-		ret := c.GetReturnTypeOfSignature(c.GetSignatureFromDeclaration(declaration))
+		ret := typeChecker.GetReturnTypeOfSignature(typeChecker.GetSignatureFromDeclaration(declaration))
 		if ret.Flags() == checker.TypeFlagsVoid {
 			export.Returns = native.ABIType{Kind: "void"}
 		} else {
 			var crossingTypeError error
-			export.Returns, crossingTypeError = crossingType(c, ret, symbol.Name+".return", 0)
+			export.Returns, crossingTypeError = crossingType(typeChecker, ret, symbol.Name+".return", 0)
 			if crossingTypeError != nil {
 				invalid = crossingTypeError
 			}
@@ -202,10 +207,6 @@ func exportSignaturesWith(program *load.Program, names []string, entryFunctions 
 	return exports, nil
 }
 
-func compileExports(path string, names []string) (*ir.Program, []native.ABIExport, int) {
-	return compileExportsWith(path, names, false, lower.ModuleFormatEcmaScript)
-}
-
 func compileExportsWith(
 	path string,
 	names []string,
@@ -218,6 +219,7 @@ func compileExportsWith(
 	}
 	exports, exportSignaturesWithError := exportSignaturesWith(checked, names, entryFunctions)
 	if exportSignaturesWithError != nil {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+exportSignaturesWithError.Error())
 		return nil, nil, 1
 	}
@@ -227,6 +229,7 @@ func compileExportsWith(
 		loweringOptions(false, format),
 	)
 	if lowerWithOptionsError != nil {
+		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+relative(lowerWithOptionsError.Error()))
 		return nil, nil, compilerErrorExit(lowerWithOptionsError)
 	}
@@ -235,6 +238,7 @@ func compileExportsWith(
 		for functionIndex, function := range program.Functions {
 			if function.Name == exports[exportIndex].Name && !function.Closure {
 				if found >= 0 {
+					// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 					fmt.Fprintln(os.Stderr, "adamic: ambiguous ABI function name "+function.Name)
 					return nil, nil, 1
 				}
@@ -242,6 +246,7 @@ func compileExportsWith(
 			}
 		}
 		if found < 0 {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: export was not lowered: "+exports[exportIndex].Name)
 			return nil, nil, 1
 		}

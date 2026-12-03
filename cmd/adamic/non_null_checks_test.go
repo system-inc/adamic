@@ -48,17 +48,18 @@ func TestNonNullExplainChecks(test *testing.T) {
 			for _, backend := range []string{"c", "js", "build"} {
 				test.Run(backend, func(test *testing.T) {
 					test.Parallel()
-					args := []string{backend, path, "--explain-checks"}
+					arguments := []string{backend, path, "--explain-checks"}
 					if backend == "build" {
-						args = append(args, "-o", filepath.Join(test.TempDir(), "program"), "--sanitize")
+						arguments = append(arguments, "-o", filepath.Join(test.TempDir(), "program"), "--sanitize")
 					}
 					command := exec.Command(
 						os.Args[0],
-						append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, args...)...,
+						append([]string{"-test.run=^TestExplainChecksDriver$", "--"}, arguments...)...,
 					)
 					command.Dir = repository
 					command.Env = explainDriverEnvironment(test, os.Environ())
-					var output, diagnostic bytes.Buffer
+					var output bytes.Buffer
+					var diagnostic bytes.Buffer
 					command.Stdout = &output
 					command.Stderr = &diagnostic
 					if runError := command.Run(); runError != nil {

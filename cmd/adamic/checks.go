@@ -20,47 +20,54 @@ func renderWithChecks(backend, path string, format lower.ModuleFormat) int {
 	}
 	if native.UsesTSGo(program) {
 		if backend == "js" {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo is an external native checker library; JavaScript is not supported")
 		} else {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo requires a native build with --tsgo <archive>")
 		}
 		return 1
 	}
-	explainPredicateChecks(os.Stderr, program)
+	if explainError := explainPredicateChecks(os.Stderr, program); explainError != nil {
+		return writeFailed("the check explanation", explainError)
+	}
 	if backend == "js" {
-		fmt.Print(javascript.JavaScript(program))
-	} else {
-		fmt.Print(native.C(program))
+		if _, writeError := fmt.Print(javascript.JavaScript(program)); writeError != nil {
+			return writeFailed("the JavaScript program", writeError)
+		}
+	} else if _, writeError := fmt.Print(native.C(program)); writeError != nil {
+		return writeFailed("the C program", writeError)
 	}
 	return 0
 }
 
-func explainPredicateChecks(output io.Writer, program *ir.Program) {
+func explainPredicateChecks(output io.Writer, program *ir.Program) error {
+	var report strings.Builder
 	// A program lowered in first-link trap mode is measurement, never a product, and no road of adamic's
 	// lowers one (lower's Options.FirstLinkTraps), so this line is defense: a report of such a program says
 	// so first.
 	if len(program.Traps) > 0 {
-		fmt.Fprintf(output, "adamic: first-link traps: %d\n", len(program.Traps))
+		fmt.Fprintf(&report, "adamic: first-link traps: %d\n", len(program.Traps))
 	}
 	sites := append([]ir.PredicateCallCheck(nil), program.PredicateChecks.Sites...)
 	sort.SliceStable(sites, func(left, right int) bool { return sites[left].Where < sites[right].Where })
 	for _, site := range sites {
 		if site.Overload > 0 {
-			fmt.Fprintf(output, "%s: predicate overload %d of %s\n", relative(site.Where), site.Overload, site.Function)
+			fmt.Fprintf(&report, "%s: predicate overload %d of %s\n", relative(site.Where), site.Overload, site.Function)
 		} else {
-			fmt.Fprintf(output, "%s: predicate %s\n", relative(site.Where), site.Function)
+			fmt.Fprintf(&report, "%s: predicate %s\n", relative(site.Where), site.Function)
 		}
 		for _, direction := range site.Directions {
 			status := direction.Status
 
-			fmt.Fprintf(output, "  %s: %s; %s\n", direction.Direction, status, direction.Reason)
+			fmt.Fprintf(&report, "  %s: %s; %s\n", direction.Direction, status, direction.Reason)
 		}
 	}
 	if len(program.PlaceholderChecks) > 0 {
 		checked, proven, testOnly := 0, 0, 0
 		for _, site := range program.PlaceholderChecks {
 			fmt.Fprintf(
-				output,
+				&report,
 				"%s: placeholder %s: %s at %s via %s\n",
 				relative(site.Where),
 				site.Origin,
@@ -77,11 +84,11 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) {
 				proven++
 			}
 		}
-		fmt.Fprintf(output, "adamic: placeholder checks: proven %d checked %d", proven, checked)
+		fmt.Fprintf(&report, "adamic: placeholder checks: proven %d checked %d", proven, checked)
 		if testOnly != 0 {
-			fmt.Fprintf(output, " test-only %d", testOnly)
+			fmt.Fprintf(&report, " test-only %d", testOnly)
 		}
-		fmt.Fprintln(output)
+		fmt.Fprintln(&report)
 	}
 	// A brand mint is erased, so no check holds its claim: each gets its own line (rulings.md:29).
 	if len(program.BrandMints) > 0 {
@@ -90,7 +97,7 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) {
 		for _, mint := range mints {
 			if mint.Overload != "" {
 				fmt.Fprintf(
-					output,
+					&report,
 					"%s: brand mint %s adds %s as the result of %s: erased, unchecked\n",
 					relative(mint.Where),
 					mint.Target,
@@ -100,14 +107,14 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) {
 				continue
 			}
 			fmt.Fprintf(
-				output,
+				&report,
 				"%s: brand mint %s adds %s: erased, unchecked\n",
 				relative(mint.Where),
 				mint.Target,
 				strings.Join(mint.Members, ", "),
 			)
 		}
-		fmt.Fprintf(output, "adamic: brand mints: %d\n", len(mints))
+		fmt.Fprintf(&report, "adamic: brand mints: %d\n", len(mints))
 	}
 	// A dispatch under ruling 17 checks x's tag in the arm its call takes, on the kind its lookup read once: one line
 	// and one count per admitted lookup, however many calls it has (lower's dispatch_lower.go, #d1chbm7).
@@ -119,36 +126,38 @@ func explainPredicateChecks(output io.Writer, program *ir.Program) {
 		)
 		for _, dispatch := range dispatches {
 			fmt.Fprintf(
-				output,
+				&report,
 				"%s: dispatch %s: checked, x's tag against the key its call takes, of %d\n",
 				relative(dispatch.Where),
 				dispatch.Lookup,
 				dispatch.Keys,
 			)
 		}
-		fmt.Fprintf(output, "adamic: dispatch checks: %d\n", len(dispatches))
+		fmt.Fprintf(&report, "adamic: dispatch checks: %d\n", len(dispatches))
 	}
 	counts := program.PredicateChecks
 	fmt.Fprintf(
-		output,
+		&report,
 		"adamic: predicate checks: proven %d checked %d unobservable %d\n",
 		counts.Proven,
 		counts.Checked,
 		counts.Unobservable,
 	)
-	explainNonNullChecks(output, program)
+	explainNonNullChecks(&report, program)
 	if len(program.NonNullChecks.Sites) != 0 {
 		fmt.Fprintf(
-			output,
+			&report,
 			"adamic: checks: proven %d checked %d unobservable %d\n",
 			program.PredicateChecks.Proven+program.NonNullChecks.Proven,
 			program.PredicateChecks.Checked+program.NonNullChecks.Checked,
 			program.PredicateChecks.Unobservable,
 		)
 	}
+	_, writeError := io.WriteString(output, report.String())
+	return writeError
 }
 
-func explainNonNullChecks(output io.Writer, program *ir.Program) {
+func explainNonNullChecks(report *strings.Builder, program *ir.Program) {
 	if len(program.NonNullChecks.Sites) != 0 {
 		sites := append([]ir.NonNullCheck(nil), program.NonNullChecks.Sites...)
 		sort.SliceStable(sites, func(left, right int) bool { return sites[left].Where < sites[right].Where })
@@ -157,10 +166,10 @@ func explainNonNullChecks(output io.Writer, program *ir.Program) {
 			if site.Proven {
 				status = "proven"
 			}
-			fmt.Fprintf(output, "%s: non-null assertion %s: %s\n", relative(site.Where), site.Expression, status)
+			fmt.Fprintf(report, "%s: non-null assertion %s: %s\n", relative(site.Where), site.Expression, status)
 		}
 		fmt.Fprintf(
-			output,
+			report,
 			"adamic: non-null checks: proven %d checked %d\n",
 			program.NonNullChecks.Proven,
 			program.NonNullChecks.Checked,

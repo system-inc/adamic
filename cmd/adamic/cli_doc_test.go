@@ -85,7 +85,12 @@ func matchedWords(test *testing.T) []string {
 				case *ast.SwitchStmt:
 					if node.Tag != nil && isArgument(node.Tag, taken) {
 						for _, statement := range node.Body.List {
-							literals = append(literals, statement.(*ast.CaseClause).List...)
+							clause, ok := statement.(*ast.CaseClause)
+							if !ok {
+								// Invariant: go/parser puts only case clauses in an expression switch's body.
+								test.Fatalf("a switch's body holds a %T, not a case clause", statement)
+							}
+							literals = append(literals, clause.List...)
 						}
 					}
 				}

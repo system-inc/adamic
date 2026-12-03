@@ -27,7 +27,11 @@ func TestWASIRejectsTSGoArchive(test *testing.T) {
 	if temporaryFileError != nil {
 		test.Fatal(temporaryFileError)
 	}
-	defer output.Close()
+	defer func() {
+		if closeError := output.Close(); closeError != nil {
+			test.Error(closeError)
+		}
+	}()
 	original := os.Stderr
 	os.Stderr = output
 	defer func() { os.Stderr = original }()

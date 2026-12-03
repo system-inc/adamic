@@ -12,16 +12,17 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-// compileWASI uses the entry module's handleRequest export, as in the runtime's source witness.
+// compileWasi uses the entry module's handleRequest export, as in the runtime's source witness.
 // Private or dependency-only names are not handlers. An export alias selects its resolved function declaration.
 // format is the module format the build declares.
-func compileWASI(path string, format lower.ModuleFormat) (*ir.Program, int, int) {
+func compileWasi(path string, format lower.ModuleFormat) (*ir.Program, int, int) {
 	program, code := check([]string{path})
 	if program == nil {
 		return nil, -1, code
 	}
 	name, requestFunctionError := requestFunction(program)
 	if requestFunctionError != nil {
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+requestFunctionError.Error())
 		return nil, -1, 1
 	}
@@ -31,6 +32,7 @@ func compileWASI(path string, format lower.ModuleFormat) (*ir.Program, int, int)
 		loweringOptions(false, format),
 	)
 	if lowerWithOptionsError != nil {
+		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+relative(lowerWithOptionsError.Error()))
 		return nil, -1, compilerErrorExit(lowerWithOptionsError)
 	}
@@ -41,6 +43,7 @@ func compileWASI(path string, format lower.ModuleFormat) (*ir.Program, int, int)
 				continue
 			}
 			if handler >= 0 {
+				// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 				fmt.Fprintln(
 					os.Stderr,
 					"adamic: not yet: request handler name is ambiguous across modules; give its declaration a unique name",
@@ -50,6 +53,7 @@ func compileWASI(path string, format lower.ModuleFormat) (*ir.Program, int, int)
 			handler = index
 		}
 		if handler < 0 {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: request handler was not lowered")
 			return nil, -1, 1
 		}

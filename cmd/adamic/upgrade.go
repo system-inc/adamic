@@ -46,7 +46,7 @@ const (
 // SHA256SUMS is a line an asset, so a body past this is no release's and is read no further.
 const sumsLimit = 1 << 20
 
-// A binary written a moment ago can be busy for a moment more (ETXTBSY): a process forked meanwhile holds the
+// A binary written a moment ago can be busy for a moment more (`ETXTBSY`): a process forked meanwhile holds the
 // download's write descriptor until it execs, and exec refuses a file open for writing (go.dev/issue/22315). That
 // says nothing of the binary, so its --version is asked again, up to versionBusyAttempts times versionBusyWait apart,
 // as internal/buildcache's toolValue asks a tool again.
@@ -63,8 +63,8 @@ const developmentBuildRefusal = "this is a dev build, with no release version to
 // is the releases address, whose /latest redirects to the newest tag and whose /download/<tag>/<file> serves its
 // files; root holds a directory a version, `<root>/<version>/adamic`, as install.sh lays them; linkDirectory holds the
 // link `adamic`, which names the version in use; version is this build's releaseVersion, empty in a dev build;
-// operatingSystem and architecture name the asset to fetch, runtime.GOOS and runtime.GOARCH in the command; and wanted
-// is the exact release `adamic upgrade <version>` asks for, or empty for the latest.
+// operatingSystem and architecture name the asset to fetch, `runtime.GOOS` and `runtime.GOARCH` in the command; and
+// wanted is the exact release `adamic upgrade <version>` asks for, or empty for the latest.
 type upgradeSettings struct {
 	releases        string
 	root            string
@@ -83,6 +83,7 @@ func upgradeCommand(arguments []string) int {
 	if len(arguments) == 1 {
 		wanted, ok := upgradeWanted(arguments[0])
 		if !ok {
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, upgradeVersionRefusal(arguments[0]))
 			return 2
 		}
@@ -110,7 +111,7 @@ func upgradeVersionRefusal(word string) string {
 }
 
 // upgradeSettingsFromEnvironment reads the root and the link directory as install.sh does: ADAMIC_INSTALL_ROOT and
-// ADAMIC_BIN, else $HOME/.local/share/adamic and $HOME/.local/bin. With neither variable nor a home, the setting is
+// ADAMIC_BIN, else `$HOME/.local/share/adamic` and `$HOME/.local/bin`. With neither variable nor a home, the setting is
 // left empty, and upgrade refuses it after the dev-build refusal, which needs no home to say.
 func upgradeSettingsFromEnvironment() upgradeSettings {
 	settings := upgradeSettings{
@@ -138,14 +139,19 @@ func upgradeSettingsFromEnvironment() upgradeSettings {
 // upgrade installs the latest release, or the one settings.wanted names, older or newer, beside the one in use and
 // moves the link to it, which is also how a mind rolls back. It returns the exit code: 0 when it did, or when this
 // build is already the latest or newer, or already the one wanted, and 1 for any refusal or failure, said on
-// diagnostic in one line. What it did goes to output.
+// diagnostic in one line. What it did goes to output, and an output that can't take it is a failure too.
 func upgrade(settings upgradeSettings, output io.Writer, diagnostic io.Writer) int {
 	report, upgradeReleaseError := upgradeRelease(settings)
 	if upgradeReleaseError != nil {
+		// Ignored: exit 1 already reports the failed upgrade, and diagnostic is the only place left to say why.
 		fmt.Fprintf(diagnostic, "adamic: upgrade: %v\n", upgradeReleaseError)
 		return 1
 	}
-	fmt.Fprint(output, report)
+	if _, writeError := fmt.Fprint(output, report); writeError != nil {
+		// Ignored: exit 1 already reports the failed write, and diagnostic is the only place left to say why.
+		fmt.Fprintf(diagnostic, "adamic: upgrade: writing the report: %v\n", writeError)
+		return 1
+	}
 	return 0
 }
 
@@ -210,11 +216,11 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 	// Absolute, so the link names its target from anywhere, and spelled as the caller spells it, as install.sh does.
 	root, absolutePathError := filepath.Abs(settings.root)
 	if absolutePathError != nil {
-		return "", fmt.Errorf("could not resolve the install root %s: %w", settings.root, absolutePathError)
+		return "", fmt.Errorf("resolving the install root %s: %w", settings.root, absolutePathError)
 	}
 	linkDirectory, absolutePathError := filepath.Abs(settings.linkDirectory)
 	if absolutePathError != nil {
-		return "", fmt.Errorf("could not resolve the link directory %s: %w", settings.linkDirectory, absolutePathError)
+		return "", fmt.Errorf("resolving the link directory %s: %w", settings.linkDirectory, absolutePathError)
 	}
 	link := filepath.Join(linkDirectory, "adamic")
 	// Asked first so a file at the link's place costs no download, and again at the move, which is what it guards.
@@ -222,10 +228,10 @@ func upgradeRelease(settings upgradeSettings) (string, error) {
 		return "", linkReplaceableError
 	}
 	if createDirectoryError := os.MkdirAll(root, 0o755); createDirectoryError != nil {
-		return "", fmt.Errorf("could not make the install root: %w", createDirectoryError)
+		return "", fmt.Errorf("making the install root: %w", createDirectoryError)
 	}
 	if createDirectoryError := os.MkdirAll(linkDirectory, 0o755); createDirectoryError != nil {
-		return "", fmt.Errorf("could not make the link directory: %w", createDirectoryError)
+		return "", fmt.Errorf("making the link directory: %w", createDirectoryError)
 	}
 	binary, installReleaseError := installRelease(settings.releases, root, asset, target)
 	if installReleaseError != nil {
@@ -271,8 +277,10 @@ func latestRelease(releases string) (string, error) {
 	}
 	response, getError := client.Get(address)
 	if getError != nil {
-		return "", fmt.Errorf("could not read the latest release: %w", getError)
+		return "", fmt.Errorf("reading the latest release: %w", getError)
 	}
+	// Ignored: the answer is a redirect whose body is never read, and its Location is all this takes from it, so a
+	// failed close loses nothing.
 	defer response.Body.Close()
 	if response.StatusCode < 300 || response.StatusCode > 399 {
 		return "", fmt.Errorf("%s answered %s, not a redirect to the latest release", address, response.Status)
@@ -302,7 +310,7 @@ func latestRelease(releases string) (string, error) {
 // never share one and the move is a rename on one filesystem, and returns where it now is, `<root>/<version>/adamic`.
 // The download is checked against SHA256SUMS before anything else is done with it, then run once to say its version,
 // and only then moved. Every refusal removes the temporary file and leaves the root as it was.
-func installRelease(releases string, root string, asset string, version string) (string, error) {
+func installRelease(releases string, root string, asset string, version string) (installed string, installError error) {
 	download := strings.TrimSuffix(releases, "/") + "/download/v" + version + "/"
 	var sums strings.Builder
 	if fetchError := fetch(download+"SHA256SUMS", &sums, sumsLimit); fetchError != nil {
@@ -318,13 +326,24 @@ func installRelease(releases string, root string, asset string, version string) 
 	}
 	temporary, temporaryFileError := os.CreateTemp(root, ".download-"+asset+".*")
 	if temporaryFileError != nil {
-		return "", fmt.Errorf("could not make a temporary file in %s: %w", root, temporaryFileError)
+		return "", fmt.Errorf("making a temporary file in %s: %w", root, temporaryFileError)
 	}
 	moved := false
+	// The download is removed whenever it wasn't moved into place, and one that can't be removed is named, so the
+	// root's stray file is said rather than left in silence.
 	defer func() {
-		if !moved {
-			os.Remove(temporary.Name())
+		if moved {
+			return
 		}
+		removeError := os.Remove(temporary.Name())
+		if removeError == nil {
+			return
+		}
+		if installError == nil {
+			installError = fmt.Errorf("removing the download %s: %w", temporary.Name(), removeError)
+			return
+		}
+		installError = fmt.Errorf("%w, and removing the download %s: %w", installError, temporary.Name(), removeError)
 	}()
 	hash := sha256.New()
 	fetchError := fetch(download+asset, io.MultiWriter(temporary, hash), -1)
@@ -333,7 +352,7 @@ func installRelease(releases string, root string, asset string, version string) 
 		return "", fetchError
 	}
 	if closeError != nil {
-		return "", fmt.Errorf("could not write %s: %w", temporary.Name(), closeError)
+		return "", fmt.Errorf("writing %s: %w", temporary.Name(), closeError)
 	}
 	actual := hex.EncodeToString(hash.Sum(nil))
 	if actual != expected {
@@ -346,12 +365,12 @@ func installRelease(releases string, root string, asset string, version string) 
 	}
 	// Checked, so it may run: once, to say which version it is.
 	if changeModeError := os.Chmod(temporary.Name(), 0o755); changeModeError != nil {
-		return "", fmt.Errorf("could not make %s executable: %w", temporary.Name(), changeModeError)
+		return "", fmt.Errorf("making %s executable: %w", temporary.Name(), changeModeError)
 	}
 	reported, reportedVersionError := reportedVersion(temporary.Name())
 	if reportedVersionError != nil {
 		return "", fmt.Errorf(
-			"the checked %s's --version failed (%v); nothing was installed",
+			"the checked %s's --version failed (%w); nothing was installed",
 			asset,
 			reportedVersionError,
 		)
@@ -361,14 +380,14 @@ func installRelease(releases string, root string, asset string, version string) 
 	}
 	directory := filepath.Join(root, version)
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
-		return "", fmt.Errorf("could not make %s: %w", directory, createDirectoryError)
+		return "", fmt.Errorf("making %s: %w", directory, createDirectoryError)
 	}
 	destination := filepath.Join(directory, "adamic")
 	// A version already installed is kept when it is this release's binary, as it is when an upgrade before this one
 	// stopped short of the link, or another ran beside it; anything else there is someone's, and isn't replaced.
 	information, statError := os.Lstat(destination)
 	if statError == nil {
-		existing, fileSha256Error := fileSHA256(destination)
+		existing, fileSha256Error := fileSha256(destination)
 		if !information.Mode().IsRegular() || fileSha256Error != nil || existing != actual {
 			return "", fmt.Errorf(
 				"%s is already there and isn't release v%s's %s, whose sha256 is %s, so it is left as it is; nothing was installed",
@@ -381,10 +400,10 @@ func installRelease(releases string, root string, asset string, version string) 
 		return destination, nil
 	}
 	if !errors.Is(statError, fs.ErrNotExist) {
-		return "", fmt.Errorf("could not read %s: %w", destination, statError)
+		return "", fmt.Errorf("reading %s: %w", destination, statError)
 	}
 	if renameError := os.Rename(temporary.Name(), destination); renameError != nil {
-		return "", fmt.Errorf("could not move the checked %s to %s: %w", asset, destination, renameError)
+		return "", fmt.Errorf("moving the checked %s to %s: %w", asset, destination, renameError)
 	}
 	moved = true
 	return destination, nil
@@ -397,8 +416,10 @@ func fetch(address string, destination io.Writer, limit int64) error {
 	client := &http.Client{Timeout: downloadTimeout, CheckRedirect: httpsRedirectsOnly}
 	response, getError := client.Get(address)
 	if getError != nil {
-		return fmt.Errorf("could not fetch %s: %w", address, getError)
+		return fmt.Errorf("fetching %s: %w", address, getError)
 	}
+	// Ignored: the body is read as far as this needs or the read's error is returned, so a failed close loses nothing
+	// that reached destination.
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return fmt.Errorf("%s answered %s; nothing was installed", address, response.Status)
@@ -408,7 +429,7 @@ func fetch(address string, destination io.Writer, limit int64) error {
 		body = io.LimitReader(response.Body, limit)
 	}
 	if _, copyError := io.Copy(destination, body); copyError != nil {
-		return fmt.Errorf("could not fetch %s: %w", address, copyError)
+		return fmt.Errorf("fetching %s: %w", address, copyError)
 	}
 	return nil
 }
@@ -437,12 +458,13 @@ func releaseSum(sums string, asset string) (string, bool) {
 	return "", false
 }
 
-// fileSHA256 is a file's sha256 in hex.
-func fileSHA256(name string) (string, error) {
+// fileSha256 is a file's sha256 in hex.
+func fileSha256(name string) (string, error) {
 	file, openError := os.Open(name)
 	if openError != nil {
 		return "", openError
 	}
+	// Ignored: the file is only read, and its sum is whole once the copy succeeds, so a failed close changes nothing.
 	defer file.Close()
 	hash := sha256.New()
 	if _, copyError := io.Copy(hash, file); copyError != nil {
@@ -484,7 +506,7 @@ func linkReplaceable(link string) error {
 		return nil
 	}
 	if statError != nil {
-		return fmt.Errorf("could not read %s: %w", link, statError)
+		return fmt.Errorf("reading %s: %w", link, statError)
 	}
 	if information.Mode()&fs.ModeSymlink == 0 {
 		kind := "a file"
@@ -509,11 +531,22 @@ func moveLink(link string, binary string) error {
 	}
 	temporary := filepath.Join(filepath.Dir(link), ".adamic-link-"+rand.Text())
 	if symlinkError := os.Symlink(binary, temporary); symlinkError != nil {
-		return fmt.Errorf("could not make a link at %s: %w", temporary, symlinkError)
+		return fmt.Errorf("making a link at %s: %w", temporary, symlinkError)
 	}
 	if renameError := os.Rename(temporary, link); renameError != nil {
-		os.Remove(temporary)
-		return fmt.Errorf("could not point %s at %s: %w", link, binary, renameError)
+		// The new link is removed so a failed move leaves the directory as it was, and one that can't be removed is
+		// named, so whoever reads the refusal knows what was left there.
+		if removeError := os.Remove(temporary); removeError != nil {
+			return fmt.Errorf(
+				"pointing %s at %s: %w, and removing the new link %s: %w",
+				link,
+				binary,
+				renameError,
+				temporary,
+				removeError,
+			)
+		}
+		return fmt.Errorf("pointing %s at %s: %w", link, binary, renameError)
 	}
 	return nil
 }

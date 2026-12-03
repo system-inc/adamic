@@ -48,6 +48,11 @@ const usage = `usage:
   adamic --help | -h
   adamic --version`
 
+// buildOutputOrder is what a build whose -o <out> isn't where the grammar puts it prints in place of the usage: the
+// order, and the form to copy. A mind who writes `build f.a --sanitize -o out` has every word right but the place of
+// one, and the usage alone doesn't say which (#emdbhh1).
+const buildOutputOrder = "adamic: build takes its file and -o <out> first, in that order, and its other flags after them: adamic build [--target wasm32-wasi] [--reactor] <file.a|file.ts> -o <out> [flags]"
+
 func main() {
 	os.Exit(run(os.Args[1:]))
 }
@@ -55,18 +60,19 @@ func main() {
 // run is the command, returning its exit code: 0 on success, 1 when the program is refused or can't
 // be compiled, 2 for a usage error, 4 when the compiler itself panicked. Usage asked for with --help is no error: it
 // goes to stdout and exits 0, as --version does. platform.Missing alone exits 5.
-func run(arguments []string) (code int) {
+func run(commandLine []string) (code int) {
 	defer reportCompilerBug(&code, os.Stderr)
 	// Explanation goes to stderr so C/JavaScript output remains usable.
 	explain := false
-	filtered := make([]string, 0, len(arguments))
-	for _, argument := range arguments {
+	filtered := make([]string, 0, len(commandLine))
+	for _, argument := range commandLine {
 		if argument == "--explain-checks" {
 			explain = true
 		} else {
 			filtered = append(filtered, argument)
 		}
 	}
+	arguments := filtered
 	if explain {
 		if len(filtered) >= 2 && (filtered[0] == "c" || filtered[0] == "js") {
 			path, format, refusal, ok := renderArguments(filtered[1:])
@@ -74,6 +80,7 @@ func run(arguments []string) (code int) {
 				return renderWithChecks(filtered[0], path, format)
 			}
 			if refusal != "" {
+				// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 				fmt.Fprintln(os.Stderr, refusal)
 				return 2
 			}
@@ -81,18 +88,21 @@ func run(arguments []string) (code int) {
 		if len(filtered) > 0 && filtered[0] == "build" {
 			arguments = append(filtered, "--explain-checks")
 		} else {
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, usage)
 			return 2
 		}
-	} else {
-		arguments = filtered
 	}
 	switch {
 	case len(arguments) == 1 && (arguments[0] == "--help" || arguments[0] == "-h"):
-		fmt.Println(usage)
+		if _, writeError := fmt.Println(usage); writeError != nil {
+			return writeFailed("the usage", writeError)
+		}
 		return 0
 	case len(arguments) == 1 && arguments[0] == "--version":
-		writeVersion(os.Stdout)
+		if writeError := writeVersion(os.Stdout); writeError != nil {
+			return writeFailed("the version", writeError)
+		}
 		return 0
 	case (len(arguments) == 1 || len(arguments) == 2) && arguments[0] == "upgrade":
 		return upgradeCommand(arguments[1:])
@@ -105,6 +115,7 @@ func run(arguments []string) (code int) {
 	case len(arguments) >= 2 && arguments[0] == "c":
 		path, format, refusal, ok := renderArguments(arguments[1:])
 		if refusal != "" {
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, refusal)
 			return 2
 		}
@@ -116,14 +127,18 @@ func run(arguments []string) (code int) {
 			return code
 		}
 		if native.UsesTSGo(lowered) {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo requires a native build with --tsgo <archive>")
 			return 1
 		}
-		fmt.Print(native.C(lowered))
+		if _, writeError := fmt.Print(native.C(lowered)); writeError != nil {
+			return writeFailed("the C program", writeError)
+		}
 		return 0
 	case len(arguments) >= 2 && arguments[0] == "js":
 		path, format, refusal, ok := renderArguments(arguments[1:])
 		if refusal != "" {
+			// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 			fmt.Fprintln(os.Stderr, refusal)
 			return 2
 		}
@@ -135,10 +150,13 @@ func run(arguments []string) (code int) {
 			return code
 		}
 		if native.UsesTSGo(lowered) {
+			// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 			fmt.Fprintln(os.Stderr, "adamic: tsgo is an external native checker library; JavaScript is not supported")
 			return 1
 		}
-		fmt.Print(javascript.JavaScript(lowered))
+		if _, writeError := fmt.Print(javascript.JavaScript(lowered)); writeError != nil {
+			return writeFailed("the JavaScript program", writeError)
+		}
 		return 0
 	case len(arguments) >= 7 &&
 		arguments[0] == "build" &&
@@ -156,17 +174,14 @@ func run(arguments []string) (code int) {
 		return build(arguments[1], arguments[3], arguments[4:])
 	}
 	if buildOutputMisplaced(arguments) {
+		// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 		fmt.Fprintln(os.Stderr, buildOutputOrder)
 		return 2
 	}
+	// Ignored: exit 2 already reports the usage error, and stderr is the only place left to say more.
 	fmt.Fprintln(os.Stderr, usage)
 	return 2
 }
-
-// buildOutputOrder is what a build whose -o <out> isn't where the grammar puts it prints in place of the usage: the
-// order, and the form to copy. A mind who writes `build f.a --sanitize -o out` has every word right but the place of
-// one, and the usage alone doesn't say which (#emdbhh1).
-const buildOutputOrder = "adamic: build takes its file and -o <out> first, in that order, and its other flags after them: adamic build [--target wasm32-wasi] [--reactor] <file.a|file.ts> -o <out> [flags]"
 
 // buildOutputMisplaced is whether a build run's switch didn't take holds -o with a value after it, so the words are
 // there and only their order is wrong. A build missing -o, or ending on it, has no <out> to put anywhere, and stays a
@@ -186,11 +201,22 @@ func buildOutputMisplaced(arguments []string) bool {
 // reportCompilerBug turns a panic on the command's goroutine into exit 4 with its stack. Unrecovered, Go
 // exits 2, which a script reads as its own usage mistake rather than the compiler's. A panic on another
 // goroutine, such as native's compiles, still ends the process with 2 (#4mwb9et).
+//
+// Mutates: code the deferring function's named exit code, which only a deferred recover can set after a panic
 func reportCompilerBug(code *int, output io.Writer) {
 	if failure := recover(); failure != nil {
+		// Ignored: exit 4 already reports the compiler bug, and the output is the only place left to show its stack.
 		fmt.Fprintf(output, "adamic: compiler bug: %v\n%s", failure, debug.Stack())
 		*code = 4
 	}
+}
+
+// writeFailed says on stderr that writing what, the command's product, to stdout failed, and returns exit 1 for it, so
+// a run whose output never landed doesn't exit 0.
+func writeFailed(what string, writeError error) int {
+	// Ignored: exit 1 already reports the failed write, and stderr is the only place left to say why.
+	fmt.Fprintf(os.Stderr, "adamic: writing %s: %v\n", what, writeError)
+	return 1
 }
 
 // releaseVersion is the version a release build is stamped with, `0.7.<block>` for the Loom block it was built from,
@@ -207,16 +233,19 @@ var releaseCommit string
 // writeVersion names what a bug report needs, a line each: the version and commit adamic was built from, the Go that
 // built it, and the clang a native build would run, resolved by toolchain.Path as internal/native's runtimeInputs
 // resolves it. A clang that can't be found or run is its own line, never a failure, since a report is most wanted where
-// the toolchain is broken.
-func writeVersion(output io.Writer) {
+// the toolchain is broken. The lines are written in one write, whose error it returns.
+func writeVersion(output io.Writer) error {
 	information, ok := debug.ReadBuildInfo()
 	commit := releaseCommit
 	if commit == "" {
 		commit = revision(information, ok)
 	}
-	fmt.Fprintln(output, versionLine(releaseVersion, commit))
-	fmt.Fprintf(output, "go %s\n", runtime.Version())
-	fmt.Fprintln(output, clangVersion())
+	var lines strings.Builder
+	fmt.Fprintln(&lines, versionLine(releaseVersion, commit))
+	fmt.Fprintf(&lines, "go %s\n", runtime.Version())
+	fmt.Fprintln(&lines, clangVersion())
+	_, writeError := io.WriteString(output, lines.String())
+	return writeError
 }
 
 // versionLine is --version's first line: `adamic <version> (<commit>)` in a release build, so the version is its
@@ -291,7 +320,7 @@ func types(paths []string, lowered bool) int {
 		}
 	}
 	for _, declaration := range declarations {
-		fmt.Printf(
+		if _, writeError := fmt.Printf(
 			"%s:%d:%d: %s %s: %s\n",
 			relative(declaration.File),
 			declaration.Line,
@@ -299,7 +328,9 @@ func types(paths []string, lowered bool) int {
 			declaration.Kind,
 			declaration.Name,
 			declaration.Type,
-		)
+		); writeError != nil {
+			return writeFailed("the types", writeError)
+		}
 	}
 	return 0
 }
@@ -313,16 +344,19 @@ func checkWithLoader(paths []string, loader func([]string) (*load.Program, error
 	program, loaderError := loader(paths)
 	if loaderError != nil {
 		if compilerErrorExit(loaderError) == platform.MissingExitCode {
+			// Ignored: exit 5 already reports the missing platform, and stderr is the only place left to say which.
 			fmt.Fprintf(os.Stderr, "adamic: %v\n", loaderError)
 			return nil, compilerErrorExit(loaderError)
 		}
 		var checkError *load.CheckError
 		if errors.As(loaderError, &checkError) {
 			for _, diagnostic := range checkError.Diagnostics {
+				// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 				fmt.Fprintln(os.Stderr, relative(diagnostic))
 			}
 			return nil, 1
 		}
+		// Ignored: exit 1 already reports the refusal, and stderr is the only place left to say why.
 		fmt.Fprintf(os.Stderr, "adamic: %v\n", loaderError)
 		return nil, 1
 	}
@@ -388,6 +422,7 @@ func compileLibrary(path string, tsgo, debug bool, format lower.ModuleFormat) (*
 		loweringOptions(debug, format),
 	)
 	if lowerWithOptionsError != nil {
+		// Ignored: the exit code below already reports the failure, and stderr is the only place left to say why.
 		fmt.Fprintln(os.Stderr, "adamic: "+relative(lowerWithOptionsError.Error()))
 		return nil, compilerErrorExit(lowerWithOptionsError)
 	}
