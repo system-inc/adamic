@@ -31,7 +31,11 @@ func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
 		if !ok {
 			return true
 		}
-		name, unquoteError := strconv.Unquote(pair.Key.(*ast.BasicLit).Value)
+		key, isLiteral := pair.Key.(*ast.BasicLit)
+		if !isLiteral {
+			test.Fatalf("an entity key in entities_generated.go isn't a string literal: %T", pair.Key)
+		}
+		name, unquoteError := strconv.Unquote(key.Value)
 		if unquoteError != nil {
 			test.Fatal(unquoteError)
 		}

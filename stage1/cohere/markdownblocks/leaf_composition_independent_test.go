@@ -35,6 +35,16 @@ type leafCompositionFixture struct {
 const testMarkdownLeafCompositionShards = 7
 const leafCompositionCorpusShards = testMarkdownLeafCompositionShards - 3
 
+var leafCompositionTopLevelShards = [...]func(*testing.T){
+	TestMarkdownLeafComposition_000,
+	TestMarkdownLeafComposition_001,
+	TestMarkdownLeafComposition_002,
+	TestMarkdownLeafComposition_003,
+	TestMarkdownLeafComposition_004,
+	TestMarkdownLeafComposition_005,
+	TestMarkdownLeafComposition_006,
+}
+
 func leafCompositionShard(key string) int {
 	sum := sha256.Sum256([]byte(key))
 	return int(sum[0]) % leafCompositionCorpusShards
@@ -79,7 +89,7 @@ func leafCompositionFixtureFor(test *testing.T) *leafCompositionFixture {
 		}
 		all, _ := blockCorpus(test, root, "whitespace")
 		products := prepareLeafCompositionGo(test, root)
-		prepareLeafCompositionLowered(test, &products)
+		products.source, products.backend = prepareLeafCompositionLowered(test, products.root, products.main)
 		products.sanitized = leafCompositionNative(test, products.source, true)
 		products.release = leafCompositionNative(test, products.source, false)
 		fixture := &leafCompositionFixture{layoutFixture: &layoutFixture{inputs: all}}
@@ -250,16 +260,6 @@ func TestMarkdownLeafComposition_006(test *testing.T) {
 	runLeafCompositionShard(test, 6)
 }
 
-var leafCompositionTopLevelShards = [...]func(*testing.T){
-	TestMarkdownLeafComposition_000,
-	TestMarkdownLeafComposition_001,
-	TestMarkdownLeafComposition_002,
-	TestMarkdownLeafComposition_003,
-	TestMarkdownLeafComposition_004,
-	TestMarkdownLeafComposition_005,
-	TestMarkdownLeafComposition_006,
-}
-
 func testLeafCompositionMutation(test *testing.T, fixture *layoutFixture, shard int) {
 	main := fixture.main
 	mutantFile := "leaves.ts"
@@ -280,6 +280,8 @@ func testLeafCompositionMutation(test *testing.T, fixture *layoutFixture, shard 
 		if index != shard {
 			continue
 		}
+		// Not parallel: the shard's 90 s deadline covers its one mutant, and a parallel subtest would run after the
+		// parent's deferred Stop had ended it.
 		test.Run(mutation.name, func(test *testing.T) {
 			nativeCases, inputs := fixture.mutantNativeCases, fixture.mutantInputs
 			want := run{stdout: fixture.mutantWant}
@@ -596,13 +598,15 @@ func prepareLeafCompositionGo(test *testing.T, root string) leafCompositionProdu
 	return products
 }
 
-func prepareLeafCompositionLowered(test *testing.T, products *leafCompositionProducts) {
+// prepareLeafCompositionLowered lowers main, the list probe under root, and gives the C it emits and the path of the
+// JavaScript backend's program.
+func prepareLeafCompositionLowered(test *testing.T, root, main string) (string, string) {
 	loweredDirectory := buildcache.Product(test, buildcache.Inputs{
 		Name:      "markdown-leaf-lowered",
-		Files:     leafCompositionLoweredFiles(test, products.root),
+		Files:     leafCompositionLoweredFiles(test, root),
 		Toolchain: []string{runtime.Version()},
 	}, func(directory string) error {
-		program, loweredResultError := loweredResult(products.main)
+		program, loweredResultError := loweredResult(main)
 		if loweredResultError != nil {
 			return loweredResultError
 		}
@@ -619,9 +623,7 @@ func prepareLeafCompositionLowered(test *testing.T, products *leafCompositionPro
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	products.source = string(data)
-	products.backend = filepath.Join(loweredDirectory, "program.mjs")
-
+	return string(data), filepath.Join(loweredDirectory, "program.mjs")
 }
 
 func poisonLeafCompositionCases(test *testing.T, protocolPath string) {
@@ -686,7 +688,7 @@ func leafCompositionExecuteResult(
 	stdout, stderr, captureError := childguard.Capture(cancelContext, command)
 	if captureError != nil {
 		if _, ok := captureError.(*exec.ExitError); !ok {
-			return run{}, fmt.Errorf("running %s: %v", name, captureError)
+			return run{}, fmt.Errorf("running %s: %w", name, captureError)
 		}
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, nil

@@ -28,6 +28,7 @@ func TestRuntimeStaticsHostWorkers(test *testing.T) {
 		},
 	}
 	for _, variant := range variants {
+		// Not parallel: each variant owns a worker pool and its race detector processes, one variant at a time.
 		test.Run(variant.name, func(test *testing.T) {
 			before, after := variant.before, variant.after
 			if variant.file != "" {

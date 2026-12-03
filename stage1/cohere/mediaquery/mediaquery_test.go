@@ -45,6 +45,91 @@ type run struct {
 	exitCode int
 }
 
+// mutant is one change to one port file.
+type mutant struct {
+	name, file, from, to string
+}
+
+var mutants = []mutant{
+	// The colon's value starts one unit early: every value node's sourceIndex is off by one.
+	{
+		name: "a feature value's sourceIndex not counting the colon",
+		file: "parsers.ts",
+		from: "mediaFeatureValueBefore.length + i + 1 + indexLocal,",
+		to:   "mediaFeatureValueBefore.length + i + indexLocal,",
+	},
+	// A quote escaped with a backslash closes the string anyway, so the colon inside it splits the
+	// feature.
+	{
+		name: "an escaped quote closing a string",
+		file: "parsers.ts",
+		from: "(i === 0 || stringNormalized[i - 1] !== '\\\\')",
+		to:   "(i === 0 || stringNormalized[i - 1] !== '\\\\' || true)",
+	},
+	// Reviewer R's round six: a closing quote ends a string whatever quote opened it, so in
+	// ({'a"b'}:x) the double quote closes the single-quoted string and the colon after it splits nothing.
+	{
+		name: "any closing quote ending a string",
+		file: "parsers.ts",
+		from: "current.mode === 'string' &&\n                current.character === character &&",
+		to:   "current.mode === 'string' &&",
+	},
+	// What follows an expression is typed a media type, where the library says only `and` can.
+	{
+		name: "the word after an expression typed as a media type",
+		file: "parsers.ts",
+		from: "if(previous.type === 'media-feature-expression') {\n                    current.type = 'keyword';",
+		to:   "if(previous.type === 'media-feature-expression') {\n                    current.type = 'media-type';",
+	},
+	// A byte order mark is no longer whitespace, which JavaScript's \s says it is (and Go's
+	// unicode.IsSpace says it isn't).
+	{
+		name: "U+FEFF not whitespace",
+		file: "whitespace.ts",
+		from: "        case 0xfeff:\n",
+		to:   "",
+	},
+	// U+2029, the paragraph separator, is no longer whitespace. Reviewer R2 found it survived while the
+	// generated pieces held U+2028 but not U+2029.
+	{
+		name: "U+2029 not whitespace",
+		file: "whitespace.ts",
+		from: "        case 0x2029:\n",
+		to:   "",
+	},
+	// U+2000, the en quad, is no longer whitespace: the range starts one late. It survived while the
+	// pieces held only U+2003 and U+200A of the range.
+	{
+		name: "U+2000 not whitespace",
+		file: "whitespace.ts",
+		from: "return unit >= 0x2000 && unit <= 0x200a;",
+		to:   "return unit >= 0x2001 && unit <= 0x200a;",
+	},
+	// The driver writes DEL as itself, where Go cohere's side escapes it. It survived while no piece
+	// held DEL.
+	{
+		name: "DEL written unescaped",
+		file: "main.ts",
+		from: "if(unit < 0x20 || unit === 0x7f) {",
+		to:   "if(unit < 0x20) {",
+	},
+	// The driver writes U+001F as itself, the last control character, where Go cohere's side escapes
+	// it. It survived while no piece held U+001F.
+	{
+		name: "U+001F written unescaped",
+		file: "main.ts",
+		from: "if(unit < 0x20 || unit === 0x7f) {",
+		to:   "if(unit < 0x1f || unit === 0x7f) {",
+	},
+	// trim keeps trailing whitespace.
+	{
+		name: "trim as trimStart",
+		file: "whitespace.ts",
+		from: "return text.trim();",
+		to:   "return text.trimStart();",
+	},
+}
+
 // The port parses every params string cohere's tests parse, and thousands generated from the pieces
 // media queries are made of, into the trees Go cohere builds, byte for byte, natively, on Node and
 // through the JavaScript backend; and the native port leaks nothing.
@@ -163,91 +248,6 @@ func TestThePortParsesAsGoCohereDoes(test *testing.T) {
 	}
 }
 
-// mutant is one change to one port file.
-type mutant struct {
-	name, file, from, to string
-}
-
-var mutants = []mutant{
-	// The colon's value starts one unit early: every value node's sourceIndex is off by one.
-	{
-		name: "a feature value's sourceIndex not counting the colon",
-		file: "parsers.ts",
-		from: "mediaFeatureValueBefore.length + i + 1 + indexLocal,",
-		to:   "mediaFeatureValueBefore.length + i + indexLocal,",
-	},
-	// A quote escaped with a backslash closes the string anyway, so the colon inside it splits the
-	// feature.
-	{
-		name: "an escaped quote closing a string",
-		file: "parsers.ts",
-		from: "(i === 0 || stringNormalized[i - 1] !== '\\\\')",
-		to:   "(i === 0 || stringNormalized[i - 1] !== '\\\\' || true)",
-	},
-	// Reviewer R's round six: a closing quote ends a string whatever quote opened it, so in
-	// ({'a"b'}:x) the double quote closes the single-quoted string and the colon after it splits nothing.
-	{
-		name: "any closing quote ending a string",
-		file: "parsers.ts",
-		from: "current.mode === 'string' &&\n                current.character === character &&",
-		to:   "current.mode === 'string' &&",
-	},
-	// What follows an expression is typed a media type, where the library says only `and` can.
-	{
-		name: "the word after an expression typed as a media type",
-		file: "parsers.ts",
-		from: "if(previous.type === 'media-feature-expression') {\n                    current.type = 'keyword';",
-		to:   "if(previous.type === 'media-feature-expression') {\n                    current.type = 'media-type';",
-	},
-	// A byte order mark is no longer whitespace, which JavaScript's \s says it is (and Go's
-	// unicode.IsSpace says it isn't).
-	{
-		name: "U+FEFF not whitespace",
-		file: "whitespace.ts",
-		from: "        case 0xfeff:\n",
-		to:   "",
-	},
-	// U+2029, the paragraph separator, is no longer whitespace. Reviewer R2 found it survived while the
-	// generated pieces held U+2028 but not U+2029.
-	{
-		name: "U+2029 not whitespace",
-		file: "whitespace.ts",
-		from: "        case 0x2029:\n",
-		to:   "",
-	},
-	// U+2000, the en quad, is no longer whitespace: the range starts one late. It survived while the
-	// pieces held only U+2003 and U+200A of the range.
-	{
-		name: "U+2000 not whitespace",
-		file: "whitespace.ts",
-		from: "return unit >= 0x2000 && unit <= 0x200a;",
-		to:   "return unit >= 0x2001 && unit <= 0x200a;",
-	},
-	// The driver writes DEL as itself, where Go cohere's side escapes it. It survived while no piece
-	// held DEL.
-	{
-		name: "DEL written unescaped",
-		file: "main.ts",
-		from: "if(unit < 0x20 || unit === 0x7f) {",
-		to:   "if(unit < 0x20) {",
-	},
-	// The driver writes U+001F as itself, the last control character, where Go cohere's side escapes
-	// it. It survived while no piece held U+001F.
-	{
-		name: "U+001F written unescaped",
-		file: "main.ts",
-		from: "if(unit < 0x20 || unit === 0x7f) {",
-		to:   "if(unit < 0x1f || unit === 0x7f) {",
-	},
-	// trim keeps trailing whitespace.
-	{
-		name: "trim as trimStart",
-		file: "whitespace.ts",
-		from: "return text.trim();",
-		to:   "return text.trimStart();",
-	},
-}
-
 // askedCases has cohere's side write every case and Go cohere's answer to each.
 // cohere 61ed9f4a fixed non-ASCII feature names, so no source fix is overlaid.
 func askedCases(test *testing.T) (string, string) {
@@ -268,7 +268,7 @@ func askedCases(test *testing.T) (string, string) {
 	directory := test.TempDir()
 	casesPath := filepath.Join(directory, "cases.txt")
 	answersPath := filepath.Join(directory, "answers.txt")
-	cohereSide(test, map[string]any{"seed": seed, "generated": generated, "cases": casesPath, "answers": answersPath})
+	cohereSide(test, cohereSideRequest{Seed: seed, Generated: generated, Cases: casesPath, Answers: answersPath})
 	answers, readError := os.ReadFile(answersPath)
 	if readError != nil {
 		test.Fatal(readError)
@@ -286,9 +286,18 @@ func askedCases(test *testing.T) (string, string) {
 	return casesPath, string(answers)
 }
 
+// cohereSideRequest is what cohere's side reads, as testdata/cohere_side_test.go's adamicRequest decodes it: the seed
+// and count of the generated params, and the paths it writes the cases and Go cohere's answers to.
+type cohereSideRequest struct {
+	Seed      int64  `json:"seed"`
+	Generated int    `json:"generated"`
+	Cases     string `json:"cases"`
+	Answers   string `json:"answers"`
+}
+
 // cohereSide runs testdata/cohere_side_test.go inside cohere's mediaquery package,
 // by overlay, with a request. Cohere's parser source is used unchanged.
-func cohereSide(test *testing.T, request map[string]any) {
+func cohereSide(test *testing.T, request cohereSideRequest) {
 	test.Helper()
 	directory := test.TempDir()
 	requestPath := filepath.Join(directory, "request.json")
@@ -342,7 +351,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -378,7 +388,11 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	command := exec.Command(name, arguments...)
 	test.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			// A group already gone answers `ESRCH`, which leaves nothing running.
+			killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			if killError != nil && !errors.Is(killError, syscall.ESRCH) {
+				test.Errorf("%s was left running and couldn't be killed: %v", name, killError)
+			}
 		}
 	})
 	return command
@@ -390,7 +404,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})

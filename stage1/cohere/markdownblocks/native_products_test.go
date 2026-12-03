@@ -25,6 +25,20 @@ import (
 // TestMdastIdentifierWitnesses runs the mdast grain's sanitized port, which TestProduct_GrainMarkdown_mdast_sanitized
 // already owns.
 
+const (
+	chunksProbe      = "testdata/chunks_probe.ts"
+	frontMatterProbe = "testdata/frontmatter_probe.ts"
+	prefixProbe      = "testdata/prefix_probe.ts"
+)
+
+// nativeProbes are the probes TestMicromarkInputChunks, TestFrontMatterStage and TestMarkdownParserPrefixes run
+// natively, sanitized for parity and release for throughput.
+var nativeProbes = []string{chunksProbe, frontMatterProbe, prefixProbe}
+
+// emittedProbes are the probes whose lowering a test runs on the JavaScript backend: TestMicromarkInputChunks, which
+// lowered it inside its own clock.
+var emittedProbes = []string{chunksProbe}
+
 func TestProduct_MarkdownblocksGapsSanitized(test *testing.T) {
 	test.Parallel()
 	for _, probe := range representationProbes {
@@ -61,20 +75,6 @@ func requirePort(test *testing.T, directory string) {
 	test.Helper()
 	buildcache.RequireArtifacts(test, directory, buildcache.Artifact{Name: "port"})
 }
-
-const (
-	chunksProbe      = "testdata/chunks_probe.ts"
-	frontMatterProbe = "testdata/frontmatter_probe.ts"
-	prefixProbe      = "testdata/prefix_probe.ts"
-)
-
-// nativeProbes are the probes TestMicromarkInputChunks, TestFrontMatterStage and TestMarkdownParserPrefixes run
-// natively, sanitized for parity and release for throughput.
-var nativeProbes = []string{chunksProbe, frontMatterProbe, prefixProbe}
-
-// emittedProbes are the probes whose lowering a test runs on the JavaScript backend: TestMicromarkInputChunks, which
-// lowered it inside its own clock.
-var emittedProbes = []string{chunksProbe}
 
 // gapSanitized is the gap at path, relative to this package, lowered in this process and built by clang under the
 // sanitizers, keyed by the compiler's paths, the gap's import closure and the native build.

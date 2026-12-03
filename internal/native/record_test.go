@@ -51,7 +51,7 @@ func recordNodeRun(arguments ...string) (string, string, error) {
 
 // recordOutput runs command and gives what it wrote to stdout and stderr, and how it ended.
 //
-// Mutates: command, whose Stdout and Stderr this points at buffers of its own before running it.
+// Mutates: command has its Stdout and Stderr pointed at buffers of this function's own before it runs.
 func recordOutput(command *exec.Cmd) (string, string, error) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer

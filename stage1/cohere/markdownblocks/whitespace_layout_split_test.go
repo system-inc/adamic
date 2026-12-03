@@ -119,6 +119,11 @@ func TestMarkdownWhitespaceLayout_Setup(test *testing.T) {
 	whitespaceLayoutReadyProducts(test)
 }
 
+// Independently selected shards prepare the shared products once per process.
+var whitespaceLayoutReadyOnce sync.Once
+var whitespaceLayoutPrepared whitespaceLayoutProducts
+var whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
+
 // Preparation has no deadline; Loom bounds the complete unit.
 func whitespaceLayoutPrepare(test *testing.T) {
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
@@ -1219,10 +1224,6 @@ func TestMarkdownWhitespaceLayout_023(test *testing.T) {
 	whitespaceLayoutRunShard(test, 23)
 }
 
-// Independently selected shards prepare the shared products once per process.
-var whitespaceLayoutReadyOnce sync.Once
-var whitespaceLayoutPrepared, whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
-
 func whitespaceLayoutSetupInputs(test *testing.T) buildcache.Inputs {
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -1373,12 +1374,12 @@ func whitespaceLayoutNativeBuild(
 	callerContext context.Context,
 	source, output string,
 	options native_runtime.Options,
-) error {
+) (buildError error) {
 	sourcePath := output + ".c"
 	if writeError := os.WriteFile(sourcePath, []byte(source), 0o644); writeError != nil {
 		return writeError
 	}
-	defer os.Remove(sourcePath)
+	defer func() { buildError = errors.Join(buildError, os.Remove(sourcePath)) }()
 	request, encodeError := json.Marshal(
 		whitespaceLayoutBuildRequest{Source: sourcePath, Output: output, Options: options},
 	)

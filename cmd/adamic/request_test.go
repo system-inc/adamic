@@ -88,6 +88,7 @@ func TestWASIRequestSelection(test *testing.T) {
 		{"generic", "export function handleRequest<T>(request: string): string { return request; }", false, true},
 		{"function value", "export const handleRequest = (request: string): string => request;", false, true},
 	} {
+		// Not parallel: check and compileWasi share the command's process-wide diagnostics and environment.
 		test.Run(testCase.name, func(test *testing.T) {
 			path := requestSource(test, testCase.source)
 			checked, checkCode := check([]string{path})
@@ -130,6 +131,7 @@ func TestWASIRequest(test *testing.T) {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
 	for _, fixture := range []string{"request.a", "request_alias.a"} {
+		// Not parallel: run builds through the command in-process, whose checker and diagnostics are shared.
 		test.Run(fixture, func(test *testing.T) {
 			output := filepath.Join(test.TempDir(), "request.wasm")
 			source, absolutePathError := filepath.Abs(filepath.Join("testdata/wasi", fixture))

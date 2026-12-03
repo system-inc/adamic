@@ -1375,6 +1375,8 @@ func (nativeEmitter *emitter) evaluate(expression ir.Expression) string {
 	case ir.NumberFormat:
 		return nativeEmitter.numberFormat(expression)
 	}
+	// Invariant: the switch above names every ir.Expression lowering makes; one with no case has no C
+	// yet, and emitting nothing for it would compile a program missing the expression's effects.
 	panic(fmt.Sprintf("native: no C for %T", expression))
 }
 

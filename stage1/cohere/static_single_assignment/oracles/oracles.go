@@ -32,7 +32,7 @@ func StaticSingleAssignment(test testing.TB) (string, string) {
 	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	// Built under GOWORK=off as before.
+	// Built under `GOWORK=off` as before.
 	binary := stock(
 		test,
 		"static_single_assignment.test-owner-v1",

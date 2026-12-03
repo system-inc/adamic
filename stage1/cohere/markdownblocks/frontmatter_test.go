@@ -189,6 +189,7 @@ func TestFrontMatterStage(test *testing.T) {
 		{"JavaScript BOM trimming", "code === 0xfeff", "code === 0xfffe"},
 	} {
 		test.Run(mutation.name, func(test *testing.T) {
+			test.Parallel()
 			scratch := test.TempDir()
 			for _, name := range []string{"frontmatter.ts", "codec.ts"} {
 				source, readError := os.ReadFile(name)

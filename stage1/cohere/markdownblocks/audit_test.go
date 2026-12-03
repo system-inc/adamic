@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
-	"fmt"
 	"testing"
 	"time"
 
@@ -59,7 +58,7 @@ func TestWholeDocumentOraclePreflight_Setup(test *testing.T) {
 				uint32(digest[0])<<24|uint32(digest[1])<<16|uint32(digest[2])<<8|uint32(digest[3]),
 			) % testWholeDocumentOraclePreflightShards
 			if assigned != shard {
-				test.Fatal(fmt.Sprintf("incorrect shard for %s", input.Name))
+				test.Fatalf("incorrect shard for %s", input.Name)
 			}
 		}
 	}

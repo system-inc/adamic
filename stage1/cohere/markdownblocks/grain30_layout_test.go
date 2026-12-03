@@ -19,7 +19,7 @@ func grainLayoutReady(test *testing.T) leafCompositionProducts {
 		started := time.Now()
 		root := markdownLayoutProductRoot(test)
 		products := prepareLeafCompositionGo(test, root)
-		prepareLeafCompositionLowered(test, &products)
+		products.source, products.backend = prepareLeafCompositionLowered(test, products.root, products.main)
 		products.sanitized = leafCompositionNative(test, products.source, true)
 		products.release = leafCompositionNative(test, products.source, false)
 		grainLayoutProducts = products

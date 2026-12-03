@@ -593,14 +593,6 @@ func quoteLayoutCommand(test *testing.T, name string, arguments ...string) (*exe
 	return quoteLayoutContextCommand(timeoutContext, name, arguments...), timeoutContext
 }
 
-// Setup keeps process-group cancellation without a deadline of its own.
-func quoteLayoutSetupCommand(test *testing.T, name string, arguments ...string) *exec.Cmd {
-	test.Helper()
-	ctx, cancel := markdownLayoutSetupContext(test.Context())
-	test.Cleanup(cancel)
-	return quoteLayoutContextCommand(ctx, name, arguments...)
-}
-
 func quoteLayoutContextCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
 	command := exec.CommandContext(callerContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

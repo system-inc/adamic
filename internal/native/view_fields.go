@@ -49,6 +49,8 @@ func (nativeEmitter *emitter) viewFieldObject(property ir.Property, object strin
 	}
 	name, supported := names[property.Of]
 	if !supported || property.Absent || property.Method {
+		// Invariant: lowering admits a checked field read only with a complete contract (the hook's
+		// comment above): a present field, not a method, of one of the kinds the runtime's view names.
 		panic("compiler bug: incomplete checked field contract")
 	}
 	if property.ViewType != "" {

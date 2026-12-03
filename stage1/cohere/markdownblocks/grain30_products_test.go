@@ -65,7 +65,10 @@ var grainContexts sync.Map
 func grainReady(test *testing.T, name string) grainProducts {
 	test.Helper()
 	state, _ := grainPreparations.LoadOrStore(name, &grainPreparation{})
-	prepared := state.(*grainPreparation)
+	prepared, isPreparation := state.(*grainPreparation)
+	if !isPreparation {
+		test.Fatalf("grainPreparations holds %T for %s, not a *grainPreparation", state, name)
+	}
 	prepared.once.Do(func() {
 		started := time.Now()
 		prepared.products = grainProduct(test, name, "")
@@ -146,9 +149,9 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 	return products
 }
 
-// grainGoInputs keys name's Go oracle. The build runs go under toolchain.Env (textGoCommand), so the key names the C
-// and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX are empty on a
-// box where go runs clang. The other variables pass to go as the caller set them.
+// grainGoInputs keys name's Go oracle. The build runs go under toolchain.Env (oracles' toolchainGo), so the key names
+// the C and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX are
+// empty on a box where go runs clang. The other variables pass to go as the caller set them.
 func grainGoInputs(name string, compilers markdownCompilers) buildcache.Inputs {
 	return oracles.GrainGoProductInputs(name, compilers.c, compilers.cPlusPlus, compilers.report)
 }
@@ -169,7 +172,11 @@ func grainOwn(test *testing.T) func() {
 func grainCommand(test *testing.T, name string, args ...string) (*exec.Cmd, context.Context) {
 	ctx := test.Context()
 	if value, ok := grainContexts.Load(test); ok {
-		ctx = value.(context.Context)
+		stored, isContext := value.(context.Context)
+		if !isContext {
+			test.Fatalf("grainContexts holds %T for %s, not a context", value, test.Name())
+		}
+		ctx = stored
 	}
 	return textCommand(test, ctx, name, args...), ctx
 }
@@ -361,7 +368,10 @@ var grainToolPreparations sync.Map
 func grainTool(test *testing.T, name string) string {
 	test.Helper()
 	state, _ := grainToolPreparations.LoadOrStore(name, &grainToolPreparation{})
-	prepared := state.(*grainToolPreparation)
+	prepared, isPreparation := state.(*grainToolPreparation)
+	if !isPreparation {
+		test.Fatalf("grainToolPreparations holds %T for %s, not a *grainToolPreparation", state, name)
+	}
 	prepared.once.Do(func() { prepared.path = grainBuildTool(test, name) })
 	return prepared.path
 }
@@ -369,10 +379,11 @@ func grainTool(test *testing.T, name string) string {
 func grainBuildTool(test *testing.T, name string) string { return oracles.GrainTool(test, name) }
 
 func grainGenerator(test *testing.T, name string) string {
+	tool := name
 	if name == "decode" {
-		name = "entities"
+		tool = "entities"
 	}
-	return grainTool(test, name)
+	return grainTool(test, tool)
 }
 func grainRegenerate(test *testing.T, name, generator, formatter string) {
 	command, ctx := grainCommand(test, generator, "-check", "-formatter", formatter)

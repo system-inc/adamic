@@ -58,7 +58,8 @@ func TestMarkdownGoBuildsRekeyCompiler(test *testing.T) {
 
 // The compilers the Go builds' keys name are read from toolchain.Env, the environment go runs under, not from the
 // caller's: with CC and CXX unset that is clang and clang++, which a reader of os.Getenv would key as empty while go
-// ran clang, and a CC the caller sets moves the key. Not parallel: it sets CC and CXX.
+// ran clang, and a CC the caller sets moves the key.
+// Not parallel: it sets the process's CC and CXX.
 func TestMarkdownGoBuildsKeyTheCompilersEnvGivesGo(test *testing.T) {
 	root := markdownLayoutProductRoot(test)
 	test.Setenv("CC", "")

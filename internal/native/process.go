@@ -23,5 +23,7 @@ func (nativeEmitter *emitter) processCall(call ir.ProcessCall) string {
 		nativeEmitter.checkThrown()
 		return "0.0"
 	}
+	// Invariant: lowering names a ProcessCall's operation from its own fixed list (process.go and
+	// library_node_commonjs.go), and each name it uses has a case here or in nodeProcessCall.
 	panic(fmt.Sprintf("native: unknown process operation %s", call.Operation))
 }

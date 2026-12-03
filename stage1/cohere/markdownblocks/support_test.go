@@ -109,9 +109,9 @@ func (budget *markdownMemoryBudget) release(weight int) {
 func parallelMarkdownMemory(test *testing.T, weight int) {
 	test.Helper()
 	configureMarkdownMemory(test)
-	// KEEP modes export to caller-chosen directories. Leave the newly parallel
+	// The `*_KEEP` variables export to caller-chosen directories. Leave the newly parallel
 	// tests in the serial phase whenever an export is requested, even if callers
-	// assign the same directory to different KEEP variables.
+	// assign the same directory to different `*_KEEP` variables.
 	for _, name := range []string{
 		"ADAMIC_MARKDOWNAST_KEEP", "ADAMIC_MDAST_KEEP", "ADAMIC_PATH_KEEP",
 		"ADAMIC_MARKDOWNBLOCKS_KEEP", "ADAMIC_MARKDOWNLISTS_KEEP",
@@ -152,6 +152,7 @@ func TestMain(suite *testing.M) {
 	}
 	code := suite.Run()
 	if removeError := os.RemoveAll(artifactDirectory); removeError != nil {
+		// Ignored: the exit code below fails the run either way, and stderr is the only place it can say why.
 		fmt.Fprintln(os.Stderr, removeError)
 		code = 1
 	}
@@ -173,7 +174,10 @@ func nativeBinaryResult(source string, options native_runtime.Options) (string, 
 	key := artifactKey{source: sha256.Sum256([]byte(source)), sanitize: options.Sanitize}
 	pending := &artifactBuild{done: make(chan struct{})}
 	actual, loaded := artifacts.LoadOrStore(key, pending)
-	build := actual.(*artifactBuild)
+	build, isBuild := actual.(*artifactBuild)
+	if !isBuild {
+		return "", fmt.Errorf("artifacts holds %T for a native build, not an *artifactBuild", actual)
+	}
 	if !loaded {
 		build.binary = filepath.Join(artifactDirectory, fmt.Sprintf("%x-%t", key.source, key.sanitize))
 		build.err = native.Build(source, build.binary, options)
@@ -226,11 +230,11 @@ func lowered(test *testing.T, path string) *ir.Program {
 func loweredResult(path string) (*ir.Program, error) {
 	program, loadError := load.Load([]string{path})
 	if loadError != nil {
-		return nil, fmt.Errorf("Load: %v", loadError)
+		return nil, fmt.Errorf("Load: %w", loadError)
 	}
 	result, lowerError := lower.Lower(context.Background(), program)
 	if lowerError != nil {
-		return nil, fmt.Errorf("Lower: %v", lowerError)
+		return nil, fmt.Errorf("Lower: %w", lowerError)
 	}
 	return result, nil
 }
@@ -263,13 +267,14 @@ func executeResult(test *testing.T, environment []string, name string, arguments
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})
 	var exitError *exec.ExitError
 	if runError != nil && !errors.As(runError, &exitError) {
-		return run{}, fmt.Errorf("running %s: %v", name, runError)
+		return run{}, fmt.Errorf("running %s: %w", name, runError)
 	}
 	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}, nil
 }
@@ -333,12 +338,6 @@ func nativeMutant(test *testing.T, program *ir.Program, arguments ...string) run
 		test.Fatalf("mutant build: %v\n%s", combinedOutputError, output)
 	}
 	return execute(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, arguments...)
-}
-
-func releaseRun(test *testing.T, program *ir.Program, arguments ...string) run {
-	test.Helper()
-	binary := nativeBinary(test, native.C(program), false)
-	return execute(test, nil, binary, arguments...)
 }
 
 // leaks returns a report of everything the finished port never let go of, or "": macOS's leaks tool on

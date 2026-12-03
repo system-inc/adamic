@@ -30,6 +30,10 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
+// textActiveCommands holds each command textCommand makes, under the test that runs it, for that test's deadline to
+// cancel.
+var textActiveCommands sync.Map
+
 // Each shard is killed at 90s, after shared setup and admission.
 func textDeadline(test *testing.T) func() {
 	return textPhaseDeadline(test, test.Name())
@@ -38,9 +42,17 @@ func textDeadline(test *testing.T) func() {
 func textPhaseDeadline(test *testing.T, name string) func() {
 	timer := time.AfterFunc(90*time.Second, func() {
 		textActiveCommands.Range(func(key, value any) bool {
-			if value == test {
-				_ = key.(*exec.Cmd).Cancel()
+			if value != test {
+				return true
 			}
+			command, isCommand := key.(*exec.Cmd)
+			if !isCommand {
+				// Invariant: textCommand stores each command it makes under its *exec.Cmd, the map's only keys.
+				panic(fmt.Sprintf("textActiveCommands holds a %T", key))
+			}
+			// Ignored: the deadline panics below either way, and a command that already ended answers
+			// os.ErrProcessDone.
+			command.Cancel()
 			return true
 		})
 		panic("cooked: " + name + " exceeded 90s hard deadline")
@@ -50,8 +62,6 @@ func textPhaseDeadline(test *testing.T, name string) func() {
 
 // Each child has a context ceiling, and cancellation kills its compiler descendants. Each command comes with its
 // context, for childguard.Capture to end the reads by.
-var textActiveCommands sync.Map
-
 func textBounded(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
 	test.Helper()
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 90*time.Second)
@@ -63,19 +73,6 @@ func textSetupCommand(test *testing.T, name string, arguments ...string) (*exec.
 	ctx, cancel := markdownLayoutSetupContext(test.Context())
 	test.Cleanup(cancel)
 	return textCommand(test, ctx, name, arguments...), ctx
-}
-
-// textGoCommand is textSetupCommand for go as toolchain resolves it, run in directory under toolchain.Env, the
-// environment whose compilers the Go builds' keys name.
-func textGoCommand(test *testing.T, directory string, arguments ...string) (*exec.Cmd, context.Context) {
-	test.Helper()
-	resolved := toolchain.CommandIn(directory, "go", arguments...)
-	if resolved.Err != nil {
-		return resolved, test.Context()
-	}
-	command, ctx := textSetupCommand(test, resolved.Path, arguments...)
-	command.Dir, command.Env = resolved.Dir, resolved.Env
-	return command, ctx
 }
 
 // markdownCompilers are the C and C++ compilers go builds a Go product with, and the C compiler's report.
@@ -415,7 +412,8 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 	}
 
 	// Regeneration is independent of case partitioning and executes once, after its build inputs.
-	var formatterDir, generatorDir string
+	var formatterDir string
+	var generatorDir string
 	if target == "" || target == "formatter" {
 		formatterDir = oracles.TextFormatterProduct(test, root)
 	}
@@ -440,8 +438,8 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 }
 
 // textGoProductInputs keys the text Go build target names: "go", "formatter" or "generator". Each runs go under
-// toolchain.Env (textGoCommand), so its key names the C and C++ compilers that environment gives go, and the C compiler
-// by its report: one the key didn't name could change a cgo dependency's bytes unseen.
+// toolchain.Env (oracles' toolchainGo), so its key names the C and C++ compilers that environment gives go, and the C
+// compiler by its report: one the key didn't name could change a cgo dependency's bytes unseen.
 func textGoProductInputs(target string, compilers markdownCompilers) buildcache.Inputs {
 	return oracles.TextGoProductInputs(target, compilers.c, compilers.cPlusPlus, compilers.report)
 }

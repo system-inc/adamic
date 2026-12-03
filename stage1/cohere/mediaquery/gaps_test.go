@@ -14,8 +14,8 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-// gaps are GAPS.md's smallest programs, each with what Node prints running it, and where stage 0 stands
-// on it: not yet lowered, with the words GAPS.md records (notYet); refused by a rule of 0.1, with the
+// gaps are `GAPS.md`'s smallest programs, each with what Node prints running it, and where stage 0 stands
+// on it: not yet lowered, with the words `GAPS.md` records (notYet); refused by a rule of 0.1, with the
 // words it records (refused); lowered to C that clang refuses with the words it records (badC); or
 // closed (an entry with only stdout), when it must lower and print natively what it prints on Node,
 // leaking nothing.

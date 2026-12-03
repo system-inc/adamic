@@ -45,6 +45,12 @@ var listLayoutShared listLayoutProducts
 var listLayoutBuckets [][]auditInput
 var listLayoutContexts sync.Map
 
+var listLayoutMutantControls = []auditInput{
+	{Name: "generated/list-layout/mutant-control/unordered", Text: "- a\n- b\n"},
+	{Name: "generated/list-layout/mutant-control/task", Text: "- [x] a\n"},
+	{Name: "generated/list-layout/mutant-control/cap", Text: "999999999. a\n999999999. b\n"},
+}
+
 type listLayoutManifest struct {
 	Paths      []string
 	JavaScript []byte
@@ -388,7 +394,11 @@ func prepareListLayoutProducts(test *testing.T, root, dir string) listLayoutProd
 		overlayPath := filepath.Join(dir, name+".json")
 		write(test, overlayPath, overlay)
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		defer func() {
+			if removeError := os.Remove(overlayPath); removeError != nil {
+				test.Errorf("the overlay %s stays in the product: %v", overlayPath, removeError)
+			}
+		}()
 		binary := filepath.Join(dir, name)
 		command, ctx := listLayoutCommand(test, "go", append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
@@ -636,14 +646,14 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 	}
 	fullInputs := inputs
 	selection := gatesample.Selection{}
-	inputs, files = selectedMarkdownInputs(inputs, files, selection)
+	selectedInputs, selectedFiles := selectedMarkdownInputs(inputs, files, selection)
 	dir := test.TempDir()
 	if createDirectoryError := os.MkdirAll(dir, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)
-	for _, input := range inputs {
+	for _, input := range selectedInputs {
 		if encodeError := encoder.Encode(input); encodeError != nil {
 			test.Fatal(encodeError)
 		}
@@ -833,7 +843,7 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 				"%s output byte %d in %s\ngot %q\nwant %q",
 				side.name,
 				offset,
-				inputs[index].Name,
+				selectedInputs[index].Name,
 				actual[index],
 				expected[index],
 			)
@@ -857,22 +867,22 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 	clean(test, "original document printer", original)
 	equal(test, "original document printer", original.stdout, want.stdout)
 	sourceAnswers := auditResults(test, "original Markdown parser/layout", libraryTask.await(test))
-	if len(sourceAnswers) != len(inputs) {
+	if len(sourceAnswers) != len(selectedInputs) {
 		test.Fatal("original Markdown oracle lost a document")
 	}
 	encodeOutput := strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 	wantLines := strings.Split(strings.TrimSuffix(string(want.stdout), "\n"), "\n")
 	for index, answer := range sourceAnswers {
-		if answer.Name != inputs[index].Name || encodeOutput.Replace(answer.Off) != wantLines[index] {
+		if answer.Name != selectedInputs[index].Name || encodeOutput.Replace(answer.Off) != wantLines[index] {
 			test.Fatalf(
 				"original Markdown parser/layout disagreed with Go in %s: got %q, Go encoded %q",
-				inputs[index].Name,
+				selectedInputs[index].Name,
 				answer.Off,
 				wantLines[index],
 			)
 		}
 	}
-	test.Logf("original fork full Markdown parsing/layout off agrees on all %d source documents", len(inputs))
+	test.Logf("original fork full Markdown parsing/layout off agrees on all %d source documents", len(selectedInputs))
 	release := releaseTask.await(test)
 	clean(test, "release block layout", release)
 	equal(test, "release block layout", release.stdout, want.stdout)
@@ -889,8 +899,8 @@ func listLayoutShardFixture(test *testing.T, products listLayoutProducts, inputs
 		fork:              fork,
 		goLayout:          goLayout,
 		script:            script,
-		inputs:            inputs,
-		files:             files,
+		inputs:            selectedInputs,
+		files:             selectedFiles,
 		want:              want.stdout,
 	}
 }
@@ -903,7 +913,11 @@ func listLayoutCommand(test *testing.T, name string, arguments ...string) (*exec
 	ctx := test.Context()
 	if deadline, ok := listLayoutContexts.Load(test); ok {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(deadline.(context.Context), 90*time.Second)
+		shardContext, isContext := deadline.(context.Context)
+		if !isContext {
+			test.Fatalf("listLayoutContexts holds %T for %s, not a context", deadline, test.Name())
+		}
+		ctx, cancel = context.WithTimeout(shardContext, 90*time.Second)
 		test.Cleanup(cancel)
 	}
 	command := exec.CommandContext(ctx, name, arguments...)
@@ -1000,12 +1014,6 @@ func loadListLayoutSetup(test *testing.T, directory string) {
 		shard := listLayoutBucket(input.Name)
 		listLayoutBuckets[shard] = append(listLayoutBuckets[shard], input)
 	}
-}
-
-var listLayoutMutantControls = []auditInput{
-	{Name: "generated/list-layout/mutant-control/unordered", Text: "- a\n- b\n"},
-	{Name: "generated/list-layout/mutant-control/task", Text: "- [x] a\n"},
-	{Name: "generated/list-layout/mutant-control/cap", Text: "999999999. a\n999999999. b\n"},
 }
 
 func listLayoutInputs(test *testing.T, root string) ([]auditInput, int) {

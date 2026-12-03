@@ -63,7 +63,7 @@ func TestMicromarkInputChunks(test *testing.T) {
 	}
 	fullInputs, fullNames := inputs, names
 	var rows []int
-	inputs, names, rows = sampledNumericInputs(inputs, names, corpus, selection)
+	inputs, _, rows = sampledNumericInputs(inputs, names, corpus, selection)
 	batch := numericBatch(inputs)
 	dir := test.TempDir()
 	cases := filepath.Join(dir, "cases.txt")
@@ -130,6 +130,7 @@ func TestMicromarkInputChunks(test *testing.T) {
 		{"tab stop", "Math.ceil(column / 4) * 4", "Math.ceil(column / 3) * 3"},
 		{"CRLF", "code === 10 && start === end && carriage", "code === 9 && start === end && carriage"},
 	} {
+		// Not parallel: the parent's markdownMemory reservation covers one mutant's Node run at a time.
 		test.Run(testCase.name, func(test *testing.T) {
 			cases, want, names := fullCases, fullWant, fullNames
 			scratch := test.TempDir()

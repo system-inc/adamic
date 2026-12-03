@@ -105,6 +105,7 @@ func TestMarkdownASTPreprocessing(test *testing.T) {
 		},
 		{"list alignment", "astLists.ts", "if(firstStart % tabWidth === 0)", "if(firstStart % tabWidth !== 0)"},
 	} {
+		// Not parallel: the parent's markdownMemory reservation covers one mutant's Node run at a time.
 		test.Run(testCase.name, func(test *testing.T) {
 			scratch := test.TempDir()
 			if createDirectoryError := os.Mkdir(
@@ -173,7 +174,7 @@ func TestMarkdownASTPreprocessing(test *testing.T) {
 // The three-run timings of Go, the release port and the original preprocessing are their own test over the same
 // contexts, every timed run still checked against Go's bytes, so neither test carries both the comparisons and the
 // timings.
-// Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while a KEEP export is requested; existing helper controls parallel execution.
+// Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while an `ADAMIC_*_KEEP` export is requested; existing helper controls parallel execution.
 func TestMarkdownASTPreprocessingThroughput(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownASTPrepare(test)

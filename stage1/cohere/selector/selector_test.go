@@ -117,21 +117,6 @@ func TestPostcssSelectorParserParsesAsGoCohereDoes(test *testing.T) {
 	}
 }
 
-func TestTheComparisonCatchesTheSuffixOperatorLosingItsBar(test *testing.T) {
-	test.Parallel()
-	catches(test, suffixOperatorLosesBar)
-}
-
-func TestTheComparisonCatchesAQuoteIgnoringEscapeParity(test *testing.T) {
-	test.Parallel()
-	catches(test, quoteIgnoresEscapeParity)
-}
-
-func TestTheComparisonCatchesAMergedWordUsingItsFirstTokenPosition(test *testing.T) {
-	test.Parallel()
-	catches(test, mergedWordUsesFirstTokenPosition)
-}
-
 // mutant is one change to one port file.
 type mutant struct {
 	name, file, from, to string
@@ -165,15 +150,30 @@ var (
 	}
 )
 
+func TestTheComparisonCatchesTheSuffixOperatorLosingItsBar(test *testing.T) {
+	test.Parallel()
+	catches(test, &suffixOperatorLosesBar)
+}
+
+func TestTheComparisonCatchesAQuoteIgnoringEscapeParity(test *testing.T) {
+	test.Parallel()
+	catches(test, &quoteIgnoresEscapeParity)
+}
+
+func TestTheComparisonCatchesAMergedWordUsingItsFirstTokenPosition(test *testing.T) {
+	test.Parallel()
+	catches(test, &mergedWordUsesFirstTokenPosition)
+}
+
 // catches shows the comparison can fail. Each mutant changes the port where only its answers can show it,
 // and the port must then disagree with Go cohere: natively, since that is the program the agreement test
 // holds, built ahead as portSanitized's, and on Node, which shows the fault is the port's and not stage 0's.
 // Each mutant is caught by the one test named for it, so none can go unchecked or be checked twice.
-func catches(test *testing.T, applied mutant) {
+func catches(test *testing.T, applied *mutant) {
 	test.Helper()
 	casesPath, goAnswers := askedCases(test)
-	mutated := portDirectory(test, &applied)
-	binary := filepath.Join(portSanitized(test, &applied), "port")
+	mutated := portDirectory(test, applied)
+	binary := filepath.Join(portSanitized(test, applied), "port")
 	for _, side := range []struct {
 		name string
 		run  run
@@ -292,7 +292,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -334,7 +335,11 @@ func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
 	command := exec.Command(name, arguments...)
 	test.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			// A group already gone answers `ESRCH`, which leaves nothing running.
+			killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			if killError != nil && !errors.Is(killError, syscall.ESRCH) {
+				test.Errorf("%s was left running and couldn't be killed: %v", name, killError)
+			}
 		}
 	})
 	return command
@@ -346,7 +351,8 @@ func execute(test *testing.T, environment []string, name string, arguments ...st
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := childguard.Run(command, childguard.Options{})
@@ -425,7 +431,10 @@ func TestSelectorThroughput(test *testing.T) {
 	if writeError := os.WriteFile(answersPath, []byte(answers), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	script, _ := filepath.Abs(filepath.Join("testdata", "library.mjs"))
+	script, absolutePathError := filepath.Abs(filepath.Join("testdata", "library.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
 	library := os.Getenv("ADAMIC_SELECTOR_LIBRARY")
 	var expected string
 	for round := 0; round < 3; round++ {
@@ -609,14 +618,19 @@ func TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars(test *testing.T) {
 			command.Stdout, command.Stderr = stdout, &stderr
 			ended := make(chan error, 1)
 			go func() { ended <- childguard.Run(command, childguard.Options{}) }()
-			stop := func() error {
-				_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-				return <-ended
+			// stop kills the parser that never returns and waits for its run to end. A group already gone
+			// answers `ESRCH`; the run ends killed, so its error says only that.
+			stop := func() {
+				killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+				if killError != nil && !errors.Is(killError, syscall.ESRCH) {
+					test.Fatalf("the parser's node couldn't be killed: %v", killError)
+				}
+				<-ended
 			}
 			select {
 			case line := <-stdout.entered:
 				if line != "entering parser\n" {
-					_ = stop()
+					stop()
 					test.Fatalf("expected %q first, got %q, stderr %q", "entering parser\n", line, stderr.String())
 				}
 			case err := <-ended:
@@ -637,7 +651,7 @@ func TestTheLibraryDoesNotReturnOnUnconsumedNamespaceBars(test *testing.T) {
 				)
 			case <-time.After(time.Second):
 			}
-			_ = stop()
+			stop()
 			if rest := strings.TrimPrefix(stdout.String(), "entering parser\n"); len(rest) != 0 {
 				test.Fatalf("output after entering the parser: %q", rest)
 			}

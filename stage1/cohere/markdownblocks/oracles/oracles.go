@@ -77,7 +77,7 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
 		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
 	}, Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH}}
-	product := oracleProduct(test, inputs, func(out string) error {
+	product := oracleProduct(test, inputs, func(out string) (productError error) {
 		replacements := map[string]string{main: driver}
 		if name == "adamic_markdown_lists" {
 			replacements[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
@@ -91,7 +91,7 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 			return writeError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 		cancelContext, cancel := context.WithCancel(context.Background())
 		test.Cleanup(cancel)
 		if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
@@ -101,7 +101,7 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 			filepath.Join(out, "oracle"),
 			main,
 		)...); toolchainGoError != nil {
-			return fmt.Errorf("Go bridge: %v\n%s", toolchainGoError, output)
+			return fmt.Errorf("Go bridge: %w\n%s", toolchainGoError, output)
 		}
 		return nil
 	})
@@ -158,13 +158,13 @@ func QuoteLayoutGoProducts(test *testing.T, root, target string) LayoutGoProduct
 			},
 			Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version")},
 		}
-		dir := oracleProduct(test, goInputs, func(dir string) error {
+		dir := oracleProduct(test, goInputs, func(dir string) (productError error) {
 			overlayPath := filepath.Join(dir, mode.name+".json")
 			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 				return writeError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			if output, toolchainGoError := toolchainGo(test.Context(), cohere, append(
 				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 				"-overlay="+overlayPath,
@@ -248,13 +248,13 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 				"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
 			},
 			Toolchain: []string{buildcache.Tool("go", "version")},
-		}, func(dir string) error {
+		}, func(dir string) (productError error) {
 			overlayPath := filepath.Join(dir, "overlay.json")
 			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 				return writeError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			cancelContext, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
@@ -321,12 +321,12 @@ func TableLayoutGoProducts(test *testing.T, root, target string) LayoutGoProduct
 		if mode == "list" {
 			goInputs.Files = append(goInputs.Files, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
 		}
-		product := oracleProduct(test, goInputs, func(product string) error {
+		product := oracleProduct(test, goInputs, func(product string) (productError error) {
 			overlayPath := filepath.Join(product, mode+".json")
 			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 				return writeError
 			}
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			cancelContext, cancel := context.WithCancel(test.Context())
 			defer cancel()
 			if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
@@ -390,12 +390,12 @@ func WhitespaceLayoutGoProducts(test *testing.T, callerContext context.Context, 
 			"CGO_ENABLED="+os.Getenv("CGO_ENABLED"),
 			"GOFLAGS="+os.Getenv("GOFLAGS"),
 		)
-		product := oracleProduct(test, goInputs, func(product string) error {
+		product := oracleProduct(test, goInputs, func(product string) (productError error) {
 			overlayPath := filepath.Join(product, mode.name+".json")
 			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
 				return writeError
 			}
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			if output, toolchainGoError := toolchainGo(callerContext, cohere, append(
 				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 				"-overlay="+overlayPath,
@@ -1072,25 +1072,25 @@ var errorOwnedHere = errors.New("built by " + ownerDirectory + "'s product tests
 
 func goOracle(test *testing.T, owner, module, output, packagePath string, arguments []string) string {
 	test.Helper()
-	output += "-oracle-owner-v1"
+	ownedOutput := output + "-oracle-owner-v1"
 	if oracleProducer {
 		if module == "" {
-			return buildcache.GoBuild(test, output, packagePath, arguments)
+			return buildcache.GoBuild(test, ownedOutput, packagePath, arguments)
 		}
-		return buildcache.GoBuildIn(test, module, output, packagePath, arguments)
+		return buildcache.GoBuildIn(test, module, ownedOutput, packagePath, arguments)
 	}
-	inputs, goBuildInInputsError := buildcache.GoBuildInInputs(module, output, packagePath, arguments, nil)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs(module, ownedOutput, packagePath, arguments, nil)
 	if goBuildInInputsError != nil {
 		test.Fatalf("go build %s: %v", packagePath, goBuildInInputsError)
 	}
 	directory := buildcache.BuiltElsewhere(
 		test,
-		output,
+		ownedOutput,
 		inputs,
 		ownerDirectory+" "+owner,
 		func(string) error { return errorOwnedHere },
 	)
-	return filepath.Join(directory, output)
+	return filepath.Join(directory, ownedOutput)
 }
 
 func writeOverlay(directory, name string, replace map[string]string) (string, error) {
@@ -1267,13 +1267,13 @@ func PilotGoProduct(test *testing.T, family string) string {
 		Files:     files,
 		Flags:     flags,
 		Toolchain: []string{buildcache.Tool("go", "version")},
-	}, func(dir string) error {
+	}, func(dir string) (productError error) {
 		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
 		if writeOverlayError != nil {
 			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 		if result, callerGoError := callerGo(test.Context(), cohere, append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
@@ -1316,12 +1316,12 @@ func TokenizerEventAnswers(test *testing.T, goBinary string, batch []byte) []byt
 		}
 		inputs.Files = append(inputs.Files, filepath.ToSlash(relative))
 	}
-	directory := oracleProduct(test, inputs, func(directory string) error {
+	directory := oracleProduct(test, inputs, func(directory string) (productError error) {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "markdown-events-cases-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		cases := filepath.Join(scratch, "cases.txt")
 		if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
 			return writeError
@@ -1381,6 +1381,8 @@ func textGoInputs(target string, compilers compilerIdentity) buildcache.Inputs {
 			Toolchain: tools,
 		}
 	}
+	// Invariant: every caller names one of the three text products above by a literal: TextGoBuild, the text tools
+	// and the compiler-key checks.
 	panic("unknown text Go product " + target)
 }
 
@@ -1401,7 +1403,7 @@ func TextGoBuild(test *testing.T, target string) string {
 	case "generator":
 		binary, directory, packagePath = "generate", root, "./stage1/cohere/markdownblocks/tools/generate_classes"
 	}
-	dir := oracleProduct(test, textGoInputs(target, goCompilerIdentity()), func(dir string) error {
+	dir := oracleProduct(test, textGoInputs(target, goCompilerIdentity()), func(dir string) (productError error) {
 		arguments := append([]string{"build"}, buildcache.ReproducibleGoFlags()...)
 		if target == "go" {
 			overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", map[string]string{
@@ -1415,7 +1417,7 @@ func TextGoBuild(test *testing.T, target string) string {
 				return writeOverlayError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			arguments = append(arguments, "-overlay="+overlayPath)
 		}
 		if output, toolchainGoError := toolchainGo(
@@ -1451,7 +1453,7 @@ func MalformedEventsGoOracle(test *testing.T) string {
 			"GOAMD64=" + os.Getenv("GOAMD64"),
 		},
 		Toolchain: []string{buildcache.Tool("go", "version")},
-	}, func(dir string) error {
+	}, func(dir string) (productError error) {
 		mainPath := filepath.Join(cohere, "cmd/adamic_mdast_errors/main.go")
 		replace := map[string]string{}
 		for _, p := range []struct{ target, source string }{
@@ -1473,7 +1475,7 @@ func MalformedEventsGoOracle(test *testing.T) string {
 			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 		if output, callerGoError := callerGo(test.Context(), cohere, append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
@@ -1551,7 +1553,7 @@ func GrainGoOracle(test *testing.T, name string) string {
 	recipe := grainRecipes[name]
 	root := root(test)
 	cohere := filepath.Join(root, "cohere")
-	dir := oracleProduct(test, grainGoInputs(name, goCompilerIdentity()), func(dir string) error {
+	dir := oracleProduct(test, grainGoInputs(name, goCompilerIdentity()), func(dir string) (productError error) {
 		replace := map[string]string{}
 		for to, from := range recipe.overlay {
 			target := filepath.Join(cohere, "cmd", recipe.command, "main.go")
@@ -1565,7 +1567,7 @@ func GrainGoOracle(test *testing.T, name string) string {
 			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 		if output, toolchainGoError := toolchainGo(test.Context(), cohere, append(
 			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 			"-overlay="+overlayPath,
@@ -1590,7 +1592,10 @@ var grainToolPreparations sync.Map
 func GrainTool(test *testing.T, name string) string {
 	test.Helper()
 	state, _ := grainToolPreparations.LoadOrStore(name, &grainToolPreparation{})
-	prepared := state.(*grainToolPreparation)
+	prepared, isPreparation := state.(*grainToolPreparation)
+	if !isPreparation {
+		test.Fatalf("grainToolPreparations holds %T for %s, not a *grainToolPreparation", state, name)
+	}
 	prepared.once.Do(func() {
 		packagePath := "./stage1/cohere/markdownblocks/tools/generate_" + name
 		owner := "TestProduct_GrainMarkdownEntitiesGenerator"
@@ -1628,12 +1633,12 @@ func GrainWidthFullAnswers(test *testing.T, goBinary, fork string, batch []byte)
 		},
 		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.Tool("node", "--version")},
 	}
-	directory := oracleProduct(test, inputs, func(directory string) error {
+	directory := oracleProduct(test, inputs, func(directory string) (productError error) {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "markdown-width-cases-")
 		if temporaryDirectoryError != nil {
 			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		cases := filepath.Join(scratch, "cases.txt")
 		if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
 			return writeError
@@ -1750,7 +1755,7 @@ func PreflightGoProducts(test *testing.T) (string, []string) {
 		)},
 	}, func(dir string) error {
 
-		build := func(replacements map[string]string, binary string) error {
+		build := func(replacements map[string]string, binary string) (buildError error) {
 			replacements[mainPath] = driver
 			overlayPath, writeOverlayError := writeOverlay(
 				filepath.Dir(binary),
@@ -1761,7 +1766,7 @@ func PreflightGoProducts(test *testing.T) (string, []string) {
 				return writeOverlayError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
+			defer func() { buildError = errors.Join(buildError, os.Remove(overlayPath)) }()
 			if output, preflightGoError := preflightGo(budget, cohere, append(
 				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
 				"-overlay="+overlayPath,
@@ -1817,7 +1822,17 @@ func newPreflightProductBudget(test *testing.T) *preflightProductBudget {
 }
 func (budget *preflightProductBudget) cooked() {
 	budget.cancel()
-	budget.groups.Range(func(pid, _ any) bool { _ = syscall.Kill(-pid.(int), syscall.SIGKILL); return true })
+	budget.groups.Range(func(key, _ any) bool {
+		processID, isProcessID := key.(int)
+		if !isProcessID {
+			// Invariant: preflightGo's Started stores each group under its int process ID, the map's only keys.
+			panic(fmt.Sprintf("the preflight budget holds a group under a %T", key))
+		}
+		// Ignored: the process exits below either way, and a group that already ended answers `ESRCH`.
+		syscall.Kill(-processID, syscall.SIGKILL)
+		return true
+	})
+	// Ignored: the process exits on the next line whether or not this reached stderr.
 	fmt.Fprintf(os.Stderr, "cooked: %s exceeded %.0fs hard deadline\n", budget.label, budget.limit.Seconds())
 	os.Exit(124)
 }

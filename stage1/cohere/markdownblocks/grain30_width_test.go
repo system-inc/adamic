@@ -54,7 +54,8 @@ func runGrainWidth(test *testing.T, shard int) {
 	goBinary := products.goBinary
 	fork := grainWidthFork(root)
 
-	var want, forkWidths run
+	var want run
+	var forkWidths run
 	if shard < grainCorpusShards {
 		want = grainExecute(test, nil, goBinary, cases)
 	} else {

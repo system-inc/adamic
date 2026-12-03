@@ -2994,6 +2994,9 @@ func TestTheDeclaredDriftIsTheScansAtAnySize(test *testing.T) {
 	}
 	started := time.Now()
 	declaredDrift(declared, reads)
+	// Timing assertion: the bound is the claim, and 3 s parts the two shapes on a busy machine: meeting every entry
+	// for every read is 76,000 squared steps, over 20 minutes on home-6, while each read here climbs its own few
+	// directories.
 	if took := time.Since(started); took > 3*time.Second {
 		test.Fatalf("76,000 reads against 76,000 entries took %v", took)
 	}

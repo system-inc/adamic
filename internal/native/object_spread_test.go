@@ -30,7 +30,7 @@ import (
 // Memory's two musts are rows too: absent_kept, a constructed source's unwritten field kept absent with a
 // name appended after its keys, by Object.keys and JSON.stringify, and graph_result_absent, that result
 // adopted into a graph region and read after the move; p01 and p01_reverse, a scalar over a scalar and a
-// number over a reference, balanced. Runtime's four conditions are rows too: a NULL source and &adamic_null both an
+// number over a reference, balanced. Runtime's four conditions are rows too: a `NULL` source and &adamic_null both an
 // empty one; an overwrite whose kind and byte don't describe its value stopping in the primitive; a source in a graph
 // region and one in the Program region read and never written, their references retained into a heap result that
 // outlives them; and a thousand spreads over one layout interning one shape, by the counted build's

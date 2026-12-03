@@ -56,6 +56,7 @@ func TestMarkdownLayoutDeadlineWorker(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_MARKDOWN_LAYOUT_DEADLINE_WORKER") == "1" {
 		time.Sleep(time.Hour)
+		test.Fatal("the work deadline, 25 ms, never stopped this child")
 	}
 }
 

@@ -18,7 +18,7 @@ const testTokenizerEventsShards = 512
 // by their deterministic ordinal modulo n. Build products are shared for this run.
 // A fixed 512-way hash of path/generated-name plus its per-name case index
 // leaves headroom without moving existing cases when repository files grow.
-// Shards 000–002 additionally retain the three full-corpus mutant checks.
+// Shards 000 to 002 additionally retain the three full-corpus mutant checks.
 func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 	setup := tokenizerEventReady(test)
 	configureMarkdownMemory(test)
@@ -213,7 +213,7 @@ func tokenizerEventTopLevelUnit(test *testing.T, unit int) {
 	}
 
 	test.Logf(
-		"%d cases, %d case shards, 3 full-corpus mutants in shards 000–002; %d physical documents; complete UTF-16 and generated corpus",
+		"%d cases, %d case shards, 3 full-corpus mutants in shards 000 to 002; %d physical documents; complete UTF-16 and generated corpus",
 		len(inputs),
 		len(shards),
 		files,

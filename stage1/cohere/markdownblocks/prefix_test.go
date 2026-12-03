@@ -117,6 +117,7 @@ func TestMarkdownParserPrefixes(test *testing.T) {
 		{"quote continuation limit", "quotePrefix.ts", "index >= 3", "index >= 4"},
 	} {
 		test.Run(mutation.name, func(test *testing.T) {
+			test.Parallel()
 			scratch := test.TempDir()
 			if createDirectoryError := os.Mkdir(
 				filepath.Join(scratch, "testdata"),

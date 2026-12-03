@@ -11,6 +11,46 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
+// A representationProbe is a gap TestParserRepresentationProbes runs and what it answers: Node's stdout, and the NotYet
+// or refusal lowering gives while the gap stays open.
+type representationProbe struct{ path, stdout, notYet, refused, refusedExact string }
+
+// closed says the probe lowers, so it is built natively and run.
+func (probe representationProbe) closed() bool {
+	return probe.notYet == "" && probe.refused == "" && probe.refusedExact == ""
+}
+
+// representationProbes are the gaps TestParserRepresentationProbes runs, in order.
+var representationProbes = []representationProbe{
+	{path: "gaps/1_recursive_state.ts", stdout: "35\n35\n"},
+	{path: "gaps/2_state_arrow_cycle.ts", stdout: "35\n35\n"},
+	{path: "gaps/3_recursive_callable.ts", stdout: "1\n0\n"},
+	{path: "gaps/14_missing_path_key.ts", stdout: "key=\"\" present=false\n"},
+	{path: "gaps/4_structural_ranges.ts", stdout: "1\n"},
+	{path: "gaps/5_conditional_panic.ts", stdout: "T\n"},
+	{
+		path:   "gaps/7_postfix_property.ts",
+		stdout: "0\n1\n",
+		notYet: "a postfix update value whose target is not a plain name",
+	},
+	{path: "gaps/8_generic_callback_result.ts", stdout: "value\n", notYet: "a function returning Result"},
+	{
+		path:   "gaps/9_mixed_path_names.ts",
+		stdout: "children,0\n",
+		notYet: "join on an array of objects, arrays, maps or functions",
+	},
+	{path: "gaps/10_multiple_push.ts", stdout: "1,2\n"},
+	{path: "gaps/11_function_expression.ts", stdout: "value\n"},
+	{path: "gaps/12_conditional_empty_array.ts", stdout: "0\n"},
+	{path: "gaps/15_string_or.ts", stdout: "fallback\nx\n"},
+	{
+		path:         "gaps/16_array_shift.ts",
+		stdout:       "1\n2\n",
+		refusedExact: ":2:16: Adamic 0.1 refuses inherited library member shift read as an own field; prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)",
+	},
+	{path: "gaps/17_long_optional_chain.ts", stdout: "1\n"},
+}
+
 // Not parallel: parallelMarkdown checks the markdownMemory configuration before it calls test.Parallel, so a bad setting fails by this test's name; existing helper controls parallel execution.
 func TestParserRepresentationProbes(test *testing.T) {
 	parallelMarkdown(test)
@@ -18,6 +58,7 @@ func TestParserRepresentationProbes(test *testing.T) {
 	// parallel subtests they queued behind the whole package for slots, and the parent ended only when
 	// the last one did (346 s on the house at 8 CPUs).
 	for _, gap := range representationProbes {
+		// Not parallel: the probes run in turn in this test's own slot, for the reason the comment above gives.
 		test.Run(gap.path, func(test *testing.T) {
 			path, absolutePathError := filepath.Abs(gap.path)
 			if absolutePathError != nil {
@@ -66,44 +107,4 @@ func TestParserRepresentationProbes(test *testing.T) {
 			}
 		})
 	}
-}
-
-// A representationProbe is a gap TestParserRepresentationProbes runs and what it answers: Node's stdout, and the NotYet
-// or refusal lowering gives while the gap stays open.
-type representationProbe struct{ path, stdout, notYet, refused, refusedExact string }
-
-// closed says the probe lowers, so it is built natively and run.
-func (probe representationProbe) closed() bool {
-	return probe.notYet == "" && probe.refused == "" && probe.refusedExact == ""
-}
-
-// representationProbes are the gaps TestParserRepresentationProbes runs, in order.
-var representationProbes = []representationProbe{
-	{path: "gaps/1_recursive_state.ts", stdout: "35\n35\n"},
-	{path: "gaps/2_state_arrow_cycle.ts", stdout: "35\n35\n"},
-	{path: "gaps/3_recursive_callable.ts", stdout: "1\n0\n"},
-	{path: "gaps/14_missing_path_key.ts", stdout: "key=\"\" present=false\n"},
-	{path: "gaps/4_structural_ranges.ts", stdout: "1\n"},
-	{path: "gaps/5_conditional_panic.ts", stdout: "T\n"},
-	{
-		path:   "gaps/7_postfix_property.ts",
-		stdout: "0\n1\n",
-		notYet: "a postfix update value whose target is not a plain name",
-	},
-	{path: "gaps/8_generic_callback_result.ts", stdout: "value\n", notYet: "a function returning Result"},
-	{
-		path:   "gaps/9_mixed_path_names.ts",
-		stdout: "children,0\n",
-		notYet: "join on an array of objects, arrays, maps or functions",
-	},
-	{path: "gaps/10_multiple_push.ts", stdout: "1,2\n"},
-	{path: "gaps/11_function_expression.ts", stdout: "value\n"},
-	{path: "gaps/12_conditional_empty_array.ts", stdout: "0\n"},
-	{path: "gaps/15_string_or.ts", stdout: "fallback\nx\n"},
-	{
-		path:         "gaps/16_array_shift.ts",
-		stdout:       "1\n2\n",
-		refusedExact: ":2:16: Adamic 0.1 refuses inherited library member shift read as an own field; prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)",
-	},
-	{path: "gaps/17_long_optional_chain.ts", stdout: "1\n"},
 }

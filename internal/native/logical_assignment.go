@@ -29,6 +29,8 @@ func (nativeEmitter *emitter) logicalAssignment(expression ir.LogicalAssignment)
 		if viewed {
 			read, isProperty := expression.Read.(ir.Property)
 			if !isProperty || read.View == "" {
+				// Invariant: lowering reads a property target through viewedField, which gives an
+				// ir.Property with View set to the target's source text.
 				panic("compiler bug: a logical assignment through a checked view without its checked read")
 			}
 			left = nativeEmitter.viewFieldAt(read, receiver)

@@ -21,7 +21,7 @@ func leafCompositionLoweredProduct(test *testing.T) leafCompositionProducts {
 		test.Fatal(absolutePathError)
 	}
 	products := leafCompositionProducts{root: leafCompositionProductRoot(test), main: main}
-	prepareLeafCompositionLowered(test, &products)
+	products.source, products.backend = prepareLeafCompositionLowered(test, products.root, products.main)
 	return products
 }
 

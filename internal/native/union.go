@@ -21,6 +21,9 @@ func converted(from ir.Type, to ir.Type, value string) (string, bool) {
 		// Coalescing tests the stored nullish tags before this cast.
 		return fmt.Sprintf("((%s)(%s))", cType(to), value), false
 	case to != ir.Union:
+		// Invariant: callers convert only between types lowering lets one stand for the other, a type and its
+		// maybe, a reference and a weak, a value and a union, which the cases around this one cover. A cast
+		// between any other two representations would read one's bits as the other's.
 		panic(fmt.Sprintf("native: no conversion from %d to %d", from, to))
 	case from == ir.Number:
 		return fmt.Sprintf("adamic_box_number(%s)", value), true
@@ -69,6 +72,8 @@ func (nativeEmitter *emitter) narrow(narrow ir.Narrow) string {
 		}
 		kind, supported := kinds[narrow.To.Present()]
 		if !supported {
+			// Invariant: lowering checks a narrow only to a type whose heap kind this map names; a type
+			// with no entry has no kind tag for the runtime to test.
 			panic("compiler bug: unsupported placeholder present arm")
 		}
 		shape := ""

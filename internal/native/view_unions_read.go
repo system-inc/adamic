@@ -29,6 +29,8 @@ func readUnionViewAt(emitter *emitter, property ir.Property, evaluated string) (
 		property.Absent && !contract.Undefined ||
 		(property.Optional || property.Absent) && contract.Of == ir.Closure ||
 		property.Method {
+		// Invariant: lowering admits a union view read only on a supported contract that fits the read: an
+		// absent field's union holds undefined, a callable field is never optional, and no method reads here.
 		panic("compiler bug: unavailable checked union read")
 	}
 	emitter.declarations = append(emitter.declarations, "#include \"view_unions_mixed.h\"")
@@ -171,6 +173,8 @@ func readUnionViewAt(emitter *emitter, property ir.Property, evaluated string) (
 		}
 		return fmt.Sprintf("((%s)%s)", cType(property.Of), value), true
 	}
+	// Invariant: lowering reads a union narrowed to a bare number or boolean through a checked conversion,
+	// never as a view read of that type, so a read here is a union, a maybe scalar or a reference.
 	panic("compiler bug: narrowed scalar union view requires a checked conversion")
 }
 

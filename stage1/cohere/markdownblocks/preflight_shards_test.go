@@ -483,7 +483,17 @@ func newPreflightBudgetOf(test *testing.T, label string, limit time.Duration) *p
 }
 func (budget *preflightBudget) cooked() {
 	budget.cancel()
-	budget.groups.Range(func(pid, _ any) bool { _ = syscall.Kill(-pid.(int), syscall.SIGKILL); return true })
+	budget.groups.Range(func(key, _ any) bool {
+		processID, isProcessID := key.(int)
+		if !isProcessID {
+			// Invariant: preflightRun stores each group under its int process ID, the map's only keys.
+			panic(fmt.Sprintf("the preflight budget holds a group under a %T", key))
+		}
+		// Ignored: the process exits below either way, and a group that already ended answers `ESRCH`.
+		syscall.Kill(-processID, syscall.SIGKILL)
+		return true
+	})
+	// Ignored: the process exits on the next line whether or not this reached stderr.
 	fmt.Fprintf(os.Stderr, "cooked: %s exceeded %.0fs hard deadline\n", budget.label, budget.limit.Seconds())
 	os.Exit(124)
 }
@@ -533,7 +543,8 @@ func preflightExecute(
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	preflightRunError := preflightRun(budget, command)
 	var exitError *exec.ExitError

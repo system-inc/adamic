@@ -2,19 +2,15 @@ package markdownblocks
 
 import (
 	"bytes"
-	"context"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -688,22 +684,8 @@ func structureLayoutFixture(test *testing.T, inputs []auditInput, products struc
 // the slack limit instead of waiting for an over-budget unit to finish.
 func structureLayoutDeadline(test *testing.T, name string) *time.Timer {
 	return time.AfterFunc(90*time.Second, func() {
+		// Ignored: the process exits on the next line whether or not this reached stderr.
 		fmt.Fprintf(os.Stderr, "%s cooked: over budget at 90s\n", name)
 		os.Exit(124)
 	})
-}
-
-// Setup has no deadline; cancellation still kills the compiler process group.
-func structureLayoutCommand(name string, arguments ...string) (*exec.Cmd, context.CancelFunc) {
-	ctx, cancel := markdownLayoutSetupContext(context.Background())
-	command := exec.CommandContext(ctx, name, arguments...)
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error {
-		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(killError, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
-		return killError
-	}
-	return command, cancel
 }
