@@ -91,7 +91,7 @@ func tokenize(source string) []token {
 			index = end
 			continue
 		}
-		runeValue, size := utf8.DecodeRuneInString(source[index:])
+		runeValue, _ := utf8.DecodeRuneInString(source[index:])
 		if isIdentifierStart(runeValue) || (runeValue >= 0x80 && unicode.IsLetter(runeValue)) {
 			end := endOfIdent(source, index)
 			tokens = append(
@@ -101,7 +101,6 @@ func tokenize(source string) []token {
 			index = end
 			continue
 		}
-		_ = size
 		end := index + 1
 		if index+2 < len(source) {
 			three := source[index : index+3]

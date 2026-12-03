@@ -28,9 +28,14 @@ func adaptRegExpLiterals(source string) adapted {
 		flags := token.text[last+1:]
 		// A JSON string is a JavaScript string literal, so the constructor gets the literal's exact pattern and flags.
 		patternLiteral, patternEncodeError := json.Marshal(pattern)
+		if patternEncodeError != nil {
+			// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+			panic(patternEncodeError)
+		}
 		flagsLiteral, flagsEncodeError := json.Marshal(flags)
-		if patternEncodeError != nil || flagsEncodeError != nil {
-			continue
+		if flagsEncodeError != nil {
+			// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+			panic(flagsEncodeError)
 		}
 		edits = append(edits, edit{
 			token.start,

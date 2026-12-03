@@ -87,9 +87,8 @@ func errorNamed(stderr string, name string) bool {
 	}
 	pattern, compileError := regexp.Compile(`(?:^|\b)` + regexp.QuoteMeta(name) + `\b`)
 	if compileError != nil {
-		// QuoteMeta escapes every metacharacter in name, so this does not happen; a name no pattern can hold is
-		// one stderr cannot be shown to name.
-		return false
+		// Invariant: QuoteMeta escapes every metacharacter in name, so a quoted pattern always compiles.
+		panic(compileError)
 	}
 	return pattern.MatchString(stderr)
 }

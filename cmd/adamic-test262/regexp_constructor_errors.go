@@ -186,9 +186,14 @@ func adaptRegExpConstructorErrors(source string) adapted {
 	}
 	// A JSON string is a JavaScript string literal, so the proven pattern and flags are written back exactly.
 	patternLiteral, patternEncodeError := json.Marshal(pattern)
+	if patternEncodeError != nil {
+		// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+		panic(patternEncodeError)
+	}
 	flagsLiteral, flagsEncodeError := json.Marshal(flags)
-	if patternEncodeError != nil || flagsEncodeError != nil {
-		return unchanged
+	if flagsEncodeError != nil {
+		// Invariant: a string always encodes as JSON, invalid UTF-8 included, which becomes U+FFFD.
+		panic(flagsEncodeError)
 	}
 	counts["regex-unreachable-constructor-diagnostic"] = 1
 	return adapted{Source: "assert.throws(SyntaxError, function() { new RegExp(" +
