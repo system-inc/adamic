@@ -16,7 +16,7 @@ export class Input {
     readonly css: string;
     readonly byteOffsets: number[] = [];
     readonly lines: number[] = [0];
-    constructor(text: string, stripBOM: boolean = true) {
+    constructor(text: string, stripBOM = true) {
         this.css = stripBOM && (text[0] === '\ufeff' || text[0] === '\ufffe') ? text.slice(1) : text;
         let bytes = 0;
         for(const character of this.css) {
@@ -48,10 +48,20 @@ export class Input {
         if(end <= start) {
             return '';
         }
-        if(this.css.charCodeAt(start) >= 0xdc00 && this.css.charCodeAt(start) <= 0xdfff && this.css.charCodeAt(start - 1) >= 0xd800 && this.css.charCodeAt(start - 1) <= 0xdbff) {
+        if(
+            this.css.charCodeAt(start) >= 0xdc00 &&
+            this.css.charCodeAt(start) <= 0xdfff &&
+            this.css.charCodeAt(start - 1) >= 0xd800 &&
+            this.css.charCodeAt(start - 1) <= 0xdbff
+        ) {
             start++;
         }
-        if(this.css.charCodeAt(end) >= 0xdc00 && this.css.charCodeAt(end) <= 0xdfff && this.css.charCodeAt(end - 1) >= 0xd800 && this.css.charCodeAt(end - 1) <= 0xdbff) {
+        if(
+            this.css.charCodeAt(end) >= 0xdc00 &&
+            this.css.charCodeAt(end) <= 0xdfff &&
+            this.css.charCodeAt(end - 1) >= 0xd800 &&
+            this.css.charCodeAt(end - 1) <= 0xdbff
+        ) {
             end++;
         }
         return this.css.slice(start, end);
@@ -70,7 +80,7 @@ export class Input {
         }
         return new Position(offset, low + 1, offset - (this.lines[low] ?? panic('missing line')) + 1);
     }
-    error(reason: string, offset: number, end: number = -1): string {
+    error(reason: string, offset: number, end = -1): string {
         const start = this.position(offset);
         const fields: string[] = [`"column":${start.column}`];
         if(end >= 0) {
