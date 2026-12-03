@@ -328,7 +328,7 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 				"    /* mutant: keep the failed descriptor */\n    size_t count = 0;",
 				1,
 			))
-			if writeError := os.WriteFile(header, data, 0600); writeError != nil {
+			if writeError := os.WriteFile(header, data, 0o600); writeError != nil {
 				return writeError
 			}
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(
@@ -433,7 +433,7 @@ func fsWatchProduct(test *testing.T, variant string, options native_runtime.Opti
 				text = strings.Replace(text, "    free(batch);\n}", "    free(stale); free(batch);\n}", 1)
 				data = []byte(text)
 			}
-			if writeError := os.WriteFile(header, data, 0600); writeError != nil {
+			if writeError := os.WriteFile(header, data, 0o600); writeError != nil {
 				return writeError
 			}
 			library, runtimeLibraryForSourceError := native_runtime.RuntimeLibraryForSource(

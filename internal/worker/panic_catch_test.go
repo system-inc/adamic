@@ -136,7 +136,7 @@ func wasmTrapPin(test *testing.T) {
 				if readError != nil {
 					return readError
 				}
-				if writeError := os.WriteFile(target, contents, 0644); writeError != nil {
+				if writeError := os.WriteFile(target, contents, 0o644); writeError != nil {
 					return writeError
 				}
 			}

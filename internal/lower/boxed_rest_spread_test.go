@@ -21,7 +21,7 @@ const arr: A[] = [1, "two"];
 function target(first: A, ...rest: A[]): void {}
 target(0, ...arr);
 `
-	if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

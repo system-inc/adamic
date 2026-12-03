@@ -71,7 +71,7 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 			return fmt.Errorf("environment/Wasm Worker build: %w\n%s", combinedOutputError, report)
 		}
 		twin := filepath.Join(directory, "twin")
-		if createDirectoryError := os.Mkdir(twin, 0755); createDirectoryError != nil {
+		if createDirectoryError := os.Mkdir(twin, 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
 		command = exec.CommandContext(
@@ -87,7 +87,7 @@ func workerdEnvironmentWasmProduct(test *testing.T, build bool) string {
 		if outputError != nil {
 			return outputError
 		}
-		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0644)
+		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0o644)
 	})
 }
 func TestProduct_WorkerdEnvironmentWasm(test *testing.T) {

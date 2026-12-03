@@ -321,7 +321,7 @@ func TestRuledBackendDivergencesRefuseAnEmptyRuling(test *testing.T) {
 		if writeError := os.WriteFile(
 			path,
 			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
-			0600,
+			0o600,
 		); writeError != nil {
 			test.Fatal(writeError)
 		}
@@ -374,7 +374,7 @@ func TestRuledBackendDivergencesRefuseAnUnknownFormat(test *testing.T) {
 		if writeError := os.WriteFile(
 			path,
 			[]byte(`{"_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [`+row+`]}`),
-			0600,
+			0o600,
 		); writeError != nil {
 			test.Fatal(writeError)
 		}

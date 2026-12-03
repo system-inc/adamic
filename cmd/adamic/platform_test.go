@@ -80,7 +80,7 @@ func TestAppleImportExitsPlatformMissing(test *testing.T) {
 	}
 	test.Setenv(load.AppleBindingsVariable, "")
 	source := filepath.Join(test.TempDir(), "apple.a")
-	if writeError := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0600); writeError != nil {
+	if writeError := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	_, code := check([]string{source})

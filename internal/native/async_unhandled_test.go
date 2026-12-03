@@ -64,7 +64,7 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 				}
 				contents = []byte(strings.ReplaceAll(string(contents), before, after))
 			}
-			if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0600); writeError != nil {
+			if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), contents, 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 		}

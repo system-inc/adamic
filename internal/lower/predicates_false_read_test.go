@@ -129,7 +129,7 @@ function some<T>(array: readonly T[] | undefined, predicate?: (value: T) => bool
 		test.Run(probe.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "uses.ts")
-			if writeError := os.WriteFile(path, []byte(prefix+probe.body), 0644); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(prefix+probe.body), 0o644); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loadError := load.Load([]string{path})

@@ -69,7 +69,7 @@ func scanAllProduct(test *testing.T, instrumented bool) string {
 			if encodeError != nil {
 				return encodeError
 			}
-			if writeError := os.WriteFile(overlay, content, 0600); writeError != nil {
+			if writeError := os.WriteFile(overlay, content, 0o600); writeError != nil {
 				return writeError
 			}
 		}

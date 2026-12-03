@@ -68,7 +68,7 @@ func TestOracleUncaughtExitCodeMutantKeepsTimerAlive(test *testing.T) {
 				1,
 			))
 		}
-		if writeError := os.WriteFile(filepath.Join(directory, name), data, 0600); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(directory, name), data, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

@@ -218,7 +218,7 @@ call(m, a);`)
 func methodProofForTest(test *testing.T, source string) (*destructuredMethodProof, *ast.SourceFile) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

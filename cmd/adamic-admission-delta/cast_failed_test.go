@@ -200,7 +200,7 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 		");process.exit(70);}" +
 		"console.log('42');console.log(s.includes(\"kind: 'Square', side: 1\")?'undefined':'1');\n"
 	for path, data := range map[string]string{"corpus/" + name: string(source), "oracle/node.mjs": node} {
-		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(data), 0755); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(data), 0o755); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

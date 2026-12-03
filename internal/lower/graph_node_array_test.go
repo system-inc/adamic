@@ -32,7 +32,7 @@ declare const counts: number[];
 console.log(String(nodes.length + plain.length + counts.length));
 `
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

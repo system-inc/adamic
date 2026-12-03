@@ -305,7 +305,7 @@ func TestEveryOperandIsClassedForRangeUnions(test *testing.T) {
 func rangeProgram(test *testing.T, source string) (*load.Program, *checker.Checker, map[string]*ast.Node) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

@@ -19,7 +19,7 @@ func TestSDKDiscoveryPlatformMissing(test *testing.T) {
 			if writeError := os.WriteFile(
 				filepath.Join(dir, "xcrun"),
 				[]byte("#!/bin/sh\nexit 1\n"),
-				0700,
+				0o700,
 			); writeError != nil {
 				test.Fatal(writeError)
 			}
@@ -42,7 +42,7 @@ func TestSDKCheckCompilerFailureIsOrdinary(test *testing.T) {
 	if writeError := os.WriteFile(
 		filepath.Join(dir, "xcrun"),
 		[]byte("#!/bin/sh\necho check-rejected >&2\nexit 1\n"),
-		0700,
+		0o700,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
@@ -64,7 +64,7 @@ func TestSDKGeneratorFailureIsOrdinary(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	frameworks := filepath.Join(dir, "System", "Library")
-	if createDirectoryError := os.MkdirAll(frameworks, 0700); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(frameworks, 0o700); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
 	if symlinkError := os.Symlink(headers, filepath.Join(frameworks, "Frameworks")); symlinkError != nil {
@@ -75,13 +75,13 @@ func TestSDKGeneratorFailureIsOrdinary(test *testing.T) {
 		"';;\n--show-sdk-version) echo 15.0;;\n--find) echo '" +
 		filepath.Join(dir, "clang") +
 		"';;\n*) exit 2;;\nesac\n"
-	if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte(script), 0700); writeError != nil {
+	if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte(script), 0o700); writeError != nil {
 		test.Fatal(writeError)
 	}
 	if writeError := os.WriteFile(
 		filepath.Join(dir, "clang"),
 		[]byte("#!/bin/sh\necho generator-rejected >&2\nexit 1\n"),
-		0700,
+		0o700,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

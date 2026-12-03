@@ -66,7 +66,7 @@ func TestRecordStorageNestingBoundsTheWalk(test *testing.T) {
 			path := filepath.Join(test.TempDir(), "main.a")
 			source := recordStorageNestingTypes(shape.deep, shape.own) +
 				"function view(own: Own<number>, deep: Deep<number>): void {}\n"
-			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loadError := load.Load([]string{path})
@@ -128,7 +128,7 @@ func TestRecordStorageComparesPromisesByWhatTheySettleTo(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(test.TempDir(), "main.a")
 	source := "function view(promise: Promise<number>, like: PromiseLike<number>, dictionary: Promise<Record<string, number>>, fixed: PromiseLike<{ readonly a: number }>): void {}\n"
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

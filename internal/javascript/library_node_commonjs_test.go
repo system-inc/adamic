@@ -39,7 +39,7 @@ func TestCommonJSBundleValuesAreTheModulesPath(test *testing.T) {
 		test.Fatal(resolveSymlinksError)
 	}
 	module := filepath.Join(directory, "commonjs.mjs")
-	if writeError := os.WriteFile(module, []byte(output), 0600); writeError != nil {
+	if writeError := os.WriteFile(module, []byte(output), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	result, combinedOutputError := exec.Command("node", module).CombinedOutput()

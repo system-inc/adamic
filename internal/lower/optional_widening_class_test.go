@@ -94,11 +94,11 @@ func TestOptionalWideningClassOtherModule(test *testing.T) {
 			if writeError := os.WriteFile(
 				classes,
 				[]byte("export class Base { x = 1 }\nexport class Derived extends Base { y = 'w' }\n"),
-				0600,
+				0o600,
 			); writeError != nil {
 				test.Fatal(writeError)
 			}
-			if writeError := os.WriteFile(main, []byte(source), 0600); writeError != nil {
+			if writeError := os.WriteFile(main, []byte(source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loadError := load.Load([]string{main})
@@ -116,12 +116,12 @@ func TestOptionalWideningClassOtherModule(test *testing.T) {
 			if writeError := os.WriteFile(
 				classes,
 				[]byte("export class Base { x = 1; y = 'w' }\nexport class Derived extends Base {}\n"),
-				0600,
+				0o600,
 			); writeError != nil {
 				test.Fatal(writeError)
 			}
 			source = strings.Replace(source, "y?: number", "y: string", 1)
-			if writeError := os.WriteFile(main, []byte(source), 0600); writeError != nil {
+			if writeError := os.WriteFile(main, []byte(source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			agreeEntry(test, main, nil, 0, nil, nil)

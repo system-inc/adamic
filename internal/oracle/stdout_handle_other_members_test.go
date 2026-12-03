@@ -148,7 +148,7 @@ func TestNodeProcessStdoutHandleOtherMembers(test *testing.T) {
 				test.Fatalf("native pipe: %s: %+v", difference, got)
 			}
 			script := filepath.Join(test.TempDir(), "program.mjs")
-			if writeError := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+			if writeError := os.WriteFile(script, []byte(javascript.JavaScript(program)), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			for _, destination := range []string{"pipe", "tty"} {

@@ -47,7 +47,7 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 			if encodeError != nil {
 				test.Fatal(encodeError)
 			}
-			if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); writeError != nil {
+			if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			observation := invokeCommand(

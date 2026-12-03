@@ -149,7 +149,7 @@ func TestAssertDefinedPredicate(test *testing.T) {
 				test.Fatalf("want one assertion presence check, got %d", checks)
 			}
 			js := filepath.Join(test.TempDir(), "generated.mjs")
-			if writeError := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+			if writeError := os.WriteFile(js, []byte(javascript.JavaScript(program)), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			run(exec.Command("node", "--disable-warning=ExperimentalWarning", runner, js), stdout, diagnostic, status)

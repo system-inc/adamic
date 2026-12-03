@@ -302,7 +302,7 @@ func compareCommits(request compareRequest) {
 	// the two sides' binaries were nbody.baseline and nbody.candidate).
 	sides := [2]string{filepath.Join(work, "1"), filepath.Join(work, "2")}
 	for _, side := range sides {
-		if createDirectoryError := os.MkdirAll(side, 0755); createDirectoryError != nil {
+		if createDirectoryError := os.MkdirAll(side, 0o755); createDirectoryError != nil {
 			fail(createDirectoryError)
 		}
 	}
@@ -316,7 +316,7 @@ func compareCommits(request compareRequest) {
 	}
 
 	floorSource := filepath.Join(work, "floor.ts")
-	if writeError := os.WriteFile(floorSource, []byte("console.log(\"0\");\n"), 0644); writeError != nil {
+	if writeError := os.WriteFile(floorSource, []byte("console.log(\"0\");\n"), 0o644); writeError != nil {
 		fail(writeError)
 	}
 	floor := program{name: "floor", source: floorSource}
@@ -331,7 +331,7 @@ func compareCommits(request compareRequest) {
 	}
 
 	plantedDirectory := filepath.Join(work, "planted")
-	if createDirectoryError := os.MkdirAll(plantedDirectory, 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(plantedDirectory, 0o755); createDirectoryError != nil {
 		fail(createDirectoryError)
 	}
 	// A program with several thread counts is one source, built once by each compiler.
@@ -1001,7 +1001,7 @@ func buildAdamicAt(root, commit, binary string) error {
 		cohere := filepath.Join(tree, "cohere")
 		if information, statError := os.Lstat(cohere); statError == nil && information.Mode()&os.ModeSymlink != 0 {
 			if removeError := os.Remove(cohere); removeError == nil {
-				_ = os.Mkdir(cohere, 0755)
+				_ = os.Mkdir(cohere, 0o755)
 			}
 		}
 		remove := exec.Command("git", "worktree", "remove", tree)
@@ -1092,7 +1092,7 @@ func makeInput(directory, work, adamic string, input programInput, key string) (
 	if input.Size < 1 {
 		return "", fmt.Errorf("input of %s: size must be positive, not %d", input.Generator, input.Size)
 	}
-	if createDirectoryError := os.MkdirAll(filepath.Join(work, "inputs"), 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(filepath.Join(work, "inputs"), 0o755); createDirectoryError != nil {
 		return "", createDirectoryError
 	}
 	generator := filepath.Join(work, "inputs", key+".generator")
@@ -1216,7 +1216,7 @@ func freshPages(path string) error {
 		os.Remove(copied.Name())
 		return fmt.Errorf("fresh pages for %s, closing the copy: %w", path, closeError)
 	}
-	if changeModeError := os.Chmod(copied.Name(), 0755); changeModeError != nil {
+	if changeModeError := os.Chmod(copied.Name(), 0o755); changeModeError != nil {
 		os.Remove(copied.Name())
 		return fmt.Errorf("fresh pages for %s, making the copy executable: %w", path, changeModeError)
 	}
@@ -1241,7 +1241,7 @@ func plantedCopy(source, planted string, milliseconds int) error {
 	if readError != nil {
 		return readError
 	}
-	return os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0644)
+	return os.WriteFile(planted, append(contents, plantLoop(milliseconds)...), 0o644)
 }
 
 // busyProcesses names every process over 5% CPU, from ps. On Linux the figure is the process's

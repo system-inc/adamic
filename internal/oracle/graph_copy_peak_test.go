@@ -31,7 +31,7 @@ var graphCopyPeak = regexp.MustCompile(`peak (\d+)`)
 func graphCopyRun(test *testing.T, source string) (peak int) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loweredError := lowered(test, path)

@@ -86,7 +86,7 @@ func backendDivergenceCommand(
 		"native.stdout": native.Stdout,
 		"native.stderr": native.Stderr,
 	} {
-		if writeError := os.WriteFile(filepath.Join(outputs, file), []byte(data), 0600); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(outputs, file), []byte(data), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}
@@ -114,11 +114,11 @@ func backendDivergenceCommand(
 	} {
 		if createDirectoryError := os.MkdirAll(
 			filepath.Dir(filepath.Join(dir, file)),
-			0755,
+			0o755,
 		); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(filepath.Join(dir, file), []byte(data), 0644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, file), []byte(data), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}
@@ -349,7 +349,7 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "divergences.json")
 	write := func(list ruledBackendDivergenceList) {
 		test.Helper()
-		if writeError := os.WriteFile(path, mustJSON(test, list), 0600); writeError != nil {
+		if writeError := os.WriteFile(path, mustJSON(test, list), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

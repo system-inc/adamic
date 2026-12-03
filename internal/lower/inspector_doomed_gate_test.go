@@ -43,7 +43,7 @@ func TestInspectorDoomedGateSeesImportedModule(test *testing.T) {
 		"main.ts":   `import { run } from './second.js'; run();`,
 		"second.ts": `import 'node:process'; export function run():void { const inspector:typeof import('inspector')=require('inspector'); const session=new inspector.Session(); session.post('Profiler.enable'); }`,
 	} {
-		if writeError := os.WriteFile(filepath.Join(dir, name), []byte(source), 0600); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, name), []byte(source), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

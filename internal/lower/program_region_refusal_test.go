@@ -12,7 +12,7 @@ import (
 func programCycleRefusalParity(test *testing.T, source string) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	var baseline *Refused
@@ -44,7 +44,7 @@ func TestProgramRecordCycleLowersInBothModes(test *testing.T) {
 		`interface Node {links:Record<string,Node>} const a:Node={links:{}}; a.links['self']=a;`,
 	} {
 		path := filepath.Join(test.TempDir(), "main.a")
-		if writeError := os.WriteFile(path, []byte(source), 0644); writeError != nil {
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 		for _, enabled := range []bool{false, true} {

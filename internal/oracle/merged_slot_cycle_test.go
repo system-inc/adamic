@@ -42,7 +42,7 @@ func TestMergedSlotCycleStops(test *testing.T) {
 		test.Run(testCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.ts")
-			if writeError := os.WriteFile(path, []byte(testCase.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			_, loweredError := lowered(test, path)
@@ -59,7 +59,7 @@ func TestMergedSlotCycleDeclaredFieldFrees(test *testing.T) {
 	test.Parallel()
 	const source = "class M { a = 1; other: M | undefined = undefined }\nconst m = new M();\nm.other = m;\nconsole.log(String(m.other === m));\n"
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loweredError := lowered(test, path)

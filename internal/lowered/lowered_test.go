@@ -608,14 +608,14 @@ func TestAppleBindingsContentsAtTheSamePathMoveTheKey(test *testing.T) {
 	bindings := filepath.Join(directory, "bindings")
 	write := func(root, text string) {
 		test.Helper()
-		if createDirectoryError := os.MkdirAll(filepath.Join(root, "a"), 0755); createDirectoryError != nil {
+		if createDirectoryError := os.MkdirAll(filepath.Join(root, "a"), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
 		// Tree traversal visits a/ first; relative-path byte order puts a.d.ts first.
-		if writeError := os.WriteFile(filepath.Join(root, "a", "item.d.ts"), []byte(text), 0644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(root, "a", "item.d.ts"), []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
-		if writeError := os.WriteFile(filepath.Join(root, "a.d.ts"), []byte("export {};\n"), 0644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(root, "a.d.ts"), []byte("export {};\n"), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

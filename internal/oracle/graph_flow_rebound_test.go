@@ -43,7 +43,7 @@ for (let i = 0; i < 4 && at !== undefined; i++) {
 console.log(names + String(cells.length));
 `
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

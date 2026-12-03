@@ -15,7 +15,7 @@ import (
 func graphSharedAllocationBalanced(test *testing.T, extension, source string, graph bool) {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main."+extension)
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loweredError := lowered(test, path)

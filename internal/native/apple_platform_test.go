@@ -29,7 +29,11 @@ func TestBuildAppleMissingXcrun(test *testing.T) {
 // Not parallel: PATH is process-wide; discovery runs but finds no SDK.
 func TestBuildAppleMissingSDK(test *testing.T) {
 	dir := test.TempDir()
-	if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte("#!/bin/sh\nexit 1\n"), 0700); writeError != nil {
+	if writeError := os.WriteFile(
+		filepath.Join(dir, "xcrun"),
+		[]byte("#!/bin/sh\nexit 1\n"),
+		0o700,
+	); writeError != nil {
 		test.Fatal(writeError)
 	}
 	test.Setenv("PATH", dir)
@@ -49,7 +53,7 @@ func TestSwiftCompilerFailureIsNotPlatformMissing(test *testing.T) {
 			if phase == "compile" {
 				script = "#!/bin/sh\nif [ \"$2\" = --version ]; then echo fake-swift; exit 0; fi\necho swiftc-rejected >&2\nexit 1\n"
 			}
-			if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte(script), 0700); writeError != nil {
+			if writeError := os.WriteFile(filepath.Join(dir, "xcrun"), []byte(script), 0o700); writeError != nil {
 				test.Fatal(writeError)
 			}
 			test.Setenv("PATH", dir)
@@ -86,7 +90,7 @@ func TestClangFailureIsNotPlatformMissing(test *testing.T) {
 			compiler,
 		),
 	} {
-		if writeError := os.WriteFile(filepath.Join(dir, name), []byte(script), 0700); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o700); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

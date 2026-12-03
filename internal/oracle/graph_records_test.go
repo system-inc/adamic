@@ -389,7 +389,7 @@ func TestGraphRecordOnACycle(test *testing.T) {
 		test.Run(graphRecordRoad.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(graphRecordRoad.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(graphRecordRoad.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)
@@ -490,7 +490,7 @@ func TestGraphRecordMutants(test *testing.T) {
 				return
 			}
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(road.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(road.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

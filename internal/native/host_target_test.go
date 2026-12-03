@@ -18,16 +18,16 @@ func TestWASIHostTargetRefusals(test *testing.T) {
 	// sysroot reports the pinned release's version (native_runtime's wasiClangVersion) and runs nothing else.
 	sdk := test.TempDir()
 	sysroot := filepath.Join(sdk, "share", "wasi-sysroot")
-	if createDirectoryError := os.MkdirAll(sysroot, 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(sysroot, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if createDirectoryError := os.MkdirAll(filepath.Join(sdk, "bin"), 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(filepath.Join(sdk, "bin"), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
 	if writeError := os.WriteFile(
 		filepath.Join(sdk, "bin", "clang"),
 		[]byte("#!/bin/sh\necho 'clang version 20.1.8-wasi-sdk (a stand-in)'\n"),
-		0755,
+		0o755,
 	); writeError != nil {
 		test.Fatal(writeError)
 	}

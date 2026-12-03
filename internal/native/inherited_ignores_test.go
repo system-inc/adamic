@@ -145,7 +145,7 @@ func inheritedIgnoresCases() []inheritedIgnoresCase {
 	file := func(name, contents string) func(*testing.T, string, []int) string {
 		return func(test *testing.T, directory string, _ []int) string {
 			path := filepath.Join(directory, name)
-			if writeError := os.WriteFile(path, []byte(contents), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(contents), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			return path

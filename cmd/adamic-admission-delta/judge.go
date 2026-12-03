@@ -79,7 +79,7 @@ func (runner *programRunner) observe(
 	jsPath := filepath.Join(runner.scratch, name+".mjs")
 	javascript = observation{Exit: -1, Error: "JavaScript compilation failed"}
 	if jsCompile.Exit == 0 && jsCompile.Error == "" {
-		if observeError = os.WriteFile(jsPath, []byte(jsCompile.Stdout), 0600); observeError != nil {
+		if observeError = os.WriteFile(jsPath, []byte(jsCompile.Stdout), 0o600); observeError != nil {
 			return
 		}
 		javascript = execute(
@@ -119,7 +119,7 @@ func (runner *programRunner) nativeCompileLimit() time.Duration {
 // a cold cache's first build can't finish and caches nothing. An error names what the build said.
 func (runner *programRunner) warmNative(limit time.Duration) error {
 	source := filepath.Join(runner.scratch, "warm.a")
-	if writeError := os.WriteFile(source, []byte("console.log('warm');\n"), 0600); writeError != nil {
+	if writeError := os.WriteFile(source, []byte("console.log('warm');\n"), 0o600); writeError != nil {
 		return writeError
 	}
 	built := execute(
@@ -242,7 +242,7 @@ func (runner *programRunner) judgeProgram(
 			// The repair is the stop's mutant: storing a value of the declared type, it agrees with Node. It keeps the
 			// witness's extension, so it compiles in the witness's own mode: a .ts witness's repair as .ts.
 			repairPath := filepath.Join(runner.scratch, fmt.Sprintf("repair-%d%s", index, filepath.Ext(source)))
-			if writeError := os.WriteFile(repairPath, repairedSource(data, witness), 0600); writeError != nil {
+			if writeError := os.WriteFile(repairPath, repairedSource(data, witness), 0o600); writeError != nil {
 				return false, writeError
 			}
 			repairNode, _, repairJavaScript, _, repairNative, repairFirst, repairTimedOut, observeAloneError := runner.observeAlone(

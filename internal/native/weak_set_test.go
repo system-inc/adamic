@@ -121,7 +121,7 @@ func TestWeakSetCrossesInitializerChunks(test *testing.T) {
 func weakSetC(test *testing.T, source string) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.a")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	checked, loadError := load.Load([]string{path})

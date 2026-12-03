@@ -101,10 +101,10 @@ use([three]);`, "finished\n", "isA"},
 			path := writeAgreementSource(test, "main.ts", probe.source)
 			if probe.name == "findAncestor" {
 				path = filepath.Join(test.TempDir(), "src", "compiler", "utilitiesPublic.ts")
-				if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0700); createDirectoryError != nil {
+				if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o700); createDirectoryError != nil {
 					test.Fatal(createDirectoryError)
 				}
-				if writeError := os.WriteFile(path, []byte(probe.source), 0600); writeError != nil {
+				if writeError := os.WriteFile(path, []byte(probe.source), 0o600); writeError != nil {
 					test.Fatal(writeError)
 				}
 			}

@@ -20,10 +20,10 @@ esac
 func platformWrite(test *testing.T, dir, path, text string) {
 	test.Helper()
 	name := filepath.Join(dir, path)
-	if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	if writeError := os.WriteFile(name, []byte(text), 0600); writeError != nil {
+	if writeError := os.WriteFile(name, []byte(text), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 }
@@ -60,7 +60,7 @@ func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, c
 		test.Fatal(encodeError)
 	}
 	manifestPath := filepath.Join(test.TempDir(), "manifest.json")
-	if writeError := os.WriteFile(manifestPath, data, 0600); writeError != nil {
+	if writeError := os.WriteFile(manifestPath, data, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	observation := invokeCommand(

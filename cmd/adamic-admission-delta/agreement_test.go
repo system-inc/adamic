@@ -93,11 +93,11 @@ func agreementFixtureWith(
 	for path, text := range files {
 		if createDirectoryError := os.MkdirAll(
 			filepath.Dir(filepath.Join(dir, path)),
-			0755,
+			0o755,
 		); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
 		}
-		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 		if _, gitError := git(dir, "add", path); gitError != nil {
@@ -123,7 +123,7 @@ func agreementFixtureWith(
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
-	if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); writeError != nil {
+	if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return dir, sha, head

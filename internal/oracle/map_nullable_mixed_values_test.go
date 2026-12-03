@@ -58,7 +58,11 @@ func TestMapNullableMixedValues(test *testing.T) {
 			}
 			test.Run("agreement", func(test *testing.T) {
 				jsPath := filepath.Join(test.TempDir(), "program.mjs")
-				if writeError := os.WriteFile(jsPath, []byte(javascript.JavaScript(program)), 0600); writeError != nil {
+				if writeError := os.WriteFile(
+					jsPath,
+					[]byte(javascript.JavaScript(program)),
+					0o600,
+				); writeError != nil {
 					test.Fatal(writeError)
 				}
 				js, release := nullableMapNode(test, jsPath), releasedUncached(test, program)

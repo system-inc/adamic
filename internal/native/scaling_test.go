@@ -82,7 +82,7 @@ func scalingSnapshot(
 		if entry.Name() == file {
 			data = []byte(rewrite(string(data)))
 		}
-		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), data, 0600); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(directory, entry.Name()), data, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}
@@ -95,7 +95,7 @@ func scalingSnapshot(
 		test.Fatal(readError)
 	}
 	path := filepath.Join(directory, "main.c")
-	if writeError := os.WriteFile(path, source, 0600); writeError != nil {
+	if writeError := os.WriteFile(path, source, 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	name := "harness"

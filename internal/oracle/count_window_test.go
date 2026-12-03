@@ -120,7 +120,7 @@ func TestCountWindow(test *testing.T) {
 		test.Run(countWindowCase.name, func(test *testing.T) {
 			test.Parallel()
 			path := filepath.Join(test.TempDir(), "main.a")
-			if writeError := os.WriteFile(path, []byte(countWindowCase.source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(countWindowCase.source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			program, loweredError := lowered(test, path)

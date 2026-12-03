@@ -54,7 +54,7 @@ func TestJSONErrorEnumerableRoadsRefuse(test *testing.T) {
 			source := "const e = new Error('x');\n" +
 				probe.body +
 				"\nconsole.log(JSON.stringify(e) ?? '<undefined>');\n"
-			if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+			if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 				test.Fatal(writeError)
 			}
 			truth := onNode(test, path)

@@ -52,7 +52,7 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 			return fmt.Errorf("async Worker build: %w\n%s", combinedOutputError, report)
 		}
 		twin := filepath.Join(directory, "twin")
-		if createDirectoryError := os.Mkdir(twin, 0755); createDirectoryError != nil {
+		if createDirectoryError := os.Mkdir(twin, 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
 		command = exec.CommandContext(
@@ -68,7 +68,7 @@ func workerdAsyncProduct(test *testing.T, build bool) string {
 		if outputError != nil {
 			return fmt.Errorf("async twin build: %w", outputError)
 		}
-		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0644)
+		return os.WriteFile(filepath.Join(twin, "worker.mjs"), source, 0o644)
 	})
 }
 func TestProduct_WorkerdAsync(test *testing.T) {

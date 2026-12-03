@@ -123,7 +123,7 @@ func TestAppleMissingPlatformSurvivesLoad(test *testing.T) {
 	}
 	test.Setenv(AppleBindingsVariable, "")
 	source := filepath.Join(test.TempDir(), "apple.a")
-	if writeError := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0600); writeError != nil {
+	if writeError := os.WriteFile(source, []byte("import 'apple/foundation';\n"), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	_, loadError := Load([]string{source})

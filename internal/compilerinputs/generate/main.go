@@ -15,7 +15,7 @@ func main() {
 	flag.Parse()
 	table, err := compilerinputs.Generate(*root)
 	if err == nil {
-		err = os.WriteFile(filepath.Join(*root, "internal/compilerinputs/compilerinputs_table.go"), table, 0644)
+		err = os.WriteFile(filepath.Join(*root, "internal/compilerinputs/compilerinputs_table.go"), table, 0o644)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

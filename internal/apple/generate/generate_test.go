@@ -263,7 +263,7 @@ func TestHeaderWitness(test *testing.T) {
 	test.Parallel()
 	output := fixtureOutput(test)
 	path := filepath.Join(test.TempDir(), "check.m")
-	if writeError := os.WriteFile(path, output.Check, 0644); writeError != nil {
+	if writeError := os.WriteFile(path, output.Check, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	command := exec.Command(
@@ -301,7 +301,7 @@ func TestHeaderWitness(test *testing.T) {
 		[]byte("__builtin_types_compatible_p(double, NSFixtureMode)"),
 		1,
 	)
-	if writeError := os.WriteFile(path, mutant, 0644); writeError != nil {
+	if writeError := os.WriteFile(path, mutant, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
 	command = exec.Command(command.Path, command.Args[1:]...)

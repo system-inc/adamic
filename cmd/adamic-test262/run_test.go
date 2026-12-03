@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
         }
     }
 }
-`), 0600); writeError != nil {
+`), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	// For the build's triple, as every native compile names it (#5xsd2ha).

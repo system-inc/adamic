@@ -225,7 +225,7 @@ func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, in
 	test.Helper()
 	directory := test.TempDir()
 	path := filepath.Join(directory, "main.a")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	checked, loadError := load.Load([]string{path})

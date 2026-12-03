@@ -169,9 +169,9 @@ func copyInstall(source, target string) error {
 			return os.Symlink(link, destination)
 		case entry.IsDir():
 			// Owner-writable while it fills; a directory's mode is in no digest.
-			return os.Mkdir(destination, info.Mode().Perm()|0700)
+			return os.Mkdir(destination, info.Mode().Perm()|0o700)
 		case entry.Type().IsRegular():
-			return copyFile(path, destination, info.Mode().Perm()|0200)
+			return copyFile(path, destination, info.Mode().Perm()|0o200)
 		}
 		return fmt.Errorf("%s is neither a file, a directory nor a symlink", path)
 	})
@@ -234,7 +234,7 @@ func correctPreparedNodeTypes(api string) error {
 		if correctNodeHostAxiomsError != nil {
 			return correctNodeHostAxiomsError
 		}
-		if writeError := os.WriteFile(name, []byte(corrected), 0600); writeError != nil {
+		if writeError := os.WriteFile(name, []byte(corrected), 0o600); writeError != nil {
 			return writeError
 		}
 	}

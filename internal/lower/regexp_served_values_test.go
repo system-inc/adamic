@@ -17,7 +17,7 @@ func TestRegExpServedReceiverExemption(test *testing.T) {
 	test.Parallel()
 	const source = `function probe<T extends RegExp>(typed: RegExp, union: RegExp | { test?: (text: string) => boolean }, intersection: RegExp & { readonly label: string }, parameter: T, unknown: unknown, any: any): void {}`
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	program, loadError := load.Load([]string{path})

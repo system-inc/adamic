@@ -804,7 +804,7 @@ type gameBuilder struct {
 // floors builds the program that only prints in each language, the four runners' floors.
 func (builder gameBuilder) floors() ([]*gameRunner, error) {
 	floorDirectory := filepath.Join(builder.work, "floor")
-	if createDirectoryError := os.MkdirAll(floorDirectory, 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(floorDirectory, 0o755); createDirectoryError != nil {
 		return nil, createDirectoryError
 	}
 	sources := [][2]string{
@@ -816,7 +816,7 @@ func (builder gameBuilder) floors() ([]*gameRunner, error) {
 		if writeError := os.WriteFile(
 			filepath.Join(floorDirectory, source[0]),
 			[]byte(source[1]),
-			0644,
+			0o644,
 		); writeError != nil {
 			return nil, writeError
 		}
@@ -859,7 +859,7 @@ func (builder gameBuilder) floors() ([]*gameRunner, error) {
 // line; only the work directory failing stops the measurement.
 func (builder gameBuilder) row(selected gameProgram) (*gameRow, error) {
 	binaries := filepath.Join(builder.work, "bin")
-	if createDirectoryError := os.MkdirAll(binaries, 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(binaries, 0o755); createDirectoryError != nil {
 		return nil, createDirectoryError
 	}
 	row := &gameRow{benchmark: selected}
@@ -932,14 +932,14 @@ func (builder gameBuilder) row(selected gameProgram) (*gameRow, error) {
 // rustc names the crate after its file, and fasta.rust-7 isn't a crate's name.
 func (builder gameBuilder) rustSource(benchmarkName, name, file string) (string, error) {
 	buildDirectory := filepath.Join(builder.work, "rust", benchmarkName+"-"+name)
-	if createDirectoryError := os.MkdirAll(buildDirectory, 0755); createDirectoryError != nil {
+	if createDirectoryError := os.MkdirAll(buildDirectory, 0o755); createDirectoryError != nil {
 		return "", createDirectoryError
 	}
 	contents, readError := os.ReadFile(filepath.Join(builder.directory, "game", filepath.FromSlash(file)))
 	if readError != nil {
 		return "", readError
 	}
-	return buildDirectory, os.WriteFile(filepath.Join(buildDirectory, benchmarkName+".rs"), contents, 0644)
+	return buildDirectory, os.WriteFile(filepath.Join(buildDirectory, benchmarkName+".rs"), contents, 0o644)
 }
 
 // buildGo builds a Go source as the game did, a bare go build with GOAMD64=v2, holding the toolchain

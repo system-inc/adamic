@@ -513,7 +513,7 @@ func TestCrateLibraryPicksThePinnedVersionByItsDependencyFile(test *testing.T) {
 	test.Parallel()
 	directory := test.TempDir()
 	write := func(name, contents string) {
-		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0644); writeError != nil {
+		if writeError := os.WriteFile(filepath.Join(directory, name), []byte(contents), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

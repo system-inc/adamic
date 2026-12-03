@@ -17,7 +17,7 @@ const commonJSSource = "import 'node:process';\nconst file: string = __filename;
 func commonJSProgram(test *testing.T) string {
 	test.Helper()
 	path := filepath.Join(test.TempDir(), "main.ts")
-	if writeError := os.WriteFile(path, []byte(commonJSSource), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(commonJSSource), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	return path

@@ -125,7 +125,7 @@ function measure(point: Point): number {
 }
 console.log('measure ' + String(measure(new Point(3))));
 `
-	if writeError := os.WriteFile(path, []byte(source), 0600); writeError != nil {
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
 		test.Fatal(writeError)
 	}
 	loaded, loadError := load.Load([]string{path})

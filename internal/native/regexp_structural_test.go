@@ -33,7 +33,7 @@ func TestRegExpUnservedEmissionMatchesMain(test *testing.T) {
 	got := []byte(native.C(program))
 	if !bytes.Equal(got, want) {
 		path := filepath.Join(test.TempDir(), "actual.c")
-		if writeError := os.WriteFile(path, got, 0600); writeError != nil {
+		if writeError := os.WriteFile(path, got, 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 		test.Fatalf("emitted bytes differ from main: got %d, want %d; actual %s", len(got), len(want), path)
