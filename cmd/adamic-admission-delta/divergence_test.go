@@ -62,7 +62,7 @@ func rewriteLandedBackendDivergences(test *testing.T, fixture string, change fun
 
 // backendDivergenceCommand runs the command on one newly admitted program at path, under the divergence list
 // divergences, written where the command reads it by default. The source runs on Node as node, the JavaScript
-// backend's output (marked BACKEND) as javascript, and the native build as native.
+// backend's output (marked `BACKEND`) as javascript, and the native build as native.
 func backendDivergenceCommand(
 	test *testing.T,
 	path string,
@@ -155,9 +155,9 @@ func backendDivergenceCommand(
 	)
 	return observation, runtimeNotYetReport(test, observation)
 }
-func mustJSON(test *testing.T, value any) []byte {
+func mustJson(test *testing.T, list ruledBackendDivergenceList) []byte {
 	test.Helper()
-	data, encodeError := json.Marshal(value)
+	data, encodeError := json.Marshal(list)
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
@@ -349,7 +349,7 @@ func TestBackendDivergenceRulingMetadata(test *testing.T) {
 	path := filepath.Join(test.TempDir(), "divergences.json")
 	write := func(list ruledBackendDivergenceList) {
 		test.Helper()
-		if writeError := os.WriteFile(path, mustJSON(test, list), 0o600); writeError != nil {
+		if writeError := os.WriteFile(path, mustJson(test, list), 0o600); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

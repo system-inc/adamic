@@ -61,6 +61,8 @@ func platformStopped(observation observation) bool {
 // stop makes the whole row unjudged, including observations already recorded.
 // Only a judged base can move into darwin. The lazy native build is needed
 // only when head stopped natively and the base file already reaches apple/.
+//
+// Mutates: record the program's entry in the run's report, whose class and reason are this judgment's to write.
 func (judge *platformJudge) stop(record *entry, observation observation, baseBuild func() observation) (bool, error) {
 	if !platformStopped(observation) {
 		return false, nil
@@ -109,6 +111,8 @@ func (judge *platformJudge) stop(record *entry, observation observation, baseBui
 
 // A program leaving the platform stop is judged normally. Its recorded base
 // observation stays intact; a typed base stop with the first key is not a crash.
+//
+// Mutates: record the program's entry in the run's report, whose class this judgment corrects.
 func (judge *platformJudge) leaving(record *entry) error {
 	if !platformStopped(record.Base) {
 		return nil

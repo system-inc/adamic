@@ -15,19 +15,19 @@ import (
 func TestCompilerCacheIncludesSHA(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
-	a, keyError := buildcache.Key(root, compilerInputs("base-sha"))
+	baseKey, keyError := buildcache.Key(root, compilerInputs("base-sha"))
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
-	b, keyError := buildcache.Key(root, compilerInputs("head-sha"))
+	headKey, keyError := buildcache.Key(root, compilerInputs("head-sha"))
 	if keyError != nil {
 		test.Fatal(keyError)
 	}
-	if a == b {
+	if baseKey == headKey {
 		test.Fatal("revision SHA missing from compiler cache key")
 	}
 	again, keyError := buildcache.Key(root, compilerInputs("base-sha"))
-	if keyError != nil || a != again {
+	if keyError != nil || baseKey != again {
 		test.Fatal("cache key is not stable", keyError)
 	}
 }
@@ -82,8 +82,8 @@ func TestExecutableForkIsolation(test *testing.T) {
 		<-ready
 	}
 	for program := 0; program < 200; program++ {
-		if err := timeoutContext.Err(); err != nil {
-			test.Fatal("fork stress deadline", err)
+		if deadlineError := timeoutContext.Err(); deadlineError != nil {
+			test.Fatal("fork stress deadline", deadlineError)
 		}
 		path := filepath.Join(dir, "compiler")
 		writeExecutable(test, path, "#!/bin/sh\necho ready\n")
@@ -95,8 +95,8 @@ func TestExecutableForkIsolation(test *testing.T) {
 	cancel()
 	forks.Wait()
 	close(failures)
-	for err := range failures {
-		test.Errorf("fork pressure failed: %v", err)
+	for forkError := range failures {
+		test.Errorf("fork pressure failed: %v", forkError)
 	}
 }
 

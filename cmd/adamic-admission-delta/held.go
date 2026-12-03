@@ -66,7 +66,7 @@ func readHeldStops(path string) (heldStopList, error) {
 	if decodeError := decoder.Decode(&list); decodeError != nil {
 		return list, decodeError
 	}
-	var extra any
+	var extra json.RawMessage
 	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("held-stop list has trailing JSON")
 	}

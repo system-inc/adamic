@@ -110,10 +110,10 @@ func jsonTypesInputs(sha string) buildcache.Inputs {
 	}
 }
 
-// cachedJSONTypes is sha's oracle/json_types.go built in a revision laid as the compiler's is, its pinned cohere
+// cachedJsonTypes is sha's oracle/json_types.go built in a revision laid as the compiler's is, its pinned cohere
 // beside it, so go.work's modules are all there: the tool the oracle's own tests build ahead (internal/oracle's
 // jsonTypes) and hand node.mjs as ADAMIC_JSON_TYPES.
-func cachedJSONTypes(root, scratch, sha string) (string, error) {
+func cachedJsonTypes(root, scratch, sha string) (string, error) {
 	directory, getError := buildcache.Get(jsonTypesInputs(sha), func(product string) error {
 		tree, cleanup, layRevisionError := layRevision(root, scratch, sha, "json-types-build")
 		if layRevisionError != nil {
@@ -154,30 +154,33 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 		for index := len(undo) - 1; index >= 0; index-- {
 			undo[index]()
 		}
+		// Ignored: cleanup has no caller to hand a failure to, and a worktree still registered once the run's scratch
+		// directory holding it is removed is one git prunes; each run lays into a fresh scratch directory, so none
+		// collides.
 		git(root, "worktree", "remove", "--force", tree)
 	}
 	// The revision's pinned cohere and its TypeScript, each from the first repository that holds the pin: the
 	// invoking repository's own submodule checkout, which reuses its objects without cloning the checker's history,
 	// or else the box's mirrors, which is where a Loom door job's are, since its lay kit lays the submodules as plain
 	// files with no repository of their own (#t7b148j, J-b54e1fs).
-	cohereSHA, gitError := git(root, "rev-parse", sha+":cohere")
+	cohereSha, gitError := git(root, "rev-parse", sha+":cohere")
 	if gitError == nil {
 		cohereRoot := filepath.Join(root, "cohere")
 		cohereTree := filepath.Join(tree, "cohere")
-		undoCohere, checkoutPinnedError := checkoutPinned("cohere", cohereSHA, cohereRoot, cohereTree)
+		undoCohere, checkoutPinnedError := checkoutPinned("cohere", cohereSha, cohereRoot, cohereTree)
 		if checkoutPinnedError != nil {
 			cleanup()
 			return "", nil, checkoutPinnedError
 		}
 		undo = append(undo, undoCohere)
-		typescriptSHA, gitError := git(cohereTree, "rev-parse", "HEAD:TypeScript")
+		typescriptSha, gitError := git(cohereTree, "rev-parse", "HEAD:TypeScript")
 		if gitError != nil {
 			cleanup()
 			return "", nil, gitError
 		}
 		undoTypeScript, checkoutPinnedError := checkoutPinned(
 			"TypeScript",
-			typescriptSHA,
+			typescriptSha,
 			filepath.Join(cohereRoot, "TypeScript"),
 			filepath.Join(cohereTree, "TypeScript"),
 		)
@@ -220,7 +223,12 @@ func checkoutPinnedFrom(name, sha, own, target string, mirrors []string) (func()
 			if _, gitError := git(own, "worktree", "add", "--detach", target, sha); gitError != nil {
 				return nil, gitError
 			}
-			return func() { git(own, "worktree", "remove", "--force", target) }, nil
+			return func() {
+				// Ignored: an undo has no caller to hand a failure to, and a worktree still registered once the run's
+				// scratch directory holding target is removed is one git prunes; each run lays into a fresh scratch
+				// directory, so none collides.
+				git(own, "worktree", "remove", "--force", target)
+			}, nil
 		}
 		looked = append(looked, own+" (lacks it)")
 	} else {
@@ -248,6 +256,8 @@ func checkoutPinnedFrom(name, sha, own, target string, mirrors []string) (func()
 			_, gitError = git(target, "checkout", "--quiet", "--detach", sha)
 		}
 		if gitError != nil {
+			// Ignored: the next mirror's clone removes target again first and stops on that failure, and with no
+			// mirror left the search ends on the error below, so a partial clone left here is never read.
 			os.RemoveAll(target)
 			looked = append(looked, mirror+
 				" (holds it, but didn't check it out: "+
@@ -255,7 +265,11 @@ func checkoutPinnedFrom(name, sha, own, target string, mirrors []string) (func()
 				")")
 			continue
 		}
-		return func() { os.RemoveAll(target) }, nil
+		return func() {
+			// Ignored: an undo has no caller to hand a failure to, and target sits in the run's scratch directory,
+			// which the run removes as it ends and no later run reads.
+			os.RemoveAll(target)
+		}, nil
 	}
 	return nil, fmt.Errorf(
 		"admission delta: %s at %s is in no repository this box holds (looked in %s); lay it from a mirror, or set ADAMIC_ADMISSION_MIRRORS",

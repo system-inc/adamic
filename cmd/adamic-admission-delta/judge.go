@@ -24,12 +24,12 @@ type programRunner struct {
 	// the build cache was still making the runtime's archives, so on a box whose cache started cold none ever
 	// finished and every native observation timed out (#x0zh2gq: 954 of 954 on Lunatic, Golem and Home alike).
 	compileLimit time.Duration
-	// nativeEnv is added to the native program's environment, and only its: the agreement mode's
+	// nativeEnvironment is added to the native program's environment, and only its: the agreement mode's
 	// ASAN_OPTIONS=detect_leaks=0, none for the delta.
-	nativeEnv    []string
-	negatives    negativeWitnessList
-	runtimeStops runtimeNotYetStopList
-	divergences  ruledBackendDivergenceList
+	nativeEnvironment []string
+	negatives         negativeWitnessList
+	runtimeStops      runtimeNotYetStopList
+	divergences       ruledBackendDivergenceList
 	// jsonTypes is head's oracle/json_types.go built, the tool oracle/node.mjs runs to give a program that decodes or
 	// encodes JSON its type descriptors, asked for on the first such program and kept. Without it node.mjs would go
 	// run the tool in head's checkout, which the delta lays without cohere, so Node's run failed on the workspace
@@ -101,7 +101,7 @@ func (runner *programRunner) observe(
 	)
 	native = observation{Exit: -1, Error: "native compilation failed"}
 	if nativeCompile.Exit == 0 && nativeCompile.Error == "" {
-		native = executeWith(runner.headTree, runner.limit, runner.nativeEnv, nativePath)
+		native = executeWith(runner.headTree, runner.limit, runner.nativeEnvironment, nativePath)
 	}
 	return
 }
@@ -191,6 +191,9 @@ func (runner *programRunner) observeAlone(
 
 // runProgram runs record's program, retried alone after a runtime timeout, and records what each command did on it.
 // It returns every command that timed out again.
+//
+// Mutates: record the program's entry in the run's report, filled in where it sits, so each of the agreement mode's
+// workers writes only its own program's entry.
 func (runner *programRunner) runProgram(record *entry, name string) ([]string, error) {
 	node, jsCompile, javascript, nativeCompile, native, first, still, observeAloneError := runner.observeAlone(
 		name,
@@ -214,6 +217,9 @@ func (runner *programRunner) runProgram(record *entry, name string) ([]string, e
 // disagreement whose run, or whose repair's, still timed out after its retry is void, its reason in VoidReason, and
 // never charged as a red. stale says a listed run-time stop now runs to the end and agrees, so its entry leaves the
 // list. index names the repair's files in scratch.
+//
+// Mutates: record the program's entry in the run's report, its judgment written beside the run runProgram recorded
+// there.
 func (runner *programRunner) judgeProgram(
 	record *entry,
 	index int,
@@ -245,10 +251,8 @@ func (runner *programRunner) judgeProgram(
 			if writeError := os.WriteFile(repairPath, repairedSource(data, witness), 0o600); writeError != nil {
 				return false, writeError
 			}
-			repairNode, _, repairJavaScript, _, repairNative, repairFirst, repairTimedOut, observeAloneError := runner.observeAlone(
-				fmt.Sprintf("repair-%d", index),
-				repairPath,
-			)
+			repairNode, _, repairJavaScript, _, repairNative, repairFirst, repairTimedOut, observeAloneError :=
+				runner.observeAlone(fmt.Sprintf("repair-%d", index), repairPath)
 			if observeAloneError != nil {
 				return false, observeAloneError
 			}

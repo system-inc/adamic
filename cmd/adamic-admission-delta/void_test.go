@@ -62,7 +62,7 @@ func TestGivenSeedReplacesHead(test *testing.T) {
 func TestSeedIsRecorded(test *testing.T) {
 	test.Parallel()
 	dir, sha, _, head := commandFixture(test)
-	args := []string{
+	arguments := []string{
 		"--base",
 		sha,
 		"--head",
@@ -79,9 +79,9 @@ func TestSeedIsRecorded(test *testing.T) {
 	for _, testCase := range []struct {
 		given, want string
 	}{{"", hex.EncodeToString(digest[:])}, {"00112233445566778899", "00112233445566778899"}} {
-		run := args
+		run := arguments
 		if testCase.given != "" {
-			run = append(append([]string(nil), args...), "--seed", testCase.given)
+			run = append(append([]string(nil), arguments...), "--seed", testCase.given)
 		}
 		observation := invokeCommand(test, dir, run...)
 		var report report
@@ -102,7 +102,7 @@ func TestSeedIsRecorded(test *testing.T) {
 	if observation := invokeCommand(
 		test,
 		dir,
-		append(args, "--seed", "not-hex")...,
+		append(arguments, "--seed", "not-hex")...,
 	); observation.Exit != 1 || !strings.Contains(observation.Stderr, "must be hex") {
 		test.Fatalf("a bad seed ran: exit %d %s", observation.Exit, observation.Stderr)
 	}
@@ -152,7 +152,7 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 			if testCase.environment != nil {
 				environment = testCase.environment(test)
 			}
-			args := append([]string{
+			arguments := append([]string{
 				"--base",
 				sha,
 				"--head",
@@ -165,7 +165,7 @@ func TestTimeoutsAndMissingToolchainAreVoid(test *testing.T) {
 				filepath.Join(dir, "manifest.json"),
 				"--json",
 			}, testCase.extra...)
-			observation := invokeCommandWith(test, dir, environment, args...)
+			observation := invokeCommandWith(test, dir, environment, arguments...)
 			var report report
 			if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
 				test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
@@ -209,16 +209,19 @@ func TestUnrecognisedCompilerErrorStaysRed(test *testing.T) {
 		filepath.Join(dir, "manifest.json"),
 		"--json",
 	)
-	var r report
-	if decodeError := json.Unmarshal([]byte(observation.Stdout), &r); decodeError != nil {
+	var result report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {
 		test.Fatal(decodeError, observation.Stderr)
 	}
-	if observation.Exit != 1 || r.Void || r.Verdict != "fail" || r.Programs[0].Class != "compiler-error" {
+	if observation.Exit != 1 ||
+		result.Void ||
+		result.Verdict != "fail" ||
+		result.Programs[0].Class != "compiler-error" {
 		test.Fatalf(
 			"an unrecognised compiler error: exit %d, void %v, verdict %s, want a red: %s",
 			observation.Exit,
-			r.Void,
-			r.Verdict,
+			result.Void,
+			result.Verdict,
 			observation.Stderr,
 		)
 	}
@@ -230,8 +233,8 @@ func TestUnrecognisedCompilerErrorStaysRed(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	for _, args := range [][]string{{"add", "corpus/slow.a"}, {"commit", "-qm", "slow"}} {
-		if _, gitError := git(dir, args...); gitError != nil {
+	for _, gitArguments := range [][]string{{"add", "corpus/slow.a"}, {"commit", "-qm", "slow"}} {
+		if _, gitError := git(dir, gitArguments...); gitError != nil {
 			test.Fatal(gitError)
 		}
 	}
@@ -255,20 +258,20 @@ func TestUnrecognisedCompilerErrorStaysRed(test *testing.T) {
 		"--compile-timeout",
 		"300ms",
 	)
-	r = report{}
-	if decodeError := json.Unmarshal([]byte(observation.Stdout), &r); decodeError != nil {
+	result = report{}
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &result); decodeError != nil {
 		test.Fatal(decodeError, observation.Stderr)
 	}
 	if observation.Exit != 1 ||
-		r.Void ||
-		r.Verdict != "fail" ||
-		!strings.Contains(r.VoidReason, "corpus/slow.a: compile timeout") {
+		result.Void ||
+		result.Verdict != "fail" ||
+		!strings.Contains(result.VoidReason, "corpus/slow.a: compile timeout") {
 		test.Fatalf(
 			"an error beside a compile timeout: exit %d, void %v, verdict %s, reason %q, want a red: %s",
 			observation.Exit,
-			r.Void,
-			r.Verdict,
-			r.VoidReason,
+			result.Void,
+			result.Verdict,
+			result.VoidReason,
 			observation.Stderr,
 		)
 	}

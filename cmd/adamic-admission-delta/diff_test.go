@@ -12,7 +12,7 @@ import (
 
 func TestDiffCoverage(test *testing.T) {
 	test.Parallel()
-	dir, base, _, compiler := commandFixture(test)
+	dir, _, _, compiler := commandFixture(test)
 	write := func(path, text string) {
 		test.Helper()
 		if createDirectoryError := os.MkdirAll(
@@ -32,7 +32,10 @@ func TestDiffCoverage(test *testing.T) {
 	if _, gitError := git(dir, "commit", "-qm", "baseline deletion"); gitError != nil {
 		test.Fatal(gitError)
 	}
-	base, _ = git(dir, "rev-parse", "HEAD")
+	base, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
+	}
 	if removeError := os.Remove(filepath.Join(dir, "deleted.a")); removeError != nil {
 		test.Fatal(removeError)
 	}
@@ -146,8 +149,11 @@ func TestDiffCoverageTakesListedTSPrograms(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	for _, args := range [][]string{{"add", "programs", "library"}, {"commit", "-qm", "a .ts program and a module"}} {
-		if _, gitError := git(dir, args...); gitError != nil {
+	for _, gitArguments := range [][]string{
+		{"add", "programs", "library"},
+		{"commit", "-qm", "a .ts program and a module"},
+	} {
+		if _, gitError := git(dir, gitArguments...); gitError != nil {
 			test.Fatal(gitError)
 		}
 	}

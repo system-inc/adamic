@@ -182,12 +182,14 @@ func copyFile(source, target string, mode fs.FileMode) error {
 	if openError != nil {
 		return openError
 	}
+	// Ignored: from is only read, so once the copy is checked a failed close loses nothing it wrote.
 	defer from.Close()
 	to, openError := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
 	if openError != nil {
 		return openError
 	}
 	if _, copyError := io.Copy(to, from); copyError != nil {
+		// Ignored: the copy's failure is what this returns, and the half-written target fails the run with it.
 		to.Close()
 		return copyError
 	}

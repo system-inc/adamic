@@ -94,8 +94,9 @@ var runtimeNotYetKeyless = map[string]string{
 	"this runtime value's own keys aren't enumerated yet": "#0sps03r",
 	"Intl.Collator's compare isn't built yet":             "#zjndrx5",
 	"Intl.Collator with a defined locale isn't built yet": "#zjndrx5",
-	"clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; pass clearTimeout only what setTimeout or setInterval returned, or undefined": "#995spev",
-	"a host function called with more arguments than it forwards isn't built yet":                                                                                     "#995spev",
+	"clearTimeout of an object that isn't a timer but holds _onTimeout isn't built yet; " +
+		"pass clearTimeout only what setTimeout or setInterval returned, or undefined": "#995spev",
+	"a host function called with more arguments than it forwards isn't built yet": "#995spev",
 
 	// A SpreadWith literal's source not stored as a plain object (#k7g6f9h).
 	ir.SpreadWithSourceStop: "#k7g6f9h",
@@ -154,7 +155,7 @@ func readRuntimeNotYetStops(path string) (runtimeNotYetStopList, error) {
 	if decodeError := decoder.Decode(&list); decodeError != nil {
 		return list, decodeError
 	}
-	var extra any
+	var extra json.RawMessage
 	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("run-time NotYet list has trailing JSON")
 	}

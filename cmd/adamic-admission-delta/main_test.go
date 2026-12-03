@@ -16,8 +16,8 @@ func TestClassification(test *testing.T) {
 	accepted := observation{Exit: 0}
 	refused := observation{Exit: 1, Stderr: "adamic: x: stage 0 can't lower view yet"}
 	cases := []struct {
-		a, b observation
-		want string
+		base, head observation
+		want       string
 	}{
 		{accepted, accepted, "accepted-by-both"}, {refused, refused, "refused-by-both"},
 		{refused, accepted, "newly-accepted"}, {accepted, refused, "newly-refused"},
@@ -27,7 +27,7 @@ func TestClassification(test *testing.T) {
 		{observation{Exit: 1, Stderr: "missing input"}, accepted, "compiler-error"},
 	}
 	for _, testCase := range cases {
-		if got := classify(testCase.a, testCase.b); got != testCase.want {
+		if got := classify(testCase.base, testCase.head); got != testCase.want {
 			test.Fatalf("classify = %s, want %s", got, testCase.want)
 		}
 	}

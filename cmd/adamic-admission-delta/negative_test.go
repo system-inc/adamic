@@ -270,14 +270,14 @@ func TestNegativeEditedWitnessMandatory(test *testing.T) {
 	if _, listed := list.Witnesses[contentHash(changed)]; listed {
 		test.Fatal("edit retained exception")
 	}
-	p := entry{
+	record := entry{
 		program:         program{Path: "corpus/input.a"},
 		Corpus:          "fixtures",
 		Class:           "accepted-by-both",
 		Head:            observation{Exit: 0},
 		NegativeRelated: true,
 	}
-	selected, omitted := sample([]entry{p}, headSeed("sha"), 0.001, time.Second)
+	selected, omitted := sample([]entry{record}, headSeed("sha"), 0.001, time.Second)
 	if len(selected) != 1 || omitted != 0 {
 		test.Fatal("edited witness sampled away", selected, omitted)
 	}

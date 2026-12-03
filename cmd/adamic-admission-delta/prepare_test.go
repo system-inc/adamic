@@ -319,7 +319,9 @@ func TestProvisioningCorrectsACopyOfAReadOnlyLay(test *testing.T) {
 	// test.TempDir's cleanup needs to remove what it made, so the laid tree is made writable again first.
 	test.Cleanup(func() {
 		for _, directory := range directories {
-			os.Chmod(directory, 0o755)
+			if changeModeError := os.Chmod(directory, 0o755); changeModeError != nil {
+				test.Errorf("making %s writable again for test.TempDir's cleanup: %v", directory, changeModeError)
+			}
 		}
 	})
 	if provisionCheckoutError := provisionCheckout(root, tree, withoutNpm, copyInstall); provisionCheckoutError != nil {

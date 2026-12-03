@@ -31,7 +31,8 @@ func TestAdmittedProgramsAreNamed(test *testing.T) {
 			writeExecutable(
 				test,
 				head,
-				"#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\nc) echo C;;\njs) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nprintf \""+
+				"#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\nc) echo C;;\n"+
+					"js) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nprintf \""+
 					testCase.native+
 					"\\\\n\"\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
 			)

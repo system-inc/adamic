@@ -360,6 +360,7 @@ func TestRuntimeNotYetExactStop(test *testing.T) {
 		{"Node times out", observation{Exit: 0, Stdout: "before\nnumber\n", Error: "timeout"}, stopped, stopped},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
 			if acceptsRuntimeNotYet(stop, testCase.node, testCase.javascript, testCase.native) {
 				test.Errorf("%s accepted", testCase.name)
 			}
@@ -369,13 +370,13 @@ func TestRuntimeNotYetExactStop(test *testing.T) {
 
 // runtimeNotYetCommand runs the command on the fixture with a compiler whose backends both stop as the
 // entry says after printing before, or, when stale, run to the end as Node does. Node's oracle runs the
-// source to the end, and the JavaScript backend's output, marked STOP, stops as native does. rewrite, when
+// source to the end, and the JavaScript backend's output, marked `STOP`, stops as native does. rewrite, when
 // given, rewrites the list before it's committed.
 func runtimeNotYetCommand(
 	test *testing.T,
 	stale, alreadyAccepted bool,
 	rewrite func(*runtimeNotYetStopList),
-	args ...string,
+	arguments ...string,
 ) observation {
 	test.Helper()
 	dir, _, base, head := commandFixture(test)
@@ -403,7 +404,8 @@ func runtimeNotYetCommand(
 		"' \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n")
 	for path, data := range map[string]string{
 		"corpus/input.a": string(source),
-		"oracle/node.mjs": "import {readFileSync} from 'node:fs';const s=readFileSync(process.argv[2],'utf8');console.log('before');if(s.includes('STOP')){console.error(" +
+		"oracle/node.mjs": "import {readFileSync} from 'node:fs';const s=readFileSync(process.argv[2],'utf8');" +
+			"console.log('before');if(s.includes('STOP')){console.error(" +
 			string(message) +
 			");process.exit(70);}console.log('number');\n",
 	} {
@@ -436,7 +438,7 @@ func runtimeNotYetCommand(
 	}
 	return invokeCommand(test, dir, append(
 		[]string{"--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--corpus", "corpus"},
-		args...,
+		arguments...,
 	)...)
 }
 func runtimeNotYetReport(test *testing.T, observation observation) report {

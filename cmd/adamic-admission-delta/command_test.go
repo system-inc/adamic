@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -23,11 +24,11 @@ func TestCommandHelper(test *testing.T) {
 		test.Parallel()
 		return
 	}
-	var args []string
-	if decodeError := json.Unmarshal([]byte(os.Getenv("ADMISSION_COMMAND_ARGS")), &args); decodeError != nil {
-		os.Exit(2)
+	var arguments []string
+	if decodeError := json.Unmarshal([]byte(os.Getenv("ADMISSION_COMMAND_ARGS")), &arguments); decodeError != nil {
+		test.Fatalf("ADMISSION_COMMAND_ARGS isn't the JSON list of the command's arguments: %v", decodeError)
 	}
-	os.Exit(exitCode(run(args)))
+	os.Exit(exitCode(run(arguments)))
 }
 
 // Exclude forks until the writable descriptor is closed; rename alone preserves its inode.
@@ -36,6 +37,8 @@ func writeExecutable(test *testing.T, path, script string) {
 	var temporary string
 	defer func() {
 		if temporary != "" {
+			// Ignored: after the rename the temporary name is gone, so this fails by design; after a failure before
+			// it, the test has already failed, and a stray dot file in its own temporary directory is all that's left.
 			os.Remove(temporary)
 		}
 	}()
@@ -48,10 +51,12 @@ func writeExecutable(test *testing.T, path, script string) {
 		}
 		temporary = file.Name()
 		if _, writeStringError := file.WriteString(script); writeStringError != nil {
+			// Ignored: the write's failure fails the test below, and the file is never run.
 			file.Close()
 			test.Fatal(writeStringError)
 		}
 		if chmodError := file.Chmod(0o700); chmodError != nil {
+			// Ignored: the chmod's failure fails the test below, and the file is never run.
 			file.Close()
 			test.Fatal(chmodError)
 		}
@@ -97,14 +102,14 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 		"import {readFileSync} from 'node:fs';console.log(readFileSync(process.argv[2],'utf8').includes('42')?'42':'changed');\n",
 	)
 	write("generator.py", "# pinned generator\n")
-	for _, args := range [][]string{
+	for _, gitArguments := range [][]string{
 		{"init", "-q"},
 		{"config", "user.email", "test@example.invalid"},
 		{"config", "user.name", "Test"},
 		{"add", "."},
 		{"commit", "-qm", "fixture"},
 	} {
-		if _, gitError := git(dir, args...); gitError != nil {
+		if _, gitError := git(dir, gitArguments...); gitError != nil {
 			test.Fatal(gitError)
 		}
 	}
@@ -137,28 +142,29 @@ func commandFixture(test *testing.T) (string, string, string, string) {
 	)
 	return dir, sha, filepath.Join(dir, "base"), filepath.Join(dir, "head")
 }
-func invokeCommand(test *testing.T, dir string, args ...string) observation {
+func invokeCommand(test *testing.T, dir string, arguments ...string) observation {
 	test.Helper()
-	return invokeCommandWith(test, dir, nil, args...)
+	return invokeCommandWith(test, dir, nil, arguments...)
 }
 
 // invokeCommandWith runs the command with environment appended to the test's, returning its own exit code.
-func invokeCommandWith(test *testing.T, dir string, environment []string, args ...string) observation {
+func invokeCommandWith(test *testing.T, dir string, environment []string, arguments ...string) observation {
 	test.Helper()
 	exe, executableError := os.Executable()
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
 	// Fake compilers implement the lowering adapter contract explicitly.
-	for index := 0; index+1 < len(args); index++ {
-		if args[index] == "--base-binary" {
-			args = append(args, "--base-lower-binary", args[index+1])
+	commandArguments := slices.Clone(arguments)
+	for index := 0; index+1 < len(arguments); index++ {
+		if arguments[index] == "--base-binary" {
+			commandArguments = append(commandArguments, "--base-lower-binary", arguments[index+1])
 		}
-		if args[index] == "--head-binary" {
-			args = append(args, "--head-lower-binary", args[index+1])
+		if arguments[index] == "--head-binary" {
+			commandArguments = append(commandArguments, "--head-lower-binary", arguments[index+1])
 		}
 	}
-	data, encodeError := json.Marshal(args)
+	data, encodeError := json.Marshal(commandArguments)
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
@@ -172,7 +178,8 @@ func invokeCommandWith(test *testing.T, dir string, environment []string, args .
 		append(os.Environ(), "ADMISSION_COMMAND_HELPER=1", "ADMISSION_COMMAND_ARGS="+string(data)),
 		environment...,
 	)
-	var out, errors bytes.Buffer
+	var out bytes.Buffer
+	var errors bytes.Buffer
 	command.Stdout = &out
 	command.Stderr = &errors
 	runError := command.Run()
@@ -512,9 +519,9 @@ func TestProduct_AdmissionCompiler(test *testing.T) {
 	_, sha := compilerFixture(test)
 	buildcache.Product(test, compilerInputs(sha), func(product string) error {
 		// Generate the build's inputs inside its trace, rather than reading another test's temporary files.
-		root, builtSHA := compilerFixture(test)
-		if builtSHA != sha {
-			return fmt.Errorf("fixture revision changed: %s != %s", builtSHA, sha)
+		root, builtSha := compilerFixture(test)
+		if builtSha != sha {
+			return fmt.Errorf("fixture revision changed: %s != %s", builtSha, sha)
 		}
 		return buildCompiler(root, test.TempDir(), sha, "compiler", product)
 	})

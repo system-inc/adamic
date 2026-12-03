@@ -34,6 +34,13 @@ type negativeWitnessList struct {
 	Witnesses map[string]negativeWitness `json:"witnesses"`
 }
 
+// castFailedForm is a .ts program that lies about a declared type and stops at the tag test a cast inserts
+// (rulings.md:9, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of rulings.md:385's inserted checks.
+// The stop names no position, so the entry names the cast's line and column, and its one-place repair keeps
+// that cast and agrees with Node, which shows the check doesn't fire on a true claim. In .a these casts are
+// refused, so an entry is .ts alone.
+const castFailedForm = "cast_failed"
+
 func contentHash(source []byte) string {
 	hash := sha256.Sum256(source)
 	return fmt.Sprintf("%x", hash)
@@ -53,7 +60,7 @@ func readNegativeWitnesses(path string) (negativeWitnessList, error) {
 	if decodeError := decoder.Decode(&list); decodeError != nil {
 		return list, decodeError
 	}
-	var extra any
+	var extra json.RawMessage
 	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("negative witness list has trailing JSON")
 	}
@@ -108,13 +115,6 @@ var checkedBoundaryStop = regexp.MustCompile(
 
 // elementReadStop opens an element read's stop, whose expected type is the declared array's element.
 const elementReadStop = "adamic: panic: element read failed: "
-
-// castFailedForm is a .ts program that lies about a declared type and stops at the tag test a cast inserts
-// (rulings.md:9, Oct 6), applied by Adamic on #b5w3ycg (Nov 16) as one of rulings.md:385's inserted checks.
-// The stop names no position, so the entry names the cast's line and column, and its one-place repair keeps
-// that cast and agrees with Node, which shows the check doesn't fire on a true claim. In .a these casts are
-// refused, so an entry is .ts alone.
-const castFailedForm = "cast_failed"
 
 // castFailedStop is the tag test's message and only it, its claimed type second: a compiler-bug panic or
 // any other guard never qualifies.
@@ -238,8 +238,9 @@ func supportedCheckedBoundary(witness negativeWitness) bool {
 // element type, so it's declared by an array of exactly that element (#6wfvfhm, Adamic, Nov 6), spelled
 // readonly T[], T[] or ReadonlyArray<T>, or readonly (T)[] for a union, where a bare T[] would bind the
 // brackets to the last member alone. The pattern opens at the colon, so name?: readonly T[] declares it too.
-// A field read's stop is never declared by an array, nor an element read's by its bare type.
-func declaresRuledType(declaration, declared string, element bool) bool {
+// A field read's stop is never declared by an array, nor an element read's by its bare type. Every pattern quotes the
+// declared type, so the error is a pattern that didn't compile, which the caller refuses the witness on.
+func declaresRuledType(declaration, declared string, element bool) (bool, error) {
 	if element {
 		spellings := []string{
 			`readonly ` + regexp.QuoteMeta(declared) + `\[\]`,
@@ -252,13 +253,17 @@ func declaresRuledType(declaration, declared string, element bool) bool {
 				`ReadonlyArray<` + regexp.QuoteMeta(declared) + `>`,
 			}
 		}
-		return regexp.MustCompile(`: (` + strings.Join(spellings, "|") + `)(;|,| })`).MatchString(declaration)
+		return regexp.MatchString(`: (`+strings.Join(spellings, "|")+`)(;|,| })`, declaration)
 	}
-	if regexp.MustCompile(`: ` + regexp.QuoteMeta(declared) + `[ ;]`).MatchString(declaration) {
-		return true
+	exact, exactError := regexp.MatchString(`: `+regexp.QuoteMeta(declared)+`[ ;]`, declaration)
+	if exactError != nil || exact {
+		return exact, exactError
 	}
 	present, optional := strings.CutSuffix(declared, " | undefined")
-	return optional && regexp.MustCompile(`\?: `+regexp.QuoteMeta(present)+`(;|,| })`).MatchString(declaration)
+	if !optional {
+		return false, nil
+	}
+	return regexp.MatchString(`\?: `+regexp.QuoteMeta(present)+`(;|,| })`, declaration)
 }
 
 // repairedSource is the type-correct copy: every RepairFrom replaced with RepairTo.
@@ -288,8 +293,19 @@ func supportedLiteralLie(witness negativeWitness) bool {
 	}
 	return false
 }
+
+// moduleSyntax is the word import or export anywhere in a source, which a self-contained witness never holds.
+var moduleSyntax = regexp.MustCompile(`\b(import|export)\b`)
+
+// ruledCallbackLie is the one literal callback type lie ruled for a declared number, whole: a callback's string
+// read back through unknown and cast to number on line 3.
+const ruledCallbackLie = "function lookAhead(callback:()=>unknown):unknown {return callback();}\n" +
+	"function misfit():unknown {return 'wrong';}\n" +
+	"const result=lookAhead(misfit) as number;\n" +
+	"console.log(String(result));\n"
+
 func validateWitnessSource(source []byte, witness negativeWitness) error {
-	if regexp.MustCompile(`\b(import|export)\b`).Match(source) {
+	if moduleSyntax.Match(source) {
 		return fmt.Errorf("negative witnesses must be self-contained")
 	}
 	if !supportedLie(witness) {
@@ -305,7 +321,15 @@ func validateWitnessSource(source []byte, witness negativeWitness) error {
 	}
 	declaration := lines[line-1]
 	if witness.Form == checkedBoundaryForm {
-		if !declaresRuledType(declaration, witness.DeclaredType, strings.HasPrefix(witness.Stderr, elementReadStop)) {
+		declared, declaresRuledTypeError := declaresRuledType(
+			declaration,
+			witness.DeclaredType,
+			strings.HasPrefix(witness.Stderr, elementReadStop),
+		)
+		if declaresRuledTypeError != nil {
+			return fmt.Errorf("reading the violated declaration's ruled type: %w", declaresRuledTypeError)
+		}
+		if !declared {
 			return fmt.Errorf("violated declaration does not declare its ruled type")
 		}
 		if bytes.Count(source, []byte(witness.RepairFrom)) != 1 {
@@ -334,13 +358,14 @@ func validateWitnessSource(source []byte, witness negativeWitness) error {
 			`;|class [A-Za-z_$][A-Za-z0-9_$]* \{ [A-Za-z_$][A-Za-z0-9_$]*: string = ` +
 			regexp.QuoteMeta(witness.RepairFrom) +
 			`; \})$`
-		if !regexp.MustCompile(pattern).MatchString(declaration) {
+		lie, matchError := regexp.MatchString(pattern, declaration)
+		if matchError != nil {
+			return fmt.Errorf("reading the declared string's ruled literal type lie: %w", matchError)
+		}
+		if !lie {
 			return fmt.Errorf("declared string does not contain its ruled literal type lie")
 		}
-	} else if string(
-		source,
-	) != "function lookAhead(callback:()=>unknown):unknown {return callback();}\nfunction misfit():unknown {return 'wrong';}\nconst result=lookAhead(misfit) as number;\nconsole.log(String(result));\n" ||
-		line != 3 {
+	} else if string(source) != ruledCallbackLie || line != 3 {
 		return fmt.Errorf("declared number does not contain its ruled literal callback type lie")
 	}
 	repaired := repairedSource(source, witness)

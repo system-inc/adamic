@@ -25,7 +25,7 @@ import (
 // agreementRun is what the agreement mode reads of the command's flags and the ruled lists run has read.
 type agreementRun struct {
 	root, head, headBinary, headLowerBinary, manifestPath, shard string
-	asJSON                                                       bool
+	asJson                                                       bool
 	limit, compileLimit                                          time.Duration
 	workers                                                      int
 	negatives                                                    negativeWitnessList
@@ -191,6 +191,8 @@ func runAgreement(agreement agreementRun) error {
 	// minutes, and a run its job's ceiling stops would otherwise end with nothing said about where its time went.
 	started := time.Now()
 	progress := func(format string, arguments ...any) {
+		// Ignored: a progress line tells a watcher where the run is and decides nothing; the report and the summary
+		// are written apart, and a failure to write either fails the run.
 		fmt.Fprintf(
 			os.Stderr,
 			"agreement: %.0f s: %s\n",
@@ -198,7 +200,6 @@ func runAgreement(agreement agreementRun) error {
 			fmt.Sprintf(format, arguments...),
 		)
 	}
-	var err error
 	var gitError error
 	result.Head, gitError = git(agreement.root, "rev-parse", agreement.head+"^{commit}")
 	if gitError != nil {
@@ -208,33 +209,39 @@ func runAgreement(agreement agreementRun) error {
 	if temporaryDirectoryError != nil {
 		return temporaryDirectoryError
 	}
+	// Ignored: the verdict is decided before this runs, and a scratch directory left behind holds only this run's
+	// checkout and builds, which no later run reads.
 	defer os.RemoveAll(scratch)
 	headTree := filepath.Join(scratch, "head")
 	if _, gitError = git(agreement.root, "worktree", "add", "--detach", headTree, result.Head); gitError != nil {
 		return gitError
 	}
+	// Ignored: the verdict is decided before this runs, and a worktree still registered once the scratch directory
+	// holding it is removed is one git prunes; every run checks out into a fresh scratch directory, so none collides.
 	defer git(agreement.root, "worktree", "remove", "--force", headTree)
 	if prepareCheckoutError := prepareCheckout(agreement.root, headTree); prepareCheckoutError != nil {
 		return prepareCheckoutError
 	}
 	// Head's compiler and its lowering companion, as the delta takes head's: supplied, or built from head.
 	var compiler string
+	var compilerError error
 	if agreement.headBinary != "" {
-		compiler, err = filepath.Abs(agreement.headBinary)
+		compiler, compilerError = filepath.Abs(agreement.headBinary)
 	} else {
-		compiler, err = cachedCompiler(agreement.root, scratch, result.Head, "head-build")
+		compiler, compilerError = cachedCompiler(agreement.root, scratch, result.Head, "head-build")
 	}
-	if err != nil {
-		return err
+	if compilerError != nil {
+		return compilerError
 	}
 	lower := compiler
+	var lowerError error
 	if agreement.headLowerBinary != "" {
-		lower, err = filepath.Abs(agreement.headLowerBinary)
+		lower, lowerError = filepath.Abs(agreement.headLowerBinary)
 	} else if agreement.headBinary != "" {
-		lower, err = cachedCompiler(agreement.root, scratch, result.Head, "head-lower-build")
+		lower, lowerError = cachedCompiler(agreement.root, scratch, result.Head, "head-lower-build")
 	}
-	if err != nil {
-		return err
+	if lowerError != nil {
+		return lowerError
 	}
 	data, readError := os.ReadFile(agreement.manifestPath)
 	if readError != nil {
@@ -292,17 +299,17 @@ func runAgreement(agreement agreementRun) error {
 		}
 	}
 	runner := &programRunner{
-		headTree:     headTree,
-		scratch:      scratch,
-		compiler:     compiler,
-		limit:        agreement.limit,
-		nativeFlags:  []string{"--sanitize"},
-		nativeEnv:    []string{"ASAN_OPTIONS=detect_leaks=0"},
-		negatives:    agreement.negatives,
-		runtimeStops: agreement.runtimeStops,
-		divergences:  agreement.divergences,
-		jsonTypes:    jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary),
-		compileLimit: agreement.compileLimit,
+		headTree:          headTree,
+		scratch:           scratch,
+		compiler:          compiler,
+		limit:             agreement.limit,
+		nativeFlags:       []string{"--sanitize"},
+		nativeEnvironment: []string{"ASAN_OPTIONS=detect_leaks=0"},
+		negatives:         agreement.negatives,
+		runtimeStops:      agreement.runtimeStops,
+		divergences:       agreement.divergences,
+		jsonTypes:         jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary),
+		compileLimit:      agreement.compileLimit,
 	}
 	// One native build first, with room to make the runtime's archives, so no program's own build has to.
 	if clang && accepted > 0 {
@@ -499,7 +506,8 @@ func runAgreement(agreement agreementRun) error {
 		result.Programs = append(result.Programs, judged)
 	}
 	result.Compared = result.Agreeing + result.Ruled + result.CheckedStops + result.Pending + result.Disagreeing
-	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns = runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
+	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns =
+		runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
 	red := result.Disagreeing > 0 ||
 		len(result.CompilerFailures) > 0 ||
 		len(result.StaleRuntimeStops) > 0 ||
@@ -515,25 +523,34 @@ func runAgreement(agreement agreementRun) error {
 		result.Verdict = "partial"
 	}
 	// The delta retries a timed-out run alone; here the retry runs beside the other workers' runs, so the line says so
-	// and never reads as the delta's.
+	// and never reads as the delta's. The line and the program lines are written at once, so a stderr that can't take
+	// them fails the run rather than leaving a reader lines cut short.
+	var said strings.Builder
 	fmt.Fprintf(
-		os.Stderr,
+		&said,
 		"runtime timeouts: %d runs timed out, %d retried once beside the other workers, %d timed out again\n",
 		result.TimedOutRuns,
 		result.RetriedRuns,
 		result.StillTimedOutRuns,
 	)
 	for _, line := range lines {
-		fmt.Fprintln(os.Stderr, line)
+		fmt.Fprintln(&said, line)
 	}
-	if agreement.asJSON {
+	if _, writeError := os.Stderr.WriteString(said.String()); writeError != nil {
+		return fmt.Errorf("writing the agreement run's lines: %w", writeError)
+	}
+	if agreement.asJson {
 		if encodeError := json.NewEncoder(os.Stdout).Encode(result); encodeError != nil {
 			return encodeError
 		}
 	} else {
-		fmt.Printf("verdict: %s\n", result.Verdict)
+		var text strings.Builder
+		fmt.Fprintf(&text, "verdict: %s\n", result.Verdict)
 		for _, judged := range result.Programs {
-			fmt.Printf("%s %s\n", judged.Judgment, judged.Path)
+			fmt.Fprintf(&text, "%s %s\n", judged.Judgment, judged.Path)
+		}
+		if _, writeError := os.Stdout.WriteString(text.String()); writeError != nil {
+			return fmt.Errorf("writing the agreement report: %w", writeError)
 		}
 	}
 	summary := fmt.Sprintf(
@@ -555,7 +572,9 @@ func runAgreement(agreement agreementRun) error {
 	if result.Void {
 		return fmt.Errorf("%w: %s\n%s", errorVoid, result.VoidReason, summary)
 	}
-	fmt.Fprintln(os.Stderr, summary)
+	if _, writeError := fmt.Fprintln(os.Stderr, summary); writeError != nil {
+		return fmt.Errorf("writing the agreement summary: %w", writeError)
+	}
 	return nil
 }
 
@@ -586,7 +605,7 @@ func leakCheckStopped(native observation) bool {
 // never read as a clean run; and an environment where detect_leaks=0 didn't become detect_leaks=1 in exactly one
 // variable, since a leak run left with leak detection off reads every program clean (Compiler's must on #anpw271).
 func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
-	env, leakDetectionOnError := leakDetectionOn(runner.nativeEnv)
+	env, leakDetectionOnError := leakDetectionOn(runner.nativeEnvironment)
 	if leakDetectionOnError != nil {
 		return observation{}, leakDetectionOnError
 	}
@@ -641,8 +660,8 @@ func pendingTask(headTree, path string) (string, error) {
 	return strings.TrimPrefix(match[1], "#"), nil
 }
 
-// openTaskID is a task's id as --open-tasks writes it: the form a pending sidecar names, without its #.
-var openTaskID = regexp.MustCompile(`^[0-9a-z]{6,9}$`)
+// openTaskId is a task's id as --open-tasks writes it: the form a pending sidecar names, without its #.
+var openTaskId = regexp.MustCompile(`^[0-9a-z]{6,9}$`)
 
 // readOpenTasks reads --open-tasks: one task id a line, without its #, blank lines skipped. An empty file is a run at
 // which no task is open, so no sidecar excuses anything. A line that isn't an id is refused, so a list written in the
@@ -658,7 +677,7 @@ func readOpenTasks(path string) (map[string]bool, error) {
 		if id == "" {
 			continue
 		}
-		if !openTaskID.MatchString(id) {
+		if !openTaskId.MatchString(id) {
 			return nil, fmt.Errorf(
 				"--open-tasks %s:%d: %q is no task id (one a line, without its #)",
 				path,
@@ -695,8 +714,8 @@ func outcomeHash(root string, node, javascript, native observation) string {
 }
 
 // sanitizerNames are the sanitizers whose report in a native run's stderr makes a disagreement memory-unsafe. Each
-// names itself in its report: AddressSanitizer's ERROR line, UndefinedBehaviorSanitizer's SUMMARY. LeakSanitizer is not
-// among them: the comparison run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
+// names itself in its report: AddressSanitizer's `ERROR` line, UndefinedBehaviorSanitizer's `SUMMARY`. LeakSanitizer
+// is not among them: the comparison run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
 // nativelyUncached), so it stays leak-free for every ruled stop's exact stderr, since a program that stops with exit 70
 // still holds what it held. Leaks are judged by the leak pass instead, a second run with detect_leaks=1 of each
 // program that agreed and finished (leakCheckStopped, leakRunUnsafe).

@@ -14,8 +14,8 @@ import (
 // refuse and accepts every other. It compiles a program to JavaScript as the program's own text, or, where the program
 // holds js-print or js-stop lines, as those lines alone, made print and stop lines. It builds a program natively as a
 // shell script of the program's native lines, and only with --sanitize after -o <out>: an unsanitized build fails, so a
-// mode that forgot the sanitizers would disagree everywhere. Both builds write @ROOT@ as the directory they compile in,
-// the checkout, as a real stop names its program's file there.
+// mode that forgot the sanitizers would disagree everywhere. Both builds write `@ROOT@` as the directory they
+// compile in, the checkout, as a real stop names its program's file there.
 const agreementCompiler = `#!/bin/sh
 case "$1" in
 admission-lower)
@@ -255,8 +255,8 @@ func TestAgreementCountsEachJudgment(test *testing.T) {
 }
 
 // A disagreement is memory-unsafe when the native run's stderr shows a sanitizer's report or the native process died
-// on a signal: here AddressSanitizer's line beside an exit 1, and a SIGKILL. Each is counted, flagged in the report and
-// said at the end of its line.
+// on a signal: here AddressSanitizer's line beside an exit 1, and a `SIGKILL`. Each is counted, flagged in the report
+// and said at the end of its line.
 func TestAgreementMemoryUnsafe(test *testing.T) {
 	test.Parallel()
 	dir, sha, head := agreementFixture(test, []agreementSource{
@@ -364,9 +364,9 @@ func TestAgreementFlagErrors(test *testing.T) {
 	test.Parallel()
 	dir := test.TempDir()
 	for _, testCase := range []struct {
-		name string
-		args []string
-		want string
+		name      string
+		arguments []string
+		want      string
 	}{
 		{
 			"with --base",
@@ -405,7 +405,7 @@ func TestAgreementFlagErrors(test *testing.T) {
 			"--open-tasks is read only by --agreement",
 		},
 	} {
-		observation := invokeCommand(test, dir, testCase.args...)
+		observation := invokeCommand(test, dir, testCase.arguments...)
 		if observation.Exit != 1 || !strings.Contains(observation.Stderr, testCase.want) {
 			test.Errorf(
 				"%s: exit %d, stderr %q, want exit 1 saying %q",
@@ -422,7 +422,7 @@ func TestAgreementFlagErrors(test *testing.T) {
 // which a ruled stop's exit 70 always has, never reaches stderr. The fake native reports a leak and exits 23 unless its
 // environment names leak detection, off as the comparison's does, or on as the leak pass's does, where this fake has
 // nothing to report, and the program must read as agreeing. Mutant (agreement.mutants.md): the agreement mode's
-// nativeEnv dropped, and the program disagrees.
+// nativeEnvironment dropped, and the program disagrees.
 func TestAgreementNativeRunsWithoutLeakDetection(test *testing.T) {
 	test.Parallel()
 	dir, sha, head := agreementFixture(test, []agreementSource{{
@@ -648,7 +648,8 @@ func TestAgreementWorkersKeepManifestOrder(test *testing.T) {
 		!strings.HasPrefix(four.lines[0], "disagreeing corpus/z.a:") {
 		test.Fatalf("disagreements %v and lines %q, want %v in manifest order", four.disagreements, four.lines, want)
 	}
-	if four.summary != "agreement: compared 4, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 3, memory-unsafe 0, refused 1" {
+	const wantSummary = "agreement: compared 4, agreeing 1, ruled 0, checked stops 0, pending 0, disagreeing 3, memory-unsafe 0, refused 1"
+	if four.summary != wantSummary {
 		test.Fatalf("summary %q", four.summary)
 	}
 }
@@ -726,28 +727,31 @@ func TestHeldStopsRefuseASanitizersReport(test *testing.T) {
 // row with no hatch, an unknown kind, no line, a language hatch citing no ruling, or a test named by its file alone.
 // A language hatch citing its ruling, and a hatch with a detail, are read. Mutant (agreement.mutants.md): the hatch
 // check dropped, so the rows without one are read.
-func TestHeldStopsRefuseARowWithoutItsHatch(t *testing.T) {
-	t.Parallel()
+func TestHeldStopsRefuseARowWithoutItsHatch(test *testing.T) {
+	test.Parallel()
 	write := func(stop heldStop) error {
 		stop.Path, stop.Stderr = "corpus/held.a", "adamic: panic: held\n"
 		data, encodeError := json.Marshal(heldStopList{Comment: "Adding a row is a ruling", Stops: []heldStop{stop}})
 		if encodeError != nil {
-			t.Fatal(encodeError)
+			test.Fatal(encodeError)
 		}
-		path := filepath.Join(t.TempDir(), "held-stops.json")
+		path := filepath.Join(test.TempDir(), "held-stops.json")
 		if writeError := os.WriteFile(path, data, 0o600); writeError != nil {
-			t.Fatal(writeError)
+			test.Fatal(writeError)
 		}
 		_, readHeldStopsError := readHeldStops(path)
 		return readHeldStopsError
 	}
-	const test = "cmd/adamic-admission-delta/agreement_test.go: TestAgreementHeldStops"
+	const holdingTest = "cmd/adamic-admission-delta/agreement_test.go: TestAgreementHeldStops"
 	for name, stop := range map[string]heldStop{
-		"no hatch":                    {Test: test},
-		"an unknown kind":             {Hatch: "other, line 3: const viewed = base as View;", Test: test},
-		"no line":                     {Hatch: "cast: const viewed = base as View;", Test: test},
-		"no line text":                {Hatch: "cast, line 3: ", Test: test},
-		"a language hatch, no ruling": {Hatch: "language (stale narrowing), line 3: report(cell.value);", Test: test},
+		"no hatch":        {Test: holdingTest},
+		"an unknown kind": {Hatch: "other, line 3: const viewed = base as View;", Test: holdingTest},
+		"no line":         {Hatch: "cast: const viewed = base as View;", Test: holdingTest},
+		"no line text":    {Hatch: "cast, line 3: ", Test: holdingTest},
+		"a language hatch, no ruling": {
+			Hatch: "language (stale narrowing), line 3: report(cell.value);",
+			Test:  holdingTest,
+		},
 		"a test named by its file": {
 			Hatch: "cast, line 3: const viewed = base as View;",
 			Test:  "agreement_test.go: TestAgreementHeldStops",
@@ -758,22 +762,22 @@ func TestHeldStopsRefuseARowWithoutItsHatch(t *testing.T) {
 		},
 	} {
 		if writeError := write(stop); writeError == nil {
-			t.Errorf("a row with %s: read, want it refused", name)
+			test.Errorf("a row with %s: read, want it refused", name)
 		}
 	}
 	for name, stop := range map[string]heldStop{
-		"a cast": {Hatch: "cast, line 3: const viewed = base as View;", Test: test},
+		"a cast": {Hatch: "cast, line 3: const viewed = base as View;", Test: holdingTest},
 		"a detail": {
 			Hatch: "index-write (an index signature stores a string), line 4: bag[key] = 1;",
-			Test:  test,
+			Test:  holdingTest,
 		},
 		"a language hatch citing its ruling": {
 			Hatch: `language (docs/rulings.md:318, "array writes only at"), line 7: xs[5] = 1;`,
-			Test:  test,
+			Test:  holdingTest,
 		},
 	} {
 		if writeError := write(stop); writeError != nil {
-			t.Errorf("a row with %s: %v, want it read", name, writeError)
+			test.Errorf("a row with %s: %v, want it read", name, writeError)
 		}
 	}
 }
@@ -1148,7 +1152,8 @@ func TestAgreementNativeBuildsUnderTheCompileLimit(test *testing.T) {
 	writeExecutable(
 		test,
 		cold,
-		"#!/bin/sh\ncase \"$2\" in */warm.a) echo 'adamic: the runtime archives failed to build' >&2; exit 1;; esac\nexec "+
+		"#!/bin/sh\ncase \"$2\" in */warm.a) echo 'adamic: the runtime archives failed to build' >&2; exit 1;; esac\n"+
+			"exec "+
 			head+
 			" \"$@\"\n",
 	)

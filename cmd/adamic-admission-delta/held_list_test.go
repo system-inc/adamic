@@ -194,31 +194,31 @@ func heldStopKeyed(file string) bool {
 // Every row's program and test file, and so its package's families tables, sit where the unit's key reads, so an edit
 // to any of them moves the key. The list and docs/rulings.md are read whole, keyed by name. A row elsewhere reds here
 // until the tools line names its place and heldStopReads mirrors it. Mutant: a row's program outside every place, red.
-func TestHeldStopRowsSitWhereTheKeyReads(t *testing.T) {
-	t.Parallel()
+func TestHeldStopRowsSitWhereTheKeyReads(test *testing.T) {
+	test.Parallel()
 	// Reads: cloud/admission-corpus/held-stops.json
 	list, readHeldStopsError := readHeldStops(filepath.Join("..", "..", "cloud/admission-corpus/held-stops.json"))
 	if readHeldStopsError != nil {
-		t.Fatal(readHeldStopsError)
+		test.Fatal(readHeldStopsError)
 	}
 	// Reads: docs/rulings.md
 	for _, stop := range list.Stops {
 		if !heldStopKeyed(stop.Path) {
-			t.Errorf(
+			test.Errorf(
 				"%s: its program sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here",
 				stop.Path,
 			)
 		}
-		test := heldStopTest.FindStringSubmatch(stop.Test)
-		if test == nil {
-			t.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
+		named := heldStopTest.FindStringSubmatch(stop.Test)
+		if named == nil {
+			test.Errorf("%s: test %q isn't <repository path>_test.go: <TestName>", stop.Path, stop.Test)
 			continue
 		}
-		if !heldStopKeyed(test[1]) {
-			t.Errorf(
+		if !heldStopKeyed(named[1]) {
+			test.Errorf(
 				"%s: its test %s sits outside every place cmd/adamic-admission-delta's key reads (heldStopReads): add its place to the tools line's executors.txt and here",
 				stop.Path,
-				test[1],
+				named[1],
 			)
 		}
 	}

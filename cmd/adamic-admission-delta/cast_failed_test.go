@@ -194,9 +194,9 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 		"\" >&2\\nexit 70\\n' > \"$4.tmp\"; else printf '#!/bin/sh\\necho 42\\necho 1\\n' > \"$4.tmp\"; fi && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n")
 	node := "import {readFileSync} from 'node:fs';const s=readFileSync(process.argv[2],'utf8');" +
 		"if(s.includes('// STOP')){process.stdout.write(" +
-		jsString(printed) +
+		jsString(test, printed) +
 		");console.error(" +
-		jsString(strings.TrimSuffix(castFailedStopMessage, "\n")) +
+		jsString(test, strings.TrimSuffix(castFailedStopMessage, "\n")) +
 		");process.exit(70);}" +
 		"console.log('42');console.log(s.includes(\"kind: 'Square', side: 1\")?'undefined':'1');\n"
 	for path, data := range map[string]string{"corpus/" + name: string(source), "oracle/node.mjs": node} {
@@ -252,8 +252,12 @@ func castFailedCommand(test *testing.T, name, declared, printed string) (observa
 }
 
 // jsString is text as a JavaScript string literal.
-func jsString(text string) string {
-	data, _ := json.Marshal(text)
+func jsString(test *testing.T, text string) string {
+	test.Helper()
+	data, encodeError := json.Marshal(text)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
 	return string(data)
 }
 

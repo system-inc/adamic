@@ -29,16 +29,16 @@ func selectCorpora(corpora []corpus, filter, shard string) ([]corpus, bool, erro
 		}
 	}
 	selected := []corpus{}
-	for _, c := range corpora {
-		if c.Name == "diff" {
-			selected = append(selected, c)
+	for _, listed := range corpora {
+		if listed.Name == "diff" {
+			selected = append(selected, listed)
 			continue
 		}
-		if filter != "" && !wanted[c.Name] {
+		if filter != "" && !wanted[listed.Name] {
 			continue
 		}
-		part := corpus{Name: c.Name, Programs: []program{}}
-		for _, program := range c.Programs {
+		part := corpus{Name: listed.Name, Programs: []program{}}
+		for _, program := range listed.Programs {
 			digest := sha256.Sum256([]byte(program.Path))
 			if int(binary.LittleEndian.Uint64(digest[:8])%uint64(count)) == index-1 {
 				part.Programs = append(part.Programs, program)
@@ -76,9 +76,9 @@ func shardByIndex(corpora []corpus, index, count int) []corpus {
 	kept := []corpus{}
 	seen := map[string]bool{}
 	position := 0
-	for _, c := range corpora {
-		part := corpus{Name: c.Name, Programs: []program{}}
-		for _, program := range c.Programs {
+	for _, listed := range corpora {
+		part := corpus{Name: listed.Name, Programs: []program{}}
+		for _, program := range listed.Programs {
 			if seen[program.Path] {
 				continue
 			}

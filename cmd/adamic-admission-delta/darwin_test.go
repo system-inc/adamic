@@ -41,21 +41,24 @@ func platformCommit(test *testing.T, dir string) string {
 	}
 	return sha
 }
-func platformRun(test *testing.T, dir, base, head, baseCompiler, headCompiler, corpusDir string) (report, observation) {
+func platformRun(
+	test *testing.T,
+	dir, base, head, baseCompiler, headCompiler, corpusDirectory string,
+) (report, observation) {
 	test.Helper()
-	listing, gitError := git(dir, "ls-tree", "-r", "--name-only", head, "--", corpusDir)
+	listing, gitError := git(dir, "ls-tree", "-r", "--name-only", head, "--", corpusDirectory)
 	if gitError != nil {
 		test.Fatal(gitError)
 	}
-	c := corpusEntry(listing)
-	for index := range c.Programs {
-		blob, gitError := git(dir, "rev-parse", head+":"+c.Programs[index].Path)
+	listed := corpusEntry(listing)
+	for index := range listed.Programs {
+		blob, gitError := git(dir, "rev-parse", head+":"+listed.Programs[index].Path)
 		if gitError != nil {
 			test.Fatal(gitError)
 		}
-		c.Programs[index].Blob = blob
+		listed.Programs[index].Blob = blob
 	}
-	data, encodeError := json.Marshal(manifest{SHA: head, Corpora: []corpus{c}})
+	data, encodeError := json.Marshal(manifest{SHA: head, Corpora: []corpus{listed}})
 	if encodeError != nil {
 		test.Fatal(encodeError)
 	}
@@ -124,6 +127,7 @@ func TestDarwinImportForms(test *testing.T) {
 		{"local_module", "import './bridge.js';"},
 	} {
 		test.Run(form.name, func(test *testing.T) {
+			test.Parallel()
 			dir, base, refusing, headCompiler := commandFixture(test)
 			platformWrite(test, dir, "corpus/input.a", form.source+"\nconsole.log('42');\n")
 			if form.name == "local_module" {
@@ -155,6 +159,7 @@ func TestPlatformStopWithoutApple(test *testing.T) {
 		{"native", platformBuildScript},
 	} {
 		test.Run(phase.name, func(test *testing.T) {
+			test.Parallel()
 			dir, sha, base, head := commandFixture(test)
 			writeExecutable(test, head, phase.script)
 			report, observation := platformRun(test, dir, sha, sha, base, head, "corpus")
@@ -379,6 +384,7 @@ func TestDarwinRelativeResolution(test *testing.T) {
 		{"jsx_substitution", "./bridge.jsx", map[string]string{"corpus/bridge.tsx": "import 'apple/view';"}, true},
 	} {
 		test.Run(tc.name, func(test *testing.T) {
+			test.Parallel()
 			dir, base, baseCompiler, headCompiler := commandFixture(test)
 			platformWrite(test, dir, "corpus/input.a", "import '"+tc.specifier+"'; console.log('42');")
 			for path, source := range tc.files {

@@ -63,7 +63,7 @@ func readRuledBackendDivergences(path string) (ruledBackendDivergenceList, error
 	if decodeError := decoder.Decode(&list); decodeError != nil {
 		return list, decodeError
 	}
-	var extra any
+	var extra json.RawMessage
 	if decodeError := decoder.Decode(&extra); decodeError != io.EOF {
 		return list, fmt.Errorf("ruled backend divergence list has trailing JSON")
 	}
