@@ -454,7 +454,7 @@ func TestProduct_LintMutantNoTemplateCurlyInString(test *testing.T) {
 	requireMutantRuleProduct(test, "no-template-curly-in-string")
 }
 
-func TestMutants_no_underscore_dangle(test *testing.T) {
+func TestMutantsNoUnderscoreDangle(test *testing.T) {
 	test.Parallel()
 	mutantRuleShard(test, "no-underscore-dangle")
 }

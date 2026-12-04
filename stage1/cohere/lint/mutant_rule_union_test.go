@@ -86,6 +86,20 @@ func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRule
 	return owners
 }
 
+// ruleSlugTestName is the test a rule's slug names in a per-rule family: the prefix, then each hyphenated part of the
+// slug with its first letter capitalized, so "no-underscore-dangle" under "TestMutants" is
+// TestMutantsNoUnderscoreDangle.
+func ruleSlugTestName(prefix, slug string) string {
+	var name strings.Builder
+	name.WriteString(prefix)
+	for _, part := range strings.Split(slug, "-") {
+		if part != "" {
+			name.WriteString(strings.ToUpper(part[:1]) + part[1:])
+		}
+	}
+	return name.String()
+}
+
 func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRuleOwner, prefix string) error {
 	want := make(map[string]bool, len(descriptors))
 	for _, descriptor := range descriptors {
@@ -95,6 +109,9 @@ func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRule
 		want[descriptor.Slug] = true
 	}
 	seen := make(map[string]bool, len(owners))
+	// Capitalizing drops the hyphens, so two slugs can name one wrapper ("rule-1b" and "rule1b"); each wrapper name
+	// owns one slug, or a wrapper could answer for a rule it never calls.
+	named := make(map[string]string, len(owners))
 	for _, owner := range owners {
 		if !want[owner.slug] {
 			return fmt.Errorf("unexpected mutant shard %s", owner.slug)
@@ -102,9 +119,13 @@ func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRule
 		if seen[owner.slug] {
 			return fmt.Errorf("duplicate mutant shard %s", owner.slug)
 		}
-		if owner.name != prefix+strings.ReplaceAll(owner.slug, "-", "_") {
+		if owner.name != ruleSlugTestName(prefix, owner.slug) {
 			return fmt.Errorf("%s calls the wrong rule %s", owner.name, owner.slug)
 		}
+		if other, ok := named[owner.name]; ok {
+			return fmt.Errorf("%s names both %s and %s", owner.name, other, owner.slug)
+		}
+		named[owner.name] = owner.slug
 		seen[owner.slug] = true
 	}
 	for _, descriptor := range descriptors {
@@ -123,12 +144,12 @@ func TestMutantsUnion(test *testing.T) {
 	// Discover validates the owned mutant.json for every registry rule, including
 	// the JSX canary previously skipped by the parent TestMutants.
 	descriptors := prepareRegistry(test, packageDirectory)
-	shards := mutantRuleDeclarations(test, "TestMutants_", "mutantRuleShard")
-	products := mutantRuleDeclarations(test, "TestProduct_LintMutant_", "requireMutantRuleProduct")
+	shards := mutantRuleDeclarations(test, "TestMutants", "mutantRuleShard")
+	products := mutantRuleDeclarations(test, "TestProduct_LintMutant", "requireMutantRuleProduct")
 	for _, group := range []struct {
 		owners []mutantRuleOwner
 		prefix string
-	}{{shards, "TestMutants_"}, {products, "TestProduct_LintMutant_"}} {
+	}{{shards, "TestMutants"}, {products, "TestProduct_LintMutant"}} {
 		if checkMutantRuleUnionError := checkMutantRuleUnion(
 			descriptors,
 			group.owners,
@@ -137,22 +158,36 @@ func TestMutantsUnion(test *testing.T) {
 			test.Fatal(checkMutantRuleUnionError)
 		}
 	}
-	if checkMutantRuleUnion(descriptors, shards[1:], "TestMutants_") == nil {
+	if checkMutantRuleUnion(descriptors, shards[1:], "TestMutants") == nil {
 		test.Fatal("missing rule survived the union check")
 	}
 	repeated := append(append([]mutantRuleOwner(nil), shards...), shards[0])
-	if checkMutantRuleUnion(descriptors, repeated, "TestMutants_") == nil {
+	if checkMutantRuleUnion(descriptors, repeated, "TestMutants") == nil {
 		test.Fatal("duplicate rule survived the union check")
 	}
 	wrong := append([]mutantRuleOwner(nil), shards...)
 	wrong[0].slug = "unregistered-planted-rule"
-	if checkMutantRuleUnion(descriptors, wrong, "TestMutants_") == nil {
+	if checkMutantRuleUnion(descriptors, wrong, "TestMutants") == nil {
 		test.Fatal("unexpected rule survived the union check")
 	}
 	wrong = append([]mutantRuleOwner(nil), shards...)
-	wrong[0].name = "TestMutants_planted_wrong_wrapper"
-	if checkMutantRuleUnion(descriptors, wrong, "TestMutants_") == nil {
+	wrong[0].name = "TestMutantsPlantedWrongWrapper"
+	if checkMutantRuleUnion(descriptors, wrong, "TestMutants") == nil {
 		test.Fatal("wrong wrapper survived the union check")
+	}
+	// Two registered slugs that capitalize to one wrapper name, each claimed by that one name.
+	sharing := append(
+		append([]registry.Descriptor(nil), descriptors...),
+		registry.Descriptor{Slug: "planted-rule-1b"},
+		registry.Descriptor{Slug: "planted-rule1b"},
+	)
+	shared := append(
+		append([]mutantRuleOwner(nil), shards...),
+		mutantRuleOwner{"TestMutantsPlantedRule1b", "planted-rule-1b"},
+		mutantRuleOwner{"TestMutantsPlantedRule1b", "planted-rule1b"},
+	)
+	if checkMutantRuleUnion(sharing, shared, "TestMutants") == nil {
+		test.Fatal("one wrapper name for two rules survived the union check")
 	}
 	test.Logf(
 		"mutant union: %d registry mutants exactly once in %d rule shards; %d matching product declarations",
@@ -165,7 +200,7 @@ func TestMutantsUnion(test *testing.T) {
 func TestMutantsPlantedFailure(test *testing.T) {
 	test.Parallel()
 	const slug = "no-underscore-dangle"
-	const shard = "TestMutants_no_underscore_dangle"
+	const shard = "TestMutantsNoUnderscoreDangle"
 	descriptor := mutantRuleDescriptor(test, slug)
 	change := mutantRuleMutation(test, descriptor)
 	// Prepare the same declared products independently before the probe's work.

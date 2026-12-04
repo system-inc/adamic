@@ -62,7 +62,19 @@ func TestFreshCorpusUnitsCoverEveryProgram(test *testing.T) {
 		}
 		digest := fmt.Sprintf("%x", sha256.Sum256([]byte(path)))
 		want := "TestFreshWrites_" + label.String() + "_" + digest[:12]
-		name := runtime.FuncForPC(reflect.ValueOf(freshCorpusTests[0][index]).Pointer()).Name()
+		function := runtime.FuncForPC(reflect.ValueOf(freshCorpusTests[0][index]).Pointer())
+		// The generated corpus_units_test.go keeps the underscores; a unit declared by hand in another file spells
+		// the same name in MixedCaps, each underscore-separated part capitalized and joined.
+		if file, _ := function.FileLine(function.Entry()); filepath.Base(file) != "corpus_units_test.go" {
+			var mixedCaps strings.Builder
+			for _, part := range strings.Split(want, "_") {
+				if part != "" {
+					mixedCaps.WriteString(strings.ToUpper(part[:1]) + part[1:])
+				}
+			}
+			want = mixedCaps.String()
+		}
+		name := function.Name()
 		if got := name[strings.LastIndex(name, ".")+1:]; got != want {
 			test.Fatalf("unit for %s: %s, want %s", path, got, want)
 		}

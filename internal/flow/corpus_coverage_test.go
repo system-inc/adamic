@@ -59,10 +59,34 @@ func corpusTestName(prefix, path string) string {
 	return prefix + "_" + label.String() + "_" + digest[:12]
 }
 
+// corpusUnitName is the name a unit for path is declared under in file. The generated corpus_units_test.go keeps
+// corpusTestName's underscores; a unit declared by hand in another file spells the same name in MixedCaps, each
+// underscore-separated part capitalized and joined, so its path and digest still pin it.
+func corpusUnitName(prefix, path, file string) string {
+	name := corpusTestName(prefix, path)
+	if file == "corpus_units_test.go" {
+		return name
+	}
+	var mixedCaps strings.Builder
+	for _, part := range strings.Split(name, "_") {
+		if part != "" {
+			mixedCaps.WriteString(strings.ToUpper(part[:1]) + part[1:])
+		}
+	}
+	return mixedCaps.String()
+}
+
 // functionName is the declared name of the function function reflects.
 func functionName(function reflect.Value) string {
 	name := runtime.FuncForPC(function.Pointer()).Name()
 	return name[strings.LastIndex(name, ".")+1:]
+}
+
+// functionFile is the base name of the file declaring the function function reflects.
+func functionFile(function reflect.Value) string {
+	runtimeFunction := runtime.FuncForPC(function.Pointer())
+	file, _ := runtimeFunction.FileLine(runtimeFunction.Entry())
+	return filepath.Base(file)
 }
 
 func TestFlowCorpusUnitsCoverEveryProgram(test *testing.T) {
@@ -98,7 +122,7 @@ func TestFlowCorpusUnitsCoverEveryProgram(test *testing.T) {
 			if path == "../oracle/testdata/timsort.a" || path == "../oracle/testdata/node_fs_directory_system.a" {
 				prefix = "TestFlow" + families[family]
 			}
-			want := corpusTestName(prefix, path)
+			want := corpusUnitName(prefix, path, functionFile(reflect.ValueOf(bindings[index])))
 			if got := functionName(reflect.ValueOf(bindings[index])); got != want {
 				test.Fatalf("unit for %s/%s: %s, want %s", families[family], path, got, want)
 			}

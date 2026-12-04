@@ -20,7 +20,7 @@ import (
 // the rule's slug: no numbered shard selects it (its unit is compilerAgreementRuleOwned), and no hash group or list
 // position decides which test runs it.
 const compilerAgreementRuleOwned = -1
-const compilerAgreementCheckerSanitizedPrefix = "TestCompilerAndStage1Agree_CheckerSanitized_"
+const compilerAgreementCheckerSanitizedPrefix = "TestCompilerAndStage1AgreeCheckerSanitized"
 const compilerAgreementSanitizedPlantedRule = "no-debugger"
 
 var compilerAgreementCheckerSanitizedDeclaration = regexp.MustCompile(
@@ -217,8 +217,8 @@ func compilerAgreementSubShardPlanted(test *testing.T, owner int) compilerAgreem
 }
 
 // compilerAgreementCheckerSanitizedOwners reads the per-rule wrappers from source and maps each rule's name to the test
-// that owns its sanitized checker.ts case. Every registered rule has exactly one wrapper, named by its slug, and every
-// declared test of the family has the wrapper's shape, so none runs outside the union.
+// that owns its sanitized checker.ts case. Every registered rule has exactly one wrapper, named by its slug
+// (ruleSlugTestName), and every declared test of the family has the wrapper's shape, so none runs outside the union.
 func compilerAgreementCheckerSanitizedOwners(
 	source []byte,
 	descriptors []registry.Descriptor,
@@ -232,15 +232,21 @@ func compilerAgreementCheckerSanitizedOwners(
 		names[descriptor.Slug] = descriptor.Name
 	}
 	owners := map[string]string{}
+	// Capitalizing drops the hyphens, so two slugs can name one test ("rule-1b" and "rule1b"); each test owns one rule.
+	tests := map[string]string{}
 	for _, wrapper := range wrappers {
 		test, slug := compilerAgreementCheckerSanitizedPrefix+string(wrapper[1]), string(wrapper[2])
 		name, ok := names[slug]
 		if !ok {
 			return nil, fmt.Errorf("%s names unregistered rule %s", test, slug)
 		}
-		if test != compilerAgreementCheckerSanitizedPrefix+strings.ReplaceAll(slug, "-", "_") {
+		if test != ruleSlugTestName(compilerAgreementCheckerSanitizedPrefix, slug) {
 			return nil, fmt.Errorf("%s runs rule %s", test, slug)
 		}
+		if tests[test] != "" {
+			return nil, fmt.Errorf("%s runs both %s and %s", test, tests[test], slug)
+		}
+		tests[test] = slug
 		if owners[name] != "" {
 			return nil, fmt.Errorf("rule %s is owned by %s and %s", slug, owners[name], test)
 		}
@@ -406,7 +412,7 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 			bytes.Replace(source, first[0], nil, 1),
 			wrapper(string(first[1]), compilerAgreementSanitizedPlantedRule)...,
 		),
-		"unregistered": append(append([]byte(nil), source...), wrapper("planted_rule", "planted-rule")...),
+		"unregistered": append(append([]byte(nil), source...), wrapper("PlantedRule", "planted-rule")...),
 	} {
 		if _, compilerAgreementCheckerSanitizedOwnersError := compilerAgreementCheckerSanitizedOwners(
 			broken,
@@ -414,6 +420,22 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 		); compilerAgreementCheckerSanitizedOwnersError == nil {
 			test.Fatalf("a %s sanitized checker wrapper survived the union check", planted)
 		}
+	}
+	// Two registered slugs that capitalize to one test name, each claimed by a wrapper of that name.
+	sharing := append(
+		append([]registry.Descriptor(nil), descriptors...),
+		registry.Descriptor{Name: "planted-rule-1b", Slug: "planted-rule-1b"},
+		registry.Descriptor{Name: "planted-rule1b", Slug: "planted-rule1b"},
+	)
+	shared := append(
+		append(append([]byte(nil), source...), wrapper("PlantedRule1b", "planted-rule-1b")...),
+		wrapper("PlantedRule1b", "planted-rule1b")...,
+	)
+	if _, compilerAgreementCheckerSanitizedOwnersError := compilerAgreementCheckerSanitizedOwners(
+		shared,
+		sharing,
+	); compilerAgreementCheckerSanitizedOwnersError == nil {
+		test.Fatal("one sanitized checker test name for two rules survived the union check")
 	}
 	seen := map[string]bool{}
 	owned := map[string]int{}
@@ -499,7 +521,7 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 		}
 	}
 	test.Logf(
-		"union: %d checker rules covered exactly once under ASan, each by its own %s<slug>; checker/all runs in consecutive groups on every side",
+		"union: %d checker rules covered exactly once under ASan, each by its own %s<Slug>; checker/all runs in consecutive groups on every side",
 		len(owned),
 		compilerAgreementCheckerSanitizedPrefix,
 	)
