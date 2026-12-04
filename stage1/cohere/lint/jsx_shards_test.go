@@ -555,14 +555,14 @@ func TestJsxSetupKeyNamesTheBuildsCompiler(test *testing.T) {
 		if compiler != "" {
 			environment = append(environment, "CC="+compiler)
 		}
-		command, ctx := lintBuildPhaseChild(
+		command, childContext := lintBuildPhaseChild(
 			test,
 			os.Args[0],
 			"-test.run=^TestJsxSetupKeyNamesTheBuildsCompiler$",
 			"-test.timeout=120s",
 		)
 		command.Env = environment
-		stdout, stderr, captureError := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(childContext, command)
 		output := append(stdout, stderr...)
 		if captureError != nil {
 			test.Fatalf("CC=%s: %v\n%s", compiler, captureError, output)
@@ -838,7 +838,7 @@ func TestJsxLintTreesShardDisagreement(test *testing.T) {
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
-	command, ctx := lintBuildPhaseChild(
+	command, childContext := lintBuildPhaseChild(
 		test,
 		executable,
 		"-test.run=^TestJsxLintTrees_[0-9]{3}$",
@@ -846,7 +846,7 @@ func TestJsxLintTreesShardDisagreement(test *testing.T) {
 		"-test.timeout=600s",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_JSX_SHARD_CHILD=1")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError == nil {
 		test.Fatalf("planted disagreement survived:\n%s", output)
@@ -912,13 +912,13 @@ func jsxUpstream(test *testing.T) []string {
 	value := shared("jsx-setup-upstream", func(value *sharedValue) {
 		directory, temporaryDirectoryError := os.MkdirTemp(sharedDirectory, "jsx-upstream-")
 		if temporaryDirectoryError != nil {
-			value.err = temporaryDirectoryError
+			value.makeError = temporaryDirectoryError
 			return
 		}
-		value.rows, value.err = jsxCaptureUpstream(".", directory)
+		value.rows, value.makeError = jsxCaptureUpstream(".", directory)
 	})
-	if value.err != nil {
-		test.Fatal(value.err)
+	if value.makeError != nil {
+		test.Fatal(value.makeError)
 	}
 	return append([]string(nil), value.rows...)
 }

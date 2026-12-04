@@ -334,7 +334,7 @@ func TestSuggestionAlongsideAutomaticFixPlantedFailure(test *testing.T) {
 // Workshop's, read and never built; TestProduct_ proves each builds alone).
 func TestSuggestionAlongsideAutomaticFixSetupIsRequired(test *testing.T) {
 	test.Parallel()
-	command, ctx := lintBuildPhaseChild(
+	command, childContext := lintBuildPhaseChild(
 		test,
 		os.Args[0],
 		"-test.run=^TestSuggestionAlongsideAutomaticFix_002$",
@@ -342,7 +342,7 @@ func TestSuggestionAlongsideAutomaticFixSetupIsRequired(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_SUGGESTION_ALONGSIDE_PLANT=")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError != nil ||
 		!bytes.Contains(output, []byte("--- PASS: TestSuggestionAlongsideAutomaticFix_002")) ||

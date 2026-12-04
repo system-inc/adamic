@@ -27312,14 +27312,14 @@ func TestCompilerAndStage1AgreePlantedDisagreement(test *testing.T) {
 	failures := 0
 	for _, shard := range []int{target - 1, target, target + 1} {
 		name := fmt.Sprintf("TestCompilerAndStage1Agree_%03d", shard)
-		command, ctx, cancel := compilerAgreementCommand(
+		command, commandContext, cancel := compilerAgreementCommand(
 			os.Args[0],
 			"-test.run=^"+name+"$",
 			"-test.timeout=90s",
 			"-test.v",
 		)
 		command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-		stdout, stderr, captureError := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(commandContext, command)
 		output := append(stdout, stderr...)
 		cancel()
 		if shard == target {

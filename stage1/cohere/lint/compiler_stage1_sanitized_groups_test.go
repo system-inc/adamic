@@ -547,7 +547,7 @@ func TestCompilerAndStage1AgreeSanitizedPlantedDisagreement(test *testing.T) {
 		test.Fatal(compilerAgreementCheckerSanitizedOwnersError)
 	}
 	owner := owners[compilerAgreementSanitizedPlantedRule]
-	command, ctx, cancel := compilerAgreementCommand(
+	command, commandContext, cancel := compilerAgreementCommand(
 		os.Args[0],
 		"-test.run=^"+compilerAgreementCheckerSanitizedPrefix,
 		"-test.skip=^TestProduct_",
@@ -555,7 +555,7 @@ func TestCompilerAndStage1AgreeSanitizedPlantedDisagreement(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
 	cancel()
 	if captureError == nil ||
@@ -861,7 +861,7 @@ func TestCompilerAndStage1AgreeCheckerSanitizedNoUselessConstructor(test *testin
 	compilerAgreementCheckerSanitized(test, "no-useless-constructor")
 }
 
-func TestCompilerAndStage1AgreeCheckerSanitizedNoVar(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoVarKeyword(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-var")
 }
@@ -886,7 +886,7 @@ func TestCompilerAndStage1AgreeCheckerSanitizedPreferTemplate(test *testing.T) {
 	compilerAgreementCheckerSanitized(test, "prefer-template")
 }
 
-func TestCompilerAndStage1AgreeCheckerSanitizedReactForwardRefUsesRef(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedReactForwardRefUsesReference(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "react-forward-ref-uses-ref")
 }
@@ -951,7 +951,7 @@ func TestCompilerAndStage1AgreeCheckerSanitizedUnicodeBom(test *testing.T) {
 	compilerAgreementCheckerSanitized(test, "unicode-bom")
 }
 
-func TestCompilerAndStage1AgreeCheckerSanitizedVarsOnTop(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedVarDeclarationsOnTop(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "vars-on-top")
 }
@@ -977,14 +977,14 @@ func TestCompilerAndStage1AgreeSubShardPlantedDisagreement(test *testing.T) {
 		))
 		parts += split.Parts
 	}
-	command, ctx, cancel := compilerAgreementCommand(
+	command, commandContext, cancel := compilerAgreementCommand(
 		os.Args[0],
 		"-test.run=^TestCompilerAndStage1Agree_("+strings.Join(shards, "|")+")_[0-9]+$",
 		"-test.timeout=90s",
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_COMPILER_AGREEMENT_PROBE=1")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	output := append(stdout, stderr...)
 	cancel()
 	if captureError == nil || bytes.Count(output, []byte("--- FAIL:")) != len(owners) {
@@ -1140,7 +1140,7 @@ func TestCompilerAndStage1Agree_6564_25(test *testing.T) {
 	compilerAgreementSubShard(test, 6564, 25)
 }
 
-func TestCompilerAndStage1AgreeCheckerSanitizedNoCondAssign(test *testing.T) {
+func TestCompilerAndStage1AgreeCheckerSanitizedNoConditionAssign(test *testing.T) {
 	test.Parallel()
 	compilerAgreementCheckerSanitized(test, "no-cond-assign")
 }

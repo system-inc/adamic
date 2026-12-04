@@ -145,7 +145,7 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 	}
 	for {
 		var listedPackage struct {
-			Dir                                                             string
+			Directory                                                       string `json:"Dir"`
 			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, EmbedFiles []string
 			Module                                                          *struct{ GoMod string }
 		}
@@ -166,7 +166,7 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 			listedPackage.EmbedFiles,
 		} {
 			for _, name := range names {
-				add(filepath.Join(listedPackage.Dir, name))
+				add(filepath.Join(listedPackage.Directory, name))
 			}
 		}
 		if listedPackage.Module != nil && listedPackage.Module.GoMod != "" {
@@ -295,12 +295,13 @@ func compilationProductKinds(test *testing.T, kinds []string) string {
 				}
 				return nil
 			})
-			data, err := os.ReadFile(filepath.Join(product, kind))
-			if err == nil {
-				err = executable.Write(filepath.Join(directory, kind), data)
+			data, readError := os.ReadFile(filepath.Join(product, kind))
+			if readError != nil {
+				test.Error(readError)
+				return
 			}
-			if err != nil {
-				test.Error(err)
+			if writeError := executable.Write(filepath.Join(directory, kind), data); writeError != nil {
+				test.Error(writeError)
 			}
 		}()
 	}

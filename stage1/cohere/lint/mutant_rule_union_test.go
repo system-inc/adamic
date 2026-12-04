@@ -86,10 +86,24 @@ func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRule
 	return owners
 }
 
+// ruleSlugTestWords spells the slugs whose hyphenated words are abbreviations, since a test name is read by the
+// house's vocabulary and a slug is upstream's. no-var and vars-on-top mean JavaScript's var keyword, which has no
+// longer word, so they take the keyword's own spellings (VarKeyword, VarDeclarations), and forward-ref keeps React's
+// forwardRef while the ref it must use is a reference.
+var ruleSlugTestWords = map[string]string{
+	"no-cond-assign":             "NoConditionAssign",
+	"no-var":                     "NoVarKeyword",
+	"react-forward-ref-uses-ref": "ReactForwardRefUsesReference",
+	"vars-on-top":                "VarDeclarationsOnTop",
+}
+
 // ruleSlugTestName is the test a rule's slug names in a per-rule family: the prefix, then each hyphenated part of the
 // slug with its first letter capitalized, so "no-underscore-dangle" under "TestMutants" is
-// TestMutantsNoUnderscoreDangle.
+// TestMutantsNoUnderscoreDangle, or the slug's spelling in ruleSlugTestWords, so "no-var" is TestMutantsNoVarKeyword.
 func ruleSlugTestName(prefix, slug string) string {
+	if words, spelled := ruleSlugTestWords[slug]; spelled {
+		return prefix + words
+	}
 	var name strings.Builder
 	name.WriteString(prefix)
 	for _, part := range strings.Split(slug, "-") {

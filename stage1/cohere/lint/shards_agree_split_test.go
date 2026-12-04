@@ -85,7 +85,7 @@ func testShardsAgree(test *testing.T, shard int) {
 	want, wantCount := testShardsAgreeLeafReferences(test, leaf)
 	type answer struct {
 		output, count []byte
-		err           error
+		runError      error
 	}
 	answers := make([]answer, len(testShardsAgreePasses))
 	// The counts are independent passes over the same manifest, so running them at most the parent's share at a time
@@ -98,9 +98,9 @@ func testShardsAgree(test *testing.T, shard int) {
 			defer workers.Done()
 			share <- struct{}{}
 			defer func() { <-share }()
-			answers[index].output, answers[index].err = shards.Run(leaf.Binary, leaf.Manifest, count, false)
-			if answers[index].err == nil {
-				answers[index].count, answers[index].err = shards.Run(leaf.Binary, leaf.Manifest, count, true)
+			answers[index].output, answers[index].runError = shards.Run(leaf.Binary, leaf.Manifest, count, false)
+			if answers[index].runError == nil {
+				answers[index].count, answers[index].runError = shards.Run(leaf.Binary, leaf.Manifest, count, true)
 			}
 		}(index, testShardsAgreeCount(pass.Count))
 	}
@@ -108,8 +108,8 @@ func testShardsAgree(test *testing.T, shard int) {
 	for index, pass := range testShardsAgreePasses {
 		count := testShardsAgreeCount(pass.Count)
 		got := answers[index]
-		if got.err != nil {
-			test.Fatal(got.err)
+		if got.runError != nil {
+			test.Fatal(got.runError)
 		}
 		if diff := difference(got.output, want); diff != "" {
 			test.Fatalf("%d shards: %s", count, diff)
@@ -258,10 +258,10 @@ func testShardsAgreeRows(test *testing.T, rows []string) []string {
 		)
 	}
 	var matches []string
-	var err error
-	buildcache.Keying(func() { matches, err = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
-	if err != nil {
-		test.Fatal(err)
+	var globError error
+	buildcache.Keying(func() { matches, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	if len(matches) == 0 {
 		test.Fatalf("no compiler files under %s", source)
@@ -521,9 +521,9 @@ func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[stri
 	)
 	// The rows hold the Go oracle's classifications, so the oracle's bytes key them: its build arguments live in
 	// oracle_product_test.go, which these files don't name.
-	oracle, err := os.ReadFile(lintGoOracleProduct(test))
-	if err != nil {
-		test.Fatal(err)
+	oracle, oracleReadError := os.ReadFile(lintGoOracleProduct(test))
+	if oracleReadError != nil {
+		test.Fatal(oracleReadError)
 	}
 	inputs.Flags = append(inputs.Flags, fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(oracle)))
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
@@ -531,9 +531,10 @@ func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[stri
 		test.Fatal("set ADAMIC_TYPESCRIPT_SOURCE to pinned TypeScript checkout")
 	}
 	var paths []string
-	buildcache.Keying(func() { paths, err = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
-	if err != nil {
-		test.Fatal(err)
+	var globError error
+	buildcache.Keying(func() { paths, globError = filepath.Glob(filepath.Join(source, "src/compiler/*.ts")) })
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	if len(paths) == 0 {
 		test.Fatalf("no compiler files under %s", source)
@@ -541,9 +542,10 @@ func testShardsAgreePreparedInputs(test *testing.T) (buildcache.Inputs, map[stri
 	hash := sha256.New()
 	for _, path := range paths {
 		var data []byte
-		buildcache.Keying(func() { data, err = os.ReadFile(path) })
-		if err != nil {
-			test.Fatal(err)
+		var readError error
+		buildcache.Keying(func() { data, readError = os.ReadFile(path) })
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		sources[path] = data
 		// Named inside the TypeScript checkout, not by where this machine keeps it (#t37sw0f).
@@ -634,36 +636,40 @@ func testShardsAgreeReferences(test *testing.T) string {
 					defer workers.Done()
 					share <- struct{}{}
 					defer func() { <-share }()
-					output, err := testShardsAgreeRun(
+					output, referenceError := testShardsAgreeRun(
 						"",
 						nil,
 						products.Binary,
 						append([]string{"--manifest", path}, mode.arguments...)...,
 					)
-					if err == nil {
+					if referenceError == nil {
 						// The answer names the rows' files, which this product names by the roots a reader supplies
 						// (#tqrqx60); a text Absolute would not read back as it was is refused rather than compared
 						// wrongly.
 						output = restore(output)
 						relative := buildcache.Relative(string(output))
 						if buildcache.Absolute(relative) != string(output) {
-							err = fmt.Errorf("%s%s does not read back through Absolute", job.label, mode.extension)
+							referenceError = fmt.Errorf(
+								"%s%s does not read back through Absolute",
+								job.label,
+								mode.extension,
+							)
 						} else {
-							err = os.WriteFile(
+							referenceError = os.WriteFile(
 								filepath.Join(referencesDirectory, job.label+mode.extension),
 								[]byte(relative),
 								0o644,
 							)
 						}
 					}
-					failures[2*index+modeIndex] = err
+					failures[2*index+modeIndex] = referenceError
 				}()
 			}
 		}
 		workers.Wait()
-		for _, err := range failures {
-			if err != nil {
-				return err
+		for _, referenceError := range failures {
+			if referenceError != nil {
+				return referenceError
 			}
 		}
 		return nil

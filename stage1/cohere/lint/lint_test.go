@@ -130,13 +130,13 @@ func buildPort(test *testing.T, directory string, sanitize bool) string {
 	test.Helper()
 	if isPackage(directory) {
 		value := shared(fmt.Sprintf("port sanitize=%t", sanitize), func(value *sharedValue) {
-			value.path, value.err = sharedPath("scanner")
-			if value.err == nil {
-				value.err = buildPortTo(directory, sanitize, value.path)
+			value.path, value.makeError = sharedPath("scanner")
+			if value.makeError == nil {
+				value.makeError = buildPortTo(directory, sanitize, value.path)
 			}
 		})
-		if value.err != nil {
-			test.Fatal(value.err)
+		if value.makeError != nil {
+			test.Fatal(value.makeError)
 		}
 		return value.path
 	}
@@ -313,13 +313,13 @@ func upstreamFrom(test *testing.T, sourceRoot string) []string {
 		value := shared("upstream", func(value *sharedValue) {
 			directory, temporaryDirectoryError := os.MkdirTemp(sharedDirectory, "upstream-")
 			if temporaryDirectoryError != nil {
-				value.err = temporaryDirectoryError
+				value.makeError = temporaryDirectoryError
 				return
 			}
-			value.rows, value.err = captureUpstream(sourceRoot, directory)
+			value.rows, value.makeError = captureUpstream(sourceRoot, directory)
 		})
-		if value.err != nil {
-			test.Fatal(value.err)
+		if value.makeError != nil {
+			test.Fatal(value.makeError)
 		}
 		test.Logf("cohere cases: %d unique source/rule/options combinations", len(value.rows))
 		return append([]string(nil), value.rows...)
@@ -368,8 +368,8 @@ func checkRecoveryRefusal(test *testing.T, oracle, binary, directory, row string
 		test.Fatal(absolutePathError)
 	}
 	for _, side := range []struct {
-		name string
-		args []string
+		name      string
+		arguments []string
 	}{
 		{binary, []string{"--manifest", path}},
 		{"node", []string{
@@ -380,10 +380,10 @@ func checkRecoveryRefusal(test *testing.T, oracle, binary, directory, row string
 			path,
 		}},
 	} {
-		command := exec.Command(side.name, side.args...)
+		command := exec.Command(side.name, side.arguments...)
 		if side.name == "node" {
 			// Node is a tool, the one internal/toolchain resolves, as execute runs it.
-			command = toolchain.Command(side.name, side.args...)
+			command = toolchain.Command(side.name, side.arguments...)
 		}
 		output, temporaryFileError := os.CreateTemp(test.TempDir(), "recovery-refusal-")
 		if temporaryFileError != nil {
@@ -690,13 +690,13 @@ func emittedJavaScript(test *testing.T, directory string) string {
 	test.Helper()
 	if isPackage(directory) {
 		value := shared("emitted JavaScript", func(value *sharedValue) {
-			value.path, value.err = sharedPath("lint.mjs")
-			if value.err == nil {
-				value.err = emitJavaScriptTo(directory, value.path)
+			value.path, value.makeError = sharedPath("lint.mjs")
+			if value.makeError == nil {
+				value.makeError = emitJavaScriptTo(directory, value.path)
 			}
 		})
-		if value.err != nil {
-			test.Fatal(value.err)
+		if value.makeError != nil {
+			test.Fatal(value.makeError)
 		}
 		return value.path
 	}

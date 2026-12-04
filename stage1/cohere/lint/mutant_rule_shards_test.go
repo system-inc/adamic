@@ -554,12 +554,12 @@ func TestProduct_LintMutantNoUselessConstructor(test *testing.T) {
 	requireMutantRuleProduct(test, "no-useless-constructor")
 }
 
-func TestMutantsNoVar(test *testing.T) {
+func TestMutantsNoVarKeyword(test *testing.T) {
 	test.Parallel()
 	mutantRuleShard(test, "no-var")
 }
 
-func TestProduct_LintMutantNoVar(test *testing.T) {
+func TestProduct_LintMutantNoVarKeyword(test *testing.T) {
 	test.Parallel()
 	requireMutantRuleProduct(test, "no-var")
 }
@@ -604,12 +604,12 @@ func TestProduct_LintMutantPreferTemplate(test *testing.T) {
 	requireMutantRuleProduct(test, "prefer-template")
 }
 
-func TestMutantsReactForwardRefUsesRef(test *testing.T) {
+func TestMutantsReactForwardRefUsesReference(test *testing.T) {
 	test.Parallel()
 	mutantRuleShard(test, "react-forward-ref-uses-ref")
 }
 
-func TestProduct_LintMutantReactForwardRefUsesRef(test *testing.T) {
+func TestProduct_LintMutantReactForwardRefUsesReference(test *testing.T) {
 	test.Parallel()
 	requireMutantRuleProduct(test, "react-forward-ref-uses-ref")
 }
@@ -734,22 +734,22 @@ func TestProduct_LintMutantUnicodeBom(test *testing.T) {
 	requireMutantRuleProduct(test, "unicode-bom")
 }
 
-func TestMutantsVarsOnTop(test *testing.T) {
+func TestMutantsVarDeclarationsOnTop(test *testing.T) {
 	test.Parallel()
 	mutantRuleShard(test, "vars-on-top")
 }
 
-func TestProduct_LintMutantVarsOnTop(test *testing.T) {
+func TestProduct_LintMutantVarDeclarationsOnTop(test *testing.T) {
 	test.Parallel()
 	requireMutantRuleProduct(test, "vars-on-top")
 }
 
-func TestMutantsNoCondAssign(test *testing.T) {
+func TestMutantsNoConditionAssign(test *testing.T) {
 	test.Parallel()
 	mutantRuleShard(test, "no-cond-assign")
 }
 
-func TestProduct_LintMutantNoCondAssign(test *testing.T) {
+func TestProduct_LintMutantNoConditionAssign(test *testing.T) {
 	test.Parallel()
 	requireMutantRuleProduct(test, "no-cond-assign")
 }

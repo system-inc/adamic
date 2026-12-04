@@ -45,7 +45,7 @@ func TestShardsAgree_SetupRequired(test *testing.T) {
 	test.Parallel()
 	// The selected leaf, without Setup, looks up the prepared corpus itself, inheriting this run's products (a
 	// runner's are Workshop's, read and never built; TestProduct_ proves it builds alone).
-	command, ctx := lintBuildPhaseChild(
+	command, childContext := lintBuildPhaseChild(
 		test,
 		os.Args[0],
 		"-test.run=^TestShardsAgree_000$",
@@ -53,7 +53,7 @@ func TestShardsAgree_SetupRequired(test *testing.T) {
 		"-test.v",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_SHARDS_AGREE_LEAF=0")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if captureError != nil ||
 		!bytes.Contains(output, []byte("--- PASS: TestShardsAgree_000")) ||
@@ -98,7 +98,7 @@ func TestProfileCompilationPlantedFailure(test *testing.T) {
 	if executableError != nil {
 		test.Fatal(executableError)
 	}
-	command, ctx := lintBuildPhaseChild(
+	command, childContext := lintBuildPhaseChild(
 		test,
 		executable,
 		"-test.run=^TestProfileCompilation_000$",
@@ -106,7 +106,7 @@ func TestProfileCompilationPlantedFailure(test *testing.T) {
 		"-test.timeout=600s",
 	)
 	command.Env = append(os.Environ(), "ADAMIC_PROFILE_COMPILATION_PLANT=1")
-	stdout, stderr, captureError := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(childContext, command)
 	output := append(stdout, stderr...)
 	if command.ProcessState == nil {
 		test.Fatalf("planted-failure child did not complete: %v", captureError)

@@ -36,10 +36,10 @@ import (
 var sharedDirectory string
 
 type sharedValue struct {
-	once sync.Once
-	path string
-	rows []string
-	err  error
+	once      sync.Once
+	path      string
+	rows      []string
+	makeError error
 }
 
 var sharedValues sync.Map
