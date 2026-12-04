@@ -25,16 +25,16 @@ var nodeWasiWorkingDirectoryBaseline = []string{
 	"proc_exit",
 }
 
-// nodeWasiCwdEnabled skips a test not opted in by ADAMIC_TEST_WASI=1, and fails one opted in without WASI_SYSROOT
-// rather than skipping it (#p3rd3vn).
-func nodeWasiCwdEnabled(test *testing.T) {
+// nodeWasiWorkingDirectoryEnabled skips a test not opted in by ADAMIC_TEST_WASI=1, and fails one opted in without
+// WASI_SYSROOT rather than skipping it (#p3rd3vn).
+func nodeWasiWorkingDirectoryEnabled(test *testing.T) {
 	test.Helper()
 	wasitest.Require(test, "ADAMIC_TEST_WASI")
 }
 
 func nodeWasiWorkingDirectoryRuntime(test *testing.T, host bool) {
 	test.Helper()
-	nodeWasiCwdEnabled(test)
+	nodeWasiWorkingDirectoryEnabled(test)
 	source := ""
 	if host {
 		source = "#define ADAMIC_NODE_HOST 1\n"
@@ -59,7 +59,7 @@ func TestProduct_NodeWasiWorkingDirectoryRuntime_001(test *testing.T) {
 
 func nodeWasiWorkingDirectoryImports(test *testing.T, variant int) {
 	test.Helper()
-	nodeWasiCwdEnabled(test)
+	nodeWasiWorkingDirectoryEnabled(test)
 	source := `#include "adamic.h"
 #include "node_cwd_wasi.h"
 int main(int argc, char **argv) {
@@ -132,7 +132,7 @@ func TestNodeWasiWorkingDirectoryStartupMutant(test *testing.T) {
 
 func nodeWasiWorkingDirectoryAgreement(test *testing.T, variant int) {
 	test.Helper()
-	nodeWasiCwdEnabled(test)
+	nodeWasiWorkingDirectoryEnabled(test)
 	directory := test.TempDir()
 	first := filepath.Join(directory, "first")
 	moved := filepath.Join(first, "nested")

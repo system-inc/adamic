@@ -110,17 +110,17 @@ func longUnicodePortability(test *testing.T, compiler string) {
 	}
 	source := C(program)
 	flags = append(flags, native_runtime.FeatureFlags(source)...)
-	compilerPath, err := exec.LookPath(compiler)
-	if err != nil {
-		test.Fatal(err)
+	compilerPath, lookPathError := exec.LookPath(compiler)
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	version, err := exec.Command(compilerPath, "--version").CombinedOutput()
-	if err != nil {
-		test.Fatal(err)
+	version, versionError := exec.Command(compilerPath, "--version").CombinedOutput()
+	if versionError != nil {
+		test.Fatal(versionError)
 	}
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		test.Fatal(err)
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	kept := files[:0]
 	for _, file := range files {
@@ -132,11 +132,11 @@ func longUnicodePortability(test *testing.T, compiler string) {
 		}
 		kept = append(kept, file)
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		test.Fatal(err)
+	cache, userCacheDirectoryError := os.UserCacheDir()
+	if userCacheDirectoryError != nil {
+		test.Fatal(userCacheDirectoryError)
 	}
-	library, err := native_runtime.CachedRuntime(
+	library, cachedRuntimeError := native_runtime.CachedRuntime(
 		kept,
 		flags,
 		compilerPath,
@@ -144,8 +144,8 @@ func longUnicodePortability(test *testing.T, compiler string) {
 		filepath.Join(cache, "adamic", "c-portability"),
 		os.Stderr,
 	)
-	if err != nil {
-		test.Fatal(err)
+	if cachedRuntimeError != nil {
+		test.Fatal(cachedRuntimeError)
 	}
 	main := filepath.Join(directory, "main.c")
 	if writeError := os.WriteFile(main, []byte(source), 0o644); writeError != nil {
@@ -155,9 +155,9 @@ func longUnicodePortability(test *testing.T, compiler string) {
 	arguments := append(append([]string{}, flags...), "-no-pie", "-I", filepath.Dir(library), main, "-o", binary)
 	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 	arguments = append(arguments, "-lm")
-	output, err := exec.Command(compilerPath, arguments...).CombinedOutput()
-	if err != nil || len(output) != 0 {
-		test.Fatalf("%s build: %v\n%s", compiler, err, output)
+	output, buildError := exec.Command(compilerPath, arguments...).CombinedOutput()
+	if buildError != nil || len(output) != 0 {
+		test.Fatalf("%s build: %v\n%s", compiler, buildError, output)
 	}
 	if got := portabilityRun(test, binary); !bytes.Equal(got, want) {
 		test.Fatalf("%s native output differs from source Node: got %q, want %q", compiler, got, want)

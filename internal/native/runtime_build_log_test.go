@@ -94,13 +94,13 @@ func TestRuntimeArchiveLogsItsCompilesAndItsHit(test *testing.T) {
 			test.Fatal(compileRuntimeError)
 		}
 	})
-	quietArchive, err := os.ReadFile(filepath.Join(quiet, "runtime.a"))
-	if err != nil {
-		test.Fatal(err)
+	quietArchive, quietReadError := os.ReadFile(filepath.Join(quiet, "runtime.a"))
+	if quietReadError != nil {
+		test.Fatal(quietReadError)
 	}
-	loggedArchive, err := os.ReadFile(filepath.Join(logged, "runtime.a"))
-	if err != nil {
-		test.Fatal(err)
+	loggedArchive, loggedReadError := os.ReadFile(filepath.Join(logged, "runtime.a"))
+	if loggedReadError != nil {
+		test.Fatal(loggedReadError)
 	}
 	if !bytes.Equal(quietArchive, loggedArchive) {
 		test.Fatal("the archive compiled with ADAMIC_BUILD_LOG set differs from the one compiled without it")
@@ -136,15 +136,16 @@ func TestRuntimeArchiveLogsItsCompilesAndItsHit(test *testing.T) {
 	for _, want := range []string{"miss", "hit"} {
 		var library string
 		lines := loggedSteps(test, func() {
-			if library, err = native_runtime.CachedRuntime(
+			var cachedRuntimeError error
+			if library, cachedRuntimeError = native_runtime.CachedRuntime(
 				files,
 				native_runtime.Flags(native_runtime.Options{}),
 				compiler,
 				"build log test",
 				cache,
 				os.Stderr,
-			); err != nil {
-				test.Fatal(err)
+			); cachedRuntimeError != nil {
+				test.Fatal(cachedRuntimeError)
 			}
 		})
 		key := filepath.Base(filepath.Dir(library))[:12]
