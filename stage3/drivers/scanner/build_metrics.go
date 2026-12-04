@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,33 +16,55 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
+// usageError is a command line the measurement can't run with, which exits 2 where every other failure exits 1.
+var usageError = errors.New("usage")
+
 func main() {
-	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: build_metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS")
-		os.Exit(2)
+	failed, runError := run(os.Args[1:])
+	if runError != nil {
+		exitCode := 1
+		if errors.Is(runError, usageError) {
+			exitCode = 2
+		}
+		// Ignored: the exit code already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, runError)
+		os.Exit(exitCode)
 	}
-	var jobs int
-	if _, scanError := fmt.Sscan(os.Args[3], &jobs); scanError != nil || jobs < 1 {
-		fmt.Fprintln(os.Stderr, "jobs must be positive")
-		os.Exit(2)
-	}
-	source, readError := os.ReadFile(os.Args[1])
-	if readError != nil || len(source) == 0 {
-		fmt.Fprintln(os.Stderr, "generated C must exist and be nonempty:", readError)
+	if failed {
 		os.Exit(1)
 	}
-	out, absolutePathError := filepath.Abs(os.Args[2])
-	if absolutePathError != nil {
-		panic(absolutePathError)
+}
+
+// run measures native.Build on the generated C arguments name, writes the report into a new output directory and
+// prints it. It answers whether a build failed, which the report records, and an error when it couldn't measure.
+func run(arguments []string) (bool, error) {
+	if len(arguments) != 3 {
+		return false, fmt.Errorf("%w: build_metrics GENERATED_C NEW_OUTPUT_DIRECTORY JOBS", usageError)
 	}
+	var jobs int
+	if _, scanError := fmt.Sscan(arguments[2], &jobs); scanError != nil || jobs < 1 {
+		return false, fmt.Errorf("%w: jobs must be positive", usageError)
+	}
+	source, readError := os.ReadFile(arguments[0])
+	if readError != nil || len(source) == 0 {
+		return false, fmt.Errorf("generated C must exist and be nonempty: %v", readError)
+	}
+	out, absolutePathError := filepath.Abs(arguments[1])
+	if absolutePathError != nil {
+		return false, absolutePathError
+	}
+	// A directory that already exists is refused, so a run never replaces earlier measurements or their cache.
 	if createDirectoryError := os.Mkdir(out, 0o755); createDirectoryError != nil {
-		panic(createDirectoryError) // Never replace earlier measurements or their cache.
+		return false, createDirectoryError
 	}
 	if setenvError := os.Setenv("XDG_CACHE_HOME", filepath.Join(out, "cache")); setenvError != nil {
-		panic(setenvError)
+		return false, setenvError
 	}
-	os.Unsetenv("ADAMIC_NATIVE_SPLIT")
-	os.Unsetenv("ADAMIC_GATE_UNCACHED")
+	for _, name := range []string{"ADAMIC_NATIVE_SPLIT", "ADAMIC_GATE_UNCACHED"} {
+		if unsetenvError := os.Unsetenv(name); unsetenvError != nil {
+			return false, unsetenvError
+		}
+	}
 	report := map[string]any{
 		"generated_c_bytes": len(source), "generated_c_lines": strings.Count(string(source), "\n"),
 		"jobs": jobs, "flags": native_runtime.Flags(native_runtime.Options{}),
@@ -52,7 +75,7 @@ func main() {
 		"",
 		native_runtime.Options{},
 	); runtimeLibraryError != nil {
-		panic(runtimeLibraryError)
+		return false, runtimeLibraryError
 	}
 	report["runtime_preparation_seconds"] = time.Since(start).Seconds()
 	failed := false
@@ -75,14 +98,14 @@ func main() {
 	}
 	data, encodeError := json.MarshalIndent(report, "", "  ")
 	if encodeError != nil {
-		panic(encodeError)
+		return false, encodeError
 	}
 	data = append(data, '\n')
 	if writeError := os.WriteFile(filepath.Join(out, "report.json"), data, 0o644); writeError != nil {
-		panic(writeError)
+		return false, writeError
 	}
-	fmt.Print(string(data))
-	if failed {
-		os.Exit(1)
+	if _, printError := os.Stdout.Write(data); printError != nil {
+		return false, printError
 	}
+	return failed, nil
 }
