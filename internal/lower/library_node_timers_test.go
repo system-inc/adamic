@@ -78,6 +78,7 @@ setTimeout(() => { console.log('none'); });`)
 // Refused before it reaches the host, as :355's floating task (TestPromiseIntoVoidRefusesTimerCallbacks).
 func TestNodeTimersStayLoud(test *testing.T) {
 	test.Parallel()
+	const heldClear = "node:timers.clearTimeout of a value that may be an object with an _onTimeout method or accessor, which Node reads"
 	for source, want := range map[string]string{
 		"setTimeout((...names: string[]) => { console.log(names.join()); }, 1, 'a');":   "node:timers.setTimeout with a generic, this-typed or rest-parameter callback",
 		"const handle = setTimeout(() => {}, 1); handle.unref();":                       "node:timers.Timeout.unref",
@@ -85,7 +86,7 @@ func TestNodeTimersStayLoud(test *testing.T) {
 		"const handle = setTimeout(() => {}, 1); const cleared = clearTimeout(handle);": "node:timers.clearTimeout used as a value; call it as a statement",
 		"clearTimeout({ _onTimeout: 1 });":                                              "node:timers.clearTimeout of an object with an _onTimeout property, which Node unenrolls",
 		"class Holder { get _onTimeout(): number { return 1; } } const held: unknown = new Holder(); " +
-			"clearTimeout(held);": "node:timers.clearTimeout of a value that may be an object with an _onTimeout method or accessor, which Node reads",
+			"clearTimeout(held);": heldClear,
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
@@ -186,6 +187,7 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 	test.Parallel()
 	const setView = "node:timers.setTimeout value needs exactly (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown, not "
 	const clearView = "node:timers.clearTimeout value needs exactly (timeoutId: unknown) => void, not "
+	const declaredClear = "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads"
 	for source, want := range map[string]string{
 		// System's slot as rulings.md:314 had it before the ruling.
 		"interface Host { setTimeout?<A extends unknown[]>(callback: (...args: NoInfer<A>) => void, ms: number, " +
@@ -212,7 +214,8 @@ func TestNodeTimerValuesNeedTheirView(test *testing.T) {
 		"interface Host { clearTimeout(timeoutId: NodeJS.Timeout): void; }\n" +
 			"const host: Host = { clearTimeout };": clearView,
 		"class Holder { get _onTimeout(): number { return 1; } }\n" +
-			"interface Host { clearTimeout(timeoutId: unknown): void; }\nconst host: Host = { clearTimeout };": "node:timers.clearTimeout value where the program declares an _onTimeout method or accessor, which Node reads",
+			"interface Host { clearTimeout(timeoutId: unknown): void; }\n" +
+			"const host: Host = { clearTimeout };": declaredClear,
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
@@ -247,20 +250,23 @@ func TestNodeTimerValueOptionalCallbackIsRefused(test *testing.T) {
 func TestNodeTimerValueViewsNotYet(test *testing.T) {
 	test.Parallel()
 	const ruled = "type Ruled = (callback: (label?: unknown) => void, ms: number, label?: unknown) => unknown;\nconst ruled: Ruled = setTimeout;\n"
+	const bindNotYet = "bind of a function that observes its argument count or collects rest arguments"
 	for source, want := range map[string]string{
 		ruled +
 			"type Spread = (...values: [callback: (label?: unknown) => void, ms: number, " +
-			"label: string]) => unknown;\nconst spread: Spread = ruled;\nspread(() => {}, 1, 'tuple');": "a tuple is held as an object",
+			"label: string]) => unknown;\nconst spread: Spread = ruled;\n" +
+			"spread(() => {}, 1, 'tuple');": "a tuple is held as an object",
 		ruled +
 			"type Spread = (...values: [callback: (label?: unknown, extra?: unknown) => void, ms: number, " +
 			"label: string, extra: string]) => unknown;\nconst spread: Spread = ruled;\n" +
 			"spread(() => {}, 1, 'L', 'X');": "a tuple is held as an object",
 		ruled +
-			"const bound = ruled.bind(undefined, (x?: unknown) => console.log(String(x)));\nbound(1, 'bound');": "bind of a function that observes its argument count or collects rest arguments",
+			"const bound = ruled.bind(undefined, (x?: unknown) => console.log(String(x)));\n" +
+			"bound(1, 'bound');": bindNotYet,
 		ruled +
 			"type Four = (callback: (label?: unknown, extra?: unknown) => void, ms: number, label: string, " +
 			"extra: string) => unknown;\nconst four: Four = ruled;\n" +
-			"const bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": "bind of a function that observes its argument count or collects rest arguments",
+			"const bound = four.bind(undefined, () => {});\nbound(1, 'L', 'X');": bindNotYet,
 	} {
 		test.Run(source, func(test *testing.T) {
 			test.Parallel()
