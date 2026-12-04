@@ -218,7 +218,8 @@ func writeFusion(test *testing.T, name, header string, audited, derived, pending
 		},
 		{
 			name + "-pending.txt",
-			"Differences from arm64 Node no auditor reproduces yet. These allow nothing: each is red on arm64 until it's audited onto " +
+			"Differences from arm64 Node no auditor reproduces yet. These allow nothing: each is red on arm64 " +
+				"until it's audited onto " +
 				name +
 				".txt or fixed (#t3rw158).",
 			pending,

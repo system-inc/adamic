@@ -28,7 +28,8 @@ func debugPathFixture(test *testing.T, root string) string {
 			root,
 			"lib",
 			"value.a",
-		): "export function imported(n: number): number {\n if (n > 0) return imported(n - 1) + n;\n return n + 2;\n}\n",
+		): "export function imported(n: number): number {\n if (n > 0) return imported(n - 1) + n;\n" +
+			" return n + 2;\n}\n",
 	} {
 		if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)

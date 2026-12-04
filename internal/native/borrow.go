@@ -22,8 +22,8 @@ func lendable(valueType ir.Type) bool {
 // did: borrow_defined_lent.a). TestPassThroughsAreNotConsumers holds every pure kind to a decision.
 func consumes(expression ir.Expression) bool {
 	switch expression.(type) {
-	case ir.Read, ir.Conditional, ir.Coalesce, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast, ir.MaybeOf, ir.Defined, ir.Undefined,
-		ir.NumberConstant, ir.BooleanConstant, ir.StringConstant:
+	case ir.Read, ir.Conditional, ir.Coalesce, ir.Box, ir.Narrow, ir.Unwrap, ir.CheckedCast, ir.MaybeOf, ir.Defined,
+		ir.Undefined, ir.NumberConstant, ir.BooleanConstant, ir.StringConstant:
 		return false
 	default:
 		// Every other expression is done with its operands once evaluated, so it consumes them when pure.
@@ -52,7 +52,8 @@ func pure(expression ir.Expression) bool {
 func pureKind(expression ir.Expression) bool {
 	switch expression.(type) {
 	case ir.NumberConstant, ir.BooleanConstant, ir.StringConstant, ir.Read, ir.Undefined,
-		ir.Unary, ir.Binary, ir.NumberToString, ir.BooleanToString, ir.Concat, ir.FunctionLength, ir.Length, ir.StringLength,
+		ir.Unary, ir.Binary, ir.NumberToString, ir.BooleanToString, ir.Concat, ir.FunctionLength, ir.Length,
+		ir.StringLength,
 		ir.CharCodeAt, ir.StringIndex, ir.ArrayIndex, ir.Property, ir.MapGet, ir.MapHas, ir.MapSize, ir.HasOwn,
 		ir.IsUndefined, ir.Unwrap, ir.MaybeOf, ir.Box, ir.Narrow, ir.TypeOf, ir.Conditional, ir.Coalesce,
 		ir.MathCall, ir.NumberCall, ir.ToFixed, ir.NumberFormat, ir.Trim, ir.StringCall, ir.CodePoints,
@@ -147,7 +148,8 @@ func chainUnchanged(program *ir.Program, body []ir.Statement, names map[string]b
 					for _, index := range program.CallTargets(expression) {
 						target(index)
 					}
-				case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach, ir.ArraySort:
+				case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach,
+					ir.ArraySort:
 					targets := program.ClosureTargets(expression)
 					if targets.Unknown {
 						safe = false

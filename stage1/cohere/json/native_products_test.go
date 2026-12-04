@@ -36,32 +36,38 @@ var formatterMutants = []printerMutation{
 	{"wrong filename parser", "formatter.ts", "base === 'package.json'", "base === 'other-package.json'"},
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonCachedWidthMutantRelease(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, cachedWidthMutant, native_runtime.Options{}))
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonFormatterMutantSanitized_0(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[0], native_runtime.Options{Sanitize: true}))
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonFormatterMutantSanitized_1(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[1], native_runtime.Options{Sanitize: true}))
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonFormatterMutantSanitized_2(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[2], native_runtime.Options{Sanitize: true}))
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonEmptyFallbackGapSanitized(test *testing.T) {
 	requireNativePort(test, gapPortProduct(test, "emptyFallback.ts", native_runtime.Options{Sanitize: true}))
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_JsonMultiplePushGapSanitized(test *testing.T) {
 	requireNativePort(test, gapPortProduct(test, "multiplePush.ts", native_runtime.Options{Sanitize: true}))
 }

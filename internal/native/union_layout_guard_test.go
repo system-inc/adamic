@@ -38,23 +38,29 @@ var unionLayoutListed = map[string]unionLayoutListing{
 		reason: "the checker typed this accessor read as boolean, so the getter the descriptor names returns a boolean; one held as Union hands it in a box, which the descriptor's `->type`, compared with Union's tag, picks out before this reads the box. The checker's type at the read is the getter's own only because internal/lower/object.go refuses \"a narrowed accessor reread, which can return a different value\": after a typeof test the read's type can be narrower than the getter's, and a getter run again can return something else. Whoever lifts that stop has to kind-test this read",
 	},
 	"emitter_branches.go:emitter.coalesce:1": {
-		reason: "the checker typed value ?? fallback as number, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a number and this reads its box" +
+		reason: "the checker typed value ?? fallback as number, and this read is used only past the present test " +
+			"(`!= NULL && != &adamic_null`), so the present union is a number and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
 	"emitter_branches.go:emitter.coalesce:2": {
-		reason: "the checker typed value ?? fallback as boolean, and this read is used only past the present test (`!= NULL && != &adamic_null`), so the present union is a boolean and this reads its box" +
+		reason: "the checker typed value ?? fallback as boolean, and this read is used only past the present test " +
+			"(`!= NULL && != &adamic_null`), so the present union is a boolean and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
 	"emitter_branches.go:emitter.coalesce:3": {
-		reason: "the checker typed value ?? fallback as number | undefined, and this read is used only past the present test, so the present union is a number and this reads its box" +
+		reason: "the checker typed value ?? fallback as number | undefined, and this read is used only past the " +
+			"present test, so the present union is a number and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
 	"emitter_branches.go:emitter.coalesce:4": {
-		reason: "the checker typed value ?? fallback as boolean | undefined, and this read is used only past the present test, so the present union is a boolean and this reads its box" +
+		reason: "the checker typed value ?? fallback as boolean | undefined, and this read is used only past the " +
+			"present test, so the present union is a boolean and this reads its box" +
 			unionCoalesceTypeHolds,
 	},
 	"emitter_branches.go:emitter.coalesce:5": {
-		reason: "the checker typed value ?? fallback as the reference type Of, and this cast is used only past the present test; by Adamic's (b1) a value whose heap kind can differ from Of's is held as Union, never as Of, so a present value of type Of has Of's layout" +
+		reason: "the checker typed value ?? fallback as the reference type Of, and this cast is used only past the " +
+			"present test; by Adamic's (b1) a value whose heap kind can differ from Of's is held as Union, never as " +
+			"Of, so a present value of type Of has Of's layout" +
 			unionCoalesceTypeHolds,
 	},
 	"emitter_taste.go:logicalConverted:1": {

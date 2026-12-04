@@ -20,7 +20,8 @@ func (nativeEmitter *emitter) placeholderViewField(property ir.Property, evaluat
 	if object == "" {
 		object = nativeEmitter.value(property.Object)
 	}
-	slot, owner, kind, result := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary()
+	slot, owner, kind, result := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(),
+		nativeEmitter.temporary()
 	cache := nativeEmitter.cache()
 	nativeEmitter.line("adamic_heap *%s = NULL;", result)
 	if optional {

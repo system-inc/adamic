@@ -48,7 +48,8 @@ func TestLadderChainsFollowEachCheckList(test *testing.T) {
 	}
 	got := (&emitter{}).ladderText("L", ways, chains, sites)
 	const text = "goto L_done;\n" +
-		"L_rung_0_3:;\nadamic_release(c);\nL_rung_0_2:;\nadamic_release(b);\nL_rung_0_1:;\nadamic_release(a);\ngoto L_out_0;\n" +
+		"L_rung_0_3:;\nadamic_release(c);\nL_rung_0_2:;\nadamic_release(b);\nL_rung_0_1:;\nadamic_release(a);\n" +
+		"goto L_out_0;\n" +
 		"L_rung_1_2:;\nadamic_release(c);\nadamic_release(a);\n" +
 		"L_out_0:;\ngoto landing;\n" +
 		"L_rung_2_2:;\nadamic_release(b);\nadamic_release(a);\nadamic_release(held);\ngoto landing;\n" +

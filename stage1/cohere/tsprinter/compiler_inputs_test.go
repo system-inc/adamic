@@ -127,9 +127,9 @@ func TestMutantNativeInputsCoverWhatItReads(test *testing.T) {
 		if loadError != nil {
 			test.Fatalf("%s: %v", change.Entry, loadError)
 		}
-		// Every source the checked program holds, its imports' imports included. A bundled library (bundled:///libs/...)
-		// and the prelude (/adamic-prelude, internal/load's go:embed) are compiled into the binary, so the compiler
-		// inputs key them; any other must be a repository file the key names.
+		// Every source the checked program holds, its imports' imports included. A bundled library
+		// (bundled:///libs/...) and the prelude (/adamic-prelude, internal/load's go:embed) are compiled into the
+		// binary, so the compiler inputs key them; any other must be a repository file the key names.
 		sources, compiledIn := map[string]bool{}, 0
 		for _, file := range program.CompilerProgram().GetSourceFiles() {
 			name := string(file.FileName())

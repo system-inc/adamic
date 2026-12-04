@@ -51,7 +51,8 @@ var representationProbes = []representationProbe{
 	{path: "gaps/17_long_optional_chain.ts", stdout: "1\n"},
 }
 
-// Not parallel: parallelMarkdown checks the markdownMemory configuration before it calls test.Parallel, so a bad setting fails by this test's name; existing helper controls parallel execution.
+// Not parallel: parallelMarkdown checks the markdownMemory configuration before it calls test.Parallel, so a bad
+// setting fails by this test's name; existing helper controls parallel execution.
 func TestParserRepresentationProbes(test *testing.T) {
 	parallelMarkdown(test)
 	// The fifteen probes run one after another in this test's own slot, about 5 s of one core in all. As

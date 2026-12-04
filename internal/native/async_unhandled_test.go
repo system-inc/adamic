@@ -53,11 +53,14 @@ func asyncUnhandledBuild(test *testing.T, variant string, options native_runtime
 				count := 1
 				switch variant {
 				case "skip-check":
-					before, after, count = "\n    check_unhandled();", "\n    /* mutant: omit the rejection checkpoint */", 2
+					before, after, count = "\n    check_unhandled();",
+						"\n    /* mutant: omit the rejection checkpoint */", 2
 				case "no-retain":
-					before, after = "*entry = (pending){adamic_retain(promise), NULL};", "*entry = (pending){promise, NULL};"
+					before, after = "*entry = (pending){adamic_retain(promise), NULL};",
+						"*entry = (pending){promise, NULL};"
 				case "no-handled":
-					before, after = "    promise->handled = true;", "    /* mutant: leave an awaited promise unhandled */"
+					before, after = "    promise->handled = true;",
+						"    /* mutant: leave an awaited promise unhandled */"
 				default:
 					test.Fatal("unknown variant", variant)
 				}

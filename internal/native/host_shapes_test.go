@@ -41,12 +41,12 @@ import (
 //
 // A row is one of three verdicts:
 //   - Host: the object's prototype on Node isn't Object's, so the shape's methods must be
-//     adamic_host_methods (adamic_groups_methods for a match's groups), or, for an Error, adamic_error_methods or adamic_coded_error_methods. Its pin is a
-//     reflect_get stop fixture that stops on it on both backends where Node answers; or, for an
-//     Error, the Error rule (its initializer's methods are one of the two Error sentinels, and
-//     stop_host_error_prototype.a pins an Object.prototype name stopping on one); or, for a shape
-//     no program holds, why not. That last one is prose, and so host only: if a program ever does
-//     hold one, it stops rather than answering wrong.
+//     adamic_host_methods (adamic_groups_methods for a match's groups), or, for an Error, adamic_error_methods or
+//     adamic_coded_error_methods. Its pin is a reflect_get stop fixture that stops on it on both backends where Node
+//     answers; or, for an Error, the Error rule (its initializer's methods are one of the two Error sentinels, and
+//     stop_host_error_prototype.a pins an Object.prototype name stopping on one); or, for a shape no program holds, why
+//     not. That last one is prose, and so host only: if a program ever does hold one, it stops rather than answering
+//     wrong.
 //   - Plain: the object is a plain one on Node, so the shape mustn't name the sentinel. Its pin is a
 //     reflect_get answer fixture and the text of the row in it that reads the object by a run-time
 //     key, agreeing with Node on both backends.
@@ -2041,7 +2041,9 @@ func TestHostShapesClosureMutants(test *testing.T) {
 		test.Errorf("a fourth reader by name went unnamed")
 	}
 	sources := readerSources(test)
-	sources["mutant.c"] = "#include \"adamic.h\"\nbool mutant_has(const adamic_object *object, const char *name) {\n\tfor (size_t index = 0; index < object->shape->count; index++) if (strcmp(object->shape->names[index], name) == 0) return true;\n\treturn false;\n}\n"
+	sources["mutant.c"] = "#include \"adamic.h\"\nbool mutant_has(const adamic_object *object, const char *name) {\n" +
+		"\tfor (size_t index = 0; index < object->shape->count; index++) " +
+		"if (strcmp(object->shape->names[index], name) == 0) return true;\n\treturn false;\n}\n"
 	if !mentions(readerProblems(sources), "mutant.c's mutant_has reads a shape's names without adamic_host_stop") {
 		test.Errorf("a new unguarded reader of a shape's names went unnamed")
 	}

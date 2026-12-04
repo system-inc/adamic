@@ -39,7 +39,8 @@ for (const value of values) { console.log(value.toString()); }
 console.log(values.length.toString());
 for (const value of values) { console.log(value.toString()); }
 `,
-	"ObjectDestructuringAssignmentWiden": `function parse(text: string): { major: number; minor: number; prerelease: string } {
+	"ObjectDestructuringAssignmentWiden": `function parse(text: string): { major: number; minor: number; ` +
+		`prerelease: string } {
 	return { major: text.length, minor: 2, prerelease: 'beta.1' };
 }
 class Version {
@@ -58,7 +59,8 @@ class Version {
 }
 const parsed = new Version('1.2.3');
 const given = new Version(4, 5, ['rc']);
-console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} ${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
+console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} " +
+		"${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
 `,
 	"ObjectDestructuringAssignmentGetter": `class Clock {
 	count = 0;
@@ -164,7 +166,8 @@ func cInputs(test testing.TB) buildcache.Inputs {
 // It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no package state but the
 // programs' table, no environment (runtimeproducts' TestTheAgreementCBuildReachesOnlyItsDeclaredFiles). The source sits
 // in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes wherever
-// the source is, and the same as internal/lower's tests lower it in process (TestNativeAgreementLeanBuildIsBuildsBytes).
+// the source is, and the same as internal/lower's tests lower it in process
+// (TestNativeAgreementLeanBuildIsBuildsBytes).
 func BuildAgreementC(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 1 {
 		return fmt.Errorf("agreementproducts: handed %q, want the stage 0 compiler", handed.Paths)

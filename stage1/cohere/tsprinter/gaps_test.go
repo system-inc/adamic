@@ -17,9 +17,9 @@ func TestCompilerGaps(test *testing.T) {
 	for _, item := range []struct{ name, reason, output string }{
 		{"defaultSort", "Adamic 0.1 refuses sort without a comparator", "im\n"},
 	} {
-		// Not parallel: the unit's parallel slots, where a parallel subtest queues behind every waiting test in the unit,
-		// and that wait counts as the parent's own time (259 s at share 8, landable-16c, for one Node run, a load and a
-		// lower).
+		// Not parallel: the unit's parallel slots, where a parallel subtest queues behind every waiting test in the
+		// unit, and that wait counts as the parent's own time (259 s at share 8, landable-16c, for one Node run, a load
+		// and a lower).
 		test.Run(item.name, func(test *testing.T) {
 			path, absolutePathError := filepath.Abs("gaps/" + item.name + ".ts")
 			if absolutePathError != nil {
@@ -45,7 +45,8 @@ func TestCompilerGaps(test *testing.T) {
 // prefixUpdateValue.ts lowers on compiler/area-stack (views slice 1, Oct 8): a numeric
 // PrefixUnaryExpression whose value is read. Held to Node on native, the JavaScript backend and
 // the leak check. The port's separate decrement statement still stands; retiring it is cohere's.
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClosedPrefixUpdateValueGap(test *testing.T) {
 	path, absolutePathError := filepath.Abs("gaps/prefixUpdateValue.ts")
 	if absolutePathError != nil {
@@ -64,7 +65,8 @@ func TestClosedPrefixUpdateValueGap(test *testing.T) {
 	}
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestNumberConstructor(test *testing.T) {
 	path, absolutePathError := filepath.Abs("testdata/numberConstructor.ts")
 	if absolutePathError != nil {

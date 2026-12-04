@@ -314,7 +314,9 @@ func TestRecordTableGuardMutants(test *testing.T) {
 			"new reader retains",
 			"union.c",
 			keyedClass,
-			"void *adamic_record_table_kept(adamic_object *object) {\n\tif (!adamic_record_is(object)) { return NULL; }\n\treturn adamic_retain(object->slots[0].reference);\n}\n\n" +
+			"void *adamic_record_table_kept(adamic_object *object) {\n" +
+				"\tif (!adamic_record_is(object)) { return NULL; }\n" +
+				"\treturn adamic_retain(object->slots[0].reference);\n}\n\n" +
 				keyedClass,
 			"union.c:adamic_record_table_kept hands a record's table on",
 		},

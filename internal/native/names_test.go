@@ -56,7 +56,8 @@ func TestSourceNamesDoNotMove(test *testing.T) {
 		filepath.Join(
 			directory,
 			"a_b.a",
-		): `export const marker = [14].length; export const container = { get value(): number { return 14; } }; export function same(value: number): number { const callback = () => value + 14; return callback(); }`,
+		): `export const marker = [14].length; export const container = { get value(): number { return 14; } }; ` +
+			`export function same(value: number): number { const callback = () => value + 14; return callback(); }`,
 	}
 	for path, source := range sources {
 		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
@@ -242,11 +243,13 @@ func TestImportedSpecializationsHaveSourceIdentity(test *testing.T) {
 		filepath.Join(
 			directory,
 			"a.a",
-		): `export class Box { readonly value: number; constructor(value: number) { this.value = value; } read(): number { return this.value; } }`,
+		): `export class Box { readonly value: number; constructor(value: number) { this.value = value; } ` +
+			`read(): number { return this.value; } }`,
 		filepath.Join(
 			directory,
 			"b.a",
-		): `export class Box { readonly value: number; constructor(value: number) { this.value = value; } read(): number { return this.value + 1; } }`,
+		): `export class Box { readonly value: number; constructor(value: number) { this.value = value; } ` +
+			`read(): number { return this.value + 1; } }`,
 	}
 	for path, source := range sources {
 		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {

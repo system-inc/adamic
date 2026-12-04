@@ -424,8 +424,10 @@ func constantFunctionBodies(test *testing.T, code string, program *ir.Program, n
 func TestConstantRecordsInFunctions(test *testing.T) {
 	test.Parallel()
 	source := "function rows():{value:number,done:boolean}[]{return " + constantRecordRows(24) + ";}" +
-		"const first=rows();const second=rows();const head=first[3];if(head!==undefined){head.done=true;head.value=99;}" +
-		"let total=0;let done=0;for(const row of first){total+=row.value;if(row.done){done+=1;}}for(const row of second){total+=row.value;if(row.done){done+=1;}}" +
+		"const first=rows();const second=rows();const head=first[3];" +
+		"if(head!==undefined){head.done=true;head.value=99;}" +
+		"let total=0;let done=0;for(const row of first){total+=row.value;if(row.done){done+=1;}}" +
+		"for(const row of second){total+=row.value;if(row.done){done+=1;}}" +
 		"console.log(total.toString()+':'+done.toString()+':'+first.length.toString());"
 	var program *ir.Program
 	code := constantTableConfiguredWitness(

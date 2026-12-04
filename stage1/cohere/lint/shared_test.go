@@ -327,7 +327,8 @@ func captureUpstream(sourceRoot, directory string) ([]string, error) {
 			switch row.Source {
 			case "type T = { m: => void };":
 				mode = "recovery"
-			case "interface I", "interface I { m(a: string): void;", "interface I { m<(a: string): void; }", "interface I { m<T(a: T): T; }":
+			case "interface I", "interface I { m(a: string): void;", "interface I { m<(a: string): void; }",
+				"interface I { m<T(a: T): T; }":
 				mode = "unsupported-recovery"
 			}
 		}

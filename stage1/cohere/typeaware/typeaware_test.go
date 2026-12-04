@@ -664,7 +664,8 @@ func prepareTypeAwareAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	})
 	// Whole-expression and compound operands, imports, Unicode, CRLF, constraint
 	// resolution, narrowed unions, templates and repeated unsafe sites.
-	unique["declare const text: string; -(text); (-text); - -text; -text.length; -({value:text}).value; -(() => text)();"] = true
+	unique["declare const text: string; -(text); (-text); - -text; -text.length; "+
+		"-({value:text}).value; -(() => text)();"] = true
 	unique["/* 世界 🌍 */\r\nconst é = '🌍'; -é; -`世界`;\r\n(a: boolean) => -a;"] = true
 	unique["<T extends number | string>(x:T) => -x; <T extends any>(x:T) => -x; type N = -1 | -2;"] = true
 	unique["function f(x: number | string) { if(typeof x === 'number') { return -x; } return -x; }"] = true

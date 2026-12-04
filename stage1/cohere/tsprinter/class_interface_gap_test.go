@@ -13,7 +13,8 @@ import (
 )
 
 // The .txt suffix keeps this separately executed native gap out of the formatter corpus.
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClassInterfaceMethodGap(test *testing.T) {
 	data, readError := os.ReadFile("gaps/classInterfaceMethod.ts.txt")
 	if readError != nil {
@@ -75,7 +76,8 @@ func TestClassInterfaceMethodGap(test *testing.T) {
 	)
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClosedOptionalBooleanFunctionGap(test *testing.T) {
 	data, readError := os.ReadFile("gaps/optionalBooleanFunction.ts.txt")
 	if readError != nil {

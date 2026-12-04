@@ -48,7 +48,8 @@ const changed = first[1];
 if (changed !== undefined) {
 	changed.push(4);
 }
-console.log(`+"`${flat.length} ${rows.length} ${1 / (flat[1] ?? 1)} ${flat[2] ?? 0} ${flat[5] ?? 0} ${flat[6] ?? 0}`"+`);
+console.log(`+"`${flat.length} ${rows.length} ${1 / (flat[1] ?? 1)} "+
+		"${flat[2] ?? 0} ${flat[5] ?? 0} ${flat[6] ?? 0}`"+`);
 console.log(flat.join(','));
 console.log(rows.map((row) => row.join(' ')).join('|'));
 console.log(`+"`${first[1]?.length ?? -1} ${second[1]?.length ?? -1} ${first.length}`"+`);

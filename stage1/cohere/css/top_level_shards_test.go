@@ -20,8 +20,8 @@ var cssParserTopSetup struct {
 // Not parallel: owns package-wide shared build-input lifetime and cleanup.
 func TestMain(suite *testing.M) {
 	code := suite.Run()
-	if cleanupTemporaryDirectoriesError := oracles.CleanupTemporaryDirectories(); cleanupTemporaryDirectoriesError != nil &&
-		code == 0 {
+	cleanupTemporaryDirectoriesError := oracles.CleanupTemporaryDirectories()
+	if cleanupTemporaryDirectoriesError != nil && code == 0 {
 		code = 1
 	}
 	os.Exit(code)

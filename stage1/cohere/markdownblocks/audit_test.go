@@ -46,7 +46,8 @@ func auditResults(test *testing.T, name string, result run) []auditOutput {
 	return answers
 }
 
-// Not parallel: wholeDocumentPreflightShared is initialized for the parallel preflight shards. prepares the shared oracle binaries and corpus before parallel leaves run.
+// Not parallel: wholeDocumentPreflightShared is initialized for the parallel preflight shards. prepares the shared
+// oracle binaries and corpus before parallel leaves run.
 // Not parallel: prepares the shared oracle binaries and corpus before parallel leaves run.
 func TestWholeDocumentOraclePreflight_Setup(test *testing.T) {
 	started := time.Now()

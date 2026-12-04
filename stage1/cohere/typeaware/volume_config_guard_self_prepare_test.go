@@ -164,7 +164,8 @@ func runVolumeConfigGuardShard(test *testing.T, shard int) {
 	if shard == 0 {
 		products = volumeGuardMutantProductsFor(test, products)
 	}
-	repository, binary, mutant, oracle, asan := products.repository, products.binary, products.mutant, products.oracle, products.asan
+	repository, binary, mutant, oracle, asan := products.repository, products.binary, products.mutant,
+		products.oracle, products.asan
 	buckets, _ := volumeGuardBuckets()
 
 	ctx, cancel := volumeGuardUnitContext(test.Name())

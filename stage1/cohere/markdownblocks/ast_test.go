@@ -16,11 +16,13 @@ import (
 
 // Parallel execution reserves memory: all parsed ASTs, full six-pass results and sanitizer clones share a large working
 // set.
-// Not parallel: ADAMIC_MARKDOWNAST_KEEP export directory and shared markdownMemory budget; existing helper controls parallel execution.
+// Not parallel: ADAMIC_MARKDOWNAST_KEEP export directory and shared markdownMemory budget; existing helper controls
+// parallel execution.
 func TestMarkdownAstPreprocessing(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
-	inputs, files, goBinary, nativeCases, fork, want := fixture.inputs, fixture.files, fixture.goBinary, fixture.nativeCases, fixture.fork, fixture.want
+	inputs, files, goBinary, nativeCases, fork, want := fixture.inputs, fixture.files, fixture.goBinary,
+		fixture.nativeCases, fixture.fork, fixture.want
 	if keep := os.Getenv("ADAMIC_MARKDOWNAST_KEEP"); keep != "" {
 		if createDirectoryError := os.MkdirAll(keep, 0o755); createDirectoryError != nil {
 			test.Fatal(createDirectoryError)
@@ -174,11 +176,13 @@ func TestMarkdownAstPreprocessing(test *testing.T) {
 // The three-run timings of Go, the release port and the original preprocessing are their own test over the same
 // contexts, every timed run still checked against Go's bytes, so neither test carries both the comparisons and the
 // timings.
-// Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while an `ADAMIC_*_KEEP` export is requested; existing helper controls parallel execution.
+// Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while an
+// `ADAMIC_*_KEEP` export is requested; existing helper controls parallel execution.
 func TestMarkdownAstPreprocessingThroughput(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
-	inputs, goBinary, nativeCases, fork, want := fixture.inputs, fixture.goBinary, fixture.nativeCases, fixture.fork, fixture.want
+	inputs, goBinary, nativeCases, fork, want := fixture.inputs, fixture.goBinary, fixture.nativeCases,
+		fixture.fork, fixture.want
 	fast := pilotNativeProductFromLowered(test, "ast", pilotLoweredProduct(test, "ast"), false)
 	for _, side := range []struct {
 		name, command string

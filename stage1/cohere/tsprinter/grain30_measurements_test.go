@@ -11,7 +11,8 @@ package tsprinter
 // 050880ce59e30b356b686bd3144efe24f875ebc8; npm Prettier 3.9.6. One-time setup: 232.035s; go test -c -o /dev/null
 // ./stage1/cohere/tsprinter: 203.993s.
 // Products: each alone, go test ./stage1/cohere/tsprinter -run ^<product>$ -count=1 -v -timeout 10m.
-// Units: each fresh process, go test ./stage1/cohere/tsprinter -run ^<unit>$ -count=1 -v -timeout 90s -test.skip ^TestProduct_.
+// Units: each fresh process, go test ./stage1/cohere/tsprinter -run ^<unit>$ -count=1 -v -timeout 90s -test.skip
+// ^TestProduct_.
 // Go cache warm; product cache prepared by declared products; no whole test run.
 // Checkpoint validation overlapped a few runs; isolated repeats replace those values below.
 // Checkpoint comments changed directory product keys: initial TSC_007 wall 23.649s, expression_000 wall 25.787s,

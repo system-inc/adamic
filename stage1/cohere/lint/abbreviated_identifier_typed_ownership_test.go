@@ -15,7 +15,10 @@ import (
 // RuleContext has no type checker (#17wp0m7). This pin comes out in the change where
 // #45rq89s gives it one. Never broaden this exception to other findings.
 const contextualKeyGapFinding = ":1:69\n" +
-	"  nexus/consistency-no-abbreviated-identifier  Identifier \"durationMs\" should not abbreviate milliseconds as \"Ms\". Use \"durationInMilliseconds\", which is how the rest of the tree spells a millisecond value: \"durationInMilliseconds\" outnumbers \"durationMs\" more than two to one for the identical value, so the rename follows what the codebase already decided rather than introducing a third spelling.\n" +
+	"  nexus/consistency-no-abbreviated-identifier  Identifier \"durationMs\" should not abbreviate milliseconds as " +
+	"\"Ms\". Use \"durationInMilliseconds\", which is how the rest of the tree spells a millisecond value: " +
+	"\"durationInMilliseconds\" outnumbers \"durationMs\" more than two to one for the identical value, so the " +
+	"rename follows what the codebase already decided rather than introducing a third spelling.\n" +
 	"\nrange 68 78 millisecondSuffix \t\t\t68 78\n"
 
 func contextualKeyGapAgreement(path string, got, want []byte) error {

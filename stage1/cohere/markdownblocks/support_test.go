@@ -187,7 +187,8 @@ func nativeBinaryResult(source string, options native_runtime.Options) (string, 
 	return build.binary, build.err
 }
 
-// Not parallel: shared markdownMemory configuration and artifacts build cache; existing helper controls parallel execution.
+// Not parallel: shared markdownMemory configuration and artifacts build cache; existing helper controls parallel
+// execution.
 func TestNativeBuildModesAreDistinct(test *testing.T) {
 	parallelMarkdown(test)
 	const source = `#include <stdio.h>

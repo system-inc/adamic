@@ -231,17 +231,23 @@ func preflightOffComparison(actual, expected auditOutput) error {
 
 func preflightRequiredGaps() map[string]bool {
 	gaps := map[string]bool{
-		"cohere/TypeScript/packages/vscode-typescript/README.md":                                                                                     false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-hir_fn_type_mismatch_2.expect.md":                                 false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-hir_loc_diff_1.expect.md":                                         false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-pattern3_type_to_poly.expect.md":                                  false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-round2_identifier_diff.expect.md":                                 false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-round2_severity_diff.expect.md":                                   false,
-		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/error.todo-update-expression-context-variable-via-type-annotation.expect.md": false,
-		"stage1/cohere/markdownblocks/gaps/embedded_jsonc.md":                                                                                        false,
-		"stage1/cohere/markdownblocks/gaps/embedded_flow.md":                                                                                         false,
-		"generated/embedded_jsonc.md": false,
-		"generated/embedded_flow.md":  false,
+		"cohere/TypeScript/packages/vscode-typescript/README.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-hir_fn_type_mismatch_2.expect.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-hir_loc_diff_1.expect.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-pattern3_type_to_poly.expect.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-round2_identifier_diff.expect.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-round2_severity_diff.expect.md": false,
+		"cohere/internal/lint/rules/react/conformance/testdata/fixtures/" +
+			"error.todo-update-expression-context-variable-via-type-annotation.expect.md": false,
+		"stage1/cohere/markdownblocks/gaps/embedded_jsonc.md": false,
+		"stage1/cohere/markdownblocks/gaps/embedded_flow.md":  false,
+		"generated/embedded_jsonc.md":                         false,
+		"generated/embedded_flow.md":                          false,
 	}
 
 	if !census() {

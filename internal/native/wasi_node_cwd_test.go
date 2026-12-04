@@ -148,7 +148,8 @@ func nodeWasiWorkingDirectoryAgreement(test *testing.T, variant int) {
 	if variant == 1 {
 		truthSource += `console.log(fs.readdirSync('.').length);`
 	}
-	truthSource += `console.log(path.resolve('.'));process.chdir(process.argv[1]);console.log(path.resolve('.'));console.log(fs.readdirSync('.').length);`
+	truthSource += `console.log(path.resolve('.'));process.chdir(process.argv[1]);` +
+		`console.log(path.resolve('.'));console.log(fs.readdirSync('.').length);`
 	truth := observeWasi(test, first, "node", "-e", truthSource, moved)
 	if truth.exit != 0 || len(truth.stderr) != 0 {
 		test.Fatalf("Node cwd contract: %+v", truth)

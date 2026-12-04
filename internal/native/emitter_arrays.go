@@ -38,7 +38,8 @@ func (nativeEmitter *emitter) arrayVisit(visit ir.ArrayVisit) string {
 			result = nativeEmitter.own(visit.Element, "NULL")
 		}
 	}
-	count, index, element, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary()
+	count, index, element, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(),
+		nativeEmitter.temporary()
 	nativeEmitter.line("size_t %s = %s->length;", count, source)
 	if visit.Method == "findLast" || visit.Method == "findLastIndex" {
 		nativeEmitter.line("for (size_t %s = %s; %s-- > 0;) {", index, count, index)
@@ -245,7 +246,8 @@ func (nativeEmitter *emitter) arrayReduce(reduce ir.ArrayReduce) string {
 	} else {
 		accumulator = nativeEmitter.snapshot(reduce.Result, initial)
 	}
-	count, index, element, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary()
+	count, index, element, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(),
+		nativeEmitter.temporary()
 	nativeEmitter.line("size_t %s = %s->length;", count, source)
 	nativeEmitter.line("for (size_t %s = 0; %s < %s; %s++) {", index, index, count, index)
 	nativeEmitter.iteration(func(func()) {
@@ -439,7 +441,8 @@ func (nativeEmitter *emitter) constantArray(literal ir.ArrayLiteral) (string, bo
 		ir.Array,
 		fmt.Sprintf("adamic_array_make(%d, %s)", len(lengths), arrayElement(literal.Element)),
 	)
-	row, at, column, inner := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary()
+	row, at, column, inner := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(),
+		nativeEmitter.temporary()
 	nativeEmitter.line("for (size_t %s = 0, %s = 0; %s < %d; %s++) {", row, at, row, len(lengths), row)
 	nativeEmitter.line("\tadamic_array *%s = adamic_array_make(%s[%s], %s);", inner, rows, row, arrayElement(ir.Number))
 	nativeEmitter.line("\tfor (size_t %s = 0; %s < %s[%s]; %s++, %s++) {", column, column, rows, row, column, at)

@@ -490,7 +490,8 @@ func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...
 }
 
 // Hold the complete composed implementation against the external Go tree.
-// Not parallel: initializes the composition worker's shared setup and publishes shared build products and native runtime cache entries.
+// Not parallel: initializes the composition worker's shared setup and publishes shared build products and native
+// runtime cache entries.
 func TestCompositionMatchesGo(test *testing.T) {
 	compositionSetup(test)
 }
@@ -565,7 +566,8 @@ func TestCssThroughput(test *testing.T) {
 }
 
 // Only a corrupt Range catches these probes; source properties remain correct.
-// Not parallel: canonical failure probes use the shared native toolchain and write adamic/runtime (and adamic/units for split builds).
+// Not parallel: canonical failure probes use the shared native toolchain and write adamic/runtime (and adamic/units for
+// split builds).
 func TestTheCanonicalRangeChecksCanFail(test *testing.T) {
 	raw, absolutePathError := filepath.Abs("testdata/range_guard.ts")
 	if absolutePathError != nil {

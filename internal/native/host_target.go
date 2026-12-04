@@ -48,7 +48,8 @@ func validateBuild(source string, options native_runtime.Options) error {
 	tokens.Error = func(*scanner.Scanner, string) {
 		// C permits escapes such as \? that Go does not, so a scan error refuses nothing: only identifiers are read.
 	}
-	tokens.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanChars | scanner.ScanComments | scanner.SkipComments
+	tokens.Mode = scanner.ScanIdents | scanner.ScanStrings | scanner.ScanChars | scanner.ScanComments |
+		scanner.SkipComments
 	for token := tokens.Scan(); token != scanner.EOF; token = tokens.Scan() {
 		if token == scanner.Ident {
 			if refusal, exists := wasiHostRefusals[tokens.TokenText()]; exists {

@@ -115,7 +115,8 @@ func leafCompositionFixtureFor(test *testing.T) *leafCompositionFixture {
 			filepath.Join(mutantDirectory, "canonical.txt"),
 		)
 		clean(test, "full Go mutant fixtures", want)
-		fixture.mutantInputs, fixture.mutantWant, fixture.mutantNativeCases, fixture.main = all, want.stdout, mutantCases, products.main
+		fixture.mutantInputs, fixture.mutantWant, fixture.mutantNativeCases, fixture.main = all, want.stdout,
+			mutantCases, products.main
 		fixture.want = want.stdout
 		poisonLeafCompositionCases(test, mutantCases)
 		leafCompositionPrepared, leafCompositionBuilds = fixture, products
@@ -570,7 +571,9 @@ func leafCompositionLeaks(test *testing.T, source, sanitized string, arguments .
 	return fmt.Sprintf("exit %d\n%s\n%s", report.exitCode, report.stdout, report.stderr)
 }
 
-type leafCompositionProducts struct{ root, main, fork, script, goList, goLayout, source, backend, sanitized, release string }
+type leafCompositionProducts struct {
+	root, main, fork, script, goList, goLayout, source, backend, sanitized, release string
+}
 
 func leafCompositionGoProduct(test *testing.T, root, name, driverName string) string {
 	test.Helper()

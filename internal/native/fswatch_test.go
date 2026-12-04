@@ -287,13 +287,18 @@ const (
 	fileSystemWatchErrorMutant = "    adamic_object *object = adamic_retain(watcher->object);\n    /* mutant: the watcher stays open */\n"
 	// watch_error_shape's four tables, then the same with syscall's name, reference and kind dropped and
 	// the count one less, so the mutant compiles.
-	fileSystemWatchAddErrorShape = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"syscall\", \"code\", \"path\", \"filename\"};\n" +
+	fileSystemWatchAddErrorShape = "    static const char *const watch_error_names[] = {\"name\", " +
+		"\"message\", \"errno\", \"syscall\", \"code\", \"path\", \"filename\"};\n" +
 		"    static const bool watch_error_references[] = {true, true, false, true, true, true, true};\n" +
-		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference, adamic_field_reference};\n" +
+		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, " +
+		"adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference, " +
+		"adamic_field_reference};\n" +
 		"    static const adamic_shape watch_error_shape = {7, watch_error_names, watch_error_references, &adamic_error_methods, watch_error_kinds};\n"
-	fileSystemWatchAddErrorMutant = "    static const char *const watch_error_names[] = {\"name\", \"message\", \"errno\", \"code\", \"path\", \"filename\"};\n" +
+	fileSystemWatchAddErrorMutant = "    static const char *const watch_error_names[] = {\"name\", " +
+		"\"message\", \"errno\", \"code\", \"path\", \"filename\"};\n" +
 		"    static const bool watch_error_references[] = {true, true, false, true, true, true};\n" +
-		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference};\n" +
+		"    static const adamic_field_kind watch_error_kinds[] = {adamic_field_reference, adamic_field_reference, " +
+		"adamic_field_number, adamic_field_reference, adamic_field_reference, adamic_field_reference};\n" +
 		"    static const adamic_shape watch_error_shape = {6, watch_error_names, watch_error_references, &adamic_error_methods, watch_error_kinds};\n"
 )
 

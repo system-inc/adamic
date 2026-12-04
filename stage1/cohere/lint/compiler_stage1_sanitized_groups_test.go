@@ -325,9 +325,8 @@ func compilerAgreementCheckUnits(test *testing.T, cases []compilerAgreementCase)
 	)
 	// Every owner's sides from compilerAgreementFirstSide on have a wrapper; side 0 has none, and a split owner side
 	// has its sub-shards' instead.
-	want := testCompilerAndStage1AgreeShards/compilerAgreementSides*(compilerAgreementSides-compilerAgreementFirstSide) - len(
-		compilerAgreementSplit,
-	)
+	want := testCompilerAndStage1AgreeShards/compilerAgreementSides*
+		(compilerAgreementSides-compilerAgreementFirstSide) - len(compilerAgreementSplit)
 	if len(old) != want {
 		test.Fatalf("enumerated %d original shards, want %d", len(old), want)
 	}

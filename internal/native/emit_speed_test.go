@@ -30,7 +30,8 @@ func initializerWitness(test *testing.T, split bool, exceptions bool) {
 	}
 	source := `import { first } from './first.a';import { second } from './second.a';import { values } from './values.a';console.log(first+second);console.log(values.length.toString());let trace='';for(const item of values){trace+=item.value.toString()+',';}console.log(trace);{const held=trace+'held';const read=()=>held;console.log(read());}`
 	if exceptions {
-		source += `try{const held=trace+'throw';throw new Error(held);}catch(error){console.log('caught');}finally{console.log('finally');}`
+		source += `try{const held=trace+'throw';throw new Error(held);}` +
+			`catch(error){console.log('caught');}finally{console.log('finally');}`
 	}
 	for path, text := range map[string]string{
 		entry:                               source,

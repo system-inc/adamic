@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-// Not parallel: fixed gaps/identifier_case_{go,fork}.txt witness files and shared markdownMemory budget; existing helper controls parallel execution.
+// Not parallel: fixed gaps/identifier_case_{go,fork}.txt witness files and shared markdownMemory budget; existing
+// helper controls parallel execution.
 func TestMdastIdentifierWitnesses(test *testing.T) {
 	parallelMarkdownMemory(test, 1)
 	root, absolutePathError := filepath.Abs(repository)

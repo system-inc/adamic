@@ -152,7 +152,8 @@ func inheritedIgnoresCases() []inheritedIgnoresCase {
 		}
 	}
 	status := func(sigIgn string) string {
-		return "Name:\tinherited\nState:\tR (running)\nSigPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t" +
+		return "Name:\tinherited\nState:\tR (running)\nSigPnd:\t0000000000000000\n" +
+			"SigBlk:\t0000000000000000\nSigIgn:\t" +
 			sigIgn +
 			"SigCgt:\t0000000000000000\n"
 	}

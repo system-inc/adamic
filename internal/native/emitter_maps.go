@@ -34,7 +34,8 @@ func newMap(key ir.Type, referenceValues bool) string {
 func (nativeEmitter *emitter) mapForEach(visit ir.MapForEach) string {
 	collection := nativeEmitter.value(visit.Map)
 	callback := nativeEmitter.value(visit.Callback)
-	iterator, key, value, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary()
+	iterator, key, value, answer := nativeEmitter.temporary(), nativeEmitter.temporary(), nativeEmitter.temporary(),
+		nativeEmitter.temporary()
 	nativeEmitter.line("adamic_map_iterator *%s = adamic_map_iterate(%s);", iterator, collection)
 	nativeEmitter.line("adamic_value %s, %s;", key, value)
 	nativeEmitter.line("while (adamic_map_iterator_next(%s, &%s, &%s)) {", iterator, key, value)

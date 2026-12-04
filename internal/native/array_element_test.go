@@ -185,8 +185,10 @@ const decodedText = decoded.kind === 'Error' ? decoded.message : decoded.value.j
 const point = { x: 1, y: 2 };
 const coordinates = Object.values(point);
 coordinates.reverse();
-console.log(` + "`${numbers[0]} ${flags[0]} ${maybes[0]} ${words[0]} ${doubled[0]} ${kept[0]} ${made[0]} ${filled[0]}`" + `);
-console.log(` + "`${sliced.length} ${removed[0]} ${both.length} ${keys[0]} ${values[0]} ${members[0]} ${spreadCall} ${times[0]} ${decodedText} ${coordinates[0]}`" + `);
+console.log(` + "`${numbers[0]} ${flags[0]} ${maybes[0]} ${words[0]} " +
+	"${doubled[0]} ${kept[0]} ${made[0]} ${filled[0]}`" + `);
+console.log(` + "`${sliced.length} ${removed[0]} ${both.length} ${keys[0]} ${values[0]} " +
+	"${members[0]} ${spreadCall} ${times[0]} ${decodedText} ${coordinates[0]}`" + `);
 `
 
 // elementKinds is what elementKindSource's probes read, in order, each named by its path.

@@ -96,9 +96,9 @@ func objectPlaceheld(places []objectPlace) *strings.Replacer {
 // a path in the object. clang 20 applies no prefix map to -E's line markers, in a release build or a Debug one (Golem,
 // clang 20.1.8), only to __FILE__, whose expansion is mapped already. A marker is `# <line> "<path>"` and its flags, 1
 // to 4, at a line's start; only the start of its path is rewritten, its line and flags kept exactly. The cases:
-//   - main.c: "main.c" in a release or sanitized build, untouched, and in a Debug build, which compiles it by its absolute
-//     path, "<build directory>/main.c", rewritten to "/adamic-build/main.c". A Debug build's own #line resets name it
-//     "main.c", untouched.
+//   - main.c: "main.c" in a release or sanitized build, untouched, and in a Debug build, which compiles it by its
+//     absolute path, "<build directory>/main.c", rewritten to "/adamic-build/main.c". A Debug build's own #line resets
+//     name it "main.c", untouched.
 //   - The runtime's headers: "runtime/adamic.h", through the build directory's link, untouched, and in a Debug build,
 //     which searches the link by its absolute path, "<build directory>/runtime/adamic.h", rewritten to
 //     "/adamic-build/runtime/adamic.h". One under the runtime archive's own directory, which no include reaches today,

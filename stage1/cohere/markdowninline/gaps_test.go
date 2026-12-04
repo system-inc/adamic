@@ -49,7 +49,8 @@ func TestDelimiterExpressionMatchesNode(test *testing.T) {
 // TestDelimiterExpressionMatchesNode compiles no C (#tze35sy, Loom's build law): built in the test it was about 11 to
 // 12 s of markdowninline#1/5's time (Loom's uploaded test logs, Home, Oct 18).
 //
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestProduct_MarkdownInlineDelimiterExpressionSanitized(test *testing.T) {
 	buildcache.RequireArtifacts(test, delimiterExpressionSanitized(test), buildcache.Artifact{Name: "port"})
 }

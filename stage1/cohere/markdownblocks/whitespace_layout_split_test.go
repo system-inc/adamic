@@ -997,7 +997,8 @@ func whitespaceLayoutMutantsExpected(
 	if whitespaceLayoutMutantsAnswers.nativeCases == nil {
 		test.Fatal("the Go mutant fixtures failed earlier in this process")
 	}
-	return whitespaceLayoutMutantsAnswers.nativeCases, whitespaceLayoutMutantsAnswers.want, whitespaceLayoutMutantsAnswers.inputs
+	return whitespaceLayoutMutantsAnswers.nativeCases, whitespaceLayoutMutantsAnswers.want,
+		whitespaceLayoutMutantsAnswers.inputs
 }
 
 // whitespaceLayoutMutantSurvived is a mutant's verdict: one whose output still equals Go's was missed.

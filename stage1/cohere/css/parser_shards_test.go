@@ -173,8 +173,10 @@ func checkCssParserPostCss(test *testing.T, unit oracles.ParserShard, inputs []s
 		}
 		// Preserve the original narrowly proved astral-surrogate gap, for both dialects.
 		if line[2:] == `\\😀|a` &&
-			goAnswer == `error {"column":1,"endColumn":4,"endLine":1,"endOffset":5,"line":1,"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\😀"}` &&
-			jsAnswer == `error {"column":1,"endColumn":3,"endLine":1,"endOffset":4,"line":1,"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\\ud83d"}` {
+			goAnswer == `error {"column":1,"endColumn":4,"endLine":1,"endOffset":5,"line":1,`+
+				`"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\😀"}` &&
+			jsAnswer == `error {"column":1,"endColumn":3,"endLine":1,"endOffset":4,"line":1,`+
+				`"name":"CssSyntaxError","offset":0,"reason":"Unknown word \\\ud83d"}` {
 			gaps++
 			continue
 		}

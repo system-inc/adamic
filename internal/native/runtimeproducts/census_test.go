@@ -180,8 +180,8 @@ func censusImports(
 }
 
 // leanCensus is every way a lean build's code reaches past the files its key declares (Node's rails and musts on
-// #earlycut), from entry ("Type.Method" or "Function") in the package of the tree in directory, importPath, type-checked
-// with its test files against exports' real types (censusImports), for linux/amd64, as the line builds:
+// #earlycut), from entry ("Type.Method" or "Function") in the package of the tree in directory, importPath,
+// type-checked with its test files against exports' real types (censusImports), for linux/amd64, as the line builds:
 //   - each function, method, variable, constant or type it reaches, or an init or initializer that counts as reached,
 //     defined in a file declared doesn't name (a path relative to root, or under a directory it names). A type is
 //     reached with every method of it whenever a reached declaration names it: a variable's type, a field's, a
@@ -201,8 +201,8 @@ func censusImports(
 //   - when programsByPath, each program reached code starts or finds by a bare name (programStarts given a constant
 //     with no path separator), and each call of a function naming one (bareNamers), so the build runs only programs
 //     it's handed by their paths;
-//   - and each thing the census can't follow, which fails closed: a type error, a call it couldn't type, a call through a
-//     function value held in a package variable or a field or its use as a value, a call through a type parameter,
+//   - and each thing the census can't follow, which fails closed: a type error, a call it couldn't type, a call through
+//     a function value held in a package variable or a field or its use as a value, a call through a type parameter,
 //     reflection, a go:linkname, a cgo or assembly file.
 //
 // The package's test files are read with its own (rail 1, M2) when its tests build lean, testsBuildLean: a write or an
@@ -1632,8 +1632,13 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 		)
 	}
 	fixture := test.TempDir()
-	old := "package oracle\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
-		"func programRegionRuntime(t *testing.T, options native_runtime.Options, features []string) string {\n\trequest, err := native_runtime.RuntimeRequestFor(options, features...)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+	old := "package oracle\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
+		"func programRegionRuntime(t *testing.T, options native_runtime.Options, features []string) string {\n" +
+		"\trequest, err := native_runtime.RuntimeRequestFor(options, features...)\n\tif err != nil {\n" +
+		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
 		"\treturn buildcache.Product(t, runtimeproducts.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
 	if writeError := os.WriteFile(
 		filepath.Join(fixture, "program_region_products_test.go"),
@@ -1681,8 +1686,13 @@ func TestCommandMakesNoArchiveOfItsOwn(test *testing.T) {
 		)
 	}
 	fixture := test.TempDir()
-	old := "package main\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
-		"func commandRuntimeProduct(t *testing.T, options native_runtime.Options, owner string) {\n\trequest, err := native_runtime.RuntimeRequestFor(options)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+	old := "package main\n\nimport (\n\t\"testing\"\n\n\t\"github.com/system-inc/adamic/internal/buildcache\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/ccjobserver\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native/runtimeproducts\"\n" +
+		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
+		"func commandRuntimeProduct(t *testing.T, options native_runtime.Options, owner string) {\n" +
+		"\trequest, err := native_runtime.RuntimeRequestFor(options)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+		"\tjobserver, err := ccjobserver.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
 		"\tbuild := func(directory string) error { return request.Build(directory, 4, jobserver) }\n\tif owner != \"\" {\n\t\tbuildcache.BuiltElsewhere(t, \"the archive\", runtimeproducts.Inputs(request), owner, build)\n\t} else {\n\t\tbuildcache.Product(t, runtimeproducts.Inputs(request), build)\n\t}\n}\n"
 	if writeError := os.WriteFile(filepath.Join(fixture, "runtimes_test.go"), []byte(old), 0o644); writeError != nil {
 		test.Fatal(writeError)
@@ -1832,9 +1842,9 @@ func archivesMadeIn(directory, asking string) (findings []string, asked int, arc
 }
 
 // leanRuntimeEntries are internal/native_runtime's functions native.BuildLean calls, each held by a census of the
-// runtime's own package from it, to the same files and environment as BuildLean's (TestTheLeanBuildReachesOnlyItsDeclaredFiles):
-// its reach into the package is followed entry by entry, never taken whole as buildcache's slice is, so a call of any
-// other function there is a finding.
+// runtime's own package from it, to the same files and environment as BuildLean's
+// (TestTheLeanBuildReachesOnlyItsDeclaredFiles): its reach into the package is followed entry by entry, never taken
+// whole as buildcache's slice is, so a call of any other function there is a finding.
 var leanRuntimeEntries = []string{
 	"BuildLog",
 	"ClangIn",
@@ -1974,8 +1984,10 @@ func TestTheAgreementCBuildReachesOnlyItsDeclaredFiles(test *testing.T) {
 func TestTheLeanCensusFollowsTheBuildAndFailsClosed(test *testing.T) {
 	test.Parallel()
 	base := map[string]string{
-		"build.go": "package fixture\n\nimport \"fmt\"\n\ntype Request struct{ L level }\n\ntype level int\n\ntype config struct{ depth int }\n\n" +
-			"func (c *config) reset() { c.depth = 0 }\n\nvar mode = \"fast\"\n\nvar features = []string{\"a\"}\n\nvar settings config\n\n" +
+		"build.go": "package fixture\n\nimport \"fmt\"\n\ntype Request struct{ L level }\n\ntype level int\n\n" +
+			"type config struct{ depth int }\n\n" +
+			"func (c *config) reset() { c.depth = 0 }\n\nvar mode = \"fast\"\n\nvar features = []string{\"a\"}\n\n" +
+			"var settings config\n\n" +
 			"func (r Request) Build() string { return helper() + mode + features[0] + fmt.Sprint(r, settings.depth) }\n",
 		"helper.go": "package fixture\n\nfunc helper() string { return \"h\" }\n",
 		"tables.go": "package fixture\n\nimport \"regexp\"\n\nvar name = regexp.MustCompile(`x`)\nvar table = map[string]int{\"a\": 1}\n\nfunc unused() {}\n",

@@ -251,7 +251,8 @@ func TestRuntimeStaticsStopWholeLines(test *testing.T) {
 		test.Run(fmt.Sprintf("drop_flush_%t", mutant), func(test *testing.T) {
 			file, old, changed := "", "", ""
 			if mutant {
-				file, old, changed = "adamic.c", "\t\tflush();\n\t\t// Keep writers out", "\t\t/* mutant: drop whole-line stop flush */\n\t\t// Keep writers out"
+				file, old, changed = "adamic.c", "\t\tflush();\n\t\t// Keep writers out",
+					"\t\t/* mutant: drop whole-line stop flush */\n\t\t// Keep writers out"
 			}
 			library, root := staticsRaceLibrary(test, file, old, changed)
 			binary := staticsRaceFixture(test, root, library, "stop_whole_lines")

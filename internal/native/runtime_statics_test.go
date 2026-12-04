@@ -420,7 +420,8 @@ static __attribute__((unused)) int attributed_function(void);`
 	if got := strings.Join(
 		names,
 		",",
-	); got != "pointer,global,first,second,local,callback,array,record,local_record,scalar,nested,aligned,sized,attributed,marked" {
+	); got != "pointer,global,first,second,local,callback,array,record,"+
+		"local_record,scalar,nested,aligned,sized,attributed,marked" {
 		test.Fatalf("storage inventory = %s", got)
 	}
 }

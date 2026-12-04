@@ -399,7 +399,9 @@ func shapeProbeProduct(test *testing.T) string {
 			}
 			// Compile the actual producer under private names, alongside the runtime.
 			// This needs no Objective-C or SDK: the box holds a plain C pointer.
-			code := "#define adamic_foreign_new shape_probe_foreign_new\n#define adamic_foreign_pointer shape_probe_foreign_pointer\n#define adamic_foreign_dropped shape_probe_foreign_dropped\n" +
+			code := "#define adamic_foreign_new shape_probe_foreign_new\n" +
+				"#define adamic_foreign_pointer shape_probe_foreign_pointer\n" +
+				"#define adamic_foreign_dropped shape_probe_foreign_dropped\n" +
 				producer +
 				foreignShapeWitness
 			if buildError := Build(

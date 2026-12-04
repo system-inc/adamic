@@ -46,7 +46,8 @@ func TestEachGapStandsWhereGapsMdSaysItDoes(test *testing.T) {
 
 // Gap 4 closed on the area-stack slice: an empty array literal assigned into an optional
 // number[] slot lowers, so the composition's explicitly typed local is no longer required.
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClosedEmptyArrayUnionGap(test *testing.T) {
 	path, absolutePathError := filepath.Abs("gaps/4_empty_array_union.ts")
 	if absolutePathError != nil {
@@ -70,7 +71,8 @@ func TestClosedEmptyArrayUnionGap(test *testing.T) {
 	}
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClosedParserRegexGap(test *testing.T) {
 	path, absolutePathError := filepath.Abs("gaps/1_regex_and_value_tree.ts")
 	if absolutePathError != nil {
@@ -94,7 +96,8 @@ func TestClosedParserRegexGap(test *testing.T) {
 	}
 }
 
-// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
+// Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds
+// are enabled).
 func TestClosedOptionalBooleanConditionGap(test *testing.T) {
 	path, absolutePathError := filepath.Abs("gaps/3_optional_boolean_condition.ts")
 	if absolutePathError != nil {

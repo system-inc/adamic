@@ -240,7 +240,8 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	// The corpus, its oracle and truth, and the 13 mutants that run over it are prepared apart from the rest of this
 	// plan, so a witness product builds without the plan's natives (sixCorpusOnce).
 	generated := sixCorpusOnce(test)
-	oracle, configuration, paths, manifest, truth := generated.oracle, generated.configuration, generated.paths, generated.manifest, generated.truth
+	oracle, configuration, paths, manifest, truth := generated.oracle, generated.configuration, generated.paths,
+		generated.manifest, generated.truth
 	// Generated fixtures are fixed by cohere 7945d102a6c18dd36adf9114a758ce646e8b2359
 	// and the explicit controls in suiteSources; contiguous ranges are stable.
 	for index, group := range sixRanges(paths, 32) {
@@ -947,7 +948,8 @@ const sixDyingWitnesses = 8
 // first sixDyingWitnesses it dies on. An empty set fails: a mutant no case catches guards nothing.
 func (corpus *sixCorpus) witnesses(harness *harness, name string, mutant func() string) []string {
 	harness.t.Helper()
-	paths, configuration, manifest, truth, dies := corpus.paths, corpus.configuration, corpus.manifest, corpus.truth, corpus.mutants[name].dies
+	paths, configuration, manifest, truth, dies := corpus.paths, corpus.configuration, corpus.manifest, corpus.truth,
+		corpus.mutants[name].dies
 	record, cachedTypeAwareProductError := cachedTypeAwareProduct("six witnesses "+
 		name, func(directory string) (string, error) {
 		binary := mutant()
