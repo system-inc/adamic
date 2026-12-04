@@ -58,10 +58,14 @@ for r in rules:
  for value in seeds(s,s):
   text=json.dumps(value,ensure_ascii=True,separators=(',',':'))
   if len(text) < 5000 and text not in seen:cases.append(dict(Kind='schema',Rule=name,Schema=json.dumps(s,separators=(',',':')),Input=text));seen.add(text)
-samples=json.loads((root/'cohere/internal/typescript_language/option_schema/testdata/samples.json').read_text())['samples']
-for sample in samples:
- name=sample['rule']
- if name in supported:cases.append(dict(Kind='schema',Rule=name,Schema=json.dumps(schemas[name],separators=(',',':')),Input=json.dumps(sample['elements'],separators=(',',':')),Expected='valid' if sample['eslint']=='accepts' else 'invalid'))
+# samples.json groups ajv's samples by rule, and a row's shape is its verdict: [elements] is a list eslint
+# accepts, [elements, keyword, path] one it refuses. A row of any other shape stops the run, as cohere's
+# agreement test refuses it.
+samples=json.loads((root/'cohere/internal/typescript_language/option_schema/testdata/samples.json').read_text())['rules']
+for name,rows in samples.items():
+ for row in rows:
+  if len(row) not in (1,3):raise SystemExit(f'samples.json: {name} has a row of {len(row)} fields, not [elements] or [elements, keyword, path]')
+  if name in supported:cases.append(dict(Kind='schema',Rule=name,Schema=json.dumps(schemas[name],separators=(',',':')),Input=json.dumps(row[0],separators=(',',':')),Expected='valid' if len(row)==1 else 'invalid'))
 # Grammar controls plus duplicate keys, escaping, supplementary characters, null and deep equality.
 for text in ['null','true','false','0','-0','1e3','1e400','[1,2]','{"x":1,"x":2}','"\\uD800"','"\\uD83D\\uDE00"','"é"','"\\n"','"\\x20"','"\\uZZZZ"','[1,]','{"x":1,}','{x:1}','01','+1','.1','1.','1e','--1','undefined','NaN','/* hi */1','1 2','\u00a01','"\n"','']:
  cases.append(dict(Kind='json',Input=text))
