@@ -10,7 +10,10 @@ const numbers: Values = {};
 numbers['a'] = 1;
 show(numbers);
 const named: Values = {};
-named['toString'] = 3;
+// The key reaches the record through its index signature: written as the literal 'toString', typescript-go
+// checks it against Object's toString and refuses the number (TS2322).
+const key: string = 'toString';
+named[key] = 3;
 try {
 	show(named);
 } catch (error) {

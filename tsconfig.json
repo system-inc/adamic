@@ -32,6 +32,7 @@
         "bench/holdout/revcomp.a",
         "bench/timer_burst.a",
         "bench/timer_dispatch.a",
+        "internal/load/testdata/checker_verdicts/own_to_string_literal_key.a",
         "internal/load/testdata/node_activation/import_type.a",
         "internal/load/testdata/node_activation/require.a",
         "internal/oracle/testdata/array_slice_refused/null_end.a",

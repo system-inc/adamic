@@ -2,6 +2,11 @@
     "about": "What the root's two projects, tsconfig.json and internal/load/projects/node/tsconfig.json, leave out by name, and every type diagnostic cohere reports in what they hold. refused names each source Load's checker refuses alone, by each code it refuses it with, and why: a program built to be refused belongs in the test that proves the refusal, not in a project, which declares the programs that are valid Adamic. apple names each source whose program reaches Apple's bindings, which Load serves from the Mac's SDK (internal/load/apple.go) at a path no project can name. internal/load/projects derives both lists from Load, source by source, and fails when they differ from these rows (TestTheLeftOutSourcesAreNamed), so a newly refused program is added here with its cause and one Load accepts again is removed. The projects also include the declarations that generator writes from Load's corrections to the published declarations (internal/load/regexp_library_file_system.go, internal/load/host_axioms.json), so cohere checks what they hold as Load does. diagnostics lists what cohere still reports there, by project, file and code, how many times, and why it's expected rather than a finding to fix. cohere isn't run inside a Go test, since that would build cohere from its submodule and check the whole tree in one unit, so a job holds cohere's output equal to this list (the count job on #kyq0pyn), and TestTheExpectedDiagnosticsNameTheProjects holds each row to a real file, in the project it names or left out of both.",
     "refused": [
         {
+            "file": "internal/load/testdata/checker_verdicts/own_to_string_literal_key.a",
+            "code": "TS2322",
+            "cause": "a deliberate refusal: it pins typescript-go's TS2322 for an own toString written through a literal key, which the checker reads as Object's toString, a function (TestTheLeftOutSourcesAreNamed holds it)"
+        },
+        {
             "file": "internal/oracle/testdata/array_slice_refused/null_end.a",
             "code": "TS2345",
             "cause": "a deliberate refusal: the checker refuses this program, and the test that holds the fixture expects it"
