@@ -500,17 +500,12 @@ func Census() bool {
 func AuditCorpus(test *testing.T, root string) ([]AuditInput, int) {
 	test.Helper()
 	var inputs []AuditInput
-	paths := auditCorpusFiles(test, root)
-	for _, path := range paths {
-		content, readError := os.ReadFile(path)
+	for _, file := range auditCorpusFiles(test, root) {
+		content, readError := os.ReadFile(file.path)
 		if readError != nil {
 			test.Fatal(readError)
 		}
-		name, relativePathError := filepath.Rel(root, path)
-		if relativePathError != nil {
-			test.Fatal(relativePathError)
-		}
-		inputs = append(inputs, AuditInput{Name: filepath.ToSlash(name), Text: string(content)})
+		inputs = append(inputs, AuditInput{Name: file.name, Text: string(content)})
 	}
 	files := len(inputs)
 	for _, marker := range []string{"*", "-", "+", "1.", "1)", "10.", "999999999."} {
@@ -553,7 +548,7 @@ func AuditCorpus(test *testing.T, root string) ([]AuditInput, int) {
 		inputs = append(inputs, AuditInput{Name: "generated/embedding/" + code, Text: "```tsx\n" + code + "\n```\n"})
 	}
 	for _, name := range []string{"embedded_jsonc.md", "embedded_flow.md"} {
-		content, readError := os.ReadFile(filepath.Join("gaps", name))
+		content, readError := os.ReadFile(auditCorpusCopy(root, "gaps/"+name))
 		if readError != nil {
 			test.Fatal(readError)
 		}
@@ -913,7 +908,7 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	}
 	corpus, files := BlockCorpus(test, root, "whitespace")
 	// Upstream selection verifies the two fixed checkout pins against Git.
-	// The live repository portion must independently remain non-empty.
+	// The repository portion, frozen in testdata/auditcorpus, must independently remain non-empty.
 	repositoryFiles, cohereFiles, checkerFiles := 0, 0, 0
 	for _, item := range corpus {
 		switch {
@@ -1313,13 +1308,13 @@ func TokenizerEventAnswers(test *testing.T, goBinary string, batch []byte) []byt
 	// A key names its inputs relative to the repository root, while auditCorpusFiles returns the absolute paths
 	// AuditCorpus reads, so convert here (#y6ff7ea).
 	repositoryRoot := root(test)
-	for _, path := range auditCorpusFiles(test, repositoryRoot) {
-		relative, relativePathError := filepath.Rel(repositoryRoot, path)
+	for _, file := range auditCorpusFiles(test, repositoryRoot) {
+		relative, relativePathError := filepath.Rel(repositoryRoot, file.path)
 		if relativePathError != nil {
 			test.Fatal(relativePathError)
 		}
 		if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			test.Fatalf("markdown corpus file %s is outside the repository", path)
+			test.Fatalf("markdown corpus file %s is outside the repository", file.path)
 		}
 		inputs.Files = append(inputs.Files, filepath.ToSlash(relative))
 	}
@@ -1860,47 +1855,91 @@ func GrainGoProductInputs(name, compiler, compilerPlusPlus, report string) build
 	return grainGoInputs(name, compilerIdentity{compiler, compilerPlusPlus, report})
 }
 
-func auditCorpusFiles(test *testing.T, root string) []string {
-	test.Helper()
-	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
-	roots := []string{"stage1/cohere/markdownblocks"}
-	if Census() {
-		roots = []string{"."}
-	}
-	paths := corpusfiles.Repository(test, root, roots, patterns)
-	if Census() {
-		paths = append(
-			paths,
-			corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{
-				"CHANGELOG.md",
-				"CONTRIBUTING.md",
-				"README.md",
-				"THIRD_PARTY_NOTICES.md",
-				"libraries/typescript_shim",
-				"editors",
-				"internal",
-				"schema",
-				"swift_language",
-			}, patterns)...,
-		)
-		paths = append(paths, corpusfiles.Upstream(
-			test,
-			filepath.Join(root, "cohere/libraries/typescript"),
-			corpusfiles.TypeScriptGoCommit,
-			[]string{
-				".github",
-				"CODE_OF_CONDUCT.md",
-				"CONTRIBUTING.md",
-				"README.md",
-				"SECURITY.md",
-				"SUPPORT.md",
-				"packages",
-				"tsc",
-			},
-			patterns,
-		)...)
-	}
-	sort.Strings(paths)
+// auditCorpusDocuments are this package's own Markdown files, the audit corpus's repository part, as they're named
+// under stage1/cohere/markdownblocks. Each is read from its copy in oracles/testdata/auditcorpus, frozen at its bytes
+// in adamic f46a5cb7d3 with .txt after its name. Answers of cohere's Prettier fork are recorded once for these texts,
+// and the fork can't answer again, so the corpus doesn't follow an edit, and GAPS.md is edited whenever a gap moves:
+// its witnesses are read from the live file by the tests that hold them, never from here. The .txt keeps the copies out
+// of every Markdown walk, the census's below and markdowninline's among them.
+var auditCorpusDocuments = []string{
+	"GAPS.md",
+	"gaps/7_postfix_property.mutant.md",
+	"gaps/embedded_flow.md",
+	"gaps/embedded_jsonc.md",
+}
 
-	return paths
+// auditCorpusFile is one file of the audit corpus: its name, relative to the repository root, and the path it's read
+// from.
+type auditCorpusFile struct{ name, path string }
+
+// auditCorpusCopy is the path of the frozen copy of document, one of auditCorpusDocuments.
+func auditCorpusCopy(root, document string) string {
+	return filepath.Join(root, "stage1/cohere/markdownblocks/oracles/testdata/auditcorpus", document+".txt")
+}
+
+// auditCorpusFiles is the audit corpus's files in name order: auditCorpusDocuments, and under the census every other
+// Markdown file it reads.
+func auditCorpusFiles(test *testing.T, root string) []auditCorpusFile {
+	test.Helper()
+	var files []auditCorpusFile
+	frozen := map[string]bool{}
+	for _, document := range auditCorpusDocuments {
+		name := "stage1/cohere/markdownblocks/" + document
+		files = append(files, auditCorpusFile{name: name, path: auditCorpusCopy(root, document)})
+		frozen[name] = true
+	}
+	if Census() {
+		files = append(files, auditCorpusCensusFiles(test, root, frozen)...)
+	}
+	sort.Slice(files, func(left, right int) bool { return files[left].name < files[right].name })
+	return files
+}
+
+// auditCorpusCensusFiles is every Markdown file the census reads live, in the repository and in cohere's and
+// TypeScript's pinned trees, but for the frozen ones, which the census reads frozen like every run.
+func auditCorpusCensusFiles(test *testing.T, root string, frozen map[string]bool) []auditCorpusFile {
+	test.Helper()
+	var files []auditCorpusFile
+	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
+	paths := corpusfiles.Repository(test, root, []string{"."}, patterns)
+	paths = append(
+		paths,
+		corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{
+			"CHANGELOG.md",
+			"CONTRIBUTING.md",
+			"README.md",
+			"THIRD_PARTY_NOTICES.md",
+			"libraries/typescript_shim",
+			"editors",
+			"internal",
+			"schema",
+			"swift_language",
+		}, patterns)...,
+	)
+	paths = append(paths, corpusfiles.Upstream(
+		test,
+		filepath.Join(root, "cohere/libraries/typescript"),
+		corpusfiles.TypeScriptGoCommit,
+		[]string{
+			".github",
+			"CODE_OF_CONDUCT.md",
+			"CONTRIBUTING.md",
+			"README.md",
+			"SECURITY.md",
+			"SUPPORT.md",
+			"packages",
+			"tsc",
+		},
+		patterns,
+	)...)
+	for _, path := range paths {
+		name, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
+		}
+		if name = filepath.ToSlash(name); !frozen[name] {
+			files = append(files, auditCorpusFile{name: name, path: path})
+		}
+	}
+	return files
 }
