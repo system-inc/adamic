@@ -618,25 +618,37 @@ line-oriented approximation is the same parser. No compiler files were modified.
 ```sh
 source /workspace/adamic-tools/env.sh
 (cd cohere && go build -o /tmp/cssstrings-cohere ./command/cohere)
-ADAMIC_MARKDOWNBLOCKS_CENSUS=1 \
-  ADAMIC_MARKDOWNWIDTH_DEPS=/tmp/adamic-markdown-width \
-  ADAMIC_MARKDOWNBLOCKS_FORK=/tmp/adamic-markdown-blocks-fork \
+ADAMIC_MARKDOWNWIDTH_DEPS=/tmp/adamic-markdown-width \
   ADAMIC_MARKDOWNBLOCKS_KEEP=/tmp/markdown-blocks-audit \
   go test -count=1 -v -timeout=30m ./stage1/cohere/markdownblocks > /tmp/markdown-blocks-test.log 2>&1
 ```
 
-`ADAMIC_MARKDOWNBLOCKS_CENSUS` widens the corpus from this unit's own Markdown files to every
-Markdown file in the repository and its submodules, which is the census this file reports. It is
-opt-in because that set moves with every commit and cohere bump, so the gate runs without it.
-`ADAMIC_MARKDOWNWIDTH_DEPS` names an npm install of emoji-regex 10.6.0, get-east-asian-width 1.6.0
-and narrow-emojis 0.0.3; without it the width oracle skips, until #xq2ecw6 installs it on the gate.
+`ADAMIC_MARKDOWNBLOCKS_CENSUS` widens the corpus from this unit's own Markdown files, read from
+their frozen copies in `oracles/testdata/auditcorpus`, to every Markdown file in the repository and
+its submodules, which is the census this file reports. It is opt-in because that set moves with
+every commit and cohere bump, so the gate runs without it. The fork answered only the frozen corpus,
+so under the census every live document fails as unrecorded wherever a test reads the fork's
+answers; the census counts here were taken while the fork still ran, in the runs `REPORT.txt`
+records. `ADAMIC_MARKDOWNWIDTH_DEPS` names an npm install of emoji-regex 10.6.0,
+get-east-asian-width 1.6.0 and narrow-emojis 0.0.3; without it the width oracle skips, until
+#xq2ecw6 installs it on the gate.
 
-Install the original fork in that scratch directory by copying the exact
-`cohere/internal/format/prettier/bundles/` tree from the pinned submodule. The
-adapter checks `prettier.version === '3.9.6'`. The unit report records its pin and
-bundle digests. This is an installation of the vendored original, not a guessed
-patch to npm Prettier. The stock comparison uses the separately installed exact
-npm version in `/tmp/adamic-markdown-prettier/node_modules/prettier`.
+The tests never run cohere's Prettier fork, which cohere has removed. Every comparison with the
+fork reads its answers, recorded once beside the tests: under `oracles/testdata/forkanswers/<family>/`
+for ast, chunks, decode, events, frontmatter, identifier, malformed_events, mdast, path, text and
+width, and under `testdata/forkanswers/<family>/` for layout and preflight. Each recording is plain
+JSON holding the fork's whole answer for every case, stamped with the digest of the bundles that
+answered, `61573b94b6f4507420b448b348c232f988c86f60dc9b23d089ce3b179b2afc98`. A case whose input
+or options changed since then fails as unrecorded, naming the case, and each family's union test
+fails for a recorded case it no longer asks.
+
+To record a family again, run its test with `ADAMIC_RECORD_FORK` set to a new or empty directory
+and `ADAMIC_FORK_BUNDLES` set to the bundles directory of cohere `5360753e`'s Prettier fork
+(`standalone.js` and its seven plugins). The recorder digests those eight bundles as cohere's
+`prettier.DigestBundles` did and refuses any whose digest isn't `61573b94`, so the answers always
+come from that fork, version 3.9.6, which the adapters in `testdata` check as well. The family's
+answers are written to `<ADAMIC_RECORD_FORK>/<family>/`, to be copied over the committed
+recording; run the test again without either variable to hold Go and the port to them.
 
 Set `ADAMIC_MARKDOWN_BENCH=1` for the repeated throughput measurements. The
 ordinary gate still runs every corpus comparison, sanitizer/leak check, native
