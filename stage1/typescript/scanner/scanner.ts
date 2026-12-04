@@ -932,9 +932,10 @@ export class Scanner {
         this.kind = 'RegularExpressionLiteral';
     }
 
-    // Extend the already scanned identifier with JSX's dash name parts.
+    // Extend the already scanned identifier with JSX's dash name parts. A private identifier stays as scanned, since
+    // '#' is no JSX name character and the parser refuses it.
     scanJsxIdentifier(): void {
-        if(this.kind !== 'Identifier' && !this.kind.endsWith('Keyword') && this.kind !== 'PrivateIdentifier') {
+        if(this.kind !== 'Identifier' && !this.kind.endsWith('Keyword')) {
             return;
         }
         const start = this.pos;

@@ -46,6 +46,10 @@ func TestJsxNameBoundaryRejections(test *testing.T) {
 	binary := buildPort(test, directory, true)
 	cases := []struct{ name, source, marker string }{
 		{"private member", `const x = <Foo.#bar/>;`, "JSX expected name"},
+		{"hash tag", `const x = <#tag/>;`, "JSX expected name"},
+		{"hash namespace", `const x = <ns:#tag/>;`, "JSX expected name"},
+		{"hash attribute", `const x = <Foo #attr/>;`, "JSX expected name"},
+		{"hash namespaced attribute", `const x = <Foo ns:#attr/>;`, "JSX expected name"},
 		{"escaped tag", `const x = <Fo\u006f/>;`, "JSX Unicode escape not allowed"},
 		{"escaped member", `const x = <Foo.b\u0061r/>;`, "JSX Unicode escape not allowed"},
 		{"escaped namespace", `const x = <ns:b\u{61}r/>;`, "JSX Unicode escape not allowed"},

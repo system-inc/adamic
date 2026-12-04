@@ -28,9 +28,6 @@ func jsxManifest(test *testing.T) (string, int) {
 		`const x = <T>(x) =&gt; x</T>;`,
 		`const x = (<div/>).props; const y = <div/> ? 1 : 2;`,
 		`class C { m() { return <this attr={this.x}/>; } }`,
-		`const x = <#tag/>;`,
-		`const x = <ns:#tag/>;`,
-		`const x = <Foo #attr ns:#attr/>;`,
 	}
 	names := []string{"div", "Foo.Bar", "this.Widget", "ns:item", "custom-element"}
 	attributes := []string{"", ` bool`, ` data-x="\123"`, ` ns:key={x < y}`, ` {...props} a={value}`, ` a=<Child/>`}

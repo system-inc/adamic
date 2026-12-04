@@ -32,10 +32,9 @@ members and `this`. TypeScript JSX accepts type arguments, including nesting and
 trailing commas. JavaScript JSX does not consume type arguments.
 
 Dashes are extended in standalone and namespace names, but not after a member
-dot. The Go scanner also converts hash-prefixed tag/attribute names into ordinary
-identifiers; those accepted forms are preserved. Private names after a member
-dot and Unicode escapes in JSX names are explicitly rejected, as Go diagnoses
-them. This does not reproduce Go's diagnostic messages or recovered invalid tree.
+dot. Hash-prefixed names, whether a tag, namespace, attribute or member, and
+Unicode escapes in JSX names are explicitly rejected, as Go diagnoses them. This
+does not reproduce Go's diagnostic messages or recovered invalid tree.
 
 File extension selects the same TS/TSX/JS/JSX language variant as the Go oracle.
 JS, JSX, MJS and CJS use JSX mode; TS and TSX differ. JSX generic arrows require
@@ -113,9 +112,8 @@ mutant must compile and exit cleanly with an AST. The fourteen new mutants are:
 | Accept a private member name               | Go-backed rejection        |
 | Accept a Unicode escape in a JSX name      | Go-backed rejection        |
 
-Six negative inputs cover the dashed member, private member and escaped tag,
-member, namespace and attribute names. Accepted hash-prefixed tag, namespace
-and attribute names belong to the positive tree corpus.
+The negative inputs cover the private member, hash-prefixed tag, namespace and
+attribute names, and escaped tag, member, namespace and attribute names.
 
 The twelve batch-8 family/repair mutants and inherited parser/scanner/lint
 mutants are also rerun. The extra repair mutants change only a second suggestion
