@@ -144,7 +144,7 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 			test.Fatal(encodeError)
 		}
 	}
-	if encodeError := enc.Encode(request{ID: 99, Command: "close"}); encodeError != nil {
+	if encodeError := enc.Encode(request{Id: 99, Command: "close"}); encodeError != nil {
 		test.Fatal(encodeError)
 	}
 	command.Stdin = &input
@@ -160,7 +160,7 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 	if decodeError := dec.Decode(&hello); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	if hello.ID != 0 || len(hello.KnownCommands) != 3 {
+	if hello.Id != 0 || len(hello.KnownCommands) != 3 {
 		test.Fatalf("capabilities: %+v", hello)
 	}
 	if decodeError := dec.Decode(&out); decodeError != nil {
@@ -169,7 +169,7 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 	if decodeError := dec.Decode(&close); decodeError != nil {
 		test.Fatal(decodeError)
 	}
-	if out.ID != sent.ID || close.ID != 99 || out.Err != "" {
+	if out.Id != sent.Id || close.Id != 99 || out.Err != "" {
 		test.Fatalf("responses: %+v %+v", out, close)
 	}
 	return out, stderr.String()
@@ -178,12 +178,12 @@ func transact(test *testing.T, dir, url, trust, token string, sent request, body
 func putRequest(body []byte) request {
 	action := sha256.Sum256([]byte("action"))
 	output := sha256.Sum256(body)
-	return request{ID: 1, Command: "put", ActionID: action[:], OutputID: output[:], BodySize: int64(len(body))}
+	return request{Id: 1, Command: "put", ActionId: action[:], OutputId: output[:], BodySize: int64(len(body))}
 }
 
 func getRequest() request {
 	action := sha256.Sum256([]byte("action"))
-	return request{ID: 2, Command: "get", ActionID: action[:]}
+	return request{Id: 2, Command: "get", ActionId: action[:]}
 }
 
 func TestSharedCache(test *testing.T) {
@@ -517,10 +517,10 @@ func serveStream(test *testing.T, cache *cache, input []byte) (map[int64]respons
 		if dec.Decode(&response) != nil {
 			break
 		}
-		if _, ok := responses[response.ID]; ok {
-			test.Fatalf("duplicate response for ID %d", response.ID)
+		if _, ok := responses[response.Id]; ok {
+			test.Fatalf("duplicate response for ID %d", response.Id)
 		}
-		responses[response.ID] = response
+		responses[response.Id] = response
 	}
 	return responses, serveError
 }
@@ -540,18 +540,18 @@ func TestAbandonedPutResyncs(test *testing.T) {
 	writeLikeGo(&input, putRequest(body), body)
 	action := sha256.Sum256([]byte("abandoned"))
 	output := sha256.Sum256([]byte("changed"))
-	abandoned := request{ID: 2, Command: "put", ActionID: action[:], OutputID: output[:], BodySize: 4096}
+	abandoned := request{Id: 2, Command: "put", ActionId: action[:], OutputId: output[:], BodySize: 4096}
 	encoded, marshalError := json.Marshal(abandoned)
 	if marshalError != nil {
 		test.Fatal(marshalError)
 	}
 	input.Write(encoded)
 	input.WriteString("\n\n\"" + base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("x"), 300))[:100])
-	writeLikeGo(&input, request{ID: 3, Command: "get", ActionID: action[:]}, nil)
+	writeLikeGo(&input, request{Id: 3, Command: "get", ActionId: action[:]}, nil)
 	get := getRequest()
-	get.ID = 4
+	get.Id = 4
 	writeLikeGo(&input, get, nil)
-	writeLikeGo(&input, request{ID: 5, Command: "close"}, nil)
+	writeLikeGo(&input, request{Id: 5, Command: "close"}, nil)
 	responses, serveStreamError := serveStream(test, cache, input.Bytes())
 	if serveStreamError != nil {
 		test.Fatalf("serve: %v", serveStreamError)
@@ -580,7 +580,7 @@ func TestAbandonedPutResyncs(test *testing.T) {
 	}
 	input.Reset()
 	writeLikeGo(&input, getRequest(), nil)
-	writeLikeGo(&input, request{ID: 3, Command: "close"}, nil)
+	writeLikeGo(&input, request{Id: 3, Command: "close"}, nil)
 	responses, serveStreamError = serveStream(test, cache, input.Bytes())
 	got, readError := os.ReadFile(responses[2].DiskPath)
 	if serveStreamError != nil || responses[2].Miss || readError != nil || !bytes.Equal(got, body) {

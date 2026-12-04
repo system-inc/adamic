@@ -22,18 +22,19 @@ import (
 // These wire fields follow cmd/go/internal/cacheprog. Body is a separate
 // base64 JSON string, present only when BodySize > 0.
 type request struct {
-	ID                 int64
-	Command            string
-	ActionID, OutputID []byte
-	BodySize           int64
+	Id       int64 `json:"ID"`
+	Command  string
+	ActionId []byte `json:"ActionID"`
+	OutputId []byte `json:"OutputID"`
+	BodySize int64
 }
 
 type response struct {
-	ID            int64
+	Id            int64    `json:"ID"`
 	Err           string   `json:",omitempty"`
 	KnownCommands []string `json:",omitempty"`
 	Miss          bool     `json:",omitempty"`
-	OutputID      []byte   `json:",omitempty"`
+	OutputId      []byte   `json:"OutputID,omitempty"`
 	Size          int64    `json:",omitempty"`
 	DiskPath      string   `json:",omitempty"`
 }
@@ -200,11 +201,11 @@ func (cache *cache) blob(hash string, limit int64) (body []byte, ok, poisoned bo
 }
 
 func (cache *cache) get(incoming request) response {
-	out := response{ID: incoming.ID, Miss: true}
-	if len(incoming.ActionID) != sha256.Size {
+	out := response{Id: incoming.Id, Miss: true}
+	if len(incoming.ActionId) != sha256.Size {
 		return out
 	}
-	action := hex.EncodeToString(incoming.ActionID)
+	action := hex.EncodeToString(incoming.ActionId)
 	namespaces := []string{"gocache"}
 	if cache.namespace != "gocache" {
 		namespaces = append(namespaces, "gocache-candidate")
@@ -302,8 +303,8 @@ func (cache *cache) get(incoming request) response {
 				}
 			}
 			return response{
-				ID:       incoming.ID,
-				OutputID: record.OutputId,
+				Id:       incoming.Id,
+				OutputId: record.OutputId,
 				Size:     record.Size,
 				DiskPath: cache.blobPath(record.Sha256),
 			}
@@ -341,22 +342,22 @@ func (cache *cache) upload(path string, body []byte) bool {
 }
 
 func (cache *cache) put(incoming request, body []byte) response {
-	out := response{ID: incoming.ID}
+	out := response{Id: incoming.Id}
 	hash := digest(body)
-	if len(incoming.ActionID) != sha256.Size ||
-		hex.EncodeToString(incoming.OutputID) != hash ||
+	if len(incoming.ActionId) != sha256.Size ||
+		hex.EncodeToString(incoming.OutputId) != hash ||
 		incoming.BodySize != int64(len(body)) {
 		out.Err = "invalid put IDs or body size"
 		return out
 	}
-	record := record{OutputId: incoming.OutputID, Size: int64(len(body)), Sha256: hash}
+	record := record{OutputId: incoming.OutputId, Size: int64(len(body)), Sha256: hash}
 	rb, marshalError := json.Marshal(record)
 	if marshalError != nil {
 		// Invariant: a record holds only bytes, an integer and a string, each of which json always encodes.
 		panic(marshalError)
 	}
 	rh := digest(rb)
-	action := hex.EncodeToString(incoming.ActionID)
+	action := hex.EncodeToString(incoming.ActionId)
 	if atomicFileError := atomicFile(cache.blobPath(hash), body); atomicFileError != nil {
 		out.Err = atomicFileError.Error()
 		return out
@@ -452,20 +453,20 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 				}
 				cache.log(
 					"put %d abandoned mid-body by go: action %x, BodySize %d, %d base64 bytes arrived; dropped without a response",
-					incoming.ID,
-					incoming.ActionID,
+					incoming.Id,
+					incoming.ActionId,
 					incoming.BodySize,
 					arrived,
 				)
 				continue
 			} else {
 				waitGroup.Wait()
-				return fmt.Errorf("put %d: body is not a JSON string", incoming.ID)
+				return fmt.Errorf("put %d: body is not a JSON string", incoming.Id)
 			}
 		}
 		if incoming.Command == "close" {
 			waitGroup.Wait()
-			send(response{ID: incoming.ID})
+			send(response{Id: incoming.Id})
 			return nil
 		}
 		slots <- struct{}{}
@@ -479,7 +480,7 @@ func serve(cache *cache, input io.Reader, output io.Writer) error {
 			case "put":
 				send(cache.put(incoming, body))
 			default:
-				send(response{ID: incoming.ID, Err: "unknown command"})
+				send(response{Id: incoming.Id, Err: "unknown command"})
 			}
 		}(incoming, body)
 	}
