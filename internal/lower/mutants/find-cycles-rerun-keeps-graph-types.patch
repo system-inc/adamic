@@ -1,7 +1,7 @@
 diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
 --- a/internal/lower/lowering.go
 +++ b/internal/lower/lowering.go
-@@ -2046,7 +2046,6 @@
+@@ -1866,7 +1866,6 @@
  		lowering.findCyclesStart = start
  		return
  	}

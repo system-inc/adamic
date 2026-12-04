@@ -52,7 +52,7 @@ var stopWhereAllowed = []struct {
 	{"lowering_ambient.go referenceRefusal", 1, stopWherePosition},
 	{"lowering_any_members.go refuseAnyMember", 1, stopWhereNode},
 	{"lowering_arguments_length.go argumentsRefusal", 3, stopWhereNode},
-	{"lowering.go brandMintRefusal", 1, stopWhereNode},
+	{"lowering_brand_mint.go brandMintRefusal", 1, stopWhereNode},
 	{"lowering_callback_widening.go adaptArrayCallbackForType", 1, stopWhereNode},
 	{"lowering_cast.go castRoadValue", 1, stopWhereNode},
 	{"lowering_cast_kind_union.go kindUnionCast", 1, stopWhereNode},

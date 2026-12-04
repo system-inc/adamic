@@ -1,7 +1,7 @@
 diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
 --- a/internal/lower/lowering.go
 +++ b/internal/lower/lowering.go
-@@ -2062,7 +2062,7 @@
+@@ -1882,7 +1882,7 @@
  		program.Classes[index].Graph = index < len(start.graphClasses) && start.graphClasses[index]
  		program.Classes[index].ProgramRegion = index < len(start.programClasses) && start.programClasses[index]
  	}

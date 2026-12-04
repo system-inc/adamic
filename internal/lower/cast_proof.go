@@ -13,7 +13,7 @@ type castProof struct {
 	construction   bool
 	nodeArray      bool
 	speculation    bool
-	// brandMint is a cast that adds only phantom brand members (brand_mint.go): erased, and listed.
+	// brandMint is a cast that adds only phantom brand members (lowering_brand_mint.go): erased, and listed.
 	brandMint *brandMint
 	// overloadDefault is an `x as unknown as T` pair every overload proves (lowering_overload_default_cast.go):
 	// erased, lowered as x.

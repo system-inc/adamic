@@ -1,7 +1,7 @@
 diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
 --- a/internal/lower/lowering.go
 +++ b/internal/lower/lowering.go
-@@ -1536,14 +1536,8 @@
+@@ -1356,14 +1356,8 @@
  		}
  		return castProof{}, stop(cause, detail)
  	}
