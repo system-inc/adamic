@@ -36,7 +36,7 @@ func Suppression(test testing.TB) (string, string) {
 	binary := stock(
 		test,
 		"suppression.test-owner-v1",
-		"./internal/lint/suppression",
+		"./internal/typescript_language/suppression",
 		[]string{"-overlay=" + overlayPath},
 	)
 	return binary, packageDirectory

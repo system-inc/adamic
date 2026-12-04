@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='adamic-comments-capture-') as scratch:
     }
     for family, pattern in patterns.items():
         with (HERE.parent / 'evidence' / ('capture-' + family + '.log')).open('w') as log:
-            subprocess.run(['go', 'test', '-overlay='+str(overlay), './internal/lint/rules/'+family, '-run', '^Test('+pattern+')', '-count=1', '-timeout=10m'], cwd=COHERE, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+            subprocess.run(['go', 'test', '-overlay='+str(overlay), './internal/typescript_language/rules/'+family, '-run', '^Test('+pattern+')', '-count=1', '-timeout=10m'], cwd=COHERE, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
     unique = {}
     for file in sorted((scratch / 'capture').glob('*.jsonl')):
         for line in file.read_text().split('\n'):

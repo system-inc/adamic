@@ -29,7 +29,7 @@ import (
 )
 
 const cohereModule = "github.com/system-inc/cohere"
-const rulesPrefix = cohereModule + "/internal/lint/rules/"
+const rulesPrefix = cohereModule + "/internal/typescript_language/rules/"
 
 type source struct {
 	Path  string `json:"path"`
@@ -178,7 +178,7 @@ func (a *analyzer) add(o types.Object, n goast.Node, p *packages.Package, file s
 }
 func load(root string) *analyzer {
 	fset := token.NewFileSet()
-	pkgs, err := packages.Load(&packages.Config{Dir: filepath.Join(root, "cohere"), Fset: fset, Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports | packages.NeedDeps | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo}, "./internal/lint/rules/...")
+	pkgs, err := packages.Load(&packages.Config{Dir: filepath.Join(root, "cohere"), Fset: fset, Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedImports | packages.NeedDeps | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo}, "./internal/typescript_language/rules/...")
 	fatal(err)
 	if packages.PrintErrors(pkgs) > 0 {
 		panic("Go type information is incomplete")
@@ -312,11 +312,11 @@ func ownSource(root, path string) source {
 }
 func classification(path string) string {
 	switch {
-	case strings.Contains(path, "/checker"), strings.Contains(path, "/internal/types/"), strings.Contains(path, "/lint/checking"):
+	case strings.Contains(path, "/checker"), strings.Contains(path, "/internal/typescript_language/program"), strings.Contains(path, "/typescript_language/type_checking"):
 		return "types"
 	case strings.Contains(path, "/scope"), strings.Contains(path, "/binding"), strings.Contains(path, "/reference"):
 		return "scope"
-	case strings.Contains(path, "/edit"), strings.HasSuffix(path, "/lint/rule"):
+	case strings.Contains(path, "/edit"), strings.HasSuffix(path, "/typescript_language/rule"):
 		return "rule-api"
 	case strings.Contains(path, "/shim/ast"), strings.Contains(path, "/internal/ast"), strings.Contains(path, "/shim/scanner"), strings.Contains(path, "/internal/scanner"), strings.Contains(path, "/shim/core"), strings.Contains(path, "/internal/core"):
 		return "ast"
@@ -620,7 +620,9 @@ func captureTests(root, output string, items []entry) {
 	fatal(file.Close())
 	log, e := os.Create(filepath.Join(output, "cohere-tests.log"))
 	fatal(e)
-	c := exec.Command("go", "test", "-overlay="+overlay, "-count=1", "-timeout=20m", "./internal/lint/rules/...")
+	c := exec.Command(
+		"go", "test", "-overlay="+overlay, "-count=1", "-timeout=20m", "./internal/typescript_language/rules/...",
+	)
 	c.Dir = filepath.Join(root, "cohere")
 	c.Env = append(os.Environ(), "ADAMIC_INVENTORY_CAPTURE="+capturePath)
 	c.Stdout = log
@@ -1037,5 +1039,5 @@ func main() {
 
 func isRuleType(t types.Type, name string) bool {
 	named, ok := t.(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == cohereModule+"/internal/lint/rule" && named.Obj().Name() == name
+	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == cohereModule+"/internal/typescript_language/rule" && named.Obj().Name() == name
 }

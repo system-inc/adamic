@@ -244,7 +244,7 @@ func captureUpstream(sourceRoot, directory string) ([]string, error) {
 			"go",
 			"test",
 			"-overlay="+overlayPath,
-			"./internal/lint/rules/"+name,
+			"./internal/typescript_language/rules/"+name,
 			"-run",
 			"^("+strings.Join(packages[name], "|")+")",
 			"-count=1",
