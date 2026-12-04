@@ -191,27 +191,27 @@ func upstreamAllowed(name string) bool {
 
 func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library string) func(string) error {
 	return func(directory string) error {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			return err
+		root, rootPathError := filepath.Abs(repository)
+		if rootPathError != nil {
+			return rootPathError
 		}
-		pin, err := readPrettierPin(root)
-		if err != nil {
-			return err
+		pin, pinError := readPrettierPin(root)
+		if pinError != nil {
+			return pinError
 		}
-		lock, err := os.ReadFile(filepath.Join(library, "package-lock.json"))
-		if err != nil {
-			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", err)
+		lock, lockReadError := os.ReadFile(filepath.Join(library, "package-lock.json"))
+		if lockReadError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", lockReadError)
 		}
 		var installed struct {
 			Version string `json:"version"`
 		}
-		manifest, err := os.ReadFile(filepath.Join(library, "node_modules/prettier/package.json"))
-		if err == nil {
-			err = json.Unmarshal(manifest, &installed)
+		manifest, manifestReadError := os.ReadFile(filepath.Join(library, "node_modules/prettier/package.json"))
+		if manifestReadError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", manifestReadError)
 		}
-		if err != nil {
-			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", err)
+		if decodeError := json.Unmarshal(manifest, &installed); decodeError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", decodeError)
 		}
 		if digest := fmt.Sprintf(
 			"%x",
@@ -226,20 +226,20 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 				pin.PackageLockSHA256,
 			)
 		}
-		known, err := readJsonUpstreamReport("known-upstream-differences.txt")
-		if err != nil {
-			return err
+		known, reportError := readJsonUpstreamReport("known-upstream-differences.txt")
+		if reportError != nil {
+			return reportError
 		}
-		scratch, err := os.MkdirTemp("", "adamic-json-upstream-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-json-upstream-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
 		// Ignored: scratch is outside the product, so a failed removal leaves litter and changes no answer.
 		defer os.RemoveAll(scratch)
 		casesPath, protocolPath := filepath.Join(scratch, "cases.json"), filepath.Join(scratch, "cases.txt")
-		encoded, err := json.Marshal(cases)
-		if err != nil {
-			return err
+		encoded, encodeError := json.Marshal(cases)
+		if encodeError != nil {
+			return encodeError
 		}
 		input, _ := Protocol(cases, make([]ComparisonAnswer, len(cases)))
 		if writeError := os.WriteFile(casesPath, encoded, 0o644); writeError != nil {
@@ -248,9 +248,9 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 		if writeError := os.WriteFile(protocolPath, []byte(input), 0o644); writeError != nil {
 			return writeError
 		}
-		cohere, err := filepath.Abs("../../../cohere")
-		if err != nil {
-			return err
+		cohere, cohereRootError := filepath.Abs("../../../cohere")
+		if cohereRootError != nil {
+			return cohereRootError
 		}
 		readAnswers := func(name, path string) ([]ComparisonAnswer, error) {
 			encoded, readError := os.ReadFile(path)
@@ -271,15 +271,15 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 		group.Add(3)
 		go func() {
 			defer group.Done()
-			result, err := executeResult(nil, oracle, "--cases", protocolPath)
-			if err == nil && (result.exitCode != 0 || len(result.stderr) != 0) {
-				err = fmt.Errorf("exit %d: %s", result.exitCode, result.stderr)
+			result, goOracleError := executeResult(nil, oracle, "--cases", protocolPath)
+			if goOracleError == nil && (result.exitCode != 0 || len(result.stderr) != 0) {
+				goOracleError = fmt.Errorf("exit %d: %s", result.exitCode, result.stderr)
 			}
-			if err == nil {
-				goAnswers, err = ParseAnswers(string(result.stdout), len(cases))
+			if goOracleError == nil {
+				goAnswers, goOracleError = ParseAnswers(string(result.stdout), len(cases))
 			}
-			if err != nil {
-				errs[0] = fmt.Errorf("Go oracle: %w", err)
+			if goOracleError != nil {
+				errs[0] = fmt.Errorf("Go oracle: %w", goOracleError)
 			}
 		}()
 		go func() {
@@ -319,8 +319,8 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			prettierAnswers, errs[2] = readAnswers("Prettier", answersPath)
 		}()
 		group.Wait()
-		if err := errors.Join(errs...); err != nil {
-			return err
+		if sidesError := errors.Join(errs...); sidesError != nil {
+			return sidesError
 		}
 		for _, side := range []struct {
 			name, file string

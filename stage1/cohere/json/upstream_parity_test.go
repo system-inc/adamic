@@ -231,9 +231,9 @@ func TestJsonUpstreamParityRekeys(test *testing.T) {
 // report's own, read back, beside two cases on which Go and Prettier agree.
 func TestJsonUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
 	test.Parallel()
-	known, err := readJsonUpstreamReport("known-upstream-differences.txt")
-	if err != nil {
-		test.Fatal(err)
+	known, reportError := readJsonUpstreamReport("known-upstream-differences.txt")
+	if reportError != nil {
+		test.Fatal(reportError)
 	}
 	cases := []textCase{{"stage1/cohere/json/package.json", "{}"}}
 	goAnswers := []answer{{Output: "{}\n"}}
@@ -247,14 +247,15 @@ func TestJsonUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
 		if !found || !cut {
 			test.Fatalf("malformed known line %q", line)
 		}
-		var value answer
-		if value.Output, err = strconv.Unquote(output); err != nil {
-			test.Fatal(err)
+		unquotedOutput, outputUnquoteError := strconv.Unquote(output)
+		if outputUnquoteError != nil {
+			test.Fatal(outputUnquoteError)
 		}
-		if value.Error, err = strconv.Unquote(after); err != nil {
-			test.Fatal(err)
+		unquotedError, errorUnquoteError := strconv.Unquote(after)
+		if errorUnquoteError != nil {
+			test.Fatal(errorUnquoteError)
 		}
-		return value
+		return answer{Output: unquotedOutput, Error: unquotedError}
 	}
 	for index := 0; index < len(lines); index += 3 {
 		cases = append(cases, textCase{lines[index], "x"})
@@ -264,9 +265,13 @@ func TestJsonUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
 	cases = append(cases, textCase{"generated/0/probe.json", "[]"})
 	goAnswers = append(goAnswers, answer{Output: "[]\n"})
 	prettierAnswers = append(prettierAnswers, answer{Output: "[]\n"})
-	report, err := jsonUpstreamVerdict("baseline", cases, goAnswers, prettierAnswers, known)
-	if err != nil || report != known.text {
-		test.Fatalf("the known answers' verdict: %v; report equals the known one: %t", err, report == known.text)
+	report, verdictError := jsonUpstreamVerdict("baseline", cases, goAnswers, prettierAnswers, known)
+	if verdictError != nil || report != known.text {
+		test.Fatalf(
+			"the known answers' verdict: %v; report equals the known one: %t",
+			verdictError,
+			report == known.text,
+		)
 	}
 	for _, mutant := range []struct {
 		name, want string

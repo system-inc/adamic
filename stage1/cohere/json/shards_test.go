@@ -200,16 +200,16 @@ func TestJsonPortShardDisagreement(test *testing.T) {
 			}
 		}
 		_, got := protocol(cases[shard.start:shard.end], observed)
-		err := comparisonError(name, run{stdout: []byte(got)}, expected, cases[shard.start:shard.end])
-		if (err != nil) != holds {
-			test.Fatalf("%s planted case ownership disagrees with comparison: %v", name, err)
+		mismatchError := comparisonError(name, run{stdout: []byte(got)}, expected, cases[shard.start:shard.end])
+		if (mismatchError != nil) != holds {
+			test.Fatalf("%s planted case ownership disagrees with comparison: %v", name, mismatchError)
 		}
-		if err != nil {
+		if mismatchError != nil {
 			caught++
-			if !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), plantedKey) {
-				test.Fatalf("missing shard or case name: %v", err)
+			if !strings.Contains(mismatchError.Error(), name) || !strings.Contains(mismatchError.Error(), plantedKey) {
+				test.Fatalf("missing shard or case name: %v", mismatchError)
 			}
-			test.Logf("caught planted disagreement only in %s: %v", name, err)
+			test.Logf("caught planted disagreement only in %s: %v", name, mismatchError)
 		}
 	}
 	if caught != 1 {

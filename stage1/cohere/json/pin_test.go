@@ -27,8 +27,9 @@ func TestCorpusPinDiagnostics(test *testing.T) {
 		{"generated/0/probe.json", "null"},
 	}
 	pin := pinForCases(cases)
-	if err := corpusPinError(pin, pinForCases([]textCase{cases[3], cases[0], cases[2], cases[1]})); err != nil {
-		test.Fatal("order changed identity", err)
+	reordered := pinForCases([]textCase{cases[3], cases[0], cases[2], cases[1]})
+	if pinError := corpusPinError(pin, reordered); pinError != nil {
+		test.Fatal("order changed identity", pinError)
 	}
 	for _, mutant := range []struct {
 		name    string
@@ -41,13 +42,13 @@ func TestCorpusPinDiagnostics(test *testing.T) {
 	} {
 		test.Run(mutant.name, func(test *testing.T) {
 			test.Parallel()
-			err := corpusPinError(pin, pinForCases(mutant.cases))
-			if err == nil ||
-				!strings.Contains(err.Error(), mutant.message) ||
-				!strings.Contains(err.Error(), "provisioned:") {
-				test.Fatalf("pin mutant survived: %v", err)
+			pinError := corpusPinError(pin, pinForCases(mutant.cases))
+			if pinError == nil ||
+				!strings.Contains(pinError.Error(), mutant.message) ||
+				!strings.Contains(pinError.Error(), "provisioned:") {
+				test.Fatalf("pin mutant survived: %v", pinError)
 			}
-			test.Logf("caught: %v", err)
+			test.Logf("caught: %v", pinError)
 		})
 	}
 }

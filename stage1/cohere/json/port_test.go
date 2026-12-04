@@ -189,8 +189,8 @@ func protocol(cases []textCase, answers []answer) (string, string) {
 }
 func compare(test *testing.T, name string, result run, expected string, cases []textCase) {
 	test.Helper()
-	if err := comparisonError(name, result, expected, cases); err != nil {
-		test.Fatal(err)
+	if mismatchError := comparisonError(name, result, expected, cases); mismatchError != nil {
+		test.Fatal(mismatchError)
 	}
 }
 func comparisonError(name string, result run, expected string, cases []textCase) error {
@@ -335,7 +335,7 @@ func jsonPortAgree(
 			side := present[index]
 			runner := sides[side]
 			began := time.Now()
-			results[side].result, results[side].err = executeResult(
+			results[side].result, results[side].executeError = executeResult(
 				runner.environment,
 				runner.binary,
 				runner.arguments...,
@@ -356,11 +356,11 @@ func jsonPortAgree(
 		test.Logf("%s %.3fs", sides[side].name, timing.Seconds())
 	}
 	reference := results[0]
-	if reference.err != nil || reference.result.exitCode != 0 || len(reference.result.stderr) != 0 {
+	if reference.executeError != nil || reference.result.exitCode != 0 || len(reference.result.stderr) != 0 {
 		test.Fatalf(
 			"%s Go oracle: %v exit %d: %s",
 			test.Name(),
-			reference.err,
+			reference.executeError,
 			reference.result.exitCode,
 			reference.result.stderr,
 		)
@@ -373,8 +373,8 @@ func jsonPortAgree(
 		if sides[side].name == "" || !runs[side] {
 			continue
 		}
-		if results[side].err != nil {
-			test.Fatalf("%s %s: %v", test.Name(), sides[side].name, results[side].err)
+		if results[side].executeError != nil {
+			test.Fatalf("%s %s: %v", test.Name(), sides[side].name, results[side].executeError)
 		}
 		compare(test, test.Name()+" "+sides[side].name, results[side].result, expected, items)
 		// The sanitized part runs no release, and needs none: its output equal to the Go oracle's, byte for byte, is

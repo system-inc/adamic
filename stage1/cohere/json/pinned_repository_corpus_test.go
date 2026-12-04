@@ -146,8 +146,13 @@ func repositoryCorpusIdentityError(pin string, cases []textCase, count int, iden
 func TestPinnedRepositoryCorpusIdentity(test *testing.T) {
 	test.Parallel()
 	cases := corpusCases(test)
-	if err := repositoryCorpusIdentityError(repositoryCorpusCommit, cases, 4084, repositoryCorpusIdentity); err != nil {
-		test.Fatal(err)
+	if identityError := repositoryCorpusIdentityError(
+		repositoryCorpusCommit,
+		cases,
+		4084,
+		repositoryCorpusIdentity,
+	); identityError != nil {
+		test.Fatal(identityError)
 	}
 	test.Logf("4084 cases; name/byte identity SHA256 %s", pinForCases(cases).SHA256)
 }
@@ -277,14 +282,14 @@ func TestJsonPinnedCorpusRecords(test *testing.T) {
 // Not parallel: the process environment (GIT_TRACE2_EVENT, set by test.Setenv to trace git's fetches).
 func TestPinnedRepositoryCorpusNeverFetches(test *testing.T) {
 	fixture := newRepositoryFixture(test)
-	head, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	head, headError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if headError != nil {
+		test.Fatal(headError)
 	}
 	pin := strings.TrimSpace(string(head))
-	full, err := fixtureCasesAtPin(fixture.root, pin)
-	if err != nil {
-		test.Fatal(err)
+	full, fullReadError := fixtureCasesAtPin(fixture.root, pin)
+	if fullReadError != nil {
+		test.Fatal(fullReadError)
 	}
 	// A shallow gate checkout without the pin, whose origin holds it and would serve it to any fetch: a read that
 	// fetched would succeed here.
@@ -303,11 +308,12 @@ func TestPinnedRepositoryCorpusNeverFetches(test *testing.T) {
 	// The checkout step carries the pin, as a runner's must; the read then fetches nothing of its own.
 	fixtureGit(test, shallow, "fetch", "--quiet", "--depth=1", "origin", pin)
 	var after []textCase
+	var shallowReadError error
 	if fetches := gitFetchesTracing(
 		test,
-		func() { after, err = fixtureCasesAtPin(shallow, pin) },
-	); fetches != 0 || err != nil {
-		test.Fatalf("a shallow checkout carrying the pin: %d fetches, %v", fetches, err)
+		func() { after, shallowReadError = fixtureCasesAtPin(shallow, pin) },
+	); fetches != 0 || shallowReadError != nil {
+		test.Fatalf("a shallow checkout carrying the pin: %d fetches, %v", fetches, shallowReadError)
 	}
 	if fmt.Sprint(full) != fmt.Sprint(after) {
 		test.Fatal("a shallow checkout carrying the pin read different names or bytes")
@@ -352,9 +358,9 @@ func TestPinnedRepositoryCorpusBloblessCloneNeverFetches(test *testing.T) {
 		fixtureWrite(test, fixture.root, fmt.Sprintf("batch/%d.json", index), fmt.Sprintf("[%d]", index))
 	}
 	commitFixtureJson(test, fixture.root, "batch")
-	head, err := gitCorpus(fixture.root, "rev-parse", "HEAD")
-	if err != nil {
-		test.Fatal(err)
+	head, headError := gitCorpus(fixture.root, "rev-parse", "HEAD")
+	if headError != nil {
+		test.Fatal(headError)
 	}
 	pin := strings.TrimSpace(string(head))
 	fixtureGit(test, fixture.root, "config", "uploadpack.allowFilter", "true")
@@ -387,11 +393,12 @@ func TestPinnedRepositoryCorpusBloblessCloneNeverFetches(test *testing.T) {
 		test.Fatalf("a blobless clone read the pinned corpus anyway, or didn't name what it lacks: %v", missing)
 	}
 	// A full clone has every blob and fetches nothing.
+	var fullCloneReadError error
 	if fetches := gitFetchesTracing(
 		test,
-		func() { _, err = fixtureCasesAtPin(fixture.root, pin) },
-	); fetches != 0 || err != nil {
-		test.Fatalf("a full clone: %d fetches, %v", fetches, err)
+		func() { _, fullCloneReadError = fixtureCasesAtPin(fixture.root, pin) },
+	); fetches != 0 || fullCloneReadError != nil {
+		test.Fatalf("a full clone: %d fetches, %v", fetches, fullCloneReadError)
 	}
 	test.Log(missing)
 }

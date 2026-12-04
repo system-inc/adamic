@@ -53,14 +53,14 @@ func stockOracle(
 		return buildcache.GoTestMutated(caller, "cohere", output, packagePath, arguments, mutations)
 	}
 	var inputs buildcache.Inputs
-	var err error
+	var inputsError error
 	if test {
-		inputs, err = buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
+		inputs, inputsError = buildcache.GoTestInputs("cohere", output, packagePath, arguments, mutations)
 	} else {
-		inputs, err = buildcache.GoBuildInInputs("cohere", output, packagePath, arguments, mutations)
+		inputs, inputsError = buildcache.GoBuildInInputs("cohere", output, packagePath, arguments, mutations)
 	}
-	if err != nil {
-		caller.Fatal(err)
+	if inputsError != nil {
+		caller.Fatal(inputsError)
 	}
 	directory := buildcache.BuiltElsewhere(
 		caller,

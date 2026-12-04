@@ -21,15 +21,15 @@ import (
 )
 
 var jsonTrackedSources struct {
-	once  sync.Once
-	files []string
-	err   error
+	once      sync.Once
+	files     []string
+	listError error
 }
 
 var pinnedCorpusRead struct {
 	once                 sync.Once
 	tracked, provisioned []ComparisonCase
-	err                  error
+	readError            error
 }
 
 const RepositoryCorpusCommit = "2b4dbde172c1c2f23c065ecae8b906f8fcb72a20"
@@ -190,12 +190,12 @@ func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 	jsonTrackedSources.once.Do(func() {
 		root, absolutePathError := filepath.Abs(repository)
 		if absolutePathError != nil {
-			jsonTrackedSources.err = absolutePathError
+			jsonTrackedSources.listError = absolutePathError
 			return
 		}
 		entries, filesError := tracked.Files(root)
 		if filesError != nil {
-			jsonTrackedSources.err = filesError
+			jsonTrackedSources.listError = filesError
 			return
 		}
 		for _, entry := range entries {
@@ -204,8 +204,8 @@ func PinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 			}
 		}
 	})
-	if jsonTrackedSources.err != nil {
-		return buildcache.Inputs{}, jsonTrackedSources.err
+	if jsonTrackedSources.listError != nil {
+		return buildcache.Inputs{}, jsonTrackedSources.listError
 	}
 	return buildcache.Inputs{
 		Name: "json pinned corpus",
@@ -251,27 +251,27 @@ func BuildPinnedCorpus(inputs buildcache.Inputs) func(directory string) error {
 func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase) {
 	test.Helper()
 	pinnedCorpusRead.once.Do(func() {
-		inputs, err := PinnedCorpusInputs()
-		if err != nil {
-			pinnedCorpusRead.err = fmt.Errorf("json pinned corpus inputs: %w", err)
+		inputs, inputsError := PinnedCorpusInputs()
+		if inputsError != nil {
+			pinnedCorpusRead.inputsError = fmt.Errorf("json pinned corpus inputs: %w", inputsError)
 			return
 		}
-		directory, err := buildcache.Get(
+		directory, productError := buildcache.Get(
 			inputs,
 			func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JSONPinnedCorpus first") },
 		)
-		if err == nil {
-			pinnedCorpusRead.tracked, err = ReadCorpusRecords(filepath.Join(directory, "repository"))
+		if productError == nil {
+			pinnedCorpusRead.tracked, productError = ReadCorpusRecords(filepath.Join(directory, "repository"))
 		}
-		if err == nil {
-			pinnedCorpusRead.provisioned, err = ReadCorpusRecords(filepath.Join(directory, "provisioned"))
+		if productError == nil {
+			pinnedCorpusRead.provisioned, productError = ReadCorpusRecords(filepath.Join(directory, "provisioned"))
 		}
-		if err != nil {
-			pinnedCorpusRead.err = fmt.Errorf("json pinned corpus product: %w", err)
+		if productError != nil {
+			pinnedCorpusRead.productError = fmt.Errorf("json pinned corpus product: %w", productError)
 		}
 	})
-	if pinnedCorpusRead.err != nil {
-		test.Fatal(pinnedCorpusRead.err)
+	if pinnedCorpusRead.readError != nil {
+		test.Fatal(pinnedCorpusRead.readError)
 	}
 	return append(
 		[]ComparisonCase(nil),
@@ -332,9 +332,9 @@ func corpusPinManifest(root string) (CorpusPin, error) {
 }
 
 func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
-	manifest, err := corpusPinManifest(root)
-	if err != nil {
-		return nil, err
+	manifest, manifestError := corpusPinManifest(root)
+	if manifestError != nil {
+		return nil, manifestError
 	}
 	var cases []ComparisonCase
 	for _, item := range manifest.Cases {
@@ -342,12 +342,13 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 			continue
 		}
 		var data []byte
-		buildcache.Keying(func() { data, err = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
-		if err != nil {
+		var readError error
+		buildcache.Keying(func() { data, readError = os.ReadFile(filepath.Join(root, filepath.FromSlash(item.Path))) })
+		if readError != nil {
 			return nil, fmt.Errorf(
 				"pinned corpus input %s (npm ci --prefix stage3/api provisions it on the corpus product's builder): %w",
 				item.Path,
-				err,
+				readError,
 			)
 		}
 		if digest := fmt.Sprintf("%x", sha256.Sum256(data)); digest != item.SHA256 {

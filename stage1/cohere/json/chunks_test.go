@@ -14,8 +14,8 @@ type nativeChunk struct {
 	start, end int
 }
 type chunkResult struct {
-	result run
-	err    error
+	result       run
+	executeError error
 }
 
 // Opt-in calibration isolates every case under ASan, including startup. The
@@ -39,12 +39,13 @@ func calibrateNativeCases(test *testing.T, binary string, cases []textCase, answ
 					continue
 				}
 				started := time.Now()
-				result, err := executeResult([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", path)
+				result, executeError := executeResult([]string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", path)
 				durations[index] = time.Since(started)
-				if err == nil {
-					err = comparisonError("isolated ASan calibration", result, expected, cases[index:index+1])
+				if executeError != nil {
+					failures[index] = executeError
+					continue
 				}
-				failures[index] = err
+				failures[index] = comparisonError("isolated ASan calibration", result, expected, cases[index:index+1])
 			}
 		}(worker)
 	}
