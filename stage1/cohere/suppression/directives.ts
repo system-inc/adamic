@@ -1,5 +1,5 @@
 /*
- * A port of cohere's internal/lint/ecmascript/directives (directives.go and subject.go) to Adamic 0.1:
+ * A port of cohere's internal/typescript_language/ecmascript/directives (directives.go and subject.go) to Adamic 0.1:
  * the grammar of suppression comments, and the short list of rules whose findings are about those
  * comments. Each piece names the Go it reads as.
  *
@@ -8,7 +8,7 @@
  *   - Go's multiple results are objects or undefined, since stage 0 doesn't lower a tuple as a value
  *     yet (gitignore's `GAPS.md`, gap 8): ParseDisable's (Disable, bool) is a DisableInterface or
  *     undefined, ParseEnable's (rules, found) the rules or undefined, splitScope's three results a
- *     ScopeReadInterface or undefined, and splitReason's two a RuleListInterface.
+ *     ScopeReadInterface or undefined, and splitReason's two a DirectiveReasonInterface.
  *   - Recognize's (scopeWord, honored) is the scope word, or '' where the comment isn't one. It would
  *     be undefined, but stage 0 writes `return undefined` from a function returning string | undefined
  *     as C that clang refuses (mediaquery's `GAPS.md`, gap 2). For the same reason, and gap 2 here for an
@@ -169,36 +169,66 @@ function splitScope(rest: string): ScopeReadInterface | undefined {
     return undefined;
 }
 
-// directives.go: splitReason's results, the rule list and the reason after the first `--`.
-interface RuleListInterface {
-    readonly rules: string;
+// directives.go: splitReason's results, the comment's directive and the reason after its separator.
+interface DirectiveReasonInterface {
+    readonly directive: string;
     readonly reason: string;
 }
 
-// directives.go: splitReason separates the rule list from the ` -- reason` that may follow it. A rule
-// name cannot contain `--`, so the first occurrence wins.
-function splitReason(rest: string): RuleListInterface {
-    const index = rest.indexOf('--');
-    if(index >= 0) {
-        return { rules: trimWhitespace(rest.slice(0, index)), reason: trimWhitespace(rest.slice(index + 2)) };
+// directives.go: splitReason separates a comment's directive from the ` -- reason` that may follow it, each
+// trimmed; the scan is the Go's reasonSeparator.
+//
+// The separator is ESLint's, `/\s-{2,}\s/u` in ConfigCommentParser: whitespace, two or more dashes, whitespace,
+// and the first match wins. Dashes touching either neighbor are text, so `a--b` is one rule name and
+// `no-debugger --why` names a rule of that whole spelling, each matching nothing, as in ESLint. The search runs
+// on the comment before it is trimmed, because the whitespace that closes the separator may be the comment's
+// last character: `/* eslint-disable foo -- */` has a separator and `// eslint-disable-next-line foo --` does
+// not. Every whitespace character and the dash are one UTF-16 unit, so a scan over units is the Go's scan over
+// runes.
+function splitReason(value: string): DirectiveReasonInterface {
+    for(let index = 0; index < value.length; index++) {
+        if(!isJavaScriptSpace(value.charCodeAt(index))) {
+            continue;
+        }
+        let dashes = index + 1;
+        while(dashes < value.length && value.charCodeAt(dashes) === 0x2d) {
+            dashes++;
+        }
+        if(dashes - (index + 1) >= 2 && dashes < value.length && isJavaScriptSpace(value.charCodeAt(dashes))) {
+            return {
+                directive: trimWhitespace(value.slice(0, index)),
+                reason: trimWhitespace(value.slice(dashes + 1)),
+            };
+        }
     }
-    return { rules: trimWhitespace(rest), reason: '' };
+    return { directive: trimWhitespace(value), reason: '' };
 }
 
-// directives.go: parseRuleNames splits a comma-separated rule list, dropping empties. The Go returns
-// nil for an empty list; the port, an empty one.
+// directives.go: parseRuleNames splits a comma-separated rule list, dropping empties. Each name is trimmed and
+// then loses one pair of matching quotes, ESLint's parseListConfig, so `"no-debugger"` names `no-debugger`. The
+// Go returns nil for an empty list; the port, an empty one.
 function parseRuleNames(list: string): readonly string[] {
     const names: string[] = [];
     if(list === '') {
         return names;
     }
     for(const part of list.split(',')) {
-        const trimmed = trimWhitespace(part);
-        if(trimmed !== '') {
-            names.push(trimmed);
+        const name = unquoteRuleName(trimWhitespace(part));
+        if(name !== '') {
+            names.push(name);
         }
     }
     return names;
+}
+
+// directives.go: unquoteRuleName removes one pair of matching quotes, `"` or `'`, from around a trimmed name.
+// Mismatched quotes, or a quote at one end alone, leave the name as written.
+function unquoteRuleName(name: string): string {
+    const quote = name.charCodeAt(0);
+    if(name.length >= 2 && (quote === 0x22 || quote === 0x27) && name.charCodeAt(name.length - 1) === quote) {
+        return name.slice(1, name.length - 1);
+    }
+    return name;
 }
 
 /*
@@ -211,9 +241,9 @@ function parseRuleNames(list: string): readonly string[] {
  * did not say why, which is recorded rather than rejected.
  */
 export function parseDisable(commentText: string): DisableInterface | undefined {
-    const body = trimWhitespace(stripCommentMarkers(commentText));
+    const split = splitReason(stripCommentMarkers(commentText));
 
-    const directive = splitDirective(body);
+    const directive = splitDirective(split.directive);
     if(directive === undefined) {
         return undefined;
     }
@@ -226,9 +256,7 @@ export function parseDisable(commentText: string): DisableInterface | undefined 
         return undefined;
     }
 
-    const split = splitReason(scopeRead.remainder);
-
-    return { scope: scopeRead.scope, rules: parseRuleNames(split.rules), reason: split.reason };
+    return { scope: scopeRead.scope, rules: parseRuleNames(trimWhitespace(scopeRead.remainder)), reason: split.reason };
 }
 
 // directives.go: ParseEnable's results: the rule names an enable closes. No names closes every open
@@ -243,7 +271,7 @@ export function parseEnable(commentText: string): EnableInterface | undefined {
     if(isLineComment(commentText)) {
         return undefined;
     }
-    const body = trimWhitespace(stripCommentMarkers(commentText));
+    const body = splitReason(stripCommentMarkers(commentText)).directive;
 
     for(const directive of enableDirectives) {
         if(!body.startsWith(directive)) {
@@ -254,7 +282,7 @@ export function parseEnable(commentText: string): EnableInterface | undefined {
         if(!endsWord(rest)) {
             continue;
         }
-        return { rules: parseRuleNames(splitReason(rest).rules) };
+        return { rules: parseRuleNames(trimWhitespace(rest)) };
     }
     return undefined;
 }

@@ -50,6 +50,14 @@ type mutant struct {
 	name, file, from, to string
 }
 
+// reasonSplitAtAnyDashes is splitReason opening with the old cut, at the first `--` anywhere in the comment.
+const reasonSplitAtAnyDashes = "function splitReason(value: string): DirectiveReasonInterface {\n" +
+	"    const cut = value.indexOf('--');\n" +
+	"    if(cut >= 0) {\n" +
+	"        return { directive: trimWhitespace(value.slice(0, cut)), " +
+	"reason: trimWhitespace(value.slice(cut + 2)) };\n" +
+	"    }\n"
+
 var mutants = []mutant{
 	// An edge of a class or a keyword's case: after `)` a slash divides; read as a pattern, `(a) / b // c` swallows the
 	// comment.
@@ -73,6 +81,14 @@ var mutants = []mutant{
 		file: "directives.ts",
 		from: "return rest === '' || isJavaScriptSpace(rest.charCodeAt(0));",
 		to:   "return rest === '' || rest.startsWith(' ') || rest.startsWith('\\t');",
+	},
+	// Restore the old reason split, at the first `--` anywhere, which read `no-debugger--why` as `no-debugger` with a
+	// reason where ESLint and cohere read one rule of that whole name.
+	{
+		name: "a reason split at any --",
+		file: "directives.ts",
+		from: "function splitReason(value: string): DirectiveReasonInterface {\n",
+		to:   reasonSplitAtAnyDashes,
 	},
 	// An edge of a class or a keyword's case: `ESLINT-DISABLE-LINE` is no directive.
 	{
