@@ -29,7 +29,7 @@
   {
     "rule": "no-warning-comments",
     "file": "core/no_warning_comments.go",
-    "line": 356,
+    "line": 357,
     "call": "MustCompile",
     "expression": "`\\bno-warning-comments\\b`",
     "go_pattern": "\\bno-warning-comments\\b",
@@ -209,7 +209,7 @@
   {
     "rule": "boolean-prop-naming",
     "file": "react/boolean_prop_naming.go",
-    "line": 638,
+    "line": 652,
     "call": "MustCompile",
     "expression": "`\\{\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\}\\}`",
     "go_pattern": "\\{\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\}\\}",
@@ -324,12 +324,48 @@
     "feature": "dynamic"
   },
   {
+    "rule": "canonicalizer-collapse",
+    "file": "tailwind/collapse/canonicalizer_collapse.go",
+    "line": 106,
+    "call": "MustCompile",
+    "expression": "`^\\d+/\\d+$`",
+    "go_pattern": "^\\d+/\\d+$",
+    "feature": "plain"
+  },
+  {
     "rule": "class-list",
     "file": "tailwind/collapse/class_list.go",
-    "line": 68,
+    "line": 69,
     "call": "MustCompile",
     "expression": "`(\\d+)_(\\d+)`",
     "go_pattern": "(\\d+)_(\\d+)",
+    "feature": "plain"
+  },
+  {
+    "rule": "class-list-entry-upstream-order",
+    "file": "tailwind/collapse/class_list_entry_upstream_order.go",
+    "line": 10,
+    "call": "MustCompile",
+    "expression": "`^\\d+/\\d+$`",
+    "go_pattern": "^\\d+/\\d+$",
+    "feature": "plain"
+  },
+  {
+    "rule": "readings-population",
+    "file": "tailwind/collapse/readings_population.go",
+    "line": 208,
+    "call": "MustCompile",
+    "expression": "`^\\d+$`",
+    "go_pattern": "^\\d+$",
+    "feature": "plain"
+  },
+  {
+    "rule": "readings-population",
+    "file": "tailwind/collapse/readings_population.go",
+    "line": 333,
+    "call": "MustCompile",
+    "expression": "`className=\"([^\"]*)\"`",
+    "go_pattern": "className=\"([^\"]*)\"",
     "feature": "plain"
   },
   {
@@ -349,6 +385,15 @@
     "expression": "`--alpha\\(|--spacing\\(|--theme\\(|theme\\(`",
     "go_pattern": "--alpha\\(|--spacing\\(|--theme\\(|theme\\(",
     "feature": "plain"
+  },
+  {
+    "rule": "signature-row",
+    "file": "tailwind/collapse/signature_row.go",
+    "line": 51,
+    "call": "MustCompile",
+    "expression": "`(?m)^\\s*([^\\s{}@][^:{}]*?): [^{\\n]*;$`",
+    "go_pattern": "(?m)^\\s*([^\\s{}@][^:{}]*?): [^{\\n]*;$",
+    "feature": "(?m)"
   },
   {
     "rule": "utility-nodes",
@@ -639,12 +684,30 @@
     "feature": "plain"
   },
   {
-    "rule": "main",
-    "file": "tailwind/tools/generate_variant/main.go",
-    "line": 261,
+    "rule": "class-lists",
+    "file": "tailwind/tools/class_lists/class_lists.go",
+    "line": 33,
     "call": "MustCompile",
     "expression": "`(?:class|className)\\s*=\\s*\"([^\"\\n{}$]+)\"`",
     "go_pattern": "(?:class|className)\\s*=\\s*\"([^\"\\n{}$]+)\"",
+    "feature": "plain"
+  },
+  {
+    "rule": "main",
+    "file": "tailwind/tools/generate_signatures/main.go",
+    "line": 334,
+    "call": "MustCompile",
+    "expression": "`[0-9]+(?:\\.[0-9]+)?`",
+    "go_pattern": "[0-9]+(?:\\.[0-9]+)?",
+    "feature": "plain"
+  },
+  {
+    "rule": "main",
+    "file": "tailwind/tools/generate_variant/main.go",
+    "line": 269,
+    "call": "MustCompile",
+    "expression": "`^[a-z][a-z0-9-]+:`",
+    "go_pattern": "^[a-z][a-z0-9-]+:",
     "feature": "plain"
   },
   {

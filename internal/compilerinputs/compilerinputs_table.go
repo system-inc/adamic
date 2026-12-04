@@ -10,8 +10,6 @@ var generatedInputs = []inputSet{
 	}, inputs: []string{
 		"bridge/tsgo",
 		"bridge/tsgo/spec",
-		"cohere/go.mod",
-		"cohere/go.sum",
 		"cohere/libraries/typescript/tsc/go.mod",
 		"cohere/libraries/typescript/tsc/go.sum",
 		"cohere/libraries/typescript/tsc/internal/ast",
@@ -101,6 +99,7 @@ var generatedInputs = []inputSet{
 		"cohere/modules/static_single_assignment",
 		"cohere/modules/static_single_assignment/go.mod",
 		"cohere/modules/unicode_properties",
+		"cohere/modules/unicode_properties/go.mod",
 		"go.mod",
 		"go.work",
 		"internal/apple/generate",
@@ -127,8 +126,6 @@ var generatedInputs = []inputSet{
 	}, inputs: []string{
 		"bridge/tsgo",
 		"bridge/tsgo/spec",
-		"cohere/go.mod",
-		"cohere/go.sum",
 		"cohere/libraries/typescript/tsc/go.mod",
 		"cohere/libraries/typescript/tsc/go.sum",
 		"cohere/libraries/typescript/tsc/internal/ast",
@@ -218,6 +215,7 @@ var generatedInputs = []inputSet{
 		"cohere/modules/static_single_assignment",
 		"cohere/modules/static_single_assignment/go.mod",
 		"cohere/modules/unicode_properties",
+		"cohere/modules/unicode_properties/go.mod",
 		"go.mod",
 		"go.work",
 		"internal/apple/generate",
@@ -241,8 +239,6 @@ var generatedInputs = []inputSet{
 		"./internal/lower",
 	}, inputs: []string{
 		"bridge/tsgo/spec",
-		"cohere/go.mod",
-		"cohere/go.sum",
 		"cohere/libraries/typescript/tsc/go.mod",
 		"cohere/libraries/typescript/tsc/go.sum",
 		"cohere/libraries/typescript/tsc/internal/ast",
@@ -332,6 +328,7 @@ var generatedInputs = []inputSet{
 		"cohere/modules/static_single_assignment",
 		"cohere/modules/static_single_assignment/go.mod",
 		"cohere/modules/unicode_properties",
+		"cohere/modules/unicode_properties/go.mod",
 		"go.mod",
 		"go.work",
 		"internal/apple/generate",
@@ -349,8 +346,6 @@ var generatedInputs = []inputSet{
 }
 var lowering = []string{
 	"bridge/tsgo",
-	"cohere/go.mod",
-	"cohere/go.sum",
 	"cohere/libraries/typescript/tsc/go.mod",
 	"cohere/libraries/typescript/tsc/go.sum",
 	"cohere/libraries/typescript/tsc/internal/ast",
@@ -401,8 +396,6 @@ var lowering = []string{
 }
 var markdownblocks = []string{
 	"bridge/tsgo",
-	"cohere/go.mod",
-	"cohere/go.sum",
 	"cohere/libraries/typescript/tsc",
 	"cohere/libraries/typescript_shim",
 	"cohere/modules/static_single_assignment",
@@ -414,8 +407,6 @@ var markdownblocks = []string{
 var admission = []string{
 	"bridge/tsgo/spec",
 	"cmd/adamic",
-	"cohere/go.mod",
-	"cohere/go.sum",
 	"cohere/libraries/typescript/tsc/go.mod",
 	"cohere/libraries/typescript/tsc/go.sum",
 	"cohere/libraries/typescript/tsc/internal/ast",

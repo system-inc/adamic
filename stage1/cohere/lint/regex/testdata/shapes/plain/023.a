@@ -1,4 +1,4 @@
-// react/boolean_prop_naming.go:638; `\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`
+// react/boolean_prop_naming.go:652; `\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}`
 import { observe } from '../observe.a';
 const pattern = "\\{\\{[ \\t\\n\\f\\r]*([A-Za-z_][A-Za-z0-9_]*)[ \\t\\n\\f\\r]*\\}\\}";
 const flags = "gu";
