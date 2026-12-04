@@ -59,7 +59,7 @@ func runGrainWidth(test *testing.T, shard int) {
 	if shard < grainCorpusShards {
 		want = grainExecute(test, nil, goBinary, cases)
 	} else {
-		want, forkWidths = grainWidthFullAnswers(test, goBinary, fork, batch)
+		want, forkWidths = grainWidthFullAnswers(test, goBinary)
 	}
 	clean(test, "Go StringWidth", want)
 	library := grainExecute(test, nil, "node", "testdata/width_library.mjs", widthDependencies, cases)
@@ -179,7 +179,7 @@ func runGrainWidth(test *testing.T, shard int) {
 			equal(test, "release width", result.stdout, want.stdout)
 		}
 		test.Logf(
-			"%d widths: %d repository files, source lines, every Unicode scalar and generated sequences",
+			"%d widths: %d repository files, source lines, the width tables' range edges and generated sequences",
 			len(inputs),
 			files,
 		)
@@ -190,14 +190,21 @@ func runGrainWidth(test *testing.T, shard int) {
 
 func grainWidthBatch(inputs []auditInput) []byte { return oracles.GrainWidthBatch(inputs) }
 
-func grainWidthFork(root string) string { return oracles.GrainWidthFork(root) }
+// grainWidthFork is the fork's bundles the corpus shards run width_fork.mjs on: ADAMIC_MARKDOWNBLOCKS_FORK's, or the
+// pinned cohere's.
+func grainWidthFork(root string) string {
+	if fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"); fork != "" {
+		return fork
+	}
+	return filepath.Join(root, "cohere/internal/format/prettier/bundles")
+}
 
-// The three mutant shards each need Go's and the fork's widths for the whole corpus, the same answers every time:
-// about 14 s of one core per shard, the fork's group-fit search over every Unicode scalar most of it. They are a
-// product keyed by the Go oracle's bytes, the fork bundle's, the fork script, Node's version and the whole batch.
-// The corpus shards still run Go and the fork live on their own groups, and the original dependencies run live here.
-func grainWidthFullAnswers(test *testing.T, binary, fork string, batch []byte) (run, run) {
-	goWidths, forkWidths := oracles.GrainWidthFullAnswers(test, binary, fork, batch)
+// The three mutant shards each need Go's and the fork's widths for the whole corpus, the same answers every time. Go's
+// are a product keyed by the Go oracle's bytes and the whole batch, and the fork's are its recorded answers, held to
+// Go's as they're read. The corpus shards still run Go and the fork live on their own groups, and the original
+// dependencies run live here.
+func grainWidthFullAnswers(test *testing.T, binary string) (run, run) {
+	goWidths, forkWidths := oracles.GrainWidthFullAnswers(test, binary)
 	return run{stdout: goWidths}, run{stdout: forkWidths}
 }
 

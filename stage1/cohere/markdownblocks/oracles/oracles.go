@@ -11,8 +11,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -23,6 +25,7 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/corpusfiles"
 	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
 // LayoutGoProducts holds the two Go reference programs for a layout family.
@@ -965,24 +968,32 @@ func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []strin
 	return root, inputs, names, files
 }
 
-func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
-	root, absolutePathError := filepath.Abs(repository)
-	if absolutePathError != nil {
-		test.Fatal(absolutePathError)
-	}
-	inputs, files := AuditCorpus(test, root)
-	original := append([]AuditInput(nil), inputs...)
-	for _, input := range original {
+// grainWidthGroup is a run of GrainWidthInputs' inputs, in their order, whose widths the fork's recording answers as
+// one question, which name names in a failure.
+type grainWidthGroup struct {
+	name   string
+	inputs []AuditInput
+}
+
+// grainWidthGroups is GrainWidthInputs' inputs in their order and in groups, about 29,000 in 114: the audit corpus's
+// texts, the lines of each text, the scalars at the edges of the width tables' ranges, the three-atom sequences by
+// their first atom, and the long sequences. An input added or changed leaves only its own group unrecorded.
+func grainWidthGroups(test *testing.T, root string) ([]grainWidthGroup, int) {
+	test.Helper()
+	corpus, files := AuditCorpus(test, root)
+	groups := []grainWidthGroup{{name: "the audit corpus", inputs: corpus}}
+	for _, input := range corpus {
+		group := grainWidthGroup{name: fmt.Sprintf("the lines of %q", input.Name)}
 		for index, line := range strings.Split(input.Text, "\n") {
-			inputs = append(inputs, AuditInput{Name: fmt.Sprintf("%s:%d", input.Name, index+1), Text: line})
+			group.inputs = append(group.inputs, AuditInput{Name: fmt.Sprintf("%s:%d", input.Name, index+1), Text: line})
 		}
+		groups = append(groups, group)
 	}
-	for code := rune(0); code <= 0x10ffff; code++ {
-		if code >= 0xd800 && code <= 0xdfff {
-			continue
-		}
-		inputs = append(inputs, AuditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
+	edges := grainWidthGroup{name: "the scalars at the width tables' range edges"}
+	for _, code := range grainWidthEdges(test, root) {
+		edges.inputs = append(edges.inputs, AuditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
 	}
+	groups = append(groups, edges)
 	atoms := []string{
 		"a",
 		"\x7f",
@@ -1016,15 +1027,18 @@ func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
 		"➡",
 	}
 	for _, first := range atoms {
+		group := grainWidthGroup{name: fmt.Sprintf("the sequences beginning %+q", first)}
 		for _, second := range atoms {
 			for _, third := range atoms {
-				inputs = append(
-					inputs,
+				group.inputs = append(
+					group.inputs,
 					AuditInput{Name: "sequence/" + first + second + third, Text: first + second + third},
 				)
 			}
 		}
+		groups = append(groups, group)
 	}
+	long := grainWidthGroup{name: "the long sequences"}
 	for _, text := range []string{
 		"👩🏽‍⚕️",
 		"👨🏻‍❤️‍💋‍👨🏿",
@@ -1035,7 +1049,84 @@ func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
 		"a\x7f",
 		"中\x7f",
 	} {
-		inputs = append(inputs, AuditInput{Name: "long/" + text, Text: text})
+		long.inputs = append(long.inputs, AuditInput{Name: "long/" + text, Text: text})
+	}
+	return append(groups, long), files
+}
+
+// grainWidthTable reads the arrays of a generated TypeScript table, `export const <name>: readonly number[] = [...]`.
+var grainWidthTable = regexp.MustCompile(`(?s)export const (\w+): readonly number\[\] = \[(.*?)\];`)
+
+// grainWidthEdges is every Unicode scalar at an edge of a range StringWidth treats alike, in order: each range's first
+// and last scalar and the scalar on either side of it. The ranges are wideRanges in widthTables.ts and the emoji
+// matchers' rune classes in widthRuneRanges.ts, both generated from cohere's pinned string_width_generated.go
+// (TestMarkdownUnicodeWidths_011 holds them to it), and the zero-width ranges StringWidth names in its code. The
+// fork's width of every scalar can't be recorded under the 1 MB a public repository takes, about 1.1 million answers,
+// so the scalars kept are the ones a range moved by a scalar at either end changes the width of. A scalar's width
+// changed inside a range, with no edge moved, is left to the corpus and the sequences.
+func grainWidthEdges(test *testing.T, root string) []rune {
+	test.Helper()
+	ranges := [][2]rune{{0, 0x1f}, {0x7f, 0x9f}, {0x300, 0x36f}, {0xfe00, 0xfe0f}}
+	for _, table := range []struct{ file, array string }{
+		{"widthTables.ts", "wideRanges"},
+		{"widthRuneRanges.ts", ""},
+	} {
+		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks", table.file))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		found := 0
+		for _, match := range grainWidthTable.FindAllStringSubmatch(string(source), -1) {
+			if table.array != "" && match[1] != table.array {
+				continue
+			}
+			found++
+			var bounds []rune
+			for _, field := range strings.FieldsFunc(match[2], func(character rune) bool {
+				return character == ',' || character == ' ' || character == '\n'
+			}) {
+				bound, parseError := strconv.ParseInt(field, 10, 32)
+				if parseError != nil {
+					test.Fatalf("%s's %s holds %q, which is no number: %v", table.file, match[1], field, parseError)
+				}
+				bounds = append(bounds, rune(bound))
+			}
+			if len(bounds)%2 != 0 {
+				test.Fatalf("%s's %s holds %d bounds, which pair into no ranges", table.file, match[1], len(bounds))
+			}
+			for index := 0; index < len(bounds); index += 2 {
+				ranges = append(ranges, [2]rune{bounds[index], bounds[index+1]})
+			}
+		}
+		if found == 0 {
+			test.Fatalf("%s holds no range table", table.file)
+		}
+	}
+	kept := map[rune]bool{}
+	for _, edge := range ranges {
+		for _, code := range []rune{edge[0] - 1, edge[0], edge[1], edge[1] + 1} {
+			if code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) {
+				kept[code] = true
+			}
+		}
+	}
+	codes := make([]rune, 0, len(kept))
+	for code := range kept {
+		codes = append(codes, code)
+	}
+	sort.Slice(codes, func(left, right int) bool { return codes[left] < codes[right] })
+	return codes
+}
+
+func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	groups, files := grainWidthGroups(test, root)
+	var inputs []AuditInput
+	for _, group := range groups {
+		inputs = append(inputs, group.inputs...)
 	}
 	return root, inputs, files
 }
@@ -1047,13 +1138,6 @@ func GrainWidthBatch(inputs []AuditInput) []byte {
 		batch.WriteString("x" + escape.Replace(input.Text) + "\n")
 	}
 	return []byte(batch.String())
-}
-
-func GrainWidthFork(root string) string {
-	if fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"); fork != "" {
-		return fork
-	}
-	return filepath.Join(root, "cohere/internal/format/prettier/bundles")
 }
 
 func root(test testing.TB) string {
@@ -1613,29 +1697,99 @@ func GrainTool(test *testing.T, name string) string {
 	return prepared.path
 }
 
-func GrainWidthFullAnswers(test *testing.T, goBinary, fork string, batch []byte) ([]byte, []byte) {
+// grainWidthForkAnswers holds what cohere's Prettier fork answered for the width of every one of GrainWidthInputs'
+// inputs, in one file, a case for each of grainWidthGroups' groups, relative to stage1/cohere/markdownblocks, where
+// both test binaries run. With ADAMIC_RECORD_FORK set to a directory, the owner's product test asks the fork in
+// ADAMIC_FORK_BUNDLES instead and records its answers into the directory's width, to be committed here.
+const grainWidthForkAnswers = "oracles/testdata/forkanswers/width"
+
+// grainWidthForkFile is the group, and so the file, every width case is recorded in: a case for each group of
+// inputs, about 100 KB in all, under the 1 MB a recording's file stays under.
+const grainWidthForkFile = "widths"
+
+// grainWidthForkOptions is what width_fork.mjs asks the fork about each text, the options part of every width
+// answer's key.
+const grainWidthForkOptions = `width_fork.mjs: the least printWidth at which group(["@", text, line, "@"]) prints ` +
+	`flat, less 3, at tabWidth 4`
+
+// grainWidthQuestion is what the fork is asked for group: the width of each of its inputs, as the lines of the batch
+// width_fork.mjs reads. Its answer is the line it printed for each, every line ending in a newline.
+func grainWidthQuestion(group grainWidthGroup) forkanswers.Question {
+	return forkanswers.Question{Options: grainWidthForkOptions, Input: string(GrainWidthBatch(group.inputs))}
+}
+
+// GrainWidthFullAnswers is Go StringWidth's width and the fork's for every one of GrainWidthInputs' inputs, a line
+// each, as goBinary and width_fork.mjs print them. Go's are a product keyed by the Go oracle's bytes and the whole
+// batch, one run every caller shares. The fork's are read from its recording, and held to Go's here, so a recorded
+// answer that changed fails every caller, naming its input.
+func GrainWidthFullAnswers(test *testing.T, goBinary string) ([]byte, []byte) {
+	test.Helper()
+	groups, _ := grainWidthGroups(test, root(test))
+	var inputs []AuditInput
+	for _, group := range groups {
+		inputs = append(inputs, group.inputs...)
+	}
+	batch := GrainWidthBatch(inputs)
+	goWidths := grainWidthGoAnswers(test, goBinary, batch)
+	var forkWidths []byte
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" && oracleProducer {
+		forkWidths = grainWidthRecordFork(test, groups, batch, filepath.Join(directory, "width"))
+	} else {
+		forkWidths = grainWidthRecordedFork(test, groups)
+	}
+	goLines := strings.Split(string(goWidths), "\n")
+	forkLines := strings.Split(string(forkWidths), "\n")
+	if len(goLines) != len(inputs)+1 || len(forkLines) != len(inputs)+1 {
+		test.Fatalf(
+			"%d inputs, and Go StringWidth printed %d widths and the fork %d",
+			len(inputs),
+			len(goLines)-1,
+			len(forkLines)-1,
+		)
+	}
+	disagreements := 0
+	for index, input := range inputs {
+		if forkLines[index] == goLines[index] {
+			continue
+		}
+		disagreements++
+		if disagreements <= 20 {
+			test.Errorf(
+				"%q: the fork's recorded width is %s, and Go StringWidth's %s",
+				input.Name,
+				forkLines[index],
+				goLines[index],
+			)
+		}
+	}
+	if disagreements != 0 {
+		test.Fatalf(
+			"the fork's recorded widths and Go StringWidth's disagree on %d of %d inputs",
+			disagreements,
+			len(inputs),
+		)
+	}
+	return goWidths, forkWidths
+}
+
+// grainWidthGoAnswers is Go StringWidth's width for each line of batch, as goBinary prints them, kept as a product.
+func grainWidthGoAnswers(test *testing.T, goBinary string, batch []byte) []byte {
 	test.Helper()
 	binary, readError := os.ReadFile(goBinary)
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	standalone, readError := os.ReadFile(filepath.Join(fork, "standalone.js"))
-	if readError != nil {
-		test.Fatal(readError)
-	}
 	inputs := buildcache.Inputs{
-		Name: "markdown-grain-width-full-answers",
+		Name: "markdown-grain-width-go-answers",
 		Files: []string{
-			"stage1/cohere/markdownblocks/testdata/width_fork.mjs",
 			"stage1/cohere/markdownblocks/oracles/oracles.go",
 			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
 		},
 		Flags: []string{
 			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
-			fmt.Sprintf("fork-sha256=%x", sha256.Sum256(standalone)),
 			fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch)),
 		},
-		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.Tool("node", "--version")},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH},
 	}
 	directory := oracleProduct(test, inputs, func(directory string) (productError error) {
 		scratch, temporaryDirectoryError := os.MkdirTemp("", "markdown-width-cases-")
@@ -1647,44 +1801,110 @@ func GrainWidthFullAnswers(test *testing.T, goBinary, fork string, batch []byte)
 		if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
 			return writeError
 		}
-		for _, side := range []struct {
-			name, file, command string
-			arguments           []string
-		}{
-			{"Go StringWidth", "go.txt", goBinary, []string{cases}},
-			{"actual fork group-fit widths", "fork.txt", "node", []string{"testdata/width_fork.mjs", fork, cases}},
-		} {
-			result, executeError := execute(test.Context(), nil, side.command, side.arguments...)
-			if executeError != nil {
-				return executeError
-			}
-			if result.exitCode != 0 || len(result.stderr) > 0 {
-				return fmt.Errorf("%s exit %d stderr %s", side.name, result.exitCode, result.stderr)
-			}
-			if writeError := os.WriteFile(
-				filepath.Join(directory, side.file),
-				result.stdout,
-				0o644,
-			); writeError != nil {
-				return writeError
-			}
+		result, executeError := execute(test.Context(), nil, goBinary, cases)
+		if executeError != nil {
+			return executeError
 		}
-		return nil
+		if result.exitCode != 0 || len(result.stderr) > 0 {
+			return fmt.Errorf("Go StringWidth exit %d stderr %s", result.exitCode, result.stderr)
+		}
+		return os.WriteFile(filepath.Join(directory, "go.txt"), result.stdout, 0o644)
 	})
-	read := func(file string) []byte {
-		data, readError := os.ReadFile(filepath.Join(directory, file))
-		if readError != nil {
-			test.Fatal(readError)
-		}
-		return data
+	widths, readError := os.ReadFile(filepath.Join(directory, "go.txt"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	return read("go.txt"), read("fork.txt")
+	return widths
+}
+
+// grainWidthRecordedFork is the fork's width for every input of groups, a line each, read from grainWidthForkAnswers.
+func grainWidthRecordedFork(test *testing.T, groups []grainWidthGroup) []byte {
+	test.Helper()
+	recording := forkanswers.Open(test, grainWidthForkAnswers)
+	asked := map[string]forkanswers.Question{}
+	for _, group := range groups {
+		asked[group.name] = grainWidthQuestion(group)
+	}
+	// Every caller asks every group, so each holds the recording to them all: an answer no group asks fails here.
+	recording.RequireExactly(asked)
+	var widths strings.Builder
+	for _, group := range groups {
+		answer, recorded := recording.Answer(group.name, asked[group.name])
+		switch {
+		case !recorded:
+			// Answer has failed the test already, naming the group.
+		case answer.IsRefusal():
+			test.Errorf("the fork's recorded answer for %s is %s, and width_fork.mjs never refuses", group.name, answer)
+		case strings.Count(*answer.Output, "\n") != len(group.inputs) || !strings.HasSuffix(*answer.Output, "\n"):
+			test.Errorf(
+				"the fork's recorded answer for %s holds %d lines, and the group %d inputs",
+				group.name,
+				strings.Count(*answer.Output, "\n"),
+				len(group.inputs),
+			)
+		default:
+			widths.WriteString(*answer.Output)
+		}
+	}
+	if test.Failed() {
+		test.FailNow()
+	}
+	return []byte(widths.String())
+}
+
+// grainWidthRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES for the width of every line of batch, through
+// width_fork.mjs, and records its answer for each of groups into directory, which must be new.
+func grainWidthRecordFork(test *testing.T, groups []grainWidthGroup, batch []byte, directory string) []byte {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	cases := filepath.Join(test.TempDir(), "cases.txt")
+	if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	result, executeError := execute(test.Context(), nil, "node", "testdata/width_fork.mjs", bundles, cases)
+	if executeError != nil {
+		test.Fatal(executeError)
+	}
+	if result.exitCode != 0 || len(result.stderr) > 0 {
+		test.Fatalf("width_fork.mjs exit %d stderr %s", result.exitCode, result.stderr)
+	}
+	lines := strings.SplitAfter(string(result.stdout), "\n")
+	offset := 0
+	for _, group := range groups {
+		if offset+len(group.inputs) >= len(lines) {
+			test.Fatalf("width_fork.mjs printed %d widths, too few for %s", len(lines)-1, group.name)
+		}
+		answer := strings.Join(lines[offset:offset+len(group.inputs)], "")
+		offset += len(group.inputs)
+		if recordError := recorder.Record(
+			grainWidthForkFile,
+			group.name,
+			grainWidthQuestion(group),
+			forkanswers.Printed(answer),
+		); recordError != nil {
+			test.Fatalf("%s: %v", group.name, recordError)
+		}
+	}
+	if offset != len(lines)-1 || lines[offset] != "" {
+		test.Fatalf("width_fork.mjs printed %d widths for %d inputs", len(lines)-1, offset)
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's widths of %d inputs, %d cases, into %s", offset, len(groups), directory)
+	return result.stdout
 }
 
 func GrainMarkdownWidthFullAnswers(test *testing.T) ([]byte, []byte) {
 	test.Helper()
-	root, inputs, _ := GrainWidthInputs(test)
-	return GrainWidthFullAnswers(test, GrainGoOracle(test, "width"), GrainWidthFork(root), GrainWidthBatch(inputs))
+	return GrainWidthFullAnswers(test, GrainGoOracle(test, "width"))
 }
 
 var preflightMutations = []struct{ name, path, from, to string }{
