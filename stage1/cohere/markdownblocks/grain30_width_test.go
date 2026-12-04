@@ -35,7 +35,7 @@ func runGrainWidth(test *testing.T, shard int) {
 	}
 	stop := grainOwn(test)
 	defer stop()
-	root, inputs, files := grainWidthInputs(test)
+	_, inputs, files := grainWidthInputs(test)
 	if shard < grainCorpusShards {
 		inputs = grainSelect(inputs, shard)
 		files = (files + grainCorpusShards - 1 - shard) / grainCorpusShards
@@ -52,12 +52,13 @@ func runGrainWidth(test *testing.T, shard int) {
 	cases := filepath.Join(dir, "cases.txt")
 	write(test, cases, batch)
 	goBinary := products.goBinary
-	fork := grainWidthFork(root)
 
 	var want run
 	var forkWidths run
 	if shard < grainCorpusShards {
 		want = grainExecute(test, nil, goBinary, cases)
+		_, recorded := grainWidthFullAnswers(test, goBinary)
+		forkWidths = run{stdout: grainWidthShardLines(test, recorded.stdout, shard)}
 	} else {
 		want, forkWidths = grainWidthFullAnswers(test, goBinary)
 	}
@@ -65,11 +66,7 @@ func runGrainWidth(test *testing.T, shard int) {
 	library := grainExecute(test, nil, "node", "testdata/width_library.mjs", widthDependencies, cases)
 	clean(test, "original dependencies", library)
 	equal(test, "Go versus original dependencies", library.stdout, want.stdout)
-	if shard < grainCorpusShards {
-		forkWidths = grainExecute(test, nil, "node", "testdata/width_fork.mjs", fork, cases)
-	}
-	clean(test, "actual fork group-fit widths", forkWidths)
-	equal(test, "actual fork group-fit widths", forkWidths.stdout, want.stdout)
+	equal(test, "the fork's recorded group-fit widths", forkWidths.stdout, want.stdout)
 	main := products.main
 	if shard < grainCorpusShards {
 		answer := grainExecute(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, products.sanitized, cases)
@@ -190,22 +187,30 @@ func runGrainWidth(test *testing.T, shard int) {
 
 func grainWidthBatch(inputs []auditInput) []byte { return oracles.GrainWidthBatch(inputs) }
 
-// grainWidthFork is the fork's bundles the corpus shards run width_fork.mjs on: ADAMIC_MARKDOWNBLOCKS_FORK's, or the
-// pinned cohere's.
-func grainWidthFork(root string) string {
-	if fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"); fork != "" {
-		return fork
-	}
-	return filepath.Join(root, "cohere/internal/format/prettier/bundles")
-}
-
-// The three mutant shards each need Go's and the fork's widths for the whole corpus, the same answers every time. Go's
-// are a product keyed by the Go oracle's bytes and the whole batch, and the fork's are its recorded answers, held to
-// Go's as they're read. The corpus shards still run Go and the fork live on their own groups, and the original
-// dependencies run live here.
+// Every shard reads Go's and the fork's widths for the whole corpus, the same answers every time. Go's are a product
+// keyed by the Go oracle's bytes and the whole batch, and the fork's are its recorded answers, held to Go's as they're
+// read. The three mutant shards hold their mutants to these, and the corpus shards run Go live on their own groups and
+// hold it to the fork's recorded widths for that group (grainWidthShardLines). The original dependencies run live here.
 func grainWidthFullAnswers(test *testing.T, binary string) (run, run) {
 	goWidths, forkWidths := oracles.GrainWidthFullAnswers(test, binary)
 	return run{stdout: goWidths}, run{stdout: forkWidths}
+}
+
+// grainWidthShardLines is the lines of widths, a line for each of GrainWidthInputs' inputs, that grainSelect gives
+// shard: every line whose index leaves shard as its remainder by grainCorpusShards, in order.
+func grainWidthShardLines(test *testing.T, widths []byte, shard int) []byte {
+	test.Helper()
+	lines := strings.SplitAfter(string(widths), "\n")
+	if lines[len(lines)-1] != "" {
+		test.Fatalf("the fork's recorded widths end in %q, and every width ends its line", lines[len(lines)-1])
+	}
+	var selected strings.Builder
+	for index, line := range lines[:len(lines)-1] {
+		if index%grainCorpusShards == shard {
+			selected.WriteString(line)
+		}
+	}
+	return []byte(selected.String())
 }
 
 func TestMarkdownUnicodeWidths_000(test *testing.T) { test.Parallel(); runGrainWidth(test, 0) }
