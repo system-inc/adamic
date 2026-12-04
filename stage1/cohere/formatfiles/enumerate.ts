@@ -40,7 +40,7 @@ export interface ResolutionInterface {
 // format_options.ErrPrettierConfigRemains and NexusTierFileName, which the refusal of a .prettierignore
 // names.
 const errPrettierConfigRemains = 'Prettier config remains where cohere no longer reads it';
-const nexusTierFileName = 'NexusCohereSettings.json';
+const nexusTierFileName = 'NexusCohere.jsonc';
 
 // enumerate.go: the names the walk's layers are counted under. GitignoreLayer counts every git ignore
 // source together.
@@ -290,7 +290,7 @@ export function enumerate(
     if(lstat(leftover).exists) {
         return {
             kind: 'Error',
-            message: `${leftover}: ${errPrettierConfigRemains}; delete it, since the format block's "ignore" in the Nexus tier (${nexusTierFileName}) and the ignorePatterns of CohereSettings.json say what the walk skips`,
+            message: `${leftover}: ${errPrettierConfigRemains}; delete it, since the format block's "ignore" in the Nexus tier (${nexusTierFileName}) and the ignorePatterns of Cohere.jsonc say what the walk skips`,
         };
     }
 

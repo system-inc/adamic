@@ -135,6 +135,19 @@ var mutants = []mutant{
 		from: "if(lstat(leftover).exists) {",
 		to:   "if(statExists(leftover)) {",
 	},
+	// cohere 3c3113268: the refusal of a .prettierignore names the settings files by their Cohere.jsonc names.
+	{
+		name: "the refusal names the project's settings CohereSettings.json",
+		file: "enumerate.ts",
+		from: "and the ignorePatterns of Cohere.jsonc say what the walk skips",
+		to:   "and the ignorePatterns of CohereSettings.json say what the walk skips",
+	},
+	{
+		name: "the refusal names the Nexus tier NexusCohereSettings.json",
+		file: "enumerate.ts",
+		from: "const nexusTierFileName = 'NexusCohere.jsonc';",
+		to:   "const nexusTierFileName = 'NexusCohereSettings.json';",
+	},
 }
 
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,

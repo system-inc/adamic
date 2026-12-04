@@ -69,6 +69,7 @@ func formatfilesCheckShard(test *testing.T, selected int) {
 	var missing []string
 	for _, each := range []string{
 		"\nenumerate error ",
+		"/.prettierignore: Prettier config remains where cohere no longer reads it; ",
 		"\nnested-below error ",
 		"\nnested \"",
 		"\nnested-below \"",
