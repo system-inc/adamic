@@ -1,5 +1,5 @@
---- a/internal/lower/count_types_classes.go
-+++ b/internal/lower/count_types_classes.go
+--- a/internal/lower/lowering_count_types_classes.go
++++ b/internal/lower/lowering_count_types_classes.go
 @@ -131,7 +131,7 @@ func (lowering *lowering) countTypeTargets(types map[int]*checker.Type) error {
  			if compare {
  				overflows[targetClass][sourceClass] = countTypeOverflowed(lowering.checker, source, target)
