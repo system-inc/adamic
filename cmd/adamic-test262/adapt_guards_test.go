@@ -11,7 +11,7 @@ func TestAdaptSingletonArrayCallback(test *testing.T) {
 	}
 }
 
-func TestAdaptPositiveExponentVarToLet(test *testing.T) {
+func TestAdaptPositiveExponentVarDeclarationToLet(test *testing.T) {
 	test.Parallel()
 	got := adaptSource("var x=1e+2;")
 	want := "let x=1e+2;"
@@ -20,7 +20,7 @@ func TestAdaptPositiveExponentVarToLet(test *testing.T) {
 	}
 }
 
-func TestAdaptClassKeepsVars(test *testing.T) {
+func TestAdaptClassKeepsVarDeclarations(test *testing.T) {
 	test.Parallel()
 	// The scan skips class bodies, so it cannot prove var-to-let safe in this file.
 	source := "var x=1; class Box { value: number; }"

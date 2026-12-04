@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestAdaptVarToLet(test *testing.T) {
+func TestAdaptVarDeclarationToLet(test *testing.T) {
 	test.Parallel()
 	cases := []struct {
 		name   string
@@ -116,7 +116,7 @@ func TestAdaptVarToLet(test *testing.T) {
 	}
 }
 
-func TestAdaptCallbackParam(test *testing.T) {
+func TestAdaptCallbackParameter(test *testing.T) {
 	test.Parallel()
 	source := "function callbackfn(val, idx, obj) {\n  return val;\n}\nvar arr = [1, 2, 3];\narr.forEach(callbackfn);\n"
 	got := adaptSource(source)
