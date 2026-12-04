@@ -7861,6 +7861,10 @@
   },
   {
     "name": "structure/consistency-require-organized-imports:Thing.tsx",
+    "source": "// Dependencies - Components\nimport x from '@project/ProjectSettings';\n\nexport const X = 1;\n"
+  },
+  {
+    "name": "structure/consistency-require-organized-imports:Thing.tsx",
     "source": "// Dependencies - Components\nimport x from '@project/Thing';\n\nexport const X = 1;\n"
   },
   {
@@ -8221,7 +8225,7 @@
   },
   {
     "name": "structure/consistency-require-organized-imports:Thing.tsx",
-    "source": "// Dependencies - Project\nimport x from '@project/ProjectSettings';\n\nexport const X = 1;\n"
+    "source": "// Dependencies - Project\nimport x from '@project/Project';\n\nexport const X = 1;\n"
   },
   {
     "name": "structure/consistency-require-organized-imports:Thing.tsx",

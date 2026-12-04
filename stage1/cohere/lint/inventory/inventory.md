@@ -1,6 +1,6 @@
 # Cohere lint inventory
 
-504 registered rules at cohere `aba50ec7a92da7059c24024014eea87244e8ed4f`. Compiler `050880ce59e30b356b686bd3144efe24f875ebc8`.
+504 registered rules at cohere `67490293e4f648c120a1dc5e6e417336684b3513`. Compiler `050880ce59e30b356b686bd3144efe24f875ebc8`.
 
 Counts are raw Go rule API findings with nil/default options. They bypass suppressions and live configuration. Unknown never means zero. Test counts are executed harness invocations, including repeated configurations and controls, not unique source strings. Static call sites are a separate measure.
 
@@ -39,31 +39,31 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `@next/next/no-typos` | next | 170 | 54 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `@next/next/no-unwanted-polyfillio` | next | 350 | 45 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/adjacent-overload-signatures` | typescript | 544 | 121 | false | false/false | 0 | 1 | syntax ready for AST/API adaptation |
-| `@typescript-eslint/array-type` | typescript | 1025 | 89 | false | true/true | 0 | 56 | syntax waiting on helpers |
-| `@typescript-eslint/await-thenable` | typescript | 423 | 194 | true | false/false | 0 | 124 | type-aware / binding bridge |
+| `@typescript-eslint/array-type` | typescript | 1025 | 89 | false | true/true | 0 | 59 | syntax waiting on helpers |
+| `@typescript-eslint/await-thenable` | typescript | 423 | 194 | true | false/false | 0 | 125 | type-aware / binding bridge |
 | `@typescript-eslint/ban-ts-comment` | typescript | 547 | 179 | true | false/true | 0 | 2 | type-aware / binding bridge |
 | `@typescript-eslint/ban-tslint-comment` | typescript | 265 | 43 | false | true/false | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/class-literal-property-style` | typescript | 956 | 124 | true | false/true | 0 | 68 | type-aware / binding bridge |
-| `@typescript-eslint/consistent-generic-constructors` | typescript | 512 | 93 | true | true/true | 6 | 8 | type-aware / binding bridge |
-| `@typescript-eslint/consistent-indexed-object-style` | typescript | 765 | 121 | true | true/true | 12 | 156 | type-aware / binding bridge |
+| `@typescript-eslint/consistent-generic-constructors` | typescript | 512 | 93 | true | true/true | 6 | 18 | type-aware / binding bridge |
+| `@typescript-eslint/consistent-indexed-object-style` | typescript | 782 | 121 | true | true/true | 12 | 350 | type-aware / binding bridge |
 | `@typescript-eslint/consistent-return` | typescript | 419 | 58 | true | false/true | 425 | 67 | type-aware / binding bridge |
-| `@typescript-eslint/consistent-type-assertions` | typescript | 579 | 208 | false | true/true | 0 | 21 | syntax waiting on helpers |
-| `@typescript-eslint/consistent-type-definitions` | typescript | 547 | 71 | false | true/true | 0 | 323 | syntax waiting on helpers |
+| `@typescript-eslint/consistent-type-assertions` | typescript | 579 | 208 | false | true/true | 0 | 22 | syntax waiting on helpers |
+| `@typescript-eslint/consistent-type-definitions` | typescript | 562 | 71 | true | true/true | 0 | 401 | type-aware / binding bridge |
 | `@typescript-eslint/consistent-type-exports` | typescript | 812 | 73 | true | true/true | 1 | 3 | type-aware / binding bridge |
 | `@typescript-eslint/consistent-type-imports` | typescript | 1429 | 333 | true | true/true | 83 | 380 | type-aware / binding bridge |
 | `@typescript-eslint/default-param-last` | typescript | 223 | 166 | false | false/false | 24 | 5 | syntax ready for AST/API adaptation |
-| `@typescript-eslint/dot-notation` | typescript | 194 | 105 | true | true/true | 0 | 151 | type-aware / binding bridge |
+| `@typescript-eslint/dot-notation` | typescript | 194 | 105 | true | true/true | 0 | 456 | type-aware / binding bridge |
 | `@typescript-eslint/init-declarations` | typescript | 370 | 92 | false | false/true | 0 | 0 | syntax waiting on helpers |
-| `@typescript-eslint/method-signature-style` | typescript | 628 | 104 | false | true/true | 1508 | 2212 | syntax waiting on helpers |
+| `@typescript-eslint/method-signature-style` | typescript | 653 | 104 | true | true/true | 1508 | 2219 | type-aware / binding bridge |
 | `@typescript-eslint/no-array-constructor` | core | 260 | 98 | true | false/false | 0 | 1 | type-aware / binding bridge |
-| `@typescript-eslint/no-array-delete` | typescript | 245 | 84 | true | false/false | 1 | 0 | type-aware / binding bridge |
-| `@typescript-eslint/no-base-to-string` | typescript | 784 | 50 | true | false/true | 1 | 220 | type-aware / binding bridge |
+| `@typescript-eslint/no-array-delete` | typescript | 245 | 84 | true | false/false | 1 | 1 | type-aware / binding bridge |
+| `@typescript-eslint/no-base-to-string` | typescript | 784 | 50 | true | false/true | 1 | 225 | type-aware / binding bridge |
 | `@typescript-eslint/no-confusing-non-null-assertion` | typescript | 245 | 28 | false | false/false | 0 | 33 | syntax ready for AST/API adaptation |
-| `@typescript-eslint/no-confusing-void-expression` | typescript | 744 | 125 | true | true/true | 485 | 839 | type-aware / binding bridge |
+| `@typescript-eslint/no-confusing-void-expression` | typescript | 744 | 125 | true | true/true | 485 | 846 | type-aware / binding bridge |
 | `@typescript-eslint/no-deprecated` | typescript | 1031 | 302 | true | false/true | 252 | 434 | type-aware / binding bridge |
 | `@typescript-eslint/no-dupe-class-members` | typescript | 151 | 30 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/no-duplicate-enum-values` | typescript | 173 | 57 | false | false/false | 4 | 6 | syntax ready for AST/API adaptation |
-| `@typescript-eslint/no-duplicate-type-constituents` | typescript | 489 | 102 | true | true/true | 19 | 5 | type-aware / binding bridge |
+| `@typescript-eslint/no-duplicate-type-constituents` | typescript | 489 | 102 | true | true/true | 19 | 8 | type-aware / binding bridge |
 | `@typescript-eslint/no-dynamic-delete` | typescript | 173 | 42 | false | false/false | 2 | 31 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/no-empty-object-type` | typescript | 397 | 81 | false | false/true | 28 | 472 | syntax waiting on helpers |
 | `@typescript-eslint/no-explicit-any` | typescript | 208 | 220 | false | true/true | 210 | 1317 | syntax waiting on helpers |
@@ -73,7 +73,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `@typescript-eslint/no-for-in-array` | typescript | 199 | 51 | true | false/false | 2 | 4 | type-aware / binding bridge |
 | `@typescript-eslint/no-implied-eval` | typescript | 347 | 115 | true | false/false | 0 | 5 | type-aware / binding bridge |
 | `@typescript-eslint/no-import-type-side-effects` | typescript | 155 | 27 | false | true/false | 0 | 2 | syntax waiting on helpers |
-| `@typescript-eslint/no-inferrable-types` | typescript | 477 | 155 | false | true/true | 6 | 113 | syntax waiting on helpers |
+| `@typescript-eslint/no-inferrable-types` | typescript | 477 | 155 | false | true/true | 6 | 199 | syntax waiting on helpers |
 | `@typescript-eslint/no-invalid-this` | typescript | 795 | 134 | false | false/true | 0 | 14 | syntax waiting on helpers |
 | `@typescript-eslint/no-meaningless-void-operator` | typescript | 327 | 80 | true | true/true | 0 | 13 | type-aware / binding bridge |
 | `@typescript-eslint/no-misused-new` | typescript | 301 | 53 | false | false/false | 0 | 0 | syntax ready for AST/API adaptation |
@@ -89,56 +89,56 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `@typescript-eslint/no-restricted-types` | typescript | 402 | 56 | false | true/true | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/no-shadow` | typescript | 1434 | 357 | true | false/true | 1180 | 282 | type-aware / binding bridge |
 | `@typescript-eslint/no-this-alias` | typescript | 292 | 53 | false | false/true | 0 | 2 | syntax waiting on helpers |
-| `@typescript-eslint/no-unnecessary-boolean-literal-compare` | typescript | 746 | 103 | true | true/true | 1 | 50 | type-aware / binding bridge |
+| `@typescript-eslint/no-unnecessary-boolean-literal-compare` | typescript | 746 | 103 | true | true/true | 1 | 54 | type-aware / binding bridge |
 | `@typescript-eslint/no-unnecessary-parameter-property-assignment` | typescript | 467 | 93 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/no-unnecessary-qualifier` | typescript | 351 | 30 | true | true/false | 0 | 16 | type-aware / binding bridge |
-| `@typescript-eslint/no-unnecessary-template-expression` | typescript | 757 | 297 | true | false/false | 4 | 180 | type-aware / binding bridge |
+| `@typescript-eslint/no-unnecessary-template-expression` | typescript | 757 | 297 | true | false/false | 4 | 699 | type-aware / binding bridge |
 | `@typescript-eslint/no-unnecessary-type-constraint` | typescript | 189 | 66 | false | false/false | 0 | 5 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/no-unnecessary-type-parameters` | typescript | 777 | 226 | true | false/false | 30 | 349 | type-aware / binding bridge |
-| `@typescript-eslint/no-unsafe-argument` | typescript | 370 | 53 | true | false/false | 1755 | 621 | type-aware / binding bridge |
-| `@typescript-eslint/no-unsafe-assignment` | typescript | 914 | 117 | true | false/false | 610 | 2351 | type-aware / binding bridge |
-| `@typescript-eslint/no-unsafe-call` | typescript | 296 | 44 | true | false/false | 90 | 3706 | type-aware / binding bridge |
+| `@typescript-eslint/no-unsafe-argument` | typescript | 370 | 53 | true | false/false | 1755 | 622 | type-aware / binding bridge |
+| `@typescript-eslint/no-unsafe-assignment` | typescript | 914 | 117 | true | false/false | 610 | 2373 | type-aware / binding bridge |
+| `@typescript-eslint/no-unsafe-call` | typescript | 296 | 44 | true | false/false | 90 | 3707 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-declaration-merging` | typescript | 228 | 36 | true | false/false | 0 | 603 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-enum-comparison` | typescript | 403 | 91 | true | false/false | 1000 | 14 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-function-type` | typescript | 100 | 75 | true | false/false | 0 | 71 | type-aware / binding bridge |
-| `@typescript-eslint/no-unsafe-member-access` | typescript | 446 | 41 | true | false/true | 2768 | 4942 | type-aware / binding bridge |
+| `@typescript-eslint/no-unsafe-member-access` | typescript | 446 | 41 | true | false/true | 2768 | 4945 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-return` | typescript | 354 | 67 | true | false/false | 109 | 1042 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-type-assertion` | typescript | 266 | 33 | true | false/false | 3865 | 1177 | type-aware / binding bridge |
 | `@typescript-eslint/no-unsafe-unary-minus` | typescript | 188 | 55 | true | false/false | 2 | 14 | type-aware / binding bridge |
 | `@typescript-eslint/no-unused-expressions` | core | 152 | 205 | false | false/true | 3 | 564 | syntax waiting on helpers |
 | `@typescript-eslint/no-unused-private-class-members` | typescript | 729 | 113 | true | false/false | 0 | 19 | type-aware / binding bridge |
-| `@typescript-eslint/no-unused-vars` | core | 2657 | 1244 | true | true/true | 246 | 16210 | type-aware / binding bridge |
+| `@typescript-eslint/no-unused-vars` | core | 2657 | 1244 | true | true/true | 246 | 16086 | type-aware / binding bridge |
 | `@typescript-eslint/no-useless-default-assignment` | typescript | 724 | 85 | true | true/true | 0 | 11 | type-aware / binding bridge |
 | `@typescript-eslint/no-useless-empty-export` | typescript | 217 | 66 | false | true/false | 0 | 0 | syntax waiting on helpers |
 | `@typescript-eslint/no-wrapper-object-types` | typescript | 152 | 65 | true | true/false | 0 | 24 | type-aware / binding bridge |
 | `@typescript-eslint/non-nullable-type-assertion-style` | typescript | 364 | 61 | true | true/false | 4 | 5 | type-aware / binding bridge |
 | `@typescript-eslint/only-throw-error` | typescript | 591 | 136 | true | false/true | 0 | 7 | type-aware / binding bridge |
-| `@typescript-eslint/prefer-as-const` | typescript | 252 | 91 | false | true/false | 0 | 16 | syntax ready for AST/API adaptation |
+| `@typescript-eslint/prefer-as-const` | typescript | 252 | 91 | false | true/false | 0 | 19 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/prefer-enum-initializers` | typescript | 155 | 21 | false | false/false | 680 | 2129 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/prefer-find` | typescript | 507 | 53 | true | false/false | 1 | 0 | type-aware / binding bridge |
 | `@typescript-eslint/prefer-for-of` | typescript | 524 | 104 | true | false/false | 11 | 59 | type-aware / binding bridge |
-| `@typescript-eslint/prefer-function-type` | typescript | 453 | 39 | false | true/false | 0 | 34 | syntax waiting on helpers |
-| `@typescript-eslint/prefer-includes` | typescript | 769 | 71 | true | true/false | 2 | 15 | type-aware / binding bridge |
+| `@typescript-eslint/prefer-function-type` | typescript | 474 | 39 | true | true/false | 0 | 35 | type-aware / binding bridge |
+| `@typescript-eslint/prefer-includes` | typescript | 769 | 71 | true | true/false | 2 | 16 | type-aware / binding bridge |
 | `@typescript-eslint/prefer-literal-enum-member` | typescript | 417 | 58 | false | false/true | 1043 | 438 | syntax waiting on helpers |
 | `@typescript-eslint/prefer-namespace-keyword` | typescript | 193 | 30 | false | true/false | 0 | 0 | syntax ready for AST/API adaptation |
 | `@typescript-eslint/prefer-nullish-coalescing` | typescript | 1412 | 670 | true | false/true | 1423 | 183 | type-aware / binding bridge |
 | `@typescript-eslint/prefer-promise-reject-errors` | typescript | 583 | 223 | true | false/true | 0 | 0 | type-aware / binding bridge |
 | `@typescript-eslint/prefer-reduce-type-parameter` | typescript | 319 | 42 | true | true/false | 0 | 0 | type-aware / binding bridge |
-| `@typescript-eslint/prefer-regexp-exec` | typescript | 670 | 77 | true | true/false | 3 | 14 | type-aware / binding bridge |
-| `@typescript-eslint/prefer-return-this-type` | typescript | 480 | 52 | true | true/false | 0 | 7 | type-aware / binding bridge |
+| `@typescript-eslint/prefer-regexp-exec` | typescript | 670 | 77 | true | true/false | 3 | 31 | type-aware / binding bridge |
+| `@typescript-eslint/prefer-return-this-type` | typescript | 480 | 52 | true | true/false | 0 | 9 | type-aware / binding bridge |
 | `@typescript-eslint/related-getter-setter-pairs` | typescript | 457 | 71 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `@typescript-eslint/require-array-sort-compare` | typescript | 295 | 63 | true | false/true | 1 | 18 | type-aware / binding bridge |
-| `@typescript-eslint/restrict-plus-operands` | typescript | 463 | 151 | true | false/true | 1 | 93 | type-aware / binding bridge |
-| `@typescript-eslint/restrict-template-expressions` | typescript | 397 | 101 | true | false/true | 23 | 685 | type-aware / binding bridge |
-| `@typescript-eslint/return-await` | typescript | 651 | 103 | true | true/true | 0 | 10 | type-aware / binding bridge |
-| `@typescript-eslint/strict-void-return` | typescript | 806 | 243 | true | false/true | 56 | 131 | type-aware / binding bridge |
-| `@typescript-eslint/switch-exhaustiveness-check` | typescript | 502 | 145 | true | false/true | 411 | 50 | type-aware / binding bridge |
+| `@typescript-eslint/restrict-plus-operands` | typescript | 463 | 151 | true | false/true | 1 | 120 | type-aware / binding bridge |
+| `@typescript-eslint/restrict-template-expressions` | typescript | 397 | 101 | true | false/true | 23 | 654 | type-aware / binding bridge |
+| `@typescript-eslint/return-await` | typescript | 651 | 103 | true | true/true | 0 | 12 | type-aware / binding bridge |
+| `@typescript-eslint/strict-void-return` | typescript | 806 | 243 | true | false/true | 56 | 130 | type-aware / binding bridge |
+| `@typescript-eslint/switch-exhaustiveness-check` | typescript | 502 | 145 | true | false/true | 411 | 51 | type-aware / binding bridge |
 | `@typescript-eslint/triple-slash-reference` | typescript | 434 | 78 | false | false/true | 0 | 241 | syntax waiting on helpers |
-| `@typescript-eslint/unbound-method` | typescript | 972 | 232 | true | false/true | 281 | 174 | type-aware / binding bridge |
+| `@typescript-eslint/unbound-method` | typescript | 972 | 232 | true | false/true | 281 | 178 | type-aware / binding bridge |
 | `@typescript-eslint/unified-signatures` | typescript | 1005 | 118 | true | false/true | 43 | 2214 | type-aware / binding bridge |
 | `@typescript-eslint/use-unknown-in-catch-callback-variable` | typescript | 584 | 118 | true | false/false | 0 | 1 | type-aware / binding bridge |
 | `accessor-pairs` | core | 810 | 38 | true | false/true | 0 | 24 | type-aware / binding bridge |
-| `adamic/invariant-mutable` | adamic | 195 | 171 | true | false/false | 1475 | 188 | type-aware / binding bridge |
+| `adamic/invariant-mutable` | adamic | 195 | 171 | true | false/false | 1475 | 182 | type-aware / binding bridge |
 | `adamic/no-ambient-declarations` | adamic | 317 | 78 | true | false/false | 6 | 136 | type-aware / binding bridge |
 | `adamic/no-cross-enum-narrowing` | adamic | 231 | 61 | true | false/false | 0 | 1 | type-aware / binding bridge |
 | `adamic/no-definite-assignment` | adamic | 68 | 18 | false | false/false | 12 | 54 | syntax waiting on helpers |
@@ -146,12 +146,12 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `adamic/no-optional-widening` | adamic | 151 | 21 | true | false/false | 287 | 199 | type-aware / binding bridge |
 | `adamic/no-type-predicate` | adamic | 61 | 21 | false | false/false | 651 | 638 | syntax waiting on helpers |
 | `adamic/no-unchecked-cast` | adamic | 290 | 44 | true | false/true | 3583 | 899 | type-aware / binding bridge |
-| `adamic/no-void-widening` | adamic | 123 | 91 | true | false/false | 0 | 3 | type-aware / binding bridge |
-| `adamic/nominal-class` | adamic | 358 | 50 | true | false/false | 0 | 1127 | type-aware / binding bridge |
+| `adamic/no-void-widening` | adamic | 123 | 91 | true | false/false | 0 | 4 | type-aware / binding bridge |
+| `adamic/nominal-class` | adamic | 358 | 50 | true | false/false | 0 | 1128 | type-aware / binding bridge |
 | `adamic/single-spread` | adamic | 100 | 23 | true | false/false | 12 | 24 | type-aware / binding bridge |
 | `adamic/union-write` | adamic | 296 | 244 | true | false/false | 3 | 22 | type-aware / binding bridge |
-| `array-callback-return` | core | 874 | 290 | false | false/true | 2 | 6 | syntax waiting on helpers |
-| `arrow-body-style` | core | 808 | 243 | false | true/true | 46 | 9 | syntax waiting on helpers |
+| `array-callback-return` | core | 874 | 290 | false | false/true | 2 | 0 | syntax waiting on helpers |
+| `arrow-body-style` | core | 808 | 243 | false | true/true | 46 | 19 | syntax waiting on helpers |
 | `base/boundary-no-global-container` | base | 87 | 14 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `base/consistency-no-bare-throw` | base | 266 | 58 | false | false/false | 9 | 544 | syntax waiting on helpers |
 | `base/consistency-no-console` | base | 194 | 43 | false | false/false | 1 | 16582 | syntax waiting on helpers |
@@ -190,38 +190,38 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `default-case` | core | 316 | 32 | false | false/true | 286 | 111 | syntax waiting on helpers |
 | `default-case-last` | core | 79 | 41 | false | false/false | 0 | 14 | syntax ready for AST/API adaptation |
 | `default-param-last` | core | 199 | 129 | false | false/false | 24 | 5 | syntax ready for AST/API adaptation |
-| `dot-notation` | core | 138 | 107 | false | true/true | 0 | 151 | syntax waiting on helpers |
-| `eqeqeq` | core | 398 | 193 | false | true/true | 0 | 28 | syntax waiting on helpers |
+| `dot-notation` | core | 138 | 107 | false | true/true | 0 | 456 | syntax waiting on helpers |
+| `eqeqeq` | core | 398 | 193 | false | true/true | 0 | 29 | syntax waiting on helpers |
 | `for-direction` | core | 272 | 46 | false | false/false | 0 | 0 | syntax ready for AST/API adaptation |
 | `func-name-matching` | core | 517 | 193 | false | false/true | 0 | 15 | syntax waiting on helpers |
 | `getter-return` | core | 417 | 112 | true | false/true | 0 | 1 | type-aware / binding bridge |
 | `grouped-accessor-pairs` | core | 441 | 285 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `guard-for-in` | core | 170 | 24 | false | false/false | 5 | 77 | syntax ready for AST/API adaptation |
 | `id-denylist` | core | 704 | 159 | true | false/true | 0 | 0 | type-aware / binding bridge |
-| `id-length` | core | 506 | 204 | false | false/true | 1680 | 7712 | syntax waiting on helpers |
+| `id-length` | core | 506 | 204 | false | false/true | 1680 | 7655 | syntax waiting on helpers |
 | `id-match` | core | 708 | 132 | true | false/true | 0 | 0 | type-aware / binding bridge |
-| `logical-assignment-operators` | core | 917 | 557 | true | true/true | 140 | 19 | type-aware / binding bridge |
+| `logical-assignment-operators` | core | 917 | 557 | true | true/true | 140 | 23 | type-aware / binding bridge |
 | `max-classes-per-file` | core | 264 | 36 | false | false/true | 3 | 380 | syntax waiting on helpers |
 | `max-depth` | core | 229 | 44 | false | false/true | 331 | 117 | syntax waiting on helpers |
 | `max-lines` | core | 227 | 15 | false | false/true | 56 | 132 | syntax waiting on helpers |
 | `max-nested-callbacks` | core | 307 | 44 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `nexus/boundary-no-internal-import` | nexus | 106 | 13 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `nexus/boundary-no-nexus-outside-import` | nexus | 64 | 20 | false | false/false | 0 | 0 | syntax waiting on helpers |
-| `nexus/boundary-no-project-import` | nexus | 94 | 12 | false | false/true | unknown | unknown | syntax waiting on helpers |
+| `nexus/boundary-no-project-import` | nexus | 94 | 18 | false | false/true | unknown | unknown | syntax waiting on helpers |
 | `nexus/concurrency-no-check-then-write` | nexus | 952 | 47 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `nexus/concurrency-no-lost-update` | nexus | 1496 | 185 | true | false/false | 0 | 1 | type-aware / binding bridge |
 | `nexus/consistency-no-abbreviated-file-name` | nexus | 114 | 17 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `nexus/consistency-no-abbreviated-identifier` | nexus | 647 | 285 | true | false/true | 2139 | 3202 | type-aware / binding bridge |
-| `nexus/consistency-no-ambiguous-identifier` | nexus | 314 | 62 | false | false/false | 1605 | 4839 | syntax waiting on helpers |
+| `nexus/consistency-no-ambiguous-identifier` | nexus | 314 | 62 | false | false/false | 1605 | 4856 | syntax waiting on helpers |
 | `nexus/consistency-no-boolean-outcome` | nexus | 250 | 20 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `nexus/consistency-no-enum` | nexus | 45 | 10 | false | false/false | 164 | 439 | syntax waiting on helpers |
 | `nexus/consistency-no-for-in` | nexus | 82 | 18 | false | false/false | 27 | 127 | syntax waiting on helpers |
 | `nexus/consistency-no-hand-rolled-delay` | nexus | 290 | 48 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `nexus/consistency-no-iso-string-date-cut` | nexus | 303 | 44 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `nexus/consistency-no-label` | nexus | 68 | 18 | false | false/false | 10 | 70 | syntax waiting on helpers |
-| `nexus/consistency-no-long-line-comment` | nexus | 180 | 17 | false | false/true | 540 | 120 | syntax waiting on helpers |
-| `nexus/consistency-no-multiline-arrow-function` | nexus | 411 | 43 | false | true/false | 540 | 190 | syntax waiting on helpers |
-| `nexus/consistency-no-property-alias` | nexus | 643 | 73 | true | false/false | 261 | 142 | type-aware / binding bridge |
+| `nexus/consistency-no-long-line-comment` | nexus | 180 | 17 | false | false/true | 540 | 264 | syntax waiting on helpers |
+| `nexus/consistency-no-multiline-arrow-function` | nexus | 411 | 43 | false | true/false | 540 | 412 | syntax waiting on helpers |
+| `nexus/consistency-no-property-alias` | nexus | 643 | 73 | true | false/false | 261 | 140 | type-aware / binding bridge |
 | `nexus/consistency-no-return-void` | nexus | 164 | 24 | false | true/false | 0 | 1 | syntax waiting on helpers |
 | `nexus/consistency-no-screaming-snake-case` | nexus | 232 | 24 | false | false/true | 2 | 492 | syntax waiting on helpers |
 | `nexus/consistency-no-shouting` | nexus | 187 | 89 | false | false/false | 165 | 1139 | syntax waiting on helpers |
@@ -230,14 +230,14 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `nexus/consistency-no-utils-file-name` | nexus | 112 | 18 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `nexus/consistency-no-utils-folder` | nexus | 110 | 22 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `nexus/consistency-no-warning-comment` | nexus | 114 | 31 | false | false/false | 204 | 53 | syntax waiting on helpers |
-| `nexus/consistency-require-constant-casing` | nexus | 768 | 171 | true | true/true | 70 | 798 | type-aware / binding bridge |
+| `nexus/consistency-require-constant-casing` | nexus | 768 | 171 | true | true/true | 70 | 795 | type-aware / binding bridge |
 | `nexus/consistency-require-identifier-casing` | nexus | 723 | 101 | true | true/false | 385 | 287 | type-aware / binding bridge |
-| `nexus/consistency-require-matching-return-type` | nexus | 661 | 53 | true | true/false | 74 | 4 | type-aware / binding bridge |
+| `nexus/consistency-require-matching-return-type` | nexus | 661 | 53 | true | true/false | 74 | 5 | type-aware / binding bridge |
 | `nexus/consistency-require-separated-folder-words` | nexus | 141 | 41 | false | false/true | 0 | 0 | syntax waiting on helpers |
-| `nexus/consistency-require-type-suffix` | nexus | 182 | 22 | false | false/false | 1170 | 8805 | syntax waiting on helpers |
+| `nexus/consistency-require-type-suffix` | nexus | 182 | 22 | false | false/false | 1170 | 8803 | syntax waiting on helpers |
 | `nexus/correctness-no-callback-in-parse-try` | nexus | 413 | 37 | true | false/false | 0 | 0 | type-aware / binding bridge |
-| `nexus/correctness-no-caller-data-mutation` | nexus | 1137 | 130 | true | false/false | 782 | 673 | type-aware / binding bridge |
-| `nexus/correctness-no-collection-misuse` | nexus | 499 | 6 | true | false/false | 0 | 61 | type-aware / binding bridge |
+| `nexus/correctness-no-caller-data-mutation` | nexus | 1137 | 130 | true | false/false | 782 | 772 | type-aware / binding bridge |
+| `nexus/correctness-no-collection-misuse` | nexus | 499 | 6 | true | false/false | 0 | 81 | type-aware / binding bridge |
 | `nexus/correctness-no-discarded-outcome` | nexus | 282 | 31 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `nexus/correctness-no-discarded-pure-result` | nexus | 212 | 22 | true | false/false | 0 | 8 | type-aware / binding bridge |
 | `nexus/correctness-no-global-listener-target-assertion` | nexus | 363 | 6 | true | false/false | 0 | 0 | type-aware / binding bridge |
@@ -258,7 +258,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `nexus/correctness-require-response-status-check` | nexus | 737 | 40 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `nexus/import-no-forbidden-source` | nexus | 134 | 24 | false | true/false | 0 | 0 | syntax waiting on helpers |
 | `nexus/import-require-module-alias` | nexus | 230 | 29 | false | false/true | 0 | 0 | syntax waiting on helpers |
-| `nexus/import-require-node-namespace` | nexus | 227 | 18 | false | true/false | 0 | 869 | syntax waiting on helpers |
+| `nexus/import-require-node-namespace` | nexus | 227 | 18 | false | true/false | 0 | 860 | syntax waiting on helpers |
 | `nexus/import-require-path-alias` | nexus | 487 | 40 | false | true/true | unknown | unknown | syntax waiting on helpers |
 | `nexus/localization-no-untranslated-value` | nexus | 572 | unknown | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `nexus/performance-no-independent-await-in-loop` | nexus | 586 | 106 | true | false/false | 0 | 9 | type-aware / binding bridge |
@@ -285,7 +285,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-dupe-class-members` | core | 39 | 37 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `no-dupe-else-if` | core | 209 | 35 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `no-duplicate-case` | core | 94 | 38 | false | false/false | 0 | 4 | syntax waiting on helpers |
-| `no-else-return` | core | 730 | 174 | true | true/true | 202 | 16 | type-aware / binding bridge |
+| `no-else-return` | core | 730 | 174 | true | true/true | 202 | 18 | type-aware / binding bridge |
 | `no-empty` | core | 924 | 57 | false | false/true | 0 | 52 | syntax waiting on helpers |
 | `no-empty-character-class` | core | 111 | 44 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `no-empty-function` | core | 430 | 136 | false | false/true | 3 | 252 | syntax waiting on helpers |
@@ -301,11 +301,11 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-fallthrough` | core | 481 | 110 | false | false/true | 9 | 37 | syntax waiting on helpers |
 | `no-func-assign` | core | 162 | 54 | true | false/false | 0 | 1 | type-aware / binding bridge |
 | `no-global-assign` | core | 185 | 61 | true | false/true | 0 | 4 | type-aware / binding bridge |
-| `no-implicit-coercion` | core | 971 | 220 | true | true/true | 922 | 115 | type-aware / binding bridge |
+| `no-implicit-coercion` | core | 971 | 220 | true | true/true | 922 | 116 | type-aware / binding bridge |
 | `no-implicit-globals` | core | 412 | 160 | true | false/true | 0 | 7708 | type-aware / binding bridge |
 | `no-implied-eval` | core | 428 | 215 | true | false/false | 0 | 0 | type-aware / binding bridge |
 | `no-import-assign` | core | 456 | 148 | true | false/false | 1 | 2 | type-aware / binding bridge |
-| `no-inline-comments` | core | 310 | 58 | false | false/true | 5887 | 985 | syntax waiting on helpers |
+| `no-inline-comments` | core | 310 | 58 | false | false/true | 5887 | 992 | syntax waiting on helpers |
 | `no-inner-declarations` | core | 354 | 87 | false | false/true | 0 | 13 | syntax waiting on helpers |
 | `no-invalid-regexp` | core | 281 | 37 | true | false/true | 0 | 9 | type-aware / binding bridge |
 | `no-invalid-this` | core | 974 | 243 | false | false/true | 0 | 14 | syntax waiting on helpers |
@@ -314,13 +314,13 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-label-var` | core | 99 | 27 | true | false/false | 0 | 56 | type-aware / binding bridge |
 | `no-labels` | core | 261 | 52 | false | false/true | 34 | 131 | syntax waiting on helpers |
 | `no-lone-blocks` | core | 295 | 83 | false | false/false | 0 | 7 | syntax ready for AST/API adaptation |
-| `no-lonely-if` | core | 309 | 35 | false | true/false | 44 | 3 | syntax waiting on helpers |
+| `no-lonely-if` | core | 309 | 35 | false | true/false | 44 | 4 | syntax waiting on helpers |
 | `no-loop-func` | core | 841 | 156 | true | false/false | 9 | 0 | type-aware / binding bridge |
 | `no-loss-of-precision` | core | 396 | 153 | false | false/false | 0 | 9 | syntax ready for AST/API adaptation |
 | `no-misleading-character-class` | core | 902 | 441 | true | false/true | 0 | 0 | type-aware / binding bridge |
-| `no-multi-assign` | core | 205 | 77 | false | false/true | 45 | 30 | syntax waiting on helpers |
+| `no-multi-assign` | core | 205 | 77 | false | false/true | 45 | 29 | syntax waiting on helpers |
 | `no-multi-str` | core | 173 | 24 | false | false/false | 0 | 2 | syntax ready for AST/API adaptation |
-| `no-negated-condition` | core | 141 | 36 | false | false/false | 414 | 129 | syntax ready for AST/API adaptation |
+| `no-negated-condition` | core | 141 | 36 | false | false/false | 414 | 130 | syntax ready for AST/API adaptation |
 | `no-new` | core | 489 | 32 | false | false/false | 0 | 22 | syntax ready for AST/API adaptation |
 | `no-new-func` | core | 155 | 47 | true | false/false | 0 | 5 | type-aware / binding bridge |
 | `no-new-native-nonconstructor` | core | 104 | 15 | true | false/false | 0 | 1 | type-aware / binding bridge |
@@ -340,7 +340,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-restricted-globals` | core | 454 | 56 | true | false/true | 0 | 0 | type-aware / binding bridge |
 | `no-restricted-imports` | core | 1427 | 54 | false | false/true | 0 | 0 | syntax waiting on helpers |
 | `no-restricted-properties` | core | 595 | 126 | false | false/true | 0 | 0 | syntax waiting on helpers |
-| `no-return-assign` | core | 349 | 96 | false | false/true | 276 | 32 | syntax waiting on helpers |
+| `no-return-assign` | core | 349 | 96 | false | false/true | 276 | 33 | syntax waiting on helpers |
 | `no-script-url` | core | 145 | 36 | false | false/false | 0 | 0 | syntax ready for AST/API adaptation |
 | `no-self-assign` | core | 408 | 58 | false | false/true | 0 | 17 | syntax waiting on helpers |
 | `no-self-compare` | core | 93 | 29 | false | false/false | 0 | 73 | syntax waiting on helpers |
@@ -363,35 +363,35 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `no-unsafe-optional-chaining` | core | 399 | 130 | false | false/true | 0 | 8 | syntax waiting on helpers |
 | `no-unused-labels` | core | 296 | 79 | false | true/false | 0 | 24 | syntax waiting on helpers |
 | `no-unused-private-class-members` | core | 450 | 141 | false | false/false | 0 | 2 | syntax ready for AST/API adaptation |
-| `no-use-before-define` | core | 1101 | 79 | true | false/true | 7777 | 585 | type-aware / binding bridge |
-| `no-useless-assignment` | core | 1002 | 71 | true | false/false | 17 | 147 | type-aware / binding bridge |
+| `no-use-before-define` | core | 1101 | 79 | true | false/true | 7777 | 586 | type-aware / binding bridge |
+| `no-useless-assignment` | core | 1002 | 71 | true | false/false | 17 | 149 | type-aware / binding bridge |
 | `no-useless-backreference` | core | 474 | 414 | true | false/false | 0 | 1 | type-aware / binding bridge |
 | `no-useless-call` | core | 190 | 59 | false | false/false | 1 | 92 | syntax waiting on helpers |
 | `no-useless-catch` | core | 153 | 25 | false | false/false | 0 | 1 | syntax ready for AST/API adaptation |
-| `no-useless-computed-key` | core | 494 | 123 | false | true/true | 1 | 13 | syntax waiting on helpers |
-| `no-useless-concat` | core | 204 | 41 | false | false/false | 1 | 139 | syntax ready for AST/API adaptation |
+| `no-useless-computed-key` | core | 494 | 123 | false | true/true | 1 | 17 | syntax waiting on helpers |
+| `no-useless-concat` | core | 204 | 41 | false | false/false | 1 | 149 | syntax ready for AST/API adaptation |
 | `no-useless-constructor` | core | 473 | 76 | false | false/false | 0 | 22 | syntax ready for AST/API adaptation |
-| `no-useless-escape` | core | 561 | 357 | false | false/true | 0 | 0 | syntax waiting on helpers |
+| `no-useless-escape` | core | 561 | 357 | false | false/true | 0 | 1 | syntax waiting on helpers |
 | `no-useless-rename` | core | 460 | 284 | false | true/true | 0 | 3 | syntax waiting on helpers |
-| `no-useless-return` | core | 558 | 84 | true | true/false | 16 | 10 | type-aware / binding bridge |
+| `no-useless-return` | core | 558 | 84 | true | true/false | 16 | 11 | type-aware / binding bridge |
 | `no-var` | core | 123 | 20 | false | false/false | 450 | 437 | syntax ready for AST/API adaptation |
 | `no-warning-comments` | core | 551 | 135 | false | false/true | 197 | 35 | syntax waiting on helpers |
 | `no-with` | core | 57 | 17 | false | false/false | 0 | 14 | syntax ready for AST/API adaptation |
-| `object-shorthand` | core | 883 | 29 | false | true/true | 1 | 1070 | syntax waiting on helpers |
-| `one-var` | core | 977 | 64 | false | true/true | 6731 | 14481 | syntax waiting on helpers |
-| `operator-assignment` | core | 693 | 126 | false | true/true | 20 | 58 | syntax waiting on helpers |
-| `prefer-arrow-callback` | core | 777 | 122 | true | true/true | 0 | 222 | type-aware / binding bridge |
-| `prefer-const` | core | 841 | 169 | true | true/true | 6 | 898 | type-aware / binding bridge |
+| `object-shorthand` | core | 883 | 29 | false | true/true | 1 | 1089 | syntax waiting on helpers |
+| `one-var` | core | 977 | 64 | false | true/true | 6731 | 14550 | syntax waiting on helpers |
+| `operator-assignment` | core | 693 | 126 | false | true/true | 20 | 220 | syntax waiting on helpers |
+| `prefer-arrow-callback` | core | 777 | 122 | true | true/true | 0 | 34 | type-aware / binding bridge |
+| `prefer-const` | core | 841 | 169 | true | true/true | 6 | 1010 | type-aware / binding bridge |
 | `prefer-destructuring` | core | 509 | 174 | false | true/true | 515 | 640 | syntax waiting on helpers |
 | `prefer-exponentiation-operator` | core | 664 | 198 | true | true/false | 0 | 2 | type-aware / binding bridge |
 | `prefer-numeric-literals` | core | 386 | 121 | true | true/false | 0 | 0 | type-aware / binding bridge |
-| `prefer-object-has-own` | core | 269 | 107 | true | true/false | 0 | 13 | type-aware / binding bridge |
+| `prefer-object-has-own` | core | 269 | 107 | true | true/false | 0 | 14 | type-aware / binding bridge |
 | `prefer-object-spread` | core | 653 | 344 | true | true/false | 0 | 12 | type-aware / binding bridge |
 | `prefer-promise-reject-errors` | core | 444 | 133 | true | false/true | 0 | 0 | type-aware / binding bridge |
 | `prefer-regex-literals` | core | 982 | 33 | true | false/true | 0 | 47 | type-aware / binding bridge |
 | `prefer-rest-params` | core | 133 | 29 | true | false/false | 0 | 10 | type-aware / binding bridge |
 | `prefer-spread` | core | 260 | 61 | false | false/false | 0 | 1 | syntax waiting on helpers |
-| `prefer-template` | core | 777 | 167 | false | true/false | 161 | 862 | syntax ready for AST/API adaptation |
+| `prefer-template` | core | 777 | 167 | false | true/false | 161 | 2040 | syntax ready for AST/API adaptation |
 | `preserve-caught-error` | core | 580 | 187 | true | false/true | 1 | 1 | type-aware / binding bridge |
 | `radix` | core | 449 | 132 | true | false/true | 4 | 13 | type-aware / binding bridge |
 | `react-hooks/config` | react | 298 | 23 | false | false/true | 0 | 0 | syntax waiting on helpers |
@@ -476,13 +476,13 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `react/style-prop-object` | react | 366 | 86 | true | false/true | 0 | 0 | type-aware / binding bridge |
 | `react/void-dom-elements-no-children` | react | 317 | 79 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `require-atomic-updates` | core | 1168 | 96 | true | false/true | 0 | 1 | type-aware / binding bridge |
-| `require-await` | core | 1208 | 126 | true | false/false | 0 | 49 | type-aware / binding bridge |
+| `require-await` | core | 1208 | 126 | true | false/false | 0 | 48 | type-aware / binding bridge |
 | `require-yield` | core | 121 | 20 | false | false/false | 0 | 0 | syntax ready for AST/API adaptation |
-| `sort-vars` | core | 259 | 71 | false | true/true | 18 | 31 | syntax waiting on helpers |
+| `sort-vars` | core | 259 | 71 | false | true/true | 18 | 32 | syntax waiting on helpers |
 | `strict` | core | 623 | 177 | true | true/true | 0 | 111 | type-aware / binding bridge |
 | `structure/boundary-no-project-theme-value` | structure | 416 | 42 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `structure/consistency-require-matching-file-name` | structure | 419 | 82 | false | false/false | 0 | 0 | syntax waiting on helpers |
-| `structure/consistency-require-organized-imports` | structure | 1198 | 169 | false | true/false | 74 | 1885 | syntax waiting on helpers |
+| `structure/consistency-require-organized-imports` | structure | 1198 | 170 | false | true/false | 74 | 1899 | syntax waiting on helpers |
 | `structure/import-require-react-namespace` | structure | 181 | 53 | false | false/false | 0 | 0 | syntax waiting on helpers |
 | `structure/network-no-direct-fetch` | structure | 88 | 14 | false | false/false | 0 | 1 | syntax waiting on helpers |
 | `structure/network-no-forbidden-import` | structure | 129 | 17 | false | false/false | 0 | 0 | syntax waiting on helpers |
@@ -518,7 +518,7 @@ Counts are raw Go rule API findings with nil/default options. They bypass suppre
 | `use-isnan` | core | 246 | 333 | true | false/true | 0 | 1 | type-aware / binding bridge |
 | `valid-typeof` | core | 178 | 36 | true | false/true | 0 | 0 | type-aware / binding bridge |
 | `vars-on-top` | core | 207 | 83 | false | false/false | 262 | 349 | syntax ready for AST/API adaptation |
-| `yoda` | core | 737 | 172 | false | true/true | 2 | 5 | syntax waiting on helpers |
+| `yoda` | core | 737 | 172 | false | true/true | 2 | 8 | syntax waiting on helpers |
 
 ## Shared functions ranked by dependent rules
 
@@ -543,15 +543,15 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*PropertyAccessExpression.Name` | 225 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.ForEachChild` | 202 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` | 200 |
-| `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` | 188 |
+| `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` | 191 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.Text` | 186 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsBinaryExpression` | 179 |
+| `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` | 161 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.UnmarshalOptions` | 161 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.checkKeyCase` | 161 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.declaredFields` | 161 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.decodeObject` | 161 |
-| `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` | 158 |
-| `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` | 155 |
+| `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` | 158 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsVariableDeclaration` | 154 |
 | `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.End` | 152 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsPropertyAssignment` | 134 |
@@ -568,7 +568,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsParenthesizedExpression` | 106 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsArrayLiteralExpression` | 104 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsNewExpression` | 103 |
-| `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` | 97 |
+| `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` | 101 |
 | `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetTypeAtLocation` | 96 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Cached` | 94 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsBindingPattern` | 93 |
@@ -632,6 +632,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsTaggedTemplateExpression` | 44 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Type` | 44 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*NodeList.Pos` | 44 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` | 44 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsClassExpression` | 43 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsIfStatement` | 43 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.FunctionLikeData` | 43 |
@@ -647,7 +648,6 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNodeWithSuggestions` | 41 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.UnionTypePartsSequence` | 41 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsAsExpression` | 40 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` | 40 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsNonNullExpression` | 39 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsTemplateSpan` | 39 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsImportClause` | 38 |
@@ -666,6 +666,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsExportAssignment` | 33 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsJsxAttributes` | 33 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsTryStatement` | 33 |
+| `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` | 33 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.Canonicalize` | 33 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.CaseClass` | 33 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.CaseEquivalenceGroups` | 33 |
@@ -719,6 +720,8 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*FunctionDeclaration.Name` | 32 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsExportDeclaration` | 32 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.DeclarationsIn` | 32 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` | 32 |
+| `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` | 31 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/imports.BindingsOf` | 31 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.String` | 31 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.TestOrError` | 31 |
@@ -727,33 +730,31 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/shim/checker.CheckerGetPropertyOfType` | 30 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/regexp.*RegExp.overran` | 30 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.Note` | 30 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` | 30 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsSatisfiesExpression` | 29 |
-| `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` | 29 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsCaseClause` | 28 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsJsxElement` | 28 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsThrowStatement` | 28 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.ValueDeclaration` | 28 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.SymbolOfType` | 28 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` | 28 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` | 28 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` | 28 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsBreakStatement` | 27 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsDecorator` | 27 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsTypeReferenceNode` | 27 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Initializer` | 27 |
-| `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` | 27 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsContinueStatement` | 26 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsSpreadAssignment` | 26 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` | 26 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.IsIntersectionType` | 26 |
 | `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.WithEnd` | 25 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/jsx.AttributeName` | 25 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/reference.WritesToBinding` | 25 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsExportSpecifier` | 24 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.CheckerGetSignaturesOfType` | 24 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` | 24 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` | 24 |
 | `github.com/system-inc/cohere/internal/typescript_language/type_checking.UnionTypeParts` | 24 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Arguments` | 23 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.CheckerIsArrayType` | 22 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` | 22 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsStringLiteral` | 21 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsTypeParameterDeclaration` | 21 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.CheckerGetTypeArguments` | 21 |
@@ -772,7 +773,6 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/microsoft/TypeScript/tsc/internal/checker.*Type.Flags` | 18 |
 | `github.com/microsoft/TypeScript/tsc/shim/checker.ParametersOfSignature` | 18 |
 | `github.com/system-inc/cohere/internal/typescript_language/ecmascript/react.IsNamespacedMember` | 18 |
-| `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` | 18 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/structure.FileContextFor` | 18 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsDeleteExpression` | 17 |
 | `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.AsImportSpecifier` | 17 |
@@ -1736,6 +1736,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 | `github.com/system-inc/cohere/internal/typescript_language/rule.Context.RetainRange` | 4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.FingerprintPath` | 4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.HasDeclaration` | 4 |
+| `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary` | 4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.caseSensitivity` | 4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rule.fingerprintPathUnder` | 4 |
 | `github.com/system-inc/cohere/internal/typescript_language/rules/core.accessedObject` | 4 |
@@ -3364,7 +3365,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/google-font-display
 
@@ -3431,7 +3432,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/google-font-preconnect
 
@@ -3495,7 +3496,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/inline-script-id
 
@@ -3556,7 +3557,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/next-script-for-ga
 
@@ -3634,7 +3635,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-assign-module-variable
 
@@ -3672,7 +3673,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-async-client-component
 
@@ -3744,7 +3745,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-before-interactive-script-outside-document
 
@@ -3819,7 +3820,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-css-tags
 
@@ -3882,7 +3883,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-document-import-in-page
 
@@ -3929,7 +3930,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-duplicate-head
 
@@ -3986,7 +3987,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-head-element
 
@@ -4032,7 +4033,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8840, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8855, failures 0.
 
 ### @next/next/no-head-import-in-document
 
@@ -4082,7 +4083,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-html-link-for-pages
 
@@ -4316,7 +4317,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-img-element
 
@@ -4356,7 +4357,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-location-assign-relative-destination
 
@@ -4422,7 +4423,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-page-custom-font
 
@@ -4506,7 +4507,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-script-component-in-head
 
@@ -4563,7 +4564,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-styled-jsx-in-document
 
@@ -4626,7 +4627,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-sync-scripts
 
@@ -4676,7 +4677,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-title-in-document-head
 
@@ -4732,7 +4733,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @next/next/no-typos
 
@@ -4795,7 +4796,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @next/next/no-unwanted-polyfillio
 
@@ -4876,7 +4877,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/adjacent-overload-signatures
 
@@ -4921,7 +4922,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/array-type
 
@@ -5017,7 +5018,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/await-thenable
 
@@ -5178,7 +5179,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/ban-ts-comment
 
@@ -5465,7 +5466,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8809, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8824, failures 0.
 
 ### @typescript-eslint/ban-tslint-comment
 
@@ -5547,7 +5548,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/class-literal-property-style
 
@@ -5639,7 +5640,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-generic-constructors
 
@@ -5704,7 +5705,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNodeWithFixes` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:120`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/given.go:41`
-  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredOnlyInDefaultLibraries` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:76`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsDeclaredOnlyInDefaultLibraries` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:100`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:11`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:46`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:45`
@@ -5742,16 +5743,16 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-indexed-object-style
 
-- Go: `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style.go` (747 lines)
+- Go: `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style.go` (764 lines)
 - Go: `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_register.go` (18 lines)
 - Tests: executed harness invocations; files cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go; 5 static Run sites.
   - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:1117`: 7 invocations
-  - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:1194`: 1 invocations
-  - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:1199`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:1244`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:1249`: 1 invocations
   - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:161`: 52 invocations
   - `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style_test.go:983`: 60 invocations
 - Wave: type-aware / binding bridge. Binding-only declaration: false.
@@ -5779,8 +5780,11 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.End` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:191`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.ForEachChild` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:8814`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Modifiers` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:13104`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:12938`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:190`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Text` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:248`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2637`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2641`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.Text` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2474`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/ast/symbol.go:49`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*TypeAliasDeclaration.Name` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:2418`
@@ -5788,6 +5792,8 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` [types, direct=true] at `cohere/libraries/typescript/tsc/internal/checker/checker.go:32735`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.End` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/core/text.go:26`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.Pos` [ast, direct=true] at `cohere/libraries/typescript/tsc/internal/core/text.go:22`
+  - `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/tristate.go:15`
+  - `github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath.AsString` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/tspath/rooted_path.go:182`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNode` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/context.go:107`
@@ -5797,6 +5803,13 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportRangeWithFixes` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/context.go:188`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportRangeWithSuggestions` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/context.go:160`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/given.go:41`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:11`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:55`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/default_library.go:87`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:46`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:45`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:40`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Registration[Options].entry` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/registration.go:49`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.ReplaceRange` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/rule.go:463`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.TokenRange` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/rule.go:399`
@@ -5821,7 +5834,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-return
 
@@ -6166,7 +6179,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-type-assertions
 
@@ -6245,18 +6258,18 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-type-definitions
 
-- Go: `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions.go` (537 lines)
+- Go: `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions.go` (552 lines)
 - Go: `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_register.go` (10 lines)
 - Tests: executed harness invocations; files cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go; 4 static Run sites.
-  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:338`: 1 invocations
-  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:342`: 1 invocations
-  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:427`: 9 invocations
-  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:45`: 60 invocations
-- Wave: syntax waiting on helpers. Binding-only declaration: false.
+  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:395`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:399`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:47`: 60 invocations
+  - `cohere/internal/typescript_language/rules/typescript/consistent_type_definitions_test.go:484`: 9 invocations
+- Wave: type-aware / binding bridge. Binding-only declaration: false.
 - Options: Decode; required false. Fixer true; suggestions false.
 - Resolved external calls (direct or transitive):
   - `encoding/json.Unmarshal` [library, direct=false] at `../../../adamic-tools/go/src/encoding/json/v2_decode.go:110`
@@ -6270,15 +6283,28 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:12938`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:190`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Text` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:248`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2637`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2641`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.Text` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2474`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/symbol.go:49`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*TypeAliasDeclaration.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:2418`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` [types, direct=false] at `cohere/libraries/typescript/tsc/internal/checker/checker.go:32735`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.End` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:26`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:22`
+  - `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/tristate.go:15`
+  - `github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath.AsString` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/tspath/rooted_path.go:182`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNode` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:107`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNodeWithFixes` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:120`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/given.go:41`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:11`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:55`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:87`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:46`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:45`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:40`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Registration[Options].entry` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/registration.go:49`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.RemoveRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:468`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.ReplaceRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:463`
@@ -6298,11 +6324,14 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `sync/atomic.*Int64.Add` [library, direct=false] at `../../../adamic-tools/go/src/sync/atomic/type.go:128`
 - Waiting on shared functions:
   - `strict option decoding and schema validation`
+- Bridge questions / reachable checker APIs:
+  - `checker supplied through Context.TypeChecker`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation`
 - `codex/typescript-scanner`: unavailable;
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-type-exports
 
@@ -6395,7 +6424,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/consistent-type-imports
 
@@ -6545,7 +6574,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/default-param-last
 
@@ -6584,7 +6613,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/dot-notation
 
@@ -6744,7 +6773,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/init-declarations
 
@@ -6812,22 +6841,22 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @typescript-eslint/method-signature-style
 
-- Go: `cohere/internal/typescript_language/rules/typescript/method_signature_style.go` (608 lines)
+- Go: `cohere/internal/typescript_language/rules/typescript/method_signature_style.go` (633 lines)
 - Go: `cohere/internal/typescript_language/rules/typescript/method_signature_style_register.go` (20 lines)
 - Tests: executed harness invocations; files cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go; 8 static Run sites.
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:154`: 24 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:510`: 38 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:652`: 11 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:744`: 11 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:788`: 1 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:790`: 1 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:817`: 9 invocations
-  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:819`: 9 invocations
-- Wave: syntax waiting on helpers. Binding-only declaration: false.
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:158`: 24 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:514`: 38 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:656`: 11 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:748`: 11 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:792`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:794`: 1 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:821`: 9 invocations
+  - `cohere/internal/typescript_language/rules/typescript/method_signature_style_test.go:823`: 9 invocations
+- Wave: type-aware / binding bridge. Binding-only declaration: false.
 - Options: Decode; required false. Fixer true; suggestions true.
 - Resolved external calls (direct or transitive):
   - `bytes.NewReader` [library, direct=false] at `../../../adamic-tools/go/src/bytes/reader.go:159`
@@ -6846,13 +6875,20 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.ForEachChild` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:8814`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Members` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:549`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Modifiers` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:13104`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:12938`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:190`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*PropertySignatureDeclaration.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:3516`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2637`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2641`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.Text` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2474`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/symbol.go:49`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` [types, direct=false] at `cohere/libraries/typescript/tsc/internal/checker/checker.go:32735`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.End` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:26`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:22`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.WithEnd` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:54`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.WithPos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:50`
+  - `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/tristate.go:15`
+  - `github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath.AsString` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/tspath/rooted_path.go:182`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Bind` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNode` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:107`
@@ -6860,6 +6896,13 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNodeWithSuggestions` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:130`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.DecodeOptionsInto` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:298`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Given[Options].Read` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/given.go:41`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:11`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:55`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:87`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:46`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:45`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:40`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Registration[Options].entry` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/registration.go:49`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.ReplaceRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:463`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.TokenRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:399`
@@ -6892,11 +6935,14 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `sync/atomic.*Int64.Add` [library, direct=false] at `../../../adamic-tools/go/src/sync/atomic/type.go:128`
 - Waiting on shared functions:
   - `strict option decoding and schema validation`
+- Bridge questions / reachable checker APIs:
+  - `checker supplied through Context.TypeChecker`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation`
 - `codex/typescript-scanner`: unavailable;
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-array-constructor
 
@@ -6950,7 +6996,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-array-delete
 
@@ -7007,7 +7053,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-base-to-string
 
@@ -7178,7 +7224,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-confusing-non-null-assertion
 
@@ -7217,7 +7263,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-confusing-void-expression
 
@@ -7324,7 +7370,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-deprecated
 
@@ -7528,7 +7574,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-dupe-class-members
 
@@ -7584,7 +7630,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-duplicate-enum-values
 
@@ -7639,7 +7685,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-duplicate-type-constituents
 
@@ -7729,7 +7775,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-dynamic-delete
 
@@ -7769,7 +7815,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-empty-object-type
 
@@ -7987,7 +8033,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-explicit-any
 
@@ -8069,7 +8115,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8809, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8824, failures 0.
 
 ### @typescript-eslint/no-extra-non-null-assertion
 
@@ -8107,7 +8153,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-extraneous-class
 
@@ -8208,7 +8254,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-floating-promises
 
@@ -8396,7 +8442,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-for-in-array
 
@@ -8466,7 +8512,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-implied-eval
 
@@ -8581,7 +8627,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-import-type-side-effects
 
@@ -8634,7 +8680,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-inferrable-types
 
@@ -8707,7 +8753,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-invalid-this
 
@@ -8832,7 +8878,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-meaningless-void-operator
 
@@ -8940,7 +8986,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-misused-new
 
@@ -8993,7 +9039,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-misused-promises
 
@@ -9182,7 +9228,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-misused-spread
 
@@ -9402,7 +9448,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-mixed-enums
 
@@ -9468,7 +9514,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-non-null-asserted-nullish-coalescing
 
@@ -9526,7 +9572,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-non-null-asserted-optional-chain
 
@@ -9567,7 +9613,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-non-null-assertion
 
@@ -9639,7 +9685,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-redeclare
 
@@ -9728,7 +9774,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-redundant-type-constituents
 
@@ -9769,7 +9815,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/rule.bindDecoded` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/registration.go:91`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.runPackage` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:23`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.traitsOf` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/register.go:58`
-  - `github.com/system-inc/cohere/internal/typescript_language/rules/typescript.unwrapParenthesizedType` [sibling, direct=false] at `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style.go:715`
+  - `github.com/system-inc/cohere/internal/typescript_language/rules/typescript.unwrapParenthesizedType` [sibling, direct=false] at `cohere/internal/typescript_language/rules/typescript/consistent_indexed_object_style.go:732`
   - `github.com/system-inc/cohere/internal/typescript_language/type_checking.IsIntrinsicErrorType` [types, direct=false] at `cohere/internal/typescript_language/type_checking/types.go:92`
   - `github.com/system-inc/cohere/internal/typescript_language/type_checking.IsIntrinsicType` [types, direct=false] at `cohere/internal/typescript_language/type_checking/types.go:88`
   - `github.com/system-inc/cohere/internal/typescript_language/type_checking.IsTypeAnyType` [types, direct=false] at `cohere/internal/typescript_language/type_checking/types.go:106`
@@ -9809,7 +9855,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-require-imports
 
@@ -10023,7 +10069,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-restricted-types
 
@@ -10099,7 +10145,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### @typescript-eslint/no-shadow
 
@@ -10221,7 +10267,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-this-alias
 
@@ -10298,7 +10344,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8809, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8824, failures 0.
 
 ### @typescript-eslint/no-unnecessary-boolean-literal-compare
 
@@ -10408,7 +10454,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unnecessary-parameter-property-assignment
 
@@ -10472,7 +10518,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unnecessary-qualifier
 
@@ -10528,7 +10574,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unnecessary-template-expression
 
@@ -10624,7 +10670,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unnecessary-type-constraint
 
@@ -10669,7 +10715,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unnecessary-type-parameters
 
@@ -10831,7 +10877,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-argument
 
@@ -10948,7 +10994,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-assignment
 
@@ -11085,7 +11131,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-call
 
@@ -11199,7 +11245,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-declaration-merging
 
@@ -11251,7 +11297,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-enum-comparison
 
@@ -11319,7 +11365,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-function-type
 
@@ -11376,7 +11422,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-member-access
 
@@ -11473,7 +11519,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-return
 
@@ -11629,7 +11675,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-type-assertion
 
@@ -11725,7 +11771,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unsafe-unary-minus
 
@@ -11790,7 +11836,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unused-expressions
 
@@ -11879,7 +11925,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unused-private-class-members
 
@@ -11948,7 +11994,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-unused-vars
 
@@ -12274,7 +12320,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-useless-default-assignment
 
@@ -12402,7 +12448,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-useless-empty-export
 
@@ -12456,7 +12502,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/no-wrapper-object-types
 
@@ -12518,7 +12564,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/non-nullable-type-assertion-style
 
@@ -12585,7 +12631,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/only-throw-error
 
@@ -12777,7 +12823,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-as-const
 
@@ -12829,7 +12875,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-enum-initializers
 
@@ -12872,7 +12918,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-find
 
@@ -12952,7 +12998,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-for-of
 
@@ -13015,18 +13061,18 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-function-type
 
-- Go: `cohere/internal/typescript_language/rules/typescript/prefer_function_type.go` (440 lines)
+- Go: `cohere/internal/typescript_language/rules/typescript/prefer_function_type.go` (461 lines)
 - Go: `cohere/internal/typescript_language/rules/typescript/prefer_function_type_register.go` (13 lines)
 - Tests: executed harness invocations; files cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go; 4 static Run sites.
-  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:36`: 5 invocations
-  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:460`: 30 invocations
-  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:533`: 2 invocations
-  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:562`: 2 invocations
-- Wave: syntax waiting on helpers. Binding-only declaration: false.
+  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:37`: 5 invocations
+  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:461`: 30 invocations
+  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:534`: 2 invocations
+  - `cohere/internal/typescript_language/rules/typescript/prefer_function_type_test.go:563`: 2 invocations
+- Wave: type-aware / binding bridge. Binding-only declaration: false.
 - Options: none; required false. Fixer true; suggestions false.
 - Resolved external calls (direct or transitive):
   - `fmt.Errorf` [library, direct=false] at `../../../adamic-tools/go/src/fmt/errors.go:23`
@@ -13056,14 +13102,21 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.ForEachChild` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:8814`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.FunctionLikeData` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:12722`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Modifiers` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:13104`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Name` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast_generated.go:12938`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:190`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.StatementList` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:557`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*Node.Text` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:248`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*NodeList.End` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:136`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*NodeList.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:135`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.FileName` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2637`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.PathKey` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2641`
   - `github.com/microsoft/TypeScript/tsc/internal/ast.*SourceFile.Text` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/ast.go:2474`
+  - `github.com/microsoft/TypeScript/tsc/internal/ast.*Symbol.Declarations` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/ast/symbol.go:49`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation` [types, direct=false] at `cohere/libraries/typescript/tsc/internal/checker/checker.go:32735`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.End` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:26`
   - `github.com/microsoft/TypeScript/tsc/internal/core.TextRange.Pos` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/text.go:22`
+  - `github.com/microsoft/TypeScript/tsc/internal/core.Tristate.IsTrue` [ast, direct=false] at `cohere/libraries/typescript/tsc/internal/core/tristate.go:15`
+  - `github.com/microsoft/TypeScript/tsc/internal/tspath.RootedFilePath.AsString` [library, direct=false] at `cohere/libraries/typescript/tsc/internal/tspath/rooted_path.go:182`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.All` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/comments/comments.go:54`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.ForFile` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/comments/cache.go:19`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.canBeginAt` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/comments/comments.go:302`
@@ -13074,6 +13127,13 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Configured` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/given.go:31`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNode` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:107`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Context.ReportNodeWithFixes` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/context.go:120`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:11`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.IsSymbolFromDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/default_library.go:55`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.MergesWithDefaultLibrary` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/default_library.go:87`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.DefaultLibraryPath` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:46`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.IsSourceFileDefaultLibrary` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:45`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.Options` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:40`
+  - `github.com/system-inc/cohere/internal/typescript_language/rule.Program.UseCaseSensitiveFileNames` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/program.go:42`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.Registration[Options].entry` [rule-api, direct=true] at `cohere/internal/typescript_language/rule/registration.go:49`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.ReplaceRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:463`
   - `github.com/system-inc/cohere/internal/typescript_language/rule.TokenRange` [rule-api, direct=false] at `cohere/internal/typescript_language/rule/rule.go:399`
@@ -13094,11 +13154,14 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.canBeginAt`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.collectListInteriors`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/comments.sortByPosition`
+- Bridge questions / reachable checker APIs:
+  - `checker supplied through Context.TypeChecker`
+  - `github.com/microsoft/TypeScript/tsc/internal/checker.*Checker.GetSymbolAtLocation`
 - `codex/typescript-scanner`: unavailable;
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-includes
 
@@ -13191,7 +13254,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-literal-enum-member
 
@@ -13272,7 +13335,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-namespace-keyword
 
@@ -13312,7 +13375,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-nullish-coalescing
 
@@ -13503,7 +13566,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-promise-reject-errors
 
@@ -13696,7 +13759,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-reduce-type-parameter
 
@@ -13769,7 +13832,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-regexp-exec
 
@@ -13990,7 +14053,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/prefer-return-this-type
 
@@ -14053,7 +14116,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/related-getter-setter-pairs
 
@@ -14109,7 +14172,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/require-array-sort-compare
 
@@ -14225,7 +14288,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/restrict-plus-operands
 
@@ -14328,7 +14391,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/restrict-template-expressions
 
@@ -14517,7 +14580,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/return-await
 
@@ -14644,7 +14707,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/strict-void-return
 
@@ -14771,7 +14834,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/switch-exhaustiveness-check
 
@@ -15058,7 +15121,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/triple-slash-reference
 
@@ -15183,7 +15246,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8809, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8824, failures 0.
 
 ### @typescript-eslint/unbound-method
 
@@ -15329,7 +15392,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/unified-signatures
 
@@ -15421,7 +15484,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### @typescript-eslint/use-unknown-in-catch-callback-variable
 
@@ -15531,7 +15594,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### accessor-pairs
 
@@ -15631,7 +15694,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/invariant-mutable
 
@@ -16014,7 +16077,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-ambient-declarations
 
@@ -16136,7 +16199,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8645, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8660, failures 0.
 
 ### adamic/no-cross-enum-narrowing
 
@@ -16330,7 +16393,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-definite-assignment
 
@@ -16384,7 +16447,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-indexed-access-write
 
@@ -16732,7 +16795,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-optional-widening
 
@@ -17084,7 +17147,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-type-predicate
 
@@ -17135,7 +17198,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-unchecked-cast
 
@@ -17278,7 +17341,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/no-void-widening
 
@@ -17638,7 +17701,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/nominal-class
 
@@ -17938,7 +18001,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/single-spread
 
@@ -17997,7 +18060,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### adamic/union-write
 
@@ -18221,7 +18284,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### array-callback-return
 
@@ -18525,7 +18588,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### arrow-body-style
 
@@ -18637,7 +18700,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/boundary-no-global-container
 
@@ -18689,7 +18752,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/consistency-no-bare-throw
 
@@ -18759,7 +18822,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8828, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8843, failures 0.
 
 ### base/consistency-no-console
 
@@ -18827,7 +18890,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/consistency-no-hand-built-declared-error
 
@@ -18885,7 +18948,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/consistency-require-pagination-argument-name
 
@@ -18949,7 +19012,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-graphql-nullable-parity
 
@@ -19045,7 +19108,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-matching-inject-type
 
@@ -19124,7 +19187,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-matching-operation-context
 
@@ -19220,7 +19283,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-matching-provider-return
 
@@ -19300,7 +19363,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-optional-relation
 
@@ -19381,7 +19444,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-orm-column-declare
 
@@ -19438,7 +19501,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-orm-column-nullable-parity
 
@@ -19525,7 +19588,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-serializable-nullable-parity
 
@@ -19607,7 +19670,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-verify-array-parity
 
@@ -19690,7 +19753,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/correctness-require-verify-optional-parity
 
@@ -19771,7 +19834,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### base/security-require-context-access
 
@@ -19873,7 +19936,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/enforce-canonical-classes
 
@@ -21140,7 +21203,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/enforce-consistent-class-order
 
@@ -22130,7 +22193,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/enforce-consistent-important-position
 
@@ -22532,7 +22595,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/enforce-consistent-variable-syntax
 
@@ -22934,7 +22997,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/enforce-consistent-variant-order
 
@@ -23646,7 +23709,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/enforce-shorthand-classes
 
@@ -24526,7 +24589,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/no-concatenated-classes
 
@@ -24924,7 +24987,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/no-conflicting-classes
 
@@ -25833,7 +25896,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/no-deprecated-classes
 
@@ -26243,7 +26306,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/no-duplicate-classes
 
@@ -26655,7 +26718,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### better-tailwindcss/no-unknown-classes
 
@@ -27538,7 +27601,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### better-tailwindcss/no-unnecessary-whitespace
 
@@ -27940,7 +28003,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### block-scoped-var
 
@@ -27989,7 +28052,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### boundaries/dependencies
 
@@ -28072,7 +28135,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8841, listeners 0, failures 0.
+- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8856, listeners 0, failures 0.
 
 ### class-methods-use-this
 
@@ -28147,7 +28210,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### complexity
 
@@ -28238,7 +28301,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### consistent-return
 
@@ -28548,7 +28611,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### consistent-this
 
@@ -28600,7 +28663,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### constructor-super
 
@@ -28687,7 +28750,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### default-case
 
@@ -28930,7 +28993,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### default-case-last
 
@@ -28968,7 +29031,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### default-param-last
 
@@ -29006,7 +29069,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### dot-notation
 
@@ -29144,7 +29207,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### eqeqeq
 
@@ -29217,7 +29280,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### for-direction
 
@@ -29260,7 +29323,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### func-name-matching
 
@@ -29348,7 +29411,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### getter-return
 
@@ -29465,7 +29528,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### grouped-accessor-pairs
 
@@ -29546,7 +29609,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### guard-for-in
 
@@ -29589,7 +29652,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### id-denylist
 
@@ -29655,7 +29718,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### id-length
 
@@ -29914,7 +29977,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### id-match
 
@@ -30151,7 +30214,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### logical-assignment-operators
 
@@ -30369,7 +30432,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### max-classes-per-file
 
@@ -30434,7 +30497,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### max-depth
 
@@ -30500,7 +30563,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### max-lines
 
@@ -30608,7 +30671,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### max-nested-callbacks
 
@@ -30679,7 +30742,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/boundary-no-internal-import
 
@@ -30750,7 +30813,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/boundary-no-nexus-outside-import
 
@@ -30816,15 +30879,17 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/boundary-no-project-import
 
 - Go: `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import.go` (94 lines)
-- Tests: executed harness invocations; files cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go; 3 static Run sites.
-  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:105`: 7 invocations
-  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:125`: 1 invocations
-  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:35`: 4 invocations
+- Tests: executed harness invocations; files cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go; 5 static Run sites.
+  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:108`: 7 invocations
+  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:128`: 1 invocations
+  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:175`: 3 invocations
+  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:184`: 3 invocations
+  - `cohere/internal/typescript_language/rules/nexus/boundary_no_project_import_test.go:38`: 4 invocations
 - Wave: syntax waiting on helpers. Binding-only declaration: false.
 - Options: Decode; required true. Fixer false; suggestions false.
 - Resolved external calls (direct or transitive):
@@ -30908,7 +30973,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8841, listeners 0, failures 0.
+- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8856, listeners 0, failures 0.
 
 ### nexus/concurrency-no-check-then-write
 
@@ -31011,7 +31076,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/concurrency-no-lost-update
 
@@ -31313,7 +31378,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-abbreviated-file-name
 
@@ -31497,7 +31562,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/consistency-no-abbreviated-identifier
 
@@ -31736,7 +31801,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-ambiguous-identifier
 
@@ -31819,7 +31884,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-boolean-outcome
 
@@ -31908,7 +31973,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-enum
 
@@ -31960,7 +32025,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-for-in
 
@@ -32012,7 +32077,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-hand-rolled-delay
 
@@ -32076,7 +32141,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-iso-string-date-cut
 
@@ -32155,7 +32220,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-label
 
@@ -32207,7 +32272,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-long-line-comment
 
@@ -32332,7 +32397,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-multiline-arrow-function
 
@@ -32407,7 +32472,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-property-alias
 
@@ -32511,7 +32576,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-return-void
 
@@ -32575,7 +32640,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-screaming-snake-case
 
@@ -32672,7 +32737,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-shouting
 
@@ -32867,7 +32932,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-single-line-jsdoc
 
@@ -32968,7 +33033,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-stuttering-name
 
@@ -33048,7 +33113,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-no-utils-file-name
 
@@ -33145,7 +33210,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/consistency-no-utils-folder
 
@@ -33213,7 +33278,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/consistency-no-warning-comment
 
@@ -33337,7 +33402,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-require-constant-casing
 
@@ -33452,16 +33517,16 @@ Counts deduplicate rules and include transitive references. Port common judgment
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module.IsExported` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module/exports.go:67`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.*Set.DynamicImportDirectories` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/set.go:73`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.*Set.IsRoot` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/set.go:27`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.Build` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:180`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.baseName` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:160`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.computedImportDirectories` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:209`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.hasPathSegment` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:151`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.isTestFile` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:115`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.resolveSpecifierDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:255`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.stripExtension` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:169`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.templateHeadText` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:240`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.withinPagesDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:137`
-  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.withinRouteDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:127`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.Build` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:181`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.baseName` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:161`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.computedImportDirectories` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:210`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.hasPathSegment` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:152`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.isTestFile` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:116`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.resolveSpecifierDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:256`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.stripExtension` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:170`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.templateHeadText` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:241`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.withinPagesDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:138`
+  - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/module_roots.withinRouteDirectory` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/module_roots/roots.go:128`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.IsRouteContractExport` [shared-judgment, direct=true] at `cohere/internal/typescript_language/ecmascript/next_js/contract.go:137`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.RouteContractExports` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/contract.go:93`
   - `github.com/system-inc/cohere/internal/typescript_language/ecmascript/next_js.buildRouteFileContracts` [shared-judgment, direct=false] at `cohere/internal/typescript_language/ecmascript/next_js/contract.go:54`
@@ -33712,7 +33777,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-require-identifier-casing
 
@@ -34038,7 +34103,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-require-matching-return-type
 
@@ -34145,7 +34210,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/consistency-require-separated-folder-words
 
@@ -34268,7 +34333,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/consistency-require-type-suffix
 
@@ -34331,7 +34396,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-callback-in-parse-try
 
@@ -34414,7 +34479,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-caller-data-mutation
 
@@ -34549,7 +34614,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-collection-misuse
 
@@ -34653,7 +34718,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-discarded-outcome
 
@@ -34727,7 +34792,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-discarded-pure-result
 
@@ -34811,7 +34876,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-global-listener-target-assertion
 
@@ -34914,7 +34979,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-identical-branches
 
@@ -34998,7 +35063,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-implicit-return
 
@@ -35078,7 +35143,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-import-cycle-load-time-read
 
@@ -35190,7 +35255,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 73, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 80, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 73, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 80, failures 0.
 
 ### nexus/correctness-no-leaked-number-render
 
@@ -35266,7 +35331,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-load-time-import-meta-path
 
@@ -35332,7 +35397,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-mock-on-module-namespace
 
@@ -35406,7 +35471,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-nullish-stripping-assertion
 
@@ -35476,7 +35541,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-process-exit-after-output
 
@@ -35777,7 +35842,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-test-on-global-regex
 
@@ -35860,7 +35925,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-uncleared-race-timeout
 
@@ -35941,7 +36006,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-no-write-only-collection
 
@@ -36028,7 +36093,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-require-blocking-standard-streams
 
@@ -36378,7 +36443,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 20, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 107, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 20, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 107, failures 0.
 
 ### nexus/correctness-require-child-process-error-listener
 
@@ -36489,7 +36554,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-require-drained-child-output
 
@@ -36800,7 +36865,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/correctness-require-response-status-check
 
@@ -37084,7 +37149,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/import-no-forbidden-source
 
@@ -37146,7 +37211,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/import-require-module-alias
 
@@ -37235,7 +37300,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/import-require-node-namespace
 
@@ -37299,7 +37364,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/import-require-path-alias
 
@@ -37427,7 +37492,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8841, listeners 0, failures 0.
+- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8856, listeners 0, failures 0.
 
 ### nexus/localization-no-untranslated-value
 
@@ -37530,7 +37595,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### nexus/performance-no-independent-await-in-loop
 
@@ -37680,7 +37745,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/security-no-interpolated-shell-command
 
@@ -37783,7 +37848,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### nexus/security-no-interpolated-sql-string
 
@@ -37905,7 +37970,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-alert
 
@@ -37973,7 +38038,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-async-promise-executor
 
@@ -38012,7 +38077,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-await-in-loop
 
@@ -38054,7 +38119,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-bitwise
 
@@ -38116,7 +38181,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-caller
 
@@ -38159,7 +38224,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-case-declarations
 
@@ -38201,7 +38266,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-class-assign
 
@@ -38257,7 +38322,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-compare-neg-zero
 
@@ -38297,7 +38362,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-cond-assign
 
@@ -38377,7 +38442,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-const-assign
 
@@ -38449,7 +38514,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-constant-binary-expression
 
@@ -38558,7 +38623,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-constant-condition
 
@@ -38635,7 +38700,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-constructor-return
 
@@ -38672,7 +38737,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-continue
 
@@ -38706,7 +38771,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-control-regex
 
@@ -38808,7 +38873,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-debugger
 
@@ -38846,7 +38911,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-delete-var
 
@@ -38880,7 +38945,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-div-regex
 
@@ -38926,7 +38991,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-dupe-class-members
 
@@ -38985,7 +39050,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-dupe-else-if
 
@@ -39045,7 +39110,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-duplicate-case
 
@@ -39099,7 +39164,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-else-return
 
@@ -39195,7 +39260,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-empty
 
@@ -39273,7 +39338,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-empty-character-class
 
@@ -39334,7 +39399,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-empty-function
 
@@ -39446,7 +39511,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-empty-pattern
 
@@ -39511,7 +39576,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-empty-static-block
 
@@ -39552,7 +39617,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-eq-null
 
@@ -39591,7 +39656,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-eval
 
@@ -39687,7 +39752,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-ex-assign
 
@@ -39733,7 +39798,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-extend-native
 
@@ -39824,7 +39889,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-extra-bind
 
@@ -39900,7 +39965,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-extra-boolean-cast
 
@@ -40011,7 +40076,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-extra-label
 
@@ -40091,7 +40156,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-fallthrough
 
@@ -40352,7 +40417,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-func-assign
 
@@ -40421,7 +40486,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-global-assign
 
@@ -40505,7 +40570,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-implicit-coercion
 
@@ -40620,7 +40685,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-implicit-globals
 
@@ -40709,7 +40774,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-implied-eval
 
@@ -40764,7 +40829,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-import-assign
 
@@ -40846,7 +40911,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-inline-comments
 
@@ -41086,7 +41151,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-inner-declarations
 
@@ -41162,7 +41227,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-invalid-regexp
 
@@ -41360,7 +41425,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-invalid-this
 
@@ -41481,7 +41546,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-irregular-whitespace
 
@@ -41589,7 +41654,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-iterator
 
@@ -41637,7 +41702,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-label-var
 
@@ -41685,7 +41750,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-labels
 
@@ -41767,7 +41832,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-lone-blocks
 
@@ -41818,7 +41883,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-lonely-if
 
@@ -41877,7 +41942,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-loop-func
 
@@ -41962,7 +42027,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-loss-of-precision
 
@@ -42014,7 +42079,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-misleading-character-class
 
@@ -42234,7 +42299,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-multi-assign
 
@@ -42304,7 +42369,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-multi-str
 
@@ -42346,7 +42411,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-negated-condition
 
@@ -42384,7 +42449,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-new
 
@@ -42428,7 +42493,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-new-func
 
@@ -42494,7 +42559,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-new-native-nonconstructor
 
@@ -42537,7 +42602,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-new-wrappers
 
@@ -42590,7 +42655,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-nonoctal-decimal-escape
 
@@ -42632,7 +42697,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-obj-calls
 
@@ -42763,7 +42828,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-object-constructor
 
@@ -42827,7 +42892,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-octal
 
@@ -42874,7 +42939,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-octal-escape
 
@@ -42916,7 +42981,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-param-reassign
 
@@ -43155,7 +43220,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-plusplus
 
@@ -43220,7 +43285,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-promise-executor-return
 
@@ -43315,7 +43380,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-proto
 
@@ -43363,7 +43428,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-prototype-builtins
 
@@ -43412,7 +43477,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-regex-spaces
 
@@ -43544,7 +43609,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-restricted-exports
 
@@ -43757,7 +43822,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### no-restricted-globals
 
@@ -43856,7 +43921,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### no-restricted-imports
 
@@ -44099,7 +44164,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### no-restricted-properties
 
@@ -44176,7 +44241,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### no-return-assign
 
@@ -44273,7 +44338,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-script-url
 
@@ -44313,7 +44378,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-self-assign
 
@@ -44387,7 +44452,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-self-compare
 
@@ -44451,7 +44516,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-sequences
 
@@ -44518,7 +44583,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-setter-return
 
@@ -44587,7 +44652,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-shadow-restricted-names
 
@@ -44676,7 +44741,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-sparse-arrays
 
@@ -44713,7 +44778,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-template-curly-in-string
 
@@ -44755,7 +44820,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-this-before-super
 
@@ -44836,7 +44901,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-throw-literal
 
@@ -44894,7 +44959,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unassigned-vars
 
@@ -44959,7 +45024,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-undef-init
 
@@ -45051,7 +45116,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-underscore-dangle
 
@@ -45120,7 +45185,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unexpected-multiline
 
@@ -45163,7 +45228,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unmodified-loop-condition
 
@@ -45253,7 +45318,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unneeded-ternary
 
@@ -45328,7 +45393,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unreachable-loop
 
@@ -45612,7 +45677,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unsafe-finally
 
@@ -45653,7 +45718,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unsafe-negation
 
@@ -45723,7 +45788,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unsafe-optional-chaining
 
@@ -45813,7 +45878,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unused-labels
 
@@ -45900,7 +45965,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-unused-private-class-members
 
@@ -45947,7 +46012,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-use-before-define
 
@@ -46082,7 +46147,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-assignment
 
@@ -46384,7 +46449,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-backreference
 
@@ -46563,7 +46628,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-call
 
@@ -46642,7 +46707,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-catch
 
@@ -46687,7 +46752,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-computed-key
 
@@ -46760,7 +46825,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-concat
 
@@ -46803,7 +46868,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-constructor
 
@@ -46860,7 +46925,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-escape
 
@@ -46943,7 +47008,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-rename
 
@@ -47059,7 +47124,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-useless-return
 
@@ -47336,7 +47401,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-var
 
@@ -47373,7 +47438,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-warning-comments
 
@@ -47624,7 +47689,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### no-with
 
@@ -47658,7 +47723,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### object-shorthand
 
@@ -47892,7 +47957,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### one-var
 
@@ -48019,7 +48084,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### operator-assignment
 
@@ -48105,7 +48170,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-arrow-callback
 
@@ -48199,7 +48264,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-const
 
@@ -48333,7 +48398,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-destructuring
 
@@ -48426,7 +48491,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-exponentiation-operator
 
@@ -48526,7 +48591,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-numeric-literals
 
@@ -48630,7 +48695,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-object-has-own
 
@@ -48729,7 +48794,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-object-spread
 
@@ -48858,7 +48923,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-promise-reject-errors
 
@@ -48962,7 +49027,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-regex-literals
 
@@ -49224,7 +49289,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-rest-params
 
@@ -49271,7 +49336,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-spread
 
@@ -49339,7 +49404,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### prefer-template
 
@@ -49387,7 +49452,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### preserve-caught-error
 
@@ -49499,7 +49564,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### radix
 
@@ -49559,7 +49624,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/config
 
@@ -49619,7 +49684,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/error-boundaries
 
@@ -49680,7 +49745,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/exhaustive-deps
 
@@ -49932,7 +49997,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/gating
 
@@ -50009,7 +50074,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/globals
 
@@ -50118,7 +50183,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/immutability
 
@@ -50701,7 +50766,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/incompatible-library
 
@@ -50818,7 +50883,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/no-deriving-state-in-effects
 
@@ -51533,7 +51598,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/preserve-manual-memoization
 
@@ -52938,7 +53003,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/purity
 
@@ -53499,7 +53564,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/refs
 
@@ -54178,7 +54243,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/rules-of-hooks
 
@@ -54474,7 +54539,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/set-state-in-effect
 
@@ -55195,7 +55260,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/set-state-in-render
 
@@ -55781,7 +55846,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/static-components
 
@@ -56313,7 +56378,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/unsupported-syntax
 
@@ -56424,7 +56489,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/use-memo
 
@@ -56537,7 +56602,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react-hooks/void-use-memo
 
@@ -56628,7 +56693,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/boolean-prop-naming
 
@@ -56965,7 +57030,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8841, listeners 0, failures 0.
+- Compiler: requires options; no default measurement; offered 77, listeners 0, failures 0. Repository: requires options; no default measurement; offered 8856, listeners 0, failures 0.
 
 ### react/button-has-type
 
@@ -57089,7 +57154,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/checked-requires-onchange-or-readonly
 
@@ -57186,7 +57251,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/default-props-match-prop-types
 
@@ -57280,7 +57345,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/display-name
 
@@ -57470,7 +57535,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/forbid-dom-props
 
@@ -57541,7 +57606,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/forbid-elements
 
@@ -57641,7 +57706,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/forbid-foreign-prop-types
 
@@ -57722,7 +57787,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/forbid-prop-types
 
@@ -57798,7 +57863,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/forward-ref-uses-ref
 
@@ -57862,7 +57927,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/iframe-missing-sandbox
 
@@ -57989,7 +58054,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-curly-brace-presence
 
@@ -58103,7 +58168,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-fragments
 
@@ -58173,7 +58238,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-key
 
@@ -58312,7 +58377,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-comment-textnodes
 
@@ -58353,7 +58418,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-constructed-context-values
 
@@ -58488,7 +58553,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-duplicate-props
 
@@ -58563,7 +58628,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-script-url
 
@@ -58623,7 +58688,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-target-blank
 
@@ -58707,7 +58772,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-undef
 
@@ -58784,7 +58849,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-no-useless-fragment
 
@@ -58850,7 +58915,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/jsx-props-no-spread-multi
 
@@ -58904,7 +58969,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-access-state-in-setstate
 
@@ -58984,7 +59049,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-adjacent-inline-elements
 
@@ -59063,7 +59128,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-array-index-key
 
@@ -59134,7 +59199,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-arrow-function-lifecycle
 
@@ -59210,7 +59275,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-children-prop
 
@@ -59307,7 +59372,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-danger
 
@@ -59365,7 +59430,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-danger-with-children
 
@@ -59426,7 +59491,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-deprecated
 
@@ -59524,7 +59589,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-did-mount-set-state
 
@@ -59598,7 +59663,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-did-update-set-state
 
@@ -59672,7 +59737,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-direct-mutation-state
 
@@ -59736,7 +59801,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-find-dom-node
 
@@ -59780,7 +59845,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-invalid-html-attribute
 
@@ -59856,7 +59921,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-is-mounted
 
@@ -59899,7 +59964,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-multi-comp
 
@@ -60026,7 +60091,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-namespace
 
@@ -60102,7 +60167,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-object-type-as-default-prop
 
@@ -60270,7 +60335,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-redundant-should-component-update
 
@@ -60321,7 +60386,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-render-return-value
 
@@ -60370,7 +60435,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-set-state
 
@@ -60428,7 +60493,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-string-refs
 
@@ -60518,7 +60583,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-this-in-sfc
 
@@ -60591,7 +60656,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-typos
 
@@ -60673,7 +60738,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unescaped-entities
 
@@ -60751,7 +60816,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unknown-property
 
@@ -60856,7 +60921,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unsafe
 
@@ -60935,7 +61000,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unstable-nested-components
 
@@ -61160,7 +61225,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unused-class-component-methods
 
@@ -61230,7 +61295,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-unused-state
 
@@ -61331,7 +61396,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/no-will-update-set-state
 
@@ -61402,7 +61467,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/prefer-es6-class
 
@@ -61457,7 +61522,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/prefer-stateless-function
 
@@ -61566,7 +61631,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/require-optimization
 
@@ -61655,7 +61720,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/require-render-return
 
@@ -61731,7 +61796,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/self-closing-comp
 
@@ -61802,7 +61867,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/sort-comp
 
@@ -62125,7 +62190,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/sort-default-props
 
@@ -62213,7 +62278,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/state-in-constructor
 
@@ -62271,7 +62336,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/static-property-placement
 
@@ -62350,7 +62415,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/style-prop-object
 
@@ -62437,7 +62502,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### react/void-dom-elements-no-children
 
@@ -62506,7 +62571,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### require-atomic-updates
 
@@ -62846,7 +62911,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### require-await
 
@@ -62988,7 +63053,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### require-yield
 
@@ -63027,7 +63092,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### sort-vars
 
@@ -63099,7 +63164,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### strict
 
@@ -63161,7 +63226,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/boundary-no-project-theme-value
 
@@ -63267,7 +63332,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/consistency-require-matching-file-name
 
@@ -63391,7 +63456,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/consistency-require-organized-imports
 
@@ -63399,7 +63464,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - Go: `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_groups.go` (429 lines)
 - Go: `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_section.go` (589 lines)
 - Tests: executed harness invocations; files cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_classification_test.go, cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_test.go; 9 static Run sites.
-  - `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_classification_test.go:176`: 137 invocations
+  - `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_classification_test.go:177`: 138 invocations
   - `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_test.go:201`: 13 invocations
   - `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_test.go:213`: 2 invocations
   - `cohere/internal/typescript_language/rules/structure/consistency_require_organized_imports_test.go:245`: 1 invocations
@@ -63510,7 +63575,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/import-require-react-namespace
 
@@ -63577,7 +63642,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-no-direct-fetch
 
@@ -63638,7 +63703,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-no-forbidden-import
 
@@ -63707,7 +63772,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-no-invalidate-cache-in-on-success
 
@@ -63775,7 +63840,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-no-invalidate-cache-literal-key
 
@@ -63830,7 +63895,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-no-string-literal-query
 
@@ -63892,7 +63957,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/network-require-hook-options-parameter
 
@@ -63994,7 +64059,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/network-require-hook-request-suffix
 
@@ -64096,7 +64161,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/network-require-hook-variables-type
 
@@ -64206,7 +64271,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/next-no-near-miss-route-export
 
@@ -64294,7 +64359,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/next-no-page-state
 
@@ -64359,7 +64424,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/next-require-api-parameter-name
 
@@ -64430,7 +64495,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/next-require-page-default-export
 
@@ -64509,7 +64574,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/react-component-no-const-assignment
 
@@ -64581,7 +64646,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-component-no-destructuring
 
@@ -64690,7 +64755,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-component-no-display-name
 
@@ -64785,7 +64850,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-component-no-forward-ref
 
@@ -64855,7 +64920,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-component-no-separate-named-export
 
@@ -64957,7 +65022,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/react-component-require-named-export
 
@@ -65049,7 +65114,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/react-component-require-properties-parameter
 
@@ -65136,7 +65201,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-component-require-properties-type-suffix
 
@@ -65243,7 +65308,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-element-no-anchor
 
@@ -65305,7 +65370,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-element-no-horizontal-rule
 
@@ -65368,7 +65433,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-hook-no-any-type
 
@@ -65438,7 +65503,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-hook-no-destructuring
 
@@ -65508,7 +65573,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/react-hook-no-properties-in-dependencies
 
@@ -65594,7 +65659,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-hook-require-effect-comment
 
@@ -65708,7 +65773,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 2, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 2, failures 0.
 
 ### structure/react-hook-require-result-naming
 
@@ -65776,7 +65841,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 0, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 0, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 0, failures 0.
 
 ### structure/storage-no-direct-local-storage
 
@@ -65858,7 +65923,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### structure/tailwind-no-physical-direction
 
@@ -65929,7 +65994,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8809, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8824, failures 0.
 
 ### symbol-description
 
@@ -65981,7 +66046,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### unicode-bom
 
@@ -66026,7 +66091,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### use-isnan
 
@@ -66109,7 +66174,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### valid-typeof
 
@@ -66188,7 +66253,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### vars-on-top
 
@@ -66239,7 +66304,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ### yoda
 
@@ -66320,7 +66385,7 @@ Counts deduplicate rules and include transitive references. Port common judgment
 - `codex/stage1-lint-batch2`: unavailable;
 - `codex/stage1-lint-batch3`: unavailable;
 - `codex/stage1-lint-batch4`: unavailable;
-- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8841, listeners 8841, failures 0.
+- Compiler: raw rule API, nil/default options, no suppressions; offered 77, listeners 77, failures 0. Repository: raw rule API, nil/default options, no suppressions; offered 8856, listeners 8856, failures 0.
 
 ## Limits
 

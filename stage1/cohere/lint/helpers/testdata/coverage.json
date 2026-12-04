@@ -4,9 +4,7 @@
     "@next/next/no-html-link-for-pages",
     "@typescript-eslint/array-type",
     "@typescript-eslint/consistent-type-assertions",
-    "@typescript-eslint/consistent-type-definitions",
     "@typescript-eslint/init-declarations",
-    "@typescript-eslint/method-signature-style",
     "@typescript-eslint/no-empty-object-type",
     "@typescript-eslint/no-explicit-any",
     "@typescript-eslint/no-inferrable-types",
@@ -202,9 +200,7 @@
     "@next/next/no-html-link-for-pages",
     "@typescript-eslint/array-type",
     "@typescript-eslint/consistent-type-assertions",
-    "@typescript-eslint/consistent-type-definitions",
     "@typescript-eslint/init-declarations",
-    "@typescript-eslint/method-signature-style",
     "@typescript-eslint/no-empty-object-type",
     "@typescript-eslint/no-explicit-any",
     "@typescript-eslint/no-inferrable-types",
@@ -318,5 +314,5 @@
     "unicode-bom",
     "yoda"
   ],
-  "cases": 31937
+  "cases": 31783
 }

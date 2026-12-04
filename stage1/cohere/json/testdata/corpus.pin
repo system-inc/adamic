@@ -1,6 +1,6 @@
 {
   "count": 1689,
-  "sha256": "212f2510123944a934287e839c0efc420b73c806ef2e4131982769ee67e346a0",
+  "sha256": "94352c5b6b51dc5c33bd5670e4ff786c4a24cb6bb6e03ef4d5a97e4048723e0d",
   "groups": {
     "TypeScript": {
       "count": 217,
@@ -8,7 +8,7 @@
     },
     "cohere": {
       "count": 1420,
-      "sha256": "2250450b2e7df3a1b451764fba663beefb1f6bf010153c47602a8709196bc28b"
+      "sha256": "288f047f4c39c879975693e2d012b5923379957b6584c2fba2cf3d1607286bd2"
     },
     "generated": {
       "count": 34,
@@ -26,11 +26,11 @@
     },
     {
       "path": "cohere/documentation/data/Cohere.schema.json",
-      "sha256": "6a71d4486183677ecc1d1ab2f11a9b47e43bfce6d844c8894da3262f767ff524"
+      "sha256": "6fbd415377a85d3b517f6f550b6d73e57d3f5663ea7897126bd9f56e7fd4c6ae"
     },
     {
       "path": "cohere/documentation/data/NexusCohere.schema.json",
-      "sha256": "bce629a574c03b0021e420887934e82f3762da3b18fe2fb4a83068078dc4496b"
+      "sha256": "0b4c21ab742b173320d299c9dd8dcaa8823c951b7b7ffd1c6f77338a5ba95d77"
     },
     {
       "path": "cohere/documentation/data/benchmarks.json",
@@ -38,7 +38,7 @@
     },
     {
       "path": "cohere/documentation/data/changelog.json",
-      "sha256": "c59fe7bce465178b9209c8dfc2f2223c3b8b68d9c94c990deeb03879a0c27b4a"
+      "sha256": "c992485d5924b3bd29b1e3c2e156e446c7b858e4ff0b66c06767d3bca9eddd35"
     },
     {
       "path": "cohere/documentation/data/cli.json",
@@ -2058,11 +2058,11 @@
     },
     {
       "path": "cohere/documentation/data/rules.json",
-      "sha256": "c0570882c0c4d059ae01ae0c74ea86259f6841176d42e45b1b10762774070df6"
+      "sha256": "31d664e21b8128b22c461bed29399490a0a1387586198c453d98882aae754169"
     },
     {
       "path": "cohere/documentation/data/sets.json",
-      "sha256": "4263f5885cb1764198f176fad2fe158c18b5cb8f953774771fcb1eb7e23ed6e1"
+      "sha256": "03995fb4c8c0826b689f2a14937684ee4c6df6c48df2cd2b4923b432ac8b8953"
     },
     {
       "path": "cohere/editors/vscode/cohere-save.json",
@@ -2614,7 +2614,7 @@
     },
     {
       "path": "cohere/internal/settings/sets/next.json",
-      "sha256": "3eb5af7280fe53c1ddd36fe6b4800c3c0864211ea18ae17546c5ad97f17054c0"
+      "sha256": "deb5d3bde525be0adddb1f65eea7ba0d762288fe5501765a90f52a4d113a82a7"
     },
     {
       "path": "cohere/internal/settings/sets/react.json",
@@ -2626,11 +2626,11 @@
     },
     {
       "path": "cohere/internal/settings/sets/system-inc/base.json",
-      "sha256": "d585808c61c4dce2e4e93627e3c13758964f7f90ba99bf83ee52dfca0457a57f"
+      "sha256": "8de856f324a2d04508f246b4ae12cc0aed96ad0a4426f46bd2ab52006e1ea250"
     },
     {
       "path": "cohere/internal/settings/sets/system-inc/structure.json",
-      "sha256": "6346faf8405e811e085ba8ba573e3952782ef6b227d2ab77b699b908a695bf58"
+      "sha256": "0fc9cff6267f22fb720074e888335b62a4813fb5e89046cd37db1c1e617ac2a6"
     },
     {
       "path": "cohere/internal/settings/sets/tailwind.json",
@@ -6546,15 +6546,15 @@
     },
     {
       "path": "cohere/schema/Cohere.schema.json",
-      "sha256": "6a71d4486183677ecc1d1ab2f11a9b47e43bfce6d844c8894da3262f767ff524"
+      "sha256": "6fbd415377a85d3b517f6f550b6d73e57d3f5663ea7897126bd9f56e7fd4c6ae"
     },
     {
       "path": "cohere/schema/CohereOutput.schema.json",
-      "sha256": "8f90837a7cccc580fbb0782bf40310a9a71319f772caf91389c75b5e1cb6213a"
+      "sha256": "727185723e89de29131e70ad6f4a984b4b7456cf305e32037721c33803b3951f"
     },
     {
       "path": "cohere/schema/NexusCohere.schema.json",
-      "sha256": "bce629a574c03b0021e420887934e82f3762da3b18fe2fb4a83068078dc4496b"
+      "sha256": "0b4c21ab742b173320d299c9dd8dcaa8823c951b7b7ffd1c6f77338a5ba95d77"
     },
     {
       "path": "cohere/swift_language/HouseRuleVerdicts.json",
