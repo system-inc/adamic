@@ -80,14 +80,15 @@ func BundledLibraryFile(name string) (string, bool) {
 
 // CorrectRegexpLibrary is a bundled library file's text as Load serves it, by the file's path or name.
 func CorrectRegexpLibrary(path string, text string) string {
+	corrected := text
 	for _, correction := range regexpLibraryCorrections {
 		for _, file := range correction.Files {
 			if path == file || strings.HasSuffix(path, "/"+file) {
-				text = strings.ReplaceAll(text, correction.Published, correction.Corrected)
+				corrected = strings.ReplaceAll(corrected, correction.Published, correction.Corrected)
 			}
 		}
 	}
-	return text
+	return corrected
 }
 
 // Correct the bundled library's types before the checker proves program types.
