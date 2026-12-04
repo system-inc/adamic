@@ -16,7 +16,7 @@ import (
 // The subprocess measures CPU rather than elapsed time, so contention cannot
 // shorten the finite workload. Keep it single-threaded like a generated loop.
 // Not parallel: changes process-wide `runtime.GOMAXPROCS` in the CPU helper subprocess.
-func TestExecuteCPUHelper(test *testing.T) {
+func TestExecuteCpuHelper(test *testing.T) {
 	mode := os.Getenv("ADAMIC_FUZZ_CPU_HELPER")
 	if mode == "" {
 		return
@@ -52,7 +52,7 @@ func TestExecuteCpuLimit(test *testing.T) {
 			[]string{"ADAMIC_FUZZ_CPU_HELPER=spin"},
 			time.Second,
 			executable,
-			"-test.run=^TestExecuteCPUHelper$",
+			"-test.run=^TestExecuteCpuHelper$",
 		)
 		if !run.TimedOut {
 			test.Fatalf("infinite CPU loop was not timed out: %+v", run)
@@ -94,7 +94,7 @@ func TestExecuteCpuLimit(test *testing.T) {
 			[]string{"ADAMIC_FUZZ_CPU_HELPER=finite"},
 			limit,
 			executable,
-			"-test.run=^TestExecuteCPUHelper$",
+			"-test.run=^TestExecuteCpuHelper$",
 		)
 		elapsed := time.Since(start)
 		if run.TimedOut || run.ExitCode != 0 {
