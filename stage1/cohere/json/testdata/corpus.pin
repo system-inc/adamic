@@ -1,6 +1,6 @@
 {
   "count": 1689,
-  "sha256": "4c5258298b413ad0cc6003e1c4a47b6d97d7447daffaac3dea43d4cfb3667f77",
+  "sha256": "565fb704610008f416e9b95ad594944b8e3806e1f8eb4c61e5517628c4463f6b",
   "groups": {
     "TypeScript": {
       "count": 217,
@@ -8,7 +8,7 @@
     },
     "cohere": {
       "count": 1420,
-      "sha256": "517241ef8f10427a937e1e991f03b75f97e188c4d2043f98fcf096c7d61af44a"
+      "sha256": "2f1fc5ad1bfb6e3f67e6f25f3d388bb52ef6f49e46a50ae9e0308e44c7eb45bf"
     },
     "generated": {
       "count": 34,
@@ -38,7 +38,7 @@
     },
     {
       "path": "cohere/documentation/data/changelog.json",
-      "sha256": "c992485d5924b3bd29b1e3c2e156e446c7b858e4ff0b66c06767d3bca9eddd35"
+      "sha256": "2d494b397a55ef2fb0d1e7f5dac078442c0d9441bddfce00c595f1129ad4ba75"
     },
     {
       "path": "cohere/documentation/data/cli.json",
@@ -930,7 +930,7 @@
     },
     {
       "path": "cohere/documentation/data/examples/nexus/correctness-no-caller-data-mutation.json",
-      "sha256": "529dca96b70e1771beafa700b5ea9ad870d3d051b957c9d41f3024054f39a7e6"
+      "sha256": "e003b43926cdc7d85554d1f9dc80c525e43bffeb9e382fa2afeaa47a202d2185"
     },
     {
       "path": "cohere/documentation/data/examples/nexus/correctness-no-collection-misuse.json",
@@ -2058,7 +2058,7 @@
     },
     {
       "path": "cohere/documentation/data/rules.json",
-      "sha256": "31d664e21b8128b22c461bed29399490a0a1387586198c453d98882aae754169"
+      "sha256": "7f185bc7317af1c5f3595bf5c12b2a483005bcec4385393d54f760f68014df90"
     },
     {
       "path": "cohere/documentation/data/sets.json",
@@ -5834,7 +5834,7 @@
     },
     {
       "path": "cohere/libraries/typescript_shim/checker/extra-shim.json",
-      "sha256": "98e3f3f437bb8985759b6838a5fba2c75ed9a7aafe09ce5069eeca72b0d9be3c"
+      "sha256": "595ec0c6560cb68ff88ce6badc2933b7e4cd34317a66f55ce0c533ef61c75545"
     },
     {
       "path": "cohere/libraries/typescript_shim/compiler/extra-shim.json",
@@ -5894,7 +5894,7 @@
     },
     {
       "path": "cohere/policy/Shouting.json",
-      "sha256": "6bc6d91868911ccf6ced23003e6a206d18c60463f05602122529e361a56c188e"
+      "sha256": "c997d56fc031f0ed8d52de2c9377c542313a3f8d40fd11c27d324ffc644a9fea"
     },
     {
       "path": "cohere/policy/messages/boundary-no-global-container.json",
@@ -6154,7 +6154,7 @@
     },
     {
       "path": "cohere/policy/messages/correctness-no-caller-data-mutation.json",
-      "sha256": "514cbc4aa06aad521293ab6330706f48770401b4e8293c2d7551fa66b9933516"
+      "sha256": "9c4148e563260f29f2d2e5f665a0fbeb39d0e46debcb8e85a0fef5f93e3ba3c2"
     },
     {
       "path": "cohere/policy/messages/correctness-no-collection-misuse.json",
@@ -6550,7 +6550,7 @@
     },
     {
       "path": "cohere/schema/CohereOutput.schema.json",
-      "sha256": "1b3df684dc0b5f23f53ba0b22807ee5b696755a54335bd84d514805e243d2713"
+      "sha256": "9ec6f174471d03e347a1858339dc9b6b516db2f737fffae124a97486b19f6373"
     },
     {
       "path": "cohere/schema/NexusCohere.schema.json",

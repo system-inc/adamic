@@ -6,7 +6,6 @@
     "@typescript-eslint/consistent-type-assertions",
     "@typescript-eslint/init-declarations",
     "@typescript-eslint/no-empty-object-type",
-    "@typescript-eslint/no-explicit-any",
     "@typescript-eslint/no-inferrable-types",
     "@typescript-eslint/no-invalid-this",
     "@typescript-eslint/no-restricted-types",
@@ -127,7 +126,6 @@
   "message_rules": [
     "@typescript-eslint/no-non-null-assertion",
     "adamic/no-definite-assignment",
-    "adamic/no-type-predicate",
     "base/boundary-no-global-container",
     "base/consistency-no-bare-throw",
     "base/consistency-no-console",
@@ -156,7 +154,6 @@
     "nexus/consistency-no-utils-folder",
     "nexus/consistency-no-warning-comment",
     "nexus/consistency-require-separated-folder-words",
-    "nexus/consistency-require-type-suffix",
     "nexus/correctness-no-load-time-import-meta-path",
     "nexus/import-no-forbidden-source",
     "nexus/import-require-module-alias",
@@ -202,7 +199,6 @@
     "@typescript-eslint/consistent-type-assertions",
     "@typescript-eslint/init-declarations",
     "@typescript-eslint/no-empty-object-type",
-    "@typescript-eslint/no-explicit-any",
     "@typescript-eslint/no-inferrable-types",
     "@typescript-eslint/no-invalid-this",
     "@typescript-eslint/no-restricted-types",
@@ -314,5 +310,5 @@
     "unicode-bom",
     "yoda"
   ],
-  "cases": 31783
+  "cases": 31626
 }
