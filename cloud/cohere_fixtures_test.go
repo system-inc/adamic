@@ -52,6 +52,16 @@ const (
 		"move the line numbers and bytes those tests pin"
 )
 
+// programIsTheTestReason is the sentence Kirk's ruling gives for turning the problem and correctness rules off on the
+// compiler fixtures (Dec 4, #h2c34ad), held verbatim, and problemBlockMarker and correctnessBlockMarker tell the two
+// blocks that carry it apart.
+const (
+	programIsTheTestReason = "a compiler fixture's program is its test, its correctness is proven by the oracle " +
+		"against Node, and any rewrite stops it covering what it covered"
+	problemBlockMarker     = "Off here are the rules cohere's metadata calls problem"
+	correctnessBlockMarker = "Off here are cohere's house correctness rules"
+)
+
 // nodeNamespaceRule is the one rule off on the compiler fixtures that isn't style by cohere's metadata: its category
 // is import. It's off by purpose, in a block of its own whose reason says nodeNamespaceReason (Adamic's ruling, Dec 3,
 // #h2c34ad), so the style block stays held to style alone.
@@ -60,13 +70,14 @@ const (
 	nodeNamespaceReason = "how a program names a Node module is a construct the lowering meets"
 )
 
-// styleRuleTypes are the ported rules the override may turn off, each with the meta.type its upstream gives it, read
-// from the versions cohere ports (internal/typescript_language/option_schema/schemas.json's generatedFrom at cohere
+// portedRuleTypes are the ported rules the fence may turn off, each with the meta.type its upstream gives it, read from
+// the versions cohere ports (internal/typescript_language/option_schema/schemas.json's generatedFrom at cohere
 // aba50ec7a and at 67490293): eslint 10.8.1's lib/rules for a core rule, @typescript-eslint/eslint-plugin 8.71.0's
 // dist/rules for a typescript-eslint one, @eslint-community/eslint-plugin-eslint-comments 4.8.1's lib/rules for an
-// eslint-comments one. cohere records no meta.type of its own, so the upstream's is the metadata. Only suggestion and
-// layout are style; a rule joins the override with its upstream type written here, and one typed problem is refused.
-var styleRuleTypes = map[string]string{
+// eslint-comments one. cohere records no meta.type of its own, so the upstream's is the metadata. Suggestion and layout
+// are the style class, and problem the problem class (fenceRuleClass); a rule joins a fence block with its upstream
+// type written here, and only the block of its own class takes it.
+var portedRuleTypes = map[string]string{
 	"accessor-pairs":                 "suggestion",
 	"arrow-body-style":               "suggestion",
 	"consistent-this":                "suggestion",
@@ -154,12 +165,92 @@ var styleRuleTypes = map[string]string{
 	"@typescript-eslint/unified-signatures":                     "suggestion",
 
 	"@eslint-community/eslint-comments/require-description": "suggestion",
+
+	"constructor-super":             "problem",
+	"no-constant-binary-expression": "problem",
+	"no-constant-condition":         "problem",
+	"no-debugger":                   "problem",
+	"no-duplicate-case":             "problem",
+	"no-empty-pattern":              "problem",
+	"no-fallthrough":                "problem",
+	"no-loss-of-precision":          "problem",
+	"no-prototype-builtins":         "problem",
+	"no-self-assign":                "problem",
+	"no-self-compare":               "problem",
+	"no-template-curly-in-string":   "problem",
+	"no-this-before-super":          "problem",
+	"no-unassigned-vars":            "problem",
+	"no-unmodified-loop-condition":  "problem",
+	"no-unreachable-loop":           "problem",
+	"no-unsafe-finally":             "problem",
+	"no-unsafe-optional-chaining":   "problem",
+	"no-use-before-define":          "problem",
+	"no-useless-assignment":         "problem",
+	"no-useless-backreference":      "problem",
+	"use-isnan":                     "problem",
+
+	"@typescript-eslint/await-thenable":                      "problem",
+	"@typescript-eslint/ban-ts-comment":                      "problem",
+	"@typescript-eslint/class-literal-property-style":        "problem",
+	"@typescript-eslint/no-confusing-non-null-assertion":     "problem",
+	"@typescript-eslint/no-confusing-void-expression":        "problem",
+	"@typescript-eslint/no-deprecated":                       "problem",
+	"@typescript-eslint/no-duplicate-enum-values":            "problem",
+	"@typescript-eslint/no-floating-promises":                "problem",
+	"@typescript-eslint/no-import-type-side-effects":         "problem",
+	"@typescript-eslint/no-misused-promises":                 "problem",
+	"@typescript-eslint/no-misused-spread":                   "problem",
+	"@typescript-eslint/no-mixed-enums":                      "problem",
+	"@typescript-eslint/no-non-null-asserted-optional-chain": "problem",
+	"@typescript-eslint/no-non-null-assertion":               "problem",
+	"@typescript-eslint/no-require-imports":                  "problem",
+	"@typescript-eslint/no-unnecessary-type-parameters":      "problem",
+	"@typescript-eslint/no-unsafe-argument":                  "problem",
+	"@typescript-eslint/no-unsafe-assignment":                "problem",
+	"@typescript-eslint/no-unsafe-call":                      "problem",
+	"@typescript-eslint/no-unsafe-declaration-merging":       "problem",
+	"@typescript-eslint/no-unsafe-function-type":             "problem",
+	"@typescript-eslint/no-unsafe-member-access":             "problem",
+	"@typescript-eslint/no-unsafe-unary-minus":               "problem",
+	"@typescript-eslint/no-unused-private-class-members":     "problem",
+	"@typescript-eslint/no-unused-vars":                      "problem",
+	"@typescript-eslint/no-wrapper-object-types":             "problem",
+	"@typescript-eslint/only-throw-error":                    "problem",
+	"@typescript-eslint/require-array-sort-compare":          "problem",
+	"@typescript-eslint/restrict-plus-operands":              "problem",
+	"@typescript-eslint/restrict-template-expressions":       "problem",
+	"@typescript-eslint/return-await":                        "problem",
+	"@typescript-eslint/strict-void-return":                  "problem",
+	"@typescript-eslint/unbound-method":                      "problem",
 }
 
 // houseStyleRule is a house rule in the consistency category of cohere's naming scheme (policy/RuleNaming.json:
 // "One house spelling for names, comments, folders and syntax, where two forms would work"), the house's style.
 // adamic's rules are named outside the scheme and are never style.
 var houseStyleRule = regexp.MustCompile(`^(nexus|structure|base)/consistency-[a-z-]+$`)
+
+// houseCorrectnessRule is a house rule in the correctness category of cohere's naming scheme ("Code that compiles but
+// doesn't do what it reads as doing"), the correctness class.
+var houseCorrectnessRule = regexp.MustCompile(`^(nexus|structure|base)/correctness-[a-z-]+$`)
+
+// fenceRuleClass is the class cohere's metadata gives a rule the fence may turn off: style for a house consistency rule
+// or a ported suggestion or layout, problem for a ported problem, correctness for a house correctness rule, and empty
+// for any other rule, an adamic/* rule among them, which no fence block may turn off.
+func fenceRuleClass(name string) string {
+	switch {
+	case houseStyleRule.MatchString(name):
+		return "style"
+	case houseCorrectnessRule.MatchString(name):
+		return "correctness"
+	}
+	switch portedRuleTypes[name] {
+	case "suggestion", "layout":
+		return "style"
+	case "problem":
+		return "problem"
+	}
+	return ""
+}
 
 // cohereOverride is one entry of Cohere.jsonc's overrides, in the shape cohere's settings loader reads (rawOverride).
 type cohereOverride struct {
@@ -169,20 +260,18 @@ type cohereOverride struct {
 }
 
 // checkCompilerFixturesOverride holds a project's compiler fixtures overrides to their fence. One block gives the
-// ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. One more gives
+// ruling's reason, and every rule it names is off and is a style rule by cohere's metadata. Two more give
+// programIsTheTestReason, and every rule each names is off and of its class, problem or correctness. One more gives
 // nodeNamespaceReason and turns off nodeNamespaceRule alone. Each one's files are exactly compilerFixtureDirectories,
 // each written as the whole directory relative to the project's settings file, and no file outside them falls under
-// either.
+// any.
 func checkCompilerFixturesOverride(root string, project compilerFixtureProject, settings []byte) []string {
-	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
-	var document struct {
-		Overrides []cohereOverride `json:"overrides"`
-	}
-	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
-		return []string{fmt.Sprintf("%s doesn't parse: %v", project.settings, unmarshalError)}
+	overrides, overridesError := cohereOverrides(settings)
+	if overridesError != nil {
+		return []string{fmt.Sprintf("%s: %v", project.settings, overridesError)}
 	}
 	problems := []string{}
-	style, missing := overrideGiving(document.Overrides, compilerFixturesReason, "the compiler fixtures' reason")
+	style, missing := overrideGiving(overrides, compilerFixturesReason, "the compiler fixtures' reason")
 	if missing != "" {
 		problems = append(problems, missing)
 	} else {
@@ -191,9 +280,25 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 				"comment on each line")
 		}
 		problems = append(problems, fixtureFilesProblems(root, project, style.Files)...)
-		problems = append(problems, fixtureRulesProblems(style.Rules)...)
+		problems = append(problems, fixtureRulesProblems(style.Rules, "style")...)
 	}
-	purpose, missing := overrideGiving(document.Overrides, nodeNamespaceReason, "the Node namespace reason")
+	for _, block := range []struct{ marker, class string }{
+		{problemBlockMarker, "problem"},
+		{correctnessBlockMarker, "correctness"},
+	} {
+		classed, classedMissing := overrideGiving(overrides, block.marker, "the "+block.class+" block's reason")
+		if classedMissing != "" {
+			problems = append(problems, classedMissing)
+			continue
+		}
+		if !strings.Contains(classed.Reason, programIsTheTestReason) {
+			problems = append(problems, fmt.Sprintf("the %s block's reason doesn't give Kirk's ruling that a compiler "+
+				"fixture's program is its test", block.class))
+		}
+		problems = append(problems, fixtureFilesProblems(root, project, classed.Files)...)
+		problems = append(problems, fixtureRulesProblems(classed.Rules, block.class)...)
+	}
+	purpose, missing := overrideGiving(overrides, nodeNamespaceReason, "the Node namespace reason")
 	if missing != "" {
 		return append(problems, missing)
 	}
@@ -208,6 +313,18 @@ func checkCompilerFixturesOverride(root string, project compilerFixtureProject, 
 		problems = append(problems, fmt.Sprintf("the Node namespace override doesn't name %s", nodeNamespaceRule))
 	}
 	return problems
+}
+
+// cohereOverrides reads a settings file's overrides, in order.
+func cohereOverrides(settings []byte) ([]cohereOverride, error) {
+	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
+	var document struct {
+		Overrides []cohereOverride `json:"overrides"`
+	}
+	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
+		return nil, fmt.Errorf("the settings don't parse: %w", unmarshalError)
+	}
+	return document.Overrides, nil
 }
 
 // overrideGiving returns the one override whose reason contains reason, or a problem naming how many do when that
@@ -453,10 +570,10 @@ func checkFixtureProjects(root string, projects []compilerFixtureProject) []stri
 	return problems
 }
 
-// fixtureRulesProblems reports a rule the override sets to anything but off, and one cohere's metadata doesn't call
-// style: neither a house consistency-* rule nor a ported rule whose upstream meta.type styleRuleTypes records as
-// suggestion or layout.
-func fixtureRulesProblems(rules map[string]json.RawMessage) []string {
+// fixtureRulesProblems reports a rule a fence block sets to anything but off, and one whose class by cohere's metadata
+// (fenceRuleClass) isn't the block's: one of another class, and one with no class, as an adamic/* rule has, or a ported
+// rule whose upstream type portedRuleTypes doesn't record.
+func fixtureRulesProblems(rules map[string]json.RawMessage, class string) []string {
 	problems := []string{}
 	names := make([]string, 0, len(rules))
 	for name := range rules {
@@ -468,15 +585,18 @@ func fixtureRulesProblems(rules map[string]json.RawMessage) []string {
 			problems = append(problems, fmt.Sprintf("%s is set to %s, where the override only turns rules off",
 				name, rules[name]))
 		}
-		metaType := styleRuleTypes[name]
-		if houseStyleRule.MatchString(name) || metaType == "suggestion" || metaType == "layout" {
-			continue
+		switch found := fenceRuleClass(name); found {
+		case class:
+		case "":
+			problems = append(problems, fmt.Sprintf("%s isn't a %s rule by cohere's metadata, which gives it no class "+
+				"the fence turns off, so the compiler fixtures' %s block can't turn it off", name, class, class))
+		default:
+			problems = append(problems, fmt.Sprintf("%s isn't a %s rule by cohere's metadata, which classes it %s, so "+
+				"the compiler fixtures' %s block can't turn it off", name, class, found, class))
 		}
-		problems = append(problems, fmt.Sprintf("%s isn't a style rule by cohere's metadata, so the compiler "+
-			"fixtures override can't turn it off", name))
 	}
 	if len(names) == 0 {
-		problems = append(problems, "the compiler fixtures override names no rule")
+		problems = append(problems, fmt.Sprintf("the compiler fixtures' %s block names no rule", class))
 	}
 	return problems
 }
