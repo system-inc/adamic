@@ -40,7 +40,7 @@ go build -o /tmp/adamic ./cmd/adamic
 
 ## The corpus
 
-1. **The module's own tests.** `cohere_side_test.go` builds the ten functions `static_single_assignment_test.go` builds, with that file's own helpers, line for line, so the Go tests are ported by construction.
+1. **The module's own tests.** `cohere_side_test.go` builds the ten functions cohere 5360753e's `static_single_assignment_test.go` built, line for line, with its own copy of that file's builder helpers, so the Go tests are ported by construction. It calls nothing cohere's test files declare, since those tests and their helpers have changed since.
 2. **React Compiler's fixtures.** `testdata/react_graphs.txt.gz` is every function cohere's high-level IR lowers React Compiler's vendored fixtures to (355 fixtures, Flow left out, 695 functions with the nested ones), as the IR hands them to construction, read through the IR's own adapter. It was exported by cohere c18103d (`TestExportGraphsForAdamic`, on 7945d10), which runs only when its test flag names a directory:
 
     ```sh
