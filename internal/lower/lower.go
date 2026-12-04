@@ -948,6 +948,9 @@ type lowering struct {
 	// narrowingOrigins is where each view narrowedCheckedViews registered takes its value: the reads it was
 	// registered for, and what each lowered to, as narrowing_view_origins.go keeps them for #ga8cxre.
 	narrowingOrigins narrowingViewOrigins
+	// recordSlotArrayContracts is the readonly array contract of each origin recordReadSlotView registered, an
+	// origin no view source names, so checkViewArrays holds each as demanding (demandingArrayContracts).
+	recordSlotArrayContracts []ir.ViewContractID
 	// closedKindAnswers is closedKinds' answer by type and field, and closedKindDeclared and closedKindBuilt
 	// the program's declared types and build sites it judges each type against, found once; closedKindNewOnly
 	// is each function declaration with a declared this, and whether every use of it is a new callee or a
