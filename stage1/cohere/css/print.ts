@@ -916,7 +916,11 @@ export class Printer {
 export type FormatResultType =
     { readonly kind: 'Formatted'; readonly text: string } | { readonly kind: 'Refused'; readonly message: string };
 export function format(text: string, scss = false, options: PrintOptions = defaults): FormatResultType {
-    const parsed = compose(text, scss);
+    // cohere's formatWithParser, as core.js's normalizeInputAndOptions: a leading U+FEFF comes off before the parser
+    // and the printer see the text, and stays off. postcss drops it too, so a printer handed it would slice comments
+    // one character off the offsets postcss gave.
+    const unmarked = text[0] === '﻿' ? text.slice(1) : text;
+    const parsed = compose(unmarked, scss);
     if(parsed.kind === 'Refused') return parsed;
     const front = new Node(parsed.tree, parsed.tree.root).child('frontMatter');
     if(front.string('language') === 'yaml' && front.string('value').trim() !== '') {
@@ -929,7 +933,7 @@ export function format(text: string, scss = false, options: PrintOptions = defau
         };
     }
     try {
-        const printer = new Printer(parsed.tree, text, options, scss);
+        const printer = new Printer(parsed.tree, unmarked, options, scss);
         const root = new Path(parsed.tree, [parsed.tree.root], [''], [-1]);
         return {
             kind: 'Formatted',

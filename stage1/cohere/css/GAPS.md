@@ -101,10 +101,10 @@ cohere's Prettier fork, reading the answers it recorded (`testdata/forkanswers`)
 and matches each discrepancy's exact input, option mode, oracle variant and
 both answers; all other format or acceptance differences fail.
 
-Go's internal CSS entry receives raw input, whereas Prettier's full format
-entry preserves a BOM, normalizes carriage returns, bypasses parsing for
-whitespace-only nonbreaking space, and delegates nonempty YAML front matter
-to its YAML printer. Go CSS explicitly refuses that delegation. The Adamic
+Go's internal CSS entry takes a leading BOM off and leaves it off, whereas
+Prettier's full format entry puts it back on its output, normalizes carriage
+returns, bypasses parsing for whitespace-only nonbreaking space, and delegates
+nonempty YAML front matter to its YAML printer. Go CSS explicitly refuses that delegation. The Adamic
 printer follows Go. These are entry-point differences, not newly claimed
 Prettier defects.
 
