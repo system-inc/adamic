@@ -1,5 +1,5 @@
-// Package refusalrewrite instruments only the refusal walkers used by the latent census.
-package refusalrewrite
+// Package refusal_rewrite instruments only the refusal walkers used by the latent census.
+package refusal_rewrite
 
 import (
 	"bytes"

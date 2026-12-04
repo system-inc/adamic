@@ -1,4 +1,4 @@
-package adaptedtree
+package adapted_tree
 
 import (
 	"os/exec"

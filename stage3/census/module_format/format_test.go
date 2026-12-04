@@ -1,4 +1,4 @@
-package moduleformat
+package module_format
 
 import (
 	"strings"

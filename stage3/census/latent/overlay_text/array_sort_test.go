@@ -1,4 +1,4 @@
-package overlaytext
+package overlay_text
 
 import (
 	"strings"

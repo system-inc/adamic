@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/system-inc/adamic/stage3/census/moduleformat"
+	"github.com/system-inc/adamic/stage3/census/module_format"
 	"os"
 	"path/filepath"
 	"sort"
@@ -30,11 +30,11 @@ type run struct {
 
 func inspect(paths []string) run {
 	started := time.Now()
-	result := run{Roots: paths, ModuleFormat: moduleformat.Name()}
+	result := run{Roots: paths, ModuleFormat: module_format.Name()}
 	program, stageError := load.Load(paths)
 	if stageError == nil {
 		_, stageError = lower.LowerWithOptions(context.Background(), program, lower.Options{
-			ModuleFormat:   moduleformat.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript),
+			ModuleFormat:   module_format.Resolve(lower.ModuleFormatCommonJsBundle, lower.ModuleFormatEcmaScript),
 			ProgramRegion:  os.Getenv("ADAMIC_PROGRAM_REGION") == "1",
 			OwnershipQuery: os.Getenv("ADAMIC_OWNERSHIP_QUERY") == "1",
 		})
@@ -79,7 +79,7 @@ func main() {
 // returns an unknown module format's error before it reads anything else.
 func census(arguments []string) error {
 	// An unknown CENSUS_MODULE_FORMAT stops the census here, before it writes a record or lowers a program.
-	if formatError := moduleformat.Check(); formatError != nil {
+	if formatError := module_format.Check(); formatError != nil {
 		return formatError
 	}
 	if len(arguments) != 3 && len(arguments) != 4 {

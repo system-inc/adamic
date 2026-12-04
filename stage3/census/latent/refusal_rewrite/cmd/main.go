@@ -3,7 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"github.com/system-inc/adamic/stage3/census/latent/refusalrewrite"
+	"github.com/system-inc/adamic/stage3/census/latent/refusal_rewrite"
 	"os"
 )
 
@@ -14,7 +14,7 @@ func main() {
 	source, runError := os.ReadFile(*input)
 	if runError == nil {
 		var rewritten []byte
-		rewritten, runError = refusalrewrite.Rewrite(source)
+		rewritten, runError = refusal_rewrite.Rewrite(source)
 		if runError == nil {
 			runError = os.WriteFile(*output, rewritten, 0o600)
 		}

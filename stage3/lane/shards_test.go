@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/toolchain"
-	"github.com/system-inc/adamic/stage3/lane/adaptedtree"
+	"github.com/system-inc/adamic/stage3/lane/adapted_tree"
 )
 
 // The upstream TypeScript suite is partitioned into manifest units (shards.json): file shards balanced from the
@@ -88,7 +88,7 @@ func manifestUnit(path, name string) (unit, error) {
 // titles and upstream exit, and this checks it passed with the counts the manifest expects.
 func runManifestShard(test *testing.T, name string) {
 	test.Helper()
-	tree := filepath.Join(adaptedtree.Product(test), "tree")
+	tree := filepath.Join(adapted_tree.Product(test), "tree")
 	root := repositoryRoot(test)
 	selected, manifestUnitError := manifestUnit(filepath.Join(root, "stage3/lane/shards.json"), name)
 	if manifestUnitError != nil {

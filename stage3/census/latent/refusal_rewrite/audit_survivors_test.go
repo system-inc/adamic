@@ -1,4 +1,4 @@
-package refusalrewrite
+package refusal_rewrite
 
 import (
 	"fmt"

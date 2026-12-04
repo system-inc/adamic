@@ -1,6 +1,6 @@
-// Package overlaytext holds make_overlay.py's plain-text edits on internal/lower to main's own files, so a compiler
+// Package overlay_text holds make_overlay.py's plain-text edits on internal/lower to main's own files, so a compiler
 // change that reshapes a line the overlay rewrites reds at its author's change, not at the next meter run.
-package overlaytext
+package overlay_text
 
 import (
 	"fmt"

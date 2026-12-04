@@ -1,6 +1,6 @@
-// Package moduleformat declares the bundle format used by tsc measurements.
+// Package module_format declares the bundle format used by tsc measurements.
 // It has no compiler dependency, so scratch lower overlays can share the input.
-package moduleformat
+package module_format
 
 import (
 	"fmt"
