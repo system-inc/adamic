@@ -327,7 +327,10 @@ func (proof *parallelProof) call(node, owner *ast.Node, chain []string) error {
 	// Every argument's evaluation and every callback body must be proved too.
 	for _, argument := range arguments {
 		if len(
-			proof.lowering.checker.GetSignaturesOfType(proof.lowering.checker.GetTypeAtLocation(argument), checker.SignatureKindCall),
+			proof.lowering.checker.GetSignaturesOfType(
+				proof.lowering.checker.GetTypeAtLocation(argument),
+				checker.SignatureKindCall,
+			),
 		) > 0 && proof.functionValue(argument, map[*ast.Symbol]bool{}) == nil {
 			return proof.effect(node, chain, "calls a closure whose body isn't known")
 		}

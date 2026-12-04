@@ -337,7 +337,8 @@ func (finder *cycleFinder) looseVariable(node *ast.Node) *ast.Node {
 			(binary.OperatorToken.Kind != ast.KindEqualsToken && !logicalAssignment(binary.OperatorToken.Kind)) {
 			return nil
 		}
-		if symbol := finder.lowering.checker.GetSymbolAtLocation(left); symbol != nil && symbol.ValueDeclaration != nil {
+		if symbol := finder.lowering.checker.GetSymbolAtLocation(left); symbol != nil &&
+			symbol.ValueDeclaration != nil {
 			return symbol.ValueDeclaration.Name()
 		}
 	}

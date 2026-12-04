@@ -497,15 +497,16 @@ func (finder *cycleFinder) mayReachGraph(proven *checker.Type, judged map[*check
 			for _, info := range finder.lowering.checker.GetIndexInfosOfType(node.proven) {
 				queue = append(queue, cycleNode{proven: info.ValueType()})
 			}
-			if finder.lowering.isArrayType(node.proven) || checker.IsTupleType(node.proven) || finder.lowering.isLibraryType(
-				node.proven,
-				"Map",
-				"ReadonlyMap",
-				"Set",
-				"ReadonlySet",
-				"MapIterator",
-				"SetIterator",
-			) || finder.lowering.recordElement(node.proven) != nil {
+			if finder.lowering.isArrayType(node.proven) || checker.IsTupleType(node.proven) ||
+				finder.lowering.isLibraryType(
+					node.proven,
+					"Map",
+					"ReadonlyMap",
+					"Set",
+					"ReadonlySet",
+					"MapIterator",
+					"SetIterator",
+				) || finder.lowering.recordElement(node.proven) != nil {
 				continue
 			}
 			for _, property := range finder.lowering.checker.GetPropertiesOfType(node.proven) {

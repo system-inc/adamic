@@ -76,7 +76,14 @@ func (walk *enumTagWalk) visit(start *ast.FlowNode) bool {
 				// An assignment that leaves the declared type, like const node: Node = make(), narrows
 				// nothing, and nothing before it reaches the read. One that narrows to what was assigned
 				// isn't a recognized step.
-				assigned := predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow)
+				assigned := predicateFlowType(
+					walk.lowering.checker,
+					walk.reference,
+					walk.declared,
+					walk.declared,
+					nil,
+					flow,
+				)
 				return checker.Checker_isTypeIdenticalTo(walk.lowering.checker, assigned, walk.declared)
 			}
 			if enumTagContainsReference(walk.lowering.checker, walk.reference, flow.Node) {
@@ -137,7 +144,14 @@ func (walk *enumTagWalk) step(flow *ast.FlowNode, field string) bool {
 // access reference. A comparison asks enumTagWalkHazardOf, so a closed member's open tag passes: the
 // checker keeps that member on both sides of a comparison, so the read is of the checker's own type.
 func (walk *enumTagWalk) stepAt(flow *ast.FlowNode, at *ast.Node, field string) bool {
-	before := predicateFlowType(walk.lowering.checker, walk.reference, walk.declared, walk.declared, nil, flow.Antecedent)
+	before := predicateFlowType(
+		walk.lowering.checker,
+		walk.reference,
+		walk.declared,
+		walk.declared,
+		nil,
+		flow.Antecedent,
+	)
 	if field != "" {
 		if walk.lowering.enumTagWalkHazardOf(before, field) != enumTagNoHazard {
 			return false
@@ -267,7 +281,8 @@ func (walk *enumTagWalk) exactKindCall(condition *ast.Node) (kindCall, bool) {
 		return kindCall{}, false
 	}
 	argument := call.Arguments.Nodes[0]
-	if argument.Kind == ast.KindSpreadElement || !predicateMatchingReference(walk.lowering.checker, walk.reference, argument) {
+	if argument.Kind == ast.KindSpreadElement ||
+		!predicateMatchingReference(walk.lowering.checker, walk.reference, argument) {
 		return kindCall{}, false
 	}
 	parameter := parameters[0].Name()

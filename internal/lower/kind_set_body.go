@@ -22,13 +22,15 @@ type kindSetBody struct {
 
 func (setBody *kindSetBody) parameterRead(node *ast.Node) bool {
 	unwrapped := ast.SkipParentheses(node)
-	return unwrapped.Kind == ast.KindIdentifier && setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.parameter
+	return unwrapped.Kind == ast.KindIdentifier &&
+		setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.parameter
 }
 
 func (setBody *kindSetBody) read(node *ast.Node) bool {
 	unwrapped := ast.SkipParentheses(node)
 	if setBody.alias != nil {
-		return unwrapped.Kind == ast.KindIdentifier && setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.alias
+		return unwrapped.Kind == ast.KindIdentifier &&
+			setBody.lowering.checker.GetSymbolAtLocation(unwrapped) == setBody.alias
 	}
 	if setBody.scalar {
 		return setBody.parameterRead(unwrapped)

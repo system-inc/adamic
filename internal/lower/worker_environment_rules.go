@@ -247,7 +247,8 @@ func (rules *workerEnvironmentRules) workerEnvironmentCheck(node *ast.Node) erro
 	if rules.environmentValue(source) && target != nil && !rules.exact(target) {
 		return rules.observation(
 			node,
-			"widening at "+name+" to "+rules.lowering.checker.TypeToString(target)+" ("+workerEnvironmentUse(node.Parent)+")",
+			"widening at "+name+" to "+rules.lowering.checker.TypeToString(target)+
+				" ("+workerEnvironmentUse(node.Parent)+")",
 		)
 	}
 	// Literal elements and fields are slots too, even with no binding declaration.
@@ -588,7 +589,8 @@ func (rules *workerEnvironmentRules) kvUse(node *ast.Node) error {
 		node.Parent.Kind == ast.KindExpressionStatement {
 		return nil
 	}
-	if ast.IsAssignmentTarget(node) && rules.kv(rules.lowering.checker.GetTypeAtLocation(node)) && rules.parameterField(node) {
+	if ast.IsAssignmentTarget(node) && rules.kv(rules.lowering.checker.GetTypeAtLocation(node)) &&
+		rules.parameterField(node) {
 		return rules.kvRefused(node, "a write to a destructured parameter binding")
 	}
 	if node.Kind == ast.KindIdentifier {

@@ -95,7 +95,10 @@ func (lowering *lowering) scanSelectProgramMembership(
 			}
 			if ast.IsExpressionNode(node) {
 				finder.use(finder.lowering.checker.GetTypeAtLocation(node), node)
-				if contextual := finder.lowering.checker.GetContextualType(node, checker.ContextFlagsNone); contextual != nil {
+				if contextual := finder.lowering.checker.GetContextualType(
+					node,
+					checker.ContextFlagsNone,
+				); contextual != nil {
 					finder.use(contextual, node)
 				}
 			}
@@ -167,7 +170,10 @@ func (lowering *lowering) scanSelectProgramMembership(
 	}
 	for _, instance := range finder.lowering.instances {
 		for _, local := range instance.thisLocals {
-			for _, proven := range append([]*checker.Type{finder.lowering.localTypes[local]}, finder.lowering.localAlso[local]...) {
+			for _, proven := range append(
+				[]*checker.Type{finder.lowering.localTypes[local]},
+				finder.lowering.localAlso[local]...,
+			) {
 				if proven != nil && program.ProgramTypes[int(proven.Id())] {
 					program.Classes[instance.class-1].ProgramRegion = true
 				}

@@ -1347,7 +1347,8 @@ func (finder *cycleFinder) cycleUnproven(kind fresh.WriteKind, holder *checker.T
 			if declared != nil && declared.Kind == ast.KindPrivateIdentifier {
 				candidates = append([]int(nil), candidates...)
 				for key, indices := range finder.writeIndex {
-					if key.kind == kind && key.name != name && finder.lowering.cycleFieldMatches(holder, name, key.name) {
+					if key.kind == kind && key.name != name &&
+						finder.lowering.cycleFieldMatches(holder, name, key.name) {
 						candidates = append(candidates, indices...)
 					}
 				}
@@ -1693,7 +1694,8 @@ func (finder *cycleFinder) heldRecordsSeen(
 		finder.heldRecordsSeen(finder.lowering.elementTypeOfArray(proven), seen, records)
 		return
 	}
-	if checker.IsTupleType(proven) || finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
+	if checker.IsTupleType(proven) ||
+		finder.lowering.isLibraryType(proven, "Map", "ReadonlyMap", "Set", "ReadonlySet") {
 		for _, argument := range finder.lowering.checker.GetTypeArguments(proven) {
 			finder.heldRecordsSeen(argument, seen, records)
 		}

@@ -248,7 +248,10 @@ func (proof *predicateFlowProof) returned(node, written *ast.Node, paths []predi
 				}
 				proof.trueTypes = append(proof.trueTypes, narrowed)
 			} else if proof.narrowed(branch, proof.target).Flags()&checker.TypeFlagsNever == 0 {
-				return proof.refused(node, "false return can still contain "+proof.lowering.checker.TypeToString(proof.target))
+				return proof.refused(
+					node,
+					"false return can still contain "+proof.lowering.checker.TypeToString(proof.target),
+				)
 			}
 		}
 	}
@@ -339,7 +342,8 @@ func (proof *predicateFlowProof) check(written *ast.Node) bool {
 	}
 	if proof.lowering.isArrayPredicateCall(node) {
 		return proof.reference(ast.SkipParentheses(node.AsCallExpression().Arguments.Nodes[0])) &&
-			(proof.lowering.arrayPredicateDomain(proof.declared) || proof.declared.Flags()&checker.TypeFlagsUnknown != 0)
+			(proof.lowering.arrayPredicateDomain(proof.declared) ||
+				proof.declared.Flags()&checker.TypeFlagsUnknown != 0)
 	}
 	if node.Kind != ast.KindBinaryExpression {
 		return false
@@ -400,7 +404,8 @@ func (proof *predicateFlowProof) untrusted(node *ast.Node, reason string) error 
 
 func (proof *predicateFlowProof) reference(node *ast.Node) bool {
 	return node.Kind == ast.KindIdentifier &&
-		proof.lowering.checker.GetSymbolAtLocation(node) == proof.lowering.checker.GetSymbolAtLocation(proof.parameter.Name())
+		proof.lowering.checker.GetSymbolAtLocation(node) ==
+			proof.lowering.checker.GetSymbolAtLocation(proof.parameter.Name())
 }
 
 func (proof *predicateFlowProof) checkedValue(written *ast.Node) bool {

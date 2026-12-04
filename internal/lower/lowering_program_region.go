@@ -93,7 +93,10 @@ func (lowering *lowering) selectProgramMembership(finder *cycleFinder, modules [
 	}
 	for _, instance := range finder.lowering.instances {
 		for _, local := range instance.thisLocals {
-			for _, proven := range append([]*checker.Type{finder.lowering.localTypes[local]}, finder.lowering.localAlso[local]...) {
+			for _, proven := range append(
+				[]*checker.Type{finder.lowering.localTypes[local]},
+				finder.lowering.localAlso[local]...,
+			) {
 				if proven != nil && program.ProgramTypes[int(proven.Id())] {
 					program.Classes[instance.class-1].ProgramRegion = true
 				}

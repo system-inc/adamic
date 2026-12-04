@@ -124,7 +124,11 @@ func (verifier *predicateVerifier) parameter(declaration *ast.Node) *ast.Symbol 
 func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTruth, error) {
 	parameter := verifier.parameter(declaration)
 	if parameter == nil || len(declaration.TypeParameters()) != 0 {
-		return nil, predicateFailure(verifier.lowering, declaration, "a generic or non-parameter target has no body proof")
+		return nil, predicateFailure(
+			verifier.lowering,
+			declaration,
+			"a generic or non-parameter target has no body proof",
+		)
 	}
 	for _, parameter := range declaration.Parameters() {
 		declared := parameter.AsParameterDeclaration()
@@ -149,13 +153,21 @@ func (verifier *predicateVerifier) verify(declaration *ast.Node) ([]predicateTru
 	for index, cell := range verifier.cells {
 		wanted, ok := verifier.wanted(target, cell)
 		if !ok {
-			return nil, predicateFailure(verifier.lowering, declaration, "the target has an unsupported runtime contract")
+			return nil, predicateFailure(
+				verifier.lowering,
+				declaration,
+				"the target has an unsupported runtime contract",
+			)
 		}
 		path := predicatePath{cell: index, locals: map[*ast.Symbol]predicateTruth{}}
 		check := func(node *ast.Node, result predicateTruth) error {
 			if predicate.AssertsModifier != nil {
 				if !wanted {
-					return predicateFailure(verifier.lowering, node, "normal return does not establish the asserted target")
+					return predicateFailure(
+						verifier.lowering,
+						node,
+						"normal return does not establish the asserted target",
+					)
 				}
 			} else {
 				if result&predicateTrue != 0 && !wanted {
@@ -231,7 +243,11 @@ func (verifier *predicateVerifier) expression(
 	case ast.KindBinaryExpression:
 		expression := bare.AsBinaryExpression()
 		if ast.IsAssignmentOperator(expression.OperatorToken.Kind) {
-			return 0, predicateFailure(verifier.lowering, bare, "mutation invalidates the facts before this return path")
+			return 0, predicateFailure(
+				verifier.lowering,
+				bare,
+				"mutation invalidates the facts before this return path",
+			)
 		}
 		if expression.OperatorToken.Kind == ast.KindAmpersandAmpersandToken ||
 			expression.OperatorToken.Kind == ast.KindBarBarToken {
@@ -443,7 +459,11 @@ func (verifier *predicateVerifier) statements(
 					DeclarationList.AsVariableDeclarationList().Declarations.Nodes {
 					variable := declaration.AsVariableDeclaration()
 					if !ast.IsIdentifier(declaration.Name()) || variable.Initializer == nil {
-						return nil, predicateFailure(verifier.lowering, statement, "an unproven alias on this return path")
+						return nil, predicateFailure(
+							verifier.lowering,
+							statement,
+							"an unproven alias on this return path",
+						)
 					}
 					value, expressionError := verifier.expression(variable.Initializer, parameter, path)
 					if expressionError != nil {
@@ -530,7 +550,8 @@ func (verifier *predicateVerifier) neverCall(node *ast.Node, visiting map[*ast.N
 		return false
 	}
 	signature := verifier.lowering.checker.GetSignatureFromDeclaration(declaration)
-	if signature == nil || verifier.lowering.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
+	if signature == nil ||
+		verifier.lowering.checker.GetReturnTypeOfSignature(signature).Flags()&checker.TypeFlagsNever == 0 {
 		return false
 	}
 	visiting[declaration] = true

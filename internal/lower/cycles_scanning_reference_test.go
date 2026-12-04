@@ -504,7 +504,9 @@ func (finder *scanCycleFinder) reaches(from *checker.Type, target cycleNode) boo
 				if parent := finder.lowering.staticBase(finder.lowering.staticClass(proven, nil)); parent != nil {
 					queue = append(
 						queue,
-						cycleNode{proven: finder.lowering.checker.GetTypeOfSymbol(finder.lowering.symbol(parent.Name()))},
+						cycleNode{
+							proven: finder.lowering.checker.GetTypeOfSymbol(finder.lowering.symbol(parent.Name())),
+						},
 					)
 				}
 			}
@@ -570,7 +572,8 @@ func (finder *scanCycleFinder) unproven(kind fresh.WriteKind, holder *checker.Ty
 		if write.Kind == fresh.WriteUnknown {
 			return write
 		}
-		if write.Kind != kind || (kind == fresh.WriteField && !finder.lowering.cycleFieldMatches(holder, name, write.Name)) {
+		if write.Kind != kind ||
+			(kind == fresh.WriteField && !finder.lowering.cycleFieldMatches(holder, name, write.Name)) {
 			continue
 		}
 		if write.Site == 0 {
@@ -648,7 +651,10 @@ func (finder *scanCycleFinder) graphTypes(modules []*ast.SourceFile) error {
 			}
 			if ast.IsExpressionNode(node) {
 				finder.use(finder.lowering.checker.GetTypeAtLocation(node), node)
-				if contextual := finder.lowering.checker.GetContextualType(node, checker.ContextFlagsNone); contextual != nil {
+				if contextual := finder.lowering.checker.GetContextualType(
+					node,
+					checker.ContextFlagsNone,
+				); contextual != nil {
 					finder.use(contextual, node)
 				}
 			}
@@ -746,7 +752,8 @@ func (finder *scanCycleFinder) graphTypes(modules []*ast.SourceFile) error {
 		if selected {
 			for _, each := range component {
 				graph[each] = true
-				if each.proven != nil && finder.lowering.isLibraryType(each.proven, "Promise") && throughPromise == nil {
+				if each.proven != nil && finder.lowering.isLibraryType(each.proven, "Promise") &&
+					throughPromise == nil {
 					throughPromise = component
 				}
 			}

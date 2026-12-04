@@ -168,7 +168,8 @@ func (finder *cycleFinder) graphTypes(modules []*ast.SourceFile) error {
 		if selected {
 			for _, each := range component {
 				graph[each] = true
-				if each.proven != nil && finder.lowering.isLibraryType(each.proven, "Promise") && throughPromise == nil {
+				if each.proven != nil && finder.lowering.isLibraryType(each.proven, "Promise") &&
+					throughPromise == nil {
 					throughPromise = component
 				}
 			}
@@ -599,7 +600,9 @@ func (finder *cycleFinder) viewPairGuard() error {
 		target := finder.lowering.concrete(view.target)
 		if view.source == nil {
 			for _, field := range finder.fields(finder.lowering.checker.GetNonNullableType(target)) {
-				if !viewPairScalarField(finder.lowering.representation(finder.lowering.checker.GetTypeOfSymbol(field))) {
+				if !viewPairScalarField(
+					finder.lowering.representation(finder.lowering.checker.GetTypeOfSymbol(field)),
+				) {
 					return finder.lowering.notYet(view.node, "a view with no source type of "+
 						finder.lowering.checker.TypeToString(target)+
 						" in a graph program, which holds a reference field the cycle finder can't follow yet")
@@ -670,7 +673,8 @@ func (finder *cycleFinder) viewPairFailure(
 	if !finder.deriveRelated(source, target) {
 		return &viewPairFailure{}
 	}
-	present, viewed := finder.lowering.checker.GetNonNullableType(source), finder.lowering.checker.GetNonNullableType(target)
+	present := finder.lowering.checker.GetNonNullableType(source)
+	viewed := finder.lowering.checker.GetNonNullableType(target)
 	// follow judges one nested pair, named for the step it was followed through.
 	follow := func(name string, stepSource, stepTarget *checker.Type) *viewPairFailure {
 		nestedSource, nestedTarget := finder.lowering.concrete(stepSource), finder.lowering.concrete(stepTarget)
