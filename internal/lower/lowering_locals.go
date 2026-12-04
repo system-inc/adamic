@@ -29,7 +29,8 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 				return nil, destructureError
 			}
 			for index, statement := range destructured {
-				if declared, ok := statement.(ir.Declare); ok && lowering.result.Locals[declared.Local].NamespaceVar {
+				if declared, ok := statement.(ir.Declare); ok &&
+					lowering.result.Locals[declared.Local].NamespaceVarDeclared {
 					destructured[index] = ir.Assign{Local: declared.Local, Value: declared.Value}
 				}
 			}
@@ -85,7 +86,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 		if list.Flags&ast.NodeFlagsBlockScoped == 0 {
 			lowering.result.Locals[local].Hoisted = true
 		}
-		if lowering.result.Locals[local].NamespaceVar && declaration.Initializer() == nil {
+		if lowering.result.Locals[local].NamespaceVarDeclared && declaration.Initializer() == nil {
 			continue // Hoisted storage must not overwrite an earlier assignment.
 		}
 		if lowering.uninitializedDeclaration(declaration) {
@@ -127,7 +128,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 					ir.Declare{Local: local, Uninitialized: true},
 				)
 			}
-		} else if !lowering.result.Locals[local].NamespaceVar &&
+		} else if !lowering.result.Locals[local].NamespaceVarDeclared &&
 			(lowering.includesUndefined(lowering.checker.GetTypeAtLocation(name)) ||
 				lowering.evolvingObject(name) != nil) {
 			// An optional declaration can be read before assignment. Its first value
@@ -138,7 +139,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
 		if closure, literal := value.(ir.MakeClosure); literal && list.Flags&ast.NodeFlagsConst != 0 {
 			lowering.result.Locals[local].ConstantClosure = closure.Function + 1
 		}
-		if lowering.result.Locals[local].NamespaceVar {
+		if lowering.result.Locals[local].NamespaceVarDeclared {
 			if value != nil {
 				statements = append(
 					statements,

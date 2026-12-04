@@ -135,7 +135,7 @@ func (lowering *lowering) declareModule(statements []*ast.Node) error {
 						lowering.result.Locals[local].Global = true
 						lowering.result.Locals[local].Hoisted = list.Flags&ast.NodeFlagsBlockScoped == 0
 						if namespaceVariable(list) && list.Flags&ast.NodeFlagsBlockScoped == 0 {
-							lowering.result.Locals[local].NamespaceVar = true
+							lowering.result.Locals[local].NamespaceVarDeclared = true
 							lowering.result.Locals[local].NamespaceState = true
 						}
 					}
@@ -153,9 +153,9 @@ func (lowering *lowering) declareModule(statements []*ast.Node) error {
 					lowering.result.Locals[local].Global = true
 					lowering.result.Locals[local].Hoisted = list.Flags&ast.NodeFlagsBlockScoped == 0
 					if namespaceVariable(list) {
-						lowering.result.Locals[local].NamespaceVar = list.Flags&ast.NodeFlagsBlockScoped == 0
+						lowering.result.Locals[local].NamespaceVarDeclared = list.Flags&ast.NodeFlagsBlockScoped == 0
 						lowering.result.Locals[local].NamespaceState = declaration.Initializer() == nil ||
-							lowering.result.Locals[local].NamespaceVar
+							lowering.result.Locals[local].NamespaceVarDeclared
 					}
 				}
 			}

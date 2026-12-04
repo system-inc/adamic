@@ -34,13 +34,13 @@ func TestParserFactoryBindingHoisting(test *testing.T) {
 	}
 	bindings := map[string]int{}
 	for _, local := range lowering.result.Locals {
-		if local.NamespaceVar {
+		if local.NamespaceVarDeclared {
 			bindings[local.Name]++
 		}
 	}
 	if len(bindings) != 2 || bindings["factoryCreateNodeArray"] != 1 || bindings["factoryCreateNumericLiteral"] != 1 {
 		test.Fatalf(
-			"NamespaceVar bindings = %v, want factoryCreateNodeArray and factoryCreateNumericLiteral once each",
+			"NamespaceVarDeclared bindings = %v, want factoryCreateNodeArray and factoryCreateNumericLiteral once each",
 			bindings,
 		)
 	}

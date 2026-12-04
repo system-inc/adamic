@@ -2038,7 +2038,7 @@ var irSpecFields = map[string]irFieldPolicy{
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",
 	},
-	"Local.NamespaceVar": {
+	"Local.NamespaceVarDeclared": {
 		"bool",
 		copiedIr,
 		"scalar or aggregate of immutable values; assignment owns its entire value",

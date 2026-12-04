@@ -12,5 +12,5 @@ diff --git a/internal/lower/lowering_locals.go b/internal/lower/lowering_locals.
 -				)
 +				statements = append(statements, ir.Declare{Local: ready - 1, Value: ir.BooleanConstant{Value: true}}, ir.Declare{Local: local, Uninitialized: true})
  			}
- 		} else if !lowering.result.Locals[local].NamespaceVar &&
+ 		} else if !lowering.result.Locals[local].NamespaceVarDeclared &&
  			(lowering.includesUndefined(lowering.checker.GetTypeAtLocation(name)) ||

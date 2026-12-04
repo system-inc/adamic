@@ -234,8 +234,9 @@ type Local struct {
 	// NamespaceState stays unready until assigned when its type excludes undefined.
 	NamespaceState bool
 
-	// NamespaceVar has hoisted storage; its initializer is an assignment in source order.
-	NamespaceVar bool
+	// NamespaceVarDeclared is a namespace member declared with var: it has hoisted storage, and its initializer is an
+	// assignment in source order.
+	NamespaceVarDeclared bool
 
 	// Function is the function that declares it, -1 for the module's top level.
 	Function int
