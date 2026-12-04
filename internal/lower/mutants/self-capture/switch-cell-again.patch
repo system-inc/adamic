@@ -1,8 +1,9 @@
---- a/internal/lower/locals.go
-+++ b/internal/lower/locals.go
-@@ -115,7 +115,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
- 			if err != nil {
- 				return nil, err
+diff --git a/internal/lower/lowering_locals.go b/internal/lower/lowering_locals.go
+--- a/internal/lower/lowering_locals.go
++++ b/internal/lower/lowering_locals.go
+@@ -116,7 +116,7 @@
+ 			if expressionError != nil {
+ 				return nil, expressionError
  			}
 -			if ready := lowering.result.Locals[local].Ready; ready != 0 && readyBefore == 0 {
 +			if ready := lowering.result.Locals[local].Ready; ready != 0 && (readyBefore == 0 || true) {
