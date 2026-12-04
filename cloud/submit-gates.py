@@ -217,8 +217,8 @@ ScriptPath = "cloud/submit-gates.py"
 LiveHoleGates = ("format", "compilercensus", "parallelcensus", "lower-whole")
 
 PassLedgerPath = "stage3/census/latent/pass_ledger.go.txt"
-# The map names statecopy/main.go, but irSpecFields lives beside it (ir_fields.go on main 96a1291b), so the whole
-# directory is read.
+# The map names statecopy/main.go, but irSpecFields lives beside it (ir_fields.go and its ir_fields_*.go parts), so
+# the whole directory is read.
 StatecopyDirectory = "stage3/census/latent/statecopy/"
 PendingMessage = re.compile(r"awaits #[0-9a-z]{6,7}: [^\n]*\S")
 # A program's expected outcome, beside it by its stem (x.stop) or by its whole name (x.a.stop, the dead-zone pins'

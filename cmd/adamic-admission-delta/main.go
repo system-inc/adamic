@@ -39,7 +39,7 @@ type corpus struct {
 	Programs []program `json:"programs"`
 }
 type manifest struct {
-	SHA       string   `json:"sha"`
+	Sha       string   `json:"sha"`
 	Generator string   `json:"generator"`
 	Corpora   []corpus `json:"corpora"`
 }
@@ -94,7 +94,7 @@ type report struct {
 	Classification              string             `json:"classification"`
 	Diff                        []program          `json:"diff"`
 	DiffCount                   int                `json:"diff_count"`
-	DiffTSUnmatched             []string           `json:"diff_ts_unmatched"`
+	DiffTsUnmatched             []string           `json:"diff_ts_unmatched"`
 	CompileTimeoutSeconds       float64            `json:"compile_timeout_seconds"`
 	RuntimeTimeoutSeconds       float64            `json:"runtime_timeout_seconds"`
 	Base                        string             `json:"base"`
@@ -133,28 +133,28 @@ func jsonTypesTool(root, scratch, head, given string) func() (string, error) {
 		if given != "" {
 			return filepath.Abs(given)
 		}
-		return cachedJSONTypes(root, scratch, head)
+		return cachedJsonTypes(root, scratch, head)
 	}
 }
 
-func execute(dir string, limit time.Duration, name string, args ...string) observation {
-	return executeWith(dir, limit, nil, name, args...)
+func execute(dir string, limit time.Duration, name string, arguments ...string) observation {
+	return executeWith(dir, limit, nil, name, arguments...)
 }
 
 // executeWith is execute with env appended to the command's environment, the process's own when the command has no
 // other. exec keeps the last of two values for one name, so an env entry wins over the process's.
-func executeWith(dir string, limit time.Duration, env []string, name string, args ...string) observation {
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
+func executeWith(dir string, limit time.Duration, env []string, name string, arguments ...string) observation {
+	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	command := exec.CommandContext(ctx, name, args...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Dir = dir
 	if name == "git" {
-		command.Env = toolchain.GitEnv("TZ=UTC")
+		command.Env = toolchain.GitEnvironment("TZ=UTC")
 	}
 	if filepath.Base(name) == "npm" {
-		command.Env = toolchain.Env()
+		command.Env = toolchain.Environment()
 	}
-	if len(args) > 0 && args[0] == "admission-lower" {
+	if len(arguments) > 0 && arguments[0] == "admission-lower" {
 		command.Env = append(os.Environ(), "GOMAXPROCS=1")
 	}
 	if len(env) > 0 {
@@ -166,40 +166,44 @@ func executeWith(dir string, limit time.Duration, env []string, name string, arg
 	// Capture runs it in its own process group, kills the group when ctx ends or the command exits, and reads each
 	// stream to its end, so no timer decides when the output is whole (#n3gk22h).
 	started := time.Now()
-	out, errout, err := childguard.Capture(ctx, command)
-	o := observation{Stdout: string(out), Stderr: string(errout), WallSeconds: time.Since(started).Seconds()}
-	if err != nil {
-		o.Exit = -1
-		if e, ok := err.(*exec.ExitError); ok {
-			o.Exit = e.ExitCode()
+	out, errout, captureError := childguard.Capture(timeoutContext, command)
+	observation := observation{Stdout: string(out), Stderr: string(errout), WallSeconds: time.Since(started).Seconds()}
+	if captureError != nil {
+		observation.Exit = -1
+		if exitError, ok := captureError.(*exec.ExitError); ok {
+			observation.Exit = exitError.ExitCode()
 		} else {
-			o.Error = err.Error()
+			observation.Error = captureError.Error()
 		}
 	}
-	if ctx.Err() != nil {
-		o.Error = "timeout"
-	} else if o.Exit < 0 && o.Error == "" {
-		o.Error = "crash"
+	if timeoutContext.Err() != nil {
+		observation.Error = "timeout"
+	} else if observation.Exit < 0 && observation.Error == "" {
+		observation.Error = "crash"
 	}
-	return o
+	return observation
 }
-func git(dir string, args ...string) (string, error) {
-	o := execute(dir, 60*time.Second, "git", args...)
-	if o.Exit != 0 || o.Error != "" {
-		return "", fmt.Errorf("git %v: %s %s", args, o.Error, o.Stderr)
+func git(dir string, arguments ...string) (string, error) {
+	observation := execute(dir, 60*time.Second, "git", arguments...)
+	if observation.Exit != 0 || observation.Error != "" {
+		return "", fmt.Errorf("git %v: %s %s", arguments, observation.Error, observation.Stderr)
 	}
-	return strings.TrimSpace(o.Stdout), nil
+	return strings.TrimSpace(observation.Stdout), nil
 }
 
 // crashed is any crash: a signal, a Go panic or a runtime fatal error.
-func crashed(o observation) bool {
-	return o.Error == "crash" || strings.Contains(o.Stderr, "panic:") || strings.Contains(o.Stderr, "fatal error:")
+func crashed(observation observation) bool {
+	return observation.Error == "crash" ||
+		strings.Contains(observation.Stderr, "panic:") ||
+		strings.Contains(observation.Stderr, "fatal error:")
 }
 
 // compilerCrash is the compiler's own crash, read from its output: a Go panic, or exit 4 with "adamic: compiler
 // bug" (#wjz8bc3). A signal or a runtime fatal error (an out-of-memory kill) may be the box's, never this.
-func compilerCrash(o observation) bool {
-	return o.Error == "" && ((strings.Contains(o.Stderr, "panic:") && !strings.Contains(o.Stderr, "fatal error:")) || (o.Exit == 4 && strings.Contains(o.Stderr, "adamic: compiler bug")))
+func compilerCrash(observation observation) bool {
+	return observation.Error == "" &&
+		((strings.Contains(observation.Stderr, "panic:") && !strings.Contains(observation.Stderr, "fatal error:")) ||
+			(observation.Exit == 4 && strings.Contains(observation.Stderr, "adamic: compiler bug")))
 }
 
 // crashFixed is a program the compiler crashed on at base and doesn't at head.
@@ -207,36 +211,41 @@ func crashFixed(base, head observation) bool {
 	return compilerCrash(base) && !crashed(head) && head.Error == ""
 }
 
-func compileClass(o observation) string {
-	if o.Error != "" || o.Exit < 0 || strings.Contains(o.Stderr, "panic:") || strings.Contains(o.Stderr, "fatal error:") {
+func compileClass(observation observation) string {
+	if observation.Error != "" ||
+		observation.Exit < 0 ||
+		strings.Contains(observation.Stderr, "panic:") ||
+		strings.Contains(observation.Stderr, "fatal error:") {
 		return "error"
 	}
-	if o.Exit == 0 {
+	if observation.Exit == 0 {
 		return "accepted"
 	}
-	if o.Exit == 1 && (strings.Contains(o.Stderr, "stage 0 can't lower") || strings.Contains(o.Stderr, "Adamic 0.1 refuses") || strings.Contains(o.Stderr, "error TS")) {
+	if observation.Exit == 1 && (strings.Contains(observation.Stderr, "stage 0 can't lower") ||
+		strings.Contains(observation.Stderr, "Adamic 0.1 refuses") ||
+		strings.Contains(observation.Stderr, "error TS")) {
 		return "refused"
 	}
 	return "error"
 }
-func classify(a, b observation) string {
-	if a.Error == "timeout" || b.Error == "timeout" {
+func classify(left, right observation) string {
+	if left.Error == "timeout" || right.Error == "timeout" {
 		return "compiler-timeout"
 	}
 	// A crash this change fixes is judged by head alone (Compiler's rule on #ppgk12h): newly accepted is held to
 	// Node as every admission is, and it's counted on its own line, "crashes fixed".
-	if crashFixed(a, b) {
-		if class := compileClass(b); class != "error" {
+	if crashFixed(left, right) {
+		if class := compileClass(right); class != "error" {
 			return "newly-" + class
 		}
 		return "compiler-error"
 	}
-	for _, o := range []observation{a, b} {
-		if crashed(o) {
+	for _, observation := range []observation{left, right} {
+		if crashed(observation) {
 			return "compiler-crash"
 		}
 	}
-	x, y := compileClass(a), compileClass(b)
+	x, y := compileClass(left), compileClass(right)
 	if x == "error" || y == "error" {
 		return "compiler-error"
 	}
@@ -249,27 +258,29 @@ func classify(a, b observation) string {
 	return "newly-refused"
 }
 
-// errVoid is a run that proved nothing about the change: a timeout or a missing native toolchain says the machine
+// errorVoid is a run that proved nothing about the change: a timeout or a missing native toolchain says the machine
 // was slow or unprovisioned, so the judge reruns it instead of charging the change. A mismatch or an unrecognised
 // compiler error is never void.
-var errVoid = errors.New("admission delta is void")
+var errorVoid = errors.New("admission delta is void")
 
 func main() {
 	os.Exit(exitCode(run(os.Args[1:])))
 }
 
 // exitCode is 0 for a run that held, 3 for a void one and 1 for anything else, printing the error.
-func exitCode(err error) int {
-	if err == nil {
+func exitCode(runError error) int {
+	if runError == nil {
 		return 0
 	}
-	fmt.Fprintln(os.Stderr, err)
-	if errors.Is(err, errVoid) {
+	// Ignored: the exit code below already says the run failed or was void, and a stderr that can't be written has
+	// nowhere left to say that this write failed.
+	fmt.Fprintln(os.Stderr, runError)
+	if errors.Is(runError, errorVoid) {
 		return 3
 	}
 	return 1
 }
-func run(args []string) error {
+func run(arguments []string) error {
 	flags := flag.NewFlagSet("adamic-admission-delta", flag.ContinueOnError)
 	base := flags.String("base", "", "base revision")
 	head := flags.String("head", "HEAD", "head revision")
@@ -277,33 +288,61 @@ func run(args []string) error {
 	baseLowerBinary := flags.String("base-lower-binary", "", "base compiler with admission-lower adapter")
 	headLowerBinary := flags.String("head-lower-binary", "", "head compiler with admission-lower adapter")
 	headBinary := flags.String("head-binary", "", "built head compiler")
-	jsonTypesBinary := flags.String("json-types", "", "built head oracle/json_types.go, which Node's run of a JSON program needs (built from head when absent)")
-	negativePath := flags.String("negative-witnesses", "cloud/admission-corpus/negative-witnesses.json", "ruled content-hash negative witnesses")
-	runtimeNotYetPath := flags.String("runtime-notyet-stops", "cloud/admission-corpus/runtime-notyet-stops.json", "ruled content-hash run-time NotYet stops")
-	backendDivergencesPath := flags.String("backend-divergences", "internal/oracle/testdata/backend_divergences.json", "ruled backend divergences, the rows internal/oracle pins")
-	heldStopsPath := flags.String("held-stops", "cloud/admission-corpus/held-stops.json", "both-stops a test holds, by exact path and stderr, which --agreement counts as checked stops")
-	openTasksPath := flags.String("open-tasks", "", "the tasks still open when the run was asked, one id a line without its #; --agreement requires it, and a pending sidecar naming any other task excuses nothing")
+	jsonTypesBinary := flags.String(
+		"json-types",
+		"",
+		"built head oracle/json_types.go, which Node's run of a JSON program needs (built from head when absent)",
+	)
+	negativePath := flags.String(
+		"negative-witnesses",
+		"cloud/admission-corpus/negative-witnesses.json",
+		"ruled content-hash negative witnesses",
+	)
+	runtimeNotYetPath := flags.String(
+		"runtime-notyet-stops",
+		"cloud/admission-corpus/runtime-notyet-stops.json",
+		"ruled content-hash run-time NotYet stops",
+	)
+	backendDivergencesPath := flags.String(
+		"backend-divergences",
+		"internal/oracle/testdata/backend_divergences.json",
+		"ruled backend divergences, the rows internal/oracle pins",
+	)
+	heldStopsPath := flags.String(
+		"held-stops",
+		"cloud/admission-corpus/held-stops.json",
+		"both-stops a test holds, by exact path and stderr, which --agreement counts as checked stops",
+	)
+	openTasksPath := flags.String(
+		"open-tasks",
+		"",
+		"the tasks still open when the run was asked, one id a line without its #; --agreement requires it, and a pending sidecar naming any other task excuses nothing",
+	)
 	manifestPath := flags.String("manifest", "", "pinned JSON corpus manifest")
 	generator := flags.String("manifest-generator", "", "generator path at head")
 	generatorRevision := flags.String("manifest-generator-revision", "", "generator source revision, defaults to head")
-	corpusDir := flags.String("corpus", "", "ad hoc corpus directory relative to head")
+	corpusDirectory := flags.String("corpus", "", "ad hoc corpus directory relative to head")
 	corpusFilter := flags.String("corpus-filter", "", "comma-separated corpus names; diff is always included")
 	shard := flags.String("shard", "", "partition non-diff inputs as i/N, 1-based")
 	budget := flags.Float64("budget", 0, "runtime budget in seconds; 0 means all, witnesses always run")
-	asJSON := flags.Bool("json", false, "emit JSON to stdout")
+	asJson := flags.Bool("json", false, "emit JSON to stdout")
 	limit := flags.Duration("timeout", 10*time.Second, "per-runtime command timeout")
 	workers := flags.Int("workers", runtime.GOMAXPROCS(0), "parallel classification workers")
 	compileLimit := flags.Duration("compile-timeout", 45*time.Second, "per-program compiler timeout")
 	givenSeed := flags.String("seed", "", "hex sampling seed, at least 8 bytes, in place of head's SHA-256")
-	agreement := flags.Bool("agreement", false, "run every program head accepts on Node and both backends, sanitized, with no base; --shard is then k/n by manifest order")
-	if err := flags.Parse(args); err != nil {
-		return err
+	agreement := flags.Bool(
+		"agreement",
+		false,
+		"run every program head accepts on Node and both backends, sanitized, with no base; --shard is then k/n by manifest order",
+	)
+	if parseError := flags.Parse(arguments); parseError != nil {
+		return parseError
 	}
 	given := map[string]bool{}
-	flags.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	flags.Visit(func(visited *flag.Flag) { given[visited.Name] = true })
 	if *agreement {
-		if err := agreementUsage(given, *manifestPath, *shard); err != nil {
-			return err
+		if agreementUsageError := agreementUsage(given, *manifestPath, *shard); agreementUsageError != nil {
+			return agreementUsageError
 		}
 	} else if given["open-tasks"] {
 		// Only the agreement mode reads a pending sidecar, so only it reads which tasks are open.
@@ -321,22 +360,28 @@ func run(args []string) error {
 		return fmt.Errorf("timeout must be positive")
 	}
 	if *givenSeed != "" {
-		if _, err := samplingSeed("", *givenSeed); err != nil {
-			return err
+		if _, samplingSeedError := samplingSeed("", *givenSeed); samplingSeedError != nil {
+			return samplingSeedError
 		}
 	}
-	root, err := git(".", "rev-parse", "--show-toplevel")
-	if err != nil {
-		return err
+	root, rootError := git(".", "rev-parse", "--show-toplevel")
+	if rootError != nil {
+		return rootError
 	}
-	negatives, err := readNegativeWitnesses(*negativePath)
-	if err != nil {
-		return err
+	negatives, readNegativeWitnessesError := readNegativeWitnesses(*negativePath)
+	if readNegativeWitnessesError != nil {
+		return readNegativeWitnessesError
 	}
-	fmt.Fprintf(os.Stderr, "negative witnesses: %d\n", len(negatives.Witnesses))
-	runtimeStops, err := readRuntimeNotYetStops(*runtimeNotYetPath)
-	if err != nil {
-		return err
+	if _, writeError := fmt.Fprintf(
+		os.Stderr,
+		"negative witnesses: %d\n",
+		len(negatives.Witnesses),
+	); writeError != nil {
+		return fmt.Errorf("writing the negative witnesses' count: %w", writeError)
+	}
+	runtimeStops, readRuntimeNotYetStopsError := readRuntimeNotYetStops(*runtimeNotYetPath)
+	if readRuntimeNotYetStopsError != nil {
+		return readRuntimeNotYetStopsError
 	}
 	// A run-time NotYet is a separate ruling from a type lie, never inside the witness list.
 	for hash := range runtimeStops.Stops {
@@ -344,58 +389,94 @@ func run(args []string) error {
 			return fmt.Errorf("program listed both as a negative witness and as a run-time NotYet: %s", hash)
 		}
 	}
-	divergences, err := readRuledBackendDivergences(*backendDivergencesPath)
-	if err != nil {
-		return err
+	divergences, readRuledBackendDivergencesError := readRuledBackendDivergences(*backendDivergencesPath)
+	if readRuledBackendDivergencesError != nil {
+		return readRuledBackendDivergencesError
 	}
 	if *agreement {
 		// Only the agreement mode reads the held stops: the ruling that made the list is how it judges, and the delta
 		// judges a newly accepted program as it did before.
-		heldStops, err := readHeldStops(*heldStopsPath)
-		if err != nil {
-			return err
+		heldStops, readHeldStopsError := readHeldStops(*heldStopsPath)
+		if readHeldStopsError != nil {
+			return readHeldStopsError
 		}
-		fmt.Fprintf(os.Stderr, "held stops: %d\n", len(heldStops.Stops))
-		openTasks, err := readOpenTasks(*openTasksPath)
-		if err != nil {
-			return err
+		if _, writeError := fmt.Fprintf(os.Stderr, "held stops: %d\n", len(heldStops.Stops)); writeError != nil {
+			return fmt.Errorf("writing the held stops' count: %w", writeError)
 		}
-		fmt.Fprintf(os.Stderr, "open tasks: %d\n", len(openTasks))
-		return runAgreement(agreementRun{root: root, head: *head, headBinary: *headBinary, headLowerBinary: *headLowerBinary, manifestPath: *manifestPath, shard: *shard, asJSON: *asJSON, limit: *limit, compileLimit: *compileLimit, workers: *workers, negatives: negatives, runtimeStops: runtimeStops, divergences: divergences, heldStops: heldStops, openTasks: openTasks, jsonTypesBinary: *jsonTypesBinary})
+		openTasks, readOpenTasksError := readOpenTasks(*openTasksPath)
+		if readOpenTasksError != nil {
+			return readOpenTasksError
+		}
+		if _, writeError := fmt.Fprintf(os.Stderr, "open tasks: %d\n", len(openTasks)); writeError != nil {
+			return fmt.Errorf("writing the open tasks' count: %w", writeError)
+		}
+		return runAgreement(agreementRun{
+			root:            root,
+			head:            *head,
+			headBinary:      *headBinary,
+			headLowerBinary: *headLowerBinary,
+			manifestPath:    *manifestPath,
+			shard:           *shard,
+			asJson:          *asJson,
+			limit:           *limit,
+			compileLimit:    *compileLimit,
+			workers:         *workers,
+			negatives:       negatives,
+			runtimeStops:    runtimeStops,
+			divergences:     divergences,
+			heldStops:       heldStops,
+			openTasks:       openTasks,
+			jsonTypesBinary: *jsonTypesBinary,
+		})
 	}
 	startedAll := time.Now()
-	result := report{Programs: []entry{}, RuledRuntimeStopPaths: []string{}, StaleRuntimeStops: []string{}, PendingRuntimeStops: []string{}, RuledBackendDivergencePaths: []string{}, Verdict: "pass", Phases: map[string]float64{}, Workers: *workers, Classification: "lowering-only"}
+	result := report{
+		Programs:                    []entry{},
+		RuledRuntimeStopPaths:       []string{},
+		StaleRuntimeStops:           []string{},
+		PendingRuntimeStops:         []string{},
+		RuledBackendDivergencePaths: []string{},
+		Verdict:                     "pass",
+		Phases:                      map[string]float64{},
+		Workers:                     *workers,
+		Classification:              "lowering-only",
+	}
 	result.NegativeWitnessCount = len(negatives.Witnesses)
 	result.RuntimeNotYetCount = len(runtimeStops.Stops)
 	result.BackendDivergenceCount = len(divergences.Divergences)
-	result.Base, err = git(root, "rev-parse", *base+"^{commit}")
-	if err != nil {
-		return err
+	var commitError error
+	result.Base, commitError = git(root, "rev-parse", *base+"^{commit}")
+	if commitError != nil {
+		return commitError
 	}
-	result.Head, err = git(root, "rev-parse", *head+"^{commit}")
-	if err != nil {
-		return err
+	result.Head, commitError = git(root, "rev-parse", *head+"^{commit}")
+	if commitError != nil {
+		return commitError
 	}
-	scratch, err := os.MkdirTemp("", "admission-delta-")
-	if err != nil {
-		return err
+	scratch, temporaryDirectoryError := os.MkdirTemp("", "admission-delta-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
+	// Ignored: the verdict is decided before this runs, and a scratch directory left behind holds only this run's
+	// checkouts and builds, which no later run reads.
 	defer os.RemoveAll(scratch)
 	checkout := func(sha, name string) (string, error) {
 		path := filepath.Join(scratch, name)
-		_, e := git(root, "worktree", "add", "--detach", path, sha)
-		return path, e
+		_, gitError := git(root, "worktree", "add", "--detach", path, sha)
+		return path, gitError
 	}
 	phaseStarted := time.Now()
-	headTree, err := checkout(result.Head, "head")
-	if err != nil {
-		return err
+	headTree, checkoutError := checkout(result.Head, "head")
+	if checkoutError != nil {
+		return checkoutError
 	}
+	// Ignored: the verdict is decided before this runs, and a worktree still registered once the scratch directory
+	// holding it is removed is one git prunes; every run checks out into a fresh scratch directory, so none collides.
 	defer git(root, "worktree", "remove", "--force", headTree)
 	result.Phases["checkout"] = time.Since(phaseStarted).Seconds()
 	provisionStarted := time.Now()
-	if err = prepareCheckout(root, headTree); err != nil {
-		return err
+	if prepareCheckoutError := prepareCheckout(root, headTree); prepareCheckoutError != nil {
+		return prepareCheckoutError
 	}
 	result.Phases["provision"] = time.Since(provisionStarted).Seconds()
 	result.Phases["checkout_and_provision"] = time.Since(phaseStarted).Seconds()
@@ -406,131 +487,139 @@ func run(args []string) error {
 		}
 		return cachedCompiler(root, scratch, sha, name)
 	}
-	b, err := build(result.Base, "base-build", *baseBinary)
-	if err != nil {
-		return err
+	baseCompiler, baseBuildError := build(result.Base, "base-build", *baseBinary)
+	if baseBuildError != nil {
+		return baseBuildError
 	}
-	baseLower := b
+	baseLower := baseCompiler
+	var baseLowerError error
 	if *baseLowerBinary != "" {
-		baseLower, err = filepath.Abs(*baseLowerBinary)
+		baseLower, baseLowerError = filepath.Abs(*baseLowerBinary)
 	} else if *baseBinary != "" {
-		baseLower, err = cachedCompiler(root, scratch, result.Base, "base-lower-build")
+		baseLower, baseLowerError = cachedCompiler(root, scratch, result.Base, "base-lower-build")
 	}
-	if err != nil {
-		return err
+	if baseLowerError != nil {
+		return baseLowerError
 	}
 	result.Phases["base_build"] = time.Since(phaseStarted).Seconds()
 	phaseStarted = time.Now()
-	h := b
+	headCompiler := baseCompiler
+	var headBuildError error
 	if result.Base != result.Head || *baseBinary != "" || *headBinary != "" {
-		h, err = build(result.Head, "head-build", *headBinary)
+		headCompiler, headBuildError = build(result.Head, "head-build", *headBinary)
 	}
-	if err != nil {
-		return err
+	if headBuildError != nil {
+		return headBuildError
 	}
-	headLower := h
+	headLower := headCompiler
+	var headLowerError error
 	if *headLowerBinary != "" {
-		headLower, err = filepath.Abs(*headLowerBinary)
+		headLower, headLowerError = filepath.Abs(*headLowerBinary)
 	} else if *headBinary != "" || *baseBinary != "" {
-		headLower, err = cachedCompiler(root, scratch, result.Head, "head-lower-build")
+		headLower, headLowerError = cachedCompiler(root, scratch, result.Head, "head-lower-build")
 	}
-	if err != nil {
-		return err
+	if headLowerError != nil {
+		return headLowerError
 	}
 	result.Phases["head_build"] = time.Since(phaseStarted).Seconds()
 	phaseStarted = time.Now()
-	var m manifest
+	var manifest manifest
 	if *manifestPath != "" {
-		data, e := os.ReadFile(*manifestPath)
-		if e != nil {
-			return e
+		data, readError := os.ReadFile(*manifestPath)
+		if readError != nil {
+			return readError
 		}
-		if e = json.Unmarshal(data, &m); e != nil {
-			return e
+		if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
+			return decodeError
 		}
-		if m.SHA != result.Head {
-			return fmt.Errorf("manifest sha %s differs from head %s", m.SHA, result.Head)
+		if manifest.Sha != result.Head {
+			return fmt.Errorf("manifest sha %s differs from head %s", manifest.Sha, result.Head)
 		}
-		result.ManifestBlob, err = git(root, "hash-object", *manifestPath)
-		if err != nil {
-			return err
+		var manifestBlobError error
+		result.ManifestBlob, manifestBlobError = git(root, "hash-object", *manifestPath)
+		if manifestBlobError != nil {
+			return manifestBlobError
 		}
-	} else if *corpusDir != "" {
-		c := corpus{Name: "adhoc", Programs: []program{}}
-		cleanCorpus := filepath.Clean(*corpusDir)
+	} else if *corpusDirectory != "" {
+		adhocCorpus := corpus{Name: "adhoc", Programs: []program{}}
+		cleanCorpus := filepath.Clean(*corpusDirectory)
 		if filepath.IsAbs(cleanCorpus) || cleanCorpus == ".." || strings.HasPrefix(cleanCorpus, "../") {
 			return fmt.Errorf("corpus must be inside head checkout")
 		}
 		start := filepath.Join(headTree, cleanCorpus)
-		err = filepath.WalkDir(start, func(path string, d os.DirEntry, e error) error {
-			if e != nil {
-				return e
+		walkError := filepath.WalkDir(start, func(path string, entry os.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
-			if !d.IsDir() && (strings.HasSuffix(path, ".a") || strings.HasSuffix(path, ".ts")) {
-				rel, e := filepath.Rel(headTree, path)
-				if e != nil {
-					return e
+			if !entry.IsDir() && (strings.HasSuffix(path, ".a") || strings.HasSuffix(path, ".ts")) {
+				rel, relativePathError := filepath.Rel(headTree, path)
+				if relativePathError != nil {
+					return relativePathError
 				}
-				blob, e := git(root, "rev-parse", result.Head+":"+filepath.ToSlash(rel))
-				if e != nil {
-					return e
+				blob, gitError := git(root, "rev-parse", result.Head+":"+filepath.ToSlash(rel))
+				if gitError != nil {
+					return gitError
 				}
-				c.Programs = append(c.Programs, program{filepath.ToSlash(rel), blob})
+				adhocCorpus.Programs = append(adhocCorpus.Programs, program{filepath.ToSlash(rel), blob})
 			}
 			return nil
 		})
-		if err != nil {
-			return err
+		if walkError != nil {
+			return walkError
 		}
-		m.Corpora = []corpus{c}
+		manifest.Corpora = []corpus{adhocCorpus}
 	} else {
 		return fmt.Errorf("--manifest or --corpus is required")
 	}
 	if *generator == "" {
-		*generator = m.Generator
+		*generator = manifest.Generator
 	}
 	if *generator != "" {
 		result.GeneratorRevision = result.Head
 		if *generatorRevision != "" {
-			result.GeneratorRevision, err = git(root, "rev-parse", *generatorRevision+"^{commit}")
-			if err != nil {
-				return err
+			var generatorRevisionError error
+			result.GeneratorRevision, generatorRevisionError = git(root, "rev-parse", *generatorRevision+"^{commit}")
+			if generatorRevisionError != nil {
+				return generatorRevisionError
 			}
 		}
-		result.GeneratorBlob, err = git(root, "rev-parse", result.GeneratorRevision+":"+*generator)
-		if err != nil {
-			return err
+		var generatorBlobError error
+		result.GeneratorBlob, generatorBlobError = git(root, "rev-parse", result.GeneratorRevision+":"+*generator)
+		if generatorBlobError != nil {
+			return generatorBlobError
 		}
 	}
-	for _, c := range m.Corpora {
-		if c.Name == "diff" {
+	for _, corpus := range manifest.Corpora {
+		if corpus.Name == "diff" {
 			return fmt.Errorf("manifest corpus name diff is reserved for computed revision coverage")
 		}
 	}
 	// Without --manifest no path is a listed program, so every changed .ts is reported as unmatched.
 	listed := map[string]bool{}
 	if *manifestPath != "" {
-		for _, c := range m.Corpora {
-			for _, p := range c.Programs {
-				listed[p.Path] = true
+		for _, corpus := range manifest.Corpora {
+			for _, program := range corpus.Programs {
+				listed[program.Path] = true
 			}
 		}
 	}
-	result.Diff, result.DiffTSUnmatched, err = changedPrograms(root, result.Base, result.Head, listed)
-	if err != nil {
-		return err
+	var changedProgramsError error
+	result.Diff, result.DiffTsUnmatched, changedProgramsError = changedPrograms(root, result.Base, result.Head, listed)
+	if changedProgramsError != nil {
+		return changedProgramsError
 	}
 	result.DiffCount = len(result.Diff)
-	m.Corpora = append([]corpus{{Name: "diff", Programs: result.Diff}}, m.Corpora...)
-	m.Corpora, result.CompleteCorpus, err = selectCorpora(m.Corpora, *corpusFilter, *shard)
-	if err != nil {
-		return err
+	manifest.Corpora = append([]corpus{{Name: "diff", Programs: result.Diff}}, manifest.Corpora...)
+	var selectCorporaError error
+	manifest.Corpora, result.CompleteCorpus, selectCorporaError = selectCorpora(manifest.Corpora, *corpusFilter, *shard)
+	if selectCorporaError != nil {
+		return selectCorporaError
 	}
 	result.CorpusFilter, result.Shard = *corpusFilter, *shard
-	result.Corpora = m.Corpora
-	seed, err := samplingSeed(result.Head, *givenSeed)
-	if err != nil {
-		return err
+	result.Corpora = manifest.Corpora
+	seed, samplingSeedError := samplingSeed(result.Head, *givenSeed)
+	if samplingSeedError != nil {
+		return samplingSeedError
 	}
 	result.SamplingSeed, result.SeedGiven = hex.EncodeToString(seed), *givenSeed != ""
 	result.BudgetSeconds = *budget
@@ -538,9 +627,17 @@ func run(args []string) error {
 	result.RuntimeTimeoutSeconds = limit.Seconds()
 	// held is every program's content hash, so a listed stop no program holds is seen after the run.
 	var held map[string]bool
-	result.Programs, held, err = verifyPrograms(root, headTree, result.Head, m.Corpora, negatives, runtimeStops)
-	if err != nil {
-		return err
+	var verifyProgramsError error
+	result.Programs, held, verifyProgramsError = verifyPrograms(
+		root,
+		headTree,
+		result.Head,
+		manifest.Corpora,
+		negatives,
+		runtimeStops,
+	)
+	if verifyProgramsError != nil {
+		return verifyProgramsError
 	}
 	result.Phases["manifest_and_verification"] = time.Since(phaseStarted).Seconds()
 	phaseStarted = time.Now()
@@ -549,9 +646,9 @@ func run(args []string) error {
 	var voids []string
 	for index := range result.Programs {
 		record := &result.Programs[index]
-		stopped, err := judge.stop(record, record.Head, nil)
-		if err != nil {
-			return err
+		stopped, stopError := judge.stop(record, record.Head, nil)
+		if stopError != nil {
+			return stopError
 		}
 		if stopped {
 			if record.Class != "darwin" {
@@ -559,17 +656,18 @@ func run(args []string) error {
 			}
 			continue
 		}
-		if err := judge.leaving(record); err != nil {
-			return err
+		if leavingError := judge.leaving(record); leavingError != nil {
+			return leavingError
 		}
 		if record.Head.Exit == 0 && record.Head.Error == "" {
-			revision, err := judge.revision(result.Head)
-			if err != nil {
-				return err
+			revision, revisionError := judge.revision(result.Head)
+			if revisionError != nil {
+				return revisionError
 			}
-			record.AppleImport, err = revision.apple(record.Path)
-			if err != nil {
-				return err
+			var appleError error
+			record.AppleImport, appleError = revision.apple(record.Path)
+			if appleError != nil {
+				return appleError
 			}
 		}
 		if record.Class == "newly-accepted" {
@@ -585,8 +683,8 @@ func run(args []string) error {
 	// The native build resolves clang as toolchain.Path does; without it every native observation would be a
 	// compilation failure the change didn't cause, so nothing runs and the run is void.
 	if len(selected) > 0 {
-		if _, e := toolchain.Path("clang"); e != nil {
-			voids = append(voids, "native toolchain missing: "+e.Error())
+		if _, pathError := toolchain.Path("clang"); pathError != nil {
+			voids = append(voids, "native toolchain missing: "+pathError.Error())
 			selected = nil
 		}
 	}
@@ -595,20 +693,29 @@ func run(args []string) error {
 		result.Verdict = "sampled"
 	}
 	started := time.Now()
-	runner := &programRunner{headTree: headTree, scratch: scratch, compiler: h, limit: *limit, negatives: negatives, runtimeStops: runtimeStops, divergences: divergences, jsonTypes: jsonTypesTool(root, scratch, result.Head, *jsonTypesBinary)}
+	runner := &programRunner{
+		headTree:     headTree,
+		scratch:      scratch,
+		compiler:     headCompiler,
+		limit:        *limit,
+		negatives:    negatives,
+		runtimeStops: runtimeStops,
+		divergences:  divergences,
+		jsonTypes:    jsonTypesTool(root, scratch, result.Head, *jsonTypesBinary),
+	}
 	for _, index := range selected {
 		record := &result.Programs[index]
 		record.Sampled = true
-		still, err := runner.runProgram(record, fmt.Sprintf("program-%d", index))
-		if err != nil {
-			return err
+		still, runProgramError := runner.runProgram(record, fmt.Sprintf("program-%d", index))
+		if runProgramError != nil {
+			return runProgramError
 		}
-		stopped, err := judge.stop(record, *record.NativeCompile, func() observation {
+		stopped, stopError := judge.stop(record, *record.NativeCompile, func() observation {
 			output := filepath.Join(scratch, fmt.Sprintf("base-native-%d", index))
-			return execute(headTree, *limit, b, "build", record.Path, "-o", output)
+			return execute(headTree, *limit, baseCompiler, "build", record.Path, "-o", output)
 		})
-		if err != nil {
-			return err
+		if stopError != nil {
+			return stopError
 		}
 		if stopped {
 			if record.Class != "darwin" {
@@ -616,9 +723,9 @@ func run(args []string) error {
 			}
 			continue
 		}
-		stale, err := runner.judgeProgram(record, index, still)
-		if err != nil {
-			return err
+		stale, judgeProgramError := runner.judgeProgram(record, index, still)
+		if judgeProgramError != nil {
+			return judgeProgramError
 		}
 		if *record.Agree {
 			result.NodeAgreements++
@@ -646,7 +753,8 @@ func run(args []string) error {
 			}
 		}
 	}
-	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns = runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
+	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns =
+		runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
 	// A listed stop no program held is judged only in a run that holds every corpus. Its path holding other
 	// bytes at head is an edit, stale as an agreeing stop is; a path absent at head is a program not landed
 	// yet, said as pending.
@@ -661,11 +769,11 @@ func run(args []string) error {
 			if held[hash] || darwinRows[stop.Path] {
 				continue
 			}
-			source, e := os.ReadFile(filepath.Join(headTree, stop.Path))
-			if errors.Is(e, os.ErrNotExist) {
+			source, readError := os.ReadFile(filepath.Join(headTree, stop.Path))
+			if errors.Is(readError, os.ErrNotExist) {
 				result.PendingRuntimeStops = append(result.PendingRuntimeStops, stop.Path)
-			} else if e != nil {
-				return e
+			} else if readError != nil {
+				return readError
 			} else if contentHash(source) != hash {
 				result.StaleRuntimeStops = append(result.StaleRuntimeStops, stop.Path)
 				result.Verdict = "fail"
@@ -698,13 +806,22 @@ func run(args []string) error {
 	sort.Strings(result.DarwinPaths)
 	sort.Strings(result.CrashFixedPaths)
 	result.DarwinCount = len(result.DarwinPaths)
-	fmt.Fprintf(os.Stderr, "darwin: %d (unjudged here; judged by the darwin witnesses)\n", result.DarwinCount)
-	fmt.Fprintf(os.Stderr, "ruled run-time stops: %d\n", result.RuledRuntimeStops)
-	fmt.Fprintf(os.Stderr, "ruled backend divergences: %d\n", result.RuledBackendDivergences)
-	fmt.Fprintf(os.Stderr, "runtime timeouts: %d runs timed out, %d retried alone, %d timed out again\n", result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns)
+	// summary is the run's counts and named programs for stderr, written at once below, so a stderr that can't take
+	// them fails the run rather than leaving a reader a summary cut short.
+	var summary strings.Builder
+	fmt.Fprintf(&summary, "darwin: %d (unjudged here; judged by the darwin witnesses)\n", result.DarwinCount)
+	fmt.Fprintf(&summary, "ruled run-time stops: %d\n", result.RuledRuntimeStops)
+	fmt.Fprintf(&summary, "ruled backend divergences: %d\n", result.RuledBackendDivergences)
+	fmt.Fprintf(
+		&summary,
+		"runtime timeouts: %d runs timed out, %d retried alone, %d timed out again\n",
+		result.TimedOutRuns,
+		result.RetriedRuns,
+		result.StillTimedOutRuns,
+	)
 	// diff_count is how many programs base..head added or changed, never how many differ from Node, so
 	// the line says so (#zhgxzjg, a 24 read as differences).
-	fmt.Fprintf(os.Stderr, "changed programs: %d\n", result.DiffCount)
+	fmt.Fprintf(&summary, "changed programs: %d\n", result.DiffCount)
 	// A fixed crash is said on its own line, never folded silently into admitted (Compiler on #ppgk12h).
 	crashesFixed := map[string]entry{}
 	for _, record := range result.Programs {
@@ -712,9 +829,15 @@ func run(args []string) error {
 			crashesFixed[record.Path] = record
 		}
 	}
-	fmt.Fprintf(os.Stderr, "crashes fixed: %d\n", len(result.CrashFixedPaths))
+	fmt.Fprintf(&summary, "crashes fixed: %d\n", len(result.CrashFixedPaths))
 	for _, path := range result.CrashFixedPaths {
-		fmt.Fprintf(os.Stderr, "crash fixed %s (%s): %s at head\n", path, crashesFixed[path].Corpus, crashesFixed[path].Class)
+		fmt.Fprintf(
+			&summary,
+			"crash fixed %s (%s): %s at head\n",
+			path,
+			crashesFixed[path].Corpus,
+			crashesFixed[path].Class,
+		)
 	}
 	// admitted counts every corpus, not the diff alone, so each admitted program is named with how it was judged:
 	// a caller that prints only the diff's rows can't then show fewer than the count (#1zscjp1, J-1x881sm).
@@ -726,9 +849,12 @@ func run(args []string) error {
 			admitted[record.Path] = record
 		}
 	}
-	fmt.Fprintf(os.Stderr, "admitted: %d\n", result.Admitted)
+	fmt.Fprintf(&summary, "admitted: %d\n", result.Admitted)
 	for _, path := range result.AdmittedPaths {
-		fmt.Fprintf(os.Stderr, "admitted %s (%s): %s\n", path, admitted[path].Corpus, admittedJudgment(admitted[path]))
+		fmt.Fprintf(&summary, "admitted %s (%s): %s\n", path, admitted[path].Corpus, admittedJudgment(admitted[path]))
+	}
+	if _, writeError := os.Stderr.WriteString(summary.String()); writeError != nil {
+		return fmt.Errorf("writing the run's summary: %w", writeError)
 	}
 	result.SamplingSize = len(selected)
 	result.BudgetUsedSeconds = time.Since(started).Seconds()
@@ -741,21 +867,25 @@ func run(args []string) error {
 		result.Verdict, result.Void = "void", true
 	}
 	result.Phases["total"] = time.Since(startedAll).Seconds()
-	if *asJSON {
-		if err = json.NewEncoder(os.Stdout).Encode(result); err != nil {
-			return err
+	if *asJson {
+		if encodeError := json.NewEncoder(os.Stdout).Encode(result); encodeError != nil {
+			return encodeError
 		}
 	} else {
-		fmt.Printf("admitted: %d\nverdict: %s\n", result.Admitted, result.Verdict)
-		for _, p := range result.Programs {
-			fmt.Printf("%s %s\n", p.Class, p.Path)
+		var text strings.Builder
+		fmt.Fprintf(&text, "admitted: %d\nverdict: %s\n", result.Admitted, result.Verdict)
+		for _, program := range result.Programs {
+			fmt.Fprintf(&text, "%s %s\n", program.Class, program.Path)
+		}
+		if _, writeError := os.Stdout.WriteString(text.String()); writeError != nil {
+			return fmt.Errorf("writing the report: %w", writeError)
 		}
 	}
 	if result.Verdict == "fail" {
 		return fmt.Errorf("admission delta failed")
 	}
 	if result.Void {
-		return fmt.Errorf("%w: %s", errVoid, result.VoidReason)
+		return fmt.Errorf("%w: %s", errorVoid, result.VoidReason)
 	}
 	return nil
 }
@@ -763,43 +893,58 @@ func run(args []string) error {
 // verifyPrograms holds every program of corpora, in their order, to head: a path outside the checkout, a program
 // that isn't a regular file, or a blob that isn't head's refuses the run. Each path makes one entry, its first
 // listing's, and a path listed twice with two blobs refuses the run. held is every program's content hash.
-func verifyPrograms(root, headTree, head string, corpora []corpus, negatives negativeWitnessList, runtimeStops runtimeNotYetStopList) ([]entry, map[string]bool, error) {
+func verifyPrograms(
+	root, headTree, head string,
+	corpora []corpus,
+	negatives negativeWitnessList,
+	runtimeStops runtimeNotYetStopList,
+) ([]entry, map[string]bool, error) {
 	programs := []entry{}
 	seen := map[string]string{}
 	held := map[string]bool{}
-	for _, c := range corpora {
-		for _, p := range c.Programs {
-			clean := filepath.ToSlash(filepath.Clean(p.Path))
-			if filepath.IsAbs(p.Path) || clean == ".." || strings.HasPrefix(clean, "../") {
-				return nil, nil, fmt.Errorf("unsafe program path %q", p.Path)
+	for _, corpus := range corpora {
+		for _, program := range corpus.Programs {
+			clean := filepath.ToSlash(filepath.Clean(program.Path))
+			if filepath.IsAbs(program.Path) || clean == ".." || strings.HasPrefix(clean, "../") {
+				return nil, nil, fmt.Errorf("unsafe program path %q", program.Path)
 			}
-			info, err := os.Lstat(filepath.Join(headTree, p.Path))
-			if err != nil {
-				return nil, nil, err
+			info, statError := os.Lstat(filepath.Join(headTree, program.Path))
+			if statError != nil {
+				return nil, nil, statError
 			}
 			if !info.Mode().IsRegular() {
-				return nil, nil, fmt.Errorf("program is not a regular file: %s", p.Path)
+				return nil, nil, fmt.Errorf("program is not a regular file: %s", program.Path)
 			}
-			blob, err := git(root, "rev-parse", head+":"+p.Path)
-			if err != nil {
-				return nil, nil, err
+			blob, gitError := git(root, "rev-parse", head+":"+program.Path)
+			if gitError != nil {
+				return nil, nil, gitError
 			}
-			if blob != p.Blob {
-				return nil, nil, fmt.Errorf("blob mismatch for %s: manifest %s head %s", p.Path, p.Blob, blob)
+			if blob != program.Blob {
+				return nil, nil, fmt.Errorf(
+					"blob mismatch for %s: manifest %s head %s",
+					program.Path,
+					program.Blob,
+					blob,
+				)
 			}
-			if previous, exists := seen[p.Path]; exists {
-				if previous != p.Blob {
-					return nil, nil, fmt.Errorf("conflicting blob for %s", p.Path)
+			if previous, exists := seen[program.Path]; exists {
+				if previous != program.Blob {
+					return nil, nil, fmt.Errorf("conflicting blob for %s", program.Path)
 				}
 				continue
 			}
-			seen[p.Path] = p.Blob
-			source, err := os.ReadFile(filepath.Join(headTree, p.Path))
-			if err != nil {
-				return nil, nil, err
+			seen[program.Path] = program.Blob
+			source, readError := os.ReadFile(filepath.Join(headTree, program.Path))
+			if readError != nil {
+				return nil, nil, readError
 			}
 			held[contentHash(source)] = true
-			programs = append(programs, entry{program: p, Corpus: c.Name, NegativeRelated: negativeRelated(p.Path, source, negatives), NotYetRelated: runtimeNotYetRelated(p.Path, source, runtimeStops)})
+			programs = append(programs, entry{
+				program:         program,
+				Corpus:          corpus.Name,
+				NegativeRelated: negativeRelated(program.Path, source, negatives),
+				NotYetRelated:   runtimeNotYetRelated(program.Path, source, runtimeStops),
+			})
 		}
 	}
 	return programs, held, nil
@@ -832,9 +977,15 @@ func timedOut(node, jsCompile, javascript, nativeCompile, native observation) []
 	var names []string
 	for _, command := range []struct {
 		name string
-		o    observation
-	}{{"node", node}, {"javascript compile", jsCompile}, {"javascript", javascript}, {"native compile", nativeCompile}, {"native", native}} {
-		if command.o.Error == "timeout" {
+		run  observation
+	}{
+		{"node", node},
+		{"javascript compile", jsCompile},
+		{"javascript", javascript},
+		{"native compile", nativeCompile},
+		{"native", native},
+	} {
+		if command.run.Error == "timeout" {
 			names = append(names, command.name)
 		}
 	}
@@ -848,8 +999,8 @@ func samplingSeed(head, given string) ([]byte, error) {
 		digest := sha256.Sum256([]byte(head))
 		return digest[:], nil
 	}
-	seed, err := hex.DecodeString(given)
-	if err != nil || len(seed) < 8 {
+	seed, decodeStringError := hex.DecodeString(given)
+	if decodeStringError != nil || len(seed) < 8 {
 		return nil, fmt.Errorf("--seed %q must be hex of at least 8 bytes", given)
 	}
 	return seed, nil
@@ -860,25 +1011,28 @@ func sample(programs []entry, seed []byte, seconds float64, limit time.Duration)
 	diff := []int{}
 	witnesses := []int{}
 	others := []int{}
-	for i, p := range programs {
-		related := p.NegativeRelated || p.NotYetRelated
-		if p.Class == "darwin" || p.Class == "moved-into-darwin" || p.Class == "platform-stop-without-apple" {
+	for index, program := range programs {
+		related := program.NegativeRelated || program.NotYetRelated
+		if program.Class == "darwin" ||
+			program.Class == "moved-into-darwin" ||
+			program.Class == "platform-stop-without-apple" {
 			continue
 		}
-		if p.Class != "newly-accepted" && !((related || p.AppleImport) && p.Head.Exit == 0 && p.Head.Error == "") {
+		if program.Class != "newly-accepted" &&
+			!((related || program.AppleImport) && program.Head.Exit == 0 && program.Head.Error == "") {
 			continue
 		}
-		if p.Corpus == "diff" {
-			diff = append(diff, i)
-		} else if p.Corpus == "witnesses" || related || p.AppleImport {
-			witnesses = append(witnesses, i)
+		if program.Corpus == "diff" {
+			diff = append(diff, index)
+		} else if program.Corpus == "witnesses" || related || program.AppleImport {
+			witnesses = append(witnesses, index)
 		} else {
-			others = append(others, i)
+			others = append(others, index)
 		}
 	}
-	sort.Slice(others, func(i, j int) bool { return programs[others[i]].Path < programs[others[j]].Path })
+	sort.Slice(others, func(left, right int) bool { return programs[others[left]].Path < programs[others[right]].Path })
 	random := rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(seed[:8]))))
-	random.Shuffle(len(others), func(i, j int) { others[i], others[j] = others[j], others[i] })
+	random.Shuffle(len(others), func(left, right int) { others[left], others[right] = others[right], others[left] })
 	take := len(others)
 	if seconds > 0 {
 		capacity := int(seconds/(5*limit.Seconds())) - len(diff) - len(witnesses)
@@ -891,6 +1045,25 @@ func sample(programs []entry, seed []byte, seconds float64, limit time.Duration)
 	}
 	return append(append(diff, witnesses...), others[:take]...), len(others) - take
 }
-func outputsAgree(a, b, c observation) bool {
-	return a.Error == "" && b.Error == "" && c.Error == "" && a.Exit >= 0 && a.Exit == b.Exit && a.Exit == c.Exit && a.Stdout == b.Stdout && a.Stdout == c.Stdout
+func outputsAgree(left, right, observation observation) bool {
+	return left.Error == "" &&
+		right.Error == "" &&
+		observation.Error == "" &&
+		left.Exit >= 0 &&
+		left.Exit == right.Exit &&
+		left.Exit == observation.Exit &&
+		left.Stdout == right.Stdout &&
+		left.Stdout == observation.Stdout
+}
+
+// ruled says a run that disagrees with Node passes as a ruled exception: a negative witness, a run-time stop or a
+// backend divergence.
+func (record entry) ruled() bool {
+	return record.NegativeWitness || record.RuledRuntimeStop || record.RuledBackendDivergence
+}
+
+// disagrees says a judged run neither agrees with Node nor passes as a ruled exception. Whether it is charged or void
+// is VoidReason's to say.
+func (record entry) disagrees() bool {
+	return record.Agree != nil && !*record.Agree && !record.ruled()
 }

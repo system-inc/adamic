@@ -25,7 +25,7 @@ import (
 	"strings"
 	"testing"
 
-	ssa "github.com/system-inc/cohere/static_single_assignment"
+	ssa "github.com/system-inc/cohere/modules/static_single_assignment"
 )
 
 // adamicPortRequest is what Adamic's test asks for.
@@ -209,6 +209,10 @@ func (oracleGraph) EachEdge(block *oracleBlock, visit func(ssa.BlockId, ssa.Edge
 	}
 }
 func (oracleGraph) EndsInReturn(block *oracleBlock) bool { return block.returns }
+
+// ThrowsAtLastInstruction is no: an Exceptional edge carries its block's final answer, as every edge did in cohere
+// before the answer was asked, so the oracle answers what the port reproduces.
+func (oracleGraph) ThrowsAtLastInstruction(f *oracleFunction, block *oracleBlock) bool { return false }
 func (oracleGraph) InstructionCount(f *oracleFunction, block *oracleBlock) int {
 	return len(block.instructions)
 }

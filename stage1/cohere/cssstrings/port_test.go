@@ -18,7 +18,9 @@ import (
 
 const repository = "../../.."
 
-const testCSSStringsShards = 292
+// Census 292 to 299 at cohere aba50ec7a: 8 .css files added under rules/tailwind/collapse/testdata and the
+// vendored preflight.css gone, each file a raw unit.
+const testCssStringsShards = 299
 
 // run is one execution's observable behavior.
 type run struct {
@@ -30,42 +32,49 @@ type run struct {
 // bounded configures a child command; Run and CombinedOutput below guard its output progress.
 // Silent builds and buffered children use childguard's 30-minute FirstOutput window;
 // after output starts, the default two-minute Stall allows over 3x the measured loaded gaps.
-func bounded(t *testing.T, name string, arguments ...string) *exec.Cmd {
-	t.Helper()
+func bounded(test *testing.T, name string, arguments ...string) *exec.Cmd {
+	test.Helper()
 	command := exec.Command(name, arguments...)
-	t.Cleanup(func() {
+	test.Cleanup(func() {
 		if command.Process != nil && command.ProcessState == nil {
-			_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			// Ignored: Kill fails only when the process group already exited, the state cleanup is reaching for.
+			syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 		}
 	})
 	return command
 }
 
-func execute(t *testing.T, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	command := bounded(t, name, arguments...)
+func execute(test *testing.T, environment []string, name string, arguments ...string) run {
+	test.Helper()
+	command := bounded(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	err := childguard.Run(command, childguard.Options{})
+	runError := childguard.Run(command, childguard.Options{})
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if runError != nil && !errors.As(runError, &exitError) {
+		test.Fatalf("running %s: %v", name, runError)
 	}
 	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}
 }
 
 // onNode runs a program's source on Node, through the oracle's runner, with its arguments.
-func onNode(t *testing.T, path string, arguments ...string) run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func onNode(test *testing.T, path string, arguments ...string) run {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return execute(t, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
+	return execute(
+		test,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }
 
 // stringsCorpus preserves the original enumeration, including duplicate texts as distinct cases.
@@ -75,229 +84,268 @@ type stringsCorpus struct {
 	raw   []string
 }
 
-func enumerateStrings(t *testing.T) stringsCorpus {
-	c := oracles.Enumerate(t)
-	return stringsCorpus{texts: c.Texts, paths: c.Paths, raw: c.Raw}
+func enumerateStrings(test *testing.T) stringsCorpus {
+	corpus := oracles.Enumerate(test)
+	return stringsCorpus{texts: corpus.Texts, paths: corpus.Paths, raw: corpus.Raw}
 }
 
-// TestCSSStrings builds each input once before the parallel units. ADAMIC_TEST_SHARD=i/n
+// TestCssStrings builds each input once before the parallel units. ADAMIC_TEST_SHARD=i/n
 // (zero-based i) selects units whose stable ordinal modulo n equals i; unset runs all.
 // Stable shard-NNN names use the same zero-based ordinals for direct -run selection.
 // No corpus is sampled: batch ranges, raw files, mutants and throughput sides form the census.
-// TestCSSStrings_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
+// TestCssStrings_NNN are top-level parallel units. ADAMIC_TEST_SHARD=i/n
 // selects stable ordinals modulo n locally; unset runs every unit. The gate uses
-// -run '^TestCSSStrings_NNN$'. Every original side and sanitizer/leak check stays.
+// -run '^TestCssStrings_NNN$'. Every original side and sanitizer/leak check stays.
 // Contiguous ranges are fixed by the pinned cohere commit (corpusfiles.CohereCommit)
 // and the generated grammar in enumerateStrings.
 
-func prepareCSSStringsSetup(t *testing.T) {
-	t.Helper()
+func prepareCssStringsSetup(test *testing.T) {
+	test.Helper()
 	stringsTopSetup.once.Do(func() {
-		corpus := enumerateStrings(t)
+		corpus := enumerateStrings(test)
 		units := stringsUnits(corpus)
-		if len(units) != testCSSStringsShards {
-			t.Fatalf("enumerated %d shards, declared %d", len(units), testCSSStringsShards)
+		if len(units) != testCssStringsShards {
+			test.Fatalf("enumerated %d shards, declared %d", len(units), testCssStringsShards)
 		}
-		verifyStringsUnion(t, corpus, units)
-		dir := stringsTopTempDir(t)
+		verifyStringsUnion(test, corpus, units)
+		dir := stringsTopTempDirectory(test)
 		cases := filepath.Join(dir, "cases.txt")
-		write(t, cases, stringsInput(corpus.texts))
+		write(test, cases, stringsInput(corpus.texts))
 		if keep := os.Getenv("ADAMIC_CSSSTRINGS_KEEP"); keep != "" {
-			write(t, keep, stringsInput(corpus.texts))
-			manifest, err := json.MarshalIndent(corpus.paths, "", "  ")
-			if err != nil {
-				t.Fatal(err)
+			write(test, keep, stringsInput(corpus.texts))
+			manifest, encodeError := json.MarshalIndent(corpus.paths, "", "  ")
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
-			write(t, keep+".files.json", manifest)
+			write(test, keep+".files.json", manifest)
 		}
-		goBinary := stringsPreparedOracle(t)
-		main, _ := filepath.Abs("main.ts")
-		build := stringsPreparedProgram(t, -1)
-		sanitized := stringsPreparedNative(t, -1, true)
-		fast := stringsPreparedNative(t, -1, false)
+		goBinary := stringsPreparedOracle(test)
+		main, mainPathError := filepath.Abs("main.ts")
+		if mainPathError != nil {
+			test.Fatal(mainPathError)
+		}
+		build := stringsPreparedProgram(test, -1)
+		sanitized := stringsPreparedNative(test, -1, true)
+		fast := stringsPreparedNative(test, -1, false)
 		// macOS's leaks tool needs the unsanitized product; Linux reuses sanitized.
 		mutants := make(map[string]stringsProgram)
 		mutantBinaries := make(map[string]string)
 		for index, mutation := range stringsMutations {
-			product := stringsPreparedProgram(t, index)
+			product := stringsPreparedProgram(test, index)
 			mutants[mutation.name] = product
-			mutantBinaries[mutation.name] = stringsPreparedNative(t, index, true)
+			mutantBinaries[mutation.name] = stringsPreparedNative(test, index, true)
 		}
 		library := os.Getenv("ADAMIC_CSSSTRINGS_LIBRARY")
-		script, _ := filepath.Abs("testdata/library.mjs")
-		goIdentity := stringsOracleIdentity(t, goBinary)
+		script, scriptPathError := filepath.Abs("testdata/library.mjs")
+		if scriptPathError != nil {
+			test.Fatal(scriptPathError)
+		}
+		goIdentity := stringsOracleIdentity(test, goBinary)
 		libraryIdentity := ""
 		if library != "" {
-			libraryIdentity = stringsOracleIdentity(t, library)
+			libraryIdentity = stringsOracleIdentity(test, library)
 		}
 		if library == "" {
-			t.Log("external library not checked: set ADAMIC_CSSSTRINGS_LIBRARY")
+			test.Log("external library not checked: set ADAMIC_CSSSTRINGS_LIBRARY")
 		}
-		fullWant := stringsSetupOracleAnswers(t, "Go", goBinary, nil, stringsInput(corpus.texts), goIdentity)
-		clean(t, "Go", fullWant)
+		fullWant := stringsSetupOracleAnswers(test, "Go", goBinary, nil, stringsInput(corpus.texts), goIdentity)
+		clean(test, "Go", fullWant)
 		stringsTopSetup.units = units
-		stringsTopSetup.run = func(t *testing.T, unit stringsUnit) {
-			t.Logf("%s: %s range [%d,%d), side %s, %d case IDs", unit.name, unit.kind, unit.lo, unit.hi, unit.side, len(unit.ids))
+		stringsTopSetup.run = func(test *testing.T, unit stringsUnit) {
+			test.Logf(
+				"%s: %s range [%d,%d), side %s, %d case IDs",
+				unit.name,
+				unit.kind,
+				unit.lo,
+				unit.hi,
+				unit.side,
+				len(unit.ids),
+			)
 			start := time.Now()
 			defer func() {
 				if elapsed := time.Since(start); elapsed > 60*time.Second {
-					t.Errorf("invalid test unit %s: wall %s exceeds 60s", unit.name, elapsed)
+					test.Errorf("invalid test unit %s: wall %s exceeds 60s", unit.name, elapsed)
 				}
 			}()
 			switch unit.kind {
 			case "batch":
-				path := filepath.Join(t.TempDir(), "cases.txt")
-				write(t, path, stringsInput(corpus.texts[unit.lo:unit.hi]))
-				want := stringsBatchGoAnswers(t, goBinary, goIdentity, corpus, unit)
-				clean(t, "Go", want)
+				path := filepath.Join(test.TempDir(), "cases.txt")
+				write(test, path, stringsInput(corpus.texts[unit.lo:unit.hi]))
+				want := stringsBatchGoAnswers(test, goBinary, goIdentity, corpus, unit)
+				clean(test, "Go", want)
 				for _, side := range []struct {
 					name   string
 					result run
 				}{
-					{"native", stringsExecute(t, stringsSanitizerEnvironment(false), sanitized, "--batch", path)},
-					{"Node", stringsOnNode(t, main, "--batch", path)},
-					{"JavaScript backend", stringsOnNode(t, build.javascript, "--batch", path)},
+					{"native", stringsExecute(test, stringsSanitizerEnvironment(false), sanitized, "--batch", path)},
+					{"Node", stringsOnNode(test, main, "--batch", path)},
+					{"JavaScript backend", stringsOnNode(test, build.javascript, "--batch", path)},
 				} {
-					clean(t, side.name, side.result)
-					checkStringsOutput(t, unit, side.name, side.result.stdout, want.stdout)
+					clean(test, side.name, side.result)
+					checkStringsOutput(test, unit, side.name, side.result.stdout, want.stdout)
 				}
-				stringsLeaks(t, sanitized, fast, "--batch", path)
+				stringsLeaks(test, sanitized, fast, "--batch", path)
 				if library != "" {
-					answer := stringsBatchPrettierAnswers(t, library, libraryIdentity, corpus, unit)
-					clean(t, "Prettier", answer)
-					checkStringsOutput(t, unit, "Prettier", answer.stdout, want.stdout)
+					answer := stringsBatchPrettierAnswers(test, library, libraryIdentity, corpus, unit)
+					clean(test, "Prettier", answer)
+					checkStringsOutput(test, unit, "Prettier", answer.stdout, want.stdout)
 				}
 			case "raw":
-				path := filepath.Join(t.TempDir(), "raw.css")
+				path := filepath.Join(test.TempDir(), "raw.css")
 				text := corpus.raw[unit.lo]
-				write(t, path, []byte(text))
+				write(test, path, []byte(text))
 				for _, single := range []bool{false, true} {
-					args := []string{path}
+					arguments := []string{path}
 					pref := "d"
 					if single {
-						args = append(args, "--single")
+						arguments = append(arguments, "--single")
 						pref = "s"
 					}
-					singleCase := filepath.Join(t.TempDir(), "single.txt")
-					write(t, singleCase, []byte(pref+stringsEncode.Replace(text)+"\n"))
-					expected := stringsRawGoAnswer(t, goBinary, goIdentity, corpus, unit.lo, pref)
-					clean(t, "Go raw", expected)
-					decoded := strings.NewReplacer(`\n`, "\n", `\r`, "\r", `\t`, "\t", `\\`, `\`).Replace(strings.TrimSuffix(string(expected.stdout), "\n"))
-					for _, r := range []run{stringsExecute(t, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, args...), stringsOnNode(t, main, args...)} {
-						clean(t, "raw", r)
-						equal(t, "raw "+pref, r.stdout, []byte(decoded))
+					singleCase := filepath.Join(test.TempDir(), "single.txt")
+					write(test, singleCase, []byte(pref+stringsEncode.Replace(text)+"\n"))
+					expected := stringsRawGoAnswer(test, goBinary, goIdentity, corpus, unit.lo, pref)
+					clean(test, "Go raw", expected)
+					decoded := strings.NewReplacer(`\n`, "\n", `\r`, "\r", `\t`, "\t", `\\`, `\`).Replace(
+						strings.TrimSuffix(string(expected.stdout), "\n"),
+					)
+					for _, run := range []run{
+						stringsExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...),
+						stringsOnNode(test, main, arguments...),
+					} {
+						clean(test, "raw", run)
+						equal(test, "raw "+pref, run.stdout, []byte(decoded))
 					}
 				}
 			case "mutant":
 				want := fullWant
-				clean(t, "Go", want)
+				clean(test, "Go", want)
 				mutation := stringsMutations[unit.lo]
-				for _, r := range []run{
-					stringsExecute(t, stringsSanitizerEnvironment(false), mutantBinaries[mutation.name], "--batch", cases),
-					stringsOnNode(t, mutants[mutation.name].main, "--batch", cases),
+				for _, run := range []run{
+					stringsExecute(
+						test,
+						stringsSanitizerEnvironment(false),
+						mutantBinaries[mutation.name],
+						"--batch",
+						cases,
+					),
+					stringsOnNode(test, mutants[mutation.name].main, "--batch", cases),
 				} {
-					clean(t, "mutant", r)
-					if bytes.Equal(r.stdout, want.stdout) {
-						t.Fatal("mutant survived")
+					clean(test, "mutant", run)
+					if bytes.Equal(run.stdout, want.stdout) {
+						test.Fatal("mutant survived")
 					}
-					a, b := strings.Split(string(r.stdout), "\n"), strings.Split(string(want.stdout), "\n")
-					for i := range b {
-						if i >= len(a) || a[i] != b[i] {
-							t.Logf("mutant %s caught by %s holding batch case %d", mutation.name, unit.name, i)
+					gotLines, wantLines := strings.Split(
+						string(run.stdout),
+						"\n",
+					), strings.Split(string(want.stdout), "\n")
+					for index := range wantLines {
+						if index >= len(gotLines) || gotLines[index] != wantLines[index] {
+							test.Logf("mutant %s caught by %s holding batch case %d", mutation.name, unit.name, index)
 							break
 						}
 					}
 				}
 			case "throughput":
 				want := fullWant
-				clean(t, "Go", want)
+				clean(test, "Go", want)
 				side := unit.side
 				command := goBinary
-				args := []string{cases}
+				arguments := []string{cases}
 				switch side {
 				case "native":
 					command = fast
-					args = []string{"--batch", cases}
+					arguments = []string{"--batch", cases}
 				case "Node":
-					runner, _ := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					runner, runnerPathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+					if runnerPathError != nil {
+						test.Fatal(runnerPathError)
+					}
 					command = "node"
-					args = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
+					arguments = []string{"--disable-warning=ExperimentalWarning", runner, main, "--batch", cases}
 				case "Prettier":
 					if library == "" {
-						t.Log("external library not checked: set ADAMIC_CSSSTRINGS_LIBRARY")
+						test.Log("external library not checked: set ADAMIC_CSSSTRINGS_LIBRARY")
 						return
 					}
 					command = "node"
-					args = []string{script, library, cases}
+					arguments = []string{script, library, cases}
 				}
 				var elapsed time.Duration
 				for round := 0; round < 3; round++ {
 					start := time.Now()
-					answer := stringsExecute(t, nil, command, args...)
+					answer := stringsExecute(test, nil, command, arguments...)
 					elapsed += time.Since(start)
-					clean(t, side, answer)
-					equal(t, side, answer.stdout, want.stdout)
+					clean(test, side, answer)
+					equal(test, side, answer.stdout, want.stdout)
 				}
-				t.Logf("throughput %s %.1f texts/s, 3 process runs %.6fs (startup, input, escaping, output included; build excluded)", side, float64(len(corpus.texts)*2*3)/elapsed.Seconds(), elapsed.Seconds())
+				test.Logf(
+					"throughput %s %.1f texts/s, 3 process runs %.6fs (startup, input, escaping, output included; build excluded)",
+					side,
+					float64(len(corpus.texts)*2*3)/elapsed.Seconds(),
+					elapsed.Seconds(),
+				)
 			default:
-				t.Fatalf("unknown unit %q", unit.kind)
+				test.Fatalf("unknown unit %q", unit.kind)
 			}
 		}
 	})
 }
 
-func runCSSStringsShard(t *testing.T, ordinal int) {
-	t.Helper()
+func runCssStringsShard(test *testing.T, ordinal int) {
+	test.Helper()
 	// Fetch shared products once per process before starting this shard's clock.
-	prepareCSSStringsSetup(t)
+	prepareCssStringsSetup(test)
 	if stringsTopSetup.run == nil {
-		t.Fatal("shared setup did not complete")
+		test.Fatal("shared setup did not complete")
 	}
-	timer := time.AfterFunc(90*time.Second, func() { panic(fmt.Sprintf("cooked TestCSSStrings_%03d: case deadline exceeded 90s", ordinal)) })
+	timer := time.AfterFunc(
+		90*time.Second,
+		func() { panic(fmt.Sprintf("cooked TestCssStrings_%03d: case deadline exceeded 90s", ordinal)) },
+	)
 	defer timer.Stop()
 	started := time.Now()
 	defer func() {
 		if elapsed := time.Since(started); elapsed > 60*time.Second {
-			t.Errorf("invalid top-level unit: %s exceeds 60s", elapsed)
+			test.Errorf("invalid top-level unit: %s exceeds 60s", elapsed)
 		}
 	}()
 	if stringsTopSetup.run == nil {
-		t.Fatal("shared setup did not complete")
+		test.Fatal("shared setup did not complete")
 	}
-	selected := selectedStringsUnits(t, stringsTopSetup.units)
+	selected := selectedStringsUnits(test, stringsTopSetup.units)
 	for _, unit := range selected {
 		if unit.name == stringsTopSetup.units[ordinal].name {
-			stringsTopSetup.run(t, unit)
+			stringsTopSetup.run(test, unit)
 			return
 		}
 	}
-	t.Skip("excluded by ADAMIC_TEST_SHARD")
+	test.Skip("excluded by ADAMIC_TEST_SHARD")
 }
 
-func write(t *testing.T, path string, b []byte) {
-	t.Helper()
-	if err := os.WriteFile(path, b, 0644); err != nil {
-		t.Fatal(err)
+func write(test *testing.T, path string, data []byte) {
+	test.Helper()
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 }
-func clean(t *testing.T, name string, r run) {
-	t.Helper()
-	if r.exitCode != 0 || len(r.stderr) > 0 {
-		t.Fatalf("%s exit %d stderr %s", name, r.exitCode, r.stderr)
+func clean(test *testing.T, name string, run run) {
+	test.Helper()
+	if run.exitCode != 0 || len(run.stderr) > 0 {
+		test.Fatalf("%s exit %d stderr %s", name, run.exitCode, run.stderr)
 	}
 }
-func equal(t *testing.T, name string, a, b []byte) {
-	t.Helper()
-	if !bytes.Equal(a, b) {
-		i := 0
-		for i < len(a) && i < len(b) && a[i] == b[i] {
-			i++
+func equal(test *testing.T, name string, left, right []byte) {
+	test.Helper()
+	if !bytes.Equal(left, right) {
+		index := 0
+		for index < len(left) && index < len(right) && left[index] == right[index] {
+			index++
 		}
-		t.Fatalf("%s first byte difference at %d (lengths %d/%d)", name, i, len(a), len(b))
+		test.Fatalf("%s first byte difference at %d (lengths %d/%d)", name, index, len(left), len(right))
 	}
 }
 
 // stringsPreparedOracle is the Go side, cohere with testdata/bridge.go and the driver testdata/go_driver.go its overlay
 // lays over it, a product (buildcache.GoBuildIn) built ahead. The overlay names this checkout's paths, so it sits in a
 // temporary directory and is never part of the product (#tqrqx60).
-func stringsPreparedOracle(t *testing.T) string { return oracles.Printer(t) }
+func stringsPreparedOracle(test *testing.T) string { return oracles.Printer(test) }

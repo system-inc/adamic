@@ -20,8 +20,8 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	"github.com/system-inc/cohere/internal/lint/registry"
-	"github.com/system-inc/cohere/internal/lint/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/registry"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
 )
 
 func written(text string) string {
@@ -60,7 +60,7 @@ func main() {
 	started := time.Now()
 	fs := bundled.WrapFS(osvfs.FS())
 	host := compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, fs, nil)
+	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 	if config == nil || len(diagnostics) > 0 || len(config.Errors) > 0 {
 		panic("invalid tsconfig")
 	}
@@ -85,7 +85,11 @@ func main() {
 			}
 		}
 	}
-	program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue})
+	options := compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue}
+	program, programError := compiler.NewProgram(context.Background(), options)
+	if programError != nil {
+		panic(programError)
+	}
 	// Force checker pool initialization into load, just as the native bridge does.
 	if len(roots) > 0 {
 		_, release := program.GetTypeCheckerForFile(context.Background(), program.GetSourceFile(roots[0]))

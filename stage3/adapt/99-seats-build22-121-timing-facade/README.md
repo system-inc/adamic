@@ -9,6 +9,7 @@ Adamic’s ruling on #bbssdcy, Nov 22 at about 22:58Z, from `tail-proposals-2230
 > "Compiler accepts" below means under the split; "mine" means I read the head.
 >
 > **Build:**
+>
 > - **121** (1): yes, the facade, mine. Proof owed first: HR-Time fixes `timeOrigin` for a realm's life, so the facade copies it once; show our host's `performance.timeOrigin` reads one value across a wait, natively and on Node, and that nothing in tsc writes or rereads it expecting change.
 
 Adamic's Nov 23 answer:
@@ -31,12 +32,12 @@ The round 1 lane audit's `tmp-audit/time-origin.ts` imports Adamic's modeled Nod
 
 Round 1's lane audit includes `tmp-audit/reader-trace.cjs` and its trace for the tree immediately before family 121. The script builds a program rooted at all TypeScript sources of that input. It collects each spelling of `timeOrigin`, resolves symbols through the checker, and asks the language service for references to those symbols and the slot and its aliases. The full stage3 apply succeeded. The checker program covers 713 source files, including 38 in `src/harness`. The lane audit contains the 77 reference and spelling records, with the exact source line and the checker or syntax classification. The table uses before-snapshot coordinates. The facade moves the guard's host read into the local initializer and keeps the separate event read.
 
-| Site | Source | Use |
-| --- | --- | --- |
-| `src/compiler/performanceCore.ts:17` | `readonly timeOrigin: number;` | The internal `PerformanceTime` member, inherited by `Performance` at line 21. |
-| `src/compiler/performanceCore.ts:73` | `if (typeof performance.timeOrigin === "number" && typeof performance.now === "function") {` | Checks availability and type once during initialization. |
-| `src/compiler/performance.ts:184` | `timeorigin = perfHooks.performance.timeOrigin;` | Copies the host origin into the compiler’s own lowercase baseline on enable. It does not compare origins between enables. |
-| `src/lib/dom.generated.d.ts:27450`, `src/lib/webworker.generated.d.ts:8152` | `readonly timeOrigin: DOMHighResTimeStamp;` | Ambient library declarations. |
+| Site                                                                        | Source                                                                                       | Use                                                                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/compiler/performanceCore.ts:17`                                        | `readonly timeOrigin: number;`                                                               | The internal `PerformanceTime` member, inherited by `Performance` at line 21.                                             |
+| `src/compiler/performanceCore.ts:73`                                        | `if (typeof performance.timeOrigin === "number" && typeof performance.now === "function") {` | Checks availability and type once during initialization.                                                                  |
+| `src/compiler/performance.ts:184`                                           | `timeorigin = perfHooks.performance.timeOrigin;`                                             | Copies the host origin into the compiler’s own lowercase baseline on enable. It does not compare origins between enables. |
+| `src/lib/dom.generated.d.ts:27450`, `src/lib/webworker.generated.d.ts:8152` | `readonly timeOrigin: DOMHighResTimeStamp;`                                                  | Ambient library declarations.                                                                                             |
 
 The original object comes from `const { performance } = perfHooks;` (core line 36) or the browser binding returned as `performance,` (line 55). `const p = tryGetPerformance();` (line 63) and `const { shouldWriteNativeEvents, performance } = p;` (line 65) carry the object to the store. At lines 74 and 84 the stores are `hooks.performanceTime = performance;` and `hooks.performance = performance;`. The former is checked for presence at line 78. The returned container is cached by `const nativePerformanceHooks = tryGetPerformanceHooks();` (line 90), and its timing field is read into `const nativePerformanceTime = nativePerformanceHooks?.performanceTime;` (line 91). Line 103 uses this alias for presence and the receiver-held `nativePerformanceTime.now()`. No caller compares the timing slot's identity with the event slot.
 

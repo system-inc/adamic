@@ -26,23 +26,23 @@ def run(label,file,old,new,test,reason,extra=None,expected=None):
  results.append(dict(mutant=label,command=command,exit=process.returncode,failed_tests=failed,reason=reason))
  (out/'mutants.json').write_text(json.dumps(results,indent=2)+'\n')
  print(label,failed,flush=True)
-run('missing-case','registered_units_test.go','\t{"TestBridgeABI", "abi", "", 0, bridgeABI},\n','','^TestBridgeUnitsCoverEveryPiece$','bridge coverage count')
+run('missing-case','registered_units_test.go','\t{"TestBridgeAbi", "abi", "", 0, bridgeAbi},\n','','^TestBridgeUnitsCoverEveryPiece$','bridge coverage count')
 run('missing-position','units_test.go','positions := make([]int, count)','positions := make([]int, count-1)','^TestBridgeUnitsCoverEveryPiece$','query coverage count')
 run('duplicate-owners','units_test.go','&& index%count == shard','&& count > 0 && shard >= 0','^TestBridgeUnitsCoverEveryPiece$','shard coverage')
 run('ignore-digest','product_cache_test.go','if hashes[name] != fmt.Sprintf','if false && hashes[name] != fmt.Sprintf','^TestBridgeProductCacheIsVerified$','corrupt product was accepted')
 run('ignore-product-count','product_cache_test.go','if len(hashes) != len(bridgeProductNames)','if false && len(hashes) != len(bridgeProductNames)','^TestBridgeProductCacheIsVerified$','wrong product count was accepted')
-run('rebuild-product','product_cache_test.go','err = bridgeProductCheck(directory)','err = build(directory)\n\t\tif err == nil { err = bridgeProductCheck(directory) }','^TestBridgeProductCacheIsVerified$','product was rebuilt')
-run('budget-enforced','units_test.go','begun := time.Now()','begun := time.Now().Add(-61*time.Second)','^TestBridgeABI$','bridge unit exceeded 60 seconds',expected=['TestBridgeABI'])
-run('budget-log-only','units_test.go','begun := time.Now()','begun := time.Now().Add(-61*time.Second)','^TestBridgeABI$','over the 60-second budget',extra={'ADAMIC_UNIT_BUDGET':'0'},expected=[])
-old='observed := r.answers("native-asan", r.product("native-asan"), arguments, false)'
+run('rebuild-product','product_cache_test.go','return directory, bridgeProductCheck(directory)','if buildError := build(directory); buildError != nil {\n\t\treturn directory, buildError\n\t}\n\treturn directory, bridgeProductCheck(directory)','^TestBridgeProductCacheIsVerified$','product was rebuilt')
+run('budget-enforced','units_test.go','begun := time.Now()','begun := time.Now().Add(-61*time.Second)','^TestBridgeAbi$','bridge unit exceeded 60 seconds',expected=['TestBridgeAbi'])
+run('budget-log-only','units_test.go','begun := time.Now()','begun := time.Now().Add(-61*time.Second)','^TestBridgeAbi$','over the 60-second budget',extra={'ADAMIC_UNIT_BUDGET':'0'},expected=[])
+old='observed := run.answers("native-asan", run.product("native-asan"), arguments, false)'
 new='''nativeArguments := append([]string(nil), arguments...)
  if file == "sample.ts" {
- data, err := os.ReadFile(arguments[1]); if err != nil { r.t.Fatal(err) }
- path := filepath.Join(r.scratch, "planted.tsv")
+ data, err := os.ReadFile(arguments[1]); if err != nil { run.test.Fatal(err) }
+ path := filepath.Join(run.scratch, "planted.tsv")
  data = bytes.Replace(data, []byte("\\t0\\n"), []byte("\\t14\\n"), 1)
- if err := os.WriteFile(path, data, 0600); err != nil { r.t.Fatal(err) }
+ if err := os.WriteFile(path, data, 0600); err != nil { run.test.Fatal(err) }
  nativeArguments[1] = path
  }
- observed := r.answers("native-asan", r.product("native-asan"), nativeArguments, false)'''
+ observed := run.answers("native-asan", run.product("native-asan"), nativeArguments, false)'''
 for shard in range(4):
  run('planted-shard-'+str(shard),'units_test.go',old,new,'^TestBridge(OracleSample|TimingRound1Sample)$','native oracle mismatch' if shard==3 else ('PASS' if shard==0 else 'skip'),extra={'ADAMIC_TEST_SHARD':str(shard)+'/4'},expected=['TestBridgeOracleSample'] if shard==3 else [])

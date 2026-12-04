@@ -1,12 +1,13 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -353,9 +353,6 @@
- 	if l.unlowerable != nil {
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -381,9 +381,6 @@
+ 	if lowering.unlowerable != nil {
  		var kept error
- 		for _, stop := range l.firstLinkUnlowerables {
--			if l.firstLinkSkipsAt(firstLinkStopSite(stop)) {
+ 		for _, stop := range lowering.firstLinkUnlowerables {
+-			if lowering.firstLinkSkipsAt(firstLinkStopSite(stop)) {
 -				continue
 -			}
- 			if err := l.firstLinkPass("unlowerable", false, stop, nil); err != nil && kept == nil {
- 				kept = err
- 			}
+ 			if firstLinkPassError := lowering.firstLinkPass(
+ 				"unlowerable",
+ 				false,

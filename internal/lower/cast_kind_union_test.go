@@ -24,8 +24,8 @@ interface ElementAccessExpression extends Expression { readonly kind: SyntaxKind
 // A cast from an open-kind interface to a union of kinded interfaces (#b5w3ycg slice 4, Adamic's Nov 3 ruling)
 // lowers in .ts to one tag test over exactly the target members' kinds, with the cast's own message, and a read
 // through the result is checked, by the members' views. The program agrees with Node.
-func TestKindUnionCastLowers(t *testing.T) {
-	t.Parallel()
+func TestKindUnionCastLowers(test *testing.T) {
+	test.Parallel()
 	source := kindUnionModel + `function target(node: Node): Expression {
 	const access = node as PropertyAccessExpression | ElementAccessExpression;
 	return access.expression;
@@ -35,14 +35,20 @@ const property: PropertyAccessExpression = { kind: SyntaxKind.PropertyAccessExpr
 const element: ElementAccessExpression = { kind: SyntaxKind.ElementAccessExpression, pos: 4, end: 6, expression: property, argumentExpression: id };
 console.log(String(target(property).pos) + ' ' + String(target(element).end));
 `
-	program := lowersAndAgreesWithNodeAs(t, source, ".ts")
+	program := lowersAndAgreesWithNodeAs(test, source, ".ts")
 	casts, reads := 0, 0
 	inspect := func(node any) bool {
 		switch node := node.(type) {
 		case ir.CheckedCast:
 			casts++
 			if node.Field != "kind" || len(node.Allowed) != 2 || node.FieldType != ir.Number || !node.CheckedFields {
-				t.Errorf("the cast tests %q against %d values of type %v, checked fields %v; want kind against the two members' kinds", node.Field, len(node.Allowed), node.FieldType, node.CheckedFields)
+				test.Errorf(
+					"the cast tests %q against %d values of type %v, checked fields %v; want kind against the two members' kinds",
+					node.Field,
+					len(node.Allowed),
+					node.FieldType,
+					node.CheckedFields,
+				)
 			}
 			// The checker orders a union's members by type id, so the kinds and the message follow its order.
 			kinds := map[float64]bool{}
@@ -52,16 +58,18 @@ console.log(String(target(property).pos) + ' ' + String(target(element).end));
 				}
 			}
 			if len(kinds) != 2 || !kinds[211] || !kinds[212] {
-				t.Errorf("the cast allows %#v, want exactly the kinds 211 and 212", node.Allowed)
+				test.Errorf("the cast allows %#v, want exactly the kinds 211 and 212", node.Allowed)
 			}
-			if !strings.HasPrefix(node.Message, "cast failed: this Node is not a ") || !strings.Contains(node.Message, "PropertyAccessExpression") || !strings.Contains(node.Message, "ElementAccessExpression") {
-				t.Errorf("message %q, want the cast's own, naming both members", node.Message)
+			if !strings.HasPrefix(node.Message, "cast failed: this Node is not a ") ||
+				!strings.Contains(node.Message, "PropertyAccessExpression") ||
+				!strings.Contains(node.Message, "ElementAccessExpression") {
+				test.Errorf("message %q, want the cast's own, naming both members", node.Message)
 			}
 		case ir.Property:
 			if node.Name == "expression" {
 				reads++
 				if !program.CheckedRead(node) {
-					t.Error("access.expression through the cast's result isn't a checked read")
+					test.Error("access.expression through the cast's result isn't a checked read")
 				}
 			}
 		}
@@ -72,7 +80,7 @@ console.log(String(target(property).pos) + ' ' + String(target(element).end));
 		walk(function.Body, inspect)
 	}
 	if casts != 1 || reads == 0 {
-		t.Fatalf("got %d checked casts and %d reads of expression, want 1 and some", casts, reads)
+		test.Fatalf("got %d checked casts and %d reads of expression, want 1 and some", casts, reads)
 	}
 }
 
@@ -81,18 +89,23 @@ console.log(String(target(property).pos) + ' ' + String(target(element).end));
 // that could be written, through the source, a slot it can't hold is no checked view, refused. A member that's an
 // intersection of plain objects lowers since #sm4tzrn (TestKindUnionCastIntersectionMember), and one the road
 // turns away is pinned there.
-func TestKindUnionCastStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestKindUnionCastStaysRefused(test *testing.T) {
+	test.Parallel()
 	cast := "function target(node: Node): Expression { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }\n"
 	for _, probe := range []struct{ name, source, extension, reason string }{
 		{"in .a", kindUnionModel + cast, ".a", "node.kind !== SyntaxKind.PropertyAccessExpression"},
 		{"in .a, both kinds", kindUnionModel + cast, ".a", "node.kind !== SyntaxKind.ElementAccessExpression"},
-		{"vacuous in .a", `enum SyntaxKind { Identifier = 80, PropertyAccessExpression = 211, ElementAccessExpression = 212 }
+		{
+			"vacuous in .a",
+			`enum SyntaxKind { Identifier = 80, PropertyAccessExpression = 211, ElementAccessExpression = 212 }
 interface Node { readonly kind: SyntaxKind.PropertyAccessExpression | SyntaxKind.ElementAccessExpression; readonly pos: number }
 interface PropertyAccessExpression extends Node { readonly kind: SyntaxKind.PropertyAccessExpression; readonly expression: Node }
 interface ElementAccessExpression extends Node { readonly kind: SyntaxKind.ElementAccessExpression; readonly expression: Node }
 function target(node: Node): Node { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }
-`, ".a", "whose tag test is vacuous"},
+`,
+			".a",
+			"whose tag test is vacuous",
+		},
 		{"widened slot", `enum SyntaxKind { Identifier = 80, Leaf = 90, Other = 91 }
 interface Node { readonly kind: SyntaxKind; parent: Node }
 interface Identifier extends Node { readonly kind: SyntaxKind.Identifier; readonly text: string }
@@ -101,13 +114,14 @@ interface Other extends Node { readonly kind: SyntaxKind.Other; readonly size: n
 function target(node: Node): Node { return (node as Leaf | Other).parent; }
 `, ".ts", "a cast the runtime can't check: a cast from Node to Leaf | Other, whose member Leaf can't be seen as Node"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, probe.extension)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, probe.extension)
 			var refused *Refused
 			var notYet *NotYet
-			if !errors.As(err, &refused) && !(strings.HasPrefix(probe.reason, "stage 0 can't lower") && errors.As(err, &notYet)) || !strings.Contains(err.Error(), probe.reason) {
-				t.Fatalf("want a stop containing %q, got %v", probe.reason, err)
+			if !errors.As(lowerSourceAsError, &refused) && !(strings.HasPrefix(probe.reason, "stage 0 can't lower") &&
+				errors.As(lowerSourceAsError, &notYet)) || !strings.Contains(lowerSourceAsError.Error(), probe.reason) {
+				test.Fatalf("want a stop containing %q, got %v", probe.reason, lowerSourceAsError)
 			}
 		})
 	}
@@ -138,11 +152,11 @@ type RequireCall = CallExpression & { readonly expression: Identifier };
 // TestIntersectionTargetKeepsItsStops' "two literal tags that can't meet" instead. Mutants red here: kindUnionCast's
 // old intersection decline (both lowering rows), and kindUnionWriteHeld without its per-member readonly test ("a
 // member's readonly field written through the merge").
-func TestKindUnionCastIntersectionMember(t *testing.T) {
-	t.Parallel()
-	t.Run("tsc's refined call", func(t *testing.T) {
-		t.Parallel()
-		program := lowersAndAgreesWithNodeAs(t, kindUnionIntersectionModel+`function required(n: Node): string {
+func TestKindUnionCastIntersectionMember(test *testing.T) {
+	test.Parallel()
+	test.Run("tsc's refined call", func(test *testing.T) {
+		test.Parallel()
+		program := lowersAndAgreesWithNodeAs(test, kindUnionIntersectionModel+`function required(n: Node): string {
 	const x = n as RequireCall | PropertyAccess;
 	if (x.kind === 1) {
 		return x.expression.text;
@@ -166,14 +180,25 @@ console.log(required(call) + ' ' + required(access));
 						kinds[constant.Value] = true
 					}
 				}
-				if node.Field != "kind" || node.FieldType != ir.Number || !node.CheckedFields || len(node.Allowed) != 2 || !kinds[1] || !kinds[3] {
-					t.Errorf("the cast tests %q against %#v of type %v, checked fields %v; want kind against exactly 1 and 3", node.Field, node.Allowed, node.FieldType, node.CheckedFields)
+				if node.Field != "kind" ||
+					node.FieldType != ir.Number ||
+					!node.CheckedFields ||
+					len(node.Allowed) != 2 ||
+					!kinds[1] ||
+					!kinds[3] {
+					test.Errorf(
+						"the cast tests %q against %#v of type %v, checked fields %v; want kind against exactly 1 and 3",
+						node.Field,
+						node.Allowed,
+						node.FieldType,
+						node.CheckedFields,
+					)
 				}
 			case ir.Property:
 				if node.Name == "expression" {
 					reads++
 					if !program.CheckedRead(node) {
-						t.Error("x.expression through the intersection member's view isn't a checked read")
+						test.Error("x.expression through the intersection member's view isn't a checked read")
 					}
 				}
 			}
@@ -184,13 +209,18 @@ console.log(required(call) + ' ' + required(access));
 			walk(function.Body, inspect)
 		}
 		if casts != 1 || reads == 0 {
-			t.Fatalf("got %d checked casts and %d reads of expression, want 1 and some", casts, reads)
+			test.Fatalf("got %d checked casts and %d reads of expression, want 1 and some", casts, reads)
 		}
 	})
-	t.Run("the later head", func(t *testing.T) {
-		t.Parallel()
-		if _, err := lowerSourceAs(t, kindUnionModel+"interface Extra { readonly extra: number }\nfunction target(node: Node): Expression { return (node as (PropertyAccessExpression & Extra) | ElementAccessExpression).expression; }\n", ".ts"); err != nil {
-			t.Fatal(err)
+	test.Run("the later head", func(test *testing.T) {
+		test.Parallel()
+		if _, lowerSourceAsError := lowerSourceAs(
+			test,
+			kindUnionModel+
+				"interface Extra { readonly extra: number }\nfunction target(node: Node): Expression { return (node as (PropertyAccessExpression & Extra) | ElementAccessExpression).expression; }\n",
+			".ts",
+		); lowerSourceAsError != nil {
+			test.Fatal(lowerSourceAsError)
 		}
 	})
 	for _, probe := range []struct{ name, source, words string }{
@@ -208,15 +238,25 @@ const call: CallExpression = { kind: 1, expression: id };
 repoint(call, id);
 console.log(String(call.expression.kind));
 `, "declares expression readonly"},
-		{"a type parameter member", kindUnionIntersectionModel + "function f<T extends object>(n: Node): Node { return n as (CallExpression & T) | PropertyAccess; }\n", "is an intersection"},
-		{"tags that can't meet", kindUnionIntersectionModel + "type Misfit = CallExpression & { readonly kind: 2 };\nfunction f(n: Node): Node { return n as Misfit | PropertyAccess; }\n", "is an intersection"},
+		{
+			"a type parameter member",
+			kindUnionIntersectionModel +
+				"function f<T extends object>(n: Node): Node { return n as (CallExpression & T) | PropertyAccess; }\n",
+			"is an intersection",
+		},
+		{
+			"tags that can't meet",
+			kindUnionIntersectionModel +
+				"type Misfit = CallExpression & { readonly kind: 2 };\nfunction f(n: Node): Node { return n as Misfit | PropertyAccess; }\n",
+			"is an intersection",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
 			var notYet *NotYet
-			if !errors.As(err, &notYet) || !strings.Contains(err.Error(), probe.words) {
-				t.Fatalf("want NotYet containing %q, got %v", probe.words, err)
+			if !errors.As(lowerSourceAsError, &notYet) || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want NotYet containing %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -238,24 +278,34 @@ function mark(n: Node): void {
 const id: Identifier = { kind: 2, flags: 0, text: 'fs' };
 const call: CallExpression = { kind: 1, flags: 0, expression: id };
 `
-	t.Run("a source's readonly field written through the merge", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, readonlySource+"const frozen: Node = call;\nmark(frozen);\nconsole.log(String(frozen.flags));\n", ".ts")
+	test.Run("a source's readonly field written through the merge", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(
+			test,
+			readonlySource+"const frozen: Node = call;\nmark(frozen);\nconsole.log(String(frozen.flags));\n",
+			".ts",
+		)
 	})
-	t.Run("a holder declaring it readonly", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerSourceAs(t, readonlySource+"interface Pinned extends Node { readonly kind: 1; readonly flags: 0 }\nconst pinned: Pinned = { kind: 1, flags: 0 };\nmark(pinned);\nconsole.log(String(pinned.flags));\n", ".ts")
+	test.Run("a holder declaring it readonly", func(test *testing.T) {
+		test.Parallel()
+		_, lowerSourceAsError := lowerSourceAs(
+			test,
+			readonlySource+
+				"interface Pinned extends Node { readonly kind: 1; readonly flags: 0 }\nconst pinned: Pinned = { kind: 1, flags: 0 };\nmark(pinned);\nconsole.log(String(pinned.flags));\n",
+			".ts",
+		)
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), "Pinned carries kind 1 but declares flags readonly") {
-			t.Fatalf("want the write stopped on its readonly holder, got %v", err)
+		if !errors.As(lowerSourceAsError, &notYet) ||
+			!strings.Contains(lowerSourceAsError.Error(), "Pinned carries kind 1 but declares flags readonly") {
+			test.Fatalf("want the write stopped on its readonly holder, got %v", lowerSourceAsError)
 		}
 	})
-	t.Run("in .a", func(t *testing.T) {
-		t.Parallel()
-		_, err := lowerSourceAs(t, readonlySource+"mark(call);\n", ".a")
+	test.Run("in .a", func(test *testing.T) {
+		test.Parallel()
+		_, lowerSourceAsError := lowerSourceAs(test, readonlySource+"mark(call);\n", ".a")
 		var refused *Refused
-		if !errors.As(err, &refused) {
-			t.Fatalf("want the downcast refused in .a, got %v", err)
+		if !errors.As(lowerSourceAsError, &refused) {
+			test.Fatalf("want the downcast refused in .a, got %v", lowerSourceAsError)
 		}
 	})
 }
@@ -274,20 +324,24 @@ const node: Node = built;
 // A write after narrowing the kind cast's result to one member goes on main's checked-write road through that
 // member's view, the road main's one-kind cast already admits: it lowers, agrees with Node, and is a checked
 // SetProperty, never a raw store. Head 1 adds no write road main doesn't have.
-func TestKindUnionCastNarrowedWriteIsChecked(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, kindUnionWriteModel+`const access = node as PropertyAccessExpression | ElementAccessExpression;
+func TestKindUnionCastNarrowedWriteIsChecked(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(
+		test,
+		kindUnionWriteModel+`const access = node as PropertyAccessExpression | ElementAccessExpression;
 if (access.kind === SyntaxKind.PropertyAccessExpression) {
 	access.flags = 2;
 }
 console.log(String(access.flags) + ' ' + String(built.flags));
-`, ".ts")
+`,
+		".ts",
+	)
 	writes := 0
 	inspect := func(node any) bool {
 		if write, ok := node.(ir.SetProperty); ok && write.Name == "flags" {
 			writes++
-			if !program.CheckedField(write.ViewReceiverTypeID, write.Name) {
-				t.Error("the narrowed write of flags isn't a checked write")
+			if !program.CheckedField(write.ViewReceiverTypeId, write.Name) {
+				test.Error("the narrowed write of flags isn't a checked write")
 			}
 		}
 		return true
@@ -297,7 +351,7 @@ console.log(String(access.flags) + ' ' + String(built.flags));
 		walk(function.Body, inspect)
 	}
 	if writes != 1 {
-		t.Fatalf("want one write of flags, found %d", writes)
+		test.Fatalf("want one write of flags, found %d", writes)
 	}
 }
 
@@ -306,9 +360,9 @@ console.log(String(access.flags) + ' ' + String(built.flags));
 // (#80cs7rz's widened read, checkViewWidenedReads). It was NotYet there until #zpzm9ta made that read checked where
 // it's made, so it lowers now and agrees with Node, natively too. Mutant: readiness stripping a marked read's view
 // anyway, and widenedReadsOf fails it.
-func TestKindUnionCastRecursiveReadIsChecked(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, kindUnionModel+`function describe(node: Node): string {
+func TestKindUnionCastRecursiveReadIsChecked(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, kindUnionModel+`function describe(node: Node): string {
 	switch (node.kind) {
 		case SyntaxKind.PropertyAccessExpression:
 		case SyntaxKind.ElementAccessExpression: {
@@ -324,11 +378,11 @@ const id: Identifier = { kind: SyntaxKind.Identifier, pos: 1, end: 2, text: 'a' 
 const property: PropertyAccessExpression = { kind: SyntaxKind.PropertyAccessExpression, pos: 0, end: 3, expression: id, name: id };
 console.log(describe(property));
 `, ".ts")
-	if checked, _ := widenedReadsOf(t, program, "kind"); checked == 0 {
-		t.Fatal("describe's node.kind isn't a widened read checked where it's made")
+	if checked, _ := widenedReadsOf(test, program, "kind"); checked == 0 {
+		test.Fatal("describe's node.kind isn't a widened read checked where it's made")
 	}
-	if code, out, errs := brandedNative(t, program); code != 0 || out != "a.a\n" {
-		t.Fatalf("sanitized native exit %d, stdout %q, stderr %.300q; want a.a, as Node prints", code, out, errs)
+	if code, out, errs := brandedNative(test, program); code != 0 || out != "a.a\n" {
+		test.Fatalf("sanitized native exit %d, stdout %q, stderr %.300q; want a.a, as Node prints", code, out, errs)
 	}
 }
 
@@ -339,15 +393,39 @@ console.log(describe(property));
 // A road that starts lowering turns its row red first, so whoever opens it reads this. The increment's row went
 // when head 2 opened it: a named write, increments included, lowers and agrees with Node there
 // (cast_kind_union_writes_test.go's TestKindUnionWriteLowers).
-func TestKindUnionCastRoadsLowerAsked(t *testing.T) {
-	t.Parallel()
+func TestKindUnionCastRoadsLowerAsked(test *testing.T) {
+	test.Parallel()
 	cast := "const access = node as PropertyAccessExpression | ElementAccessExpression;\n"
 	for _, probe := range []struct{ name, source, words string }{
-		{"Object.assign of a scalar", kindUnionWriteModel + cast + "Object.assign(access, { flags: 5 });\nconsole.log(String(access.flags));\n", "Object.assign on a shape not proven"},
-		{"Object.assign of an object", kindUnionWriteModel + cast + "Object.assign(access, { expression: id });\nconsole.log(String(access.expression.kind));\n", "Object.assign on a shape not proven"},
-		{"destructuring assignment target", kindUnionWriteModel + cast + "const src: { a: Node } = { a: id };\n({ a: access.expression } = src);\nconsole.log(String(access.expression.kind));\n", "which #b5w3ycg head 2 leaves waiting"},
-		{"for-of target", kindUnionWriteModel + cast + "const values: number[] = [1, 2];\nfor (access.flags of values) { console.log('x'); }\nconsole.log(String(access.flags));\n", "which #b5w3ycg head 2 leaves waiting"},
-		{"a method on the shared-kind lie", `enum SyntaxKind { Identifier = 80, PrivateIdentifier = 81, PropertyDeclaration = 172, MethodDeclaration = 174 }
+		{
+			"Object.assign of a scalar",
+			kindUnionWriteModel + cast + "Object.assign(access, { flags: 5 });\nconsole.log(String(access.flags));\n",
+			"Object.assign on a shape not proven",
+		},
+		{
+			"Object.assign of an object",
+			kindUnionWriteModel +
+				cast +
+				"Object.assign(access, { expression: id });\nconsole.log(String(access.expression.kind));\n",
+			"Object.assign on a shape not proven",
+		},
+		{
+			"destructuring assignment target",
+			kindUnionWriteModel +
+				cast +
+				"const src: { a: Node } = { a: id };\n({ a: access.expression } = src);\nconsole.log(String(access.expression.kind));\n",
+			"which #b5w3ycg head 2 leaves waiting",
+		},
+		{
+			"for-of target",
+			kindUnionWriteModel +
+				cast +
+				"const values: number[] = [1, 2];\nfor (access.flags of values) { console.log('x'); }\nconsole.log(String(access.flags));\n",
+			"which #b5w3ycg head 2 leaves waiting",
+		},
+		{
+			"a method on the shared-kind lie",
+			`enum SyntaxKind { Identifier = 80, PrivateIdentifier = 81, PropertyDeclaration = 172, MethodDeclaration = 174 }
 interface Node { readonly kind: SyntaxKind; readonly pos: number }
 interface Identifier extends Node { readonly kind: SyntaxKind.Identifier; readonly escapedText: string }
 const id: Identifier = { kind: SyntaxKind.Identifier, pos: 2, escapedText: 'visit' };
@@ -364,18 +442,21 @@ const method: MethodDeclaration = { kind: SyntaxKind.MethodDeclaration, pos: 1, 
 console.log('marking');
 mark(method);
 console.log(String(method.count));
-`, "stage 0 can't lower a callable field retag read through a checked view, which needs a check at the call (rulings.md:27) yet"},
-		{"a getter-backed tag", kindUnionModel + `function target(node: Node): Expression { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }
+`,
+			"stage 0 can't lower a callable field retag read through a checked view, which needs a check at the call (rulings.md:27) yet",
+		},
+		{"a getter-backed tag", kindUnionModel +
+			`function target(node: Node): Expression { return (node as PropertyAccessExpression | ElementAccessExpression).expression; }
 const id: Identifier = { kind: SyntaxKind.Identifier, pos: 1, end: 2, text: 'a' };
 const property: PropertyAccessExpression = { get kind(): SyntaxKind.PropertyAccessExpression { return SyntaxKind.PropertyAccessExpression; }, pos: 0, end: 3, expression: id, name: id };
 console.log(String(target(property).pos));
 `, "a getter in a checked field contract"},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			_, err := lowerSourceAs(t, probe.source, ".ts")
-			if err == nil || !strings.Contains(err.Error(), probe.words) {
-				t.Fatalf("want %q, got %v", probe.words, err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			_, lowerSourceAsError := lowerSourceAs(test, probe.source, ".ts")
+			if lowerSourceAsError == nil || !strings.Contains(lowerSourceAsError.Error(), probe.words) {
+				test.Fatalf("want %q, got %v", probe.words, lowerSourceAsError)
 			}
 		})
 	}
@@ -391,21 +472,21 @@ const kindUnionWriteReceiverWide = `function wide(n: Node): void {
 wide(node);
 `
 
-func TestKindUnionWriteCastReceiverRules(t *testing.T) {
-	t.Parallel()
-	t.Run("cast receiver lowers", func(t *testing.T) {
-		t.Parallel()
+func TestKindUnionWriteCastReceiverRules(test *testing.T) {
+	test.Parallel()
+	test.Run("cast receiver lowers", func(test *testing.T) {
+		test.Parallel()
 		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `function mark(n: Node): void {
 	((n as PropertyAccessExpression | ElementAccessExpression)).flags = 5;
 }
 mark(node);
 `
-		if _, err := lowerSourceAs(t, source, ".ts"); err != nil {
-			t.Fatal(err)
+		if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {
+			test.Fatal(lowerSourceAsError)
 		}
 	})
-	t.Run("writable tag and a call keep the stop", func(t *testing.T) {
-		t.Parallel()
+	test.Run("writable tag and a call keep the stop", func(test *testing.T) {
+		test.Parallel()
 		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `interface WritableKind extends Node {
 	kind: SyntaxKind.PropertyAccessExpression;
 	flags: number;
@@ -421,17 +502,22 @@ function mark(n: Node, alias: MutableNode): void {
 const writable: MutableNode = { kind: SyntaxKind.PropertyAccessExpression, pos: 0, flags: 0 };
 mark(writable, writable);
 `
-		kindUnionWriteReceiverStops(t, source, "Identifier carries kind SyntaxKind.Identifier but its layout holds no flags", "flags")
+		kindUnionWriteReceiverStops(
+			test,
+			source,
+			"Identifier carries kind SyntaxKind.Identifier but its layout holds no flags",
+			"flags",
+		)
 	})
 }
 
-func kindUnionWriteReceiverStops(t *testing.T, source, layout, field string) {
-	t.Helper()
-	_, err := lowerSourceAs(t, source, ".ts")
+func kindUnionWriteReceiverStops(test *testing.T, source, layout, field string) {
+	test.Helper()
+	_, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
 	var stop *NotYet
 	words := "a write of " + field + " through a kind-checked cast's union, where " + layout
-	if !errors.As(err, &stop) || stop.What != words {
-		t.Fatalf("want NotYet %q, got %v", words, err)
+	if !errors.As(lowerSourceAsError, &stop) || stop.What != words {
+		test.Fatalf("want NotYet %q, got %v", words, lowerSourceAsError)
 	}
 }
 
@@ -454,8 +540,8 @@ function wide(x: Base): void {
 wide(cell);
 `
 
-func TestKindUnionWriteCastReceiverEffects(t *testing.T) {
-	t.Parallel()
+func TestKindUnionWriteCastReceiverEffects(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, source string }{
 		{"comma assignment", `function mark(x: Base, alias: Cell): void {
 	(x as Ident).text = (alias.kind = K.Other, "b");
@@ -500,7 +586,10 @@ class Marker extends Source {
 }
 new Marker().mark(cell);
 `},
-		{"tagged template", "function tag(_: readonly string[]): string { return 'b'; }\nfunction mark(x: Base): void {\n\t(x as Ident).text = tag`b`;\n}\nmark(cell);\n"},
+		{
+			"tagged template",
+			"function tag(_: readonly string[]): string { return 'b'; }\nfunction mark(x: Base): void {\n\t(x as Ident).text = tag`b`;\n}\nmark(cell);\n",
+		},
 		{"await", `async function mark(x: Base): Promise<void> {
 	(x as Ident).text = await 'b';
 }
@@ -510,14 +599,14 @@ new Marker().mark(cell);
 }
 `},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			kindUnionWriteReceiverStops(t, kindUnionWriteEffectModel+probe.source,
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			kindUnionWriteReceiverStops(test, kindUnionWriteEffectModel+probe.source,
 				"Other carries kind K.Other but its layout holds no text", "text")
 		})
 	}
-	t.Run("delete", func(t *testing.T) {
-		t.Parallel()
+	test.Run("delete", func(test *testing.T) {
+		test.Parallel()
 		// The general refusal pass stops delete before a cast's write proof is reached. Ask
 		// the RHS walk directly here so the pin still checks its delete arm.
 		source := kindUnionWriteEffectModel + `function mark(x: Base, alias: Cell): void {
@@ -525,33 +614,33 @@ new Marker().mark(cell);
 }
 mark(cell, cell);
 `
-		program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
-		if err != nil {
-			t.Fatal(err)
+		program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		file := program.Files()[0]
 		check, release := program.Checker(context.Background(), file)
 		defer release()
-		l := &lowering{checker: check, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
+		lowering := &lowering{checker: check, viewSites: (&viewSiteIndex{}).sites([]*ast.SourceFile{file})}
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			if node.Kind == ast.KindDeleteExpression {
-				return l.kindUnionWriteEffect(node)
+				return lowering.kindUnionWriteEffect(node)
 			}
 			return node.ForEachChild(visit)
 		}
 		if !file.AsNode().ForEachChild(visit) {
-			t.Fatal("delete in the right side should prevent using the receiver cast's narrower proof")
+			test.Fatal("delete in the right side should prevent using the receiver cast's narrower proof")
 		}
 	})
-	t.Run("plain compound assignment lowers", func(t *testing.T) {
-		t.Parallel()
+	test.Run("plain compound assignment lowers", func(test *testing.T) {
+		test.Parallel()
 		source := kindUnionWriteModel + kindUnionWriteReceiverWide + `function mark(n: Node): void {
 	(n as PropertyAccessExpression | ElementAccessExpression).flags += 5;
 }
 mark(node);
 console.log(String(built.flags));
 `
-		lowersAndAgreesWithNodeAs(t, source, ".ts")
+		lowersAndAgreesWithNodeAs(test, source, ".ts")
 	})
 }

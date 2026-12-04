@@ -34,39 +34,43 @@ func init() {
 
 // Stopped families still have an independent oracle for the untouched source bodies.
 // These programs are not asserted to compile natively.
-func TestCensusSmallStoppedSourceOnNode(t *testing.T) {
-	t.Parallel()
+func TestCensusSmallStoppedSourceOnNode(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ file, stdout string }{
 		{"census_small_optional_stopped.a", "receiver\nundefined\n"},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/census_small_stopped", probe.file))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/census_small_stopped", probe.file),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			result := onNode(t, path)
+			result := onNode(test, path)
 			if result.exitCode != 0 || string(result.stdout) != probe.stdout || len(result.stderr) != 0 {
-				t.Fatalf("original source on Node: %+v; want stdout %q", result, probe.stdout)
+				test.Fatalf("original source on Node: %+v; want stdout %q", result, probe.stdout)
 			}
 		})
 	}
 }
 
 // This witness must stop at its registered construct, with the same reason.
-func TestCensusSmallDynamicReceiverRefusalPin(t *testing.T) {
-	t.Parallel()
+func TestCensusSmallDynamicReceiverRefusalPin(test *testing.T) {
+	test.Parallel()
 	path := "internal/oracle/testdata/census_small_stopped/census_small_optional_stopped.a"
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		t.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	_, err = lowered(t, absolute)
+	_, loweredError := lowered(test, absolute)
 	const reason = "a function expression with a this parameter (dynamic receivers are not implemented)"
 	const location = "census_small_optional_stopped.a:11:"
 	var notYet *lower.NotYet
-	if !errors.As(err, &notYet) || !strings.Contains(err.Error(), reason) || !strings.Contains(notYet.Where, location) {
-		t.Fatalf("want located refusal %q at %s: %v", reason, location, err)
+	if !errors.As(loweredError, &notYet) ||
+		!strings.Contains(loweredError.Error(), reason) ||
+		!strings.Contains(notYet.Where, location) {
+		test.Fatalf("want located refusal %q at %s: %v", reason, location, loweredError)
 	}
-	t.Logf("%v", err)
+	test.Logf("%v", loweredError)
 }

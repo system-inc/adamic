@@ -10,15 +10,15 @@ import (
 	"time"
 )
 
-func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
+func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(test *testing.T) {
+	test.Parallel()
+	dir := test.TempDir()
 	// The forks run this test binary with no test selected, so the pressure needs no host tool.
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	self, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	var forks sync.WaitGroup
 	ready := make(chan struct{}, 8)
 	failures := make(chan error, 8)
@@ -27,9 +27,13 @@ func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(t *testing.T) {
 		go func() {
 			defer forks.Done()
 			ready <- struct{}{}
-			for ctx.Err() == nil {
-				if err := exec.CommandContext(ctx, self, "-test.run=^$").Run(); err != nil && ctx.Err() == nil {
-					failures <- err
+			for timeoutContext.Err() == nil {
+				if runError := exec.CommandContext(
+					timeoutContext,
+					self,
+					"-test.run=^$",
+				).Run(); runError != nil && timeoutContext.Err() == nil {
+					failures <- runError
 					return
 				}
 			}
@@ -40,22 +44,22 @@ func TestWriteLeavesNoWritableDescriptorForSiblingForksToExec(t *testing.T) {
 		<-ready
 	}
 	for program := 0; program < 200; program++ {
-		if err := ctx.Err(); err != nil {
-			t.Fatal("fork stress deadline", err)
+		if deadlineError := timeoutContext.Err(); deadlineError != nil {
+			test.Fatal("fork stress deadline", deadlineError)
 		}
 		path := filepath.Join(dir, "compiler")
-		if err := Write(path, []byte("#!/bin/sh\necho ready\n")); err != nil {
-			t.Fatal(err)
+		if writeError := Write(path, []byte("#!/bin/sh\necho ready\n")); writeError != nil {
+			test.Fatal(writeError)
 		}
-		output, err := exec.CommandContext(ctx, path).CombinedOutput()
-		if err != nil || string(output) != "ready\n" {
-			t.Fatalf("executable %d under concurrent forks: %v, output %q", program, err, output)
+		output, combinedOutputError := exec.CommandContext(timeoutContext, path).CombinedOutput()
+		if combinedOutputError != nil || string(output) != "ready\n" {
+			test.Fatalf("executable %d under concurrent forks: %v, output %q", program, combinedOutputError, output)
 		}
 	}
 	cancel()
 	forks.Wait()
 	close(failures)
-	for err := range failures {
-		t.Errorf("fork pressure failed: %v", err)
+	for forkError := range failures {
+		test.Errorf("fork pressure failed: %v", forkError)
 	}
 }

@@ -11,253 +11,297 @@ import (
 
 // Product declarations and check units use these same builders. Dependencies
 // remain cache-backed, so any product or shard can be selected by itself.
-func typeAwareProductHarness(t *testing.T) *harness {
-	t.Helper()
-	h := volumeProfileHarness(t)
-	h.sharedSetup = true
-	h.sixBuilds = true
-	return h
+func typeAwareProductHarness(test *testing.T) *harness {
+	test.Helper()
+	harness := volumeProfileHarness(test)
+	harness.sharedSetup = true
+	harness.sixBuilds = true
+	return harness
 }
 
 // typeAwareOverlayOracle is a Go oracle built in cohere from a main its overlay synthesizes: virtualName, read from
-// testdata/<source> with mutations planted. It is a buildcache.GoBuildIn product named binaryName, keyed by the oracle's
-// own graph (cohere's lint rules and the TypeScript port, no compiler code) and the overlay's replacement, where as an
-// ordinary product of this package it was keyed by the test binary, which links the compiler, and rebuilt on every
-// compiler edit (#gr5y0yf). The virtual file's name is in the binary's line table, so two oracles over one source are
-// two products.
-func typeAwareOverlayOracle(h *harness, binaryName, virtualName, source string, mutations ...buildcache.Mutation) string {
-	h.t.Helper()
-	virtual := filepath.Join(h.repository, "cohere", virtualName)
-	data, err := json.Marshal(map[string]any{"Replace": map[string]string{virtual: filepath.Join(h.repository, "stage1/cohere/typeaware/testdata", source)}})
-	if err != nil {
-		h.t.Fatal(err)
+// testdata/<source> with mutations planted. It is a buildcache.GoBuildIn product named binaryName, keyed by the
+// oracle's own graph (cohere's lint rules and the TypeScript port, no compiler code) and the overlay's replacement,
+// where as an ordinary product of this package it was keyed by the test binary, which links the compiler, and rebuilt
+// on every compiler edit (#gr5y0yf). The virtual file's name is in the binary's line table, so two oracles over one
+// source are two products.
+func typeAwareOverlayOracle(
+	harness *harness,
+	binaryName, virtualName, source string,
+	mutations ...buildcache.Mutation,
+) string {
+	harness.test.Helper()
+	virtual := filepath.Join(harness.repository, "cohere", virtualName)
+	data, encodeError := json.Marshal(map[string]any{
+		"Replace": map[string]string{
+			virtual: filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata", source),
+		},
+	})
+	if encodeError != nil {
+		harness.test.Fatal(encodeError)
 	}
 	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	overlay := filepath.Join(h.t.TempDir(), "overlay.json")
-	if err := os.WriteFile(overlay, data, 0644); err != nil {
-		h.t.Fatal(err)
+	overlay := filepath.Join(harness.test.TempDir(), "overlay.json")
+	if writeError := os.WriteFile(overlay, data, 0o644); writeError != nil {
+		harness.test.Fatal(writeError)
 	}
-	return buildcache.GoBuildInMutated(h.t, "cohere", binaryName, virtual, []string{"-overlay=" + overlay}, mutations)
+	return buildcache.GoBuildInMutated(
+		harness.test,
+		"cohere",
+		binaryName,
+		virtual,
+		[]string{"-overlay=" + overlay},
+		mutations,
+	)
 }
 
-func typeAwareOracle(h *harness, kind string) string {
+func typeAwareOracle(harness *harness, kind string) string {
 	source, virtual := "oracle.go", "adamic_typeaware_oracle.go"
 	if kind == "six" {
 		source, virtual = "oracle_six.go", "adamic_six_oracle.go"
 	}
-	return typeAwareOverlayOracle(h, "oracle", virtual, source)
+	return typeAwareOverlayOracle(harness, "oracle", virtual, source)
 }
 
 // sixFactsCostGo is ./bridge/tsgo/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild product.
-func sixFactsCostGo(h *harness) string {
-	return buildcache.GoBuild(h.t, "direct-cost", "./bridge/tsgo/cost", nil)
+func sixFactsCostGo(harness *harness) string {
+	return buildcache.GoBuild(harness.test, "direct-cost", "./bridge/tsgo/cost", nil)
 }
 
-func typeAwareNativeProduct(h *harness, name, entry string, sanitize bool) string {
-	return h.build("", name, filepath.Join(h.repository, "stage1/cohere/typeaware", entry), h.archive(sanitize), sanitize)
+func typeAwareNativeProduct(harness *harness, name, entry string, sanitize bool) string {
+	return harness.build(
+		"",
+		name,
+		filepath.Join(harness.repository, "stage1/cohere/typeaware", entry),
+		harness.archive(sanitize),
+		sanitize,
+	)
 }
 
-func volumeProfileControlProduct(t *testing.T, sanitize bool) string {
-	h := typeAwareProductHarness(t)
-	return volumeProfileControlsBinary(h, "", h.archive(sanitize), sanitize)
+func volumeProfileControlProduct(test *testing.T, sanitize bool) string {
+	harness := typeAwareProductHarness(test)
+	return volumeProfileControlsBinary(harness, "", harness.archive(sanitize), sanitize)
 }
 
-func volumeProfileDeclaredMutant(t *testing.T, index int) string {
-	return volumeProfileMutantProduct(typeAwareProductHarness(t), volumeProfileMutantChanges()[index])
+func volumeProfileDeclaredMutant(test *testing.T, index int) string {
+	return volumeProfileMutantProduct(typeAwareProductHarness(test), volumeProfileMutantChanges()[index])
 }
 
-func TestProduct_stage0(t *testing.T) { t.Parallel(); typeAwareProductHarness(t).stage0() }
-func TestProduct_checker(t *testing.T) {
-	t.Parallel()
-	typeAwareProductHarness(t).archive(false)
+func TestProduct_TypeawareStage0(test *testing.T) {
+	test.Parallel()
+	typeAwareProductHarness(test).stage0()
 }
-func TestProduct_checker_asan(t *testing.T) {
-	t.Parallel()
-	typeAwareProductHarness(t).archive(true)
+func TestProduct_Checker(test *testing.T) {
+	test.Parallel()
+	typeAwareProductHarness(test).archive(false)
 }
-func TestProduct_six_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"), "suite")
+func TestProduct_CheckerAsan(test *testing.T) {
+	test.Parallel()
+	typeAwareProductHarness(test).archive(true)
 }
-func TestProduct_suite(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "suite", "testdata/sharded_suite.ts", false)
+func TestProduct_SixLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"), "suite")
 }
-func TestProduct_suite_asan(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "suite-asan", "testdata/sharded_suite.ts", true)
+func TestProduct_Suite(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "suite", "testdata/sharded_suite.ts", false)
+}
+func TestProduct_SuiteAsan(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "suite-asan", "testdata/sharded_suite.ts", true)
 }
 
 // The two mutant natives whose ASan link would otherwise fill their shard's own time (mutantNative says why): six's
 // facts-length (TestSixRuleAgreementAndMutants_028) and TypeAwareAgreement's wrong-node (_003).
-func TestProduct_six_facts_length_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.mutantNative("facts-length", filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"), checkerMutantArchive(t, "facts-length"), true)
+func TestProduct_SixFactsLengthNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		"facts-length",
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"),
+		checkerMutantArchive(test, "facts-length"),
+		true,
+	)
 }
 
 // Six's cross-file declaration-source mutant (TestSixRuleAgreementAndMutants_016), whose compile took 19 s of its
 // shard's own time under load; the corpus mutants' natives are sixMutantNativeProduct's.
-func TestProduct_six_declaration_source_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.mutantNative("declaration-source-suite", filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"), checkerMutantArchive(t, "declaration-source"), false)
+func TestProduct_SixDeclarationSourceNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		"declaration-source-suite",
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts"),
+		checkerMutantArchive(test, "declaration-source"),
+		false,
+	)
 }
-func TestProduct_typeaware_wrong_node_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	typeAwareWrongNodeNative(h, h.archive(false), true)
+func TestProduct_TypeawareWrongNodeNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	typeAwareWrongNodeNative(harness, harness.archive(false), true)
 }
 
 // TypeAwareAgreement's other mutant natives, and the bad-kind refusal's, each built ahead so its shard only runs it.
-func TestProduct_typeaware_stale_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.mutantNative("stale-native", filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/released.ts"), checkerMutantArchive(t, "retained-handle"), false)
+func TestProduct_TypeawareStaleNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		"stale-native",
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released.ts"),
+		checkerMutantArchive(test, "retained-handle"),
+		false,
+	)
 }
-func TestProduct_typeaware_empty_frame_native(t *testing.T) {
-	t.Parallel()
-	typeAwareFrameMutantProduct(t, "empty-frame")
+func TestProduct_TypeawareEmptyFrameNative(test *testing.T) {
+	test.Parallel()
+	typeAwareFrameMutantProduct(test, "empty-frame")
 }
-func TestProduct_typeaware_missing_header_native(t *testing.T) {
-	t.Parallel()
-	typeAwareFrameMutantProduct(t, "missing-header")
+func TestProduct_TypeawareMissingHeaderNative(test *testing.T) {
+	test.Parallel()
+	typeAwareFrameMutantProduct(test, "missing-header")
 }
-func TestProduct_typeaware_bad_length_native(t *testing.T) {
-	t.Parallel()
-	typeAwareFrameMutantProduct(t, "bad-length")
+func TestProduct_TypeawareBadLengthNative(test *testing.T) {
+	test.Parallel()
+	typeAwareFrameMutantProduct(test, "bad-length")
 }
-func typeAwareFrameMutantProduct(t *testing.T, name string) {
-	t.Helper()
-	h := typeAwareProductHarness(t)
-	h.mutantNative(name+"-native", filepath.Join(h.repository, "stage1/cohere/typeaware/main.ts"), checkerMutantArchive(t, name), false)
+func typeAwareFrameMutantProduct(test *testing.T, name string) {
+	test.Helper()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		name+"-native",
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/main.ts"),
+		checkerMutantArchive(test, name),
+		false,
+	)
 }
-func TestProduct_typeaware_bad_kind_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	typeAwareBadKindNative(h, "bad-kind", h.archive(false))
+func TestProduct_TypeawareBadKindNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	typeAwareBadKindNative(harness, "bad-kind", harness.archive(false))
 }
-func TestProduct_typeaware_ignored_kind_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	typeAwareBadKindNative(h, "ignored-kind-native", checkerMutantArchive(t, "ignored-kind"))
+func TestProduct_TypeawareIgnoredKindNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	typeAwareBadKindNative(harness, "ignored-kind-native", checkerMutantArchive(test, "ignored-kind"))
 }
-func TestProduct_six_oracle(t *testing.T) {
-	t.Parallel()
-	typeAwareOracle(typeAwareProductHarness(t), "six")
+func TestProduct_SixOracle(test *testing.T) {
+	test.Parallel()
+	typeAwareOracle(typeAwareProductHarness(test), "six")
 }
-func TestProduct_typeaware_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/main.ts"), "native")
+func TestProduct_TypeawareLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/main.ts"), "native")
 }
-func TestProduct_typeaware_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "native", "main.ts", false)
+func TestProduct_TypeawareNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "native", "main.ts", false)
 }
-func TestProduct_typeaware_native_asan(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "native-asan", "main.ts", true)
+func TestProduct_TypeawareNativeAsan(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "native-asan", "main.ts", true)
 }
-func TestProduct_typeaware_oracle(t *testing.T) {
-	t.Parallel()
-	typeAwareOracle(typeAwareProductHarness(t), "typeaware")
+func TestProduct_TypeawareOracle(test *testing.T) {
+	test.Parallel()
+	typeAwareOracle(typeAwareProductHarness(test), "typeaware")
 }
-func TestProduct_facts_cost_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"), "facts-cost")
+func TestProduct_FactsCostLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"), "facts-cost")
 }
-func TestProduct_facts_cost_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "facts-cost", "testdata/fact_cost.ts", false)
+func TestProduct_FactsCostNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "facts-cost", "testdata/fact_cost.ts", false)
 }
-func TestProduct_facts_cost_go(t *testing.T) {
-	t.Parallel()
-	sixFactsCostGo(typeAwareProductHarness(t))
+func TestProduct_FactsCostGo(test *testing.T) {
+	test.Parallel()
+	sixFactsCostGo(typeAwareProductHarness(test))
 }
-func TestProduct_query_cost_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/query_cost.ts"), "query-cost")
+func TestProduct_QueryCostLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/query_cost.ts"), "query-cost")
 }
-func TestProduct_query_cost_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "query-cost", "testdata/query_cost.ts", false)
+func TestProduct_QueryCostNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "query-cost", "testdata/query_cost.ts", false)
 }
 
 // The released-handle refusal reads released.ts's C and its native over the checker archive; no product built either,
 // so Workshop's combined proof (Oct 10) found the C missing on the reading checkout.
-func TestProduct_released_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/released.ts"), "released")
+func TestProduct_ReleasedLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released.ts"), "released")
 }
-func TestProduct_released_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "released", "testdata/released.ts", false)
+func TestProduct_ReleasedNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "released", "testdata/released.ts", false)
 }
-func TestProduct_volume_lowered(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.lowered(filepath.Join(h.repository, "stage1/cohere/typeaware/volume_suite.ts"), "volume")
+func TestProduct_VolumeLowered(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.lowered(filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts"), "volume")
 }
-func TestProduct_volume_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "volume", "volume_suite.ts", false)
+func TestProduct_VolumeNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "volume", "volume_suite.ts", false)
 }
-func TestProduct_volume_oracle(t *testing.T) {
-	t.Parallel()
-	volumeOracle(typeAwareProductHarness(t), "volume-oracle", "oracle_volume.go")
+func TestProduct_VolumeOracle(test *testing.T) {
+	test.Parallel()
+	volumeOracle(typeAwareProductHarness(test), "volume-oracle", "oracle_volume.go")
 }
-func TestProduct_profile_controls_lowered(t *testing.T) {
-	t.Parallel()
-	volumeProfileControlsLowered(typeAwareProductHarness(t), "")
+func TestProduct_ProfileControlsLowered(test *testing.T) {
+	test.Parallel()
+	volumeProfileControlsLowered(typeAwareProductHarness(test), "")
 }
-func TestProduct_profile_controls_native(t *testing.T) {
-	t.Parallel()
-	volumeProfileControlProduct(t, false)
+func TestProduct_ProfileControlsNative(test *testing.T) {
+	test.Parallel()
+	volumeProfileControlProduct(test, false)
 }
-func TestProduct_profile_missing_binding(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	volumeProfileMissingBinding(h, "", h.archive(false))
+func TestProduct_ProfileMissingBinding(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	volumeProfileMissingBinding(harness, "", harness.archive(false))
 }
-func TestProduct_profile_mutant_binding_slot(t *testing.T) {
-	t.Parallel()
-	volumeProfileDeclaredMutant(t, 0)
+func TestProduct_ProfileMutantBindingSlot(test *testing.T) {
+	test.Parallel()
+	volumeProfileDeclaredMutant(test, 0)
 }
-func TestProduct_profile_mutant_scope_containment(t *testing.T) {
-	t.Parallel()
-	volumeProfileDeclaredMutant(t, 1)
+func TestProduct_ProfileMutantScopeContainment(test *testing.T) {
+	test.Parallel()
+	volumeProfileDeclaredMutant(test, 1)
 }
-func TestProduct_profile_mutant_first_binding(t *testing.T) {
-	t.Parallel()
-	volumeProfileDeclaredMutant(t, 2)
+func TestProduct_ProfileMutantFirstBinding(test *testing.T) {
+	test.Parallel()
+	volumeProfileDeclaredMutant(test, 2)
 }
-func TestProduct_type_symbol_archive(t *testing.T) {
-	t.Parallel()
-	typeSymbolArchive(typeAwareProductHarness(t))
+func TestProduct_TypeSymbolArchive(test *testing.T) {
+	test.Parallel()
+	typeSymbolArchive(typeAwareProductHarness(test))
 }
-func TestProduct_type_symbol_native(t *testing.T) {
-	t.Parallel()
-	typeSymbolNativeProduct(typeAwareProductHarness(t))
+func TestProduct_TypeSymbolNative(test *testing.T) {
+	test.Parallel()
+	typeSymbolNativeProduct(typeAwareProductHarness(test))
 }
-func TestProduct_type_symbol_oracle(t *testing.T) {
-	t.Parallel()
-	typeSymbolOracle(typeAwareProductHarness(t))
+func TestProduct_TypeSymbolOracle(test *testing.T) {
+	test.Parallel()
+	typeSymbolOracle(typeAwareProductHarness(test))
 }
-func TestProduct_type_symbol_fixtures(t *testing.T) {
-	t.Parallel()
-	typeSymbolFixtures(typeAwareProductHarness(t))
+func TestProduct_TypeSymbolFixtures(test *testing.T) {
+	test.Parallel()
+	typeSymbolFixtures(typeAwareProductHarness(test))
 }
-func TestProduct_type_symbol_truth(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	oracle := typeSymbolOracle(h)
-	paths, manifest := typeSymbolFixtures(h)
-	typeSymbolTruth(h, oracle, paths, manifest)
+func TestProduct_TypeSymbolTruth(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	oracle := typeSymbolOracle(harness)
+	paths, manifest := typeSymbolFixtures(harness)
+	typeSymbolTruth(harness, oracle, paths, manifest)
 }
 
 // volume_config_guard_shards_test.go belongs to sf-volumeguard. Its declarations
@@ -266,29 +310,39 @@ func TestProduct_type_symbol_truth(t *testing.T) {
 // The released-handle controls' programs and the guard mutants over them, built ahead so no check links a native
 // (#5gf3w8q): TestInspectRequestRefusals' released-name control and its wrong-kind and unknown-question guard mutants,
 // and six's released-handle control and its retained-handle mutant.
-func TestProduct_released_name_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "released-name", "testdata/released_name.ts", false)
+func TestProduct_ReleasedNameNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "released-name", "testdata/released_name.ts", false)
 }
-func TestProduct_released_inspect_native(t *testing.T) {
-	t.Parallel()
-	typeAwareNativeProduct(typeAwareProductHarness(t), "released-inspect", "testdata/released_inspect.ts", false)
+func TestProduct_ReleasedInspectNative(test *testing.T) {
+	test.Parallel()
+	typeAwareNativeProduct(typeAwareProductHarness(test), "released-inspect", "testdata/released_inspect.ts", false)
 }
-func TestProduct_inspect_wrong_kind_native(t *testing.T) {
-	t.Parallel()
-	typeAwareInspectMutantProduct(t, "wrong-kind")
+func TestProduct_InspectWrongKindNative(test *testing.T) {
+	test.Parallel()
+	typeAwareInspectMutantProduct(test, "wrong-kind")
 }
-func TestProduct_inspect_unknown_question_native(t *testing.T) {
-	t.Parallel()
-	typeAwareInspectMutantProduct(t, "unknown-question")
+func TestProduct_InspectUnknownQuestionNative(test *testing.T) {
+	test.Parallel()
+	typeAwareInspectMutantProduct(test, "unknown-question")
 }
-func typeAwareInspectMutantProduct(t *testing.T, name string) {
-	t.Helper()
-	h := typeAwareProductHarness(t)
-	h.mutantNative("inspect-"+name, filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"), checkerMutantArchive(t, name), false)
+func typeAwareInspectMutantProduct(test *testing.T, name string) {
+	test.Helper()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		"inspect-"+name,
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/fact_cost.ts"),
+		checkerMutantArchive(test, name),
+		false,
+	)
 }
-func TestProduct_six_retained_handle_native(t *testing.T) {
-	t.Parallel()
-	h := typeAwareProductHarness(t)
-	h.mutantNative("retained-handle", filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts"), checkerMutantArchive(t, "retained-handle"), false)
+func TestProduct_SixRetainedHandleNative(test *testing.T) {
+	test.Parallel()
+	harness := typeAwareProductHarness(test)
+	harness.mutantNative(
+		"retained-handle",
+		filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts"),
+		checkerMutantArchive(test, "retained-handle"),
+		false,
+	)
 }

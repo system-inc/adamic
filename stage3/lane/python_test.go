@@ -64,29 +64,34 @@ var applyPythonGroups = map[string][]string{
 	},
 }
 
-func TestApplyCheckoutPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3", "test_apply")
+func TestApplyCheckoutPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3", "test_apply")
 }
 
-func TestApplyProductPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3", "test_apply")
+func TestApplyProductPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3", "test_apply")
 }
 
-func TestApplyProofShardPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3", "test_apply")
+func TestApplyProofShardPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3", "test_apply")
 }
 
 // Read the actual wrappers, not just the selector table: deleting a wrapper must
 // leave its group and its test names red even while other wrappers keep the module covered.
-func TestApplyPythonGroupsCoverEveryTestOnce(t *testing.T) {
-	t.Parallel()
-	root := repositoryRoot(t)
-	parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, "stage3/lane/python_test.go"), nil, 0)
-	if err != nil {
-		t.Fatal(err)
+func TestApplyPythonGroupsCoverEveryTestOnce(test *testing.T) {
+	test.Parallel()
+	root := repositoryRoot(test)
+	parsed, parseFileError := parser.ParseFile(
+		token.NewFileSet(),
+		filepath.Join(root, "stage3/lane/python_test.go"),
+		nil,
+		0,
+	)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	active := map[string]bool{}
 	for _, declaration := range parsed.Decls {
@@ -103,9 +108,9 @@ func TestApplyPythonGroupsCoverEveryTestOnce(t *testing.T) {
 			if !ok || name.Name != "runPython" {
 				return true
 			}
-			directory, directoryOK := call.Args[1].(*ast.BasicLit)
-			module, moduleOK := call.Args[2].(*ast.BasicLit)
-			if directoryOK && moduleOK && directory.Value == `"stage3"` && module.Value == `"test_apply"` {
+			directory, directoryOk := call.Args[1].(*ast.BasicLit)
+			module, moduleOk := call.Args[2].(*ast.BasicLit)
+			if directoryOk && moduleOk && directory.Value == `"stage3"` && module.Value == `"test_apply"` {
 				active[function.Name.Name] = true
 			}
 			return true
@@ -114,7 +119,7 @@ func TestApplyPythonGroupsCoverEveryTestOnce(t *testing.T) {
 	counts := map[string]int{}
 	for group, names := range applyPythonGroups {
 		if !active[group] {
-			t.Errorf("apply group %s has no wrapper; tests: %s", group, strings.Join(names, ", "))
+			test.Errorf("apply group %s has no wrapper; tests: %s", group, strings.Join(names, ", "))
 			continue
 		}
 		for _, name := range names {
@@ -123,12 +128,12 @@ func TestApplyPythonGroupsCoverEveryTestOnce(t *testing.T) {
 	}
 	for group := range active {
 		if len(applyPythonGroups[group]) == 0 {
-			t.Errorf("apply wrapper %s has no test names", group)
+			test.Errorf("apply wrapper %s has no test names", group)
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := boundedPython(ctx, filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
+	command := boundedPython(timeoutContext, filepath.Join(root, "stage3"), "-E", "-S", "-B", "-c", `
 import json, unittest, test_apply
 def names(suite):
     for test in suite:
@@ -138,33 +143,38 @@ def names(suite):
             yield test.id()
 print(json.dumps(sorted(names(unittest.defaultTestLoader.loadTestsFromModule(test_apply)))))
 `)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("discover apply tests: %v\n%s", err, output)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("discover apply tests: %v\n%s", combinedOutputError, output)
 	}
 	var discovered []string
-	if err := json.Unmarshal(output, &discovered); err != nil {
-		t.Fatalf("decode apply tests: %v\n%s", err, output)
+	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
+		test.Fatalf("decode apply tests: %v\n%s", decodeError, output)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {
-			t.Errorf("%s covered %d times, want exactly once", name, counts[name])
+			test.Errorf("%s covered %d times, want exactly once", name, counts[name])
 		}
 		delete(counts, name)
 	}
 	for name := range counts {
-		t.Errorf("apply group names undiscovered test %s", name)
+		test.Errorf("apply group names undiscovered test %s", name)
 	}
 	slices.Sort(discovered)
-	t.Logf("%d apply tests covered by %d wrappers:\n%s", len(discovered), len(active), strings.Join(discovered, "\n"))
+	test.Logf(
+		"%d apply tests covered by %d wrappers:\n%s",
+		len(discovered),
+		len(active),
+		strings.Join(discovered, "\n"),
+	)
 }
 
 // Each lane suite is a test of its own, so a red names the suite and a test's tail is one suite's, never eight's
 // under one bound.
 
-func TestLaneCheckPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_check")
+func TestLaneCheckPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_check")
 }
 
 // Keep each group below 25 seconds on one processor, including cases that invoke
@@ -219,62 +229,67 @@ var generateApiPythonGroups = map[string][]string{
 	},
 }
 
-func TestLaneGenerateApiAfterOptionalCompositionPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiAfterOptionalCompositionPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiAfterOptionalRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiAfterOptionalRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiPropertyGuardsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiPropertyGuardsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiMemberGuardsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiMemberGuardsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiInsertGuardsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiInsertGuardsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiOwnerRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiOwnerRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiLineRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiLineRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiClaimRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiClaimRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiInsertDeclarationRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiInsertDeclarationRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiInsertFieldRejectionsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_generate_api")
+func TestLaneGenerateApiInsertFieldRejectionsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_generate_api")
 }
 
-func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(t *testing.T) {
-	t.Parallel()
-	root := repositoryRoot(t)
-	parsed, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, "stage3/lane/python_test.go"), nil, 0)
-	if err != nil {
-		t.Fatal(err)
+func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(test *testing.T) {
+	test.Parallel()
+	root := repositoryRoot(test)
+	parsed, parseFileError := parser.ParseFile(
+		token.NewFileSet(),
+		filepath.Join(root, "stage3/lane/python_test.go"),
+		nil,
+		0,
+	)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	active := map[string]bool{}
 	for _, declaration := range parsed.Decls {
@@ -291,9 +306,9 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(t *testing.T) {
 			if !ok || name.Name != "runPython" {
 				return true
 			}
-			directory, directoryOK := call.Args[1].(*ast.BasicLit)
-			module, moduleOK := call.Args[2].(*ast.BasicLit)
-			if directoryOK && moduleOK && directory.Value == `"stage3/lane"` && module.Value == `"test_generate_api"` {
+			directory, directoryOk := call.Args[1].(*ast.BasicLit)
+			module, moduleOk := call.Args[2].(*ast.BasicLit)
+			if directoryOk && moduleOk && directory.Value == `"stage3/lane"` && module.Value == `"test_generate_api"` {
 				active[function.Name.Name] = true
 			}
 			return true
@@ -302,7 +317,7 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(t *testing.T) {
 	counts := map[string]int{}
 	for group, names := range generateApiPythonGroups {
 		if !active[group] {
-			t.Errorf("generator group %s has no wrapper", group)
+			test.Errorf("generator group %s has no wrapper", group)
 			continue
 		}
 		for _, name := range names {
@@ -311,12 +326,19 @@ func TestLaneGenerateApiPythonGroupsCoverEveryTestOnce(t *testing.T) {
 	}
 	for group := range active {
 		if len(generateApiPythonGroups[group]) == 0 {
-			t.Errorf("generator wrapper %s has no test names", group)
+			test.Errorf("generator wrapper %s has no test names", group)
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	command := boundedPython(ctx, filepath.Join(repositoryRoot(t), "stage3/lane"), "-E", "-S", "-B", "-c", `
+	command := boundedPython(
+		timeoutContext,
+		filepath.Join(repositoryRoot(test), "stage3/lane"),
+		"-E",
+		"-S",
+		"-B",
+		"-c",
+		`
 import json, unittest, test_generate_api
 def names(suite):
     for test in suite:
@@ -325,174 +347,193 @@ def names(suite):
         else:
             yield test.id()
 print(json.dumps(list(names(unittest.defaultTestLoader.loadTestsFromModule(test_generate_api)))))
-`)
-	output, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("discover generator tests: %v\n%s", err, output)
+`,
+	)
+	output, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("discover generator tests: %v\n%s", combinedOutputError, output)
 	}
 	var discovered []string
-	if err := json.Unmarshal(output, &discovered); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(output, &discovered); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	for _, name := range discovered {
 		if counts[name] != 1 {
-			t.Errorf("%s covered %d times, want exactly once", name, counts[name])
+			test.Errorf("%s covered %d times, want exactly once", name, counts[name])
 		}
 		delete(counts, name)
 	}
 	for name := range counts {
-		t.Errorf("generator group names undiscovered test %s", name)
+		test.Errorf("generator group names undiscovered test %s", name)
 	}
-	t.Logf("%d generator tests covered by %d wrappers", len(discovered), len(active))
+	test.Logf("%d generator tests covered by %d wrappers", len(discovered), len(active))
 }
 
-func TestLaneSanctionedApiFreshnessPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_sanctioned_api_freshness")
+func TestLaneSanctionedApiFreshnessPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_sanctioned_api_freshness")
 }
 
-func TestUpstreamLedgerPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_upstream_ledger")
+func TestUpstreamLedgerPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_upstream_ledger")
 }
 
-func TestLaneTablePython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_table")
+func TestLaneTablePython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_table")
 }
 
-func TestLaneArtifactPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_artifact")
+func TestLaneArtifactPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_artifact")
 }
 
-func TestLaneCaseObserverPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_case_observer")
+func TestLaneCaseObserverPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_case_observer")
 }
 
-func TestLaneMeasurePlanPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_measure_plan")
+func TestLaneMeasurePlanPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_measure_plan")
 }
 
-func TestLaneProfilePython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_profile")
+func TestLaneProfilePython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_profile")
 }
 
-func TestLaneShardsPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_shards")
+func TestLaneShardsPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_shards")
 }
 
-func TestLaneWorkerEnvironmentPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/lane", "test_worker_environment")
+func TestLaneWorkerEnvironmentPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/lane", "test_worker_environment")
 }
 
 // stage3's other suites run from their own directories, which their imports name (caches, verdict's run and census,
 // the scanner driver's runner), so each is a test of its own here (#mpesmv7).
 
-func TestCachesPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3", "test_caches")
+func TestCachesPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3", "test_caches")
 }
 
-func TestVerdictPython(t *testing.T) {
-	t.Parallel()
-	t.Logf("%s", runPythonCommand(t, "stage3/verdict", nil, "test_verdict.py"))
+func TestVerdictPython(test *testing.T) {
+	test.Parallel()
+	test.Logf("%s", runPythonCommand(test, "stage3/verdict", nil, "test_verdict.py"))
 }
 
-func TestVerdictAcceptanceRegenerationPython(t *testing.T) {
-	t.Parallel()
-	source := verdictRegenerationSource(t)
-	t.Logf("%s", runPythonCommand(t, "stage3/verdict", source, "test_regeneration.py", "Regeneration.test_acceptance_regenerates"))
+func TestVerdictAcceptanceRegenerationPython(test *testing.T) {
+	test.Parallel()
+	source := verdictRegenerationSource(test)
+	test.Logf("%s", runPythonCommand(
+		test,
+		"stage3/verdict",
+		source,
+		"test_regeneration.py",
+		"Regeneration.test_acceptance_regenerates",
+	))
 }
 
-func TestVerdictUpstreamRegenerationPython(t *testing.T) {
-	t.Parallel()
-	source := verdictRegenerationSource(t)
-	t.Logf("%s", runPythonCommand(t, "stage3/verdict", source, "test_regeneration.py", "Regeneration.test_upstream_regenerates"))
+func TestVerdictUpstreamRegenerationPython(test *testing.T) {
+	test.Parallel()
+	source := verdictRegenerationSource(test)
+	test.Logf("%s", runPythonCommand(
+		test,
+		"stage3/verdict",
+		source,
+		"test_regeneration.py",
+		"Regeneration.test_upstream_regenerates",
+	))
 }
 
-func verdictRegenerationSource(t *testing.T) []string {
-	t.Helper()
+func verdictRegenerationSource(test *testing.T) []string {
+	test.Helper()
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 	if source == "" {
-		t.Fatal("ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout")
+		test.Fatal("ADAMIC_TYPESCRIPT_SOURCE must name the pinned upstream TypeScript checkout")
 	}
-	source, err := filepath.Abs(source)
-	if err != nil {
-		t.Fatal(err)
+	source, absolutePathError := filepath.Abs(source)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return []string{"ADAMIC_TYPESCRIPT_SOURCE=" + source}
 }
 
-func TestScannerScratchRunnerPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/drivers/scanner", "test_scratch_runner")
+func TestScannerScratchRunnerPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/drivers/scanner", "test_scratch_runner")
 }
 
 // any-returns' known-answer fixture is a script, not a unittest suite: it inspects a three-callee fixture with stock
 // TypeScript, whose typescript and @types/node are stage3/api's install, and asserts its own lib-to-tsc mutant is
 // caught. Run without --evidence it writes nothing into the tree (#mpesmv7).
-func TestAnyReturnsFixture(t *testing.T) {
-	t.Parallel()
-	runPythonCommand(t, "stage3/census/any-returns", []string{"NODE_PATH=" + filepath.Join(repositoryRoot(t), "stage3/api/node_modules")}, "test_fixture.py")
+func TestAnyReturnsFixture(test *testing.T) {
+	test.Parallel()
+	runPythonCommand(
+		test,
+		"stage3/census/any-returns",
+		[]string{"NODE_PATH=" + filepath.Join(repositoryRoot(test), "stage3/api/node_modules")},
+		"test_fixture.py",
+	)
 }
 
-func TestCensusPairPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/census/pair", "test_pair")
+func TestCensusPairPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/census/pair", "test_pair")
 }
 
-func TestFirstStopsDiffPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/census/firststops", "test_fsdiff")
+func TestFirstStopsDiffPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/census/firststops", "test_fsdiff")
 }
 
-func TestFirstStopsVsFirstLinkPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/census/firststops", "test_vsfirstlink")
+func TestFirstStopsVsFirstLinkPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/census/firststops", "test_vsfirstlink")
 }
 
-func TestWaveCensusPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/census/wave", "test_wave")
+func TestWaveCensusPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/census/wave", "test_wave")
 }
 
-func TestFirstLinkReportPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/firstlink", "test_report")
+func TestFirstLinkReportPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/firstlink", "test_report")
 }
 
 // The census replay's entry reach keeps the entry first, read from its source (#4ft3dyf). The replay's integration
 // suite builds the census products and isn't wrapped yet (#pn630c6).
-func TestReplayOrderPython(t *testing.T) {
-	t.Parallel()
-	runPython(t, "stage3/census/latent/replay", "test_replay_order")
+func TestReplayOrderPython(test *testing.T) {
+	test.Parallel()
+	runPython(test, "stage3/census/latent/replay", "test_replay_order")
 }
 
 // runPython runs modules' unittest suites from directory, with a stage3 cache of the test's own, and fails with
 // unittest's output when any of them fails.
-func runPython(t *testing.T, directory string, modules ...string) {
-	t.Helper()
+func runPython(test *testing.T, directory string, modules ...string) {
+	test.Helper()
 	// Select by wrapper name while retaining the module literal for the file census.
+	selected := modules
 	if directory == "stage3" && len(modules) == 1 && modules[0] == "test_apply" {
-		modules = applyPythonGroups[t.Name()]
-		if len(modules) == 0 {
-			t.Fatalf("apply wrapper %s has no test names", t.Name())
+		selected = applyPythonGroups[test.Name()]
+		if len(selected) == 0 {
+			test.Fatalf("apply wrapper %s has no test names", test.Name())
 		}
 	}
 	if directory == "stage3/lane" && len(modules) == 1 && modules[0] == "test_generate_api" {
-		modules = generateApiPythonGroups[t.Name()]
-		if len(modules) == 0 {
-			t.Fatal("generator wrapper has no test names")
+		selected = generateApiPythonGroups[test.Name()]
+		if len(selected) == 0 {
+			test.Fatal("generator wrapper has no test names")
 		}
 	}
 
-	runPythonCommand(t, directory, nil, append([]string{"-m", "unittest"}, modules...)...)
+	runPythonCommand(test, directory, nil, append([]string{"-m", "unittest"}, selected...)...)
 }
 
 func pythonUnitBudget(directory string) time.Duration {
@@ -504,29 +545,37 @@ func pythonUnitBudget(directory string) time.Duration {
 
 func pythonUnitContext(directory string) (context.Context, context.CancelFunc, time.Duration) {
 	limit := pythonUnitBudget(directory)
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	return ctx, cancel, limit
+	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
+	return timeoutContext, cancel, limit
 }
 
-func TestPythonUnitBudget(t *testing.T) {
-	t.Parallel()
+func TestPythonUnitBudget(test *testing.T) {
+	test.Parallel()
 	for directory, want := range map[string]time.Duration{
 		"stage3/verdict": 30 * time.Second,
 		"stage3/lane":    55 * time.Second,
 	} {
-		t.Run(directory, func(t *testing.T) {
-			synctest.Test(t, func(t *testing.T) {
+		test.Run(directory, func(test *testing.T) {
+			test.Parallel()
+			synctest.Test(test, func(test *testing.T) {
 				start := time.Now()
-				ctx, cancel, limit := pythonUnitContext(directory)
+				budgetContext, cancel, limit := pythonUnitContext(directory)
 				defer cancel()
 
-				<-ctx.Done()
+				<-budgetContext.Done()
 				elapsed := time.Since(start)
-				if limit != want || elapsed != want || ctx.Err() != context.DeadlineExceeded {
-					t.Fatalf("unit budget %s, context expired after %s with %v; want %s and context deadline exceeded",
-						limit, elapsed, ctx.Err(), want)
+				// Timing assertion: inside synctest's bubble the clock is fake and moves only when every goroutine
+				// waits, so elapsed is exactly the budget however loaded the machine is.
+				if limit != want || elapsed != want || budgetContext.Err() != context.DeadlineExceeded {
+					test.Fatalf(
+						"unit budget %s, context expired after %s with %v; want %s and context deadline exceeded",
+						limit,
+						elapsed,
+						budgetContext.Err(),
+						want,
+					)
 				}
-				t.Logf("unit budget %s, context expired after %s with %v", limit, elapsed, ctx.Err())
+				test.Logf("unit budget %s, context expired after %s with %v", limit, elapsed, budgetContext.Err())
 			})
 		})
 	}
@@ -540,8 +589,8 @@ type expiredPythonUnit struct {
 	contextBudget time.Duration
 }
 
-func (unit *expiredPythonUnit) observePythonUnitContext(ctx context.Context) {
-	if deadline, ok := ctx.Deadline(); ok {
+func (unit *expiredPythonUnit) observePythonUnitContext(callerContext context.Context) {
+	if deadline, ok := callerContext.Deadline(); ok {
 		unit.contextBudget = time.Until(deadline)
 	}
 	if unit.contextBudget != 30*time.Second {
@@ -554,15 +603,15 @@ func (unit expiredPythonUnit) TempDir() string {
 	return unit.TB.TempDir()
 }
 
-func (unit expiredPythonUnit) Fatalf(format string, args ...any) {
-	unit.diagnostics <- fmt.Sprintf(format, args...)
+func (unit expiredPythonUnit) Fatalf(format string, arguments ...any) {
+	unit.diagnostics <- fmt.Sprintf(format, arguments...)
 	runtime.Goexit()
 }
 
-func TestRunPythonCommandVerdictBudget(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		unit := expiredPythonUnit{TB: t, diagnostics: make(chan string, 1)}
+func TestRunPythonCommandVerdictBudget(test *testing.T) {
+	test.Parallel()
+	synctest.Test(test, func(test *testing.T) {
+		unit := expiredPythonUnit{TB: test, diagnostics: make(chan string, 1)}
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
@@ -570,72 +619,99 @@ func TestRunPythonCommandVerdictBudget(t *testing.T) {
 		}()
 		<-done
 		if unit.contextBudget != 30*time.Second {
-			t.Fatalf("wrapper context deadline is %s from creation, want 30s", unit.contextBudget)
+			test.Fatalf("wrapper context deadline is %s from creation, want 30s", unit.contextBudget)
 		}
-		t.Logf("wrapper context deadline is %s from creation", unit.contextBudget)
+		test.Logf("wrapper context deadline is %s from creation", unit.contextBudget)
 		select {
 		case report := <-unit.diagnostics:
 			const want = "exceeded its 30s unit budget: context deadline exceeded"
 			if !strings.Contains(report, want) || pythonUnitBudget("stage3/verdict") != 30*time.Second {
-				t.Fatalf("want %q, got %q", want, report)
+				test.Fatalf("want %q, got %q", want, report)
 			}
-			t.Log(strings.TrimSpace(report))
+			test.Log(strings.TrimSpace(report))
 		default:
-			t.Fatal("expired wrapper returned without a budget diagnostic")
+			test.Fatal("expired wrapper returned without a budget diagnostic")
 		}
 	})
 }
 
 // runPythonCommand runs python3 with arguments from directory, environment added to the toolchain's, and fails with
 // its output when it fails.
-func runPythonCommand(t testing.TB, directory string, environment []string, arguments ...string) []byte {
-	t.Helper()
-	root := repositoryRoot(t)
-	ctx, cancel, limit := pythonUnitContext(directory)
+func runPythonCommand(test testing.TB, directory string, environment []string, arguments ...string) []byte {
+	test.Helper()
+	root := repositoryRoot(test)
+	budgetContext, cancel, limit := pythonUnitContext(directory)
 	defer cancel()
-	if observer, ok := t.(interface{ observePythonUnitContext(context.Context) }); ok {
-		observer.observePythonUnitContext(ctx)
+	if observer, ok := test.(interface{ observePythonUnitContext(context.Context) }); ok {
+		observer.observePythonUnitContext(budgetContext)
 	}
-	// -E and -S keep python off the box's PYTHON* settings and site directories, as the adapted tree's build runs it.
-	command := boundedPython(ctx, filepath.Join(root, directory), append([]string{"-E", "-S", "-B"}, arguments...)...)
-	// -B is this python's; the suites' own python children read PYTHONDONTWRITEBYTECODE, so none writes a
+	// -E and -S keep python off the box's `PYTHON*` settings and site directories, as the adapted tree's build runs it.
+	command := boundedPython(
+		budgetContext,
+		filepath.Join(root, directory),
+		append([]string{"-E", "-S", "-B"}, arguments...)...,
+	)
+	// -B is this python's; the suites' own python children read `PYTHONDONTWRITEBYTECODE`, so none writes a
 	// __pycache__ into the tree (stage3/oracle's, on Cloud, before).
-	command.Env = append(command.Env, "STAGE3_CACHE="+t.TempDir(), "PYTHONDONTWRITEBYTECODE=1")
+	command.Env = append(command.Env, "STAGE3_CACHE="+test.TempDir(), "PYTHONDONTWRITEBYTECODE=1")
 	// Ordinary apply clones the pinned TypeScript from the gate input, which the toolchain's environment doesn't carry.
 	if source, ok := os.LookupEnv("ADAMIC_TYPESCRIPT_SOURCE"); ok {
 		command.Env = append(command.Env, "ADAMIC_TYPESCRIPT_SOURCE="+source)
 	}
 	command.Env = append(command.Env, environment...)
-	output, err := capturePythonCommand(ctx, command)
-	if ctx.Err() != nil {
-		t.Fatalf("%s in %s exceeded its %s unit budget: %v\n%s", command, directory, limit, ctx.Err(), output)
+	output, capturePythonCommandError := capturePythonCommand(budgetContext, command)
+	if budgetContext.Err() != nil {
+		test.Fatalf(
+			"%s in %s exceeded its %s unit budget: %v\n%s",
+			command,
+			directory,
+			limit,
+			budgetContext.Err(),
+			output,
+		)
 	}
-	if err != nil {
-		t.Fatalf("%s in %s: %v\n%s", command, directory, err, output)
+	if capturePythonCommandError != nil {
+		test.Fatalf("%s in %s: %v\n%s", command, directory, capturePythonCommandError, output)
 	}
 	return output
 }
 
 // Capture the streams within the same deadline as the command and its descendants.
-func capturePythonCommand(ctx context.Context, command *exec.Cmd) ([]byte, error) {
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	return append(stdout, stderr...), err
+func capturePythonCommand(callerContext context.Context, command *exec.Cmd) ([]byte, error) {
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	return append(stdout, stderr...), captureError
 }
 
-func TestPythonWrapperDeadlineWithInheritedStderr(t *testing.T) {
-	t.Parallel()
+func TestPythonWrapperDeadlineWithInheritedStderr(test *testing.T) {
+	test.Parallel()
 	const marker = "child inherited stderr"
-	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
-	command := exec.CommandContext(ctx, "sh", "-c", `(printf '%s\n' "$1" >&2; exec sleep 4) & wait`, "stderr-holder", marker)
+	command := exec.CommandContext(
+		timeoutContext,
+		"sh",
+		"-c",
+		`(printf '%s\n' "$1" >&2; exec sleep 4) & wait`,
+		"stderr-holder",
+		marker,
+	)
 	start := time.Now()
-	output, err := capturePythonCommand(ctx, command)
+	output, capturePythonCommandError := capturePythonCommand(timeoutContext, command)
 	elapsed := time.Since(start)
-	if err == nil || ctx.Err() != context.DeadlineExceeded || !strings.Contains(string(output), marker) {
-		t.Fatalf("expected expired deadline and child stderr marker, got %v, %v, %q", err, ctx.Err(), output)
+	if capturePythonCommandError == nil ||
+		timeoutContext.Err() != context.DeadlineExceeded ||
+		!strings.Contains(string(output), marker) {
+		test.Fatalf(
+			"expected expired deadline and child stderr marker, got %v, %v, %q",
+			capturePythonCommandError,
+			timeoutContext.Err(),
+			output,
+		)
 	}
+	// Timing assertion: the claim is that capture stops at the 500 ms deadline rather than wait out the descendant's
+	// 4 s sleep, and 2 s keeps those apart on a loaded machine, where a capture that waits still takes the full 4 s.
 	if elapsed >= 2*time.Second {
-		t.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)
+		test.Fatalf("500ms deadline took %s while descendant held stderr: %s", elapsed, output)
 	}
-	t.Logf("500ms deadline returned in %s with %q", elapsed, strings.TrimSpace(string(output)))
+	test.Logf("500ms deadline returned in %s with %q", elapsed, strings.TrimSpace(string(output)))
 }

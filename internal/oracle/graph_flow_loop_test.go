@@ -33,8 +33,8 @@ console.log(` + "`${total} ${a.next.length}`" + `);
 // main (Memory measured 18 at N = 10 and 1008 at N = 1000 on 0816e185), which #5nrs3q2 holds. toSorted's
 // copy went unplanned at main, so its peak was flat there; planned now, it may grow as slice()'s does,
 // and no faster. Every run frees everything at exit and prints what Node prints.
-func TestGraphFlowSortedCopyPeak(t *testing.T) {
-	t.Parallel()
+func TestGraphFlowSortedCopyPeak(test *testing.T) {
+	test.Parallel()
 	copies := []struct{ name, call string }{
 		{"slice", "slice()"},
 		{"toSorted", "toSorted((x, y) => (x.name < y.name ? -1 : 1))"},
@@ -43,47 +43,76 @@ func TestGraphFlowSortedCopyPeak(t *testing.T) {
 	for _, each := range copies {
 		peaks[each.name] = map[int]int{}
 		for _, iterations := range []int{10, 1000} {
-			path := filepath.Join(t.TempDir(), fmt.Sprintf("loop_%s_%d.a", each.name, iterations))
-			if err := os.WriteFile(path, []byte(fmt.Sprintf(graphFlowLoopSource, iterations, each.call)), 0o644); err != nil {
-				t.Fatal(err)
+			path := filepath.Join(test.TempDir(), fmt.Sprintf("loop_%s_%d.a", each.name, iterations))
+			if writeError := os.WriteFile(
+				path,
+				[]byte(fmt.Sprintf(graphFlowLoopSource, iterations, each.call)),
+				0o644,
+			); writeError != nil {
+				test.Fatal(writeError)
 			}
-			truth := onNode(t, path)
+			truth := onNode(test, path)
 			if truth.exitCode != 0 {
-				t.Fatalf("%s at N = %d on Node: %d %s", each.name, iterations, truth.exitCode, truth.stderr)
+				test.Fatalf("%s at N = %d on Node: %d %s", each.name, iterations, truth.exitCode, truth.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("%s at N = %d: %v", each.name, iterations, err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("%s at N = %d: %v", each.name, iterations, loweredError)
 			}
 			if len(program.GraphTypes) == 0 {
-				t.Fatalf("%s at N = %d: no graph types selected, so the loop measures nothing of graph regions", each.name, iterations)
+				test.Fatalf(
+					"%s at N = %d: no graph types selected, so the loop measures nothing of graph regions",
+					each.name,
+					iterations,
+				)
 			}
-			binary := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
 			name, arguments := pinnedStack(binary)
-			result := execute(t, name, arguments...)
+			result := execute(test, name, arguments...)
 			if result.exitCode != truth.exitCode || string(result.stdout) != string(truth.stdout) {
-				t.Fatalf("%s at N = %d: counted disagrees with Node: %d %q %s", each.name, iterations, result.exitCode, result.stdout, result.stderr)
+				test.Fatalf(
+					"%s at N = %d: counted disagrees with Node: %d %q %s",
+					each.name,
+					iterations,
+					result.exitCode,
+					result.stdout,
+					result.stderr,
+				)
 			}
 			if report := leakcheck.Unbalanced(leakRun(result)); report != "" {
-				t.Fatalf("%s at N = %d: %s", each.name, iterations, report)
+				test.Fatalf("%s at N = %d: %s", each.name, iterations, report)
 			}
 			match := countsLine.FindSubmatch(result.stderr)
 			if match == nil {
-				t.Fatalf("%s at N = %d: no counts at the end of stderr: %q", each.name, iterations, result.stderr)
+				test.Fatalf("%s at N = %d: no counts at the end of stderr: %q", each.name, iterations, result.stderr)
 			}
-			peak, err := strconv.Atoi(string(match[5]))
-			if err != nil {
-				t.Fatal(err)
+			peak, parseError := strconv.Atoi(string(match[5]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			peaks[each.name][iterations] = peak
 		}
 	}
 	slice, sorted := peaks["slice"], peaks["toSorted"]
-	t.Logf("counted peak: slice() %d at N = 10, %d at N = 1000; toSorted %d at N = 10, %d at N = 1000", slice[10], slice[1000], sorted[10], sorted[1000])
+	test.Logf(
+		"counted peak: slice() %d at N = 10, %d at N = 1000; toSorted %d at N = 10, %d at N = 1000",
+		slice[10],
+		slice[1000],
+		sorted[10],
+		sorted[1000],
+	)
 	if sorted[1000]-sorted[10] > slice[1000]-slice[10] {
-		t.Errorf("toSorted's peak grows by %d from N = 10 to N = 1000, more than slice()'s %d (#5nrs3q2's growth, which this pass must not worsen)", sorted[1000]-sorted[10], slice[1000]-slice[10])
+		test.Errorf(
+			"toSorted's peak grows by %d from N = 10 to N = 1000, more than slice()'s %d (#5nrs3q2's growth, which this pass must not worsen)",
+			sorted[1000]-sorted[10],
+			slice[1000]-slice[10],
+		)
 	}
 }

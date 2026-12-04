@@ -22,7 +22,7 @@ func init() {
 }
 
 // The fixtures that read process.platform, which a wasm32-wasi module can't see (Platforms' ruling on
-// #t90fcv5, docs/wasm-limits.md): under the WASI oracles each stops with wasiHostPlatformPanic where
+// #t90fcv5, docs/wasm-limits.md): under the `WASI` oracles each stops with wasiHostPlatformPanic where
 // Node prints its host's platform. wasiHostPlatform asserts the table both ways, so a fixture that
 // starts or stops reading the platform without its row here goes red.
 var wasiHostPlatformFixtures = map[string]bool{
@@ -38,8 +38,8 @@ const wasiHostPlatformPanic = "adamic: panic: process.platform: a wasm32-wasi mo
 // readsHostPlatform is whether program reads process.platform anywhere.
 func readsHostPlatform(program *ir.Program) bool {
 	reads := false
-	look := func(node any) any {
-		if call, ok := node.(ir.NodeFSFile); ok && call.Operation == "host_platform" {
+	look := func(node ir.Node) ir.Node {
+		if call, ok := node.(ir.NodeFsFile); ok && call.Operation == "host_platform" {
 			reads = true
 		}
 		return node
@@ -51,13 +51,17 @@ func readsHostPlatform(program *ir.Program) bool {
 	return reads
 }
 
-// wasiHostPlatform is a WASI oracle's expectation for the fixture at path: the named panic, when it
+// wasiHostPlatform is a `WASI` oracle's expectation for the fixture at path: the named panic, when it
 // reads the platform.
-func wasiHostPlatform(t *testing.T, path string, program *ir.Program) (run, bool) {
-	t.Helper()
+func wasiHostPlatform(test *testing.T, path string, program *ir.Program) (run, bool) {
+	test.Helper()
 	reads := readsHostPlatform(program)
 	if wasiHostPlatformFixtures[path] != reads {
-		t.Fatalf("reads process.platform: %v, but listed in wasiHostPlatformFixtures: %v; list a fixture exactly when it reads it", reads, wasiHostPlatformFixtures[path])
+		test.Fatalf(
+			"reads process.platform: %v, but listed in wasiHostPlatformFixtures: %v; list a fixture exactly when it reads it",
+			reads,
+			wasiHostPlatformFixtures[path],
+		)
 	}
 	return run{stderr: []byte(wasiHostPlatformPanic), exitCode: 70}, reads
 }
@@ -65,29 +69,31 @@ func wasiHostPlatform(t *testing.T, path string, program *ir.Program) (run, bool
 // Every box is Linux, so a constant "linux" in place of the read agrees with Node on every one. The
 // shape catches it: print.a's lowered program holds the host read and no platform name among its
 // strings. Mutant: the read replaced by that constant fails both.
-func TestProcessPlatformIsReadNeverFolded(t *testing.T) {
-	t.Parallel()
-	path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/process_platform/print.a"))
-	if err != nil {
-		t.Fatal(err)
+func TestProcessPlatformIsReadNeverFolded(test *testing.T) {
+	test.Parallel()
+	path, absolutePathError := filepath.Abs(
+		filepath.Join(repository, "internal/oracle/testdata/process_platform/print.a"),
+	)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	if problem := hostPlatformShape(program); problem != "" {
-		t.Fatal(problem)
+		test.Fatal(problem)
 	}
 	program.Strings = append(program.Strings, "linux")
 	constant := ir.StringConstant{Index: len(program.Strings) - 1}
-	program.Main = mutateReadiness(program.Main, func(node any) any {
-		if call, ok := node.(ir.NodeFSFile); ok && call.Operation == "host_platform" {
+	program.Main = mutateReadiness(program.Main, func(node ir.Node) ir.Node {
+		if call, ok := node.(ir.NodeFsFile); ok && call.Operation == "host_platform" {
 			return constant
 		}
 		return node
 	})
 	if hostPlatformShape(program) == "" {
-		t.Fatal("the read replaced by a constant \"linux\" kept the shape")
+		test.Fatal("the read replaced by a constant \"linux\" kept the shape")
 	}
 }
 

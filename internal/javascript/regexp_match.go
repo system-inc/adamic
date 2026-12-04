@@ -7,7 +7,7 @@ package javascript
 // iterator's next, and a for...of over one (javascript.go). Every other road to a match is refused by lowering, each
 // one a lift that must mark too, or its match's indices read as any array's (#gt5pbfe, Runtime Performance's
 // match-roads census at 2c4d07e4): an array spread of the iterator and a spread into call arguments (collections.go's
-// "iterating a value", arguments_length.go's "a call spreading something other than an array"), Array.from
+// "iterating a value", emitter_arguments_length.go's "a call spreading something other than an array"), Array.from
 // (from.go), destructuring the iterator or a for...of binding (collections.go, object.go), new Set over it,
 // an explicit [Symbol.iterator]() call (iteration.go), a structural view naming next (optional_widening.go),
 // yield* (generators.go), a bracket call of next (prototype.go), and RegExp's [Symbol.match] and [Symbol.matchAll]

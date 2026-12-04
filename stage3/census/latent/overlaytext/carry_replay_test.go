@@ -8,8 +8,8 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
-	"os"
-	"path/filepath"
+	"maps"
+	"slices"
 	"sort"
 	"testing"
 )
@@ -21,25 +21,40 @@ import (
 // answer moved in tsc (two eligible literals, both still no), taken by Correctness on that reading; the
 // whole-program uncarried, carried and mutant comparison is owed on #3cvj5sk.
 var carryReplayBodies = map[string]string{
-	"entriesProgramHasRecords":  "d08d63eabd0fb9f08c9750de9bce09b724ecbaf5ec5c3b52dfdd19117100157a",
-	"entriesProgramRecordsWalk": "852371609dd722f09b94d30b04116ede41a67f0ab6d89f9390c69fa236f85fa9",
-	"entriesRecordLiteral":      "f15d4f56c50e7b98d231f5ee967b76caee5bc9c66d50bd7e7143aa7d328ada98",
-	"entriesRecordLiteralWalk":  "06ec77fe884d39399a712f143b37922d7c67eb7ec18ac46bbf1b3c715c6aa478",
+	"entriesProgramHasRecords":  "dac6519acff20ab71cee55af11d6726501d181b8a35704e16acf2355a42b2816",
+	"entriesProgramRecordsWalk": "415b6fd87fa4c930c70599cb0cf0464d7bf59bea2c23589a79ca0356750d3fe7",
+	"entriesRecordLiteral":      "9aae0d7a2e16f167fc5d0b76a8ea8030dc8e0b28d744b8680d702201ba144b7b",
+	"entriesRecordLiteralWalk":  "6165ccdf6f59f7e48e9b6f8cdace786417ea3eb052bce1da06686ec10b15a225",
 }
 
-func carryReplayBodyGaps(source []byte) []string {
+// carryReplayBodyGaps holds the carried bodies, wherever sources, internal/lower's files by name, declare them.
+func carryReplayBodyGaps(sources map[string][]byte) []string {
 	const proof = "carry replay was proven against the old bodies; re-prove it with the subset byte-identity run in stage3/census/latent/evidence/carry-facts/report.md"
-	file, err := parser.ParseFile(token.NewFileSet(), "entries_records.go", source, 0)
-	if err != nil {
-		return []string{fmt.Sprintf("entries_records.go: %v; %s", err, proof)}
-	}
 	actual := map[string]string{}
+	for _, name := range slices.Sorted(maps.Keys(sources)) {
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), name, sources[name], 0)
+		if parseFileError != nil {
+			return []string{fmt.Sprintf("%s: %v; %s", name, parseFileError, proof)}
+		}
+		fingerprints, gap := carryReplayFileBodies(name, file)
+		if gap != "" {
+			return []string{gap + "; " + proof}
+		}
+		maps.Copy(actual, fingerprints)
+	}
+	return carryReplayBodyChanges(actual, proof)
+}
+
+// carryReplayFileBodies is the fingerprint of each carried body file declares, by its method's name, or says why it
+// can't fingerprint one.
+func carryReplayFileBodies(name string, file *ast.File) (map[string]string, string) {
+	fingerprints := map[string]string{}
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Recv == nil || len(fn.Recv.List) != 1 || fn.Body == nil {
+		method, ok := decl.(*ast.FuncDecl)
+		if !ok || method.Recv == nil || len(method.Recv.List) != 1 || method.Body == nil {
 			continue
 		}
-		pointer, ok := fn.Recv.List[0].Type.(*ast.StarExpr)
+		pointer, ok := method.Recv.List[0].Type.(*ast.StarExpr)
 		if !ok {
 			continue
 		}
@@ -47,15 +62,20 @@ func carryReplayBodyGaps(source []byte) []string {
 		if !ok || owner.Name != "lowering" {
 			continue
 		}
-		if _, ok := carryReplayBodies[fn.Name.Name]; !ok {
+		if _, ok := carryReplayBodies[method.Name.Name]; !ok {
 			continue
 		}
 		var body bytes.Buffer
-		if err := format.Node(&body, token.NewFileSet(), fn.Body); err != nil {
-			return []string{fmt.Sprintf("entries_records.go: %s: %v; %s", fn.Name.Name, err, proof)}
+		if nodeError := format.Node(&body, token.NewFileSet(), method.Body); nodeError != nil {
+			return nil, fmt.Sprintf("%s: %s: %v", name, method.Name.Name, nodeError)
 		}
-		actual[fn.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
+		fingerprints[method.Name.Name] = fmt.Sprintf("%x", sha256.Sum256(body.Bytes()))
 	}
+	return fingerprints, ""
+}
+
+// carryReplayBodyChanges is each carried body whose fingerprint isn't the one the replay was proven against.
+func carryReplayBodyChanges(actual map[string]string, proof string) []string {
 	names := []string{}
 	for name := range carryReplayBodies {
 		names = append(names, name)
@@ -64,19 +84,30 @@ func carryReplayBodyGaps(source []byte) []string {
 	gaps := []string{}
 	for _, name := range names {
 		if got := actual[name]; got != carryReplayBodies[name] {
-			gaps = append(gaps, fmt.Sprintf("entries_records.go: %s body changed: %s (got %s, want %s)", name, proof, got, carryReplayBodies[name]))
+			gaps = append(gaps, fmt.Sprintf(
+				"lowering.%s body changed: %s (got %s, want %s)",
+				name,
+				proof,
+				got,
+				carryReplayBodies[name],
+			))
 		}
 	}
 	return gaps
 }
 
-func TestLatentCarryFactsReplayBodiesMatchMain(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile(filepath.Join("../../../../internal/lower", "entries_records.go"))
-	if err != nil {
-		t.Fatal(err)
+func TestLatentCarryFactsReplayBodiesMatchMain(test *testing.T) {
+	test.Parallel()
+	// Reads: internal/lower/*.go
+	files, readError := readMainLowerFiles()
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	for _, gap := range carryReplayBodyGaps(source) {
-		t.Error(gap)
+	sources := map[string][]byte{}
+	for name, text := range files {
+		sources[name] = []byte(text)
+	}
+	for _, gap := range carryReplayBodyGaps(sources) {
+		test.Error(gap)
 	}
 }

@@ -1,15 +1,10 @@
 {
-  "name": "no-useless-rename",
-  "kinds": [
-    "ObjectBindingPattern",
-    "ObjectLiteralExpression",
-    "ImportSpecifier",
-    "ExportSpecifier"
-  ],
-  "visit": "visit",
-  "factory": "create",
-  "class": "Rule",
-  "oracle": "oracleNoUselessRename",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoUselessRename"
+    "name": "no-useless-rename",
+    "kinds": ["ObjectBindingPattern", "ObjectLiteralExpression", "ImportSpecifier", "ExportSpecifier"],
+    "visit": "visit",
+    "factory": "create",
+    "class": "Rule",
+    "oracle": "oracleNoUselessRename",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoUselessRename"
 }

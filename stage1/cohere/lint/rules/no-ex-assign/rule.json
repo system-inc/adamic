@@ -1,13 +1,12 @@
 {
-  "name": "no-ex-assign",
-  "kinds": [
-    "CatchClause"
-  ],
-  "visit": "visit",
-  "node": true,
-  "factory": "create",
-  "class": "Rule",
-  "oracle": "oracleNoExAssign",
-  "upstreamPackage": "core",
-  "upstreamTest": "TestNoExAssign"
+    "name": "no-ex-assign",
+    "kinds": ["CatchClause"],
+    "visit": "visit",
+    "node": true,
+    "index": false,
+    "factory": "create",
+    "class": "Rule",
+    "oracle": "oracleNoExAssign",
+    "upstreamPackage": "core",
+    "upstreamTest": "TestNoExAssign"
 }

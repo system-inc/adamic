@@ -50,8 +50,8 @@ var rulesAgreeBuildInputs buildcache.Inputs
 // Hash production sources and embedded inputs, including the port's generated
 // registry and compiler dependencies. Test moves and captured test corpora are
 // not inputs to lowering and must not turn a warm fetch into a cold rebuild.
-func rulesAgreeSourceInputs(t *testing.T) []string {
-	t.Helper()
+func rulesAgreeSourceInputs(test *testing.T) []string {
+	test.Helper()
 	// Reads: cohere
 	// Reads: stage1/*.a
 	// Reads: stage1/*.ts
@@ -66,20 +66,27 @@ func rulesAgreeSourceInputs(t *testing.T) []string {
 	// Reads: stage1/typescript/scanner/tokens.ts
 	// Reads: internal/load/prelude.d.ts
 	// Reads: internal/native_runtime/c/*.[ch]
-	return rulesAgreeSourceInputsAt(t, filepath.Clean(repository))
+	return rulesAgreeSourceInputsAt(test, filepath.Clean(repository))
 }
 
-func rulesAgreeSourceInputsAt(t *testing.T, root string) []string {
-	t.Helper()
+func rulesAgreeSourceInputsAt(test *testing.T, root string) []string {
+	test.Helper()
 	files := []string{"go.mod", "go.work"}
 	for _, directory := range []string{"internal", "bridge", "stage1/typescript", "stage1/cohere/lint", "cohere"} {
-		err := filepath.WalkDir(filepath.Join(root, directory), func(path string, entry os.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
+		walkError := filepath.WalkDir(filepath.Join(
+			root,
+			directory,
+		), func(path string, entry os.DirEntry, pathError error) error {
+			if pathError != nil {
+				return pathError
 			}
 			name := entry.Name()
 			if entry.IsDir() {
-				if name == ".git" || name == "testdata" || name == "performance" || name == "evidence" || lintRuleSubdirectory(path) {
+				if name == ".git" ||
+					name == "testdata" ||
+					name == "performance" ||
+					name == "evidence" ||
+					lintRuleSubdirectory(path) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -89,16 +96,16 @@ func rulesAgreeSourceInputsAt(t *testing.T, root string) []string {
 			}
 			switch filepath.Ext(name) {
 			case ".go", ".a", ".ts", ".json", ".c", ".h", ".inc", ".mod", ".sum":
-				relative, err := filepath.Rel(root, path)
-				if err != nil {
-					return err
+				relative, relativePathError := filepath.Rel(root, path)
+				if relativePathError != nil {
+					return relativePathError
 				}
 				files = append(files, filepath.ToSlash(relative))
 			}
 			return nil
 		})
-		if err != nil {
-			t.Fatal(err)
+		if walkError != nil {
+			test.Fatal(walkError)
 		}
 	}
 	sort.Strings(files)
@@ -107,31 +114,47 @@ func rulesAgreeSourceInputsAt(t *testing.T, root string) []string {
 
 // Protect the warm-fetch contract: test-only moves preserve the key, while
 // actual port, registry, lowering, and embedded runtime edits invalidate it.
-func TestRulesAgreeLoweringCacheKey(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
+func TestRulesAgreeLoweringCacheKey(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
 	for _, directory := range []string{"internal", "bridge", "stage1/typescript", "stage1/cohere/lint", "cohere"} {
-		if err := os.MkdirAll(filepath.Join(root, directory), 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Join(root, directory), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 	}
-	sources := []string{"go.mod", "go.work", "stage1/cohere/lint/main.a", "stage1/cohere/lint/rules/probe/rule.ts", "stage1/cohere/lint/.generated/registry.ts", "stage1/cohere/lint/rules/probe/rule.json", "internal/lower/lower.go", "internal/native_runtime/c/heap.h", "internal/load/prelude.d.ts", "cohere/TypeScript/tsc/checker.go"}
+	sources := []string{
+		"go.mod",
+		"go.work",
+		"stage1/cohere/lint/main.a",
+		"stage1/cohere/lint/rules/probe/rule.ts",
+		"stage1/cohere/lint/.generated/registry.ts",
+		"stage1/cohere/lint/rules/probe/rule.json",
+		"internal/lower/lower.go",
+		"internal/native_runtime/c/heap.h",
+		"internal/load/prelude.d.ts",
+		"cohere/libraries/typescript/tsc/checker.go",
+	}
 	write := func(name, content string) {
 		path := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(path, []byte(content), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(path, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	for _, name := range sources {
 		write(name, "original")
 	}
 	key := func() string {
-		result, err := buildcache.Key(root, buildcache.Inputs{Name: "lowering-cache-proof", Files: rulesAgreeSourceInputsAt(t, root), Flags: []string{"default lowering"}, Toolchain: []string{runtime.Version()}})
-		if err != nil {
-			t.Fatal(err)
+		result, keyError := buildcache.Key(root, buildcache.Inputs{
+			Name:      "lowering-cache-proof",
+			Files:     rulesAgreeSourceInputsAt(test, root),
+			Flags:     []string{"default lowering"},
+			Toolchain: []string{runtime.Version()},
+		})
+		if keyError != nil {
+			test.Fatal(keyError)
 		}
 		return result
 	}
@@ -139,73 +162,82 @@ func TestRulesAgreeLoweringCacheKey(t *testing.T) {
 	write("internal/lower/new_shards_test.go", "package lower // a moved test")
 	write("stage1/cohere/lint/new_shards_test.go", "package lint // a moved test")
 	if key() != original {
-		t.Fatal("test-only moves invalidated the lowered product")
+		test.Fatal("test-only moves invalidated the lowered product")
 	}
 	// A rule's evidence, validation and completion notes are not its sources: their churn keeps the key (#s57yq6y).
 	write("stage1/cohere/lint/rules/probe/evidence/report-mutant.json", "{}")
 	write("stage1/cohere/lint/rules/probe/validation/run.json", "{}")
 	write("stage1/cohere/lint/rules/probe/evidence-completion/notes.json", "{}")
 	if key() != original {
-		t.Fatal("a rule's evidence, validation or completion notes invalidated the lowered product")
+		test.Fatal("a rule's evidence, validation or completion notes invalidated the lowered product")
 	}
 	for _, name := range sources {
 		write(name, "changed")
 		if key() == original {
-			t.Fatalf("lowering input %s did not invalidate the product", name)
+			test.Fatalf("lowering input %s did not invalidate the product", name)
 		}
 		write(name, "original")
 	}
 	write("stage1/cohere/lint/new_module.a", "new production source")
 	if key() == original {
-		t.Fatal("new port source did not invalidate the product")
+		test.Fatal("new port source did not invalidate the product")
 	}
 }
 
-func rulesAgreeLowered(t *testing.T) string {
-	t.Helper()
+func rulesAgreeLowered(test *testing.T) string {
+	test.Helper()
 	rulesAgreeLowerOnce.Do(func() {
 		directory := packageDirectory
-		prepareRegistry(t, directory)
+		prepareRegistry(test, directory)
 		inputs := buildcache.Inputs{
-			Name:      "lint-rules-agree-lowered",
-			Files:     rulesAgreeSourceInputs(t),
-			Flags:     []string{"load.Load: default checker mode", "lower.Lower: default options", "native.C", "javascript.JavaScript"},
+			Name:  "lint-rules-agree-lowered",
+			Files: rulesAgreeSourceInputs(test),
+			Flags: []string{
+				"load.Load: default checker mode",
+				"lower.Lower: default options",
+				"native.C",
+				"javascript.JavaScript",
+			},
 			Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 		}
 		rulesAgreeBuildInputs = inputs
-		rulesAgreeLoweredDirectory = buildcache.Product(t, inputs, func(output string) error {
+		rulesAgreeLoweredDirectory = buildcache.Product(test, inputs, func(output string) error {
 			phase := time.Now()
-			program, err := load.Load([]string{filepath.Join(directory, "main.ts")})
-			if err != nil {
-				return err
+			program, loadError := load.Load([]string{filepath.Join(directory, "main.ts")})
+			if loadError != nil {
+				return loadError
 			}
-			t.Logf("rules load: %.3fs", time.Since(phase).Seconds())
+			test.Logf("rules load: %.3fs", time.Since(phase).Seconds())
 			phase = time.Now()
-			result, err := lower.Lower(context.Background(), program)
-			if err != nil {
-				return err
+			result, lowerError := lower.Lower(context.Background(), program)
+			if lowerError != nil {
+				return lowerError
 			}
-			t.Logf("rules lower: %.3fs", time.Since(phase).Seconds())
+			test.Logf("rules lower: %.3fs", time.Since(phase).Seconds())
 			phase = time.Now()
-			if err := os.WriteFile(filepath.Join(output, "lint.c"), []byte(native.C(result)), 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(output, "lint.c"),
+				[]byte(native.C(result)),
+				0o644,
+			); writeError != nil {
+				return writeError
 			}
-			t.Logf("rules native emit: %.3fs", time.Since(phase).Seconds())
+			test.Logf("rules native emit: %.3fs", time.Since(phase).Seconds())
 			phase = time.Now()
-			defer func() { t.Logf("rules JavaScript emit: %.3fs", time.Since(phase).Seconds()) }()
-			return os.WriteFile(filepath.Join(output, "lint.mjs"), []byte(javascript.JavaScript(result)), 0644)
+			defer func() { test.Logf("rules JavaScript emit: %.3fs", time.Since(phase).Seconds()) }()
+			return os.WriteFile(filepath.Join(output, "lint.mjs"), []byte(javascript.JavaScript(result)), 0o644)
 		})
 
 	})
 	if rulesAgreeLoweredDirectory == "" {
-		t.Fatal("lowered setup did not complete")
+		test.Fatal("lowered setup did not complete")
 	}
 	return rulesAgreeLoweredDirectory
 }
 
-func rulesAgreeNative(t *testing.T) string {
-	t.Helper()
-	lowered := rulesAgreeLowered(t)
+func rulesAgreeNative(test *testing.T) string {
+	test.Helper()
+	lowered := rulesAgreeLowered(test)
 	rulesAgreeNativeOnce.Do(func() {
 		inputs := rulesAgreeBuildInputs
 		inputs.Name = "lint-rules-agree-native-sanitized"
@@ -213,124 +245,134 @@ func rulesAgreeNative(t *testing.T) string {
 			"Split=true", "Jobs=4",
 			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		rulesAgreeBinaryDirectory = buildcache.Product(t, inputs, func(output string) error {
-			source, err := os.ReadFile(filepath.Join(lowered, "lint.c"))
-			if err != nil {
-				return err
+		rulesAgreeBinaryDirectory = buildcache.Product(test, inputs, func(output string) error {
+			source, readError := os.ReadFile(filepath.Join(lowered, "lint.c"))
+			if readError != nil {
+				return readError
 			}
 			started := time.Now()
-			defer func() { t.Logf("rules clang: %.3fs", time.Since(started).Seconds()) }()
-			return native.Build(string(source), filepath.Join(output, "scanner"), native_runtime.Options{Sanitize: true, Split: true, Jobs: 4})
+			defer func() { test.Logf("rules clang: %.3fs", time.Since(started).Seconds()) }()
+			return native.Build(
+				string(source),
+				filepath.Join(output, "scanner"),
+				native_runtime.Options{Sanitize: true, Split: true, Jobs: 4},
+			)
 		})
 
 	})
 	if rulesAgreeBinaryDirectory == "" {
-		t.Fatal("native setup did not complete")
+		test.Fatal("native setup did not complete")
 	}
 	return rulesAgreeBinaryDirectory
 }
 
-func rulesAgreeCapture(t *testing.T) string { t.Helper(); return oracles.RulesAgreeCapture(t) }
+func rulesAgreeCapture(test *testing.T) string { test.Helper(); return oracles.RulesAgreeCapture(test) }
 
-func rulesAgreeCorpus(t *testing.T) *rulesAgreeProducts {
-	t.Helper()
+func rulesAgreeCorpus(test *testing.T) *rulesAgreeProducts {
+	test.Helper()
 	rulesAgreeOnce.Do(func() {
 		directory := packageDirectory
-		oracle := lintGoOracleProduct(t)
-		corpus, err := os.MkdirTemp(sharedDirectory, "rules-agree-")
-		if err != nil {
-			t.Fatal(err)
+		oracle := lintGoOracleProduct(test)
+		corpus, temporaryDirectoryError := os.MkdirTemp(sharedDirectory, "rules-agree-")
+		if temporaryDirectoryError != nil {
+			test.Fatal(temporaryDirectoryError)
 		}
 		var rows []string
-		for index, row := range generated(t) {
+		for index, row := range generated(test) {
 			fields := strings.SplitN(row, "\t", 2)
-			source, err := os.ReadFile(fields[0])
-			if err != nil {
-				t.Fatal(err)
+			source, readError := os.ReadFile(fields[0])
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			path := filepath.Join(corpus, fmt.Sprintf("generated-%03d", index), filepath.Base(fields[0]))
-			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-				t.Fatal(err)
+			if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
-			if err := os.WriteFile(path, source, 0644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			if len(fields) == 2 {
 				path += "\t" + fields[1]
 			}
 			rows = append(rows, path)
 		}
-		captureDirectory := rulesAgreeCapture(t)
-		data, err := os.ReadFile(filepath.Join(captureDirectory, "rows.json"))
-		if err != nil {
-			t.Fatal(err)
+		captureDirectory := rulesAgreeCapture(test)
+		data, readError := os.ReadFile(filepath.Join(captureDirectory, "rows.json"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		var captured []string
-		if err := json.Unmarshal(data, &captured); err != nil {
-			t.Fatal(err)
+		if decodeError := json.Unmarshal(data, &captured); decodeError != nil {
+			test.Fatal(decodeError)
 		}
 		for _, row := range captured {
 			fields := strings.SplitN(row, "\t", 2)
 			rows = append(rows, filepath.Join(captureDirectory, fields[0])+"\t"+fields[1])
 		}
 
-		assignments := rulesAgreeAssignments(t, rows)
-		rulesAgreePrepared = &rulesAgreeProducts{directory: directory, oracle: oracle, rows: rows, assignments: assignments}
+		assignments := rulesAgreeAssignments(test, rows)
+		rulesAgreePrepared = &rulesAgreeProducts{
+			directory:   directory,
+			oracle:      oracle,
+			rows:        rows,
+			assignments: assignments,
+		}
 	})
 	if rulesAgreePrepared == nil {
-		t.Fatal("corpus setup did not complete")
+		test.Fatal("corpus setup did not complete")
 	}
 	return rulesAgreePrepared
 }
 
 // Shared setup has no deadline; Loom still covers the whole unit.
 // Filtered single-shard runs use this same preparation path and persistent cache.
-func rulesAgreeSetup(t *testing.T) *rulesAgreeProducts {
-	t.Helper()
+func rulesAgreeSetup(test *testing.T) *rulesAgreeProducts {
+	test.Helper()
 	if path := os.Getenv("ADAMIC_RULES_AGREE_PROBE"); path != "" {
-		return rulesAgreeProbeProducts(t, path)
+		return rulesAgreeProbeProducts(test, path)
 	}
 	rulesAgreeSetupOnce.Do(func() {
 		started := time.Now()
 		var corpus *rulesAgreeProducts
-		var binary, lowered string
+		var binary string
+		var lowered string
 		var workers sync.WaitGroup
 		workers.Add(2)
 		go func() {
 			defer workers.Done()
-			lowered = rulesAgreeLowered(t)
-			binary = rulesAgreeNative(t)
+			lowered = rulesAgreeLowered(test)
+			binary = rulesAgreeNative(test)
 		}()
 		go func() {
 			defer workers.Done()
-			corpus = rulesAgreeCorpus(t)
+			corpus = rulesAgreeCorpus(test)
 		}()
 		workers.Wait()
-		if t.Failed() || corpus == nil {
-			t.Fatal("RulesAgree preparation failed")
+		if test.Failed() || corpus == nil {
+			test.Fatal("RulesAgree preparation failed")
 		}
 		ready := *corpus
 		ready.binary = filepath.Join(binary, "scanner")
 		ready.module = filepath.Join(lowered, "lint.mjs")
 		rulesAgreeReady = &ready
-		t.Logf("TestRulesAgree_Setup: %.3fs", time.Since(started).Seconds())
+		test.Logf("TestRulesAgree_Setup: %.3fs", time.Since(started).Seconds())
 	})
 	if rulesAgreeReady == nil {
-		t.Fatal("shared RulesAgree setup did not complete")
+		test.Fatal("shared RulesAgree setup did not complete")
 	}
 	return rulesAgreeReady
 }
 
 // The hash includes source, fixture basename, and all options. Temporary
 // capture roots and corpus ordering never affect assignment.
-func rulesAgreeAssignments(t *testing.T, rows []string) [][]int {
-	t.Helper()
+func rulesAgreeAssignments(test *testing.T, rows []string) [][]int {
+	test.Helper()
 	assignments := make([][]int, testRulesAgreeShards)
 	for index, row := range rows {
 		fields := strings.SplitN(row, "\t", 2)
-		source, err := os.ReadFile(fields[0])
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(fields[0])
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		hash := fnv.New64a()
 		fmt.Fprintf(hash, "%q\n%q\n", filepath.Base(fields[0]), source)
@@ -343,42 +385,75 @@ func rulesAgreeAssignments(t *testing.T, rows []string) [][]int {
 	return assignments
 }
 
-func rulesAgreeRunShard(t *testing.T, shard int) {
-	t.Helper()
-	products := rulesAgreeSetup(t)
+func rulesAgreeRunShard(test *testing.T, shard int) {
+	test.Helper()
+	products := rulesAgreeSetup(test)
 	started := time.Now()
-	deadline := time.AfterFunc(rulesAgreeKill, func() { panic(fmt.Sprintf("%s cooked: over budget at 90s; split smaller", t.Name())) })
+	deadline := time.AfterFunc(
+		rulesAgreeKill,
+		func() { panic(fmt.Sprintf("%s cooked: over budget at 90s; split smaller", test.Name())) },
+	)
 	defer deadline.Stop()
 	defer func() {
-		t.Logf("shard-%03d: %.3fs cooked=%t cases=%d", shard, time.Since(started).Seconds(), time.Since(started) >= 60*time.Second, len(products.assignments[shard]))
+		test.Logf(
+			"shard-%03d: %.3fs cooked=%t cases=%d",
+			shard,
+			time.Since(started).Seconds(),
+			time.Since(started) >= 60*time.Second,
+			len(products.assignments[shard]),
+		)
 	}()
 	var rows []string
 	for _, index := range products.assignments[shard] {
 		row := products.rows[index]
 		if strings.HasSuffix(row, "\tunsupported-recovery") {
-			checkRecoveryRefusal(t, products.oracle, products.binary, products.directory, row)
+			checkRecoveryRefusal(test, products.oracle, products.binary, products.directory, row)
 		} else {
 			rows = append(rows, row)
 		}
 	}
 	if len(rows) > 0 {
-		compareWithJavaScript(t, products.oracle, products.binary, products.directory, manifest(t, recoveryRows(t, products.oracle, rows)), products.module)
+		compareWithJavaScript(
+			test,
+			products.oracle,
+			products.binary,
+			products.directory,
+			manifest(test, recoveryRows(test, products.oracle, rows)),
+			products.module,
+		)
 	}
 	if time.Since(started) >= 60*time.Second {
-		t.Fatal("cooked: shard over 60s budget; split smaller")
+		test.Fatal("cooked: shard over 60s budget; split smaller")
 	}
 }
 
-func TestRulesAgreeUnion(t *testing.T) {
-	t.Parallel()
+func TestRulesAgreeUnion(test *testing.T) {
+	test.Parallel()
 	started := time.Now()
-	products := rulesAgreeCorpus(t)
-	t.Logf("union (setup corpus): %.3fs", time.Since(started).Seconds())
+	products := rulesAgreeCorpus(test)
+	test.Logf("union (setup corpus): %.3fs", time.Since(started).Seconds())
 	started = time.Now()
-	defer func() { t.Logf("union (own work): %.3fs", time.Since(started).Seconds()) }()
-	functions := []func(*testing.T){TestRulesAgree_000, TestRulesAgree_001, TestRulesAgree_002, TestRulesAgree_003, TestRulesAgree_004, TestRulesAgree_005, TestRulesAgree_006, TestRulesAgree_007, TestRulesAgree_008, TestRulesAgree_009, TestRulesAgree_010, TestRulesAgree_011, TestRulesAgree_012, TestRulesAgree_013, TestRulesAgree_014, TestRulesAgree_015}
+	defer func() { test.Logf("union (own work): %.3fs", time.Since(started).Seconds()) }()
+	functions := []func(*testing.T){
+		TestRulesAgree_000,
+		TestRulesAgree_001,
+		TestRulesAgree_002,
+		TestRulesAgree_003,
+		TestRulesAgree_004,
+		TestRulesAgree_005,
+		TestRulesAgree_006,
+		TestRulesAgree_007,
+		TestRulesAgree_008,
+		TestRulesAgree_009,
+		TestRulesAgree_010,
+		TestRulesAgree_011,
+		TestRulesAgree_012,
+		TestRulesAgree_013,
+		TestRulesAgree_014,
+		TestRulesAgree_015,
+	}
 	if len(functions) != testRulesAgreeShards || len(products.assignments) != testRulesAgreeShards {
-		t.Fatal("shard enumeration differs from const")
+		test.Fatal("shard enumeration differs from const")
 	}
 	seen := make([]int, len(products.rows))
 	for _, indices := range products.assignments {
@@ -388,13 +463,13 @@ func TestRulesAgreeUnion(t *testing.T) {
 	}
 	for index, count := range seen {
 		if count != 1 {
-			t.Fatalf("case %d covered %d times", index, count)
+			test.Fatalf("case %d covered %d times", index, count)
 		}
 	}
 	if len(seen) == 0 {
-		t.Fatal("empty live corpus")
+		test.Fatal("empty live corpus")
 	}
-	t.Logf("union: %d cases, each exactly once, %d top-level shards", len(seen), testRulesAgreeShards)
+	test.Logf("union: %d cases, each exactly once, %d top-level shards", len(seen), testRulesAgreeShards)
 }
 
 // Probe children run the ordinary shard selection and comparator on one real
@@ -404,24 +479,31 @@ type rulesAgreeProbe struct {
 	Rows                              []string
 }
 
-func rulesAgreeProbeProducts(t *testing.T, path string) *rulesAgreeProducts {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+func rulesAgreeProbeProducts(test *testing.T, path string) *rulesAgreeProducts {
+	test.Helper()
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var probe rulesAgreeProbe
-	if err := json.Unmarshal(data, &probe); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &probe); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	return &rulesAgreeProducts{directory: probe.Directory, oracle: probe.Oracle, binary: probe.Binary, module: probe.Module, rows: probe.Rows, assignments: rulesAgreeAssignments(t, probe.Rows)}
+	return &rulesAgreeProducts{
+		directory:   probe.Directory,
+		oracle:      probe.Oracle,
+		binary:      probe.Binary,
+		module:      probe.Module,
+		rows:        probe.Rows,
+		assignments: rulesAgreeAssignments(test, probe.Rows),
+	}
 }
 
-func TestRulesAgreePlantedFailure(t *testing.T) {
-	t.Parallel()
-	products := rulesAgreeSetup(t)
+func TestRulesAgreePlantedFailure(test *testing.T) {
+	test.Parallel()
+	products := rulesAgreeSetup(test)
 	started := time.Now()
-	defer func() { t.Logf("planted failure (own work): %.3fs", time.Since(started).Seconds()) }()
+	defer func() { test.Logf("planted failure (own work): %.3fs", time.Since(started).Seconds()) }()
 	planted := -1
 	for index, row := range products.rows {
 		if !strings.HasSuffix(row, "\tunsupported-recovery") {
@@ -430,114 +512,122 @@ func TestRulesAgreePlantedFailure(t *testing.T) {
 		}
 	}
 	if planted < 0 {
-		t.Fatal("no supported case to plant")
+		test.Fatal("no supported case to plant")
 	}
-	data, err := os.ReadFile(products.module)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(products.module)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	module := filepath.Join(t.TempDir(), "planted.mjs")
+	module := filepath.Join(test.TempDir(), "planted.mjs")
 	marker := "planted RulesAgree disagreement"
-	if err := os.WriteFile(module, append(data, []byte(fmt.Sprintf("\nconsole.log(%q);\n", marker))...), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		module,
+		append(data, []byte(fmt.Sprintf("\nconsole.log(%q);\n", marker))...),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	data, err = json.Marshal(rulesAgreeProbe{products.directory, products.oracle, products.binary, module, []string{products.rows[planted]}})
-	if err != nil {
-		t.Fatal(err)
+	data, encodeError := json.Marshal(
+		rulesAgreeProbe{products.directory, products.oracle, products.binary, module, []string{products.rows[planted]}},
+	)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	path := filepath.Join(t.TempDir(), "products.json")
-	if err := os.WriteFile(path, data, 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "products.json")
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	caught, owner := 0, -1
 	for shard := 0; shard < testRulesAgreeShards; shard++ {
 		name := fmt.Sprintf("TestRulesAgree_%03d", shard)
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		command := dotARenameChild(ctx, "-test.run=^"+name+"$", "-test.v", "-test.timeout=10s")
+		timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		command := dotARenameChild(timeoutContext, "-test.run=^"+name+"$", "-test.v", "-test.timeout=10s")
 		command.Env = append(os.Environ(), "ADAMIC_RULES_AGREE_PROBE="+path)
 		// Read through childguard.Capture for dotARenameChild's reason, stdout then stderr.
-		stdout, stderr, err := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
-		expired := ctx.Err()
+		expired := timeoutContext.Err()
 		cancel()
 		if expired != nil {
-			t.Fatalf("%s probe timed out: %v\n%s", name, expired, output)
+			test.Fatalf("%s probe timed out: %v\n%s", name, expired, output)
 		}
-		if err != nil {
-			if bytes.Count(output, []byte("--- FAIL: "+name)) != 1 || !bytes.Contains(output, []byte("emitted JavaScript:")) || !bytes.Contains(output, []byte(marker)) {
-				t.Fatalf("wrong planted failure in %s: %v\n%s", name, err, output)
+		if captureError != nil {
+			if bytes.Count(output, []byte("--- FAIL: "+name)) != 1 ||
+				!bytes.Contains(output, []byte("emitted JavaScript:")) ||
+				!bytes.Contains(output, []byte(marker)) {
+				test.Fatalf("wrong planted failure in %s: %v\n%s", name, captureError, output)
 			}
 			caught++
 			owner = shard
 		}
 	}
 	if caught != 1 {
-		t.Fatalf("planted failure caught %d times", caught)
+		test.Fatalf("planted failure caught %d times", caught)
 	}
-	t.Logf("planted output disagreement: case %d caught exactly once by TestRulesAgree_%03d", planted, owner)
+	test.Logf("planted output disagreement: case %d caught exactly once by TestRulesAgree_%03d", planted, owner)
 }
 
-func TestRulesAgree_000(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 0)
+func TestRulesAgree_000(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 0)
 }
-func TestRulesAgree_001(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 1)
+func TestRulesAgree_001(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 1)
 }
-func TestRulesAgree_002(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 2)
+func TestRulesAgree_002(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 2)
 }
-func TestRulesAgree_003(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 3)
+func TestRulesAgree_003(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 3)
 }
-func TestRulesAgree_004(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 4)
+func TestRulesAgree_004(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 4)
 }
-func TestRulesAgree_005(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 5)
+func TestRulesAgree_005(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 5)
 }
-func TestRulesAgree_006(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 6)
+func TestRulesAgree_006(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 6)
 }
-func TestRulesAgree_007(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 7)
+func TestRulesAgree_007(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 7)
 }
-func TestRulesAgree_008(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 8)
+func TestRulesAgree_008(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 8)
 }
-func TestRulesAgree_009(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 9)
+func TestRulesAgree_009(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 9)
 }
-func TestRulesAgree_010(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 10)
+func TestRulesAgree_010(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 10)
 }
-func TestRulesAgree_011(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 11)
+func TestRulesAgree_011(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 11)
 }
-func TestRulesAgree_012(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 12)
+func TestRulesAgree_012(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 12)
 }
-func TestRulesAgree_013(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 13)
+func TestRulesAgree_013(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 13)
 }
-func TestRulesAgree_014(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 14)
+func TestRulesAgree_014(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 14)
 }
-func TestRulesAgree_015(t *testing.T) {
-	t.Parallel()
-	rulesAgreeRunShard(t, 15)
+func TestRulesAgree_015(test *testing.T) {
+	test.Parallel()
+	rulesAgreeRunShard(test, 15)
 }

@@ -25,8 +25,8 @@ import (
 // Mutants (internal/lower/predicate_false_read.mutants.md): the condition-only arm restored stops no_read at
 // its call, the shorthand read dropped lowers shorthand unchecked, and holders read stop no_read at its
 // call, through its constructor's this.build = build.
-func TestPredicateFalseRead(t *testing.T) {
-	t.Parallel()
+func TestPredicateFalseRead(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, nodeOut, where, checkedOut, source, stop string }{
 		{"no_read", "1.2.3\n1.2.3+build.5\n", "32:7", "", "", ""},
 		{"false_read", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
@@ -36,7 +36,14 @@ func TestPredicateFalseRead(t *testing.T) {
 		{"renarrowed", "0\n", "6:6", "", "readonly string[] | undefined", ""},
 		// The stop main 16429a30 and this head's first cut both measured (proof/lower-39w-1-report), at
 		// 37:17 before getter.ts's comment grew by a line.
-		{"getter", "some\nobject\n", "", "", "", "38:17: stage 0 can't lower a read narrowed to undefined of a property a call may write yet"},
+		{
+			"getter",
+			"some\nobject\n",
+			"",
+			"",
+			"",
+			"38:17: stage 0 can't lower a read narrowed to undefined of a property a call may write yet",
+		},
 		{"getter_capture", "some\nobject\n", "38:7", "some\n", "readonly string[] | undefined", ""},
 		{"spread", "some\n0\n", "25:7", "some\n", "readonly string[] | undefined", ""},
 		{"again", "some\nnone\n", "26:7", "some\n", "readonly string[] | undefined", ""},
@@ -45,26 +52,29 @@ func TestPredicateFalseRead(t *testing.T) {
 		{"shorthand", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
 		{"logical_assignment", "some\nobject\n", "23:7", "some\n", "readonly string[] | undefined", ""},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/predicate_false_read", probe.name+".ts"))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/predicate_false_read", probe.name+".ts"),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.nodeOut)}, node); difference != "" {
-				t.Fatal("source Node: " + difference)
+				test.Fatal("source Node: " + difference)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) || !strings.HasSuffix(err.Error(), "/"+probe.name+".ts:"+probe.stop) {
-					t.Fatalf("want NotYet ending %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &pending) ||
+					!strings.HasSuffix(loweredError.Error(), "/"+probe.name+".ts:"+probe.stop) {
+					test.Fatalf("want NotYet ending %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			where, status := "", ""
 			for _, site := range program.PredicateChecks.Sites {
@@ -82,22 +92,43 @@ func TestPredicateFalseRead(t *testing.T) {
 				expected = "unobservable"
 			}
 			if where == "" || status != expected {
-				t.Fatalf("some's false direction at %s: %q, want %q, in %+v", probe.where, status, expected, program.PredicateChecks.Sites)
+				test.Fatalf(
+					"some's false direction at %s: %q, want %q, in %+v",
+					probe.where,
+					status,
+					expected,
+					program.PredicateChecks.Sites,
+				)
 			}
 			want := node
 			if probe.source != "" {
-				message := fmt.Sprintf("adamic: panic: predicate some at %s false branch: source %s, target readonly string[]\n", where, probe.source)
+				message := fmt.Sprintf(
+					"adamic: panic: predicate some at %s false branch: source %s, target readonly string[]\n",
+					where,
+					probe.source,
+				)
 				want = run{stdout: []byte(probe.checkedOut), stderr: []byte(message), exitCode: 70}
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(want, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s on %s: exit %d, stdout %q, stderr %q",
+						difference,
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
 			if want.exitCode == 0 {
-				if report := leaksUncached(t, program, binary); report != "" {
-					t.Fatal(report)
+				if report := leaksUncached(test, program, binary); report != "" {
+					test.Fatal(report)
 				}
 			}
 		})

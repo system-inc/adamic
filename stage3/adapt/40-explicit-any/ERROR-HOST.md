@@ -1,5 +1,7 @@
 # Error host members
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/40-explicit-any/evidence/error-host/.
+
 Sites 66, 67, 126 and 127 belong to Standard runtime feature probes.
 Adaptation 40 replaces all four `(Error as any)` receivers with `Error`.
 The unchanged compiler tsconfig selects `types: ["node"]`; the stock API

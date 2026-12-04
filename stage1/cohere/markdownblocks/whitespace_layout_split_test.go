@@ -41,26 +41,26 @@ type whitespaceLayoutProducts struct {
 }
 
 func whitespaceLayoutShard(name string) int {
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(name))
-	return int(h.Sum64() % testMarkdownWhitespaceLayoutShards)
+	hash64 := fnv.New64a()
+	_, _ = hash64.Write([]byte(name))
+	return int(hash64.Sum64() % testMarkdownWhitespaceLayoutShards)
 }
 
 var whitespaceLayoutOnce sync.Once
 var whitespaceLayoutShared whitespaceLayoutProducts
 
-func whitespaceLayoutSetup(t *testing.T, ctx context.Context) whitespaceLayoutProducts {
+func whitespaceLayoutSetup(test *testing.T, callerContext context.Context) whitespaceLayoutProducts {
 	whitespaceLayoutOnce.Do(func() {
 		started := time.Now()
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			t.Fatal(err)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		whitespaceLayoutShared = whitespaceLayoutBuild(t, ctx, root)
-		t.Logf("TestMarkdownWhitespaceLayout (Go and lowered products): %.3fs", time.Since(started).Seconds())
+		whitespaceLayoutShared = whitespaceLayoutBuild(test, callerContext, root)
+		test.Logf("TestMarkdownWhitespaceLayout (Go and lowered products): %.3fs", time.Since(started).Seconds())
 	})
 	if whitespaceLayoutShared.goBinary == "" {
-		t.Fatal("whitespace layout setup failed")
+		test.Fatal("whitespace layout setup failed")
 	}
 	return whitespaceLayoutShared
 }
@@ -68,7 +68,11 @@ func whitespaceLayoutSetup(t *testing.T, ctx context.Context) whitespaceLayoutPr
 var whitespaceLayoutNativeOnce sync.Once
 var whitespaceLayoutNativeShared whitespaceLayoutProducts
 
-func whitespaceLayoutNativeSetup(t *testing.T, ctx context.Context, products whitespaceLayoutProducts) whitespaceLayoutProducts {
+func whitespaceLayoutNativeSetup(
+	test *testing.T,
+	callerContext context.Context,
+	products whitespaceLayoutProducts,
+) whitespaceLayoutProducts {
 	whitespaceLayoutNativeOnce.Do(func() {
 		started := time.Now()
 		buildProducts := products
@@ -77,7 +81,7 @@ func whitespaceLayoutNativeSetup(t *testing.T, ctx context.Context, products whi
 			builds.Add(1)
 			go func() {
 				defer builds.Done()
-				dir := whitespaceLayoutNativeProduct(t, ctx, buildProducts, sanitize)
+				dir := whitespaceLayoutNativeProduct(test, callerContext, buildProducts, sanitize)
 				if sanitize {
 					products.sanitized = filepath.Join(dir, "port")
 				} else {
@@ -88,20 +92,20 @@ func whitespaceLayoutNativeSetup(t *testing.T, ctx context.Context, products whi
 
 		builds.Wait()
 		whitespaceLayoutNativeShared = products
-		t.Logf("TestMarkdownWhitespaceLayoutNative (setup): %.3fs", time.Since(started).Seconds())
+		test.Logf("TestMarkdownWhitespaceLayoutNative (setup): %.3fs", time.Since(started).Seconds())
 	})
 	if whitespaceLayoutNativeShared.sanitized == "" || whitespaceLayoutNativeShared.release == "" {
-		t.Fatal("whitespace native setup failed")
+		test.Fatal("whitespace native setup failed")
 	}
 	return whitespaceLayoutNativeShared
 }
 
-func whitespaceLayoutEnumerate(t *testing.T) ([]auditInput, [testMarkdownWhitespaceLayoutShards][]int) {
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutEnumerate(test *testing.T) ([]auditInput, [testMarkdownWhitespaceLayoutShards][]int) {
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	inputs, _ := blockCorpus(t, root, "whitespace")
+	inputs, _ := blockCorpus(test, root, "whitespace")
 	var shards [testMarkdownWhitespaceLayoutShards][]int
 	for index, input := range inputs {
 		shard := whitespaceLayoutShard(input.Name)
@@ -110,50 +114,72 @@ func whitespaceLayoutEnumerate(t *testing.T) ([]auditInput, [testMarkdownWhitesp
 	return inputs, shards
 }
 
-func TestMarkdownWhitespaceLayout_Setup(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutReadyProducts(t)
+func TestMarkdownWhitespaceLayout_Setup(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutReadyProducts(test)
 }
 
+// Independently selected shards prepare the shared products once per process.
+var whitespaceLayoutReadyOnce sync.Once
+var whitespaceLayoutPrepared whitespaceLayoutProducts
+var whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
+
 // Preparation has no deadline; Loom bounds the complete unit.
-func whitespaceLayoutPrepare(t *testing.T) {
-	ctx, cancel := markdownLayoutSetupContext(t.Context())
+func whitespaceLayoutPrepare(test *testing.T) {
+	setupContext, cancel := markdownLayoutSetupContext(test.Context())
 	defer cancel()
-	directory := buildcache.Product(t, whitespaceLayoutSetupInputs(t), func(directory string) error {
+	directory := buildcache.Product(test, whitespaceLayoutSetupInputs(test), func(directory string) error {
 		var workers sync.WaitGroup
 		defer workers.Wait()
-		policyTask := startFixtureTask(&workers, func() (whitespaceLayoutProducts, error) { return whitespaceLayoutPolicySetup(t, ctx), nil })
-		products := whitespaceLayoutNativeSetup(t, ctx, whitespaceLayoutSetup(t, ctx))
-		policy := policyTask.await(t)
+		policyTask := startFixtureTask(
+			&workers,
+			func() (whitespaceLayoutProducts, error) { return whitespaceLayoutPolicySetup(test, setupContext), nil },
+		)
+		products := whitespaceLayoutNativeSetup(test, setupContext, whitespaceLayoutSetup(test, setupContext))
+		policy := policyTask.await(test)
 		if policy.sanitized == "" {
 			return fmt.Errorf("whitespace policy setup failed")
 		}
-		if err := os.WriteFile(filepath.Join(directory, "layout.mjs"), products.backend, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "layout.mjs"),
+			products.backend,
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		if err := os.WriteFile(filepath.Join(directory, "policy.mjs"), policy.backend, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "policy.mjs"),
+			policy.backend,
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		// Each is another product, named by its key so a runner finds it in its own cache (#tqrqx60).
-		paths := map[string]string{"go": products.goBinary, "goLayout": products.goLayout, "sanitized": products.sanitized, "release": products.release, "policy": policy.sanitized}
+		paths := map[string]string{
+			"go":        products.goBinary,
+			"goLayout":  products.goLayout,
+			"sanitized": products.sanitized,
+			"release":   products.release,
+			"policy":    policy.sanitized,
+		}
 		for name, path := range paths {
 			paths[name] = buildcache.Relative(path)
 		}
-		data, err := json.Marshal(paths)
-		if err != nil {
-			return err
+		data, encodeError := json.Marshal(paths)
+		if encodeError != nil {
+			return encodeError
 		}
-		return os.WriteFile(filepath.Join(directory, "products.json"), data, 0644)
+		return os.WriteFile(filepath.Join(directory, "products.json"), data, 0o644)
 	})
-	whitespaceLayoutPrepared, whitespaceLayoutPolicyPrepared = whitespaceLayoutReadProducts(t, directory)
+	whitespaceLayoutPrepared, whitespaceLayoutPolicyPrepared = whitespaceLayoutReadProducts(test, directory)
 }
 
-func TestMarkdownWhitespaceLayoutUnion(t *testing.T) {
-	t.Parallel()
+func TestMarkdownWhitespaceLayoutUnion(test *testing.T) {
+	test.Parallel()
 
-	tree, err := parser.ParseFile(token.NewFileSet(), "whitespace_layout_split_test.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+	tree, parseFileError := parser.ParseFile(token.NewFileSet(), "whitespace_layout_split_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	declared := make([]bool, testMarkdownWhitespaceLayoutShards)
 	for _, declaration := range tree.Decls {
@@ -164,22 +190,22 @@ func TestMarkdownWhitespaceLayoutUnion(t *testing.T) {
 		if !ok || !strings.HasPrefix(function.Name.Name, "TestMarkdownWhitespaceLayout_") {
 			continue
 		}
-		index, err := strconv.Atoi(strings.TrimPrefix(function.Name.Name, "TestMarkdownWhitespaceLayout_"))
-		if err != nil || index < 0 || index >= len(declared) || declared[index] {
-			t.Fatal("shard function enumeration mismatch")
+		index, parseError := strconv.Atoi(strings.TrimPrefix(function.Name.Name, "TestMarkdownWhitespaceLayout_"))
+		if parseError != nil || index < 0 || index >= len(declared) || declared[index] {
+			test.Fatal("shard function enumeration mismatch")
 		}
 		declared[index] = true
 	}
 	for index, present := range declared {
 		if !present {
-			t.Fatalf("missing shard function %03d", index)
+			test.Fatalf("missing shard function %03d", index)
 		}
 	}
-	inputs, shards := whitespaceLayoutEnumerate(t)
+	inputs, shards := whitespaceLayoutEnumerate(test)
 	seen := make([]int, len(inputs))
 	planted, plantedShard, total := 0, -1, 0
 	if len(inputs) == 0 {
-		t.Fatal("empty whitespace corpus")
+		test.Fatal("empty whitespace corpus")
 	}
 	for shard, indices := range shards {
 		for _, index := range indices {
@@ -198,65 +224,115 @@ func TestMarkdownWhitespaceLayoutUnion(t *testing.T) {
 	}
 	for index, count := range seen {
 		if count != 1 {
-			t.Fatalf("case %q covered %d times", inputs[index].Name, count)
+			test.Fatalf("case %q covered %d times", inputs[index].Name, count)
 		}
 	}
 	if len(shards) != testMarkdownWhitespaceLayoutShards || total != len(inputs) {
-		t.Fatal("whitespace shard enumeration mismatch")
+		test.Fatal("whitespace shard enumeration mismatch")
 	}
 	if planted != 1 {
-		t.Fatalf("planted disagreement caught %d times", planted)
+		test.Fatalf("planted disagreement caught %d times", planted)
 	}
-	t.Logf("union %d cases, each exactly once; planted disagreement %q caught only by shard-%03d", total, inputs[0].Name, plantedShard)
+	test.Logf(
+		"union %d cases, each exactly once; planted disagreement %q caught only by shard-%03d",
+		total,
+		inputs[0].Name,
+		plantedShard,
+	)
 }
 
 func whitespaceLayoutBytesEqual(actual, expected []byte) bool { return bytes.Equal(actual, expected) }
 
-func whitespaceLayoutRunShard(t *testing.T, shard int) {
-	products, policyProducts := whitespaceLayoutReadyProducts(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+func whitespaceLayoutRunShard(test *testing.T, shard int) {
+	products, policyProducts := whitespaceLayoutReadyProducts(test)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	started := time.Now()
-	defer func() { t.Logf("own cases: %.3fs", time.Since(started).Seconds()) }()
-	inputs, shards := whitespaceLayoutEnumerate(t)
+	defer func() { test.Logf("own cases: %.3fs", time.Since(started).Seconds()) }()
+	inputs, shards := whitespaceLayoutEnumerate(test)
 	cases := make([]auditInput, 0, len(shards[shard]))
 	for _, index := range shards[shard] {
 		cases = append(cases, inputs[index])
 	}
-	fixture := whitespaceLayoutFixture(t, ctx, cases, products)
-	whitespaceLayoutPolicy(t, ctx, fixture.nativeCases, fixture.fork, policyProducts)
-	t.Logf("shard-%03d: %d cases", shard, len(cases))
+	fixture := whitespaceLayoutFixture(test, timeoutContext, cases, products)
+	whitespaceLayoutPolicy(test, timeoutContext, fixture.inputs, fixture.nativeCases, policyProducts)
+	test.Logf("shard-%03d: %d cases", shard, len(cases))
 }
 
-func TestMarkdownWhitespaceLayout_000(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 0) }
-func TestMarkdownWhitespaceLayout_001(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 1) }
-func TestMarkdownWhitespaceLayout_002(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 2) }
-func TestMarkdownWhitespaceLayout_003(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 3) }
-func TestMarkdownWhitespaceLayout_004(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 4) }
-func TestMarkdownWhitespaceLayout_005(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 5) }
-func TestMarkdownWhitespaceLayout_006(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 6) }
-func TestMarkdownWhitespaceLayout_007(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 7) }
-func TestMarkdownWhitespaceLayout_008(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 8) }
-func TestMarkdownWhitespaceLayout_009(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 9) }
-func TestMarkdownWhitespaceLayout_010(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 10) }
-func TestMarkdownWhitespaceLayout_011(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 11) }
-
-func whitespaceLayoutBuild(t *testing.T, ctx context.Context, root string) whitespaceLayoutProducts {
-	return whitespaceLayoutBuildProbe(t, ctx, root, "list_probe.ts", true)
+func TestMarkdownWhitespaceLayout_000(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 0)
+}
+func TestMarkdownWhitespaceLayout_001(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 1)
+}
+func TestMarkdownWhitespaceLayout_002(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 2)
+}
+func TestMarkdownWhitespaceLayout_003(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 3)
+}
+func TestMarkdownWhitespaceLayout_004(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 4)
+}
+func TestMarkdownWhitespaceLayout_005(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 5)
+}
+func TestMarkdownWhitespaceLayout_006(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 6)
+}
+func TestMarkdownWhitespaceLayout_007(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 7)
+}
+func TestMarkdownWhitespaceLayout_008(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 8)
+}
+func TestMarkdownWhitespaceLayout_009(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 9)
+}
+func TestMarkdownWhitespaceLayout_010(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 10)
+}
+func TestMarkdownWhitespaceLayout_011(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 11)
 }
 
-func whitespaceLayoutBuildProbe(t *testing.T, ctx context.Context, root, probe string, goOracles bool) whitespaceLayoutProducts {
+func whitespaceLayoutBuild(test *testing.T, callerContext context.Context, root string) whitespaceLayoutProducts {
+	return whitespaceLayoutBuildProbe(test, callerContext, root, "list_probe.ts", true)
+}
+
+func whitespaceLayoutBuildProbe(
+	test *testing.T,
+	callerContext context.Context,
+	root, probe string,
+	goOracles bool,
+) whitespaceLayoutProducts {
 	target := ""
 	if !goOracles {
 		target = "lowered"
 	}
-	return whitespaceLayoutBuildProduct(t, ctx, root, probe, target)
+	return whitespaceLayoutBuildProduct(test, callerContext, root, probe, target)
 }
 
-func whitespaceLayoutBuildProduct(t *testing.T, ctx context.Context, root, probe, target string) whitespaceLayoutProducts {
-	main, err := filepath.Abs(filepath.Join("testdata", probe))
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutBuildProduct(
+	test *testing.T,
+	callerContext context.Context,
+	root, probe, target string,
+) whitespaceLayoutProducts {
+	main, absolutePathError := filepath.Abs(filepath.Join("testdata", probe))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	inputs := buildcache.Inputs{
 		Name:      "markdown-whitespace-layout-lowered-" + probe,
@@ -264,29 +340,33 @@ func whitespaceLayoutBuildProduct(t *testing.T, ctx context.Context, root, probe
 		Flags:     []string{"C and JavaScript"},
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDir := buildcache.Product(t, inputs, func(dir string) error {
-		program, err := loweredResult(main)
-		if err != nil {
-			return err
+	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
+		program, loweredResultError := loweredResult(main)
+		if loweredResultError != nil {
+			return loweredResultError
 		}
-		if err := os.WriteFile(filepath.Join(dir, "program.c"), []byte(native.C(program)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(dir, "program.c"),
+			[]byte(native.C(program)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0644)
+		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	source, err := os.ReadFile(filepath.Join(loweredDir, "program.c"))
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	backend, err := os.ReadFile(filepath.Join(loweredDir, "program.mjs"))
-	if err != nil {
-		t.Fatal(err)
+	backend, readError := os.ReadFile(filepath.Join(loweredDirectory, "program.mjs"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	products := whitespaceLayoutProducts{backend: backend, source: string(source), inputs: inputs}
 	if target == "lowered" {
 		return products
 	}
-	goProducts := oracles.WhitespaceLayoutGoProducts(t, ctx, root, target)
+	goProducts := oracles.WhitespaceLayoutGoProducts(test, callerContext, root, target)
 	products.goBinary, products.goLayout = goProducts.List, goProducts.Document
 	return products
 }
@@ -294,118 +374,147 @@ func whitespaceLayoutBuildProduct(t *testing.T, ctx context.Context, root, probe
 // whitespaceLayoutMutations are the output-only layout mutants of whitespace.ts, each run on source Node over the whole
 // whitespace corpus.
 var whitespaceLayoutMutations = []struct{ name, from, to string }{
-	{"preserved newline", "if(proseWrap === 'preserve' && frame.value === '\\n')", "if(proseWrap === 'never' && frame.value === '\\n')"},
+	{
+		"preserved newline",
+		"if(proseWrap === 'preserve' && frame.value === '\\n')",
+		"if(proseWrap === 'never' && frame.value === '\\n')",
+	},
 	{"space removal", "return arena.text(canBeSpace ? ' ' : '')", "return arena.text('')"},
 	{"ordered syntax", "value.endsWith('.')", "value.endsWith(':')"},
 }
 
-func whitespaceLayoutMutant(t *testing.T, ctx context.Context, fixture *layoutFixture, mutation struct{ name, from, to string }) {
-	t.Helper()
+func whitespaceLayoutMutant(
+	test *testing.T,
+	callerContext context.Context,
+	fixture *layoutFixture,
+	mutation struct{ name, from, to string },
+) {
+	test.Helper()
 	main, nativeCases, inputs := fixture.main, fixture.nativeCases, fixture.inputs
 	want := run{stdout: fixture.want}
-	scratch := t.TempDir()
-	if err := os.Mkdir(filepath.Join(scratch, "testdata"), 0755); err != nil {
-		t.Fatal(err)
+	scratch := test.TempDir()
+	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "testdata"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	if err := os.Mkdir(filepath.Join(scratch, "markdowninline"), 0755); err != nil {
-		t.Fatal(err)
+	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "markdowninline"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	for _, name := range []string{"inline.ts", "classes.ts"} {
-		content, err := os.ReadFile(filepath.Join("../markdowninline", name))
-		if err != nil {
-			t.Fatal(err)
+		content, readError := os.ReadFile(filepath.Join("../markdowninline", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		write(t, filepath.Join(scratch, "markdowninline", name), content)
+		write(test, filepath.Join(scratch, "markdowninline", name), content)
 	}
-	for _, name := range []string{"document.ts", "commandStack.ts", "codec.ts", "lists.ts", "quotes.ts", "tables.ts", "codeblocks.ts", "htmlblocks.ts", "width.ts", "widthTables.ts", "widthRuneRanges.ts", "emojiMatcher.ts", "structure.ts", "root.ts", "leaves.ts", "children.ts", "splitText.ts", "textTokens.ts", "textClasses.ts", "preservedLabel.ts", "whitespace.ts", "whitespaceCodec.ts"} {
-		content, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
+	for _, name := range []string{
+		"document.ts",
+		"commandStack.ts",
+		"codec.ts",
+		"lists.ts",
+		"quotes.ts",
+		"tables.ts",
+		"codeblocks.ts",
+		"htmlblocks.ts",
+		"width.ts",
+		"widthTables.ts",
+		"widthRuneRanges.ts",
+		"emojiMatcher.ts",
+		"structure.ts",
+		"root.ts",
+		"leaves.ts",
+		"children.ts",
+		"splitText.ts",
+		"textTokens.ts",
+		"textClasses.ts",
+		"preservedLabel.ts",
+		"whitespace.ts",
+		"whitespaceCodec.ts",
+	} {
+		content, readError := os.ReadFile(name)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if name == "leaves.ts" {
-			content = []byte(strings.Replace(string(content), "../markdowninline/inline.ts", "./markdowninline/inline.ts", 1))
+			content = []byte(
+				strings.Replace(string(content), "../markdowninline/inline.ts", "./markdowninline/inline.ts", 1),
+			)
 		}
 		if name == "whitespace.ts" {
 			if strings.Count(string(content), mutation.from) != 1 {
-				t.Fatal("mutation site count")
+				test.Fatal("mutation site count")
 			}
 			content = []byte(strings.Replace(string(content), mutation.from, mutation.to, 1))
 		}
-		write(t, filepath.Join(scratch, name), content)
+		write(test, filepath.Join(scratch, name), content)
 	}
-	content, err := os.ReadFile(main)
-	if err != nil {
-		t.Fatal(err)
+	content, readError := os.ReadFile(main)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	content = []byte(strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1))
+	content = []byte(
+		strings.Replace(string(content), "../../markdowninline/inline.ts", "../markdowninline/inline.ts", 1),
+	)
 	mutantMain := filepath.Join(scratch, "testdata/list_probe.ts")
-	write(t, mutantMain, content)
-	result := whitespaceLayoutNode(t, ctx, mutantMain, nativeCases)
-	clean(t, "source Node layout mutant", result)
-	if err := whitespaceLayoutMutantSurvived(result.stdout, want.stdout); err != nil {
-		t.Fatalf("whitespace mutant %s: %v", mutation.name, err)
+	write(test, mutantMain, content)
+	result := whitespaceLayoutNode(test, callerContext, mutantMain, nativeCases)
+	clean(test, "source Node layout mutant", result)
+	if whitespaceLayoutMutantSurvivedError := whitespaceLayoutMutantSurvived(
+		result.stdout,
+		want.stdout,
+	); whitespaceLayoutMutantSurvivedError != nil {
+		test.Fatalf("whitespace mutant %s: %v", mutation.name, whitespaceLayoutMutantSurvivedError)
 	}
 	offset := firstDifference(string(result.stdout), string(want.stdout))
 	index := bytes.Count(want.stdout[:offset], []byte("\n"))
-	t.Logf("output-only source Node mutant %s caught by %q at byte %d", mutation.name, inputs[index].Name, offset)
+	test.Logf("output-only source Node mutant %s caught by %q at byte %d", mutation.name, inputs[index].Name, offset)
 }
 
-func whitespaceLayoutFixture(t *testing.T, ctx context.Context, inputs []auditInput, products whitespaceLayoutProducts) *layoutFixture {
+func whitespaceLayoutFixture(
+	test *testing.T,
+	callerContext context.Context,
+	inputs []auditInput,
+	products whitespaceLayoutProducts,
+) *layoutFixture {
 	var workers sync.WaitGroup
 	defer workers.Wait()
 	// This last cumulative corpus contains every earlier layout milestone's inputs.
 
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	dir := t.TempDir()
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
+	dir := test.TempDir()
+	if createDirectoryError := os.MkdirAll(dir, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	var batch bytes.Buffer
 	encoder := json.NewEncoder(&batch)
 	for _, input := range inputs {
-		if err := encoder.Encode(input); err != nil {
-			t.Fatal(err)
+		if encodeError := encoder.Encode(input); encodeError != nil {
+			test.Fatal(encodeError)
 		}
 	}
 	cases := filepath.Join(dir, "cases.jsonl")
-	write(t, cases, batch.Bytes())
+	write(test, cases, batch.Bytes())
 	goBinary := products.goBinary
 	nativeCases, canonicalCases := filepath.Join(dir, "native.txt"), filepath.Join(dir, "canonical.txt")
 	listTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(ctx, nil, goBinary, cases, nativeCases, canonicalCases)
+		return whitespaceLayoutExecuteResult(callerContext, nil, goBinary, cases, nativeCases, canonicalCases)
 	})
 	goLayout := products.goLayout
-	main, err := filepath.Abs("testdata/list_probe.ts")
-	if err != nil {
-		t.Fatal(err)
+	main, absolutePathError := filepath.Abs("testdata/list_probe.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(root, "cohere/internal/format/prettier/bundles")
-	}
-	script, err := filepath.Abs("testdata/document_library.mjs")
-	if err != nil {
-		t.Fatal(err)
-	}
-	markdownScript, err := filepath.Abs("testdata/library.mjs")
-	if err != nil {
-		t.Fatal(err)
-	}
-	libraryTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(ctx, nil, "node", markdownScript, fork, cases, "fork", "off-only")
-	})
-	want := listTask.await(t)
-	clean(t, "Go list fixtures", want)
+	want := listTask.await(test)
+	clean(test, "Go list fixtures", want)
 	// Width slots are retained only for the canonical Go/fork doc protocol.
 	// Poison every text-width field in the native protocol to prove no oracle service remains.
 	protocolPaths := []string{nativeCases}
 	for _, protocolPath := range protocolPaths {
-		raw, err := os.ReadFile(protocolPath)
-		if err != nil {
-			t.Fatal(err)
+		raw, readError := os.ReadFile(protocolPath)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		lines := strings.Split(string(raw), "\n")
 		for index, line := range lines {
@@ -424,134 +533,171 @@ func whitespaceLayoutFixture(t *testing.T, ctx context.Context, inputs []auditIn
 			case "T":
 				fields[2] = ""
 				rows := strings.Split(fields[3], ":")
-				for r, row := range rows {
+				for rowIndex, row := range rows {
 					cells := strings.Split(row, ";")
-					for c, cell := range cells {
+					for cellIndex, cell := range cells {
 						pair := strings.Split(cell, ",")
 						if len(pair) == 2 {
 							pair[1] = "-777"
-							cells[c] = strings.Join(pair, ",")
+							cells[cellIndex] = strings.Join(pair, ",")
 						}
 					}
-					rows[r] = strings.Join(cells, ";")
+					rows[rowIndex] = strings.Join(cells, ";")
 				}
 				fields[3] = strings.Join(rows, ":")
 			}
 			lines[index] = strings.Join(fields, "\t")
 		}
-		write(t, protocolPath, []byte(strings.Join(lines, "\n")))
+		write(test, protocolPath, []byte(strings.Join(lines, "\n")))
 	}
 	if keep := os.Getenv("ADAMIC_MARKDOWNLISTS_KEEP"); keep != "" {
-		if err := os.MkdirAll(keep, 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(keep, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		write(t, filepath.Join(keep, "cases.jsonl"), batch.Bytes())
-		write(t, filepath.Join(keep, "want.txt"), want.stdout)
+		write(test, filepath.Join(keep, "cases.jsonl"), batch.Bytes())
+		write(test, filepath.Join(keep, "want.txt"), want.stdout)
 		for _, name := range []string{"native.txt", "canonical.txt"} {
-			value, err := os.ReadFile(filepath.Join(dir, name))
-			if err != nil {
-				t.Fatal(err)
+			value, readError := os.ReadFile(filepath.Join(dir, name))
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			write(t, filepath.Join(keep, name), value)
+			write(test, filepath.Join(keep, name), value)
 		}
 	}
 	docTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(ctx, nil, goLayout, canonicalCases)
+		return whitespaceLayoutExecuteResult(callerContext, nil, goLayout, canonicalCases)
 	})
-	sourceTask := startFixtureTask(&workers, func() (run, error) { return whitespaceLayoutNodeResult(ctx, main, nativeCases) })
+	sourceTask := startFixtureTask(
+		&workers,
+		func() (run, error) { return whitespaceLayoutNodeResult(callerContext, main, nativeCases) },
+	)
 	backendPath := filepath.Join(dir, "program.mjs")
-	write(t, backendPath, products.backend)
-	backendTask := startFixtureTask(&workers, func() (run, error) { return whitespaceLayoutNodeResult(ctx, backendPath, nativeCases) })
+	write(test, backendPath, products.backend)
+	backendTask := startFixtureTask(
+		&workers,
+		func() (run, error) { return whitespaceLayoutNodeResult(callerContext, backendPath, nativeCases) },
+	)
 	nativeTask := startFixtureTask(&workers, func() (run, error) {
 		binary := products.sanitized
 		var environment []string
 		if runtime.GOOS == "linux" {
 			environment = []string{"ASAN_OPTIONS=detect_leaks=0"}
 		}
-		return whitespaceLayoutExecuteResult(ctx, environment, binary, nativeCases)
+		return whitespaceLayoutExecuteResult(callerContext, environment, binary, nativeCases)
 	})
 	releaseTask := startFixtureTask(&workers, func() (run, error) {
 		binary := products.release
-		return whitespaceLayoutExecuteResult(ctx, nil, binary, nativeCases)
+		return whitespaceLayoutExecuteResult(callerContext, nil, binary, nativeCases)
 	})
-	originalTask := startFixtureTask(&workers, func() (run, error) {
-		return whitespaceLayoutExecuteResult(ctx, nil, "node", script, fork, canonicalCases)
-	})
-	goResult := docTask.await(t)
-	clean(t, "Go document layout", goResult)
-	equal(t, "Go document layout", goResult.stdout, want.stdout)
-	answer := nativeTask.await(t)
+	goResult := docTask.await(test)
+	clean(test, "Go document layout", goResult)
+	equal(test, "Go document layout", goResult.stdout, want.stdout)
+	answer := nativeTask.await(test)
 	binary := products.sanitized
 	for _, side := range []struct {
 		name   string
 		result run
-	}{{"source Node lists", sourceTask.await(t)}, {"backend lists", backendTask.await(t)}, {"native lists", answer}} {
-		clean(t, side.name, side.result)
+	}{
+		{"source Node lists", sourceTask.await(test)},
+		{"backend lists", backendTask.await(test)},
+		{"native lists", answer},
+		// The fork's printing of Go's canonical documents, read from its recording (layoutForkAnswers).
+		{"original document printer", layoutForkDocuments(test, inputs, canonicalCases)},
+	} {
+		clean(test, side.name, side.result)
 		if !whitespaceLayoutBytesEqual(side.result.stdout, want.stdout) {
 			offset := firstDifference(string(side.result.stdout), string(want.stdout))
 			index := bytes.Count(want.stdout[:offset], []byte("\n"))
 			actual := strings.Split(string(side.result.stdout), "\n")
 			expected := strings.Split(string(want.stdout), "\n")
-			t.Fatalf("%s output byte %d in %s\ngot %q\nwant %q", side.name, offset, inputs[index].Name, actual[index], expected[index])
+			test.Fatalf(
+				"%s output byte %d in %s\ngot %q\nwant %q",
+				side.name,
+				offset,
+				inputs[index].Name,
+				actual[index],
+				expected[index],
+			)
 		}
 	}
-	leakResult := whitespaceLayoutExecute(t, ctx, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary, nativeCases)
-	clean(t, "native leak check", leakResult)
-	original := originalTask.await(t)
-	clean(t, "original document printer", original)
-	equal(t, "original document printer", original.stdout, want.stdout)
-	sourceAnswers := auditResults(t, "original Markdown parser/layout", libraryTask.await(t))
+	leakResult := whitespaceLayoutExecute(
+		test,
+		callerContext,
+		[]string{"ASAN_OPTIONS=detect_leaks=1"},
+		binary,
+		nativeCases,
+	)
+	clean(test, "native leak check", leakResult)
+	sourceAnswers := layoutForkMarkdown(test, inputs)
 	if len(sourceAnswers) != len(inputs) {
-		t.Fatal("original Markdown oracle lost a document")
+		test.Fatal("original Markdown oracle lost a document")
 	}
 	encodeOutput := strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 	wantLines := strings.Split(strings.TrimSuffix(string(want.stdout), "\n"), "\n")
 	for index, answer := range sourceAnswers {
 		if answer.Name != inputs[index].Name || encodeOutput.Replace(answer.Off) != wantLines[index] {
-			t.Fatalf("original Markdown parser/layout disagreed with Go in %s: got %q, Go encoded %q", inputs[index].Name, answer.Off, wantLines[index])
+			test.Fatalf(
+				"original Markdown parser/layout disagreed with Go in %s: got %q, Go encoded %q",
+				inputs[index].Name,
+				answer.Off,
+				wantLines[index],
+			)
 		}
 	}
-	t.Logf("original fork full Markdown parsing/layout off agrees on all %d source documents", len(inputs))
-	release := releaseTask.await(t)
-	clean(t, "release block layout", release)
-	equal(t, "release block layout", release.stdout, want.stdout)
+	test.Logf("original fork full Markdown parsing/layout off agrees on all %d source documents", len(inputs))
+	release := releaseTask.await(test)
+	clean(test, "release block layout", release)
+	equal(test, "release block layout", release.stdout, want.stdout)
 	// Repeat timings only on request; all corpus and mutant comparisons ran above.
 	if os.Getenv("ADAMIC_MARKDOWN_BENCH") != "" {
 		fast := products.release
-		runner, err := filepath.Abs(filepath.Join(root, "oracle/node.mjs"))
-		if err != nil {
-			t.Fatal(err)
+		runner, absolutePathError := filepath.Abs(filepath.Join(root, "oracle/node.mjs"))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		for _, side := range []struct {
 			name, command string
-			args          []string
-		}{{"Go document layout", goLayout, []string{canonicalCases}}, {"native block/layout component", fast, []string{nativeCases}}, {"source Node block/layout component", "node", []string{"--disable-warning=ExperimentalWarning", runner, main, nativeCases}}, {"original Node document layout", "node", []string{script, fork, canonicalCases}}} {
+			arguments     []string
+		}{
+			{"Go document layout", goLayout, []string{canonicalCases}},
+			{"native block/layout component", fast, []string{nativeCases}},
+			{
+				"source Node block/layout component",
+				"node",
+				[]string{"--disable-warning=ExperimentalWarning", runner, main, nativeCases},
+			},
+		} {
 			var elapsed time.Duration
 			for round := 0; round < 3; round++ {
 				start := time.Now()
-				result := whitespaceLayoutExecute(t, ctx, nil, side.command, side.args...)
+				result := whitespaceLayoutExecute(test, callerContext, nil, side.command, side.arguments...)
 				elapsed += time.Since(start)
-				clean(t, side.name, result)
-				equal(t, side.name, result.stdout, want.stdout)
+				clean(test, side.name, result)
+				equal(test, side.name, result.stdout, want.stdout)
 			}
-			t.Logf("component throughput %s %.1f documents/s, three runs %.6fs; fixture decoding/output/startup included, Markdown parsing and Go fixture generation excluded", side.name, float64(len(inputs)*3)/elapsed.Seconds(), elapsed.Seconds())
+			test.Logf(
+				"component throughput %s %.1f documents/s, three runs %.6fs; fixture decoding/output/startup included, Markdown parsing and Go fixture generation excluded",
+				side.name,
+				float64(len(inputs)*3)/elapsed.Seconds(),
+				elapsed.Seconds(),
+			)
 		}
 	}
 	return &layoutFixture{
 		mutantNativeCases: nativeCases, mutantInputs: inputs, mutantWant: want.stdout,
 		root: root, directory: dir, nativeCases: nativeCases, canonicalCases: canonicalCases,
-		main: main, fork: fork, goLayout: goLayout, script: script,
+		main: main, goLayout: goLayout,
 		inputs: inputs, want: want.stdout,
 	}
 }
 
 // whitespaceLayoutPolicyWant is Go's policy document classification, field 22 of every S row of cases, and the
 // number of whitespace nodes it names.
-func whitespaceLayoutPolicyWant(t *testing.T, cases string) ([]byte, int) {
-	t.Helper()
-	raw, err := os.ReadFile(cases)
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutPolicyWant(test *testing.T, cases string) ([]byte, int) {
+	test.Helper()
+	raw, readError := os.ReadFile(cases)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var expected strings.Builder
 	count := 0
@@ -566,29 +712,45 @@ func whitespaceLayoutPolicyWant(t *testing.T, cases string) ([]byte, int) {
 	return []byte(expected.String()), count
 }
 
-func whitespaceLayoutPolicy(t *testing.T, ctx context.Context, cases, fork string, products whitespaceLayoutProducts) {
-	t.Helper()
-	want, count := whitespaceLayoutPolicyWant(t, cases)
-	main, err := filepath.Abs("testdata/whitespace_probe.ts")
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutPolicy(
+	test *testing.T,
+	callerContext context.Context,
+	inputs []auditInput,
+	cases string,
+	products whitespaceLayoutProducts,
+) {
+	test.Helper()
+	want, count := whitespaceLayoutPolicyWant(test, cases)
+	main, absolutePathError := filepath.Abs("testdata/whitespace_probe.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	binary := products.sanitized
-	answer := whitespaceLayoutExecute(t, ctx, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, cases)
-	backend := filepath.Join(t.TempDir(), "policy.mjs")
-	write(t, backend, products.backend)
+	answer := whitespaceLayoutExecute(test, callerContext, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, cases)
+	backend := filepath.Join(test.TempDir(), "policy.mjs")
+	write(test, backend, products.backend)
 	for _, side := range []struct {
 		name   string
 		result run
 	}{
-		{"whitespace actual original fork", whitespaceLayoutExecute(t, ctx, nil, "node", "testdata/whitespace_library.mjs", fork, cases)},
-		{"whitespace native", answer}, {"whitespace source Node", whitespaceLayoutNode(t, ctx, main, cases)}, {"whitespace backend", whitespaceLayoutNode(t, ctx, backend, cases)},
+		// The fork's classification of the whitespace nodes, read from its recording (layoutForkAnswers).
+		{"whitespace actual original fork", layoutForkWhitespace(test, inputs, cases)},
+		{"whitespace native", answer},
+		{"whitespace source Node", whitespaceLayoutNode(test, callerContext, main, cases)},
+		{"whitespace backend", whitespaceLayoutNode(test, callerContext, backend, cases)},
 	} {
-		clean(t, side.name, side.result)
-		equal(t, side.name, side.result.stdout, want)
+		clean(test, side.name, side.result)
+		equal(test, side.name, side.result.stdout, want)
 	}
-	clean(t, "whitespace native leak check", whitespaceLayoutExecute(t, ctx, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary, cases))
-	t.Logf("%d whitespace nodes, six modes each, match Go and unchanged original private fork functions", count)
+	clean(
+		test,
+		"whitespace native leak check",
+		whitespaceLayoutExecute(test, callerContext, []string{"ASAN_OPTIONS=detect_leaks=1"}, binary, cases),
+	)
+	test.Logf(
+		"%d whitespace nodes, six modes each, match Go and the original private fork functions' recorded answers",
+		count,
+	)
 }
 
 // whitespaceLayoutPolicyMutations are the output-only policy mutants of whitespace.ts, each run on source Node.
@@ -598,32 +760,51 @@ var whitespaceLayoutPolicyMutations = []struct{ name, from, to string }{
 	{"policy single line", "kind === 'tableCell' ||", "kind === 'missing-tableCell' ||"},
 }
 
-func whitespaceLayoutPolicyMutant(t *testing.T, ctx context.Context, cases string, m struct{ name, from, to string }) {
-	t.Helper()
-	want, _ := whitespaceLayoutPolicyWant(t, cases)
-	scratch := t.TempDir()
-	if err := os.Mkdir(filepath.Join(scratch, "testdata"), 0755); err != nil {
-		t.Fatal(err)
+func whitespaceLayoutPolicyMutant(
+	test *testing.T,
+	callerContext context.Context,
+	cases string,
+	mutation struct{ name, from, to string },
+) {
+	test.Helper()
+	want, _ := whitespaceLayoutPolicyWant(test, cases)
+	scratch := test.TempDir()
+	if createDirectoryError := os.Mkdir(filepath.Join(scratch, "testdata"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	for _, file := range []string{"whitespace.ts", "whitespaceCodec.ts", "codec.ts", "document.ts", "commandStack.ts", "width.ts", "widthTables.ts", "widthRuneRanges.ts", "emojiMatcher.ts", "testdata/whitespace_probe.ts"} {
-		b, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
+	for _, file := range []string{
+		"whitespace.ts",
+		"whitespaceCodec.ts",
+		"codec.ts",
+		"document.ts",
+		"commandStack.ts",
+		"width.ts",
+		"widthTables.ts",
+		"widthRuneRanges.ts",
+		"emojiMatcher.ts",
+		"testdata/whitespace_probe.ts",
+	} {
+		content, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if file == "whitespace.ts" {
-			if strings.Count(string(b), m.from) != 1 {
-				t.Fatal("mutation anchor")
+			if strings.Count(string(content), mutation.from) != 1 {
+				test.Fatal("mutation anchor")
 			}
-			b = []byte(strings.Replace(string(b), m.from, m.to, 1))
+			content = []byte(strings.Replace(string(content), mutation.from, mutation.to, 1))
 		}
-		write(t, filepath.Join(scratch, file), b)
+		write(test, filepath.Join(scratch, file), content)
 	}
-	result := whitespaceLayoutNode(t, ctx, filepath.Join(scratch, "testdata/whitespace_probe.ts"), cases)
-	clean(t, m.name, result)
-	if err := whitespaceLayoutMutantSurvived(result.stdout, want); err != nil {
-		t.Fatalf("%s: %v", m.name, err)
+	result := whitespaceLayoutNode(test, callerContext, filepath.Join(scratch, "testdata/whitespace_probe.ts"), cases)
+	clean(test, mutation.name, result)
+	if whitespaceLayoutMutantSurvivedError := whitespaceLayoutMutantSurvived(
+		result.stdout,
+		want,
+	); whitespaceLayoutMutantSurvivedError != nil {
+		test.Fatalf("%s: %v", mutation.name, whitespaceLayoutMutantSurvivedError)
 	}
-	t.Logf("%s caught by Go policy document classification", m.name)
+	test.Logf("%s caught by Go policy document classification", mutation.name)
 }
 
 // loweringCompilerInputs is the generated compiler projection for this product.
@@ -635,13 +816,17 @@ var loweringCompilerInputs = compilerinputs.Markdownblocks()
 func whitespaceLayoutBuildFiles() []string {
 	files := append([]string(nil), loweringCompilerInputs...)
 	for _, directory := range []string{".", "../markdowninline", "testdata"} {
-		entries, err := os.ReadDir(directory)
-		if err != nil {
-			panic(err)
+		entries, readDirectoryError := os.ReadDir(directory)
+		if readDirectoryError != nil {
+			panic(readDirectoryError)
 		}
 		for _, entry := range entries {
-			if !entry.IsDir() && (strings.HasSuffix(entry.Name(), ".ts") || strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go")) {
-				files = append(files, filepath.ToSlash(filepath.Join("stage1/cohere/markdownblocks", directory, entry.Name())))
+			if !entry.IsDir() && (strings.HasSuffix(entry.Name(), ".ts") ||
+				strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go")) {
+				files = append(
+					files,
+					filepath.ToSlash(filepath.Join("stage1/cohere/markdownblocks", directory, entry.Name())),
+				)
 			}
 		}
 	}
@@ -651,28 +836,34 @@ func whitespaceLayoutBuildFiles() []string {
 // The lowered ports are keyed by whitespaceLayoutBuildFiles, so it must cover every in-repository package the
 // compiler links and every module file that pins one, or an untraced cache could serve a stale port. Each listed
 // compiler input, dropped alone, must leave a gap, so each coarse entry covers a linked dependency.
-func TestLoweringInputsCoverCompilerDependencies(t *testing.T) {
-	t.Parallel()
+func TestLoweringInputsCoverCompilerDependencies(test *testing.T) {
+	test.Parallel()
 	// The central exact-output guard holds this committed root set to live go list.
 	// This guard retains coverage and necessity without running another dependency scan.
-	linked, err := compilerinputs.InputsFor([]string{"./internal/load", "./internal/lower", "./internal/native", "./internal/javascript"})
-	if err != nil {
-		t.Fatal(err)
+	linked, inputsForError := compilerinputs.InputsFor(
+		[]string{"./internal/load", "./internal/lower", "./internal/native", "./internal/javascript"},
+	)
+	if inputsForError != nil {
+		test.Fatal(inputsForError)
 	}
 	needed := map[string]bool{}
 	for _, input := range linked {
 		needed[input] = true
 	}
 	if gaps := loweringInputGaps(whitespaceLayoutBuildFiles(), needed); len(gaps) > 0 {
-		t.Fatalf("whitespaceLayoutBuildFiles misses lowering inputs: %s", strings.Join(gaps, ", "))
+		test.Fatalf("whitespaceLayoutBuildFiles misses lowering inputs: %s", strings.Join(gaps, ", "))
 	}
 	for index, dropped := range loweringCompilerInputs {
 		planted := append(append([]string(nil), loweringCompilerInputs[:index]...), loweringCompilerInputs[index+1:]...)
 		if len(loweringInputGaps(planted, needed)) == 0 {
-			t.Fatalf("dropping %s leaves no gap: it keys nothing the compiler links", dropped)
+			test.Fatalf("dropping %s leaves no gap: it keys nothing the compiler links", dropped)
 		}
 	}
-	t.Logf("%d in-repository compiler directories and module files covered; each of %d declared inputs needed", len(needed), len(loweringCompilerInputs))
+	test.Logf(
+		"%d in-repository compiler directories and module files covered; each of %d declared inputs needed",
+		len(needed),
+		len(loweringCompilerInputs),
+	)
 }
 
 // loweringInputGaps returns the needed paths no declared path holds, sorted.
@@ -697,31 +888,44 @@ func loweringInputGaps(declared []string, needed map[string]bool) []string {
 var whitespaceLayoutPolicyOnce sync.Once
 var whitespaceLayoutPolicyProducts whitespaceLayoutProducts
 
-func whitespaceLayoutPolicySetup(t *testing.T, ctx context.Context) whitespaceLayoutProducts {
+func whitespaceLayoutPolicySetup(test *testing.T, callerContext context.Context) whitespaceLayoutProducts {
 	whitespaceLayoutPolicyOnce.Do(func() {
 		started := time.Now()
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			t.Fatal(err)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		products := whitespaceLayoutBuildProbe(t, ctx, root, "whitespace_probe.ts", false)
+		products := whitespaceLayoutBuildProbe(test, callerContext, root, "whitespace_probe.ts", false)
 		inputs := products.inputs
 		inputs.Name += "-native-sanitized"
-		inputs.Flags = append(append([]string{}, inputs.Flags...), native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true, Jobs: 2})...)
-		inputs.Flags = append(inputs.Flags, "Split=true", "Jobs=2", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
+		inputs.Flags = append(
+			append([]string{}, inputs.Flags...),
+			native_runtime.Flags(native_runtime.Options{Sanitize: true, Split: true, Jobs: 2})...,
+		)
+		inputs.Flags = append(
+			inputs.Flags,
+			"Split=true",
+			"Jobs=2",
+			"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
+		)
 		inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-		dir := buildcache.Product(t, inputs, func(dir string) error {
-			return whitespaceLayoutNativeBuild(ctx, products.source, filepath.Join(dir, "port"), native_runtime.Options{Sanitize: true, Split: true, Jobs: 2})
+		dir := buildcache.Product(test, inputs, func(dir string) error {
+			return whitespaceLayoutNativeBuild(
+				callerContext,
+				products.source,
+				filepath.Join(dir, "port"),
+				native_runtime.Options{Sanitize: true, Split: true, Jobs: 2},
+			)
 		})
 		products.sanitized = filepath.Join(dir, "port")
 		whitespaceLayoutPolicyProducts = products
-		t.Logf("TestMarkdownWhitespaceLayout (policy setup): %.3fs", time.Since(started).Seconds())
+		test.Logf("TestMarkdownWhitespaceLayout (policy setup): %.3fs", time.Since(started).Seconds())
 	})
 	return whitespaceLayoutPolicyProducts
 }
 
-// TestMarkdownWhitespaceLayoutMutants' parts, each its own top-level test so Loom's planner can cut between them; in one
-// test the three layout mutants, three policy mutants and the full-corpus policy check ran one after another. The
+// TestMarkdownWhitespaceLayoutMutants' parts, each its own top-level test so Loom's planner can cut between them; in
+// one test the three layout mutants, three policy mutants and the full-corpus policy check ran one after another. The
 // layout mutants come first, then the policy mutants, then the policy check.
 const whitespaceLayoutMutantsShards = 7
 
@@ -733,36 +937,41 @@ var whitespaceLayoutMutantsAnswers struct {
 	inputs            []auditInput
 }
 
-func whitespaceLayoutMutantsExpected(t *testing.T, ctx context.Context, products whitespaceLayoutProducts) ([]byte, []byte, []auditInput) {
-	t.Helper()
+func whitespaceLayoutMutantsExpected(
+	test *testing.T,
+	callerContext context.Context,
+	products whitespaceLayoutProducts,
+) ([]byte, []byte, []auditInput) {
+	test.Helper()
 	whitespaceLayoutMutantsAnswers.once.Do(func() {
-		inputs, _ := whitespaceLayoutEnumerate(t)
-		dir := t.TempDir()
+		inputs, _ := whitespaceLayoutEnumerate(test)
+		dir := test.TempDir()
 		var batch bytes.Buffer
 		encoder := json.NewEncoder(&batch)
 		for _, input := range inputs {
-			if err := encoder.Encode(input); err != nil {
-				t.Fatal(err)
+			if encodeError := encoder.Encode(input); encodeError != nil {
+				test.Fatal(encodeError)
 			}
 		}
 		cases := filepath.Join(dir, "cases.jsonl")
-		write(t, cases, batch.Bytes())
+		write(test, cases, batch.Bytes())
 		nativeCases, canonical := filepath.Join(dir, "native.txt"), filepath.Join(dir, "canonical.txt")
-		want := whitespaceLayoutExecute(t, ctx, nil, products.goBinary, cases, nativeCases, canonical)
-		clean(t, "Go mutant fixtures", want)
+		want := whitespaceLayoutExecute(test, callerContext, nil, products.goBinary, cases, nativeCases, canonical)
+		clean(test, "Go mutant fixtures", want)
 		// Go writes the port's cases into the first caller's temporary directory, gone when that test ends, so their
 		// bytes are kept.
-		encoded, err := os.ReadFile(nativeCases)
-		if err != nil {
-			t.Fatal(err)
+		encoded, readError := os.ReadFile(nativeCases)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		whitespaceLayoutMutantsAnswers.want, whitespaceLayoutMutantsAnswers.inputs = want.stdout, inputs
 		whitespaceLayoutMutantsAnswers.nativeCases = encoded
 	})
 	if whitespaceLayoutMutantsAnswers.nativeCases == nil {
-		t.Fatal("the Go mutant fixtures failed earlier in this process")
+		test.Fatal("the Go mutant fixtures failed earlier in this process")
 	}
-	return whitespaceLayoutMutantsAnswers.nativeCases, whitespaceLayoutMutantsAnswers.want, whitespaceLayoutMutantsAnswers.inputs
+	return whitespaceLayoutMutantsAnswers.nativeCases, whitespaceLayoutMutantsAnswers.want,
+		whitespaceLayoutMutantsAnswers.inputs
 }
 
 // whitespaceLayoutMutantSurvived is a mutant's verdict: one whose output still equals Go's was missed.
@@ -773,48 +982,46 @@ func whitespaceLayoutMutantSurvived(output, want []byte) error {
 	return nil
 }
 
-func whitespaceLayoutMutantsShard(t *testing.T, index int) {
-	t.Helper()
-	products, policyProducts := whitespaceLayoutReadyProducts(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+func whitespaceLayoutMutantsShard(test *testing.T, index int) {
+	test.Helper()
+	products, policyProducts := whitespaceLayoutReadyProducts(test)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	encoded, want, inputs := whitespaceLayoutMutantsExpected(t, ctx, products)
-	nativeCases := filepath.Join(t.TempDir(), "native.txt")
-	write(t, nativeCases, encoded)
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-	if fork == "" {
-		fork = filepath.Join(root, "cohere/internal/format/prettier/bundles")
-	}
-	main, err := filepath.Abs("testdata/list_probe.ts")
-	if err != nil {
-		t.Fatal(err)
+	encoded, want, inputs := whitespaceLayoutMutantsExpected(test, timeoutContext, products)
+	nativeCases := filepath.Join(test.TempDir(), "native.txt")
+	write(test, nativeCases, encoded)
+	main, absolutePathError := filepath.Abs("testdata/list_probe.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	layout, policy := len(whitespaceLayoutMutations), len(whitespaceLayoutPolicyMutations)
 	switch {
 	case index < layout:
 		fixture := &layoutFixture{main: main, nativeCases: nativeCases, inputs: inputs, want: want}
-		whitespaceLayoutMutant(t, ctx, fixture, whitespaceLayoutMutations[index])
+		whitespaceLayoutMutant(test, timeoutContext, fixture, whitespaceLayoutMutations[index])
 	case index < layout+policy:
-		whitespaceLayoutPolicyMutant(t, ctx, nativeCases, whitespaceLayoutPolicyMutations[index-layout])
+		whitespaceLayoutPolicyMutant(test, timeoutContext, nativeCases, whitespaceLayoutPolicyMutations[index-layout])
 	default:
-		whitespaceLayoutPolicy(t, ctx, nativeCases, fork, policyProducts)
+		whitespaceLayoutPolicy(test, timeoutContext, inputs, nativeCases, policyProducts)
 	}
 }
 
 // whitespaceLayoutMutantsEnumeration reads the top-level wrappers themselves, so a missing, duplicated or miswired
 // part can't go unrun while the count still agrees.
-func whitespaceLayoutMutantsEnumeration(t *testing.T) []int {
-	t.Helper()
-	if parts := len(whitespaceLayoutMutations) + len(whitespaceLayoutPolicyMutations) + 1; parts != whitespaceLayoutMutantsShards {
-		t.Fatalf("%d whitespace mutant parts, but whitespaceLayoutMutantsShards is %d", parts, whitespaceLayoutMutantsShards)
+func whitespaceLayoutMutantsEnumeration(test *testing.T) []int {
+	test.Helper()
+	if parts := len(whitespaceLayoutMutations) +
+		len(whitespaceLayoutPolicyMutations) +
+		1; parts != whitespaceLayoutMutantsShards {
+		test.Fatalf(
+			"%d whitespace mutant parts, but whitespaceLayoutMutantsShards is %d",
+			parts,
+			whitespaceLayoutMutantsShards,
+		)
 	}
-	file, err := parser.ParseFile(token.NewFileSet(), "whitespace_layout_split_test.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "whitespace_layout_split_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	var plan []int
 	for _, declaration := range file.Decls {
@@ -822,9 +1029,11 @@ func whitespaceLayoutMutantsEnumeration(t *testing.T) []int {
 		if !ok || !strings.HasPrefix(function.Name.Name, "TestMarkdownWhitespaceLayoutMutants_") {
 			continue
 		}
-		shard, err := strconv.Atoi(strings.TrimPrefix(function.Name.Name, "TestMarkdownWhitespaceLayoutMutants_"))
-		if err != nil {
-			t.Fatal(err)
+		shard, parseError := strconv.Atoi(
+			strings.TrimPrefix(function.Name.Name, "TestMarkdownWhitespaceLayoutMutants_"),
+		)
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		calls := 0
 		ast.Inspect(function.Body, func(node ast.Node) bool {
@@ -837,49 +1046,49 @@ func whitespaceLayoutMutantsEnumeration(t *testing.T) []int {
 				return true
 			}
 			if len(call.Args) != 2 {
-				t.Fatalf("%s: invalid shard call", function.Name.Name)
+				test.Fatalf("%s: invalid shard call", function.Name.Name)
 			}
 			literal, ok := call.Args[1].(*ast.BasicLit)
 			if !ok {
-				t.Fatalf("%s: shard index must be a literal", function.Name.Name)
+				test.Fatalf("%s: shard index must be a literal", function.Name.Name)
 			}
-			if index, err := strconv.Atoi(literal.Value); err != nil || index != shard {
-				t.Fatalf("%s runs part %s", function.Name.Name, literal.Value)
+			if index, parseError := strconv.Atoi(literal.Value); parseError != nil || index != shard {
+				test.Fatalf("%s runs part %s", function.Name.Name, literal.Value)
 			}
 			calls++
 			return true
 		})
 		if calls != 1 {
-			t.Fatalf("%s runs %d parts, want one", function.Name.Name, calls)
+			test.Fatalf("%s runs %d parts, want one", function.Name.Name, calls)
 		}
 		plan = append(plan, shard)
 	}
 	return plan
 }
 
-func TestMarkdownWhitespaceLayoutMutantsUnion(t *testing.T) {
-	t.Parallel()
+func TestMarkdownWhitespaceLayoutMutantsUnion(test *testing.T) {
+	test.Parallel()
 	visits := make([]int, whitespaceLayoutMutantsShards)
-	for _, index := range whitespaceLayoutMutantsEnumeration(t) {
+	for _, index := range whitespaceLayoutMutantsEnumeration(test) {
 		if index < 0 || index >= len(visits) {
-			t.Fatalf("TestMarkdownWhitespaceLayoutMutants_%03d names no part", index)
+			test.Fatalf("TestMarkdownWhitespaceLayoutMutants_%03d names no part", index)
 		}
 		visits[index]++
 	}
 	for index, count := range visits {
 		if count != 1 {
-			t.Fatalf("part %d run by %d top-level tests, want one", index, count)
+			test.Fatalf("part %d run by %d top-level tests, want one", index, count)
 		}
 	}
-	t.Logf("union: all %d whitespace mutant parts run, each by exactly one top-level test", len(visits))
+	test.Logf("union: all %d whitespace mutant parts run, each by exactly one top-level test", len(visits))
 }
 
-func TestMarkdownWhitespaceLayoutMutantsPlantedFailure(t *testing.T) {
-	t.Parallel()
+func TestMarkdownWhitespaceLayoutMutantsPlantedFailure(test *testing.T) {
+	test.Parallel()
 	// Plant a survivor in one mutant's output. Exactly its owner must reject it; every other mutant differs from Go
 	// and stays accepted. The last part, the policy check, compares rather than mutates.
 	var caught []int
-	for _, shard := range whitespaceLayoutMutantsEnumeration(t) {
+	for _, shard := range whitespaceLayoutMutantsEnumeration(test) {
 		if shard == whitespaceLayoutMutantsShards-1 {
 			continue
 		}
@@ -892,154 +1101,229 @@ func TestMarkdownWhitespaceLayoutMutantsPlantedFailure(t *testing.T) {
 		}
 	}
 	if len(caught) != 1 || caught[0] != 4 {
-		t.Fatalf("planted survivor caught by %v, want [4]", caught)
+		test.Fatalf("planted survivor caught by %v, want [4]", caught)
 	}
-	t.Log("planted survivor caught exactly by TestMarkdownWhitespaceLayoutMutants_004")
+	test.Log("planted survivor caught exactly by TestMarkdownWhitespaceLayoutMutants_004")
 }
 
-func TestMarkdownWhitespaceLayoutMutants_000(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 0)
+func TestMarkdownWhitespaceLayoutMutants_000(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 0)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_001(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 1)
+func TestMarkdownWhitespaceLayoutMutants_001(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 1)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_002(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 2)
+func TestMarkdownWhitespaceLayoutMutants_002(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 2)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_003(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 3)
+func TestMarkdownWhitespaceLayoutMutants_003(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 3)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_004(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 4)
+func TestMarkdownWhitespaceLayoutMutants_004(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 4)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_005(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 5)
+func TestMarkdownWhitespaceLayoutMutants_005(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 5)
 }
 
-func TestMarkdownWhitespaceLayoutMutants_006(t *testing.T) {
-	t.Parallel()
-	whitespaceLayoutMutantsShard(t, 6)
+func TestMarkdownWhitespaceLayoutMutants_006(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutMutantsShard(test, 6)
 }
 
-func TestMarkdownWhitespaceLayout_012(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 12) }
-func TestMarkdownWhitespaceLayout_013(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 13) }
-func TestMarkdownWhitespaceLayout_014(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 14) }
-func TestMarkdownWhitespaceLayout_015(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 15) }
-func TestMarkdownWhitespaceLayout_016(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 16) }
-func TestMarkdownWhitespaceLayout_017(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 17) }
-func TestMarkdownWhitespaceLayout_018(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 18) }
-func TestMarkdownWhitespaceLayout_019(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 19) }
-func TestMarkdownWhitespaceLayout_020(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 20) }
-func TestMarkdownWhitespaceLayout_021(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 21) }
-func TestMarkdownWhitespaceLayout_022(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 22) }
-func TestMarkdownWhitespaceLayout_023(t *testing.T) { t.Parallel(); whitespaceLayoutRunShard(t, 23) }
+func TestMarkdownWhitespaceLayout_012(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 12)
+}
+func TestMarkdownWhitespaceLayout_013(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 13)
+}
+func TestMarkdownWhitespaceLayout_014(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 14)
+}
+func TestMarkdownWhitespaceLayout_015(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 15)
+}
+func TestMarkdownWhitespaceLayout_016(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 16)
+}
+func TestMarkdownWhitespaceLayout_017(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 17)
+}
+func TestMarkdownWhitespaceLayout_018(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 18)
+}
+func TestMarkdownWhitespaceLayout_019(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 19)
+}
+func TestMarkdownWhitespaceLayout_020(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 20)
+}
+func TestMarkdownWhitespaceLayout_021(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 21)
+}
+func TestMarkdownWhitespaceLayout_022(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 22)
+}
+func TestMarkdownWhitespaceLayout_023(test *testing.T) {
+	test.Parallel()
+	whitespaceLayoutRunShard(test, 23)
+}
 
-// Independently selected shards prepare the shared products once per process.
-var whitespaceLayoutReadyOnce sync.Once
-var whitespaceLayoutPrepared, whitespaceLayoutPolicyPrepared whitespaceLayoutProducts
-
-func whitespaceLayoutSetupInputs(t *testing.T) buildcache.Inputs {
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutSetupInputs(test *testing.T) buildcache.Inputs {
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	files := whitespaceLayoutBuildFiles()
 	files = append(files, "stage1/cohere/markdownblocks/whitespace_layout_split_test.go", "cohere/internal")
 	return buildcache.Inputs{Name: "markdown-whitespace-layout-setup-v2", Files: files,
-		Flags:     []string{root, os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"), os.Getenv("ADAMIC_NATIVE_SPLIT"), os.Getenv("GOFLAGS"), os.Getenv("CGO_ENABLED"), "Split=true", "Jobs=2"},
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang"), buildcache.Tool("go", "version")}}
+		Flags: []string{
+			root,
+			os.Getenv("ADAMIC_NATIVE_SPLIT"),
+			os.Getenv("GOFLAGS"),
+			os.Getenv("CGO_ENABLED"),
+			"Split=true",
+			"Jobs=2",
+		},
+		Toolchain: []string{
+			runtime.Version(),
+			runtime.GOOS,
+			runtime.GOARCH,
+			buildcache.CompilerReport("clang"),
+			buildcache.Tool("go", "version"),
+		}}
 }
 
-func whitespaceLayoutReadyProducts(t *testing.T) (whitespaceLayoutProducts, whitespaceLayoutProducts) {
-	t.Helper()
-	whitespaceLayoutReadyOnce.Do(func() { whitespaceLayoutPrepare(t) })
+func whitespaceLayoutReadyProducts(test *testing.T) (whitespaceLayoutProducts, whitespaceLayoutProducts) {
+	test.Helper()
+	whitespaceLayoutReadyOnce.Do(func() { whitespaceLayoutPrepare(test) })
 	if whitespaceLayoutPrepared.goBinary == "" {
-		t.Fatal("whitespace layout setup failed")
+		test.Fatal("whitespace layout setup failed")
 	}
 	return whitespaceLayoutPrepared, whitespaceLayoutPolicyPrepared
 }
 
-func whitespaceLayoutReadProducts(t *testing.T, directory string) (whitespaceLayoutProducts, whitespaceLayoutProducts) {
-	data, err := os.ReadFile(filepath.Join(directory, "products.json"))
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutReadProducts(
+	test *testing.T,
+	directory string,
+) (whitespaceLayoutProducts, whitespaceLayoutProducts) {
+	data, readError := os.ReadFile(filepath.Join(directory, "products.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var paths map[string]string
-	if err := json.Unmarshal(data, &paths); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &paths); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	for name, path := range paths {
 		paths[name] = buildcache.Absolute(path)
 	}
-	backend, err := os.ReadFile(filepath.Join(directory, "layout.mjs"))
-	if err != nil {
-		t.Fatal(err)
+	backend, readError := os.ReadFile(filepath.Join(directory, "layout.mjs"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	policy, err := os.ReadFile(filepath.Join(directory, "policy.mjs"))
-	if err != nil {
-		t.Fatal(err)
+	policy, readError := os.ReadFile(filepath.Join(directory, "policy.mjs"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	return whitespaceLayoutProducts{goBinary: paths["go"], goLayout: paths["goLayout"], sanitized: paths["sanitized"], release: paths["release"], backend: backend}, whitespaceLayoutProducts{sanitized: paths["policy"], backend: policy}
+	return whitespaceLayoutProducts{
+		goBinary:  paths["go"],
+		goLayout:  paths["goLayout"],
+		sanitized: paths["sanitized"],
+		release:   paths["release"],
+		backend:   backend,
+	}, whitespaceLayoutProducts{sanitized: paths["policy"], backend: policy}
 }
 
-func whitespaceLayoutCommand(ctx context.Context, name string, args ...string) *exec.Cmd {
-	command := exec.CommandContext(ctx, name, args...)
+func whitespaceLayoutCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Cancel = func() error {
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
+		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		if errors.Is(killError, syscall.ESRCH) {
 			return os.ErrProcessDone
 		}
-		return err
+		return killError
 	}
 	return command
 }
 
 // whitespaceLayoutExecuteResult reads a run's output through childguard.Capture, to its end with no timer deciding
-// when: exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF
-// a second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
-func whitespaceLayoutExecuteResult(ctx context.Context, environment []string, name string, args ...string) (run, error) {
-	command := whitespaceLayoutCommand(ctx, name, args...)
+// when: exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached
+// EOF a second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
+func whitespaceLayoutExecuteResult(
+	callerContext context.Context,
+	environment []string,
+	name string,
+	arguments ...string,
+) (run, error) {
+	command := whitespaceLayoutCommand(callerContext, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		return run{}, fmt.Errorf("running %s: %w", name, err)
+	if captureError != nil && !errors.As(captureError, &exitError) {
+		return run{}, fmt.Errorf("running %s: %w", name, captureError)
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}, nil
 }
-func whitespaceLayoutExecute(t *testing.T, ctx context.Context, environment []string, name string, args ...string) run {
-	t.Helper()
-	result, err := whitespaceLayoutExecuteResult(ctx, environment, name, args...)
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutExecute(
+	test *testing.T,
+	callerContext context.Context,
+	environment []string,
+	name string,
+	arguments ...string,
+) run {
+	test.Helper()
+	result, whitespaceLayoutExecuteResultError := whitespaceLayoutExecuteResult(
+		callerContext,
+		environment,
+		name,
+		arguments...,
+	)
+	if whitespaceLayoutExecuteResultError != nil {
+		test.Fatal(whitespaceLayoutExecuteResultError)
 	}
 	return result
 }
-func whitespaceLayoutNodeResult(ctx context.Context, path string, args ...string) (run, error) {
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
-	if err != nil {
-		return run{}, err
+func whitespaceLayoutNodeResult(callerContext context.Context, path string, arguments ...string) (run, error) {
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle/node.mjs"))
+	if absolutePathError != nil {
+		return run{}, absolutePathError
 	}
-	return whitespaceLayoutExecuteResult(ctx, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, args...)...)
+	return whitespaceLayoutExecuteResult(
+		callerContext,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }
-func whitespaceLayoutNode(t *testing.T, ctx context.Context, path string, args ...string) run {
-	t.Helper()
-	result, err := whitespaceLayoutNodeResult(ctx, path, args...)
-	if err != nil {
-		t.Fatal(err)
+func whitespaceLayoutNode(test *testing.T, callerContext context.Context, path string, arguments ...string) run {
+	test.Helper()
+	result, whitespaceLayoutNodeResultError := whitespaceLayoutNodeResult(callerContext, path, arguments...)
+	if whitespaceLayoutNodeResultError != nil {
+		test.Fatal(whitespaceLayoutNodeResultError)
 	}
 	return result
 }
@@ -1051,57 +1335,78 @@ type whitespaceLayoutBuildRequest struct {
 	Options        native_runtime.Options
 }
 
-func whitespaceLayoutNativeBuild(ctx context.Context, source, output string, options native_runtime.Options) error {
+func whitespaceLayoutNativeBuild(
+	callerContext context.Context,
+	source, output string,
+	options native_runtime.Options,
+) (buildError error) {
 	sourcePath := output + ".c"
-	if err := os.WriteFile(sourcePath, []byte(source), 0644); err != nil {
-		return err
+	if writeError := os.WriteFile(sourcePath, []byte(source), 0o644); writeError != nil {
+		return writeError
 	}
-	defer os.Remove(sourcePath)
-	request, err := json.Marshal(whitespaceLayoutBuildRequest{Source: sourcePath, Output: output, Options: options})
-	if err != nil {
-		return err
+	defer func() { buildError = errors.Join(buildError, os.Remove(sourcePath)) }()
+	request, encodeError := json.Marshal(
+		whitespaceLayoutBuildRequest{Source: sourcePath, Output: output, Options: options},
+	)
+	if encodeError != nil {
+		return encodeError
 	}
-	executable, err := os.Executable()
-	if err != nil {
-		return err
+	executable, executableError := os.Executable()
+	if executableError != nil {
+		return executableError
 	}
-	command := whitespaceLayoutCommand(ctx, executable, "-test.run=^TestMarkdownWhitespaceLayoutBuildWorker$", "-test.timeout=0")
+	command := whitespaceLayoutCommand(
+		callerContext,
+		executable,
+		"-test.run=^TestMarkdownWhitespaceLayoutBuildWorker$",
+		"-test.timeout=0",
+	)
 	command.Env = append(os.Environ(), "ADAMIC_WHITESPACE_BUILD="+string(request))
 	// Read through childguard.Capture for whitespaceLayoutExecuteResult's reason. The worker starts compilers of its
 	// own, and Capture kills the group once it exits, so none of them holds a pipe after it.
-	if stdout, stderr, err := childguard.Capture(ctx, command); err != nil {
-		return fmt.Errorf("native build: %w\n%s%s", err, stdout, stderr)
+	if stdout, stderr, captureError := childguard.Capture(callerContext, command); captureError != nil {
+		return fmt.Errorf("native build: %w\n%s%s", captureError, stdout, stderr)
 	}
 	return nil
 }
-func TestMarkdownWhitespaceLayoutBuildWorker(t *testing.T) {
-	t.Parallel()
+func TestMarkdownWhitespaceLayoutBuildWorker(test *testing.T) {
+	test.Parallel()
 	request := os.Getenv("ADAMIC_WHITESPACE_BUILD")
 	if request == "" {
 		return
 	}
 	var build whitespaceLayoutBuildRequest
-	if err := json.Unmarshal([]byte(request), &build); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal([]byte(request), &build); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	source, err := os.ReadFile(build.Source)
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(build.Source)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if err := native.Build(string(source), build.Output, build.Options); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(string(source), build.Output, build.Options); buildError != nil {
+		test.Fatal(buildError)
 	}
 }
 
-func whitespaceLayoutNativeProduct(t *testing.T, ctx context.Context, products whitespaceLayoutProducts, sanitize bool) string {
+func whitespaceLayoutNativeProduct(
+	test *testing.T,
+	callerContext context.Context,
+	products whitespaceLayoutProducts,
+	sanitize bool,
+) string {
 	options := native_runtime.Options{Sanitize: sanitize, Split: true, Jobs: 2}
 	nativeInputs := products.inputs
 	nativeInputs.Name = fmt.Sprintf("%s-native-%t", products.inputs.Name, sanitize)
 	nativeInputs.Flags = append(append([]string{}, products.inputs.Flags...), native_runtime.Flags(options)...)
-	nativeInputs.Flags = append(nativeInputs.Flags, "Split=true", "Jobs=2", "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
+	nativeInputs.Flags = append(
+		nativeInputs.Flags,
+		"Split=true",
+		"Jobs=2",
+		"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
+	)
 	nativeInputs.Toolchain = append([]string{runtime.Version()}, buildcache.CompilerReport("clang"))
-	dir := buildcache.Product(t, nativeInputs, func(dir string) error {
-		return whitespaceLayoutNativeBuild(ctx, products.source, filepath.Join(dir, "port"), options)
+	dir := buildcache.Product(test, nativeInputs, func(dir string) error {
+		return whitespaceLayoutNativeBuild(callerContext, products.source, filepath.Join(dir, "port"), options)
 	})
 	return dir
 }

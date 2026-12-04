@@ -1,31 +1,6 @@
 package native
 
-import (
-	"fmt"
-
-	"github.com/system-inc/adamic/internal/ir"
-)
-
-// uniformFieldSlot skips shape lookup when every layout containing name puts it in the same slot.
-// Unlike a class tag, that holds for structural literals and generic instantiations too. It trusts
-// the checker that the field exists, a proof a narrowing kept across a call can leave stale (#8nj5pn4),
-// so every read that loads through the slot, and every write, takes it behind uniformFieldGuard's shape
-// check (emit_objects.go).
-// Conflicting layouts keep the existing checks.
-func (e *emitter) uniformFieldSlot(object, name string) string {
-	if !cName.MatchString(object) {
-		return ""
-	}
-	if e.fieldOffsets == nil {
-		e.fieldOffsets = uniformFieldOffsets(e.program)
-	}
-	if index, found := e.fieldOffsets[name]; found && index >= 0 {
-		// ADAMIC_UNIFORM_OBJECT is the object itself in release builds and a record check in the
-		// address-sanitized and counted ones (adamic.h).
-		return fmt.Sprintf("(&ADAMIC_UNIFORM_OBJECT(%s, %s)->slots[%d])", object, cString(name), index)
-	}
-	return ""
-}
+import "github.com/system-inc/adamic/internal/ir"
 
 // ObjectLiteral and MapEntries produce generated layouts (shapeOf in emit.go).
 // Copies, reuse and region allocation preserve those layouts. A spread preserves its source's
@@ -54,26 +29,71 @@ func uniformFieldOffsets(program *ir.Program) map[string]int {
 		"#compiler": 12,
 	}
 	for _, names := range [][]string{
-		{"heapUsed"}, {"name", "entryType", "startTime", "duration"}, {"setBlocking"}, {"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"},
-		{"kind", "path"}, {"name", "type"},
-		{"name", "message", "code"}, {"name", "message", "code", "syscall", "path", "errno"}, {"#time"},
+		{"heapUsed"},
+		{"name", "entryType", "startTime", "duration"},
+		{"setBlocking"},
+		{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"},
+		{"kind", "path"},
+		{"name", "type"},
+		{"name", "message", "code"},
+		{"name", "message", "code", "syscall", "path", "errno"},
+		{"#time"},
 		// node_fs_file.c's Stats, Node's fourteen own numbers and then its four Dates (#6xfkdwj).
-		{"dev", "mode", "nlink", "uid", "gid", "rdev", "blksize", "ino", "size", "blocks", "atimeMs", "mtimeMs", "ctimeMs", "birthtimeMs", "atime", "mtime", "ctime", "birthtime"},
+		{
+			"dev",
+			"mode",
+			"nlink",
+			"uid",
+			"gid",
+			"rdev",
+			"blksize",
+			"ino",
+			"size",
+			"blocks",
+			"atimeMs",
+			"mtimeMs",
+			"ctimeMs",
+			"birthtimeMs",
+			"atime",
+			"mtime",
+			"ctime",
+			"birthtime",
+		},
 		{"close", "on"},
-		{"next"}, {"iterator", "part", "key", "value", "set", "planned"}, {"value", "done"}, {"string", "offset"},
+		{"next"},
+		{"iterator", "part", "key", "value", "set", "planned"},
+		{"value", "done"},
+		{"string", "offset"},
 		// An Intl.Collator's (library_intl.c): compare is a private slot, as Node's collator holds no
 		// own field of that name.
 		{"#compare", "#locale"},
-		{"__program", "lastIndex", "source", "flags", "global", "ignoreCase", "multiline", "unicode", "sticky", "hasIndices", "unicodeSets", "dotAll"},
-		{"index", "input", "groups", "indices"}, {"regex", "input", "done"},
+		{
+			"__program",
+			"lastIndex",
+			"source",
+			"flags",
+			"global",
+			"ignoreCase",
+			"multiline",
+			"unicode",
+			"sticky",
+			"hasIndices",
+			"unicodeSets",
+			"dotAll",
+		},
+		{"index", "input", "groups", "indices"},
+		{"regex", "input", "done"},
 		{"nodeKind", "symbolName", "type"},
 		{"bytes", "finalized"},
 		// async_host_impl.h's host promise settlement and timers_impl.h's Timeout.
-		{"body", "status"}, {"#identity"},
+		{"body", "status"},
+		{"#identity"},
 		// node_fs_watch_impl.h's watch error, in Node's key order: errno, code and path sit where the
 		// realpath error above holds other fields, so all three go by name.
 		{"name", "message", "errno", "syscall", "code", "path", "filename"},
-		{"heapUsed"}, {"name", "entryType", "startTime", "duration"}, {"setBlocking"},
+		{"heapUsed"},
+		{"name", "entryType", "startTime", "duration"},
+		{"setBlocking"},
 		{"timeOrigin", "now", "mark", "measure", "clearMarks", "clearMeasures"},
 	} {
 		for index, name := range names {

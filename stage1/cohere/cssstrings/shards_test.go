@@ -44,7 +44,7 @@ type stringsUnit struct {
 }
 
 // Case IDs name enumeration positions, not text hashes: identical texts remain separate cases.
-func stringsCaseID(kind string, index int, preference string) string {
+func stringsCaseId(kind string, index int, preference string) string {
 	return fmt.Sprintf("%s-%06d-%s", kind, index, preference)
 }
 
@@ -53,22 +53,33 @@ func stringsUnits(corpus stringsCorpus) []stringsUnit {
 	for _, bounds := range oracles.BatchRanges(len(corpus.texts)) {
 		lo, hi := bounds[0], bounds[1]
 		unit := stringsUnit{name: fmt.Sprintf("batch-%06d-%06d", lo, hi-1), kind: "batch", lo: lo, hi: hi}
-		for i := lo; i < hi; i++ {
+		for index := lo; index < hi; index++ {
 			for _, pref := range []string{"d", "s"} {
-				unit.ids = append(unit.ids, stringsCaseID("batch", i, pref))
+				unit.ids = append(unit.ids, stringsCaseId("batch", index, pref))
 			}
 		}
 		units = append(units, unit)
 	}
-	for i := range corpus.raw {
-		units = append(units, stringsUnit{name: fmt.Sprintf("raw-%06d", i), kind: "raw", lo: i, hi: i + 1,
-			ids: []string{stringsCaseID("raw", i, "d"), stringsCaseID("raw", i, "s")}})
+	for index := range corpus.raw {
+		units = append(units, stringsUnit{name: fmt.Sprintf("raw-%06d", index), kind: "raw", lo: index, hi: index + 1,
+			ids: []string{stringsCaseId("raw", index, "d"), stringsCaseId("raw", index, "s")}})
 	}
-	for i, mutation := range stringsMutations {
-		units = append(units, stringsUnit{name: "mutant-" + mutation.name, kind: "mutant", lo: i, hi: i + 1, ids: []string{"mutant-" + mutation.name}})
+	for index, mutation := range stringsMutations {
+		units = append(units, stringsUnit{
+			name: "mutant-" + mutation.name,
+			kind: "mutant",
+			lo:   index,
+			hi:   index + 1,
+			ids:  []string{"mutant-" + mutation.name},
+		})
 	}
 	for _, side := range []string{"Go", "native", "Node", "Prettier"} {
-		units = append(units, stringsUnit{name: "throughput-" + side, kind: "throughput", side: side, ids: []string{"throughput-" + side}})
+		units = append(units, stringsUnit{
+			name: "throughput-" + side,
+			kind: "throughput",
+			side: side,
+			ids:  []string{"throughput-" + side},
+		})
 	}
 	for ordinal := range units {
 		units[ordinal].name = fmt.Sprintf("shard-%03d", ordinal)
@@ -82,14 +93,14 @@ func stringsUnits(corpus stringsCorpus) []stringsUnit {
 func stringsUnionError(corpus stringsCorpus, units []stringsUnit) error {
 	expected := make(map[string]bool)
 	for kind, count := range map[string]int{"batch": len(corpus.texts), "raw": len(corpus.raw)} {
-		for i := 0; i < count; i++ {
+		for index := 0; index < count; index++ {
 			for _, pref := range []string{"d", "s"} {
-				expected[stringsCaseID(kind, i, pref)] = true
+				expected[stringsCaseId(kind, index, pref)] = true
 			}
 		}
 	}
-	for _, m := range stringsMutations {
-		expected["mutant-"+m.name] = true
+	for _, stringsMutation := range stringsMutations {
+		expected["mutant-"+stringsMutation.name] = true
 	}
 	for _, side := range []string{"Go", "native", "Node", "Prettier"} {
 		expected["throughput-"+side] = true
@@ -102,7 +113,7 @@ func stringsUnionError(corpus stringsCorpus, units []stringsUnit) error {
 			return fmt.Errorf("repeated unit %s", unit.name)
 		}
 		names[unit.name] = true
-		var actualIDs []string
+		var actualIds []string
 		switch unit.kind {
 		case "batch", "raw":
 			limit := len(corpus.texts)
@@ -115,22 +126,22 @@ func stringsUnionError(corpus stringsCorpus, units []stringsUnit) error {
 			if unit.kind == "raw" && unit.hi != unit.lo+1 {
 				return fmt.Errorf("raw unit %s must contain one file", unit.name)
 			}
-			for i := unit.lo; i < unit.hi; i++ {
+			for index := unit.lo; index < unit.hi; index++ {
 				for _, pref := range []string{"d", "s"} {
-					actualIDs = append(actualIDs, stringsCaseID(unit.kind, i, pref))
+					actualIds = append(actualIds, stringsCaseId(unit.kind, index, pref))
 				}
 			}
 		case "mutant":
 			if unit.lo < 0 || unit.lo >= len(stringsMutations) {
 				return fmt.Errorf("invalid mutant in %s", unit.name)
 			}
-			actualIDs = []string{"mutant-" + stringsMutations[unit.lo].name}
+			actualIds = []string{"mutant-" + stringsMutations[unit.lo].name}
 		case "throughput":
-			actualIDs = []string{"throughput-" + unit.side}
+			actualIds = []string{"throughput-" + unit.side}
 		default:
 			return fmt.Errorf("unknown unit kind %q", unit.kind)
 		}
-		if strings.Join(actualIDs, "\n") != strings.Join(unit.ids, "\n") {
+		if strings.Join(actualIds, "\n") != strings.Join(unit.ids, "\n") {
 			return fmt.Errorf("case IDs differ from executable range in %s", unit.name)
 		}
 		for _, id := range unit.ids {
@@ -155,13 +166,19 @@ func stringsUnionError(corpus stringsCorpus, units []stringsUnit) error {
 	return nil
 }
 
-func verifyStringsUnion(t *testing.T, corpus stringsCorpus, units []stringsUnit) {
-	t.Helper()
-	if err := stringsUnionError(corpus, units); err != nil {
-		t.Fatal(err)
+func verifyStringsUnion(test *testing.T, corpus stringsCorpus, units []stringsUnit) {
+	test.Helper()
+	if unionError := stringsUnionError(corpus, units); unionError != nil {
+		test.Fatal(unionError)
 	}
-	t.Logf("union: %d batch preferences + %d raw preferences + %d mutants + 4 throughput sides = %d unique case IDs across %d units; equals unsplit enumeration",
-		len(corpus.texts)*2, len(corpus.raw)*2, len(stringsMutations), len(corpus.texts)*2+len(corpus.raw)*2+len(stringsMutations)+4, len(units))
+	test.Logf(
+		"union: %d batch preferences + %d raw preferences + %d mutants + 4 throughput sides = %d unique case IDs across %d units; equals unsplit enumeration",
+		len(corpus.texts)*2,
+		len(corpus.raw)*2,
+		len(stringsMutations),
+		len(corpus.texts)*2+len(corpus.raw)*2+len(stringsMutations)+4,
+		len(units),
+	)
 }
 
 func stringsSelection(value string, units []stringsUnit) ([]stringsUnit, error) {
@@ -172,27 +189,27 @@ func stringsSelection(value string, units []stringsUnit) ([]stringsUnit, error) 
 	if len(parts) != 2 {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be zero-based i/n, got %q", value)
 	}
-	i, errI := strconv.Atoi(parts[0])
-	n, errN := strconv.Atoi(parts[1])
-	if errI != nil || errN != nil || n <= 0 || i < 0 || i >= n {
+	index, iError := strconv.Atoi(parts[0])
+	count, nError := strconv.Atoi(parts[1])
+	if iError != nil || nError != nil || count <= 0 || index < 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must satisfy 0 <= i < n, got %q", value)
 	}
 	var selected []stringsUnit
 	for ordinal, unit := range units {
-		if ordinal%n == i {
+		if ordinal%count == index {
 			selected = append(selected, unit)
 		}
 	}
 	return selected, nil
 }
 
-func selectedStringsUnits(t *testing.T, units []stringsUnit) []stringsUnit {
-	t.Helper()
-	selected, err := stringsSelection(os.Getenv("ADAMIC_TEST_SHARD"), units)
-	if err != nil {
-		t.Fatal(err)
+func selectedStringsUnits(test *testing.T, units []stringsUnit) []stringsUnit {
+	test.Helper()
+	selected, stringsSelectionError := stringsSelection(os.Getenv("ADAMIC_TEST_SHARD"), units)
+	if stringsSelectionError != nil {
+		test.Fatal(stringsSelectionError)
 	}
-	t.Logf("selection: %d/%d units, ADAMIC_TEST_SHARD=%q", len(selected), len(units), os.Getenv("ADAMIC_TEST_SHARD"))
+	test.Logf("selection: %d/%d units, ADAMIC_TEST_SHARD=%q", len(selected), len(units), os.Getenv("ADAMIC_TEST_SHARD"))
 	return selected
 }
 
@@ -200,19 +217,19 @@ func selectedStringsUnits(t *testing.T, units []stringsUnit) []stringsUnit {
 // The Go oracle is a buildcache.GoBuildIn product; products are immutable.
 type stringsInputs = oracles.Inputs
 
-func stringsProduct(t *testing.T, inputs stringsInputs, build func(dir string) error) string {
-	t.Helper()
-	keyed := stringsCacheInputs(t, inputs)
-	return buildcache.Product(t, keyed, build)
+func stringsProduct(test *testing.T, inputs stringsInputs, build func(dir string) error) string {
+	test.Helper()
+	keyed := stringsCacheInputs(test, inputs)
+	return buildcache.Product(test, keyed, build)
 }
 
 // Temporary generated inputs are keyed by content and logical filename. Their
 // directory names never enter a key; repository inputs stay repository-relative.
-func stringsCacheInputs(t *testing.T, inputs stringsInputs) buildcache.Inputs {
-	return oracles.CacheInputs(t, inputs)
+func stringsCacheInputs(test *testing.T, inputs stringsInputs) buildcache.Inputs {
+	return oracles.CacheInputs(test, inputs)
 }
 
-type stringsProgram struct{ dir, main, c, javascript string }
+type stringsProgram struct{ dir, main, cFile, javascript string }
 
 // stringsLowering is compilerinputs.Lowering as stringsInputs names a file, relative to this package's directory.
 func stringsLowering() []string {
@@ -227,54 +244,69 @@ func stringsLowering() []string {
 // port's two .ts files, main and the strings.ts beside it.
 func stringsProgramInputs(name, main string) stringsInputs {
 	return stringsInputs{
-		Name: name + " lowering and backends", Files: append(stringsLowering(), main, filepath.Join(filepath.Dir(main), "strings.ts")),
-		Toolchain: runtime.Version() + "; checker " + "d92d9bfee114c80be2c375d72edae966176e3a4f",
+		Name:      name + " lowering and backends",
+		Files:     append(stringsLowering(), main, filepath.Join(filepath.Dir(main), "strings.ts")),
+		Toolchain: runtime.Version() + "; checker d92d9bfee114c80be2c375d72edae966176e3a4f",
 	}
 }
 
-func buildStringsProgram(t *testing.T, name, main string) stringsProgram {
-	t.Helper()
-	dir := stringsProduct(t, stringsProgramInputs(name, main), func(dir string) error {
-		loaded, err := load.Load([]string{main})
-		if err != nil {
-			return err
+func buildStringsProgram(test *testing.T, name, main string) stringsProgram {
+	test.Helper()
+	dir := stringsProduct(test, stringsProgramInputs(name, main), func(dir string) error {
+		loaded, loadError := load.Load([]string{main})
+		if loadError != nil {
+			return loadError
 		}
-		program, err := lower.Lower(context.Background(), loaded)
-		if err != nil {
-			return err
+		program, lowerError := lower.Lower(context.Background(), loaded)
+		if lowerError != nil {
+			return lowerError
 		}
-		if err := os.WriteFile(filepath.Join(dir, "program.c"), []byte(native.C(program)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(dir, "program.c"),
+			[]byte(native.C(program)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0644)
+		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
-	return stringsProgram{dir: dir, main: main, c: filepath.Join(dir, "program.c"), javascript: filepath.Join(dir, "program.mjs")}
+	return stringsProgram{
+		dir:        dir,
+		main:       main,
+		cFile:      filepath.Join(dir, "program.c"),
+		javascript: filepath.Join(dir, "program.mjs"),
+	}
 }
 
 // stringsClangToolchain is clang by its report, without where this machine installed it (#t37sw0f).
-func stringsClangToolchain(t *testing.T) string {
-	t.Helper()
+func stringsClangToolchain(test *testing.T) string {
+	test.Helper()
 	// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had finished.
-	command, ctx := stringsSetupCommand(t, "clang", "--version")
-	if _, _, err := childguard.Capture(ctx, command); err != nil {
-		t.Fatal(err)
+	command, commandContext := stringsSetupCommand(test, "clang", "--version")
+	if _, _, captureError := childguard.Capture(commandContext, command); captureError != nil {
+		test.Fatal(captureError)
 	}
 	return buildcache.CompilerReport("clang")
 }
 
 // stringsNativeInputs keys the native port built from programC: the compiler that builds it (compilerinputs.Lowering,
 // which holds internal/native) and the C itself.
-func stringsNativeInputs(t *testing.T, name, programC string, sanitize bool) stringsInputs {
-	t.Helper()
-	return stringsInputs{Name: name, Files: append(stringsLowering(), programC), Flags: native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}), Toolchain: stringsClangToolchain(t)}
+func stringsNativeInputs(test *testing.T, name, programC string, sanitize bool) stringsInputs {
+	test.Helper()
+	return stringsInputs{
+		Name:      name,
+		Files:     append(stringsLowering(), programC),
+		Flags:     native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
+		Toolchain: stringsClangToolchain(test),
+	}
 }
 
-func buildStringsNative(t *testing.T, name string, program stringsProgram, sanitize bool) string {
-	t.Helper()
-	dir := stringsProduct(t, stringsNativeInputs(t, name, program.c, sanitize), func(dir string) error {
-		source, err := os.ReadFile(program.c)
-		if err != nil {
-			return err
+func buildStringsNative(test *testing.T, name string, program stringsProgram, sanitize bool) string {
+	test.Helper()
+	dir := stringsProduct(test, stringsNativeInputs(test, name, program.cFile, sanitize), func(dir string) error {
+		source, readError := os.ReadFile(program.cFile)
+		if readError != nil {
+			return readError
 		}
 		return native.Build(string(source), filepath.Join(dir, "port"), native_runtime.Options{Sanitize: sanitize})
 	})
@@ -283,58 +315,76 @@ func buildStringsNative(t *testing.T, name string, program stringsProgram, sanit
 
 // An edit to a package the compiler links must move every lowered and native product's key, and an edit to tsc's
 // baselines, which nothing links, must keep it.
-func TestCSSStringsCompilerProductsKeyWhatTheCompilerLinks(t *testing.T) {
-	t.Parallel()
-	main, err := filepath.Abs("main.ts")
-	if err != nil {
-		t.Fatal(err)
+func TestCssStringsCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
+	test.Parallel()
+	main, absolutePathError := filepath.Abs("main.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	// A native product keys its C by content, so a stand-in C file keys it without lowering anything.
-	programC := filepath.Join(t.TempDir(), "program.c")
-	write(t, programC, nil)
-	products := []stringsInputs{stringsProgramInputs("port", main), stringsNativeInputs(t, "native-fast", programC, false), stringsNativeInputs(t, "sanitized", programC, true)}
+	programC := filepath.Join(test.TempDir(), "program.c")
+	write(test, programC, nil)
+	products := []stringsInputs{
+		stringsProgramInputs("port", main),
+		stringsNativeInputs(test, "native-fast", programC, false),
+		stringsNativeInputs(test, "sanitized", programC, true),
+	}
 	for _, mutation := range stringsMutations {
-		products = append(products, stringsProgramInputs(mutation.name, prepareStringsMutant(t, mutation)), stringsNativeInputs(t, mutation.name+"-sanitized", programC, true))
+		products = append(
+			products,
+			stringsProgramInputs(mutation.name, prepareStringsMutant(test, mutation)),
+			stringsNativeInputs(test, mutation.name+"-sanitized", programC, true),
+		)
 	}
 	covers := func(entry, path string) bool { return entry == path || strings.HasPrefix(path, entry+"/") }
 	for _, product := range products {
-		keyed := stringsCacheInputs(t, product)
+		keyed := stringsCacheInputs(test, product)
 		linked, baselines := false, false
 		for _, entry := range keyed.Files {
-			linked = linked || covers(entry, "cohere/TypeScript/tsc/internal/checker")
-			baselines = baselines || covers(entry, "cohere/TypeScript/tsc/testdata")
+			linked = linked || covers(entry, "cohere/libraries/typescript/tsc/internal/checker")
+			baselines = baselines || covers(entry, "cohere/libraries/typescript/tsc/testdata")
 		}
 		if !linked {
-			t.Errorf("%s: no Files entry covers cohere/TypeScript/tsc/internal/checker, a package the compiler links", keyed.Name)
+			test.Errorf(
+				"%s: no Files entry covers cohere/libraries/typescript/tsc/internal/checker, which the compiler links",
+				keyed.Name,
+			)
 		}
 		if baselines {
-			t.Errorf("%s: a Files entry covers cohere/TypeScript/tsc/testdata, baselines nothing links", keyed.Name)
+			test.Errorf(
+				"%s: a Files entry covers cohere/libraries/typescript/tsc/testdata, baselines nothing links",
+				keyed.Name,
+			)
 		}
 	}
 }
 
-func prepareStringsMutant(t *testing.T, mutation stringsMutation) string {
-	t.Helper()
+func prepareStringsMutant(test *testing.T, mutation stringsMutation) string {
+	test.Helper()
 	// stringsCacheInputs keys a generated .ts by its directory's name and its own, so the mutant sits in cssstrings/, a
 	// name every checkout gives it, never in the temporary directory's random one (#sgemgmn).
-	scratch := filepath.Join(stringsTopTempDir(t), "cssstrings")
-	if err := os.Mkdir(scratch, 0755); err != nil {
-		t.Fatal(err)
+	scratch := filepath.Join(stringsTopTempDirectory(test), "cssstrings")
+	if createDirectoryError := os.Mkdir(scratch, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	source, err := os.ReadFile("strings.ts")
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile("strings.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if strings.Count(string(source), mutation.from) != 1 {
-		t.Fatal("mutant must change one site")
+		test.Fatal("mutant must change one site")
 	}
-	write(t, filepath.Join(scratch, "strings.ts"), []byte(strings.Replace(string(source), mutation.from, mutation.to, 1)))
-	source, err = os.ReadFile("main.ts")
-	if err != nil {
-		t.Fatal(err)
+	write(
+		test,
+		filepath.Join(scratch, "strings.ts"),
+		[]byte(strings.Replace(string(source), mutation.from, mutation.to, 1)),
+	)
+	source, readError = os.ReadFile("main.ts")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	main := filepath.Join(scratch, "main.ts")
-	write(t, main, source)
+	write(test, main, source)
 	return main
 }
 
@@ -348,21 +398,21 @@ func stringsSanitizerEnvironment(leak bool) []string {
 	return []string{"ASAN_OPTIONS=detect_leaks=0"}
 }
 
-func stringsLeaks(t *testing.T, sanitized, unsanitized string, args ...string) {
-	t.Helper()
+func stringsLeaks(test *testing.T, sanitized, unsanitized string, arguments ...string) {
+	test.Helper()
 	switch runtime.GOOS {
 	case "linux":
-		r := stringsExecute(t, stringsSanitizerEnvironment(true), sanitized, args...)
-		if r.exitCode != 0 {
-			t.Fatalf("leaks: exit %d\n%s", r.exitCode, r.stderr)
+		run := stringsExecute(test, stringsSanitizerEnvironment(true), sanitized, arguments...)
+		if run.exitCode != 0 {
+			test.Fatalf("leaks: exit %d\n%s", run.exitCode, run.stderr)
 		}
 	case "darwin":
-		r := stringsExecute(t, nil, "leaks", append([]string{"--atExit", "--", unsanitized}, args...)...)
-		if r.exitCode != 0 {
-			t.Fatalf("leaks: %s", r.stdout)
+		run := stringsExecute(test, nil, "leaks", append([]string{"--atExit", "--", unsanitized}, arguments...)...)
+		if run.exitCode != 0 {
+			test.Fatalf("leaks: %s", run.stdout)
 		}
 	default:
-		t.Fatalf("no leak check for %s", runtime.GOOS)
+		test.Fatalf("no leak check for %s", runtime.GOOS)
 	}
 }
 
@@ -373,13 +423,20 @@ func stringsOutputError(unit stringsUnit, side string, got, want []byte) error {
 		}
 		return bytes.Split(bytes.TrimSuffix(output, []byte("\n")), []byte("\n"))
 	}
-	a, b := lines(got), lines(want)
-	if len(a) != len(unit.ids) || len(b) != len(unit.ids) {
-		return fmt.Errorf("%s %s: output count got %d want %d census %d", unit.name, side, len(a), len(b), len(unit.ids))
+	gotLines, wantLines := lines(got), lines(want)
+	if len(gotLines) != len(unit.ids) || len(wantLines) != len(unit.ids) {
+		return fmt.Errorf(
+			"%s %s: output count got %d want %d census %d",
+			unit.name,
+			side,
+			len(gotLines),
+			len(wantLines),
+			len(unit.ids),
+		)
 	}
-	for i := range b {
-		if !bytes.Equal(a[i], b[i]) {
-			return fmt.Errorf("%s %s: disagreement in case %s", unit.name, side, unit.ids[i])
+	for index := range wantLines {
+		if !bytes.Equal(gotLines[index], wantLines[index]) {
+			return fmt.Errorf("%s %s: disagreement in case %s", unit.name, side, unit.ids[index])
 		}
 	}
 	// Preserve the original byte-for-byte check, including the final newline.
@@ -389,43 +446,44 @@ func stringsOutputError(unit stringsUnit, side string, got, want []byte) error {
 	return nil
 }
 
-func checkStringsOutput(t *testing.T, unit stringsUnit, side string, got, want []byte) {
-	t.Helper()
-	if err := stringsOutputError(unit, side, got, want); err != nil {
-		t.Fatal(err)
+func checkStringsOutput(test *testing.T, unit stringsUnit, side string, got, want []byte) {
+	test.Helper()
+	if outputError := stringsOutputError(unit, side, got, want); outputError != nil {
+		test.Fatal(outputError)
 	}
 }
 
-func TestCSSStringsUnion(t *testing.T) {
-	t.Parallel()
-	corpus := enumerateStrings(t)
+func TestCssStringsUnion(test *testing.T) {
+	test.Parallel()
+	corpus := enumerateStrings(test)
 	units := stringsUnits(corpus)
-	verifyStringsUnion(t, corpus, units)
-	if err := stringsUnionError(corpus, units[1:]); err == nil {
-		t.Fatal("missing range survived")
+	verifyStringsUnion(test, corpus, units)
+	if unionError := stringsUnionError(corpus, units[1:]); unionError == nil {
+		test.Fatal("missing range survived")
 	}
 	repeated := append(append([]stringsUnit{}, units...), units[0])
 	repeated[len(repeated)-1].name = "repeated-range"
-	if err := stringsUnionError(corpus, repeated); err == nil || !strings.Contains(err.Error(), "repeated case") {
-		t.Fatalf("repeated range: %v", err)
+	repeatedUnionError := stringsUnionError(corpus, repeated)
+	if repeatedUnionError == nil || !strings.Contains(repeatedUnionError.Error(), "repeated case") {
+		test.Fatalf("repeated range: %v", repeatedUnionError)
 	}
 	// Gate selections partition every unit once, even when n exceeds the unit count.
-	for _, n := range []int{1, 2, 7, len(units) + 1} {
+	for _, count := range []int{1, 2, 7, len(units) + 1} {
 		var union []stringsUnit
-		for i := 0; i < n; i++ {
-			selected, err := stringsSelection(fmt.Sprintf("%d/%d", i, n), units)
-			if err != nil {
-				t.Fatal(err)
+		for index := 0; index < count; index++ {
+			selected, stringsSelectionError := stringsSelection(fmt.Sprintf("%d/%d", index, count), units)
+			if stringsSelectionError != nil {
+				test.Fatal(stringsSelectionError)
 			}
 			union = append(union, selected...)
 		}
-		if err := stringsUnionError(corpus, union); err != nil {
-			t.Fatal(err)
+		if unionError := stringsUnionError(corpus, union); unionError != nil {
+			test.Fatal(unionError)
 		}
 	}
 	for _, bad := range []string{"0/0", "-1/2", "2/2", "1", "a/2", "1/2/3"} {
-		if _, err := stringsSelection(bad, units); err == nil {
-			t.Fatalf("accepted %q", bad)
+		if _, stringsSelectionError := stringsSelection(bad, units); stringsSelectionError == nil {
+			test.Fatalf("accepted %q", bad)
 		}
 	}
 }
@@ -433,11 +491,11 @@ func TestCSSStringsUnion(t *testing.T) {
 // The child uses the same comparator and batch-unit IDs as the real oracle checks.
 // A disagreement is planted in exactly one preference case. All units execute;
 // the parent requires exactly one failed unit, with its case ID and shard name.
-func TestCSSStringsPlantedDisagreement(t *testing.T) {
-	t.Parallel()
-	corpus := enumerateStrings(t)
+func TestCssStringsPlantedDisagreement(test *testing.T) {
+	test.Parallel()
+	corpus := enumerateStrings(test)
 	units := stringsUnits(corpus)
-	verifyStringsUnion(t, corpus, units)
+	verifyStringsUnion(test, corpus, units)
 	const planted = "batch-002049-s"
 	var owner string
 	for _, unit := range units {
@@ -448,16 +506,17 @@ func TestCSSStringsPlantedDisagreement(t *testing.T) {
 		}
 	}
 	if owner == "" {
-		t.Fatal("planted case absent")
+		test.Fatal("planted case absent")
 	}
 	if os.Getenv("ADAMIC_CSSSTRINGS_DISAGREEMENT_PROBE") == "1" {
 		for _, unit := range units {
 			if unit.kind != "batch" {
 				continue
 			}
-			t.Run(unit.name, func(t *testing.T) {
-				t.Parallel()
-				var want, got strings.Builder
+			test.Run(unit.name, func(test *testing.T) {
+				test.Parallel()
+				var want strings.Builder
+				var got strings.Builder
 				for _, id := range unit.ids {
 					want.WriteString(id + "\n")
 					if id == planted {
@@ -466,60 +525,85 @@ func TestCSSStringsPlantedDisagreement(t *testing.T) {
 						got.WriteString(id + "\n")
 					}
 				}
-				checkStringsOutput(t, unit, "planted", []byte(got.String()), []byte(want.String()))
+				checkStringsOutput(test, unit, "planted", []byte(got.String()), []byte(want.String()))
 			})
 		}
 		return
 	}
-	binary, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	binary, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
-	r := stringsExecute(t, []string{"ADAMIC_CSSSTRINGS_DISAGREEMENT_PROBE=1"}, binary, "-test.run=^TestCSSStringsPlantedDisagreement$", "-test.v", "-test.parallel=4")
-	if r.exitCode != 1 || len(r.stderr) != 0 {
-		t.Fatalf("probe exit %d stderr %s", r.exitCode, r.stderr)
+	run := stringsExecute(
+		test,
+		[]string{"ADAMIC_CSSSTRINGS_DISAGREEMENT_PROBE=1"},
+		binary,
+		"-test.run=^TestCssStringsPlantedDisagreement$",
+		"-test.v",
+		"-test.parallel=4",
+	)
+	if run.exitCode != 1 || len(run.stderr) != 0 {
+		test.Fatalf("probe exit %d stderr %s", run.exitCode, run.stderr)
 	}
-	failedPrefix := "--- FAIL: TestCSSStringsPlantedDisagreement/"
-	if strings.Count(string(r.stdout), failedPrefix) != 1 || !strings.Contains(string(r.stdout), failedPrefix+owner+" (") || !strings.Contains(string(r.stdout), "disagreement in case "+planted) {
-		t.Fatalf("expected only shard %s to catch %s:\n%s", owner, planted, r.stdout)
+	failedPrefix := "--- FAIL: TestCssStringsPlantedDisagreement/"
+	if strings.Count(string(run.stdout), failedPrefix) != 1 ||
+		!strings.Contains(string(run.stdout), failedPrefix+owner+" (") ||
+		!strings.Contains(string(run.stdout), "disagreement in case "+planted) {
+		test.Fatalf("expected only shard %s to catch %s:\n%s", owner, planted, run.stdout)
 	}
-	t.Logf("planted disagreement %s caught by exactly shard %s", planted, owner)
+	test.Logf("planted disagreement %s caught by exactly shard %s", planted, owner)
 }
 
-// Oracle answers are immutable inputs; throughput still executes every original round.
-func stringsOracleAnswers(t *testing.T, name, command string, arguments []string, data []byte, identity string) run {
-	return stringsOracleAnswersWithCommand(t, name, command, arguments, data, identity, stringsCommand)
+func stringsSetupOracleAnswers(
+	test *testing.T,
+	name, command string,
+	arguments []string,
+	data []byte,
+	identity string,
+) run {
+	return stringsOracleAnswersWithCommand(test, name, command, arguments, data, identity, stringsSetupCommand)
 }
 
-func stringsSetupOracleAnswers(t *testing.T, name, command string, arguments []string, data []byte, identity string) run {
-	return stringsOracleAnswersWithCommand(t, name, command, arguments, data, identity, stringsSetupCommand)
-}
-
-func stringsOracleAnswersWithCommand(t *testing.T, name, command string, arguments []string, data []byte, identity string, makeCommand func(*testing.T, string, ...string) (*exec.Cmd, context.Context)) run {
-	t.Helper()
+func stringsOracleAnswersWithCommand(
+	test *testing.T,
+	name, command string,
+	arguments []string,
+	data []byte,
+	identity string,
+	makeCommand func(*testing.T, string, ...string) (*exec.Cmd, context.Context),
+) run {
+	test.Helper()
 	if name == "Go" {
-		return run{stdout: oracles.FullAnswers(t, command, arguments, data, identity)}
+		return run{stdout: oracles.FullAnswers(test, command, arguments, data, identity)}
 	}
-	dir := stringsProduct(t, stringsInputs{Name: name + " oracle answers", Files: []string{"testdata/library.mjs"}, Flags: []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))}, Toolchain: buildcache.Tool("node", "--version")}, func(dir string) error {
+	dir := stringsProduct(test, stringsInputs{
+		Name:      name + " oracle answers",
+		Files:     []string{"testdata/library.mjs"},
+		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
+		Toolchain: buildcache.Tool("node", "--version"),
+	}, func(dir string) error {
 		path := filepath.Join(dir, "input.txt")
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+			return writeError
 		}
 		// Read through childguard.Capture for stringsExecute's reason: a WaitDelay could fail a run that had
 		// finished. A run made by stringsCommand ends at its 90 s deadline; one made by stringsSetupCommand has
 		// none, and the unit's own ceiling bounds it.
-		cmd, ctx := makeCommand(t, command, append(append([]string{}, arguments...), path)...)
-		stdout, stderr, err := childguard.Capture(ctx, cmd)
-		if err != nil || len(stderr) != 0 {
-			return fmt.Errorf("%s oracle: %v; %s", name, err, stderr)
+		osCommand, commandContext := makeCommand(test, command, append(append([]string{}, arguments...), path)...)
+		stdout, stderr, captureError := childguard.Capture(commandContext, osCommand)
+		if captureError != nil {
+			return fmt.Errorf("%s oracle: %w; %s", name, captureError, stderr)
 		}
-		return os.WriteFile(filepath.Join(dir, "answers.txt"), stdout, 0644)
+		if len(stderr) != 0 {
+			return fmt.Errorf("%s oracle: %s", name, stderr)
+		}
+		return os.WriteFile(filepath.Join(dir, "answers.txt"), stdout, 0o644)
 	})
-	answer, err := os.ReadFile(filepath.Join(dir, "answers.txt"))
-	if err != nil {
-		t.Fatal(err)
+	answer, readError := os.ReadFile(filepath.Join(dir, "answers.txt"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return run{stdout: answer}
 }
 
-func stringsOracleIdentity(t *testing.T, path string) string { return oracles.Identity(t, path) }
+func stringsOracleIdentity(test *testing.T, path string) string { return oracles.Identity(test, path) }

@@ -3,9 +3,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oraclePreferDestructuring(options any) rule.Bound {
@@ -21,9 +20,7 @@ func oraclePreferDestructuringOptions(fields []string) any {
 	}
 	if fields[5] != "" && fields[5] != "null" {
 		decoded = rules.PreferDestructuringOptions{}
-		if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.PreferDestructuring.Name, fields, &decoded)
 	}
 	return decoded
 }

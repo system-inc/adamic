@@ -33,7 +33,7 @@ func VoidWideningSourceScan(ctx context.Context, program *load.Program, emit fun
  for _, file := range program.Files() {
   latentFindings = nil
   checker, release := program.Checker(ctx, file)
-  l := &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1}
+  l := &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1}
   var visit ast.Visitor
   visit = func(node *ast.Node) bool {
    latentFindingOwner, latentFindingPhase = program.Where(node), "void_widening_only_source_scan"

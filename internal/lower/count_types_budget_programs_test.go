@@ -48,11 +48,11 @@ func countTypeBudgetSource(count int) string {
 // isn't spent, and the prune gives each pruned row what asking gave. With none named it writes into its own temporary
 // directory, so alone it holds that each program lowers or stops and emits. It reads only what main has, so the same
 // file runs at main.
-func TestCountTypeTargetsLowerAsBefore(t *testing.T) {
-	t.Parallel()
+func TestCountTypeTargetsLowerAsBefore(test *testing.T) {
+	test.Parallel()
 	path := os.Getenv("ADAMIC_COUNT_TYPES_DUMP")
 	if path == "" {
-		path = filepath.Join(t.TempDir(), "dump.txt")
+		path = filepath.Join(test.TempDir(), "dump.txt")
 	}
 	var dump strings.Builder
 	for _, row := range []struct{ name, source string }{
@@ -64,24 +64,29 @@ func TestCountTypeTargetsLowerAsBefore(t *testing.T) {
 		{"prune", countTypePruneSource},
 		{"budget", countTypeBudgetSource(80)},
 	} {
-		file := writeAgreementSource(t, "main.ts", row.source)
-		loaded, err := load.Load([]string{file})
-		if err != nil {
-			t.Fatalf("%s: Load: %v", row.name, err)
+		file := writeAgreementSource(test, "main.ts", row.source)
+		loaded, loadError := load.Load([]string{file})
+		if loadError != nil {
+			test.Fatalf("%s: Load: %v", row.name, loadError)
 		}
-		program, err := Lower(context.Background(), loaded)
+		program, lowerError := Lower(context.Background(), loaded)
 		var lowered strings.Builder
-		if err != nil {
-			fmt.Fprintf(&lowered, "stop %T: %s\n", err, err)
+		if lowerError != nil {
+			fmt.Fprintf(&lowered, "stop %T: %s\n", lowerError, lowerError)
 		} else {
 			lowered.WriteString(native.C(program) + "\n" + javascript.JavaScript(program) + "\n")
 			for _, id := range slices.Sorted(maps.Keys(program.FunctionTypeTargets)) {
 				fmt.Fprintf(&lowered, "targets %d: %v\n", id, program.FunctionTypeTargets[id])
 			}
 		}
-		fmt.Fprintf(&dump, "== %s\n%s", row.name, strings.ReplaceAll(lowered.String(), filepath.Dir(file)+string(filepath.Separator), ""))
+		fmt.Fprintf(
+			&dump,
+			"== %s\n%s",
+			row.name,
+			strings.ReplaceAll(lowered.String(), filepath.Dir(file)+string(filepath.Separator), ""),
+		)
 	}
-	if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(dump.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 }

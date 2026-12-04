@@ -8,13 +8,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 	"unicode/utf16"
@@ -23,6 +25,7 @@ import (
 	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/corpusfiles"
 	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 )
 
 // LayoutGoProducts holds the two Go reference programs for a layout family.
@@ -37,55 +40,71 @@ func EnableProductProduction() { oracleProducer = true }
 // buildcache.BuiltElsewhere does in every other oracles package, so ahra loom check's products step, which settles the
 // owner packages a "<directory> owners" literal names, settles these too. With the gate inside the recipe instead, the
 // check settled no markdownblocks/oracles owner and every check reaching markdownblocks went red (Operations, Oct 28).
-func oracleProduct(t *testing.T, inputs buildcache.Inputs, build func(string) error) string {
-	t.Helper()
+func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+	test.Helper()
 	inputs.Name += " oracle-owner-v1"
 	if oracleProducer {
-		return buildcache.Product(t, inputs, build)
+		return buildcache.Product(test, inputs, build)
 	}
-	return buildcache.BuiltElsewhere(t, inputs.Name, inputs, "stage1/cohere/markdownblocks/oracles owners", func(string) error {
-		return fmt.Errorf("oracle %s is missing: settle the stage1/cohere/markdownblocks/oracles owners first", inputs.Name)
+	return buildcache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/markdownblocks/oracles owners", func(
+		string,
+	) error {
+		return fmt.Errorf(
+			"oracle %s is missing: settle the stage1/cohere/markdownblocks/oracles owners first",
+			inputs.Name,
+		)
 	})
 }
 
 // LeafCompositionGoProduct finds one leaf-composition Go reference program.
-func LeafCompositionGoProduct(t *testing.T, root, name, driverName string) string {
-	t.Helper()
+func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) string {
+	test.Helper()
 	cohere := filepath.Join(root, "cohere")
-	bridge, err := filepath.Abs("testdata/list_bridge.go")
-	if err != nil {
-		t.Fatal(err)
+	bridge, absolutePathError := filepath.Abs("testdata/list_bridge.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	driver, err := filepath.Abs(filepath.Join("testdata", driverName))
-	if err != nil {
-		t.Fatal(err)
+	driver, absolutePathError := filepath.Abs(filepath.Join("testdata", driverName))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	main := filepath.Join(cohere, "cmd", name, "main.go")
 	inputs := buildcache.Inputs{Name: "markdown-leaf-go-" + name, Files: []string{
 		"stage1/cohere/markdownblocks/testdata/" + driverName,
 		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
-		"cohere/internal", "cohere/TypeScript/tsc", "cohere/TypeScript-shim",
+		"cohere/internal", "cohere/libraries/typescript/tsc", "cohere/libraries/typescript_shim",
 		"cohere/go.mod", "cohere/go.sum", "cohere/go.work", "cohere/go.work.sum", "go.mod", "go.work",
-	}, Flags: []string{"overlay=" + driverName, "GOFLAGS=" + os.Getenv("GOFLAGS"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")}, Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH}}
-	product := oracleProduct(t, inputs, func(out string) error {
+	}, Flags: []string{
+		"overlay=" + driverName,
+		"GOFLAGS=" + os.Getenv("GOFLAGS"),
+		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+	}, Toolchain: []string{buildcache.Tool("go", "version"), runtime.GOOS, runtime.GOARCH}}
+	product := oracleProduct(test, inputs, func(out string) (productError error) {
 		replacements := map[string]string{main: driver}
 		if name == "adamic_markdown_lists" {
 			replacements[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
 		}
-		overlay, err := json.Marshal(map[string]any{"Replace": replacements})
-		if err != nil {
-			return err
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": replacements})
+		if encodeError != nil {
+			return encodeError
 		}
 		overlayPath := filepath.Join(out, "overlay.json")
-		if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+			return writeError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
-		ctx, cancel := context.WithCancel(context.Background())
-		t.Cleanup(cancel)
-		if output, err := toolchainGo(ctx, cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(out, "oracle"), main)...); err != nil {
-			return fmt.Errorf("Go bridge: %v\n%s", err, output)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+		cancelContext, cancel := context.WithCancel(context.Background())
+		test.Cleanup(cancel)
+		if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay="+overlayPath,
+			"-o",
+			filepath.Join(out, "oracle"),
+			main,
+		)...); toolchainGoError != nil {
+			return fmt.Errorf("Go bridge: %w\n%s", toolchainGoError, output)
 		}
 		return nil
 	})
@@ -93,8 +112,8 @@ func LeafCompositionGoProduct(t *testing.T, root, name, driverName string) strin
 }
 
 // QuoteLayoutGoProducts finds the requested quote-layout Go reference programs.
-func QuoteLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
-	t.Helper()
+func QuoteLayoutGoProducts(test *testing.T, root, target string) LayoutGoProducts {
+	test.Helper()
 	var products LayoutGoProducts
 	// Cache the unchanged Go overlay builds as products.
 	cohere := filepath.Join(root, "cohere")
@@ -105,38 +124,58 @@ func QuoteLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
 		if target != "" && target != mode.name {
 			continue
 		}
-		driver, err := filepath.Abs(filepath.Join("testdata", mode.driver))
-		if err != nil {
-			t.Fatal(err)
+		driver, absolutePathError := filepath.Abs(filepath.Join("testdata", mode.driver))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		mainPath := filepath.Join(cohere, "cmd", mode.command, "main.go")
 		replace := map[string]string{mainPath: driver}
 		if mode.name == "lists" {
-			bridge, err := filepath.Abs("testdata/list_bridge.go")
-			if err != nil {
-				t.Fatal(err)
+			bridge, absolutePathError := filepath.Abs("testdata/list_bridge.go")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			replace[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
 		}
-		overlay, err := json.Marshal(map[string]any{"Replace": replace})
-		if err != nil {
-			t.Fatal(err)
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
 		goInputs := buildcache.Inputs{
-			Name:      "markdown-quote-layout-go-" + mode.name,
-			Files:     []string{"cohere", "go.mod", "go.work", "stage1/cohere/markdownblocks/testdata/list_go.go", "stage1/cohere/markdownblocks/testdata/list_bridge.go", "stage1/cohere/markdownblocks/testdata/document_go.go"},
-			Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "overlay=" + mode.name, "GOFLAGS=" + os.Getenv("GOFLAGS"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOOS=" + os.Getenv("GOOS"), "GOARCH=" + os.Getenv("GOARCH")},
+			Name: "markdown-quote-layout-go-" + mode.name,
+			Files: []string{
+				"cohere",
+				"go.mod",
+				"go.work",
+				"stage1/cohere/markdownblocks/testdata/list_go.go",
+				"stage1/cohere/markdownblocks/testdata/list_bridge.go",
+				"stage1/cohere/markdownblocks/testdata/document_go.go",
+			},
+			Flags: []string{
+				"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+				"overlay=" + mode.name,
+				"GOFLAGS=" + os.Getenv("GOFLAGS"),
+				"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+				"GOOS=" + os.Getenv("GOOS"),
+				"GOARCH=" + os.Getenv("GOARCH"),
+			},
 			Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version")},
 		}
-		dir := oracleProduct(t, goInputs, func(dir string) error {
+		dir := oracleProduct(test, goInputs, func(dir string) (productError error) {
 			overlayPath := filepath.Join(dir, mode.name+".json")
-			if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+				return writeError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
-			if output, err := toolchainGo(t.Context(), cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, mode.name), mainPath)...); err != nil {
-				return fmt.Errorf("Go %s: %w\n%s", mode.name, err, output)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+			if output, toolchainGoError := toolchainGo(test.Context(), cohere, append(
+				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				"-overlay="+overlayPath,
+				"-o",
+				filepath.Join(dir, mode.name),
+				mainPath,
+			)...); toolchainGoError != nil {
+				return fmt.Errorf("Go %s: %w\n%s", mode.name, toolchainGoError, output)
 			}
 			return nil
 		})
@@ -152,8 +191,8 @@ func QuoteLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
 }
 
 // StructureLayoutGoProducts finds the requested structure-layout Go reference programs.
-func StructureLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
-	t.Helper()
+func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoProducts {
+	test.Helper()
 	var products LayoutGoProducts
 	cohere := filepath.Join(root, "cohere")
 	for _, item := range []struct {
@@ -163,49 +202,76 @@ func StructureLayoutGoProducts(t *testing.T, root, target string) LayoutGoProduc
 		if target != "" && target != item.command {
 			continue
 		}
-		driver, err := filepath.Abs(filepath.Join("testdata", item.driver))
-		if err != nil {
-			t.Fatal(err)
+		driver, absolutePathError := filepath.Abs(filepath.Join("testdata", item.driver))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		main := filepath.Join(cohere, "cmd", item.command, "main.go")
 		replace := map[string]string{main: driver}
 		if item.bridge {
-			bridge, err := filepath.Abs("testdata/list_bridge.go")
-			if err != nil {
-				t.Fatal(err)
+			bridge, absolutePathError := filepath.Abs("testdata/list_bridge.go")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			replace[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
 		}
-		overlay, err := json.Marshal(map[string]any{"Replace": replace})
-		if err != nil {
-			t.Fatal(err)
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
 		// Keep overlay files inside the content-addressed product. Their source
 		// paths are stable, so warm setup fetches the Go oracle instead of
 		// charging whichever shard first enters sync.Once for a new build.
-		goFiles := []string{"cohere/internal", "cohere/go.mod", "cohere/go.sum", "cohere/go.work", "cohere/go.work.sum", "cohere/TypeScript/tsc", "cohere/TypeScript-shim", "cohere/mutation_aliasing", "cohere/static_single_assignment", "go.mod", "go.work", "stage1/cohere/markdownblocks/testdata/" + item.driver}
+		goFiles := []string{
+			"cohere/internal",
+			"cohere/go.mod",
+			"cohere/go.sum",
+			"cohere/go.work",
+			"cohere/go.work.sum",
+			"cohere/libraries/typescript/tsc",
+			"cohere/libraries/typescript_shim",
+			"cohere/modules/mutation_aliasing",
+			"cohere/modules/static_single_assignment",
+			"go.mod",
+			"go.work",
+			"stage1/cohere/markdownblocks/testdata/" + item.driver,
+		}
 		if item.bridge {
 			goFiles = append(goFiles, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
 		}
-		goDir := oracleProduct(t, buildcache.Inputs{
+		goDirectory := oracleProduct(test, buildcache.Inputs{
 			Name: "markdown-structure-go-" + item.command, Files: goFiles,
-			Flags:     []string{"overlay=" + string(overlay), "main=" + main, "GOFLAGS=" + os.Getenv("GOFLAGS"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOOS=" + runtime.GOOS, "GOARCH=" + runtime.GOARCH, "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
+			Flags: []string{
+				"overlay=" + string(overlay),
+				"main=" + main,
+				"GOFLAGS=" + os.Getenv("GOFLAGS"),
+				"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+				"GOOS=" + runtime.GOOS,
+				"GOARCH=" + runtime.GOARCH,
+				"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			},
 			Toolchain: []string{buildcache.Tool("go", "version")},
-		}, func(dir string) error {
+		}, func(dir string) (productError error) {
 			overlayPath := filepath.Join(dir, "overlay.json")
-			if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+				return writeError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
-			ctx, cancel := context.WithCancel(context.Background())
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+			cancelContext, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			if output, err := toolchainGo(ctx, cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, "oracle"), main)...); err != nil {
-				return fmt.Errorf("Go bridge: %w\n%s", err, output)
+			if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
+				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				"-overlay="+overlayPath,
+				"-o",
+				filepath.Join(dir, "oracle"),
+				main,
+			)...); toolchainGoError != nil {
+				return fmt.Errorf("Go bridge: %w\n%s", toolchainGoError, output)
 			}
 			return nil
 		})
-		binary := filepath.Join(goDir, "oracle")
+		binary := filepath.Join(goDirectory, "oracle")
 		if item.bridge {
 			products.List = binary
 		} else {
@@ -217,8 +283,8 @@ func StructureLayoutGoProducts(t *testing.T, root, target string) LayoutGoProduc
 }
 
 // TableLayoutGoProducts finds the requested table-layout Go reference programs.
-func TableLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
-	t.Helper()
+func TableLayoutGoProducts(test *testing.T, root, target string) LayoutGoProducts {
+	test.Helper()
 	var products LayoutGoProducts
 	cohere := filepath.Join(root, "cohere")
 	for _, mode := range []string{"list", "document"} {
@@ -231,38 +297,49 @@ func TableLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
 			driver = "document_go.go"
 			command = "adamic_markdown_doclayout"
 		}
-		driverPath, err := filepath.Abs(filepath.Join("testdata", driver))
-		if err != nil {
-			t.Fatal(err)
+		driverPath, absolutePathError := filepath.Abs(filepath.Join("testdata", driver))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		main := filepath.Join(cohere, "cmd", command, "main.go")
 		replacements := map[string]string{main: driverPath}
 		if mode == "list" {
-			bridge, err := filepath.Abs("testdata/list_bridge.go")
-			if err != nil {
-				t.Fatal(err)
+			bridge, absolutePathError := filepath.Abs("testdata/list_bridge.go")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			replacements[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
 		}
-		overlay, err := json.Marshal(map[string]any{"Replace": replacements})
-		if err != nil {
-			t.Fatal(err)
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": replacements})
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
 
-		goInputs := buildcache.Inputs{Name: "markdown table Go " + mode, Files: []string{"cohere", "stage1/cohere/markdownblocks/testdata/" + driver}, Flags: []string{string(overlay), "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")}, Toolchain: []string{buildcache.Tool("go", "version")}}
+		goInputs := buildcache.Inputs{
+			Name:      "markdown table Go " + mode,
+			Files:     []string{"cohere", "stage1/cohere/markdownblocks/testdata/" + driver},
+			Flags:     []string{string(overlay), "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
+			Toolchain: []string{buildcache.Tool("go", "version")},
+		}
 		if mode == "list" {
 			goInputs.Files = append(goInputs.Files, "stage1/cohere/markdownblocks/testdata/list_bridge.go")
 		}
-		product := oracleProduct(t, goInputs, func(product string) error {
+		product := oracleProduct(test, goInputs, func(product string) (productError error) {
 			overlayPath := filepath.Join(product, mode+".json")
-			if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+				return writeError
 			}
-			defer os.Remove(overlayPath)
-			ctx, cancel := context.WithCancel(t.Context())
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+			cancelContext, cancel := context.WithCancel(test.Context())
 			defer cancel()
-			if output, err := toolchainGo(ctx, cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(product, "oracle"), main)...); err != nil {
-				return fmt.Errorf("Go %s: %w\n%s", mode, err, output)
+			if output, toolchainGoError := toolchainGo(cancelContext, cohere, append(
+				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				"-overlay="+overlayPath,
+				"-o",
+				filepath.Join(product, "oracle"),
+				main,
+			)...); toolchainGoError != nil {
+				return fmt.Errorf("Go %s: %w\n%s", mode, toolchainGoError, output)
 			}
 			return nil
 		})
@@ -278,8 +355,8 @@ func TableLayoutGoProducts(t *testing.T, root, target string) LayoutGoProducts {
 }
 
 // WhitespaceLayoutGoProducts finds the requested whitespace-layout Go reference programs.
-func WhitespaceLayoutGoProducts(t *testing.T, ctx context.Context, root, target string) LayoutGoProducts {
-	t.Helper()
+func WhitespaceLayoutGoProducts(test *testing.T, callerContext context.Context, root, target string) LayoutGoProducts {
+	test.Helper()
 	var products LayoutGoProducts
 	cohere := filepath.Join(root, "cohere")
 	for _, mode := range []struct{ name, driver, command string }{
@@ -289,35 +366,47 @@ func WhitespaceLayoutGoProducts(t *testing.T, ctx context.Context, root, target 
 		if target != "" && target != mode.name {
 			continue
 		}
-		driver, err := filepath.Abs(filepath.Join("testdata", mode.driver))
-		if err != nil {
-			t.Fatal(err)
+		driver, absolutePathError := filepath.Abs(filepath.Join("testdata", mode.driver))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		mainPath := filepath.Join(cohere, "cmd", mode.command, "main.go")
 		replace := map[string]string{mainPath: driver}
 		if mode.name == "lists" {
-			bridge, err := filepath.Abs("testdata/list_bridge.go")
-			if err != nil {
-				t.Fatal(err)
+			bridge, absolutePathError := filepath.Abs("testdata/list_bridge.go")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			replace[filepath.Join(cohere, "internal/format/markdown/adamic_lists.go")] = bridge
 		}
-		overlay, err := json.Marshal(map[string]any{"Replace": replace})
-		if err != nil {
-			t.Fatal(err)
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+		if encodeError != nil {
+			test.Fatal(encodeError)
 		}
 
-		goInputs := whitespaceGoInputs(t, root)
+		goInputs := whitespaceGoInputs(test, root)
 		goInputs.Name = "markdown-whitespace-layout-go-" + mode.name
-		goInputs.Flags = append(goInputs.Flags, "go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "), "overlay="+mode.driver, "CGO_ENABLED="+os.Getenv("CGO_ENABLED"), "GOFLAGS="+os.Getenv("GOFLAGS"))
-		product := oracleProduct(t, goInputs, func(product string) error {
+		goInputs.Flags = append(
+			goInputs.Flags,
+			"go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"overlay="+mode.driver,
+			"CGO_ENABLED="+os.Getenv("CGO_ENABLED"),
+			"GOFLAGS="+os.Getenv("GOFLAGS"),
+		)
+		product := oracleProduct(test, goInputs, func(product string) (productError error) {
 			overlayPath := filepath.Join(product, mode.name+".json")
-			if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+				return writeError
 			}
-			defer os.Remove(overlayPath)
-			if output, err := toolchainGo(ctx, cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(product, "oracle"), mainPath)...); err != nil {
-				return fmt.Errorf("Go %s: %w\n%s", mode.name, err, output)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+			if output, toolchainGoError := toolchainGo(callerContext, cohere, append(
+				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				"-overlay="+overlayPath,
+				"-o",
+				filepath.Join(product, "oracle"),
+				mainPath,
+			)...); toolchainGoError != nil {
+				return fmt.Errorf("Go %s: %w\n%s", mode.name, toolchainGoError, output)
 			}
 			return nil
 		})
@@ -332,19 +421,45 @@ func WhitespaceLayoutGoProducts(t *testing.T, ctx context.Context, root, target 
 	return products
 }
 
-func whitespaceGoInputs(t *testing.T, root string) buildcache.Inputs {
-	return buildcache.Inputs{Files: []string{"cohere", "go.mod", "go.work", "stage1/cohere/markdownblocks/testdata/list_go.go", "stage1/cohere/markdownblocks/testdata/list_bridge.go", "stage1/cohere/markdownblocks/testdata/document_go.go"},
-		Flags:     []string{root, os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"), os.Getenv("ADAMIC_NATIVE_SPLIT"), os.Getenv("GOFLAGS"), os.Getenv("CGO_ENABLED"), "Split=true", "Jobs=2"},
-		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang"), buildcache.Tool("go", "version")}}
+func whitespaceGoInputs(test *testing.T, root string) buildcache.Inputs {
+	return buildcache.Inputs{Files: []string{
+		"cohere",
+		"go.mod",
+		"go.work",
+		"stage1/cohere/markdownblocks/testdata/list_go.go",
+		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
+		"stage1/cohere/markdownblocks/testdata/document_go.go",
+	},
+		Flags: []string{
+			root,
+			os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"),
+			os.Getenv("ADAMIC_NATIVE_SPLIT"),
+			os.Getenv("GOFLAGS"),
+			os.Getenv("CGO_ENABLED"),
+			"Split=true",
+			"Jobs=2",
+		},
+		Toolchain: []string{
+			runtime.Version(),
+			runtime.GOOS,
+			runtime.GOARCH,
+			buildcache.CompilerReport("clang"),
+			buildcache.Tool("go", "version"),
+		}}
 }
 
 // TextFormatterProduct finds the Go cohere text formatter product directory.
-func TextFormatterProduct(t *testing.T, root string) string {
-	t.Helper()
-	directory := oracleProduct(t, textToolInputs("formatter"), func(dir string) error {
-		output, err := toolchainGo(t.Context(), filepath.Join(root, "cohere"), append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", filepath.Join(dir, "cohere"), "./command/cohere")...)
-		if err != nil {
-			return fmt.Errorf("formatter: %w\n%s", err, output)
+func TextFormatterProduct(test *testing.T, root string) string {
+	test.Helper()
+	directory := oracleProduct(test, textToolInputs("formatter"), func(dir string) error {
+		output, toolchainGoError := toolchainGo(test.Context(), filepath.Join(root, "cohere"), append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-o",
+			filepath.Join(dir, "cohere"),
+			"./command/cohere",
+		)...)
+		if toolchainGoError != nil {
+			return fmt.Errorf("formatter: %w\n%s", toolchainGoError, output)
 		}
 		return nil
 	})
@@ -352,12 +467,17 @@ func TextFormatterProduct(t *testing.T, root string) string {
 }
 
 // TextGeneratorProduct finds the text-class generator product directory.
-func TextGeneratorProduct(t *testing.T, root string) string {
-	t.Helper()
-	directory := oracleProduct(t, textToolInputs("generator"), func(dir string) error {
-		output, err := toolchainGo(t.Context(), root, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", filepath.Join(dir, "generate"), "./stage1/cohere/markdownblocks/tools/generate_classes")...)
-		if err != nil {
-			return fmt.Errorf("generator: %w\n%s", err, output)
+func TextGeneratorProduct(test *testing.T, root string) string {
+	test.Helper()
+	directory := oracleProduct(test, textToolInputs("generator"), func(dir string) error {
+		output, toolchainGoError := toolchainGo(test.Context(), root, append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-o",
+			filepath.Join(dir, "generate"),
+			"./stage1/cohere/markdownblocks/tools/generate_classes",
+		)...)
+		if toolchainGoError != nil {
+			return fmt.Errorf("generator: %w\n%s", toolchainGoError, output)
 		}
 		return nil
 	})
@@ -380,20 +500,15 @@ func Census() bool {
 	return os.Getenv("ADAMIC_MARKDOWNBLOCKS_CENSUS") != ""
 }
 
-func AuditCorpus(t *testing.T, root string) ([]AuditInput, int) {
-	t.Helper()
+func AuditCorpus(test *testing.T, root string) ([]AuditInput, int) {
+	test.Helper()
 	var inputs []AuditInput
-	paths := auditCorpusFiles(t, root)
-	for _, path := range paths {
-		content, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+	for _, file := range auditCorpusFiles(test, root) {
+		content, readError := os.ReadFile(file.path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		name, err := filepath.Rel(root, path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		inputs = append(inputs, AuditInput{Name: filepath.ToSlash(name), Text: string(content)})
+		inputs = append(inputs, AuditInput{Name: file.name, Text: string(content)})
 	}
 	files := len(inputs)
 	for _, marker := range []string{"*", "-", "+", "1.", "1)", "10.", "999999999."} {
@@ -402,37 +517,62 @@ func AuditCorpus(t *testing.T, root string) ([]AuditInput, int) {
 			for level := 0; level < depth; level++ {
 				lines = append(lines, strings.Repeat("  ", level)+marker+" item *text* `x`")
 			}
-			inputs = append(inputs, AuditInput{Name: "generated/list/" + marker + "/" + strings.Repeat("n", depth), Text: strings.Join(lines, "\n") + "\n"})
+			inputs = append(inputs, AuditInput{
+				Name: "generated/list/" + marker + "/" + strings.Repeat("n", depth),
+				Text: strings.Join(lines, "\n") + "\n",
+			})
 		}
 	}
 	for _, text := range []string{"# x #", "## x", "x\n=", "x\n---", "a\nb\n==="} {
 		inputs = append(inputs, AuditInput{Name: "generated/heading/" + text, Text: text + "\n"})
 	}
 	for _, prefix := range []string{"", "> ", "- ", "  "} {
-		for _, block := range []string{"```\nx\n```", "~~~\nx\n~~~", "    x\n    y", "<div>\nx\n</div>", "<!-- x -->", "***", "---\na: b\n---", "|a|b|\n|-|-|\n|x|y|"} {
-			inputs = append(inputs, AuditInput{Name: "generated/block/" + prefix + block, Text: prefix + strings.ReplaceAll(block, "\n", "\n"+prefix) + "\n"})
+		for _, block := range []string{
+			"```\nx\n```",
+			"~~~\nx\n~~~",
+			"    x\n    y",
+			"<div>\nx\n</div>",
+			"<!-- x -->",
+			"***",
+			"---\na: b\n---",
+			"|a|b|\n|-|-|\n|x|y|",
+		} {
+			inputs = append(inputs, AuditInput{
+				Name: "generated/block/" + prefix + block,
+				Text: prefix + strings.ReplaceAll(block, "\n", "\n"+prefix) + "\n",
+			})
 		}
 	}
-	for _, code := range []string{`if (true) { console.log("x"); }`, `for (let i=0;i<2;i++) console.log(i);`, `const x = <div className="x">x</div>;`} {
+	for _, code := range []string{
+		`if (true) { console.log("x"); }`,
+		`for (let i=0;i<2;i++) console.log(i);`,
+		`const x = <div className="x">x</div>;`,
+	} {
 		inputs = append(inputs, AuditInput{Name: "generated/embedding/" + code, Text: "```tsx\n" + code + "\n```\n"})
 	}
 	for _, name := range []string{"embedded_jsonc.md", "embedded_flow.md"} {
-		content, err := os.ReadFile(filepath.Join("gaps", name))
-		if err != nil {
-			t.Fatal(err)
+		content, readError := os.ReadFile(auditCorpusCopy(root, "gaps/"+name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		inputs = append(inputs, AuditInput{Name: "generated/" + name, Text: string(content)})
 	}
 	return inputs, files
 }
 
-func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
-	t.Helper()
-	inputs, files := AuditCorpus(t, root)
+func BlockCorpus(test *testing.T, root, slice string) ([]AuditInput, int) {
+	test.Helper()
+	inputs, files := AuditCorpus(test, root)
 	for _, marker := range []string{"-", "*", "+", "0.", "1.", "1)", "9.", "10)", "99.", "999999999."} {
 		for _, spacing := range []string{" ", "  ", "   ", "    ", "     ", "\t"} {
 			for _, task := range []string{"", "[ ] ", "[x] ", "[X] "} {
-				for _, body := range []string{"a *b _c_* `x`", "a\n\n    b\n\n    - c", "a\n\n    > q\n    > r", "a\n<div>\nx\n</div>", "\n\n\n    code"} {
+				for _, body := range []string{
+					"a *b _c_* `x`",
+					"a\n\n    b\n\n    - c",
+					"a\n\n    > q\n    > r",
+					"a\n<div>\nx\n</div>",
+					"\n\n\n    code",
+				} {
 					text := marker + spacing + task + body + "\n"
 					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/list-layout/" + text, Text: text})
 				}
@@ -452,7 +592,25 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 	}
 	if slice != "lists" {
 		for _, prefix := range []string{">", "> ", " > ", "  >  ", "   >\t", "> > ", ">> ", "> > > ", ">\t> "} {
-			for _, body := range []string{"", "text", "a\nb", "a\n\nb", "# h\n\na", "a\n---", "- a\n- b", "1. a\n\n   - b", "- [x] a", "```js\nlet x=1;\n```", "    x\n    y", "<div>\nx\n</div>", "a\n<div>\nx", "[a]: /x\n[b]: /y", "| a | b |\n| - | - |\n| x | y |", "<!-- prettier-ignore -->\n+    a", "中😀 _a*b*_"} {
+			for _, body := range []string{
+				"",
+				"text",
+				"a\nb",
+				"a\n\nb",
+				"# h\n\na",
+				"a\n---",
+				"- a\n- b",
+				"1. a\n\n   - b",
+				"- [x] a",
+				"```js\nlet x=1;\n```",
+				"    x\n    y",
+				"<div>\nx\n</div>",
+				"a\n<div>\nx",
+				"[a]: /x\n[b]: /y",
+				"| a | b |\n| - | - |\n| x | y |",
+				"<!-- prettier-ignore -->\n+    a",
+				"中😀 _a*b*_",
+			} {
 				text := prefix + strings.ReplaceAll(body, "\n", "\n"+prefix) + "\n"
 				inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/quote-layout/" + text, Text: text})
 			}
@@ -460,7 +618,18 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 	}
 	if slice != "lists" && slice != "quotes" {
 		for _, align := range []string{"---", ":--", "--:", ":-:"} {
-			for _, cell := range []string{"", "a", "abcde", "abcdef", "中😀", "*a _b_*", "`a|b`", "a\\|b", "[a](/b)", "<em>a</em>"} {
+			for _, cell := range []string{
+				"",
+				"a",
+				"abcde",
+				"abcdef",
+				"中😀",
+				"*a _b_*",
+				"`a|b`",
+				"a\\|b",
+				"[a](/b)",
+				"<em>a</em>",
+			} {
 				for _, prefix := range []string{"", "> ", "- ", "> - "} {
 					text := "| a | b |\n| " + align + " | " + align + " |\n| " + cell + " | x |\n| long text | y |\n"
 					lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
@@ -472,17 +641,36 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 					for _, line := range lines[1:] {
 						text += continuation + line + "\n"
 					}
-					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/table-layout/" + text, Text: text})
+					inputs = append(
+						inputs,
+						AuditInput{Corpus: true, Name: "generated/table-layout/" + text, Text: text},
+					)
 				}
 			}
 		}
-		for _, text := range []string{"a | b\n- | -\nc\nd | e | f\n", "a | b\n:- | -:\n | \n", "| a |\n| - |\n| x | y |\n", "| 😀 | 中 |\n| :-: | -: |\n| é | 👨‍👩‍👧‍👦 |\n"} {
+		for _, text := range []string{
+			"a | b\n- | -\nc\nd | e | f\n",
+			"a | b\n:- | -:\n | \n",
+			"| a |\n| - |\n| x | y |\n",
+			"| 😀 | 中 |\n| :-: | -: |\n| é | 👨‍👩‍👧‍👦 |\n",
+		} {
 			inputs = append(inputs, AuditInput{Name: "generated/table-layout/edge/" + text, Text: text})
 		}
 	}
-	if slice == "code" || (slice == "html" || slice == "structure" || slice == "root" || slice == "leaves" || slice == "whitespace") {
+	if slice == "code" ||
+		(slice == "html" || slice == "structure" || slice == "root" || slice == "leaves" || slice == "whitespace") {
 		for _, marker := range []string{"```", "````", "~~~~", "```````"} {
-			for _, info := range []string{"", "js", "json", "yaml", "toml", "css", "html", "text title=foo", "x {#id .class}"} {
+			for _, info := range []string{
+				"",
+				"js",
+				"json",
+				"yaml",
+				"toml",
+				"css",
+				"html",
+				"text title=foo",
+				"x {#id .class}",
+			} {
 				for _, body := range []string{"", "a", "a\nb", "\n\nx\n", "a  \nb\t", "`a`", "```", "~~~~", "中😀"} {
 					for _, prefix := range []string{"", "> ", "- ", "> - "} {
 						text := marker + info + "\n" + body + "\n" + marker + "\n"
@@ -495,7 +683,10 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 						for _, line := range lines[1:] {
 							text += continuation + line + "\n"
 						}
-						inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/code-layout/" + text, Text: text})
+						inputs = append(
+							inputs,
+							AuditInput{Corpus: true, Name: "generated/code-layout/" + text, Text: text},
+						)
 					}
 				}
 			}
@@ -503,12 +694,33 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 		for _, indent := range []string{"    ", "\t", "     ", "  \t", "\t "} {
 			for _, body := range []string{"a", "a  \nb\t", "\n\nx\n", "中😀"} {
 				text := indent + strings.ReplaceAll(body, "\n", "\n"+indent) + "\n"
-				inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/code-layout/indent/" + text, Text: text})
+				inputs = append(
+					inputs,
+					AuditInput{Corpus: true, Name: "generated/code-layout/indent/" + text, Text: text},
+				)
 			}
 		}
 	}
 	if slice == "html" || slice == "structure" || slice == "root" || slice == "leaves" || slice == "whitespace" {
-		for _, body := range []string{"<div>\nx  \n</div>", "<script>\nx  \n</script>", "<style>\nx\t\n</style>", "<pre>\nx  \n</pre>", "<!-- a  \nb\t -->", "<!-->", "<!--->", "<!--a-->", "<?xml\nx  \n?>", "<!DOCTYPE html>", "<![CDATA[\nx  \n]]>", "<table>\n<tr>\nx\n</tr>\n</table>", "<x-a a='b'>\nx\n</x-a>", "a <em>\nx  \n</em> b", "<div>\n\n# h\n\n</div>", "<!-- prettier-ignore -->\n<div>  \nx\n</div>", "<div>中😀</div>"} {
+		for _, body := range []string{
+			"<div>\nx  \n</div>",
+			"<script>\nx  \n</script>",
+			"<style>\nx\t\n</style>",
+			"<pre>\nx  \n</pre>",
+			"<!-- a  \nb\t -->",
+			"<!-->",
+			"<!--->",
+			"<!--a-->",
+			"<?xml\nx  \n?>",
+			"<!DOCTYPE html>",
+			"<![CDATA[\nx  \n]]>",
+			"<table>\n<tr>\nx\n</tr>\n</table>",
+			"<x-a a='b'>\nx\n</x-a>",
+			"a <em>\nx  \n</em> b",
+			"<div>\n\n# h\n\n</div>",
+			"<!-- prettier-ignore -->\n<div>  \nx\n</div>",
+			"<div>中😀</div>",
+		} {
 			for _, prefix := range []string{"", "> ", "> > ", "- ", "> - "} {
 				for _, ending := range []string{"", "  ", "\t", "\u00a0", "\u2000", "\ufeff"} {
 					text := body + ending + "\n"
@@ -527,10 +739,25 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 		}
 	}
 	if slice == "html" || slice == "structure" || slice == "root" || slice == "leaves" || slice == "whitespace" {
-		for _, cell := range []string{"中", "Ａ", "α", "é", "©", "©️", "👩🏽‍⚕️", "👨🏻‍❤️‍💋‍👨🏿", "🧑🏿‍🦽‍➡️", "🏳️‍🌈", "🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f"} {
+		for _, cell := range []string{
+			"中",
+			"Ａ",
+			"α",
+			"é",
+			"©",
+			"©️",
+			"👩🏽‍⚕️",
+			"👨🏻‍❤️‍💋‍👨🏿",
+			"🧑🏿‍🦽‍➡️",
+			"🏳️‍🌈",
+			"🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
+		} {
 			for _, align := range []string{"---", ":--", "--:", ":-:"} {
 				text := "| " + cell + " | a |\n| " + align + " | --- |\n| a | " + cell + " |\n"
-				inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/native-width/table/" + text, Text: text})
+				inputs = append(
+					inputs,
+					AuditInput{Corpus: true, Name: "generated/native-width/table/" + text, Text: text},
+				)
 			}
 		}
 	}
@@ -539,7 +766,10 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 			for _, body := range []string{"", "a", "*a _b_*", "中 👩🏽‍⚕️", "[a](/b)", "a #", "`a  b`"} {
 				for _, prefix := range []string{"", "> ", "- ", "> - "} {
 					text := prefix + strings.Repeat("#", depth) + " " + body + "\n"
-					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/structure/atx/" + text, Text: text})
+					inputs = append(
+						inputs,
+						AuditInput{Corpus: true, Name: "generated/structure/atx/" + text, Text: text},
+					)
 				}
 			}
 		}
@@ -547,14 +777,23 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 			for _, body := range []string{"a", "a\nb", "*a _b_*", "中\n文", "a\n\ntext", "[x](/y)"} {
 				for _, spacing := range []string{"", "  ", "\t"} {
 					text := body + "\n" + marker + spacing + "\n"
-					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/structure/setext/" + text, Text: text})
+					inputs = append(
+						inputs,
+						AuditInput{Corpus: true, Name: "generated/structure/setext/" + text, Text: text},
+					)
 				}
 			}
 		}
 	}
 	if slice == "root" || slice == "leaves" || slice == "whitespace" {
 		for _, space := range []string{"", " ", "\t", "\u00a0", "\u2028", "\ufeff"} {
-			for _, body := range []string{"+    a\n*   b", "a\n====", "|a|b|\n|-|-|\n|中|😀|", "```js\na  b\n```", "<div>  \nx\n</div>"} {
+			for _, body := range []string{
+				"+    a\n*   b",
+				"a\n====",
+				"|a|b|\n|-|-|\n|中|😀|",
+				"```js\na  b\n```",
+				"<div>  \nx\n</div>",
+			} {
 				for _, marker := range []string{"next", "range", "nested", "unmatched"} {
 					comment := "<!--" + space + "prettier-ignore" + space + "-->"
 					text := comment + "\n" + body + "\n\n# after\n"
@@ -567,11 +806,21 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 							text += "<!--" + space + "prettier-ignore-end" + space + "-->\n\n# after\n"
 						}
 					}
-					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/root/ignore/" + marker + "/" + text, Text: text})
+					inputs = append(
+						inputs,
+						AuditInput{Corpus: true, Name: "generated/root/ignore/" + marker + "/" + text, Text: text},
+					)
 				}
 			}
 		}
-		for _, text := range []string{"", " \n", "a\n<div>\nx\n</div>\n", "[a]: /x\n[b]: /y\n", "<!-- prettier-ignore-start -->\n+    a\n<!-- prettier-ignore-end -->\n\n<!-- prettier-ignore-start -->\n*    b\n<!-- prettier-ignore-end -->\n", "<!-- prettier-ignore-end -->\n+    a\n"} {
+		for _, text := range []string{
+			"",
+			" \n",
+			"a\n<div>\nx\n</div>\n",
+			"[a]: /x\n[b]: /y\n",
+			"<!-- prettier-ignore-start -->\n+    a\n<!-- prettier-ignore-end -->\n\n<!-- prettier-ignore-start -->\n*    b\n<!-- prettier-ignore-end -->\n",
+			"<!-- prettier-ignore-end -->\n+    a\n",
+		} {
 			inputs = append(inputs, AuditInput{Name: "generated/root/edge/" + text, Text: text})
 		}
 	}
@@ -579,12 +828,40 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 		for _, label := range []string{"a", "中", "a b", "x-y"} {
 			for _, url := range []string{"/x", "", "<x>", "/a%20b", "https://example.test"} {
 				for _, title := range []string{"", " \"title\"", " 'a \"b\"'", " (a'b)"} {
-					text := "[" + label + "](" + url + title + ") ![" + label + "](" + url + title + ")\n\n[" + label + "]: " + url + title + "\n"
-					inputs = append(inputs, AuditInput{Corpus: true, Name: "generated/leaves/links/" + text, Text: text})
+					text := "[" +
+						label +
+						"](" +
+						url +
+						title +
+						") ![" +
+						label +
+						"](" +
+						url +
+						title +
+						")\n\n[" +
+						label +
+						"]: " +
+						url +
+						title +
+						"\n"
+					inputs = append(
+						inputs,
+						AuditInput{Corpus: true, Name: "generated/leaves/links/" + text, Text: text},
+					)
 				}
 			}
 		}
-		for _, text := range []string{"*a* **b** ~~c~~ _d_ 1*2*3 1***2***3\n", "_<https://example.test>_\n", "a  \nb\nc\\\nd\n", "[^x]\n\n[^x]: first\n    second\n\n    - a\n    - b\n", "- a\n\n  ***\n\n- b\n\n  ---\n", "$$ title\na+b\n$$\n\n$x + y$\n", "{{ a }} {% b %}\n", "[[wiki link]]\n", "![a][b] [a][b] ![b][] [b][] ![b] [b]\n\n[b]: /x 'title'\n"} {
+		for _, text := range []string{
+			"*a* **b** ~~c~~ _d_ 1*2*3 1***2***3\n",
+			"_<https://example.test>_\n",
+			"a  \nb\nc\\\nd\n",
+			"[^x]\n\n[^x]: first\n    second\n\n    - a\n    - b\n",
+			"- a\n\n  ***\n\n- b\n\n  ---\n",
+			"$$ title\na+b\n$$\n\n$x + y$\n",
+			"{{ a }} {% b %}\n",
+			"[[wiki link]]\n",
+			"![a][b] [a][b] ![b][] [b][] ![b] [b]\n\n[b]: /x 'title'\n",
+		} {
 			inputs = append(inputs, AuditInput{Name: "generated/leaves/edge/" + text, Text: text})
 		}
 	}
@@ -597,7 +874,12 @@ func BlockCorpus(t *testing.T, root, slice string) ([]AuditInput, int) {
 				}
 			}
 		}
-		for _, text := range []string{"[a  中][b]\n\n[b]: /x\n", "![a  中][b] [a\n中][b]\n\n[b]: /x\n", "|a b|中 c|\n|-|-|\n|x y|한 z|\n", "[^x]\n\n[^x]: a\n\n    {{ b }}\n"} {
+		for _, text := range []string{
+			"[a  中][b]\n\n[b]: /x\n",
+			"![a  中][b] [a\n中][b]\n\n[b]: /x\n",
+			"|a b|中 c|\n|-|-|\n|x y|한 z|\n",
+			"[^x]\n\n[^x]: a\n\n    {{ b }}\n",
+		} {
 			inputs = append(inputs, AuditInput{Name: "generated/whitespace/edge/" + text, Text: text})
 		}
 	}
@@ -610,8 +892,8 @@ func NumericBatch(inputs [][]uint16) []byte {
 		if len(units) == 0 {
 			batch.WriteString("-")
 		} else {
-			for i, unit := range units {
-				if i > 0 {
+			for index, unit := range units {
+				if index > 0 {
 					batch.WriteByte(',')
 				}
 				fmt.Fprint(&batch, unit)
@@ -622,18 +904,18 @@ func NumericBatch(inputs [][]uint16) []byte {
 	return []byte(batch.String())
 }
 
-func TokenizerEventLiveEnumeration(t *testing.T) (string, [][]uint16, []string, int) {
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func TokenizerEventLiveEnumeration(test *testing.T) (string, [][]uint16, []string, int) {
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	corpus, files := BlockCorpus(t, root, "whitespace")
+	corpus, files := BlockCorpus(test, root, "whitespace")
 	// Upstream selection verifies the two fixed checkout pins against Git.
-	// The live repository portion must independently remain non-empty.
+	// The repository portion, frozen in testdata/auditcorpus, must independently remain non-empty.
 	repositoryFiles, cohereFiles, checkerFiles := 0, 0, 0
 	for _, item := range corpus {
 		switch {
-		case strings.HasPrefix(item.Name, "cohere/TypeScript/"):
+		case strings.HasPrefix(item.Name, "cohere/libraries/typescript/"):
 			checkerFiles++
 		case strings.HasPrefix(item.Name, "cohere/"):
 			cohereFiles++
@@ -642,12 +924,13 @@ func TokenizerEventLiveEnumeration(t *testing.T) (string, [][]uint16, []string, 
 		}
 	}
 	if repositoryFiles == 0 {
-		t.Fatal("repository Markdown corpus is empty")
+		test.Fatal("repository Markdown corpus is empty")
 	}
-	// Only pinned upstream counts are fixed: cohere 7945d102 and
-	// TypeScript d92d9bfe, using AuditCorpus's explicitly selected roots.
-	if Census() && (cohereFiles != 786 || checkerFiles != 67) {
-		t.Fatalf("pinned upstream file counts: cohere %d/786, TypeScript %d/67", cohereFiles, checkerFiles)
+	// Only pinned upstream counts are fixed: cohere ffafaaf2ff4 and
+	// TypeScript 4c947079, using AuditCorpus's explicitly selected roots.
+	// Census: cohere 786 to 800 and TypeScript 67 to 65 at cohere aba50ec7a, which 67490293e4f keeps.
+	if Census() && (cohereFiles != 800 || checkerFiles != 65) {
+		test.Fatalf("pinned upstream file counts: cohere %d/800, TypeScript %d/65", cohereFiles, checkerFiles)
 	}
 	inputs := [][]uint16{{}}
 	names := []string{"empty"}
@@ -662,18 +945,18 @@ func TokenizerEventLiveEnumeration(t *testing.T) (string, [][]uint16, []string, 
 	alphabet := []uint16{0, 9, 10, 13, 65279, 65}
 	for length := 1; length <= 5; length++ {
 		count := 1
-		for i := 0; i < length; i++ {
+		for index := 0; index < length; index++ {
 			count *= len(alphabet)
 		}
-		for n := 0; n < count; n++ {
+		for ordinal := 0; ordinal < count; ordinal++ {
 			units := make([]uint16, length)
-			number := n
-			for i := range units {
-				units[i] = alphabet[number%len(alphabet)]
+			number := ordinal
+			for unitIndex := range units {
+				units[unitIndex] = alphabet[number%len(alphabet)]
 				number /= len(alphabet)
 			}
 			inputs = append(inputs, units)
-			names = append(names, fmt.Sprintf("sequence/%d/%d", length, n))
+			names = append(names, fmt.Sprintf("sequence/%d/%d", length, ordinal))
 		}
 	}
 	for _, prefix := range []string{"", "a", "ab", "abc", "abcd", "abcde", "中", "😀", "a😀"} {
@@ -685,34 +968,165 @@ func TokenizerEventLiveEnumeration(t *testing.T) (string, [][]uint16, []string, 
 	return root, inputs, names, files
 }
 
-func GrainWidthInputs(t *testing.T) (string, []AuditInput, int) {
-	root, e := filepath.Abs(repository)
-	if e != nil {
-		t.Fatal(e)
+// grainWidthGroup is a run of GrainWidthInputs' inputs, in their order, whose widths the fork's recording answers as
+// one question, which name names in a failure.
+type grainWidthGroup struct {
+	name   string
+	inputs []AuditInput
+}
+
+// grainWidthGroups is GrainWidthInputs' inputs in their order and in groups, about 29,000 in 114: the audit corpus's
+// texts, the lines of each text, the scalars at the edges of the width tables' ranges, the three-atom sequences by
+// their first atom, and the long sequences. An input added or changed leaves only its own group unrecorded.
+func grainWidthGroups(test *testing.T, root string) ([]grainWidthGroup, int) {
+	test.Helper()
+	corpus, files := AuditCorpus(test, root)
+	groups := []grainWidthGroup{{name: "the audit corpus", inputs: corpus}}
+	for _, input := range corpus {
+		group := grainWidthGroup{name: fmt.Sprintf("the lines of %q", input.Name)}
+		for index, line := range strings.Split(input.Text, "\n") {
+			group.inputs = append(group.inputs, AuditInput{Name: fmt.Sprintf("%s:%d", input.Name, index+1), Text: line})
+		}
+		groups = append(groups, group)
 	}
-	inputs, files := AuditCorpus(t, root)
-	original := append([]AuditInput(nil), inputs...)
-	for _, input := range original {
-		for i, line := range strings.Split(input.Text, "\n") {
-			inputs = append(inputs, AuditInput{Name: fmt.Sprintf("%s:%d", input.Name, i+1), Text: line})
+	edges := grainWidthGroup{name: "the scalars at the width tables' range edges"}
+	for _, code := range grainWidthEdges(test, root) {
+		edges.inputs = append(edges.inputs, AuditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
+	}
+	groups = append(groups, edges)
+	atoms := []string{
+		"a",
+		"\x7f",
+		"中",
+		"α",
+		"\u0300",
+		"\ufe0f",
+		"\ufe0e",
+		"\u200d",
+		"©",
+		"❤",
+		"☀",
+		"😀",
+		"👩",
+		"👨",
+		"🧑",
+		"🤝",
+		"🏳",
+		"🏴",
+		"🇦",
+		"🇿",
+		"🏽",
+		"🏻",
+		"⚕",
+		"♂",
+		"♀",
+		"1",
+		"#",
+		"\u20e3",
+		"🦯",
+		"➡",
+	}
+	for _, first := range atoms {
+		group := grainWidthGroup{name: fmt.Sprintf("the sequences beginning %+q", first)}
+		for _, second := range atoms {
+			for _, third := range atoms {
+				group.inputs = append(
+					group.inputs,
+					AuditInput{Name: "sequence/" + first + second + third, Text: first + second + third},
+				)
+			}
+		}
+		groups = append(groups, group)
+	}
+	long := grainWidthGroup{name: "the long sequences"}
+	for _, text := range []string{
+		"👩🏽‍⚕️",
+		"👨🏻‍❤️‍💋‍👨🏿",
+		"🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f",
+		"👩‍👩‍👧‍👦",
+		"🏳️‍🌈",
+		"🧑🏿‍🦽‍➡️",
+		"a\x7f",
+		"中\x7f",
+	} {
+		long.inputs = append(long.inputs, AuditInput{Name: "long/" + text, Text: text})
+	}
+	return append(groups, long), files
+}
+
+// grainWidthTable reads the arrays of a generated TypeScript table, `export const <name>: readonly number[] = [...]`.
+var grainWidthTable = regexp.MustCompile(`(?s)export const (\w+): readonly number\[\] = \[(.*?)\];`)
+
+// grainWidthEdges is every Unicode scalar at an edge of a range StringWidth treats alike, in order: each range's first
+// and last scalar and the scalar on either side of it. The ranges are wideRanges in widthTables.ts and the emoji
+// matchers' rune classes in widthRuneRanges.ts, both generated from cohere's pinned string_width_generated.go
+// (TestMarkdownUnicodeWidths_011 holds them to it), and the zero-width ranges StringWidth names in its code. The
+// fork's width of every scalar can't be recorded under the 1 MB a public repository takes, about 1.1 million answers,
+// so the scalars kept are the ones a range moved by a scalar at either end changes the width of. A scalar's width
+// changed inside a range, with no edge moved, is left to the corpus and the sequences.
+func grainWidthEdges(test *testing.T, root string) []rune {
+	test.Helper()
+	ranges := [][2]rune{{0, 0x1f}, {0x7f, 0x9f}, {0x300, 0x36f}, {0xfe00, 0xfe0f}}
+	for _, table := range []struct{ file, array string }{
+		{"widthTables.ts", "wideRanges"},
+		{"widthRuneRanges.ts", ""},
+	} {
+		source, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/markdownblocks", table.file))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		found := 0
+		for _, match := range grainWidthTable.FindAllStringSubmatch(string(source), -1) {
+			if table.array != "" && match[1] != table.array {
+				continue
+			}
+			found++
+			var bounds []rune
+			for _, field := range strings.FieldsFunc(match[2], func(character rune) bool {
+				return character == ',' || character == ' ' || character == '\n'
+			}) {
+				bound, parseError := strconv.ParseInt(field, 10, 32)
+				if parseError != nil {
+					test.Fatalf("%s's %s holds %q, which is no number: %v", table.file, match[1], field, parseError)
+				}
+				bounds = append(bounds, rune(bound))
+			}
+			if len(bounds)%2 != 0 {
+				test.Fatalf("%s's %s holds %d bounds, which pair into no ranges", table.file, match[1], len(bounds))
+			}
+			for index := 0; index < len(bounds); index += 2 {
+				ranges = append(ranges, [2]rune{bounds[index], bounds[index+1]})
+			}
+		}
+		if found == 0 {
+			test.Fatalf("%s holds no range table", table.file)
 		}
 	}
-	for code := rune(0); code <= 0x10ffff; code++ {
-		if code >= 0xd800 && code <= 0xdfff {
-			continue
-		}
-		inputs = append(inputs, AuditInput{Name: fmt.Sprintf("U+%06X", code), Text: string(code)})
-	}
-	atoms := []string{"a", "\x7f", "中", "α", "\u0300", "\ufe0f", "\ufe0e", "\u200d", "©", "❤", "☀", "😀", "👩", "👨", "🧑", "🤝", "🏳", "🏴", "🇦", "🇿", "🏽", "🏻", "⚕", "♂", "♀", "1", "#", "\u20e3", "🦯", "➡"}
-	for _, a := range atoms {
-		for _, b := range atoms {
-			for _, c := range atoms {
-				inputs = append(inputs, AuditInput{Name: "sequence/" + a + b + c, Text: a + b + c})
+	kept := map[rune]bool{}
+	for _, edge := range ranges {
+		for _, code := range []rune{edge[0] - 1, edge[0], edge[1], edge[1] + 1} {
+			if code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) {
+				kept[code] = true
 			}
 		}
 	}
-	for _, text := range []string{"👩🏽‍⚕️", "👨🏻‍❤️‍💋‍👨🏿", "🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f", "👩‍👩‍👧‍👦", "🏳️‍🌈", "🧑🏿‍🦽‍➡️", "a\x7f", "中\x7f"} {
-		inputs = append(inputs, AuditInput{Name: "long/" + text, Text: text})
+	codes := make([]rune, 0, len(kept))
+	for code := range kept {
+		codes = append(codes, code)
+	}
+	sort.Slice(codes, func(left, right int) bool { return codes[left] < codes[right] })
+	return codes
+}
+
+func GrainWidthInputs(test *testing.T) (string, []AuditInput, int) {
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	groups, files := grainWidthGroups(test, root)
+	var inputs []AuditInput
+	for _, group := range groups {
+		inputs = append(inputs, group.inputs...)
 	}
 	return root, inputs, files
 }
@@ -726,50 +1140,49 @@ func GrainWidthBatch(inputs []AuditInput) []byte {
 	return []byte(batch.String())
 }
 
-func GrainWidthFork(root string) string {
-	if fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK"); fork != "" {
-		return fork
-	}
-	return filepath.Join(root, "cohere/internal/format/prettier/bundles")
-}
-
-func root(t testing.TB) string {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func root(test testing.TB) string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return root
 }
 
 const ownerDirectory = "stage1/cohere/markdownblocks/oracles"
 
-var errOwnedHere = errors.New("built by " + ownerDirectory + "'s product tests")
+var errorOwnedHere = errors.New("built by " + ownerDirectory + "'s product tests")
 
-func goOracle(t *testing.T, owner, module, output, pkg string, arguments []string) string {
-	t.Helper()
-	output += "-oracle-owner-v1"
+func goOracle(test *testing.T, owner, module, output, packagePath string, arguments []string) string {
+	test.Helper()
+	ownedOutput := output + "-oracle-owner-v1"
 	if oracleProducer {
 		if module == "" {
-			return buildcache.GoBuild(t, output, pkg, arguments)
+			return buildcache.GoBuild(test, ownedOutput, packagePath, arguments)
 		}
-		return buildcache.GoBuildIn(t, module, output, pkg, arguments)
+		return buildcache.GoBuildIn(test, module, ownedOutput, packagePath, arguments)
 	}
-	inputs, err := buildcache.GoBuildInInputs(module, output, pkg, arguments, nil)
-	if err != nil {
-		t.Fatalf("go build %s: %v", pkg, err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs(module, ownedOutput, packagePath, arguments, nil)
+	if goBuildInInputsError != nil {
+		test.Fatalf("go build %s: %v", packagePath, goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, output, inputs, ownerDirectory+" "+owner, func(string) error { return errOwnedHere })
-	return filepath.Join(directory, output)
+	directory := buildcache.BuiltElsewhere(
+		test,
+		ownedOutput,
+		inputs,
+		ownerDirectory+" "+owner,
+		func(string) error { return errorOwnedHere },
+	)
+	return filepath.Join(directory, ownedOutput)
 }
 
 func writeOverlay(directory, name string, replace map[string]string) (string, error) {
-	overlay, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		return "", err
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+	if encodeError != nil {
+		return "", encodeError
 	}
 	overlayPath := filepath.Join(directory, name)
-	return overlayPath, os.WriteFile(overlayPath, overlay, 0644)
+	return overlayPath, os.WriteFile(overlayPath, overlay, 0o644)
 }
 
 // toolchainGo runs the toolchain's go in directory and returns its stdout, then its stderr, for an error message.
@@ -779,18 +1192,21 @@ func writeOverlay(directory, name string, replace map[string]string) (string, er
 // builds that had one lose nothing: a go build writes nothing until it fails, so only childguard's first-output window
 // (30 minutes) could fire, and ctx and the unit's own ceiling end it sooner (Loom kills a test unit at 90 s and a
 // product unit at 600 s).
-func toolchainGo(ctx context.Context, directory string, arguments ...string) ([]byte, error) {
-	stdout, stderr, err := childguard.Capture(ctx, toolchain.CommandContextIn(ctx, directory, "go", arguments...))
-	return append(stdout, stderr...), err
+func toolchainGo(callerContext context.Context, directory string, arguments ...string) ([]byte, error) {
+	stdout, stderr, captureError := childguard.Capture(
+		callerContext,
+		toolchain.CommandContextIn(callerContext, directory, "go", arguments...),
+	)
+	return append(stdout, stderr...), captureError
 }
 
 // callerGo is toolchainGo with the caller's environment.
-func callerGo(ctx context.Context, directory string, arguments ...string) ([]byte, error) {
-	command := toolchain.CommandContextIn(ctx, directory, "go", arguments...)
+func callerGo(callerContext context.Context, directory string, arguments ...string) ([]byte, error) {
+	command := toolchain.CommandContextIn(callerContext, directory, "go", arguments...)
 	// The caller's environment, with PWD set to the directory, as a command with no environment of its own gets.
 	command.Env = nil
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	return append(stdout, stderr...), err
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	return append(stdout, stderr...), captureError
 }
 
 type run struct {
@@ -801,18 +1217,18 @@ type run struct {
 // execute reads a run's output through childguard.Capture, as toolchainGo does and for its reason. Here the old
 // WaitDelay was worse than red: an exec.ErrWaitDelay came with a ProcessState, so it passed as exit 0 with the output
 // cut where the reads were closed, and an answers product could store that.
-func execute(ctx context.Context, environment []string, name string, arguments ...string) (run, error) {
-	command := toolchain.CommandContextIn(ctx, "", name, arguments...)
+func execute(callerContext context.Context, environment []string, name string, arguments ...string) (run, error) {
+	command := toolchain.CommandContextIn(callerContext, "", name, arguments...)
 	command.Env = nil
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	if ctx.Err() != nil {
-		return run{}, ctx.Err()
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	if callerContext.Err() != nil {
+		return run{}, callerContext.Err()
 	}
-	if err != nil && command.ProcessState == nil {
-		return run{}, fmt.Errorf("running %s: %w", name, err)
+	if captureError != nil && command.ProcessState == nil {
+		return run{}, fmt.Errorf("running %s: %w", name, captureError)
 	}
 	return run{stdout, stderr, command.ProcessState.ExitCode()}, nil
 }
@@ -821,7 +1237,7 @@ type compilerIdentity struct{ C, CPlusPlus, Report string }
 
 func goCompilerIdentity() compilerIdentity {
 	var compilers compilerIdentity
-	for _, setting := range toolchain.Env() {
+	for _, setting := range toolchain.Environment() {
 		switch name, value, _ := strings.Cut(setting, "="); name {
 		case "CC":
 			compilers.C = value
@@ -830,23 +1246,23 @@ func goCompilerIdentity() compilerIdentity {
 		}
 	}
 	compilers.Report = "no C compiler"
-	// By every word of CC, as cgo runs it: Env's default names the build's triple, which picks clang's config files
-	// (#5xsd2ha).
+	// By every word of CC, as cgo runs it: Environment's default names the build's triple, which picks clang's config
+	// files (#5xsd2ha).
 	if fields := strings.Fields(compilers.C); len(fields) > 0 {
 		compilers.Report = buildcache.Tool(fields[0], append(fields[1:], "--version")...)
 	}
 	return compilers
 }
 
-func overlayGoOracle(t *testing.T, owner, command, output string, replacements map[string]string) string {
-	t.Helper()
-	cohere := filepath.Join(root(t), "cohere")
+func overlayGoOracle(test *testing.T, owner, command, output string, replacements map[string]string) string {
+	test.Helper()
+	cohere := filepath.Join(root(test), "cohere")
 	mainPath := filepath.Join(cohere, "cmd", command, "main.go")
 	replace := map[string]string{}
 	for target, source := range replacements {
-		absolute, err := filepath.Abs(filepath.Join("testdata", source))
-		if err != nil {
-			t.Fatal(err)
+		absolute, absolutePathError := filepath.Abs(filepath.Join("testdata", source))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		if target == "" {
 			target = mainPath
@@ -855,42 +1271,62 @@ func overlayGoOracle(t *testing.T, owner, command, output string, replacements m
 		}
 		replace[target] = absolute
 	}
-	overlayPath, err := writeOverlay(t.TempDir(), "overlay.json", replace)
-	if err != nil {
-		t.Fatal(err)
+	overlayPath, writeOverlayError := writeOverlay(test.TempDir(), "overlay.json", replace)
+	if writeOverlayError != nil {
+		test.Fatal(writeOverlayError)
 	}
-	return goOracle(t, owner, "cohere", output, mainPath, []string{"-overlay=" + overlayPath})
+	return goOracle(test, owner, "cohere", output, mainPath, []string{"-overlay=" + overlayPath})
 }
 
-func ChunksGoOracle(t *testing.T) string {
-	t.Helper()
-	return overlayGoOracle(t, "TestProduct_MarkdownChunksGo", "adamic_chunks", "go-chunks", map[string]string{"": "chunks_go.go", "internal/format/markdown/micromark/adamic_chunks.go": "chunks_bridge.go"})
+func ChunksGoOracle(test *testing.T) string {
+	test.Helper()
+	return overlayGoOracle(test, "TestProduct_MarkdownChunksGo", "adamic_chunks", "go-chunks", map[string]string{
+		"": "chunks_go.go",
+		"internal/format/markdown/micromark/adamic_chunks.go": "chunks_bridge.go",
+	})
 }
 
-func ASTGoOracle(t *testing.T) string {
-	t.Helper()
-	return overlayGoOracle(t, "TestProduct_MarkdownASTGo", "adamic_ast", "go-ast", map[string]string{"": "ast_go.go", "internal/format/markdown/adamic_ast.go": "ast_bridge.go", "internal/format/markdown/adamic_ast_facts.go": "ast_facts.go"})
+func AstGoOracle(test *testing.T) string {
+	test.Helper()
+	return overlayGoOracle(test, "TestProduct_MarkdownAstGo", "adamic_ast", "go-ast", map[string]string{
+		"":                                       "ast_go.go",
+		"internal/format/markdown/adamic_ast.go": "ast_bridge.go",
+		"internal/format/markdown/adamic_ast_facts.go": "ast_facts.go",
+	})
 }
 
-func FrontMatterGoOracle(t *testing.T) string {
-	t.Helper()
-	return overlayGoOracle(t, "TestProduct_MarkdownFrontMatterGo", "adamic_frontmatter", "go-parser", map[string]string{"": "frontmatter_go.go"})
+func FrontMatterGoOracle(test *testing.T) string {
+	test.Helper()
+	return overlayGoOracle(
+		test,
+		"TestProduct_MarkdownFrontMatterGo",
+		"adamic_frontmatter",
+		"go-parser",
+		map[string]string{"": "frontmatter_go.go"},
+	)
 }
 
-func PrefixGoOracle(t *testing.T) string {
-	t.Helper()
-	return overlayGoOracle(t, "TestProduct_MarkdownPrefixGo", "adamic_prefix", "go-prefix", map[string]string{"": "prefix_go.go", "internal/format/markdown/micromark/adamic_prefix.go": "prefix_bridge.go"})
+func PrefixGoOracle(test *testing.T) string {
+	test.Helper()
+	return overlayGoOracle(test, "TestProduct_MarkdownPrefixGo", "adamic_prefix", "go-prefix", map[string]string{
+		"": "prefix_go.go",
+		"internal/format/markdown/micromark/adamic_prefix.go": "prefix_bridge.go",
+	})
 }
 
-func PilotGoProduct(t *testing.T, family string) string {
-	t.Helper()
-	root := root(t)
+func PilotGoProduct(test *testing.T, family string) string {
+	test.Helper()
+	root := root(test)
 	cohere := filepath.Join(root, "cohere")
 	command, output := "adamic_identifier", "go-identifier"
 	targets := map[string]string{"": "identifier_go.go"}
 	if family == "events" {
 		command, output = "adamic_chunks", "go-chunks"
-		targets = map[string]string{"": "events_go.go", "internal/format/markdown/micromark/adamic_chunks.go": "events_bridge.go", "internal/format/markdown/micromark/adamic_event_transport.go": "events_transport.go"}
+		targets = map[string]string{
+			"": "events_go.go",
+			"internal/format/markdown/micromark/adamic_chunks.go":          "events_bridge.go",
+			"internal/format/markdown/micromark/adamic_event_transport.go": "events_transport.go",
+		}
 	}
 	files := []string{"cohere"}
 	replace := make(map[string]string)
@@ -909,149 +1345,231 @@ func PilotGoProduct(t *testing.T, family string) string {
 	for _, name := range []string{"GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED", "GOAMD64", "CC", "CXX"} {
 		flags = append(flags, name+"="+os.Getenv(name))
 	}
-	dir := oracleProduct(t, buildcache.Inputs{Name: "markdownblocks-pilot-" + family + "-go", Files: files, Flags: flags, Toolchain: []string{buildcache.Tool("go", "version")}}, func(dir string) error {
-		overlayPath, err := writeOverlay(dir, "overlay.json", replace)
-		if err != nil {
-			return err
+	dir := oracleProduct(test, buildcache.Inputs{
+		Name:      "markdownblocks-pilot-" + family + "-go",
+		Files:     files,
+		Flags:     flags,
+		Toolchain: []string{buildcache.Tool("go", "version")},
+	}, func(dir string) (productError error) {
+		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
+		if writeOverlayError != nil {
+			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
-		if result, err := callerGo(t.Context(), cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, output), filepath.Join(cohere, "cmd", command, "main.go"))...); err != nil {
-			return fmt.Errorf("%s Go product: %w\n%s", family, err, result)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+		if result, callerGoError := callerGo(test.Context(), cohere, append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay="+overlayPath,
+			"-o",
+			filepath.Join(dir, output),
+			filepath.Join(cohere, "cmd", command, "main.go"),
+		)...); callerGoError != nil {
+			return fmt.Errorf("%s Go product: %w\n%s", family, callerGoError, result)
 		}
 		return nil
 	})
 	return filepath.Join(dir, output)
 }
 
-func TokenizerEventAnswers(t *testing.T, goBinary string, batch []byte) []byte {
-	t.Helper()
-	binary, err := os.ReadFile(goBinary)
-	if err != nil {
-		t.Fatal(err)
+func TokenizerEventAnswers(test *testing.T, goBinary string, batch []byte) []byte {
+	test.Helper()
+	binary, readError := os.ReadFile(goBinary)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	inputs := buildcache.Inputs{Name: "markdownblocks-tokenizer-events-answers", Files: []string{"stage1/cohere/markdownblocks/oracles/oracles.go"}, Flags: []string{fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)), fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch))}, Toolchain: []string{runtime.GOOS, runtime.GOARCH}}
+	inputs := buildcache.Inputs{
+		Name: "markdownblocks-tokenizer-events-answers",
+		Files: []string{
+			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
+		},
+		Flags: []string{
+			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
+			fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch)),
+		},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH},
+	}
 	// A key names its inputs relative to the repository root, while auditCorpusFiles returns the absolute paths
 	// AuditCorpus reads, so convert here (#y6ff7ea).
-	repositoryRoot := root(t)
-	for _, path := range auditCorpusFiles(t, repositoryRoot) {
-		relative, err := filepath.Rel(repositoryRoot, path)
-		if err != nil {
-			t.Fatal(err)
+	repositoryRoot := root(test)
+	for _, file := range auditCorpusFiles(test, repositoryRoot) {
+		relative, relativePathError := filepath.Rel(repositoryRoot, file.path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
 		if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			t.Fatalf("markdown corpus file %s is outside the repository", path)
+			test.Fatalf("markdown corpus file %s is outside the repository", file.path)
 		}
 		inputs.Files = append(inputs.Files, filepath.ToSlash(relative))
 	}
-	directory := oracleProduct(t, inputs, func(directory string) error {
-		scratch, err := os.MkdirTemp("", "markdown-events-cases-")
-		if err != nil {
-			return err
+	directory := oracleProduct(test, inputs, func(directory string) (productError error) {
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "markdown-events-cases-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
 		cases := filepath.Join(scratch, "cases.txt")
-		if err := os.WriteFile(cases, batch, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
+			return writeError
 		}
-		want, err := execute(t.Context(), nil, goBinary, cases)
-		if err != nil {
-			return err
+		want, executeError := execute(test.Context(), nil, goBinary, cases)
+		if executeError != nil {
+			return executeError
 		}
 		if want.exitCode != 0 || len(want.stderr) > 0 {
 			return fmt.Errorf("full Go mutant oracle exit %d stderr %s", want.exitCode, want.stderr)
 		}
-		return os.WriteFile(filepath.Join(directory, "answers.txt"), want.stdout, 0644)
+		return os.WriteFile(filepath.Join(directory, "answers.txt"), want.stdout, 0o644)
 	})
-	answers, err := os.ReadFile(filepath.Join(directory, "answers.txt"))
-	if err != nil {
-		t.Fatal(err)
+	answers, readError := os.ReadFile(filepath.Join(directory, "answers.txt"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return answers
 }
 
-func TokenizerEventsAnswers(t *testing.T) []byte {
-	t.Helper()
-	_, inputs, _, _ := TokenizerEventLiveEnumeration(t)
-	return TokenizerEventAnswers(t, PilotGoProduct(t, "events"), NumericBatch(inputs))
+func TokenizerEventsAnswers(test *testing.T) []byte {
+	test.Helper()
+	_, inputs, _, _ := TokenizerEventLiveEnumeration(test)
+	return TokenizerEventAnswers(test, PilotGoProduct(test, "events"), NumericBatch(inputs))
 }
 
 func textGoInputs(target string, compilers compilerIdentity) buildcache.Inputs {
-	flags := []string{"GOFLAGS=" + os.Getenv("GOFLAGS"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOOS=" + os.Getenv("GOOS"), "GOARCH=" + os.Getenv("GOARCH"), "CC=" + compilers.C, "CXX=" + compilers.CPlusPlus, "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")}
+	flags := []string{
+		"GOFLAGS=" + os.Getenv("GOFLAGS"),
+		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+		"GOOS=" + os.Getenv("GOOS"),
+		"GOARCH=" + os.Getenv("GOARCH"),
+		"CC=" + compilers.C,
+		"CXX=" + compilers.CPlusPlus,
+		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+	}
 	tools := []string{buildcache.Tool("go", "version"), compilers.Report}
 	switch target {
 	case "go":
-		return buildcache.Inputs{Name: "markdownblocks-text-go", Files: []string{"cohere", "stage1/cohere/markdownblocks/testdata/text_go.go", "stage1/cohere/markdownblocks/testdata/text_bridge.go"}, Flags: append(flags, "overlay text_go.go,text_bridge.go"), Toolchain: tools}
+		return buildcache.Inputs{Name: "markdownblocks-text-go", Files: []string{
+			"cohere",
+			"stage1/cohere/markdownblocks/testdata/text_go.go",
+			"stage1/cohere/markdownblocks/testdata/text_bridge.go",
+		}, Flags: append(flags, "overlay text_go.go,text_bridge.go"), Toolchain: tools}
 	case "formatter":
-		return buildcache.Inputs{Name: "markdownblocks-text-formatter", Files: []string{"cohere"}, Flags: flags, Toolchain: tools}
+		return buildcache.Inputs{
+			Name:      "markdownblocks-text-formatter",
+			Files:     []string{"cohere"},
+			Flags:     flags,
+			Toolchain: tools,
+		}
 	case "generator":
-		return buildcache.Inputs{Name: "markdownblocks-text-generator", Files: []string{"go.mod", "stage1/cohere/markdownblocks/tools/generate_classes"}, Flags: flags, Toolchain: tools}
+		return buildcache.Inputs{
+			Name:      "markdownblocks-text-generator",
+			Files:     []string{"go.mod", "stage1/cohere/markdownblocks/tools/generate_classes"},
+			Flags:     flags,
+			Toolchain: tools,
+		}
 	}
+	// Invariant: every caller names one of the three text products above by a literal: TextGoBuild, the text tools
+	// and the compiler-key checks.
 	panic("unknown text Go product " + target)
 }
 
-func TextGoBuild(t *testing.T, target string) string {
-	t.Helper()
+func TextGoBuild(test *testing.T, target string) string {
+	test.Helper()
 	if target == "formatter" {
-		return filepath.Join(TextFormatterProduct(t, root(t)), "cohere")
+		return filepath.Join(TextFormatterProduct(test, root(test)), "cohere")
 	}
 	if target == "generator" {
-		return filepath.Join(TextGeneratorProduct(t, root(t)), "generate")
+		return filepath.Join(TextGeneratorProduct(test, root(test)), "generate")
 	}
-	root := root(t)
+	root := root(test)
 	cohere := filepath.Join(root, "cohere")
-	binary, directory, pkg := "go-text", cohere, filepath.Join(cohere, "cmd/adamic_text/main.go")
+	binary, directory, packagePath := "go-text", cohere, filepath.Join(cohere, "cmd/adamic_text/main.go")
 	switch target {
 	case "formatter":
-		binary, pkg = "cohere", "./command/cohere"
+		binary, packagePath = "cohere", "./command/cohere"
 	case "generator":
-		binary, directory, pkg = "generate", root, "./stage1/cohere/markdownblocks/tools/generate_classes"
+		binary, directory, packagePath = "generate", root, "./stage1/cohere/markdownblocks/tools/generate_classes"
 	}
-	dir := oracleProduct(t, textGoInputs(target, goCompilerIdentity()), func(dir string) error {
+	dir := oracleProduct(test, textGoInputs(target, goCompilerIdentity()), func(dir string) (productError error) {
 		arguments := append([]string{"build"}, buildcache.ReproducibleGoFlags()...)
 		if target == "go" {
-			overlayPath, err := writeOverlay(dir, "overlay.json", map[string]string{pkg: filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_go.go"), filepath.Join(cohere, "internal/format/markdown/adamic_text.go"): filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_bridge.go")})
-			if err != nil {
-				return err
+			overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", map[string]string{
+				packagePath: filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_go.go"),
+				filepath.Join(
+					cohere,
+					"internal/format/markdown/adamic_text.go",
+				): filepath.Join(root, "stage1/cohere/markdownblocks/testdata/text_bridge.go"),
+			})
+			if writeOverlayError != nil {
+				return writeOverlayError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
+			defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
 			arguments = append(arguments, "-overlay="+overlayPath)
 		}
-		if output, err := toolchainGo(t.Context(), directory, append(arguments, "-o", filepath.Join(dir, binary), pkg)...); err != nil {
-			return fmt.Errorf("text %s: %w\n%s", target, err, output)
+		if output, toolchainGoError := toolchainGo(
+			test.Context(),
+			directory,
+			append(arguments, "-o", filepath.Join(dir, binary), packagePath)...,
+		); toolchainGoError != nil {
+			return fmt.Errorf("text %s: %w\n%s", target, toolchainGoError, output)
 		}
 		return nil
 	})
 	return filepath.Join(dir, binary)
 }
 
-func MalformedEventsGoOracle(t *testing.T) string {
-	t.Helper()
-	cohere := filepath.Join(root(t), "cohere")
-	dir := oracleProduct(t, buildcache.Inputs{
-		Name:      "markdownblocks-malformed-events-go-errors",
-		Files:     []string{"cohere", "stage1/cohere/markdownblocks/testdata/mdast_go.go", "stage1/cohere/markdownblocks/testdata/mdast_bridge.go", "stage1/cohere/markdownblocks/testdata/events_transport.go"},
-		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "overlay: mdast_go.go, mdast_bridge.go, events_transport.go", "GOFLAGS=" + os.Getenv("GOFLAGS"), "GOOS=" + os.Getenv("GOOS"), "GOARCH=" + os.Getenv("GOARCH"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED"), "GOAMD64=" + os.Getenv("GOAMD64")},
+func MalformedEventsGoOracle(test *testing.T) string {
+	test.Helper()
+	cohere := filepath.Join(root(test), "cohere")
+	dir := oracleProduct(test, buildcache.Inputs{
+		Name: "markdownblocks-malformed-events-go-errors",
+		Files: []string{
+			"cohere",
+			"stage1/cohere/markdownblocks/testdata/mdast_go.go",
+			"stage1/cohere/markdownblocks/testdata/mdast_bridge.go",
+			"stage1/cohere/markdownblocks/testdata/events_transport.go",
+		},
+		Flags: []string{
+			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+			"overlay: mdast_go.go, mdast_bridge.go, events_transport.go",
+			"GOFLAGS=" + os.Getenv("GOFLAGS"),
+			"GOOS=" + os.Getenv("GOOS"),
+			"GOARCH=" + os.Getenv("GOARCH"),
+			"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+			"GOAMD64=" + os.Getenv("GOAMD64"),
+		},
 		Toolchain: []string{buildcache.Tool("go", "version")},
-	}, func(dir string) error {
+	}, func(dir string) (productError error) {
 		mainPath := filepath.Join(cohere, "cmd/adamic_mdast_errors/main.go")
 		replace := map[string]string{}
-		for _, p := range []struct{ target, source string }{{mainPath, "testdata/mdast_go.go"}, {filepath.Join(cohere, "internal/format/markdown/mdast/adamic_mdast.go"), "testdata/mdast_bridge.go"}, {filepath.Join(cohere, "internal/format/markdown/micromark/adamic_events.go"), "testdata/events_transport.go"}} {
-			source, err := filepath.Abs(p.source)
-			if err != nil {
-				return err
+		for _, mapping := range []struct{ target, source string }{
+			{mainPath, "testdata/mdast_go.go"},
+			{filepath.Join(cohere, "internal/format/markdown/mdast/adamic_mdast.go"), "testdata/mdast_bridge.go"},
+			{
+				filepath.Join(cohere, "internal/format/markdown/micromark/adamic_events.go"),
+				"testdata/events_transport.go",
+			},
+		} {
+			source, absolutePathError := filepath.Abs(mapping.source)
+			if absolutePathError != nil {
+				return absolutePathError
 			}
-			replace[p.target] = source
+			replace[mapping.target] = source
 		}
-		overlayPath, err := writeOverlay(dir, "overlay.json", replace)
-		if err != nil {
-			return err
+		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
+		if writeOverlayError != nil {
+			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
-		if output, err := callerGo(t.Context(), cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, "go-errors"), mainPath)...); err != nil {
-			return fmt.Errorf("Go errors: %w\n%s", err, output)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+		if output, callerGoError := callerGo(test.Context(), cohere, append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay="+overlayPath,
+			"-o",
+			filepath.Join(dir, "go-errors"),
+			mainPath,
+		)...); callerGoError != nil {
+			return fmt.Errorf("Go errors: %w\n%s", callerGoError, output)
 		}
 		return nil
 	})
@@ -1064,27 +1582,65 @@ type grainRecipe struct {
 }
 
 var grainRecipes = map[string]grainRecipe{
-	"path":   {"adamic_path", map[string]string{"cmd/adamic_path/main.go": "path_go.go", "internal/format/markdown/adamic_path_facts.go": "path_facts.go", "internal/format/markdown/adamic_path.go": "path_bridge.go", "internal/format/markdown/adamic_ast.go": "ast_bridge.go"}},
-	"mdast":  {"adamic_mdast", map[string]string{"cmd/adamic_mdast/main.go": "mdast_go.go", "internal/format/markdown/mdast/adamic_mdast.go": "mdast_bridge.go", "internal/format/markdown/micromark/adamic_events.go": "events_transport.go"}},
+	"path": {"adamic_path", map[string]string{
+		"cmd/adamic_path/main.go":                       "path_go.go",
+		"internal/format/markdown/adamic_path_facts.go": "path_facts.go",
+		"internal/format/markdown/adamic_path.go":       "path_bridge.go",
+		"internal/format/markdown/adamic_ast.go":        "ast_bridge.go",
+	}},
+	"mdast": {"adamic_mdast", map[string]string{
+		"cmd/adamic_mdast/main.go":                            "mdast_go.go",
+		"internal/format/markdown/mdast/adamic_mdast.go":      "mdast_bridge.go",
+		"internal/format/markdown/micromark/adamic_events.go": "events_transport.go",
+	}},
 	"decode": {"adamic_decode", map[string]string{"cmd/adamic_decode/main.go": "decode_go.go"}},
 	"width":  {"adamic_width", map[string]string{"cmd/adamic_width/main.go": "width_go.go"}},
 }
 
 func grainGoInputs(name string, compilers compilerIdentity) buildcache.Inputs {
-	inputs := buildcache.Inputs{Name: "markdown-grain-" + name + "-go-v2", Files: []string{"go.mod", "go.work", "cohere", "stage1/cohere/markdownblocks/testdata", "stage1/cohere/markdownblocks/oracles/oracles.go"}, Toolchain: []string{buildcache.Tool("go", "version"), compilers.Report}, Flags: []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")}}
-	for _, variable := range []string{"GOFLAGS", "CGO_ENABLED", "GOOS", "GOARCH", "GOAMD64", "GOARM64", "GOEXPERIMENT", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS"} {
+	inputs := buildcache.Inputs{
+		Name: "markdown-grain-" + name + "-go-v2",
+		Files: []string{
+			"go.mod",
+			"go.work",
+			"cohere",
+			"stage1/cohere/markdownblocks/testdata",
+			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
+		},
+		Toolchain: []string{buildcache.Tool("go", "version"), compilers.Report},
+		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
+	}
+	for _, variable := range []string{
+		"GOFLAGS",
+		"CGO_ENABLED",
+		"GOOS",
+		"GOARCH",
+		"GOAMD64",
+		"GOARM64",
+		"GOEXPERIMENT",
+		"CGO_CFLAGS",
+		"CGO_CPPFLAGS",
+		"CGO_CXXFLAGS",
+		"CGO_LDFLAGS",
+	} {
 		inputs.Flags = append(inputs.Flags, variable+"="+os.Getenv(variable))
 	}
-	inputs.Flags = append(inputs.Flags, "CC="+compilers.C, "CXX="+compilers.CPlusPlus, buildcache.Tool("go", "env", "GOWORK"))
+	inputs.Flags = append(
+		inputs.Flags,
+		"CC="+compilers.C,
+		"CXX="+compilers.CPlusPlus,
+		buildcache.Tool("go", "env", "GOWORK"),
+	)
 	return inputs
 }
 
-func GrainGoOracle(t *testing.T, name string) string {
-	t.Helper()
+func GrainGoOracle(test *testing.T, name string) string {
+	test.Helper()
 	recipe := grainRecipes[name]
-	root := root(t)
+	root := root(test)
 	cohere := filepath.Join(root, "cohere")
-	dir := oracleProduct(t, grainGoInputs(name, goCompilerIdentity()), func(dir string) error {
+	dir := oracleProduct(test, grainGoInputs(name, goCompilerIdentity()), func(dir string) (productError error) {
 		replace := map[string]string{}
 		for to, from := range recipe.overlay {
 			target := filepath.Join(cohere, "cmd", recipe.command, "main.go")
@@ -1093,14 +1649,20 @@ func GrainGoOracle(t *testing.T, name string) string {
 			}
 			replace[target] = filepath.Join(root, "stage1/cohere/markdownblocks/testdata", from)
 		}
-		overlayPath, err := writeOverlay(dir, "overlay.json", replace)
-		if err != nil {
-			return err
+		overlayPath, writeOverlayError := writeOverlay(dir, "overlay.json", replace)
+		if writeOverlayError != nil {
+			return writeOverlayError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
-		if output, err := toolchainGo(t.Context(), cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, "oracle"), filepath.Join(cohere, "cmd", recipe.command, "main.go"))...); err != nil {
-			return fmt.Errorf("Go oracle: %w\n%s", err, output)
+		defer func() { productError = errors.Join(productError, os.Remove(overlayPath)) }()
+		if output, toolchainGoError := toolchainGo(test.Context(), cohere, append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay="+overlayPath,
+			"-o",
+			filepath.Join(dir, "oracle"),
+			filepath.Join(cohere, "cmd", recipe.command, "main.go"),
+		)...); toolchainGoError != nil {
+			return fmt.Errorf("Go oracle: %w\n%s", toolchainGoError, output)
 		}
 		return nil
 	})
@@ -1114,145 +1676,349 @@ type grainToolPreparation struct {
 
 var grainToolPreparations sync.Map
 
-func GrainTool(t *testing.T, name string) string {
-	t.Helper()
+func GrainTool(test *testing.T, name string) string {
+	test.Helper()
 	state, _ := grainToolPreparations.LoadOrStore(name, &grainToolPreparation{})
-	prepared := state.(*grainToolPreparation)
+	prepared, isPreparation := state.(*grainToolPreparation)
+	if !isPreparation {
+		test.Fatalf("grainToolPreparations holds %T for %s, not a *grainToolPreparation", state, name)
+	}
 	prepared.once.Do(func() {
-		pkg := "./stage1/cohere/markdownblocks/tools/generate_" + name
+		packagePath := "./stage1/cohere/markdownblocks/tools/generate_" + name
 		owner := "TestProduct_GrainMarkdownEntitiesGenerator"
 		switch name {
 		case "formatter":
-			pkg, owner = "github.com/system-inc/cohere/command/cohere", "TestProduct_GrainMarkdownFormatter"
+			packagePath, owner = "github.com/system-inc/cohere/command/cohere", "TestProduct_GrainMarkdownFormatter"
 		case "width":
 			owner = "TestProduct_GrainMarkdownWidthGenerator"
 		}
-		prepared.path = goOracle(t, owner, "", "grain-"+name, pkg, nil)
+		prepared.path = goOracle(test, owner, "", "grain-"+name, packagePath, nil)
 	})
 	return prepared.path
 }
 
-func GrainWidthFullAnswers(t *testing.T, goBinary, fork string, batch []byte) ([]byte, []byte) {
-	t.Helper()
-	binary, err := os.ReadFile(goBinary)
-	if err != nil {
-		t.Fatal(err)
-	}
-	standalone, err := os.ReadFile(filepath.Join(fork, "standalone.js"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	inputs := buildcache.Inputs{Name: "markdown-grain-width-full-answers", Files: []string{"stage1/cohere/markdownblocks/testdata/width_fork.mjs", "stage1/cohere/markdownblocks/oracles/oracles.go"}, Flags: []string{fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)), fmt.Sprintf("fork-sha256=%x", sha256.Sum256(standalone)), fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch))}, Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.Tool("node", "--version")}}
-	directory := oracleProduct(t, inputs, func(directory string) error {
-		scratch, err := os.MkdirTemp("", "markdown-width-cases-")
-		if err != nil {
-			return err
-		}
-		defer os.RemoveAll(scratch)
-		cases := filepath.Join(scratch, "cases.txt")
-		if err := os.WriteFile(cases, batch, 0644); err != nil {
-			return err
-		}
-		for _, side := range []struct {
-			name, file, command string
-			args                []string
-		}{{"Go StringWidth", "go.txt", goBinary, []string{cases}}, {"actual fork group-fit widths", "fork.txt", "node", []string{"testdata/width_fork.mjs", fork, cases}}} {
-			result, err := execute(t.Context(), nil, side.command, side.args...)
-			if err != nil {
-				return err
-			}
-			if result.exitCode != 0 || len(result.stderr) > 0 {
-				return fmt.Errorf("%s exit %d stderr %s", side.name, result.exitCode, result.stderr)
-			}
-			if err := os.WriteFile(filepath.Join(directory, side.file), result.stdout, 0644); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	read := func(file string) []byte {
-		data, err := os.ReadFile(filepath.Join(directory, file))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return data
-	}
-	return read("go.txt"), read("fork.txt")
+// grainWidthForkAnswers holds what cohere's Prettier fork answered for the width of every one of GrainWidthInputs'
+// inputs, in one file, a case for each of grainWidthGroups' groups, relative to stage1/cohere/markdownblocks, where
+// both test binaries run. With ADAMIC_RECORD_FORK set to a directory, the owner's product test asks the fork in
+// ADAMIC_FORK_BUNDLES instead and records its answers into the directory's width, to be committed here.
+const grainWidthForkAnswers = "oracles/testdata/forkanswers/width"
+
+// grainWidthForkFile is the group, and so the file, every width case is recorded in: a case for each group of
+// inputs, about 100 KB in all, under the 1 MB a recording's file stays under.
+const grainWidthForkFile = "widths"
+
+// grainWidthForkOptions is what width_fork.mjs asks the fork about each text, the options part of every width
+// answer's key.
+const grainWidthForkOptions = `width_fork.mjs: the least printWidth at which group(["@", text, line, "@"]) prints ` +
+	`flat, less 3, at tabWidth 4`
+
+// grainWidthQuestion is what the fork is asked for group: the width of each of its inputs, as the lines of the batch
+// width_fork.mjs reads. Its answer is the line it printed for each, every line ending in a newline.
+func grainWidthQuestion(group grainWidthGroup) forkanswers.Question {
+	return forkanswers.Question{Options: grainWidthForkOptions, Input: string(GrainWidthBatch(group.inputs))}
 }
 
-func GrainMarkdownWidthFullAnswers(t *testing.T) ([]byte, []byte) {
-	t.Helper()
-	root, inputs, _ := GrainWidthInputs(t)
-	return GrainWidthFullAnswers(t, GrainGoOracle(t, "width"), GrainWidthFork(root), GrainWidthBatch(inputs))
+// GrainWidthFullAnswers is Go StringWidth's width and the fork's for every one of GrainWidthInputs' inputs, a line
+// each, as goBinary and width_fork.mjs print them. Go's are a product keyed by the Go oracle's bytes and the whole
+// batch, one run every caller shares. The fork's are read from its recording, and held to Go's here, so a recorded
+// answer that changed fails every caller, naming its input.
+func GrainWidthFullAnswers(test *testing.T, goBinary string) ([]byte, []byte) {
+	test.Helper()
+	groups, _ := grainWidthGroups(test, root(test))
+	var inputs []AuditInput
+	for _, group := range groups {
+		inputs = append(inputs, group.inputs...)
+	}
+	batch := GrainWidthBatch(inputs)
+	goWidths := grainWidthGoAnswers(test, goBinary, batch)
+	var forkWidths []byte
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" && oracleProducer {
+		forkWidths = grainWidthRecordFork(test, groups, batch, filepath.Join(directory, "width"))
+	} else {
+		forkWidths = grainWidthRecordedFork(test, groups)
+	}
+	goLines := strings.Split(string(goWidths), "\n")
+	forkLines := strings.Split(string(forkWidths), "\n")
+	if len(goLines) != len(inputs)+1 || len(forkLines) != len(inputs)+1 {
+		test.Fatalf(
+			"%d inputs, and Go StringWidth printed %d widths and the fork %d",
+			len(inputs),
+			len(goLines)-1,
+			len(forkLines)-1,
+		)
+	}
+	disagreements := 0
+	for index, input := range inputs {
+		if forkLines[index] == goLines[index] {
+			continue
+		}
+		disagreements++
+		if disagreements <= 20 {
+			test.Errorf(
+				"%q: the fork's recorded width is %s, and Go StringWidth's %s",
+				input.Name,
+				forkLines[index],
+				goLines[index],
+			)
+		}
+	}
+	if disagreements != 0 {
+		test.Fatalf(
+			"the fork's recorded widths and Go StringWidth's disagree on %d of %d inputs",
+			disagreements,
+			len(inputs),
+		)
+	}
+	return goWidths, forkWidths
+}
+
+// grainWidthGoAnswers is Go StringWidth's width for each line of batch, as goBinary prints them, kept as a product.
+func grainWidthGoAnswers(test *testing.T, goBinary string, batch []byte) []byte {
+	test.Helper()
+	binary, readError := os.ReadFile(goBinary)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	inputs := buildcache.Inputs{
+		Name: "markdown-grain-width-go-answers",
+		Files: []string{
+			"stage1/cohere/markdownblocks/oracles/oracles.go",
+			"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
+		},
+		Flags: []string{
+			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
+			fmt.Sprintf("cases-sha256=%x", sha256.Sum256(batch)),
+		},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH},
+	}
+	directory := oracleProduct(test, inputs, func(directory string) (productError error) {
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "markdown-width-cases-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
+		}
+		defer func() { productError = errors.Join(productError, os.RemoveAll(scratch)) }()
+		cases := filepath.Join(scratch, "cases.txt")
+		if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
+			return writeError
+		}
+		result, executeError := execute(test.Context(), nil, goBinary, cases)
+		if executeError != nil {
+			return executeError
+		}
+		if result.exitCode != 0 || len(result.stderr) > 0 {
+			return fmt.Errorf("Go StringWidth exit %d stderr %s", result.exitCode, result.stderr)
+		}
+		return os.WriteFile(filepath.Join(directory, "go.txt"), result.stdout, 0o644)
+	})
+	widths, readError := os.ReadFile(filepath.Join(directory, "go.txt"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	return widths
+}
+
+// grainWidthRecordedFork is the fork's width for every input of groups, a line each, read from grainWidthForkAnswers.
+func grainWidthRecordedFork(test *testing.T, groups []grainWidthGroup) []byte {
+	test.Helper()
+	recording := forkanswers.Open(test, grainWidthForkAnswers)
+	asked := map[string]forkanswers.Question{}
+	for _, group := range groups {
+		asked[group.name] = grainWidthQuestion(group)
+	}
+	// Every caller asks every group, so each holds the recording to them all: an answer no group asks fails here.
+	recording.RequireExactly(asked)
+	var widths strings.Builder
+	for _, group := range groups {
+		answer, recorded := recording.Answer(group.name, asked[group.name])
+		switch {
+		case !recorded:
+			// Answer has failed the test already, naming the group.
+		case answer.IsRefusal():
+			test.Errorf("the fork's recorded answer for %s is %s, and width_fork.mjs never refuses", group.name, answer)
+		case strings.Count(*answer.Output, "\n") != len(group.inputs) || !strings.HasSuffix(*answer.Output, "\n"):
+			test.Errorf(
+				"the fork's recorded answer for %s holds %d lines, and the group %d inputs",
+				group.name,
+				strings.Count(*answer.Output, "\n"),
+				len(group.inputs),
+			)
+		default:
+			widths.WriteString(*answer.Output)
+		}
+	}
+	if test.Failed() {
+		test.FailNow()
+	}
+	return []byte(widths.String())
+}
+
+// grainWidthRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES for the width of every line of batch, through
+// width_fork.mjs, and records its answer for each of groups into directory, which must be new.
+func grainWidthRecordFork(test *testing.T, groups []grainWidthGroup, batch []byte, directory string) []byte {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	cases := filepath.Join(test.TempDir(), "cases.txt")
+	if writeError := os.WriteFile(cases, batch, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
+	result, executeError := execute(test.Context(), nil, "node", "testdata/width_fork.mjs", bundles, cases)
+	if executeError != nil {
+		test.Fatal(executeError)
+	}
+	if result.exitCode != 0 || len(result.stderr) > 0 {
+		test.Fatalf("width_fork.mjs exit %d stderr %s", result.exitCode, result.stderr)
+	}
+	lines := strings.SplitAfter(string(result.stdout), "\n")
+	offset := 0
+	for _, group := range groups {
+		if offset+len(group.inputs) >= len(lines) {
+			test.Fatalf("width_fork.mjs printed %d widths, too few for %s", len(lines)-1, group.name)
+		}
+		answer := strings.Join(lines[offset:offset+len(group.inputs)], "")
+		offset += len(group.inputs)
+		if recordError := recorder.Record(
+			grainWidthForkFile,
+			group.name,
+			grainWidthQuestion(group),
+			forkanswers.Printed(answer),
+		); recordError != nil {
+			test.Fatalf("%s: %v", group.name, recordError)
+		}
+	}
+	if offset != len(lines)-1 || lines[offset] != "" {
+		test.Fatalf("width_fork.mjs printed %d widths for %d inputs", len(lines)-1, offset)
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's widths of %d inputs, %d cases, into %s", offset, len(groups), directory)
+	return result.stdout
+}
+
+func GrainMarkdownWidthFullAnswers(test *testing.T) ([]byte, []byte) {
+	test.Helper()
+	return GrainWidthFullAnswers(test, GrainGoOracle(test, "width"))
 }
 
 var preflightMutations = []struct{ name, path, from, to string }{
-	{"heading prefix", "heading.go", `strings.Repeat("#", currentNode(path).Depth)`, `strings.Repeat("#", currentNode(path).Depth+1)`},
+	{
+		"heading prefix",
+		"heading.go",
+		`strings.Repeat("#", currentNode(path).Depth)`,
+		`strings.Repeat("#", currentNode(path).Depth+1)`,
+	},
 	{"list marker", "list.go", `rawPrefix = "- "`, `rawPrefix = "+ "`},
-	{"fence length", "print.go", `max(3, getMaxContinuousCount(value, "` + "`" + `")+1)`, `max(4, getMaxContinuousCount(value, "` + "`" + `")+1)`},
+	{
+		"fence length",
+		"print.go",
+		`max(3, getMaxContinuousCount(value, "` + "`" + `")+1)`,
+		`max(4, getMaxContinuousCount(value, "` + "`" + `")+1)`,
+	},
 }
 
-func PreflightGoProducts(t *testing.T) (string, []string) {
-	t.Helper()
-	budget := newPreflightProductBudget(t)
+// PreflightGoProducts is the whole-document preflight's Go printer and its mutants, built under a hard deadline that
+// ends the process when it passes, saying why on stderr, which the test hands in as its binary's own.
+func PreflightGoProducts(test *testing.T, stderr io.Writer) (string, []string) {
+	test.Helper()
+	budget := newPreflightProductBudget(test, stderr)
 	defer budget.close()
-	root := root(t)
-	driver, err := filepath.Abs("testdata/go_driver.go")
-	if err != nil {
-		t.Fatal(err)
+	root := root(test)
+	driver, absolutePathError := filepath.Abs("testdata/go_driver.go")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	cohere := filepath.Join(root, "cohere")
 	mainPath := filepath.Join(cohere, "cmd/adamic_markdown_blocks/main.go")
 	alteredSources := make([][]byte, len(preflightMutations))
 	for index, mutation := range preflightMutations {
-		content, err := os.ReadFile(filepath.Join(cohere, "internal/format/markdown", mutation.path))
-		if err != nil {
-			t.Fatal(err)
+		content, readError := os.ReadFile(filepath.Join(cohere, "internal/format/markdown", mutation.path))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if strings.Count(string(content), mutation.from) != 1 {
-			t.Fatal("mutant must alter exactly one site")
+			test.Fatal("mutant must alter exactly one site")
 		}
 		alteredSources[index] = []byte(strings.Replace(string(content), mutation.from, mutation.to, 1))
 	}
-	buildFiles := []string{"go.mod", "go.work", "cohere", "stage1/cohere/markdownblocks/testdata/go_driver.go", "stage1/cohere/markdownblocks/oracles/oracles.go"}
+	buildFiles := []string{
+		"go.mod",
+		"go.work",
+		"cohere",
+		"stage1/cohere/markdownblocks/testdata/go_driver.go",
+		"stage1/cohere/markdownblocks/oracles/oracles.go",
+		"stage1/cohere/markdownblocks/oracles/preflight_product_budget.go",
+	}
 	for _, name := range []string{"go.sum", "go.work.sum"} {
-		if _, err := os.Stat(filepath.Join(root, name)); err == nil {
+		if _, statError := os.Stat(filepath.Join(root, name)); statError == nil {
 			buildFiles = append(buildFiles, name)
-		} else if !os.IsNotExist(err) {
-			t.Fatal(err)
+		} else if !os.IsNotExist(statError) {
+			test.Fatal(statError)
 		}
 	}
-	product := oracleProduct(t, buildcache.Inputs{
-		Name:      "markdownblocks-whole-document-preflight-go-products",
-		Files:     buildFiles,
-		Flags:     []string{"go build -overlay -o cmd/adamic_markdown_blocks/main.go", "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
-		Toolchain: []string{buildcache.Tool("go", "version"), buildcache.Tool("go", "env", "GOOS", "GOARCH", "CGO_ENABLED", "GOEXPERIMENT", "GOFLAGS", "GOTOOLCHAIN", "GOWORK")},
+	product := oracleProduct(test, buildcache.Inputs{
+		Name:  "markdownblocks-whole-document-preflight-go-products",
+		Files: buildFiles,
+		Flags: []string{
+			"go build -overlay -o cmd/adamic_markdown_blocks/main.go",
+			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+		},
+		Toolchain: []string{buildcache.Tool("go", "version"), buildcache.Tool(
+			"go",
+			"env",
+			"GOOS",
+			"GOARCH",
+			"CGO_ENABLED",
+			"GOEXPERIMENT",
+			"GOFLAGS",
+			"GOTOOLCHAIN",
+			"GOWORK",
+		)},
 	}, func(dir string) error {
 
-		build := func(replacements map[string]string, binary string) error {
+		build := func(replacements map[string]string, binary string) (buildError error) {
 			replacements[mainPath] = driver
-			overlayPath, err := writeOverlay(filepath.Dir(binary), filepath.Base(binary)+".overlay.json", replacements)
-			if err != nil {
-				return err
+			overlayPath, writeOverlayError := writeOverlay(
+				filepath.Dir(binary),
+				filepath.Base(binary)+".overlay.json",
+				replacements,
+			)
+			if writeOverlayError != nil {
+				return writeOverlayError
 			}
 			// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-			defer os.Remove(overlayPath)
-			if output, err := preflightGo(budget, cohere, append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", binary, mainPath)...); err != nil {
-				return fmt.Errorf("build: %w\n%s", err, output)
+			defer func() { buildError = errors.Join(buildError, os.Remove(overlayPath)) }()
+			if output, preflightGoError := preflightGo(budget, cohere, append(
+				append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+				"-overlay="+overlayPath,
+				"-o",
+				binary,
+				mainPath,
+			)...); preflightGoError != nil {
+				return fmt.Errorf("build: %w\n%s", preflightGoError, output)
 			}
 			return nil
 		}
-		if err := build(map[string]string{}, filepath.Join(dir, "go-printer")); err != nil {
-			return err
+		if buildError := build(map[string]string{}, filepath.Join(dir, "go-printer")); buildError != nil {
+			return buildError
 		}
 		for index, mutation := range preflightMutations {
 			altered := filepath.Join(dir, mutation.path)
-			if err := os.WriteFile(altered, alteredSources[index], 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(altered, alteredSources[index], 0o644); writeError != nil {
+				return writeError
 			}
 			source := filepath.Join(cohere, "internal/format/markdown", mutation.path)
-			if err := build(map[string]string{source: altered}, filepath.Join(dir, fmt.Sprintf("mutant-%d", index))); err != nil {
-				return err
+			if buildError := build(
+				map[string]string{source: altered},
+				filepath.Join(dir, fmt.Sprintf("mutant-%d", index)),
+			); buildError != nil {
+				return buildError
 			}
 		}
 		return nil
@@ -1264,46 +2030,39 @@ func PreflightGoProducts(t *testing.T) (string, []string) {
 	return filepath.Join(product, "go-printer"), mutants
 }
 
-type preflightProductBudget struct {
-	label  string
-	limit  time.Duration
-	ctx    context.Context
-	cancel context.CancelFunc
-	timer  *time.Timer
-	groups sync.Map
-}
-
-func newPreflightProductBudget(t *testing.T) *preflightProductBudget {
-	t.Helper()
-	label, limit := t.Name(), 590*time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	budget := &preflightProductBudget{ctx: ctx, cancel: cancel, label: label, limit: limit}
+func newPreflightProductBudget(test *testing.T, stderr io.Writer) *preflightProductBudget {
+	test.Helper()
+	label, limit := test.Name(), 590*time.Second
+	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
+	budget := &preflightProductBudget{
+		deadlineContext: timeoutContext,
+		cancel:          cancel,
+		label:           label,
+		limit:           limit,
+		stderr:          stderr,
+	}
 	budget.timer = time.AfterFunc(limit, budget.cooked)
 	return budget
 }
-func (budget *preflightProductBudget) cooked() {
-	budget.cancel()
-	budget.groups.Range(func(pid, _ any) bool { _ = syscall.Kill(-pid.(int), syscall.SIGKILL); return true })
-	fmt.Fprintf(os.Stderr, "cooked: %s exceeded %.0fs hard deadline\n", budget.label, budget.limit.Seconds())
-	os.Exit(124)
-}
-func (budget *preflightProductBudget) close() { budget.timer.Stop(); budget.cancel() }
 func preflightGo(budget *preflightProductBudget, directory string, arguments ...string) ([]byte, error) {
 	defer func() {
-		if errors.Is(budget.ctx.Err(), context.DeadlineExceeded) {
+		if errors.Is(budget.deadlineContext.Err(), context.DeadlineExceeded) {
 			budget.cooked()
 		}
 	}()
-	command := toolchain.CommandContextIn(budget.ctx, directory, "go", arguments...)
+	command := toolchain.CommandContextIn(budget.deadlineContext, directory, "go", arguments...)
 	command.Env = nil
 	// Still CombinedOutput, not toolchainGo's Capture: cooked kills the groups Started registers before it exits the
 	// process, and Capture has no Started to register this one by, so its group would outlive the exit. No WaitDelay,
-	// so exec reads the output to its end and a build slow to close its pipes under load isn't red by chance (#n3gk22h's
-	// shape): go waits for the compilers it starts before it exits, so nothing holds a pipe after it, and the budget's
-	// hard deadline ends the wait if something did.
-	var processID int
-	defer func() { budget.groups.Delete(processID) }()
-	return childguard.CombinedOutput(command, childguard.Options{Unbounded: true, Started: func(pid int) { processID = pid; budget.groups.Store(pid, true) }})
+	// so exec reads the output to its end and a build slow to close its pipes under load isn't red by chance
+	// (#n3gk22h's shape): go waits for the compilers it starts before it exits, so nothing holds a pipe after it, and
+	// the budget's hard deadline ends the wait if something did.
+	var processId int
+	defer func() { budget.groups.Delete(processId) }()
+	return childguard.CombinedOutput(
+		command,
+		childguard.Options{Unbounded: true, Started: func(pid int) { processId = pid; budget.groups.Store(pid, true) }},
+	)
 }
 
 // TextGoProductInputs describes the actual text recipe for compiler-key checks.
@@ -1316,19 +2075,91 @@ func GrainGoProductInputs(name, compiler, compilerPlusPlus, report string) build
 	return grainGoInputs(name, compilerIdentity{compiler, compilerPlusPlus, report})
 }
 
-func auditCorpusFiles(t *testing.T, root string) []string {
-	t.Helper()
-	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
-	roots := []string{"stage1/cohere/markdownblocks"}
-	if Census() {
-		roots = []string{"."}
-	}
-	paths := corpusfiles.Repository(t, root, roots, patterns)
-	if Census() {
-		paths = append(paths, corpusfiles.Upstream(t, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{"CHANGELOG.md", "CONTRIBUTING.md", "README.md", "THIRD_PARTY_NOTICES.md", "TypeScript-shim", "editors", "internal", "schema", "swift"}, patterns)...)
-		paths = append(paths, corpusfiles.Upstream(t, filepath.Join(root, "cohere/TypeScript"), corpusfiles.TypeScriptGoCommit, []string{".github", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "README.md", "SECURITY.md", "SUPPORT.md", "packages", "tsc"}, patterns)...)
-	}
-	sort.Strings(paths)
+// auditCorpusDocuments are this package's own Markdown files, the audit corpus's repository part, as they're named
+// under stage1/cohere/markdownblocks. Each is read from its copy in oracles/testdata/auditcorpus, frozen at its bytes
+// in adamic f46a5cb7d3 with .txt after its name. Answers of cohere's Prettier fork are recorded once for these texts,
+// and the fork can't answer again, so the corpus doesn't follow an edit, and GAPS.md is edited whenever a gap moves:
+// its witnesses are read from the live file by the tests that hold them, never from here. The .txt keeps the copies out
+// of every Markdown walk, the census's below and markdowninline's among them.
+var auditCorpusDocuments = []string{
+	"GAPS.md",
+	"gaps/7_postfix_property.mutant.md",
+	"gaps/embedded_flow.md",
+	"gaps/embedded_jsonc.md",
+}
 
-	return paths
+// auditCorpusFile is one file of the audit corpus: its name, relative to the repository root, and the path it's read
+// from.
+type auditCorpusFile struct{ name, path string }
+
+// auditCorpusCopy is the path of the frozen copy of document, one of auditCorpusDocuments.
+func auditCorpusCopy(root, document string) string {
+	return filepath.Join(root, "stage1/cohere/markdownblocks/oracles/testdata/auditcorpus", document+".txt")
+}
+
+// auditCorpusFiles is the audit corpus's files in name order: auditCorpusDocuments, and under the census every other
+// Markdown file it reads.
+func auditCorpusFiles(test *testing.T, root string) []auditCorpusFile {
+	test.Helper()
+	var files []auditCorpusFile
+	frozen := map[string]bool{}
+	for _, document := range auditCorpusDocuments {
+		name := "stage1/cohere/markdownblocks/" + document
+		files = append(files, auditCorpusFile{name: name, path: auditCorpusCopy(root, document)})
+		frozen[name] = true
+	}
+	if Census() {
+		files = append(files, auditCorpusCensusFiles(test, root, frozen)...)
+	}
+	sort.Slice(files, func(left, right int) bool { return files[left].name < files[right].name })
+	return files
+}
+
+// auditCorpusCensusFiles is every Markdown file the census reads live, in the repository and in cohere's and
+// TypeScript's pinned trees, but for the frozen ones, which the census reads frozen like every run.
+func auditCorpusCensusFiles(test *testing.T, root string, frozen map[string]bool) []auditCorpusFile {
+	test.Helper()
+	var files []auditCorpusFile
+	patterns := []string{"*.md", "*.markdown", "*.mdown", "*.mkd"}
+	paths := corpusfiles.Repository(test, root, []string{"."}, patterns)
+	paths = append(
+		paths,
+		corpusfiles.Upstream(test, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{
+			"CHANGELOG.md",
+			"CONTRIBUTING.md",
+			"README.md",
+			"THIRD_PARTY_NOTICES.md",
+			"libraries/typescript_shim",
+			"editors",
+			"internal",
+			"schema",
+			"swift_language",
+		}, patterns)...,
+	)
+	paths = append(paths, corpusfiles.Upstream(
+		test,
+		filepath.Join(root, "cohere/libraries/typescript"),
+		corpusfiles.TypeScriptGoCommit,
+		[]string{
+			".github",
+			"CODE_OF_CONDUCT.md",
+			"CONTRIBUTING.md",
+			"README.md",
+			"SECURITY.md",
+			"SUPPORT.md",
+			"packages",
+			"tsc",
+		},
+		patterns,
+	)...)
+	for _, path := range paths {
+		name, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
+		}
+		if name = filepath.ToSlash(name); !frozen[name] {
+			files = append(files, auditCorpusFile{name: name, path: path})
+		}
+	}
+	return files
 }

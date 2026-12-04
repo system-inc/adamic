@@ -16,36 +16,41 @@ import (
 
 // Leak checks consume cached executable products, so a cache hit never needs
 // an in-memory lowered program or a build inside a leaf.
-func statementLeaks(t *testing.T, sanitized, release string, arguments ...string) string {
-	t.Helper()
+func statementLeaks(test *testing.T, sanitized, release string, arguments ...string) string {
+	test.Helper()
 	switch runtime.GOOS {
 	case "linux":
-		report := oracles.StatementExecute(t, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...)
+		report := oracles.StatementExecute(test, []string{"ASAN_OPTIONS=detect_leaks=1"}, sanitized, arguments...)
 		if report.ExitCode == 0 {
 			return ""
 		}
 		return fmt.Sprintf("exit %d\n%s", report.ExitCode, report.Stderr)
 	case "darwin":
-		report := oracles.StatementExecute(t, nil, "leaks", append([]string{"--atExit", "--", release}, arguments...)...)
+		report := oracles.StatementExecute(
+			test,
+			nil,
+			"leaks",
+			append([]string{"--atExit", "--", release}, arguments...)...,
+		)
 		if report.ExitCode == 0 {
 			return ""
 		}
 		return string(report.Stdout)
 	}
-	t.Fatalf("no leak check for %s", runtime.GOOS)
+	test.Fatalf("no leak check for %s", runtime.GOOS)
 	return ""
 }
 
 func statementProofKeys(count int) []string {
 	keys := make([]string, count)
-	for i := range keys {
-		keys[i] = fmt.Sprintf("stage1/cohere/tsprinter/statements_shards_test.go:proof:%d", i)
+	for index := range keys {
+		keys[index] = fmt.Sprintf("stage1/cohere/tsprinter/statements_shards_test.go:proof:%d", index)
 	}
 	return keys
 }
 
-func TestStatementsShardAssignmentStable(t *testing.T) {
-	t.Parallel()
+func TestStatementsShardAssignmentStable(test *testing.T) {
+	test.Parallel()
 	root, upstream := "/repository", "/typescript"
 	items := []oracles.PrinterCase{
 		{Label: root + "/stage1/a.ts:0:SourceFile"},
@@ -54,91 +59,108 @@ func TestStatementsShardAssignmentStable(t *testing.T) {
 		{Label: upstream + "/src/compiler/b.ts:0:SourceFile"},
 		{Label: "program-sequence"}, {Label: "program-sequence"},
 	}
-	before, err := oracles.StatementCaseKeys(items, root, upstream)
-	if err != nil {
-		t.Fatal(err)
+	before, statementCaseKeysError := oracles.StatementCaseKeys(items, root, upstream)
+	if statementCaseKeysError != nil {
+		test.Fatal(statementCaseKeysError)
 	}
 	grown := append([]oracles.PrinterCase{{Label: root + "/bench/new.ts:0:SourceFile"}}, items...)
 	grown = append(grown, oracles.PrinterCase{Label: root + "/stage1/last.ts:0:SourceFile"})
-	after, err := oracles.StatementCaseKeys(grown, root, upstream)
-	if err != nil {
-		t.Fatal(err)
+	after, statementCaseKeysError := oracles.StatementCaseKeys(grown, root, upstream)
+	if statementCaseKeysError != nil {
+		test.Fatal(statementCaseKeysError)
 	}
-	for i, key := range before {
-		if key != after[i+1] {
-			t.Fatalf("added file moved case key: %q -> %q", key, after[i+1])
+	for index, key := range before {
+		if key != after[index+1] {
+			test.Fatalf("added file moved case key: %q -> %q", key, after[index+1])
 		}
 	}
 	// Workshop builds the oracle's outputs with its checkout and TypeScript source; a runner reads that product with
 	// both somewhere else, and Workshop's paths are gone (#tqrqx60). Every case keys as it did on Workshop.
-	product := t.TempDir()
-	data, err := json.Marshal(items)
-	if err != nil {
-		t.Fatal(err)
+	product := test.TempDir()
+	data, encodeError := json.Marshal(items)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	if err = os.WriteFile(filepath.Join(product, "cases.json"), data, 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(product, "cases.json"), data, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err = os.WriteFile(filepath.Join(product, "coverage.json"), []byte(`{"file_refusals":{"`+root+`/stage1/bad.ts":"`+root+`/stage1/bad.ts: refused"}}`), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		filepath.Join(product, "coverage.json"),
+		[]byte(`{"file_refusals":{"`+root+`/stage1/bad.ts":"`+root+`/stage1/bad.ts: refused"}}`),
+		0o644,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err = oracles.TSPrinterRewriteMetadata(product, root, upstream, true); err != nil {
-		t.Fatal(err)
+	if tsPrinterRewriteMetadataError := oracles.TsPrinterRewriteMetadata(
+		product,
+		root,
+		upstream,
+		true,
+	); tsPrinterRewriteMetadataError != nil {
+		test.Fatal(tsPrinterRewriteMetadataError)
 	}
 	for _, name := range []string{"cases.json", "coverage.json"} {
-		if stored, _ := os.ReadFile(filepath.Join(product, name)); bytes.Contains(stored, []byte(root+"/")) || bytes.Contains(stored, []byte(upstream+"/")) {
-			t.Fatalf("the product's %s names Workshop's paths: %s", name, stored)
+		stored, readError := os.ReadFile(filepath.Join(product, name))
+		if readError != nil {
+			test.Fatal(readError)
+		}
+		if bytes.Contains(stored, []byte(root+"/")) || bytes.Contains(stored, []byte(upstream+"/")) {
+			test.Fatalf("the product's %s names Workshop's paths: %s", name, stored)
 		}
 	}
-	data, err = os.ReadFile(filepath.Join(product, "cases.json"))
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(product, "cases.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var stored []oracles.PrinterCase
-	if err = json.Unmarshal(data, &stored); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &stored); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	runner, err := oracles.StatementCaseKeys(stored, "/srv/runner/adamic", "/opt/adamic-tools/typescript")
-	if err != nil {
-		t.Fatalf("a runner reading Workshop's product: %v", err)
+	runner, statementCaseKeysError := oracles.StatementCaseKeys(
+		stored,
+		"/srv/runner/adamic",
+		"/opt/adamic-tools/typescript",
+	)
+	if statementCaseKeysError != nil {
+		test.Fatalf("a runner reading Workshop's product: %v", statementCaseKeysError)
 	}
 	if strings.Join(runner, "\n") != strings.Join(before, "\n") {
-		t.Fatalf("a runner keys Workshop's product %q, Workshop %q", runner, before)
+		test.Fatalf("a runner keys Workshop's product %q, Workshop %q", runner, before)
 	}
 	// Exercise actual modulo assignment and its union, with enough cases for all shards.
 	keys := statementProofKeys(256)
-	old, err := oracles.StatementPartition(keys)
-	if err != nil {
-		t.Fatal(err)
+	old, statementPartitionError := oracles.StatementPartition(keys)
+	if statementPartitionError != nil {
+		test.Fatal(statementPartitionError)
 	}
 	added := append([]string{"stage1/new.ts:SourceFile:0"}, keys...)
-	next, err := oracles.StatementPartition(added)
-	if err != nil {
-		t.Fatal(err)
+	next, statementPartitionError := oracles.StatementPartition(added)
+	if statementPartitionError != nil {
+		test.Fatal(statementPartitionError)
 	}
 	owners := map[string]int{}
-	for n, ids := range old {
+	for index, ids := range old {
 		for _, id := range ids {
-			owners[keys[id]] = n
+			owners[keys[id]] = index
 		}
 	}
-	for n, ids := range next {
+	for index, ids := range next {
 		for _, id := range ids {
-			if owner, exists := owners[added[id]]; exists && owner != n {
-				t.Fatalf("added file moved %s from shard-%03d to shard-%03d", added[id], owner, n)
+			if owner, exists := owners[added[id]]; exists && owner != index {
+				test.Fatalf("added file moved %s from shard-%03d to shard-%03d", added[id], owner, index)
 			}
 		}
 	}
-	if _, err := oracles.StatementPartition(append(keys, keys[0])); err == nil {
-		t.Fatal("repeated stable key accepted")
+	if _, statementPartitionError := oracles.StatementPartition(append(keys, keys[0])); statementPartitionError == nil {
+		test.Fatal("repeated stable key accepted")
 	}
 }
 
-func statementShardSelection(t *testing.T) func(int) bool {
-	t.Helper()
-	selected, err := statementSelection(os.Getenv("ADAMIC_TEST_SHARD"))
-	if err != nil {
-		t.Fatal(err)
+func statementShardSelection(test *testing.T) func(int) bool {
+	test.Helper()
+	selected, statementSelectionError := statementSelection(os.Getenv("ADAMIC_TEST_SHARD"))
+	if statementSelectionError != nil {
+		test.Fatal(statementSelectionError)
 	}
 	return selected
 }
@@ -151,22 +173,22 @@ func statementSelection(value string) (func(int) bool, error) {
 	if len(parts) != 2 {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must be i/n, got %q", value)
 	}
-	i, e1 := strconv.Atoi(parts[0])
-	n, e2 := strconv.Atoi(parts[1])
-	if e1 != nil || e2 != nil || i < 0 || n <= 0 || i >= n {
+	index, e1 := strconv.Atoi(parts[0])
+	count, e2 := strconv.Atoi(parts[1])
+	if e1 != nil || e2 != nil || index < 0 || count <= 0 || index >= count {
 		return nil, fmt.Errorf("ADAMIC_TEST_SHARD must have 0 <= i < n, got %q", value)
 	}
-	return func(shard int) bool { return shard%n == i }, nil
+	return func(shard int) bool { return shard%count == index }, nil
 }
 
-func TestStatementsShardSelection(t *testing.T) {
-	t.Parallel()
-	for n := 1; n <= 2*oracles.StatementsAgainstGoAndPrettierShards; n++ {
+func TestStatementsShardSelection(test *testing.T) {
+	test.Parallel()
+	for boxes := 1; boxes <= 2*oracles.StatementsAgainstGoAndPrettierShards; boxes++ {
 		counts := make([]int, oracles.StatementsAgainstGoAndPrettierShards)
-		for i := 0; i < n; i++ {
-			selected, err := statementSelection(fmt.Sprintf("%d/%d", i, n))
-			if err != nil {
-				t.Fatal(err)
+		for box := 0; box < boxes; box++ {
+			selected, statementSelectionError := statementSelection(fmt.Sprintf("%d/%d", box, boxes))
+			if statementSelectionError != nil {
+				test.Fatal(statementSelectionError)
 			}
 			for shard := range counts {
 				if selected(shard) {
@@ -176,22 +198,22 @@ func TestStatementsShardSelection(t *testing.T) {
 		}
 		for shard, count := range counts {
 			if count != 1 {
-				t.Fatalf("%d boxes: shard-%03d selected %d times", n, shard, count)
+				test.Fatalf("%d boxes: shard-%03d selected %d times", boxes, shard, count)
 			}
 		}
 	}
-	selected, err := statementSelection("")
-	if err != nil {
-		t.Fatal(err)
+	selected, statementSelectionError := statementSelection("")
+	if statementSelectionError != nil {
+		test.Fatal(statementSelectionError)
 	}
 	for shard := 0; shard < oracles.StatementsAgainstGoAndPrettierShards; shard++ {
 		if !selected(shard) {
-			t.Fatalf("unset selection omitted shard-%03d", shard)
+			test.Fatalf("unset selection omitted shard-%03d", shard)
 		}
 	}
 	for _, value := range []string{"bad", "0", "-1/2", "2/2", "0/0", "0/2/3"} {
-		if _, err := statementSelection(value); err == nil {
-			t.Fatalf("accepted invalid selector %q", value)
+		if _, statementSelectionError := statementSelection(value); statementSelectionError == nil {
+			test.Fatalf("accepted invalid selector %q", value)
 		}
 	}
 }
@@ -204,18 +226,18 @@ func statementDisagreement(name string, result oracles.Run, want string, labels 
 		return nil
 	}
 	gotLines, wantLines := strings.Split(string(result.Stdout), "\n"), strings.Split(want, "\n")
-	for i := 0; i < max(len(gotLines), len(wantLines)); i++ {
+	for index := 0; index < max(len(gotLines), len(wantLines)); index++ {
 		got, expected := "", ""
-		if i < len(gotLines) {
-			got = gotLines[i]
+		if index < len(gotLines) {
+			got = gotLines[index]
 		}
-		if i < len(wantLines) {
-			expected = wantLines[i]
+		if index < len(wantLines) {
+			expected = wantLines[index]
 		}
 		if got != expected {
-			label := fmt.Sprintf("line %d", i+1)
-			if i < len(labels) {
-				label = labels[i]
+			label := fmt.Sprintf("line %d", index+1)
+			if index < len(labels) {
+				label = labels[index]
 			}
 			return fmt.Errorf("%s %s: %s", name, label, firstDifference(got, expected))
 		}
@@ -225,88 +247,122 @@ func statementDisagreement(name string, result oracles.Run, want string, labels 
 
 // A real Node run passes first. A child test process then plants one changed
 // answer and takes the same fatal comparison path as the production leaves.
-func TestStatementsShardDisagreement(t *testing.T) {
-	t.Parallel()
-	const count, plantedID = 256, 17
-	partition, err := oracles.StatementPartition(statementProofKeys(count))
-	if err != nil {
-		t.Fatal(err)
+func TestStatementsShardDisagreement(test *testing.T) {
+	test.Parallel()
+	const count = 256
+	const plantedId = 17
+	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
+	if statementPartitionError != nil {
+		test.Fatal(statementPartitionError)
 	}
 	target := -1
 	for number, ids := range partition {
 		for _, id := range ids {
-			if id == plantedID {
+			if id == plantedId {
 				target = number
 			}
 		}
 	}
 	if target < 0 {
-		t.Fatal("planted case absent")
+		test.Fatal("planted case absent")
 	}
-	binary, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	binary, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
-	result := oracles.StatementExecute(t, []string{"ADAMIC_STATEMENTS_SHARD_PROOF=1", "ADAMIC_TEST_SHARD="}, binary, "-test.run=^TestStatementsAgainstGoAndPrettier_[0-9]{3}$", "-test.v", "-test.parallel=4", "-test.timeout=75s")
+	result := oracles.StatementExecute(
+		test,
+		[]string{"ADAMIC_STATEMENTS_SHARD_PROOF=1", "ADAMIC_TEST_SHARD="},
+		binary,
+		"-test.run=^TestStatementsAgainstGoAndPrettier_[0-9]{3}$",
+		"-test.v",
+		"-test.parallel=4",
+		"-test.timeout=75s",
+	)
 	name := fmt.Sprintf("TestStatementsAgainstGoAndPrettier_%03d", target)
-	if result.ExitCode != 1 || len(result.Stderr) != 0 || strings.Count(string(result.Stdout), "--- FAIL: TestStatementsAgainstGoAndPrettier_") != 1 || !strings.Contains(string(result.Stdout), "--- FAIL: "+name) || !strings.Contains(string(result.Stdout), "planted case 17") {
-		t.Fatalf("expected exactly %s to catch planted disagreement: exit %d stdout %s stderr %s", name, result.ExitCode, result.Stdout, result.Stderr)
+	if result.ExitCode != 1 ||
+		len(result.Stderr) != 0 ||
+		strings.Count(string(result.Stdout), "--- FAIL: TestStatementsAgainstGoAndPrettier_") != 1 ||
+		!strings.Contains(string(result.Stdout), "--- FAIL: "+name) ||
+		!strings.Contains(string(result.Stdout), "planted case 17") {
+		test.Fatalf(
+			"expected exactly %s to catch planted disagreement: exit %d stdout %s stderr %s",
+			name,
+			result.ExitCode,
+			result.Stdout,
+			result.Stderr,
+		)
 	}
-	t.Logf("planted case %d caught by exactly %s", plantedID, name)
-	return
+	test.Logf("planted case %d caught by exactly %s", plantedId, name)
 }
 
-func statementRunShardProof(t *testing.T, number int) {
-	t.Helper()
-	const count, plantedID = 256, 17
-	partition, err := oracles.StatementPartition(statementProofKeys(count))
-	if err != nil {
-		t.Fatal(err)
+func statementRunShardProof(test *testing.T, number int) {
+	test.Helper()
+	const count = 256
+	const plantedId = 17
+	partition, statementPartitionError := oracles.StatementPartition(statementProofKeys(count))
+	if statementPartitionError != nil {
+		test.Fatal(statementPartitionError)
 	}
 	ids := partition[number]
 
-	port, _ := filepath.Abs("statementsMain.ts")
-	var input, want strings.Builder
+	port, absolutePathError := filepath.Abs("statementsMain.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	var input strings.Builder
+	var want strings.Builder
 	var labels []string
 	local := -1
 	for position, id := range ids {
 		fmt.Fprintf(&input, ">const x=%d;\n", id)
 		fmt.Fprintf(&want, "ok\tconst x = %d;\\n\n", id)
 		labels = append(labels, fmt.Sprintf("planted case %d", id))
-		if id == plantedID {
+		if id == plantedId {
 			local = position
 		}
 	}
-	path := filepath.Join(t.TempDir(), "proof.txt")
-	if err := os.WriteFile(path, []byte(input.String()), 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "proof.txt")
+	if writeError := os.WriteFile(path, []byte(input.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	result := statementOnNode(t, port, "--cases", path, "80")
-	if err := statementDisagreement("Node", result, want.String(), labels); err != nil {
-		t.Fatal(err)
+	result := statementOnNode(test, port, "--cases", path, "80")
+	if statementDisagreementError := statementDisagreement(
+		"Node",
+		result,
+		want.String(),
+		labels,
+	); statementDisagreementError != nil {
+		test.Fatal(statementDisagreementError)
 	}
 	if local >= 0 {
 		rows := strings.Split(string(result.Stdout), "\n")
 		rows[local] = "ok\tplanted disagreement"
 		result.Stdout = []byte(strings.Join(rows, "\n"))
 	}
-	if err := statementDisagreement("Node", result, want.String(), labels); err != nil {
-		t.Fatal(err)
+	if statementDisagreementError := statementDisagreement(
+		"Node",
+		result,
+		want.String(),
+		labels,
+	); statementDisagreementError != nil {
+		test.Fatal(statementDisagreementError)
 	}
 }
 
-func TestStatementsShardUnionRejectsMissingAndRepeatedIDs(t *testing.T) {
-	t.Parallel()
+func TestStatementsShardUnionRejectsMissingAndRepeatedIds(test *testing.T) {
+	test.Parallel()
 	keys := statementProofKeys(256)
-	shards, err := oracles.StatementPartition(keys)
-	if err != nil {
-		t.Fatal(err)
+	shards, statementPartitionError := oracles.StatementPartition(keys)
+	if statementPartitionError != nil {
+		test.Fatal(statementPartitionError)
 	}
 	for _, name := range []string{"missing", "repeated", "extra", "shard-count"} {
-		t.Run(name, func(t *testing.T) {
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			changed := make([][]int, len(shards))
-			for i, ids := range shards {
-				changed[i] = append([]int(nil), ids...)
+			for index, ids := range shards {
+				changed[index] = append([]int(nil), ids...)
 			}
 			switch name {
 			case "missing":
@@ -318,76 +374,89 @@ func TestStatementsShardUnionRejectsMissingAndRepeatedIDs(t *testing.T) {
 			case "shard-count":
 				changed = changed[1:]
 			}
-			if err := oracles.StatementUnion(len(keys), changed); err == nil {
-				t.Fatal("invalid union accepted")
+			if statementUnionError := oracles.StatementUnion(len(keys), changed); statementUnionError == nil {
+				test.Fatal("invalid union accepted")
 			}
 		})
 	}
 }
 
 // Full-enumeration presence is checked in statementShards; leaves compare all their outcomes.
-func statementPrinterLibrary(t *testing.T, name string, result oracles.Run, specs string, embedded bool) {
-	t.Helper()
+func statementPrinterLibrary(test *testing.T, name string, result oracles.Run, specs string, embedded bool) {
+	test.Helper()
 	if result.ExitCode != 0 || len(result.Stderr) != 0 {
-		t.Fatalf("%s: exit %d stderr %s", name, result.ExitCode, result.Stderr)
+		test.Fatalf("%s: exit %d stderr %s", name, result.ExitCode, result.Stderr)
 	}
-	data, err := os.ReadFile(specs)
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(specs)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var cases []oracles.PrinterCase
-	if err := json.Unmarshal(data, &cases); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &cases); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	lines := strings.Split(strings.TrimSuffix(string(result.Stdout), "\n"), "\n")
 	if len(lines) != len(cases) {
-		t.Fatalf("%s: %d answers, want %d", name, len(lines), len(cases))
+		test.Fatalf("%s: %d answers, want %d", name, len(lines), len(cases))
 	}
-	records := oracles.UpstreamOutcomes(t)
+	records := oracles.UpstreamOutcomes(test)
 
 	escape := strings.NewReplacer("\\", "\\\\", "\n", "\\n", "\r", "\\r", "\t", "\\t")
 	differences, refusals := 0, 0
 	for index, item := range cases {
 		status, want := "ok", item.Want
 		for _, record := range records {
-			if record.Family != "statements" || !strings.HasSuffix(item.Label, record.Label) || record.Source != item.Source {
+			if record.Family != "statements" ||
+				!strings.HasSuffix(item.Label, record.Label) ||
+				record.Source != item.Source {
 				continue
 			}
 			if record.Go != item.Want {
-				t.Fatalf("%s: recorded Go outcome changed", record.Label)
+				test.Fatalf("%s: recorded Go outcome changed", record.Label)
 			}
 
-			errText := record.PrettierError
+			textError := record.PrettierError
 			want = record.Prettier
 			if embedded {
-				want, errText = record.Embedded, record.EmbeddedError
+				want, textError = record.Embedded, record.EmbeddedError
 			}
-			if errText != "" {
-				status, want = "error", errText
+			if textError != "" {
+				status, want = "error", textError
 				refusals++
 			} else {
 				differences++
 			}
 			if want == "" {
-				t.Fatalf("%s: missing %s outcome", record.Label, name)
+				test.Fatalf("%s: missing %s outcome", record.Label, name)
 			}
 			break
 		}
 		expected := status + "\t" + escape.Replace(want)
 		if lines[index] != expected {
-			t.Errorf("%s %s: %s", name, item.Label, firstDifference(lines[index], expected))
+			test.Errorf("%s %s: %s", name, item.Label, firstDifference(lines[index], expected))
 		}
 	}
-	t.Logf("%s: %d cases; %d exact upstream text differences, %d exact parser refusals, all other bytes match Go", name, len(cases), differences, refusals)
+	test.Logf(
+		"%s: %d cases; %d exact upstream text differences, %d exact parser refusals, all other bytes match Go",
+		name,
+		len(cases),
+		differences,
+		refusals,
+	)
 }
 
 func statementShardProofEnabled() bool { return os.Getenv("ADAMIC_STATEMENTS_SHARD_PROOF") == "1" }
 
-func statementOnNode(t *testing.T, path string, arguments ...string) oracles.Run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(oracles.Repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func statementOnNode(test *testing.T, path string, arguments ...string) oracles.Run {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(oracles.Repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return oracles.StatementExecute(t, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
+	return oracles.StatementExecute(
+		test,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }

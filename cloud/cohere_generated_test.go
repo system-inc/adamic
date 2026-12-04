@@ -1,0 +1,166 @@
+package cloud
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// cohereIgnoreEntry is one object entry of Cohere.jsonc's ignorePatterns. A plain string entry carries no kind.
+type cohereIgnoreEntry struct {
+	Pattern string `json:"pattern"`
+	Reason  string `json:"reason"`
+	Kind    string `json:"kind"`
+}
+
+// generatorOfReason reads the generator a generated entry's reason names: "Written by <path>", where the path is a
+// file or directory in the tree, optionally followed by 's.
+var generatorOfReason = regexp.MustCompile(`^Written by ([A-Za-z0-9_./-]+?)(?:'s)?[ ,]`)
+
+// jsoncComment is a line comment outside a string, and jsoncTrailingComma a comma before a closing bracket, the two
+// things Cohere.jsonc may hold that encoding/json refuses.
+var (
+	jsoncComment       = regexp.MustCompile(`(?m)^\s*//.*$`)
+	jsoncTrailingComma = regexp.MustCompile(`,(\s*[}\]])`)
+)
+
+// checkCohereGeneratedEntries holds every single-file generated entry in settings to its claim: the file is in the
+// tree, and the generator its reason names is in the tree and names the file in its own source, so an entry whose
+// generator stops writing its file fails here instead of hiding a hand-made file from cohere. A glob entry (npm's
+// lockfiles) names a tool outside the tree and is left to its own reason.
+func checkCohereGeneratedEntries(root string, settings []byte) []string {
+	cleaned := jsoncTrailingComma.ReplaceAll(jsoncComment.ReplaceAll(settings, nil), []byte("$1"))
+	var document struct {
+		IgnorePatterns []json.RawMessage `json:"ignorePatterns"`
+	}
+	if unmarshalError := json.Unmarshal(cleaned, &document); unmarshalError != nil {
+		return []string{fmt.Sprintf("Cohere.jsonc doesn't parse: %v", unmarshalError)}
+	}
+	problems := []string{}
+	generated := 0
+	for _, raw := range document.IgnorePatterns {
+		if bytes.HasPrefix(bytes.TrimSpace(raw), []byte(`"`)) {
+			continue
+		}
+		var entry cohereIgnoreEntry
+		if unmarshalError := json.Unmarshal(raw, &entry); unmarshalError != nil {
+			problems = append(problems, fmt.Sprintf("an ignore entry doesn't parse: %v", unmarshalError))
+			continue
+		}
+		if entry.Kind != "Generated" || strings.ContainsAny(entry.Pattern, "*?{[") {
+			continue
+		}
+		generated++
+		if _, statError := os.Stat(filepath.Join(root, filepath.FromSlash(entry.Pattern))); statError != nil {
+			problems = append(problems, fmt.Sprintf("%s is excluded as generated but isn't in the tree", entry.Pattern))
+			continue
+		}
+		match := generatorOfReason.FindStringSubmatch(entry.Reason)
+		if match == nil {
+			problems = append(
+				problems,
+				fmt.Sprintf("%s: its reason doesn't open with \"Written by <generator>\"", entry.Pattern),
+			)
+			continue
+		}
+		if !generatorNames(filepath.Join(root, filepath.FromSlash(match[1])), filepath.Base(entry.Pattern)) {
+			problems = append(
+				problems,
+				fmt.Sprintf("%s: %s doesn't name it, so nothing shows it still writes it", entry.Pattern, match[1]),
+			)
+		}
+	}
+	if generated == 0 {
+		problems = append(problems, "no single-file generated entry was read")
+	}
+	return problems
+}
+
+// generatorNames reports whether the generator at generator, a source file or a directory of them (its non-test files),
+// spells name in its source.
+func generatorNames(generator, name string) bool {
+	information, statError := os.Stat(generator)
+	if statError != nil {
+		return false
+	}
+	files := []string{generator}
+	if information.IsDir() {
+		entries, readError := os.ReadDir(generator)
+		if readError != nil {
+			return false
+		}
+		files = files[:0]
+		for _, entry := range entries {
+			if !entry.IsDir() && !strings.HasSuffix(entry.Name(), "_test.go") {
+				files = append(files, filepath.Join(generator, entry.Name()))
+			}
+		}
+	}
+	for _, file := range files {
+		source, readError := os.ReadFile(file)
+		if readError == nil && bytes.Contains(source, []byte(name)) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestCohereGeneratedEntriesNameTheirGenerators(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs("..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	settings, readError := os.ReadFile(filepath.Join(root, "Cohere.jsonc"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	for _, problem := range checkCohereGeneratedEntries(root, settings) {
+		test.Error(problem)
+	}
+}
+
+// TestCohereGeneratedEntriesCheckCanFail plants the two ways an entry goes stale, a generator that doesn't name the
+// file and a file that isn't there, and requires both to be reported.
+func TestCohereGeneratedEntriesCheckCanFail(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
+	writeFile := func(name, content string) {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if mkdirError := os.MkdirAll(filepath.Dir(path), 0o755); mkdirError != nil {
+			test.Fatal(mkdirError)
+		}
+		if writeError := os.WriteFile(path, []byte(content), 0o600); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+	writeFile("tools/make.py", "open('out/kept.json', 'w')\n")
+	writeFile("out/kept.json", "{}\n")
+	writeFile("out/orphan.json", "{}\n")
+	settings := `{
+    // a comment, as Cohere.jsonc may hold
+    "ignorePatterns": [
+        "review/**",
+        {"pattern": "out/kept.json", "reason": "Written by tools/make.py, which names it.", "kind": "Generated"},
+        {"pattern": "out/orphan.json", "reason": "Written by tools/make.py, which doesn't name it.", "kind": "Generated"},
+        {"pattern": "out/missing.json", "reason": "Written by tools/make.py's missing output.", "kind": "Generated"},
+    ],
+}`
+	problems := strings.Join(checkCohereGeneratedEntries(root, []byte(settings)), "\n")
+	for _, want := range []string{
+		"out/orphan.json: tools/make.py doesn't name it",
+		"out/missing.json is excluded as generated but isn't in the tree",
+	} {
+		if !strings.Contains(problems, want) {
+			test.Errorf("a stale entry went unreported: want %q in:\n%s", want, problems)
+		}
+	}
+	if strings.Contains(problems, "out/kept.json") {
+		test.Errorf("a sound entry was reported:\n%s", problems)
+	}
+}

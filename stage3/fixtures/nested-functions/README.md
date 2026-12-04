@@ -42,19 +42,19 @@ upstream source. The enclosing createScanner slice and introduced drivers are
 excluded from that body comparison. Source spans in each file identify the
 upstream declarations, not the introduced wrapper code.
 
-| Fixture | Form and exercised behavior |
-| --- | --- |
-| 01_scanner_frame | 24 sibling declarations, shared mutable scanner locals, closure object, hoisted setText/resetTokenState, generic lookahead/range helpers |
-| 02_scanner_digits | scanDigits calls sibling charCodeChecked/Unchecked; returned closures share position and tokenValue; independent scanner frames |
-| 03_scanner_hoisting | getText called before its declaration line |
-| 04_scanner_escaped_text | returned getText outlives its frame; two independent captured string parameters |
-| 05_scanner_reassigned_text | a captured let is assigned after the function value is saved |
-| 06_parser_token_state | sibling token reader observes writes by nextTokenWithoutCheck through the supplied scanner |
-| 07_binder_symbol_count | createSymbol mutates shared symbolCount; separate binder instances |
-| 08_checker_symbol_recursion | getSymbolPath recurses along ts.SyntaxKind.Identifier's parent symbols |
+| Fixture                          | Form and exercised behavior                                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 01_scanner_frame                 | 24 sibling declarations, shared mutable scanner locals, closure object, hoisted setText/resetTokenState, generic lookahead/range helpers             |
+| 02_scanner_digits                | scanDigits calls sibling charCodeChecked/Unchecked; returned closures share position and tokenValue; independent scanner frames                      |
+| 03_scanner_hoisting              | getText called before its declaration line                                                                                                           |
+| 04_scanner_escaped_text          | returned getText outlives its frame; two independent captured string parameters                                                                      |
+| 05_scanner_reassigned_text       | a captured let is assigned after the function value is saved                                                                                         |
+| 06_parser_token_state            | sibling token reader observes writes by nextTokenWithoutCheck through the supplied scanner                                                           |
+| 07_binder_symbol_count           | createSymbol mutates shared symbolCount; separate binder instances                                                                                   |
+| 08_checker_symbol_recursion      | getSymbolPath recurses along ts.SyntaxKind.Identifier's parent symbols                                                                               |
 | 09_checker_constituent_recursion | mutual call graph between getConstituentCount and getConstituentCountOfTypes through a reducer callback; union, intersection, alias and origin paths |
-| 10_checker_arrow_cleanup | original generic cleanup inside an arrow, with save/update/early-cleanup statements retained; restores enclosingDeclaration |
-| 11_scanner_method_wrapper | original getText inside an introduced method wrapper with a captured local |
+| 10_checker_arrow_cleanup         | original generic cleanup inside an arrow, with save/update/early-cleanup statements retained; restores enclosingDeclaration                          |
+| 11_scanner_method_wrapper        | original getText inside an introduced method wrapper with a captured local                                                                           |
 
 A scan of the pinned src/compiler found zero named declarations whose nearest
 function ancestor is a method. 11 therefore explicitly uses a driver method;
@@ -72,14 +72,14 @@ oracle/node.mjs runner, without an enum/namespace runner change.
 All eleven original-source Node runs exit 0 with empty stderr. Main compiles
 none: nine NotYet and two Refused. On the feature branch:
 
-| Fixtures | Observed result |
-| --- | --- |
-| 01, 09 | Refused: unchanged non-null assertions |
+| Fixtures   | Observed result                                                    |
+| ---------- | ------------------------------------------------------------------ |
+| 01, 09     | Refused: unchanged non-null assertions                             |
 | 02, 03, 04 | Compiler panic: `native: a store into the borrowed parameter text` |
-| 05, 07, 11 | Compiles; native stdout, stderr and exit match Node byte for byte |
-| 06 | NotYet: assignment expression with a number and a number |
-| 08 | Refused: non-boolean condition |
-| 10 | NotYet: value of type undefined |
+| 05, 07, 11 | Compiles; native stdout, stderr and exit match Node byte for byte  |
+| 06         | NotYet: assignment expression with a number and a number           |
+| 08         | Refused: non-boolean condition                                     |
+| 10         | NotYet: value of type undefined                                    |
 
 The schema has no compiler-crash outcome. The three panics are stored under
 Checker as an unsuccessful build, with their complete actual panic output in

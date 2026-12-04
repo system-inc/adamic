@@ -10,14 +10,14 @@ compiler-directory replay of the first head also records the equals,
 greater-than, and bar branches in `scan`, with `createScanner` as the
 recorded parent and top unit.
 
-| Branch or enclosing function | Adapted base position and disposition |
-| --- | --- |
-| Less-than | `scanner.ts:2195:68`, wrapped |
-| Equals | `scanner.ts:2224:68`, wrapped |
-| Greater-than | `scanner.ts:2246:68`, wrapped |
-| Bar | `scanner.ts:2286:68`, wrapped |
-| `skipTrivia` | `scanner.ts:711`, helper callback omitted |
-| `scanJsxToken` | `scanner.ts:3740`, keeps the overloaded callback |
+| Branch or enclosing function | Adapted base position and disposition            |
+| ---------------------------- | ------------------------------------------------ |
+| Less-than                    | `scanner.ts:2195:68`, wrapped                    |
+| Equals                       | `scanner.ts:2224:68`, wrapped                    |
+| Greater-than                 | `scanner.ts:2246:68`, wrapped                    |
+| Bar                          | `scanner.ts:2286:68`, wrapped                    |
+| `skipTrivia`                 | `scanner.ts:711`, helper callback omitted        |
+| `scanJsxToken`               | `scanner.ts:3740`, keeps the overloaded callback |
 
 The Nov 22 ruling on #bbssdcy allows a monomorphic wrapper because the
 private helper uses the callback only in a presence guard and a direct call.

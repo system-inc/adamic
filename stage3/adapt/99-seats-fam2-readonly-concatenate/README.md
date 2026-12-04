@@ -5,11 +5,11 @@ The three refusal-scan sites are in createTypeChecker in checker.ts.
 The probes cleared all three with no replacement stop. No site was
 left out. The site and unit censuses are owed on the build machines.
 
-| Applied site | Readonly local |
-| --- | --- |
-| 14227:68 | restParams in expandSignatureParametersWithTupleMembers |
-| 49764:63 | semanticDiagnostics in getDiagnosticsWorker, deferred |
-| 49770:62 | semanticDiagnostics in getDiagnosticsWorker, current |
+| Applied site | Readonly local                                          |
+| ------------ | ------------------------------------------------------- |
+| 14227:68     | restParams in expandSignatureParametersWithTupleMembers |
+| 49764:63     | semanticDiagnostics in getDiagnosticsWorker, deferred   |
+| 49770:62     | semanticDiagnostics in getDiagnosticsWorker, current    |
 
 The map in core.ts writes its fresh result with one push. The local
 restParams supplies that array to concatenate and has no writer.

@@ -2,6 +2,7 @@ package buildcache
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -30,7 +31,9 @@ func traceDirectory() string {
 
 func mark(event, id string) {
 	if traceDirectory() != "" {
-		_ = syscall.Access(traceMarker+event+"/"+id, 0)
+		// Ignored: the marker is this call, which strace prints beside the thread whatever it returns; no
+		// /adamic-trace exists, so the access failing is the marker working, and Settle reads only the printed line.
+		syscall.Access(traceMarker+event+"/"+id, 0)
 	}
 }
 
@@ -47,6 +50,9 @@ func Tracing() bool {
 	return traceDirectory() != ""
 }
 
+// keyingNow is how many traced keyings this process is running: a test asks it whether a look ran as keying.
+var keyingNow atomic.Int64
+
 // keying runs compute on one thread between a key-begin and a key-end marker; the processes it starts are its own.
 func keying(compute func()) {
 	if traceDirectory() == "" {
@@ -61,9 +67,6 @@ func keying(compute func()) {
 	defer keyingNow.Add(-1)
 	compute()
 }
-
-// keyingNow is how many traced keyings this process is running: a test asks it whether a look ran as keying.
-var keyingNow atomic.Int64
 
 // The make files run what they look up about this machine as keying, and journal a product they read as found, through
 // these hooks (make_relative.go).
@@ -107,8 +110,8 @@ type journalEntry struct {
 	// build's, keyed in its recipe (leanRecipeOf). Empty for buildcache's own lean builds.
 	LeanCaller string `json:"leanCaller,omitempty"`
 	// Handed and Temporary are a LeanProductOf build's handed paths, as absolute roots, and its process's temporary
-	// directory: the places a read of its may not be keyed under by its spelling (refusedHandedRead). Temporary is empty
-	// for every other build.
+	// directory: the places a read of its may not be keyed under by its spelling (refusedHandedRead). Temporary is
+	// empty for every other build.
 	Handed    []string `json:"handed,omitempty"`
 	Temporary string   `json:"temporary,omitempty"`
 }
@@ -125,7 +128,10 @@ func journal(entry journalEntry) {
 	}
 	journalProcess.Do(func() {
 		own := journalEntry{Event: "process", Process: os.Getpid()}
-		own.Executable, _ = os.Executable()
+		// A process that can't name its executable journals none: Settle reads one only when it is there.
+		if executable, executableError := os.Executable(); executableError == nil {
+			own.Executable = executable
+		}
 		if info, ok := debug.ReadBuildInfo(); ok {
 			own.Package = info.Path
 			for _, setting := range info.Settings {
@@ -139,16 +145,23 @@ func journal(entry journalEntry) {
 }
 
 func appendJournal(directory string, entry journalEntry) {
-	line, err := json.Marshal(entry)
-	if err != nil {
+	line, encodeError := json.Marshal(entry)
+	if encodeError != nil {
 		return
 	}
-	file, err := os.OpenFile(filepath.Join(directory, "journal.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
+	file, openError := os.OpenFile(
+		filepath.Join(directory, "journal.jsonl"),
+		os.O_CREATE|os.O_APPEND|os.O_WRONLY,
+		0o644,
+	)
+	if openError != nil {
 		return
 	}
-	file.Write(append(line, '\n'))
-	file.Close()
+	_, writeError := file.Write(append(line, '\n'))
+	if lost := errors.Join(writeError, file.Close()); lost != nil {
+		// Settle refuses a build whose entry is lost; the build log says which entry and why.
+		note("trace journal %s lost its %s entry: %v", directory, entry.Event, lost)
+	}
 }
 
 // pendingDirectory holds the products this trace built and hasn't settled yet, by name key: every process under the

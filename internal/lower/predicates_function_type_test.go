@@ -23,16 +23,16 @@ import (
 // Node prints undefined. Honest programs agree with Node, a generic claim checked against the target
 // its call resolved to among them. Mutant: the call through a function type left unchecked, which
 // reddens every lie.
-func TestFunctionTypeClaimIsCheckedAtTheCall(t *testing.T) {
-	t.Parallel()
+func TestFunctionTypeClaimIsCheckedAtTheCall(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"param_honest", "iface_honest", "trycast"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile("testdata/predicates_function_type/" + name + ".ts")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile("testdata/predicates_function_type/" + name + ".ts")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			lowersAndAgreesWithNodeAs(t, string(source), ".ts")
+			lowersAndAgreesWithNodeAs(test, string(source), ".ts")
 		})
 	}
 	for _, lie := range []struct{ name, callee, where string }{
@@ -40,45 +40,64 @@ func TestFunctionTypeClaimIsCheckedAtTheCall(t *testing.T) {
 		{"iface_asserts_lie", "a.assertIdentifier", ":5:48"},
 		{"overload_checked_impl", "assert", ":4:101"},
 	} {
-		t.Run(lie.name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile("testdata/predicates_function_type/" + lie.name + ".ts")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(lie.name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile("testdata/predicates_function_type/" + lie.name + ".ts")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowerTypeScriptAssertionSource(t, string(source))
-			if err != nil {
-				t.Fatal(err)
+			program, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, string(source))
+			if lowerTypeScriptAssertionSourceError != nil {
+				test.Fatal(lowerTypeScriptAssertionSourceError)
 			}
-			directory := t.TempDir()
+			directory := test.TempDir()
 			binary := filepath.Join(directory, "native")
-			if err := native.Build(native.C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			if buildError := native.Build(
+				native.C(program),
+				binary,
+				native_runtime.Options{Sanitize: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			runner, err := filepath.Abs("../../oracle/node.mjs")
-			if err != nil {
-				t.Fatal(err)
+			runner, absolutePathError := filepath.Abs("../../oracle/node.mjs")
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			generated := filepath.Join(directory, "generated.mjs")
-			if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 			prefix := "adamic: panic: predicate " + lie.callee + " at "
 			suffix := lie.where + " asserts branch: source Node, target Identifier\n"
-			for _, command := range []*exec.Cmd{exec.Command(binary), exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated)} {
+			for _, command := range []*exec.Cmd{
+				exec.Command(binary),
+				exec.Command("node", "--disable-warning=ExperimentalWarning", runner, generated),
+			} {
 				command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-				var out, errs bytes.Buffer
+				var out bytes.Buffer
+				var errs bytes.Buffer
 				command.Stdout, command.Stderr = &out, &errs
 				code := 0
-				if err := command.Run(); err != nil {
+				if runError := command.Run(); runError != nil {
 					var exit *exec.ExitError
-					if !errors.As(err, &exit) {
-						t.Fatal(err)
+					if !errors.As(runError, &exit) {
+						test.Fatal(runError)
 					}
 					code = exit.ExitCode()
 				}
-				if code != 70 || out.Len() != 0 || !strings.HasPrefix(errs.String(), prefix) || !strings.HasSuffix(errs.String(), suffix) {
-					t.Fatalf("%s: exit %d stdout %q stderr %q; want 70 and %q...%q", command.Path, code, out.String(), errs.String(), prefix, suffix)
+				if code != 70 ||
+					out.Len() != 0 ||
+					!strings.HasPrefix(errs.String(), prefix) ||
+					!strings.HasSuffix(errs.String(), suffix) {
+					test.Fatalf(
+						"%s: exit %d stdout %q stderr %q; want 70 and %q...%q",
+						command.Path,
+						code,
+						out.String(),
+						errs.String(),
+						prefix,
+						suffix,
+					)
 				}
 			}
 		})
@@ -98,27 +117,38 @@ func TestFunctionTypeClaimIsCheckedAtTheCall(t *testing.T) {
 // overload's implementation rule dropped, which lets overload_union_impl's argument through to the
 // census proof's refusal of its result; libraryFilterContract answering false, which refuses
 // forward_filter again.
-func TestFunctionTypeClaimKeepsWhatTheCallCantCheck(t *testing.T) {
-	t.Parallel()
+func TestFunctionTypeClaimKeepsWhatTheCallCantCheck(test *testing.T) {
+	test.Parallel()
 	read := func(name string) string {
-		source, err := os.ReadFile("testdata/predicates_function_type/" + name + ".ts")
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile("testdata/predicates_function_type/" + name + ".ts")
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		return string(source)
 	}
 	for _, refusal := range []struct{ name, what string }{
 		{"forward_find", `an unproven predicate argument for parameter predicate (argument "test")`},
-		{"overload_union_impl", `an unproven predicate argument for parameter assert (argument "(node: Node): void => {}")`},
-		{"overload_optional_impl", `an unproven predicate argument for parameter assert (argument "(node: Node): void => {}")`},
+		{
+			"overload_union_impl",
+			`an unproven predicate argument for parameter assert (argument "(node: Node): void => {}")`,
+		},
+		{
+			"overload_optional_impl",
+			`an unproven predicate argument for parameter assert (argument "(node: Node): void => {}")`,
+		},
 	} {
-		_, err := lowerTypeScriptAssertionSource(t, read(refusal.name))
+		_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, read(refusal.name))
 		var refused *Refused
-		if !errors.As(err, &refused) || refused.What != refusal.what {
-			t.Errorf("%s: want refused as %q in .ts, got %v", refusal.name, refusal.what, err)
+		if !errors.As(lowerTypeScriptAssertionSourceError, &refused) || refused.What != refusal.what {
+			test.Errorf(
+				"%s: want refused as %q in .ts, got %v",
+				refusal.name,
+				refusal.what,
+				lowerTypeScriptAssertionSourceError,
+			)
 		}
 	}
-	lowersAndAgreesWithNodeAs(t, read("forward_filter"), ".ts")
+	lowersAndAgreesWithNodeAs(test, read("forward_filter"), ".ts")
 	// A method's check reads the method off the receiver after the arguments, and JavaScript reads it
 	// before them, so arguments that run code stop it: method_order swaps the method in an argument, and
 	// Node calls the old one (Lower's must 1); getter_order swaps it in a class's getter, read through a
@@ -128,21 +158,31 @@ func TestFunctionTypeClaimKeepsWhatTheCallCantCheck(t *testing.T) {
 	// prints "new" and Node "old"; the union test dropped, where union.ts lowers.
 	for _, pending := range []struct{ name, what string }{
 		// The untagged road (#0wewj9w) moved this past "checked predicate overload target" to the narrowed read.
-		{"untagged", "main.ts:4:84: stage 0 can't lower a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables yet"},
+		{
+			"untagged",
+			"main.ts:4:84: stage 0 can't lower a narrowed union member whose object tag cannot be checked with typeof; keep differently held object kinds in separately typed variables yet",
+		},
 		{"method_order", "a checked method claim whose arguments can run code before the method is read"},
 		{"getter_order", "a checked method claim whose arguments can run code before the method is read"},
 		{"union", "a call narrowing through a union or intersection of callables"},
 	} {
-		_, err := lowerTypeScriptAssertionSource(t, read(pending.name))
+		_, lowerTypeScriptAssertionSourceError := lowerTypeScriptAssertionSource(test, read(pending.name))
 		var notYet *NotYet
-		if !errors.As(err, &notYet) || !strings.Contains(err.Error(), pending.what) {
-			t.Errorf("%s: want NotYet with %q, got %v", pending.name, pending.what, err)
+		if !errors.As(lowerTypeScriptAssertionSourceError, &notYet) ||
+			!strings.Contains(lowerTypeScriptAssertionSourceError.Error(), pending.what) {
+			test.Errorf(
+				"%s: want NotYet with %q, got %v",
+				pending.name,
+				pending.what,
+				lowerTypeScriptAssertionSourceError,
+			)
 		}
 	}
-	_, err := lowerSource(t, read("iface_honest"))
+	_, lowerSourceError := lowerSource(test, read("iface_honest"))
 	var refused *Refused
-	if !errors.As(err, &refused) || refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
-		t.Errorf("iface_honest in .a: want the claim refused, got %v", err)
+	if !errors.As(lowerSourceError, &refused) ||
+		refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
+		test.Errorf("iface_honest in .a: want the claim refused, got %v", lowerSourceError)
 	}
 }
 
@@ -177,15 +217,19 @@ const wrapped: ModuleDeclaration = { kind: 268, flags: 16, original: other, name
 // argument proves. Called with a one-line kind test and with none, it agrees with Node. Mutant: the
 // parameter's call signatures read off the type with undefined left in, which refuses this as "an
 // unproven predicate argument for parameter nodeTest".
-func TestOptionalPredicateParameterTakesAProvenArgument(t *testing.T) {
-	t.Parallel()
-	lowersAndAgreesWithNodeAs(t, fmt.Sprintf(parseTreeSource, "?", `const found = getParseTreeNode(synthesized, isModuleDeclaration);
+func TestOptionalPredicateParameterTakesAProvenArgument(test *testing.T) {
+	test.Parallel()
+	lowersAndAgreesWithNodeAs(
+		test,
+		fmt.Sprintf(parseTreeSource, "?", `const found = getParseTreeNode(synthesized, isModuleDeclaration);
 console.log(found === undefined ? "none" : String(found.kind));
 const unmatched = getParseTreeNode(wrapped, isModuleDeclaration);
 console.log(unmatched === undefined ? "none" : String(unmatched.kind));
 const untested = getParseTreeNode(synthesized);
 console.log(untested === undefined ? "none" : String(untested.kind));
-console.log(String(getParseTreeNode(undefined, isModuleDeclaration) === undefined));`), ".ts")
+console.log(String(getParseTreeNode(undefined, isModuleDeclaration) === undefined));`),
+		".ts",
+	)
 }
 
 // The optional mark changes nothing else: each argument is admitted or refused for an optional
@@ -193,15 +237,15 @@ console.log(String(getParseTreeNode(undefined, isModuleDeclaration) === undefine
 // proves is a checked closure, and in .a, where it's refused. A let that's reassigned can hold any
 // function of its type, so it's refused in both. Mutant: the fix reverted, where every optional row
 // is refused as an unproven argument and the honest and lying .ts rows stop matching their twins.
-func TestOptionalPredicateParameterMatchesItsRequiredTwin(t *testing.T) {
-	t.Parallel()
-	outcome := func(err error) string {
+func TestOptionalPredicateParameterMatchesItsRequiredTwin(test *testing.T) {
+	test.Parallel()
+	outcome := func(sourceError error) string {
 		var refused *Refused
-		if errors.As(err, &refused) {
+		if errors.As(sourceError, &refused) {
 			return "refused: " + refused.What
 		}
-		if err != nil {
-			return err.Error()
+		if sourceError != nil {
+			return sourceError.Error()
 		}
 		return "admitted"
 	}
@@ -209,23 +253,27 @@ func TestOptionalPredicateParameterMatchesItsRequiredTwin(t *testing.T) {
 		{"proven", `const found = getParseTreeNode(synthesized, isModuleDeclaration);
 console.log(found === undefined ? "none" : String(found.kind));`, "admitted", "admitted"},
 		{"lying arrow", `const found = getParseTreeNode(synthesized, (node: Node): node is ModuleDeclaration => true);
-console.log(found === undefined ? "none" : String(found.kind));`, "admitted", `refused: an unproven predicate argument for parameter nodeTest (argument "(node: Node): node is ModuleDeclaration => true")`},
+console.log(found === undefined ? "none" : String(found.kind));`, "admitted",
+			`refused: an unproven predicate argument for parameter nodeTest ` +
+				`(argument "(node: Node): node is ModuleDeclaration => true")`},
 		{"reassigned let", `let test = (node: Node): node is ModuleDeclaration => node.kind === 268;
 test = (node: Node): node is ModuleDeclaration => true;
 const found = getParseTreeNode(synthesized, test);
-console.log(found === undefined ? "none" : String(found.kind));`, `refused: an unproven predicate argument for parameter nodeTest (argument "test")`, `refused: an unproven predicate argument for parameter nodeTest (argument "test")`},
+console.log(found === undefined ? "none" : String(found.kind));`,
+			`refused: an unproven predicate argument for parameter nodeTest (argument "test")`,
+			`refused: an unproven predicate argument for parameter nodeTest (argument "test")`},
 	} {
 		for _, mode := range []struct{ extension, want string }{{".ts", probe.typeScript}, {".a", probe.adamic}} {
-			t.Run(probe.name+mode.extension, func(t *testing.T) {
-				t.Parallel()
-				_, optionalErr := lowerSourceAs(t, fmt.Sprintf(parseTreeSource, "?", probe.calls), mode.extension)
-				_, requiredErr := lowerSourceAs(t, fmt.Sprintf(parseTreeSource, "", probe.calls), mode.extension)
-				optional, required := outcome(optionalErr), outcome(requiredErr)
+			test.Run(probe.name+mode.extension, func(test *testing.T) {
+				test.Parallel()
+				_, optionalError := lowerSourceAs(test, fmt.Sprintf(parseTreeSource, "?", probe.calls), mode.extension)
+				_, requiredError := lowerSourceAs(test, fmt.Sprintf(parseTreeSource, "", probe.calls), mode.extension)
+				optional, required := outcome(optionalError), outcome(requiredError)
 				if optional != required {
-					t.Fatalf("optional %q, required twin %q; want them to match", optional, required)
+					test.Fatalf("optional %q, required twin %q; want them to match", optional, required)
 				}
 				if optional != mode.want {
-					t.Fatalf("got %q for both; want %q", optional, mode.want)
+					test.Fatalf("got %q for both; want %q", optional, mode.want)
 				}
 			})
 		}
@@ -279,22 +327,27 @@ const nodes: readonly Node[] = [{ kind: 11 }, identifier, { kind: 80 }, { kind: 
 // Node, and with the claim trusted they met the census overload proof next, which refused a callback on
 // T served by one the implementation may call with any Node. #1w5bve2's block 3 (overloadCallbackUse,
 // #8n7eet3) serves it: this body calls test only with node, once node === undefined took undefined away,
-// so it agrees with Node too. Mutant: the implementation's type read as written, without looking through the parentheses and
-// undefined, which refuses both agreeing shapes as "there is no body proving this parameter".
-func TestOverloadPredicateOverOptionalCallback(t *testing.T) {
-	t.Parallel()
-	t.Run("assertNode", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, fmt.Sprintf(assertNodeSource, "Node"), ".ts")
+// so it agrees with Node too. Mutant: the implementation's type read as written, without looking through the
+// parentheses and undefined, which refuses both agreeing shapes as "there is no body proving this parameter".
+func TestOverloadPredicateOverOptionalCallback(test *testing.T) {
+	test.Parallel()
+	test.Run("assertNode", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, fmt.Sprintf(assertNodeSource, "Node"), ".ts")
 	})
-	t.Run("assertNode on T", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, fmt.Sprintf(assertNodeSource, "T"), ".ts")
+	test.Run("assertNode on T", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, fmt.Sprintf(assertNodeSource, "T"), ".ts")
 	})
-	t.Run("visitArrayWorker", func(t *testing.T) {
-		t.Parallel()
-		lowersAndAgreesWithNodeAs(t, fmt.Sprintf(visitArraySource, "((node: Node) => boolean) | undefined", "test === undefined || test(node)", `console.log(String(visitArrayWorker(nodes, isIdentifier, 0, 4).length));
-console.log(String(visitArrayWorker(nodes, isIdentifier, 2, 2).length));`), ".ts")
+	test.Run("visitArrayWorker", func(test *testing.T) {
+		test.Parallel()
+		lowersAndAgreesWithNodeAs(test, fmt.Sprintf(
+			visitArraySource,
+			"((node: Node) => boolean) | undefined",
+			"test === undefined || test(node)",
+			`console.log(String(visitArrayWorker(nodes, isIdentifier, 0, 4).length));
+console.log(String(visitArrayWorker(nodes, isIdentifier, 2, 2).length));`,
+		), ".ts")
 	})
 }
 
@@ -304,36 +357,52 @@ console.log(String(visitArrayWorker(nodes, isIdentifier, 2, 2).length));`), ".ts
 // it's refused. A let that's reassigned can hold any function of its type, so it's refused in both.
 // Mutant: the fix reverted, where the proven rows and the lying arrow in .ts are refused at the claim,
 // "there is no body proving this parameter", and stop matching their twins.
-func TestOverloadPredicateOverOptionalCallbackMatchesItsPlainTwin(t *testing.T) {
-	t.Parallel()
-	outcome := func(err error) string {
+func TestOverloadPredicateOverOptionalCallbackMatchesItsPlainTwin(test *testing.T) {
+	test.Parallel()
+	outcome := func(sourceError error) string {
 		var refused *Refused
-		if errors.As(err, &refused) {
+		if errors.As(sourceError, &refused) {
 			return "refused: " + refused.What
 		}
-		if err != nil {
-			return err.Error()
+		if sourceError != nil {
+			return sourceError.Error()
 		}
 		return "admitted"
 	}
 	for _, probe := range []struct{ name, calls, typeScript, adamic string }{
 		{"proven", `console.log(String(visitArrayWorker(nodes, isIdentifier, 0, 4).length));`, "admitted", "admitted"},
-		{"lying arrow", `console.log(String(visitArrayWorker(nodes, (node: Node): node is Identifier => true, 0, 4).length));`, "admitted", `refused: an unproven predicate argument for parameter test (argument "(node: Node): node is Identifier => true")`},
+		{
+			"lying arrow",
+			`console.log(String(visitArrayWorker(nodes, (node: Node): node is Identifier => true, 0, 4).length));`,
+			"admitted",
+			`refused: an unproven predicate argument for parameter test (argument "(node: Node): node is Identifier => true")`,
+		},
 		{"reassigned let", `let test = (node: Node): node is Identifier => node.kind === 80;
 test = (node: Node): node is Identifier => true;
-console.log(String(visitArrayWorker(nodes, test, 0, 4).length));`, `refused: an unproven predicate argument for parameter test (argument "test")`, `refused: an unproven predicate argument for parameter test (argument "test")`},
+console.log(String(visitArrayWorker(nodes, test, 0, 4).length));`,
+			`refused: an unproven predicate argument for parameter test (argument "test")`,
+			`refused: an unproven predicate argument for parameter test (argument "test")`},
 	} {
 		for _, mode := range []struct{ extension, want string }{{".ts", probe.typeScript}, {".a", probe.adamic}} {
-			t.Run(probe.name+mode.extension, func(t *testing.T) {
-				t.Parallel()
-				_, optionalErr := lowerSourceAs(t, fmt.Sprintf(visitArraySource, "((node: Node) => boolean) | undefined", "test === undefined || test(node)", probe.calls), mode.extension)
-				_, plainErr := lowerSourceAs(t, fmt.Sprintf(visitArraySource, "(node: Node) => boolean", "test(node)", probe.calls), mode.extension)
-				optional, plain := outcome(optionalErr), outcome(plainErr)
+			test.Run(probe.name+mode.extension, func(test *testing.T) {
+				test.Parallel()
+				_, optionalError := lowerSourceAs(test, fmt.Sprintf(
+					visitArraySource,
+					"((node: Node) => boolean) | undefined",
+					"test === undefined || test(node)",
+					probe.calls,
+				), mode.extension)
+				_, plainError := lowerSourceAs(
+					test,
+					fmt.Sprintf(visitArraySource, "(node: Node) => boolean", "test(node)", probe.calls),
+					mode.extension,
+				)
+				optional, plain := outcome(optionalError), outcome(plainError)
 				if optional != plain {
-					t.Fatalf("optional %q, plain twin %q; want them to match", optional, plain)
+					test.Fatalf("optional %q, plain twin %q; want them to match", optional, plain)
 				}
 				if optional != mode.want {
-					t.Fatalf("got %q for both; want %q", optional, mode.want)
+					test.Fatalf("got %q for both; want %q", optional, mode.want)
 				}
 			})
 		}
@@ -345,19 +414,30 @@ console.log(String(visitArrayWorker(nodes, test, 0, 4).length));`, `refused: an 
 // should on block 1). An argument of null reaches the body, which must test for it, so a widening that
 // takes null out too goes red here instead of opening the parameter silently. Mutant: plainCallbackType
 // looking through null as through undefined, which admits every row.
-func TestOverloadPredicateOverNullableCallbackStaysRefused(t *testing.T) {
-	t.Parallel()
+func TestOverloadPredicateOverNullableCallbackStaysRefused(test *testing.T) {
+	test.Parallel()
 	for _, implementation := range []struct{ name, test, guard string }{
 		{"null", "((node: Node) => boolean) | null", "test !== null && test(node)"},
-		{"null or undefined", "((node: Node) => boolean) | null | undefined", "test !== null && test !== undefined && test(node)"},
+		{
+			"null or undefined",
+			"((node: Node) => boolean) | null | undefined",
+			"test !== null && test !== undefined && test(node)",
+		},
 	} {
 		for _, extension := range []string{".ts", ".a"} {
-			t.Run(implementation.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, fmt.Sprintf(visitArraySource, implementation.test, implementation.guard, `console.log(String(visitArrayWorker(nodes, isIdentifier, 0, 4).length));`), extension)
+			test.Run(implementation.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, lowerSourceAsError := lowerSourceAs(test, fmt.Sprintf(
+					visitArraySource,
+					implementation.test,
+					implementation.guard,
+					`console.log(String(visitArrayWorker(nodes, isIdentifier, 0, 4).length));`,
+				), extension)
 				var refused *Refused
-				if !errors.As(err, &refused) || refused.What != "a type predicate whose return is not proven (there is no body proving this parameter)" {
-					t.Fatalf("want the overload's claim refused, got %v", err)
+				if !errors.As(lowerSourceAsError, &refused) ||
+					refused.What != "a type predicate whose return is not proven (there is no body "+
+						"proving this parameter)" {
+					test.Fatalf("want the overload's claim refused, got %v", lowerSourceAsError)
 				}
 			})
 		}

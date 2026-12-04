@@ -25,49 +25,50 @@ const repository = "../.."
 // knownFile lists the programs outside a package that broke their first line's promise when this test came (#7xsbxbk,
 // 53 on Oct 18), one a line as "<path>: <how it broke>", so a listed program that starts breaking another way is named
 // rather than sheltered (Node's must on 23a97e701c). It only shrinks (Node's ruling): a listed program that keeps its
-// promise again is named and must come off, and none is added. Each is its owner's to settle: its header updated, its directory exempted
-// as evidence, or the compiler's regression fixed.
+// promise again is named and must come off, and none is added. Each is its owner's to settle: its header updated, its
+// directory exempted as evidence, or the compiler's regression fixed.
 const knownFile = "known.txt"
 
 // evidenceDirectories hold dated evidence of what the compiler did on a given day, not live fixtures, so their programs
 // are exempt by directory (@system_adamic's ruling on #7xsbxbk); a live fixture of the same behavior belongs in
-// internal/oracle/testdata, which stays checked. TestTheEvidenceExemptionIsThoseThreeDirectories keeps it from spreading.
+// internal/oracle/testdata, which stays checked. TestTheEvidenceExemptionIsThoseThreeDirectories keeps it from
+// spreading.
 var evidenceDirectories = []string{"docs/verification", "notes", "review"}
 
-// TestProduct_Adamic declares the stage 0 compiler this package's test runs, so its unit is handed it; internal/native's
-// TestProduct_WASICompiler builds it (buildcache.AdamicOwner), and this one finds it.
-func TestProduct_Adamic(t *testing.T) {
-	t.Parallel()
-	buildcache.AdamicBuiltElsewhere(t)
+// TestProduct_Adamic declares the stage 0 compiler this package's test runs, so its unit is handed it;
+// internal/native's TestProduct_WasiCompiler builds it (buildcache.AdamicOwner), and this one finds it.
+func TestProduct_Adamic(test *testing.T) {
+	test.Parallel()
+	buildcache.AdamicBuiltElsewhere(test)
 }
 
 // Every .a program outside a Go package keeps the promise its first line makes, through stage 0's front end (adamic c:
 // the checker's proven types, then the refusal pass, stopping before C): a clean result or a "can't lower ... yet" stop
-// passes, since nothing was refused, and a program whose first line is "// a-check: refused <rule>" or "// a-check: type
-// error <code>" must fail exactly that way instead. A program inside a package is that package's to test. This was the
-// gate's a-check phase, which checked only the programs a change touched, so a compiler change that broke one it didn't
-// touch was never seen; here every program is checked whenever one of them or the compiler moves. The programs that
-// broke their promise when it came are known.txt's, which only shrinks; the evidence directories' are exempt. A
+// passes, since nothing was refused, and a program whose first line is "// a-check: refused <rule>" or "// a-check:
+// type error <code>" must fail exactly that way instead. A program inside a package is that package's to test. This was
+// the gate's a-check phase, which checked only the programs a change touched, so a compiler change that broke one it
+// didn't touch was never seen; here every program is checked whenever one of them or the compiler moves. The programs
+// that broke their promise when it came are known.txt's, which only shrinks; the evidence directories' are exempt. A
 // darwin program (darwin, below) stops at load on this box before anything checks it, so it is named and left to the
 // gate's a-check phase, which holds it to the darwin leg's record for the same tip and stays red when the record
 // carries no adamic c run for it.
-func TestEveryProgramOutsideAPackageKeepsItsPromise(t *testing.T) {
-	t.Parallel()
-	adamic := buildcache.Adamic(t)
-	programs, err := programsOutsidePackages(repository)
-	if err != nil {
-		t.Fatal(err)
+func TestEveryProgramOutsideAPackageKeepsItsPromise(test *testing.T) {
+	test.Parallel()
+	adamic := buildcache.Adamic(test)
+	programs, programsOutsidePackagesError := programsOutsidePackages(repository)
+	if programsOutsidePackagesError != nil {
+		test.Fatal(programsOutsidePackagesError)
 	}
 	programs = slices.DeleteFunc(programs, evidence)
 	if len(programs) == 0 {
-		t.Fatal("no .a program outside a package was found, so nothing was checked")
+		test.Fatal("no .a program outside a package was found, so nothing was checked")
 	}
 	broken := map[string]string{}
 	var darwinPrograms []string
 	var mutex sync.Mutex
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	work := make(chan string)
 	var workers sync.WaitGroup
@@ -76,7 +77,7 @@ func TestEveryProgramOutsideAPackageKeepsItsPromise(t *testing.T) {
 		go func() {
 			defer workers.Done()
 			for program := range work {
-				why, isDarwin := checked(t, adamic, program)
+				why, isDarwin := checked(test, adamic, program)
 				mutex.Lock()
 				switch {
 				case isDarwin:
@@ -97,30 +98,39 @@ func TestEveryProgramOutsideAPackageKeepsItsPromise(t *testing.T) {
 	// a-check phase holds it to the darwin leg's record for the same tip, which must carry its adamic c run.
 	slices.Sort(darwinPrograms)
 	for _, program := range darwinPrograms {
-		t.Logf("%s is darwin's: its imports reach apple/ and adamic c stopped with the platform missing; the darwin leg's record judges it", program)
+		test.Logf(
+			"%s is darwin's: its imports reach apple/ and adamic c stopped with the platform missing; the darwin leg's record judges it",
+			program,
+		)
 	}
-	known, err := readKnown(knownFile)
-	if err != nil {
-		t.Fatal(err)
+	known, readKnownError := readKnown(knownFile)
+	if readKnownError != nil {
+		test.Fatal(readKnownError)
 	}
 	for _, problem := range compare(programs, broken, known) {
-		t.Error(problem)
+		test.Error(problem)
 	}
 }
 
 // The evidence exemption is exactly docs/verification, notes and review, and a program is exempt only under one of
-// them, never a directory whose name merely starts the same: what @system_adamic ruled, so it can't spread. Mutants that
-// each fail it: a fourth directory exempted; a prefix taken as a directory.
-func TestTheEvidenceExemptionIsThoseThreeDirectories(t *testing.T) {
-	t.Parallel()
+// them, never a directory whose name merely starts the same: what @system_adamic ruled, so it can't spread. Mutants
+// that each fail it: a fourth directory exempted; a prefix taken as a directory.
+func TestTheEvidenceExemptionIsThoseThreeDirectories(test *testing.T) {
+	test.Parallel()
 	if want := []string{"docs/verification", "notes", "review"}; !slices.Equal(evidenceDirectories, want) {
-		t.Fatalf("exempt %q, want %q", evidenceDirectories, want)
+		test.Fatalf("exempt %q, want %q", evidenceDirectories, want)
 	}
-	for program, exempt := range map[string]bool{"notes/devirtualize/constructor_refused.a": true, "review/oct6/a.a": true,
-		"docs/verification/enums-open/probe.a": true, "notes2/a.a": false, "docs/other/a.a": false, "reviewer/a.a": false,
-		"stage3/drivers/notes/a.a": false} {
+	for program, exempt := range map[string]bool{
+		"notes/devirtualize/constructor_refused.a": true,
+		"review/oct6/a.a":                          true,
+		"docs/verification/enums-open/probe.a":     true,
+		"notes2/a.a":                               false,
+		"docs/other/a.a":                           false,
+		"reviewer/a.a":                             false,
+		"stage3/drivers/notes/a.a":                 false,
+	} {
 		if evidence(program) != exempt {
-			t.Errorf("%s exempt %v, want %v", program, evidence(program), exempt)
+			test.Errorf("%s exempt %v, want %v", program, evidence(program), exempt)
 		}
 	}
 }
@@ -130,9 +140,9 @@ func TestTheEvidenceExemptionIsThoseThreeDirectories(t *testing.T) {
 // import key dropped, so a platform stop in a program that never imports apple/ passes unchecked; the exit key dropped,
 // so an apple/ program that fails some other way passes unchecked; the walk cut to the program's own imports, so one
 // reaching apple/ through a helper file is judged broken; an import written inside a comment or a string taken as one.
-func TestADarwinProgramIsKnownByBothKeys(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
+func TestADarwinProgramIsKnownByBothKeys(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
 	for file, content := range map[string]string{
 		"examples/apple/app.a":    "import { Window } from 'apple/appkit/window';\nconst window = new Window();\n",
 		"examples/apple/helper.a": "export { Window } from 'apple/appkit/window';\n",
@@ -140,11 +150,11 @@ func TestADarwinProgramIsKnownByBothKeys(t *testing.T) {
 		"examples/plain.a":        "// imports 'apple/appkit/window' only in a comment\nconst text = \"import 'apple/x'\";\n",
 	} {
 		full := filepath.Join(root, file)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(full), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(full, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	for _, judged := range []struct {
@@ -158,40 +168,43 @@ func TestADarwinProgramIsKnownByBothKeys(t *testing.T) {
 		{"an apple/ import and another failure", "examples/apple/app.a", 1, false},
 		{"an apple/ import and a clean check", "examples/apple/app.a", 0, false},
 	} {
-		got, err := darwin(root, judged.program, judged.code)
-		if err != nil {
-			t.Fatalf("%s: %v", judged.name, err)
+		got, darwinError := darwin(root, judged.program, judged.code)
+		if darwinError != nil {
+			test.Fatalf("%s: %v", judged.name, darwinError)
 		}
 		if got != judged.darwin {
-			t.Errorf("%s: darwin %v, want %v", judged.name, got, judged.darwin)
+			test.Errorf("%s: darwin %v, want %v", judged.name, got, judged.darwin)
 		}
 	}
 }
 
 // evidence says whether a program sits under one of evidenceDirectories.
 func evidence(program string) bool {
-	return slices.ContainsFunc(evidenceDirectories, func(directory string) bool { return strings.HasPrefix(program, directory+"/") })
+	return slices.ContainsFunc(
+		evidenceDirectories,
+		func(directory string) bool { return strings.HasPrefix(program, directory+"/") },
+	)
 }
 
 // The test finds the programs it must and judges them as the gate did: a planted repository's programs outside a
 // package are found, a Go file under testdata making no package, and those in a package, its testdata, a submodule or
 // node_modules are not; each outcome is held to its first line; and known.txt only shrinks, naming a broken program it
 // doesn't list, a listed one that breaks another way than listed, a listed one that keeps its promise again, and a
-// listed one that's gone; and how a program broke is the same on every box, its absolute path taken off. Mutants that each fail it: a
-// Go file under testdata taken as a package; a program in a package's subdirectory taken as outside it; a submodule or
-// node_modules walked; a "can't lower" stop judged a failure; a refusal or a type error judged by its kind alone,
-// without its rule or code; a listed program compared by its path alone; a listed program that keeps its promise
-// passing; a gone listed path passing; the absolute path kept in how a program broke.
-func TestTheCheckFindsAndJudgesAsTheGateDid(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
+// listed one that's gone; and how a program broke is the same on every box, its absolute path taken off. Mutants that
+// each fail it: a Go file under testdata taken as a package; a program in a package's subdirectory taken as outside it;
+// a submodule or node_modules walked; a "can't lower" stop judged a failure; a refusal or a type error judged by its
+// kind alone, without its rule or code; a listed program compared by its path alone; a listed program that keeps its
+// promise passing; a gone listed path passing; the absolute path kept in how a program broke.
+func TestTheCheckFindsAndJudgesAsTheGateDid(test *testing.T) {
+	test.Parallel()
+	root := test.TempDir()
 	plant := func(path, content string) {
 		full := filepath.Join(root, path)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(full), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(full, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	plant("go.mod", "module example.com/a\n")
@@ -207,12 +220,12 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(t *testing.T) {
 	plant("stage3/node_modules/y.a", "an install's\n")
 	plant("notes/testdata/fixture.go", "package fixture\n")
 	plant("notes/testdata/c.a", "no package holds it\n")
-	programs, err := programsOutsidePackages(root)
-	if err != nil {
-		t.Fatal(err)
+	programs, programsOutsidePackagesError := programsOutsidePackages(root)
+	if programsOutsidePackagesError != nil {
+		test.Fatal(programsOutsidePackagesError)
 	}
 	if want := []string{"notes/deep/b.a", "notes/testdata/c.a", "stage3/drivers/a.a"}; !slices.Equal(programs, want) {
-		t.Fatalf("found %q, want %q", programs, want)
+		test.Fatalf("found %q, want %q", programs, want)
 	}
 	for _, judged := range []struct {
 		name, expect, stderr string
@@ -222,19 +235,34 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(t *testing.T) {
 		{"a clean check", "", "", 0, false},
 		{"a stop before C", "", "adamic: x.a:1:1: stage 0 can't lower node:process.Process.nextTick yet", 1, false},
 		{"a refusal unpromised", "", "adamic: x.a:1:1: Adamic 0.1 refuses 'callback', a variable", 1, true},
-		{"the refusal promised", "refused 'callback'", "adamic: x.a:1:1: Adamic 0.1 refuses 'callback', a variable", 1, false},
-		{"another refusal than promised", "refused 'other'", "adamic: x.a:1:1: Adamic 0.1 refuses 'callback', a variable", 1, true},
+		{
+			"the refusal promised",
+			"refused 'callback'",
+			"adamic: x.a:1:1: Adamic 0.1 refuses 'callback', a variable",
+			1,
+			false,
+		},
+		{
+			"another refusal than promised",
+			"refused 'other'",
+			"adamic: x.a:1:1: Adamic 0.1 refuses 'callback', a variable",
+			1,
+			true,
+		},
 		{"the type error promised", "type error TS2591", "x.a(1,1): error TS2591: Cannot find name", 1, false},
 		{"a type error promised and a clean check", "type error TS2591", "", 0, true},
 		{"another type error than promised", "type error TS2591", "x.a(1,1): error TS2304: Cannot find name", 1, true},
 		{"a failure", "", "adamic: panic", 2, true},
 	} {
 		if why := judge(judged.expect, judged.code, judged.stderr); (why != "") != judged.broken {
-			t.Errorf("%s: %q, want broken %v", judged.name, why, judged.broken)
+			test.Errorf("%s: %q, want broken %v", judged.name, why, judged.broken)
 		}
 	}
-	if why := stable("refused (adamic: "+root+"/stage3/a.a:1:28: Adamic 0.1 refuses 'callback')", root); why != "refused (adamic: stage3/a.a:1:28: Adamic 0.1 refuses 'callback')" {
-		t.Errorf("stable: %q, want the repository's path off it", why)
+	if why := stable(
+		"refused (adamic: "+root+"/stage3/a.a:1:28: Adamic 0.1 refuses 'callback')",
+		root,
+	); why != "refused (adamic: stage3/a.a:1:28: Adamic 0.1 refuses 'callback')" {
+		test.Errorf("stable: %q, want the repository's path off it", why)
 	}
 	programs = []string{"a.a", "b.a", "c.a", "d.a"}
 	problems := compare(programs, map[string]string{"a.a": "refused", "b.a": "refused", "d.a": "type error"},
@@ -246,7 +274,7 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(t *testing.T) {
 		"gone.a is on internal/acheck/known.txt and isn't a program outside a package: take it off",
 	}
 	if !slices.Equal(problems, want) {
-		t.Fatalf("named:\n%s\nwant:\n%s", strings.Join(problems, "\n"), strings.Join(want, "\n"))
+		test.Fatalf("named:\n%s\nwant:\n%s", strings.Join(problems, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -255,20 +283,20 @@ func TestTheCheckFindsAndJudgesAsTheGateDid(t *testing.T) {
 // submodule (a directory holding its own .git) or node_modules, which aren't the module's.
 func programsOutsidePackages(root string) ([]string, error) {
 	packages, programs := map[string]bool{}, []string{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		if entry.IsDir() {
 			switch {
 			case entry.Name() == ".git" || entry.Name() == "node_modules":
 				return filepath.SkipDir
 			case relative != ".":
-				if _, err := os.Lstat(filepath.Join(path, ".git")); err == nil {
+				if _, statError := os.Lstat(filepath.Join(path, ".git")); statError == nil {
 					return filepath.SkipDir
 				}
 			}
@@ -284,13 +312,15 @@ func programsOutsidePackages(root string) ([]string, error) {
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	if walkError != nil {
+		return nil, walkError
 	}
 	outside := []string{}
 	for _, program := range programs {
 		owned := false
-		for directory := filepath.ToSlash(filepath.Dir(program)); ; directory = filepath.ToSlash(filepath.Dir(directory)) {
+		for directory := filepath.ToSlash(
+			filepath.Dir(program),
+		); ; directory = filepath.ToSlash(filepath.Dir(directory)) {
 			if packages[directory] {
 				owned = true
 				break
@@ -309,11 +339,11 @@ func programsOutsidePackages(root string) ([]string, error) {
 
 // checked runs adamic c on program from the repository's root, as the gate did, and says how it broke its first
 // line's promise, "" when it kept it, or that it is darwin's, which this box can't check.
-func checked(t *testing.T, adamic, program string) (string, bool) {
-	t.Helper()
-	content, err := os.ReadFile(filepath.Join(repository, program))
-	if err != nil {
-		return err.Error(), false
+func checked(test *testing.T, adamic, program string) (string, bool) {
+	test.Helper()
+	content, readError := os.ReadFile(filepath.Join(repository, program))
+	if readError != nil {
+		return readError.Error(), false
 	}
 	header, _, _ := strings.Cut(string(content), "\n")
 	expect := ""
@@ -325,16 +355,16 @@ func checked(t *testing.T, adamic, program string) (string, bool) {
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	code := 0
-	if err := command.Run(); err != nil {
+	if runError := command.Run(); runError != nil {
 		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			return "running adamic c: " + err.Error(), false
+		if !errors.As(runError, &exit) {
+			return "running adamic c: " + runError.Error(), false
 		}
 		code = exit.ExitCode()
 	}
-	isDarwin, err := darwin(repository, program, code)
-	if err != nil {
-		return "reading its imports: " + err.Error(), false
+	isDarwin, darwinError := darwin(repository, program, code)
+	if darwinError != nil {
+		return "reading its imports: " + darwinError.Error(), false
 	}
 	if isDarwin {
 		return "", true
@@ -351,11 +381,11 @@ func darwin(root, program string, code int) (bool, error) {
 		return false, nil
 	}
 	graph := appleimports.New(func(file string) bool {
-		info, err := os.Stat(filepath.Join(root, filepath.FromSlash(file)))
-		return err == nil && info.Mode().IsRegular()
+		info, statError := os.Stat(filepath.Join(root, filepath.FromSlash(file)))
+		return statError == nil && info.Mode().IsRegular()
 	}, func(file string) (string, error) {
-		content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
-		return string(content), err
+		content, readError := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		return string(content), readError
 	})
 	return graph.Reaches(program)
 }
@@ -373,7 +403,8 @@ func judge(expect string, code int, stderr string) string {
 	kept := false
 	switch {
 	case strings.HasPrefix(expect, "refused"):
-		kept = outcome == "refused" && strings.Contains(stderr, strings.TrimSpace(strings.TrimPrefix(expect, "refused")))
+		kept = outcome == "refused" &&
+			strings.Contains(stderr, strings.TrimSpace(strings.TrimPrefix(expect, "refused")))
 	case strings.HasPrefix(expect, "type error"):
 		code := strings.TrimSpace(strings.TrimPrefix(expect, "type error"))
 		kept = outcome == "type error" && (code == "" || strings.Contains(stderr, "error "+code))
@@ -397,15 +428,16 @@ func judge(expect string, code int, stderr string) string {
 // stable is how a program broke as known.txt holds it: the same on every box, the repository's absolute path, which
 // adamic names in its first line, taken off.
 func stable(why, root string) string {
+	trimmed := why
 	for _, prefix := range []string{root + string(filepath.Separator), resolved(root) + string(filepath.Separator)} {
-		why = strings.ReplaceAll(why, prefix, "")
+		trimmed = strings.ReplaceAll(trimmed, prefix, "")
 	}
-	return why
+	return trimmed
 }
 
 // resolved is a path with every link on it followed, or the path itself when it can't be.
 func resolved(path string) string {
-	if real, err := filepath.EvalSymlinks(path); err == nil {
+	if real, resolveSymlinksError := filepath.EvalSymlinks(path); resolveSymlinksError == nil {
 		return real
 	}
 	return path
@@ -413,10 +445,12 @@ func resolved(path string) string {
 
 // readKnown reads known.txt, "<path>: <how it broke>" a line; blank lines and # comments are skipped.
 func readKnown(path string) (map[string]string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
+	file, openError := os.Open(path)
+	if openError != nil {
+		return nil, openError
 	}
+	// Ignored: the file is only read, and the scanner's error says whether the read was whole, so a failed close
+	// changes nothing this returns.
 	defer file.Close()
 	known := map[string]string{}
 	scanner := bufio.NewScanner(file)
@@ -454,7 +488,10 @@ func compare(programs []string, broken, known map[string]string) []string {
 	}
 	for path := range known {
 		if !slices.Contains(programs, path) {
-			problems = append(problems, path+" is on internal/acheck/"+knownFile+" and isn't a program outside a package: take it off")
+			problems = append(
+				problems,
+				path+" is on internal/acheck/"+knownFile+" and isn't a program outside a package: take it off",
+			)
 		}
 	}
 	slices.Sort(problems)

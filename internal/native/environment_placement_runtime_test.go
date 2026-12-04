@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-func TestEnvironmentMixedRegionStorage(t *testing.T) {
-	t.Parallel()
+func TestEnvironmentMixedRegionStorage(test *testing.T) {
+	test.Parallel()
 	const code = `#define ADAMIC_CANONICAL_CLOSURES 1
 #include "adamic.h"
 #include <assert.h>
@@ -46,28 +46,32 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "mixed-region")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "mixed-region")
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		t.Fatalf("mixed-region lifetime: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("mixed-region lifetime: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "mixed region released") {
-		t.Fatal(string(output))
+		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(t, code, binary); report != "" {
-		t.Fatal(report)
+	if report := leakcheck.Report(test, code, binary); report != "" {
+		test.Fatal(report)
 	}
-	t.Log(string(output))
+	test.Log(string(output))
 }
 
 // The shared road into the same loop (Runtime's should on #0h34h5w): an environment shared before a
 // Weak of its cell is made is never marked, since a shared header is never written, so free_one reaches
 // the cell loop through the gate's shared half alone. The same mutant reds it.
-func TestEnvironmentSharedCellsForgotten(t *testing.T) {
-	t.Parallel()
+func TestEnvironmentSharedCellsForgotten(test *testing.T) {
+	test.Parallel()
 	const code = `#define ADAMIC_CANONICAL_CLOSURES 1
 #include "adamic.h"
 #include <assert.h>
@@ -95,19 +99,23 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "shared-environment-cells")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "shared-environment-cells")
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		t.Fatalf("shared environment cells: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("shared environment cells: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "shared environment cells forgotten") {
-		t.Fatal(string(output))
+		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(t, code, binary); report != "" {
-		t.Fatal(report)
+	if report := leakcheck.Report(test, code, binary); report != "" {
+		test.Fatal(report)
 	}
 }
 
@@ -116,8 +124,8 @@ int main(void) {
 // the side table under the freed address for the next value made there to inherit. Mutant: free_one's
 // cell loop taken out, and the target still reads the freed cell (the assertion on it fails), while the
 // next weak made at that address may come back as the stale handle.
-func TestEnvironmentHeapCellsForgotten(t *testing.T) {
-	t.Parallel()
+func TestEnvironmentHeapCellsForgotten(test *testing.T) {
+	test.Parallel()
 	const code = `#define ADAMIC_CANONICAL_CLOSURES 1
 #include "adamic.h"
 #include <assert.h>
@@ -145,18 +153,22 @@ int main(void) {
  return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "heap-environment-cells")
-	if err := native.Build(code, binary, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "heap-environment-cells")
+	if buildError := native.Build(
+		code,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	output, err := exec.Command(binary).CombinedOutput()
-	if err != nil {
-		t.Fatalf("heap environment cells: %v %s", err, output)
+	output, combinedOutputError := exec.Command(binary).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("heap environment cells: %v %s", combinedOutputError, output)
 	}
 	if !strings.Contains(string(output), "heap environment cells forgotten") {
-		t.Fatal(string(output))
+		test.Fatal(string(output))
 	}
-	if report := leakcheck.Report(t, code, binary); report != "" {
-		t.Fatal(report)
+	if report := leakcheck.Report(test, code, binary); report != "" {
+		test.Fatal(report)
 	}
 }

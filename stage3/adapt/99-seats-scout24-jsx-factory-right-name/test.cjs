@@ -9,30 +9,48 @@ assert.equal(process.argv.length, 3, 'usage: node test.cjs <applied tree>');
 const tree = process.argv[2];
 const adapterRef = 'refs/stage3/99-seats-scout24-jsx-factory-right-name';
 function snapshot(side) {
-    return execFileSync('git', ['-C', tree, 'show', adapterRef + '-' + side + ':' + relative],
-        { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
+    return execFileSync('git', ['-C', tree, 'show', adapterRef + '-' + side + ':' + relative], {
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+    });
 }
 const before = snapshot('before');
 const after = snapshot('after');
 
 function compile(text) {
     const owners = [findOwner(text, 'createReactNamespace'), findOwner(text)];
-    const js = ts.transpileModule(owners.map(owner => owner.getText()).join('\n'), {
+    const js = ts.transpileModule(owners.map((owner) => owner.getText()).join('\n'), {
         compilerOptions: { target: ts.ScriptTarget.ES2020 },
     }).outputText;
-    return new Function('parseNodeFactory', 'setParent', 'getParseTreeNode', 'isQualifiedName', 'idText',
-        js + '\nreturn createJsxFactoryExpressionFromEntityName;');
+    return new Function(
+        'parseNodeFactory',
+        'setParent',
+        'getParseTreeNode',
+        'isQualifiedName',
+        'idText',
+        js + '\nreturn createJsxFactoryExpressionFromEntityName;',
+    );
 }
 
 const names = [
-    'React.createElement', 'a.b.c', 'h.__x', 'h.___x', '__a.__b', '_a._b',
-    'h.default', 'h.await', 'h.constructor', 'h.__proto__', String.raw`h.\u0061b`, 'h.__',
+    'React.createElement',
+    'a.b.c',
+    'h.__x',
+    'h.___x',
+    '__a.__b',
+    '_a._b',
+    'h.default',
+    'h.await',
+    'h.constructor',
+    'h.__proto__',
+    String.raw`h.\u0061b`,
+    'h.__',
 ];
-const cases = names.map(name => ({
+const cases = names.map((name) => ({
     name,
     entity: () => ts.parseIsolatedEntityName(name, ts.ScriptTarget.ES2020),
 }));
-for (const namespace of ['React', '__fallback']) {
+for(const namespace of ['React', '__fallback']) {
     cases.push({
         name: 'synthesized ' + namespace + '.createElement',
         entity: () => ts.factory.createQualifiedName(ts.factory.createIdentifier(namespace), 'createElement'),
@@ -40,7 +58,7 @@ for (const namespace of ['React', '__fallback']) {
 }
 
 function chain(node) {
-    if (ts.isPropertyAccessExpression(node)) {
+    if(ts.isPropertyAccessExpression(node)) {
         return [...chain(node.expression), ...chain(node.name)];
     }
     assert(ts.isIdentifier(node));
@@ -75,7 +93,7 @@ function run(instantiate, scenario) {
 
 const original = compile(before);
 const adapted = compile(after);
-for (const scenario of cases) {
+for(const scenario of cases) {
     const expected = run(original, scenario);
     assert.deepEqual(run(adapted, scenario), expected, scenario.name);
     console.log('PASS ' + scenario.name + ' ' + JSON.stringify(expected));

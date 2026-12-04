@@ -13,247 +13,320 @@ import (
 	"time"
 )
 
+var workerJsonDecodeMutants = []struct{ name, before, after string }{
+	{
+		"duplicate-first",
+		"object[key] = value(depth + 1);",
+		"const parsed = value(depth + 1); if (!Object.hasOwn(object, key)) object[key] = parsed;",
+	},
+	{"wrong-descriptor-cache", "workerDecodeWalkers.get(descriptor)", "workerDecodeWalkers.get(workerDecodeWalkers)"},
+	{"skip-depth-scan", "if(!withinWorkerJsonDepth(text)) return parseWorkerJson(text);", ""},
+	{"depth-128-accepted", "if(depth >= 128)", "if(depth >= 129)"},
+	{"missing-required", "if(field.optional) continue;", "if(field.optional || name === 'required') continue;"},
+	{
+		"reject-extra",
+		"const result = {};",
+		"const result = {}; if (Object.keys(value).some(name => !fields.some(field => field.name === name))) workerJsonMismatch(expected, path, value);",
+	},
+	{"reword-error", "missing field ${name}", "required field ${name} is missing"},
+	// Failure-path-only mutant; direct pin: TestWorkerDecodeJsonLazyScalarFailurePaths.
+	{
+		"lazy-scalar-index-plus-one",
+		"index === undefined ? parentPath : `${parentPath}[${index}]`",
+		"index === undefined ? parentPath : `${parentPath}[${index + 1}]`",
+	},
+}
+
 // Only find prepared products here; every owned case makes fresh backend observations.
-func runWorkerDecodeJSONShard(t *testing.T, shard int) {
+func runWorkerDecodeJsonShard(test *testing.T, shard int) {
 	family := "TestWorkerDecodeJSON"
-	if !workerJSONShardHasCases(family, shard) {
+	if !workerJsonShardHasCases(family, shard) {
 		return
 	}
 	for _, tool := range []string{"go", "clang", "node"} {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Fatalf("missing %s: %v", tool, err)
+		if _, lookPathError := exec.LookPath(tool); lookPathError != nil {
+			test.Fatalf("missing %s: %v", tool, lookPathError)
 		}
 	}
-	if err := exec.Command("node", "--input-type=module", "-e", "import {stripTypeScriptTypes,registerHooks} from 'node:module'; if(typeof stripTypeScriptTypes !== 'function'||typeof registerHooks !== 'function') process.exit(1)").Run(); err != nil {
-		t.Fatalf("missing Node 24 type stripping and module hooks: %v", err)
+	if runError := exec.Command(
+		"node",
+		"--input-type=module",
+		"-e",
+		"import {stripTypeScriptTypes,registerHooks} from 'node:module'; if(typeof stripTypeScriptTypes !== 'function'||typeof registerHooks !== 'function') process.exit(1)",
+	).Run(); runError != nil {
+		test.Fatalf("missing Node 24 type stripping and module hooks: %v", runError)
 	}
 	// Reads: internal/oracle/testdata/json_*.a
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs("../..")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	jsonTypesPath := ""
-	run := func(name string, args ...string) []byte {
-		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	run := func(name string, arguments ...string) []byte {
+		test.Helper()
+		timeoutContext, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, name, args...)
-		cmd.Dir = root
+		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command.Dir = root
 		if name == "node" {
-			for index, arg := range args {
-				if arg == "oracle/node.mjs" && index+1 < len(args) {
+			for index, argument := range arguments {
+				if argument == "oracle/node.mjs" && index+1 < len(arguments) {
 					if jsonTypesPath == "" {
-						jsonTypesPath = jsonTypes(t)
+						jsonTypesPath = jsonTypes(test)
 					}
-					cmd.Env = append(os.Environ(), "ADAMIC_JSON_TYPES="+jsonTypesPath)
+					command.Env = append(os.Environ(), "ADAMIC_JSON_TYPES="+jsonTypesPath)
 				}
 			}
 		}
-		var stdout, stderr bytes.Buffer
-		cmd.Stdout = &stdout
-		cmd.Stderr = &stderr
-		if err := cmd.Run(); err != nil {
-			t.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, args, err, &stdout, &stderr)
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
+		command.Stdout = &stdout
+		command.Stderr = &stderr
+		if runError := command.Run(); runError != nil {
+			test.Fatalf("%s %v: %v\nstdout: %s\nstderr: %s", name, arguments, runError, &stdout, &stderr)
 		}
 		return stdout.Bytes()
 	}
-	fixtures, err := filepath.Glob(filepath.Join(root, "internal/oracle/testdata/json_decode_*.a"))
-	if err != nil {
-		t.Fatal(err)
+	fixtures, globError := filepath.Glob(filepath.Join(root, "internal/oracle/testdata/json_decode_*.a"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	if len(fixtures) == 0 {
-		t.Fatal("no decodeJson fixtures selected")
+		test.Fatal("no decodeJson fixtures selected")
 	}
 	fixtures = append(fixtures, filepath.Join(root, "internal/worker/testdata/json_decode/fast_risks.a"))
 	for _, fixture := range fixtures {
-		if !workerJSONCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
+		if !workerJsonCaseOwns(family, shard, "fixture/"+filepath.Base(fixture)) {
 			continue
 		}
-		t.Run(filepath.Base(fixture), func(t *testing.T) {
-			directory := t.TempDir()
-			source, err := os.ReadFile(fixture)
-			if err != nil {
-				t.Fatal(err)
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
+		test.Run(filepath.Base(fixture), func(test *testing.T) {
+			directory := test.TempDir()
+			source, readError := os.ReadFile(fixture)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			entry := filepath.Join(directory, "entry.a")
-			write(t, entry, string(source)+"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
+			write(test, entry, string(source)+
+				"\nimport type { HttpRequest, HttpResponse } from 'adamic/http';\nexport function handle(request: HttpRequest): HttpResponse { return {status:200,headers:[],body:request.body}; }\n")
 			generated := filepath.Join(directory, "worker")
 			// Main's enumeration proof rejects these empty-object fixtures. Pin
 			// that same NotYet on both targets rather than bypassing its rule.
-			if name := filepath.Base(fixture); name == "json_decode_empty_object.a" || name == "json_decode_coverage_empty.a" {
-				compiler := workerCompilerProduct(t, nil, false)
-				for _, args := range [][]string{{"worker", entry, "--out", generated}, {"build", fixture, "-o", filepath.Join(directory, "native")}} {
-					command := exec.Command(compiler, args...)
+			if name := filepath.Base(
+				fixture,
+			); name == "json_decode_empty_object.a" || name == "json_decode_coverage_empty.a" {
+				compiler := workerCompilerProduct(test, nil, false)
+				for _, commandArguments := range [][]string{
+					{"worker", entry, "--out", generated},
+					{"build", fixture, "-o", filepath.Join(directory, "native")},
+				} {
+					command := exec.Command(compiler, commandArguments...)
 					command.Dir = root
-					output, err := command.CombinedOutput()
-					if err == nil || !bytes.Contains(output, []byte("stage 0 can't lower Object.keys on a non-object yet")) {
-						t.Fatalf("want main's empty-object enumeration NotYet for %v: %v\n%s", args, err, output)
+					output, combinedOutputError := command.CombinedOutput()
+					if combinedOutputError == nil ||
+						!bytes.Contains(output, []byte("stage 0 can't lower Object.keys on a non-object yet")) {
+						test.Fatalf(
+							"want main's empty-object enumeration NotYet for %v: %v\n%s",
+							commandArguments,
+							combinedOutputError,
+							output,
+						)
 					}
 				}
-				t.Log("Worker and native retain main's empty-object enumeration NotYet")
+				test.Log("Worker and native retain main's empty-object enumeration NotYet")
 				return
 			}
-			product := workerJSONProduct(t, "decode/"+filepath.Base(fixture), false)
+			product := workerJsonProduct(test, "decode/"+filepath.Base(fixture), false)
 			generated = filepath.Join(directory, "generated")
-			if err := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); err != nil {
-				t.Fatal(err)
+			if copyFileSystemError := os.CopyFS(
+				generated,
+				os.DirFS(filepath.Join(product, "worker")),
+			); copyFileSystemError != nil {
+				test.Fatal(copyFileSystemError)
 			}
 			native := filepath.Join(product, "native")
 			expected := run(native)
 			oracle := run("node", "--disable-warning=ExperimentalWarning", "oracle/node.mjs", fixture)
 			actual := run("node", "internal/worker/json_decode_run.mjs", filepath.Join(generated, "handler.mjs"))
 			if !bytes.Equal(expected, oracle) || !bytes.Equal(expected, actual) {
-				t.Fatalf("native:\n%s\nNode:\n%s\nWorker:\n%s", expected, oracle, actual)
+				test.Fatalf("native:\n%s\nNode:\n%s\nWorker:\n%s", expected, oracle, actual)
 			}
 			if filepath.Base(fixture) == "fast_risks.a" {
 				// Exercise the same explicit risks through the original parser too.
 				runtimePath := filepath.Join(generated, "adamic.mjs")
-				runtime, err := os.ReadFile(runtimePath)
-				if err != nil {
-					t.Fatal(err)
+				runtime, readError := os.ReadFile(runtimePath)
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				before := "const value = parseWorkerJsonFast(text);"
 				if strings.Count(string(runtime), before) != 1 {
-					t.Fatal("fast parser call target changed")
+					test.Fatal("fast parser call target changed")
 				}
-				write(t, runtimePath, strings.Replace(string(runtime), before, "const value = parseWorkerJson(text);", 1))
+				write(
+					test,
+					runtimePath,
+					strings.Replace(string(runtime), before, "const value = parseWorkerJson(text);", 1),
+				)
 				legacy := run("node", "internal/worker/json_decode_run.mjs", filepath.Join(generated, "handler.mjs"))
 				if !bytes.Equal(expected, legacy) {
-					t.Fatalf("legacy parser differs from native:\nnative: %s\nlegacy: %s", expected, legacy)
+					test.Fatalf("legacy parser differs from native:\nnative: %s\nlegacy: %s", expected, legacy)
 				}
-				t.Log("explicit duplicates, depth and UTF-16 risks agree across legacy parser, fast path, native and Node source")
+				test.Log(
+					"explicit duplicates, depth and UTF-16 risks agree across legacy parser, fast path, native and Node source",
+				)
 			}
-			t.Log("native, Node source and generated Worker output identical")
+			test.Log("native, Node source and generated Worker output identical")
 		})
 	}
 
-	inputs := workerJSONCorpusProduct(t, "decode", false)
-	product := workerJSONProduct(t, "decode/corpus", false)
+	inputs := workerJsonCorpusProduct(test, "decode", false)
+	product := workerJsonProduct(test, "decode/corpus", false)
 	native := filepath.Join(product, "native")
 	for start := 0; start < 40000; start += 1000 {
 		key := fmt.Sprintf("corpus/%05d", start)
-		if !workerJSONCaseOwns(family, shard, key) {
+		if !workerJsonCaseOwns(family, shard, key) {
 			continue
 		}
-		t.Run(key, func(t *testing.T) {
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
+		test.Run(key, func(test *testing.T) {
 			corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-			offsets := workerJSONBlockOffsets(start)
-			offset := workerJSONOffsetsArgument(offsets)
-			var expected, oracle []byte
+			offsets := workerJsonBlockOffsets(start)
+			offset := workerJsonOffsetsArgument(offsets)
+			var expected []byte
+			var oracle []byte
 			for _, original := range offsets {
 				part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
 				position := strconv.Itoa(original)
 				expected = append(expected, run(native, part, position)...)
-				oracle = append(oracle, run("node", "--disable-warning=ExperimentalWarning", "oracle/node.mjs", "internal/worker/testdata/json_decode/native.a", part, position)...)
+				oracle = append(oracle, run(
+					"node",
+					"--disable-warning=ExperimentalWarning",
+					"oracle/node.mjs",
+					"internal/worker/testdata/json_decode/native.a",
+					part,
+					position,
+				)...)
 			}
 			if !bytes.Equal(expected, oracle) {
-				t.Fatal("native corpus output differs from Node source")
+				test.Fatal("native corpus output differs from Node source")
 			}
 
-			if workerJSONProbe(family, key) {
+			if workerJsonProbe(family, key) {
 				expected = append([]byte("planted wrong case\n"), expected...)
 			}
-			observations := filepath.Join(t.TempDir(), "expected.txt")
-			if err := os.WriteFile(observations, expected, 0600); err != nil {
-				t.Fatal(err)
+			observations := filepath.Join(test.TempDir(), "expected.txt")
+			if writeError := os.WriteFile(observations, expected, 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			t.Log(string(run("node", "internal/worker/json_decode_run.mjs", filepath.Join(product, "worker/handler.mjs"), corpus, observations, offset)))
+			test.Log(string(run(
+				"node",
+				"internal/worker/json_decode_run.mjs",
+				filepath.Join(product, "worker/handler.mjs"),
+				corpus,
+				observations,
+				offset,
+			)))
 		})
 	}
 	// Mutants retain all 40,000 potential witnesses and fresh native observations.
 
-	for _, mutant := range workerJSONDecodeMutants {
-		if !workerJSONCaseOwns(family, shard, "mutant/"+mutant.name) {
+	for _, mutant := range workerJsonDecodeMutants {
+		if !workerJsonCaseOwns(family, shard, "mutant/"+mutant.name) {
 			continue
 		}
-		t.Run(mutant.name, func(t *testing.T) {
-			generated := filepath.Join(t.TempDir(), "worker")
-			if err := os.CopyFS(generated, os.DirFS(filepath.Join(product, "worker"))); err != nil {
-				t.Fatal(err)
+		// Not parallel: subtests share the parent's run, which sets jsonTypesPath on first use and fails the parent.
+		test.Run(mutant.name, func(test *testing.T) {
+			generated := filepath.Join(test.TempDir(), "worker")
+			if copyFileSystemError := os.CopyFS(
+				generated,
+				os.DirFS(filepath.Join(product, "worker")),
+			); copyFileSystemError != nil {
+				test.Fatal(copyFileSystemError)
 			}
 			runtimePath := filepath.Join(generated, "adamic.mjs")
-			original, err := os.ReadFile(runtimePath)
-			if err != nil {
-				t.Fatal(err)
+			original, readError := os.ReadFile(runtimePath)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 
 			if !strings.Contains(string(original), mutant.before) {
-				t.Fatal("mutant target missing")
+				test.Fatal("mutant target missing")
 			}
 			mutated := strings.ReplaceAll(string(original), mutant.before, mutant.after)
 			// V8 owns duplicate selection on success. Retain the old duplicate
 			// mutant as an explicit fallback-parser regression check.
 			if mutant.name == "wrong-descriptor-cache" {
-				mutated = strings.Replace(mutated, "workerDecodeWalkers.set(descriptor, walker)", "workerDecodeWalkers.set(workerDecodeWalkers, walker)", 1)
+				mutated = strings.Replace(
+					mutated,
+					"workerDecodeWalkers.set(descriptor, walker)",
+					"workerDecodeWalkers.set(workerDecodeWalkers, walker)",
+					1,
+				)
 			}
 			if mutant.name == "duplicate-first" {
 				mutated = strings.Replace(mutated, "parsed = JSON.parse(text);", "parsed = parseWorkerJson(text);", 1)
 			}
-			write(t, runtimePath, mutated)
-			t.Cleanup(func() { write(t, runtimePath, string(original)) })
+			write(test, runtimePath, mutated)
+			test.Cleanup(func() { write(test, runtimePath, string(original)) })
 			var output []byte
 			var caught bool
 			// The old comparison also stopped at its first disagreement. Use
 			// bounded blocks so parsing the outer 40,000-text array is not an
 			// expensive shared prelude. An escaped mutant visits every text.
-			starts := workerJSONMutantBlocks()
+			starts := workerJsonMutantBlocks()
 			for _, start := range starts {
 				corpus := filepath.Join(inputs, fmt.Sprintf("%05d.json", start))
-				offsets := workerJSONBlockOffsets(start)
-				offset := workerJSONOffsetsArgument(offsets)
+				offsets := workerJsonBlockOffsets(start)
+				offset := workerJsonOffsetsArgument(offsets)
 				var expected []byte
 				for _, original := range offsets {
 					part := filepath.Join(inputs, fmt.Sprintf("part-%05d.json", original))
 					expected = append(expected, run(native, part, strconv.Itoa(original))...)
 				}
-				observations := filepath.Join(t.TempDir(), "expected.txt")
-				if err := os.WriteFile(observations, expected, 0600); err != nil {
-					t.Fatal(err)
+				observations := filepath.Join(test.TempDir(), "expected.txt")
+				if writeError := os.WriteFile(observations, expected, 0o600); writeError != nil {
+					test.Fatal(writeError)
 				}
-				command := exec.CommandContext(t.Context(), "node", filepath.Join(root, "internal/worker/json_decode_run.mjs"), filepath.Join(generated, "handler.mjs"), corpus, observations, offset)
-				var err error
-				output, err = command.CombinedOutput()
-				if err != nil {
+				command := exec.CommandContext(
+					test.Context(),
+					"node",
+					filepath.Join(root, "internal/worker/json_decode_run.mjs"),
+					filepath.Join(generated, "handler.mjs"),
+					corpus,
+					observations,
+					offset,
+				)
+				var combinedOutputError error
+				output, combinedOutputError = command.CombinedOutput()
+				if combinedOutputError != nil {
 					if !bytes.Contains(output, []byte("native disagreement")) {
-						t.Fatalf("mutant failed outside its native comparison: %v\n%s", err, output)
+						test.Fatalf("mutant failed outside its native comparison: %v\n%s", combinedOutputError, output)
 					}
 					caught = true
 					break
 				}
 			}
 			if !caught {
-				t.Fatal("mutant escaped native comparison of all 40,000 texts")
+				test.Fatal("mutant escaped native comparison of all 40,000 texts")
 			}
 			if mutant.name == "skip-depth-scan" {
 				depth129 := strings.Repeat("[", 129) + "0" + strings.Repeat("]", 129)
 				if !bytes.Contains(output, []byte(depth129)) {
-					t.Fatalf("depth scan mutant must fail on the depth-129 text: %s", output)
+					test.Fatalf("depth scan mutant must fail on the depth-129 text: %s", output)
 				}
-				t.Log("fast depth scan omission caught on the 129-container text")
+				test.Log("fast depth scan omission caught on the 129-container text")
 			}
-			t.Logf("caught %s by native corpus comparison", mutant.name)
+			test.Logf("caught %s by native corpus comparison", mutant.name)
 		})
 	}
 }
 
-var workerJSONDecodeMutants = []struct{ name, before, after string }{
-	{"duplicate-first", "object[key] = value(depth + 1);", "const parsed = value(depth + 1); if (!Object.hasOwn(object, key)) object[key] = parsed;"},
-	{"wrong-descriptor-cache", "workerDecodeWalkers.get(descriptor)", "workerDecodeWalkers.get(workerDecodeWalkers)"},
-	{"skip-depth-scan", "if (!withinWorkerJsonDepth(text)) return parseWorkerJson(text);", ""},
-	{"depth-128-accepted", "if (depth >= 128)", "if (depth >= 129)"},
-	{"missing-required", "if (field.optional) continue;", "if (field.optional || name === 'required') continue;"},
-	{"reject-extra", "const result = {};", "const result = {}; if (Object.keys(value).some(name => !fields.some(field => field.name === name))) workerJsonMismatch(expected, path, value);"},
-	{"reword-error", "missing field ${name}", "required field ${name} is missing"},
-	// Failure-path-only mutant; direct pin: TestWorkerDecodeJSONLazyScalarFailurePaths.
-	{"lazy-scalar-index-plus-one", "index === undefined ? parentPath : `${parentPath}[${index}]`", "index === undefined ? parentPath : `${parentPath}[${index + 1}]`"},
-}
-
 // Pin scalar failure locations separately from the corpus, and retain projection
 // and copying while optimizing only successful scalar-array reads.
-func TestWorkerDecodeJSONLazyScalarFailurePaths(t *testing.T) {
-	t.Parallel()
-	runtime := filepath.Join(t.TempDir(), "decoder.mjs")
-	write(t, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
+func TestWorkerDecodeJsonLazyScalarFailurePaths(test *testing.T) {
+	test.Parallel()
+	runtime := filepath.Join(test.TempDir(), "decoder.mjs")
+	write(test, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
 	script := `import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {decodeJson,compileWorkerDecode}=await import(pathToFileURL(process.argv[1]));
@@ -275,28 +348,40 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
  assert(!Object.hasOwn(projected,'extra'));
  assert.deepEqual(decodeJson('{}',schema),{kind:'Error',message:'at $: missing field values'});
 }`
-	command := exec.CommandContext(t.Context(), "node", "--input-type=module", "-e", script, runtime)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("lazy scalar paths, projection and copy: %v\n%s", err, output)
+	command := exec.CommandContext(test.Context(), "node", "--input-type=module", "-e", script, runtime)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("lazy scalar paths, projection and copy: %v\n%s", combinedOutputError, output)
 	}
 }
 
-func TestWorkerDecodeJSONNestedArrayScalarFailurePaths(t *testing.T) {
-	t.Parallel()
+func TestWorkerDecodeJsonNestedArrayScalarFailurePaths(test *testing.T) {
+	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"array","expected":"number[][][]","children":[1]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
-	checkWorkerDecodeJSONNestedScalarPath(t, schema, `[[[0]],[[1,2,3]]]`, `[[[0]],[[1,2,"bad"]]]`, "at $[1][0][2]: expected number, found string")
+	checkWorkerDecodeJsonNestedScalarPath(
+		test,
+		schema,
+		`[[[0]],[[1,2,3]]]`,
+		`[[[0]],[[1,2,"bad"]]]`,
+		"at $[1][0][2]: expected number, found string",
+	)
 }
 
-func TestWorkerDecodeJSONRecordNestedArrayScalarFailurePaths(t *testing.T) {
-	t.Parallel()
+func TestWorkerDecodeJsonRecordNestedArrayScalarFailurePaths(test *testing.T) {
+	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"object","expected":"Rows","fields":[{"name":"rows","node":1}]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
-	checkWorkerDecodeJSONNestedScalarPath(t, schema, `{"rows":[[0],[1],[2,3]]}`, `{"rows":[[0],[1],[2,false]]}`, "at $.rows[2][1]: expected number, found boolean")
+	checkWorkerDecodeJsonNestedScalarPath(
+		test,
+		schema,
+		`{"rows":[[0],[1],[2,3]]}`,
+		`{"rows":[[0],[1],[2,false]]}`,
+		"at $.rows[2][1]: expected number, found boolean",
+	)
 }
 
-func checkWorkerDecodeJSONNestedScalarPath(t *testing.T, schema, valid, invalid, message string) {
-	t.Helper()
-	runtime := filepath.Join(t.TempDir(), "decoder.mjs")
-	write(t, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
+func checkWorkerDecodeJsonNestedScalarPath(test *testing.T, schema, valid, invalid, message string) {
+	test.Helper()
+	runtime := filepath.Join(test.TempDir(), "decoder.mjs")
+	write(test, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
 	script := `import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 const {decodeJson,compileWorkerDecode}=await import(pathToFileURL(process.argv[1]));
@@ -316,8 +401,19 @@ freshCopy(projected,valid);
 const second=decodeJson(process.argv[3],schema);
 assert.deepEqual(second,decoded);
 freshCopy(second.value,decoded.value);`
-	command := exec.CommandContext(t.Context(), "node", "--input-type=module", "-e", script, runtime, schema, valid, invalid, message)
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("nested scalar error path and fresh copy: %v\n%s", err, output)
+	command := exec.CommandContext(
+		test.Context(),
+		"node",
+		"--input-type=module",
+		"-e",
+		script,
+		runtime,
+		schema,
+		valid,
+		invalid,
+		message,
+	)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("nested scalar error path and fresh copy: %v\n%s", combinedOutputError, output)
 	}
 }

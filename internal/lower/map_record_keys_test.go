@@ -113,68 +113,73 @@ connect(map, key);
 console.log(String(map.get(key)));
 `
 
-func TestMapRecordKeysByIdentity(t *testing.T) {
-	t.Parallel()
-	mapObjectKeysAgree(t, mapRecordIdentity, "first\nfirst\nmissing\nmissing\nupdated\nsecond\ntrue\ntrue\nfalse\n")
+func TestMapRecordKeysByIdentity(test *testing.T) {
+	test.Parallel()
+	mapObjectKeysAgree(test, mapRecordIdentity, "first\nfirst\nmissing\nmissing\nupdated\nsecond\ntrue\ntrue\nfalse\n")
 }
 
-func TestMapRecordKeysThroughViewsAndEntries(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ name, source, want string }{
+func TestMapRecordKeysThroughViewsAndEntries(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ name, source, want string }{
 		{"checked view", mapRecordCheckedView, "found\ntrue\n"},
 		{"entries", mapRecordEntries, "12\n33\nfalse\n"},
 		{"optional get", mapRecordOptional, "present\nabsent\n"},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			mapObjectKeysAgree(t, test.source, test.want)
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			mapObjectKeysAgree(test, testCase.source, testCase.want)
 		})
 	}
 }
 
-func TestSetRecordElementsStayNotYet(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ source, element string }{
+func TestSetRecordElementsStayNotYet(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ source, element string }{
 		{"const set = new Set<Record<string, number>>();", "Record<string, number>"},
-		{"interface Options { [name: string]: string | number | boolean | undefined; strict?: boolean }\nconst set = new Set<Options>();", "Options"},
+		{
+			"interface Options { [name: string]: string | number | boolean | undefined; strict?: boolean }\nconst set = new Set<Options>();",
+			"Options",
+		},
 	} {
-		_, err := lowerSourceAs(t, test.source, ".ts")
+		_, lowerSourceAsError := lowerSourceAs(test, testCase.source, ".ts")
 		var stop *NotYet
-		want := "a Set of " + test.element + " (a Set holds strings, numbers, booleans, objects, arrays, maps or functions so far)"
-		if !errors.As(err, &stop) || stop.What != want {
-			t.Errorf("got %v, want NotYet %q", err, want)
+		want := "a Set of " +
+			testCase.element +
+			" (a Set holds strings, numbers, booleans, objects, arrays, maps or functions so far)"
+		if !errors.As(lowerSourceAsError, &stop) || stop.What != want {
+			test.Errorf("got %v, want NotYet %q", lowerSourceAsError, want)
 		}
 	}
 }
 
-func TestMapRecordKeyOwnership(t *testing.T) {
-	t.Parallel()
-	for _, test := range []struct{ name, source string }{
+func TestMapRecordKeyOwnership(test *testing.T) {
+	test.Parallel()
+	for _, testCase := range []struct{ name, source string }{
 		{"Map holds last count", mapRecordLastOwner},
 		{"value reaches key", mapRecordValueToKey},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			program := lowersAndAgreesWithNodeAs(t, test.source, ".ts")
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			program := lowersAndAgreesWithNodeAs(test, testCase.source, ".ts")
 			code := native.C(program)
-			binary := filepath.Join(t.TempDir(), "sanitized")
-			if err := native.Build(code, binary, native_runtime.Options{Sanitize: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "sanitized")
+			if buildError := native.Build(code, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
-			if report := leakcheck.Report(t, code, binary); report != "" {
-				t.Fatal(report)
+			if report := leakcheck.Report(test, code, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
 }
 
-func TestMapRecordKeyCycleSeedsGraph(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, mapRecordCycle, ".ts")
+func TestMapRecordKeyCycleSeedsGraph(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, mapRecordCycle, ".ts")
 	if len(program.GraphTypes) == 0 {
-		t.Errorf("a record key reaching its Map must seed a graph region, got %v", program.GraphTypes)
+		test.Errorf("a record key reaching its Map must seed a graph region, got %v", program.GraphTypes)
 	}
-	checkMapRecordCycleCleanup(t, program, mapRecordCycle)
+	checkMapRecordCycleCleanup(test, program, mapRecordCycle)
 }
 
 const mapRecordCycleMapWrite = `interface Key { [name: string]: Map<Key, number> }
@@ -190,54 +195,64 @@ run();
 // The record literal only stores the fresh Map. Inserting Key into that Map is
 // the fixture's sole cycle-closing write and must select Key's allocation.
 // The counted run verifies that the selected allocation is freed.
-func TestMapRecordKeyMapWriteSeedsGraph(t *testing.T) {
-	t.Parallel()
-	program := lowersAndAgreesWithNodeAs(t, mapRecordCycleMapWrite, ".ts")
+func TestMapRecordKeyMapWriteSeedsGraph(test *testing.T) {
+	test.Parallel()
+	program := lowersAndAgreesWithNodeAs(test, mapRecordCycleMapWrite, ".ts")
 	records := 0
 	for _, function := range program.Functions {
 		walk(function.Body, func(node any) bool {
 			if literal, ok := node.(ir.RecordLiteral); ok {
 				records++
 				if !program.IsGraph(literal.GraphTypes) {
-					t.Errorf("Key allocation is outside the graph: allocation IDs %v, selected graph IDs %v", literal.GraphTypes, program.GraphTypes)
+					test.Errorf(
+						"Key allocation is outside the graph: allocation IDs %v, selected graph IDs %v",
+						literal.GraphTypes,
+						program.GraphTypes,
+					)
 				}
 			}
 			return true
 		})
 	}
 	if records != 1 {
-		t.Errorf("found %d record allocations, want the one Key allocation", records)
+		test.Errorf("found %d record allocations, want the one Key allocation", records)
 	}
-	checkMapRecordCycleCleanup(t, program, mapRecordCycleMapWrite)
+	checkMapRecordCycleCleanup(test, program, mapRecordCycleMapWrite)
 }
 
-func checkMapRecordCycleCleanup(t *testing.T, program *ir.Program, source string) {
-	t.Helper()
-	want := runAgreementNode(t, writeAgreementSource(t, "main.ts", source))
+func checkMapRecordCycleCleanup(test *testing.T, program *ir.Program, source string) {
+	test.Helper()
+	want := runAgreementNode(test, writeAgreementSource(test, "main.ts", source))
 	code := native.C(program)
-	dir := t.TempDir()
+	dir := test.TempDir()
 	counted := filepath.Join(dir, "counted")
-	if err := native.Build(code, counted, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(code, counted, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	command := exec.CommandContext(t.Context(), counted)
+	command := exec.CommandContext(test.Context(), counted)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	stdout, err := command.Output()
-	t.Logf("counted native: error %v stdout %q stderr:\n%s", err, stdout, stderr.Bytes())
-	if err != nil || !bytes.Equal(stdout, want.stdout) {
-		t.Errorf("counted native disagrees with Node: error %v stdout %q; Node exit %d stdout %q", err, stdout, want.code, want.stdout)
+	stdout, outputError := command.Output()
+	test.Logf("counted native: error %v stdout %q stderr:\n%s", outputError, stdout, stderr.Bytes())
+	if outputError != nil || !bytes.Equal(stdout, want.stdout) {
+		test.Errorf(
+			"counted native disagrees with Node: error %v stdout %q; Node exit %d stdout %q",
+			outputError,
+			stdout,
+			want.code,
+			want.stdout,
+		)
 	}
 	counts := leakcheck.CountsLine.FindSubmatch(stderr.Bytes())
 	if counts == nil || !bytes.Equal(counts[1], counts[2]) || string(counts[6]) != "0" {
-		t.Error("want allocations equal to frees and zero values in regions")
+		test.Error("want allocations equal to frees and zero values in regions")
 	}
 
 	sanitized := filepath.Join(dir, "sanitized")
-	if err := native.Build(code, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(code, sanitized, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	if report := leakcheck.Report(t, code, sanitized); report != "" {
-		t.Fatal(report)
+	if report := leakcheck.Report(test, code, sanitized); report != "" {
+		test.Fatal(report)
 	}
 }

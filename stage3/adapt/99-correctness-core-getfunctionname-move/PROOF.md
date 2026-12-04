@@ -3,37 +3,37 @@
 Complete, JavaScript-changing. Base 2a95448b. All fresh full applies pass.
 Historical stop records remain visible and are superseded by this proof.
 
-| Proof item | Result |
-| --- | --- |
-| Head 1 and head 2 full applies | exit 0; 653.843s and 1335.028s |
-| Checkpoint after each full apply | pushed; SHAs in PROOF.json |
-| Source function body | byte-identical; raw SHA256 a63700ea6b975334c1e31665dd2ba328f594e3860ba73993c2fbb1b8bfbfc9aa |
-| Earlier apply path | 30, 41, 45 and road (b) Git patches byte-identical to baseline |
-| Full paired replay | 98 adapters; all existing exits and writes identical |
-| Recognition output | only 41's source positions change from line 16 to 18; same rule-31 refusal |
-| Move replay | exit 0, zero writes |
-| Drift and half-state contracts | reject at both homes; missing and duplicate homes reject |
-| Road (b) original contract mutants | all eight still reject without writes |
-| Actual adamic types | all 79 roots, exit 0, zero diagnostics |
-| Actual compiler import boundary | all 79 roots seen in file trace; zero deprecatedCompat accesses |
-| Stock compiler graph | zero deprecatedCompat imports |
-| Own compiler and harness build | exit 0, zero diagnostics; adds 0 diagnostics |
-| All normal emitted JavaScript | only moved helper, old namespace assignment and caller wiring differ |
-| Public declarations | both byte-identical |
-| Stock find-references | only module-local definition and deprecate call |
-| Old Debug name in src and all own emitted files/maps | zero |
-| Normal ts object | Debug loses only getFunctionName; no root re-export |
-| Full debug census | 105 to 104 units; 355:26 gone, no new sites |
-| Reflection restoring mutant | original Debug bytes restored; every original site returns |
-| Cast restoring mutant | stock tsc exit 2 and adamic types exit 1, TS2339 at 1789:97 |
-| Fresh whole lane | 398 units exactly once; 106366 pass, one expected failure, zero skip |
-| Actual helper calls | 6, all own-data-name functions; name noop in every case |
-| Original/proposed body counterexamples | 0 on all six actual arguments |
-| Actual moved-tree call witness | same six input/name records and ordinary unit guards pass |
-| Cast failure-branch executions | 0, firing control 1 |
-| Comparison negative control | deliberately wrong name caught; excluded from real counts |
-| Edge name witnesses | named, arrow, bound, empty name, deleted own name and nonfunction agree |
-| Ledger | exact ruled destination and reflection deferral recorded |
+| Proof item                                           | Result                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Head 1 and head 2 full applies                       | exit 0; 653.843s and 1335.028s                                                              |
+| Checkpoint after each full apply                     | pushed; SHAs in PROOF.json                                                                  |
+| Source function body                                 | byte-identical; raw SHA256 a63700ea6b975334c1e31665dd2ba328f594e3860ba73993c2fbb1b8bfbfc9aa |
+| Earlier apply path                                   | 30, 41, 45 and road (b) Git patches byte-identical to baseline                              |
+| Full paired replay                                   | 98 adapters; all existing exits and writes identical                                        |
+| Recognition output                                   | only 41's source positions change from line 16 to 18; same rule-31 refusal                  |
+| Move replay                                          | exit 0, zero writes                                                                         |
+| Drift and half-state contracts                       | reject at both homes; missing and duplicate homes reject                                    |
+| Road (b) original contract mutants                   | all eight still reject without writes                                                       |
+| Actual adamic types                                  | all 79 roots, exit 0, zero diagnostics                                                      |
+| Actual compiler import boundary                      | all 79 roots seen in file trace; zero deprecatedCompat accesses                             |
+| Stock compiler graph                                 | zero deprecatedCompat imports                                                               |
+| Own compiler and harness build                       | exit 0, zero diagnostics; adds 0 diagnostics                                                |
+| All normal emitted JavaScript                        | only moved helper, old namespace assignment and caller wiring differ                        |
+| Public declarations                                  | both byte-identical                                                                         |
+| Stock find-references                                | only module-local definition and deprecate call                                             |
+| Old Debug name in src and all own emitted files/maps | zero                                                                                        |
+| Normal ts object                                     | Debug loses only getFunctionName; no root re-export                                         |
+| Full debug census                                    | 105 to 104 units; 355:26 gone, no new sites                                                 |
+| Reflection restoring mutant                          | original Debug bytes restored; every original site returns                                  |
+| Cast restoring mutant                                | stock tsc exit 2 and adamic types exit 1, TS2339 at 1789:97                                 |
+| Fresh whole lane                                     | 398 units exactly once; 106366 pass, one expected failure, zero skip                        |
+| Actual helper calls                                  | 6, all own-data-name functions; name noop in every case                                     |
+| Original/proposed body counterexamples               | 0 on all six actual arguments                                                               |
+| Actual moved-tree call witness                       | same six input/name records and ordinary unit guards pass                                   |
+| Cast failure-branch executions                       | 0, firing control 1                                                                         |
+| Comparison negative control                          | deliberately wrong name caught; excluded from real counts                                   |
+| Edge name witnesses                                  | named, arrow, bound, empty name, deleted own name and nonfunction agree                     |
+| Ledger                                               | exact ruled destination and reflection deferral recorded                                    |
 
 All 20 lane archives, 797 process/thread records, outer and inner hashes and
 ordinary reports were independently reconciled. Sequential piece times sum to

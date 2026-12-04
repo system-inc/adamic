@@ -114,34 +114,47 @@ console.log(String(values.length));
 
 var countWindowLine = regexp.MustCompile(`(?m)^count window: allocations (\d+) frees (\d+) buffers (\d+)$`)
 
-func TestCountWindow(t *testing.T) {
-	t.Parallel()
-	for _, c := range countWindowCases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+func TestCountWindow(test *testing.T) {
+	test.Parallel()
+	for _, countWindowCase := range countWindowCases {
+		test.Run(countWindowCase.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
+			if writeError := os.WriteFile(path, []byte(countWindowCase.source), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
 			code := native.C(program)
-			symbol := emittedFunctionSymbol(t, code, "measured")
+			symbol := emittedFunctionSymbol(test, code, "measured")
 			// The one call is a statement of its own, after a line's start or another statement's end (the
 			// emitter can write a global's ready flag on the same line, as it does here): the definition and
 			// its prototype start with their return type, so neither matches.
-			call := regexp.MustCompile(`(?m)(?:^|[;{}])[ \t]*((?:\(void\))?` + regexp.QuoteMeta(symbol) + `\([^;\n]*\);)`)
+			call := regexp.MustCompile(
+				`(?m)(?:^|[;{}])[ \t]*((?:\(void\))?` + regexp.QuoteMeta(symbol) + `\([^;\n]*\);)`,
+			)
 			calls := call.FindAllStringSubmatchIndex(code, -1)
 			if len(calls) != 1 {
 				named := regexp.MustCompile(`(?m)^.*`+regexp.QuoteMeta(symbol)+`.*$`).FindAllString(code, -1)
-				t.Fatalf("want one call of %s, found %d; the lines naming it:\n%s", symbol, len(calls), strings.Join(named, "\n"))
+				test.Fatalf(
+					"want one call of %s, found %d; the lines naming it:\n%s",
+					symbol,
+					len(calls),
+					strings.Join(named, "\n"),
+				)
 			}
 			start, end := calls[0][2], calls[0][3]
 			// Braced, so the snapshots are a block's own wherever the call stands.
@@ -152,32 +165,41 @@ func TestCountWindow(t *testing.T) {
 				" count_window_after.allocations - count_window_before.allocations," +
 				" count_window_after.frees - count_window_before.frees," +
 				" count_window_after.buffers - count_window_before.buffers); }" + code[end:]
-			binary := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(code, binary, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			binary := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(code, binary, native_runtime.Options{Count: true}); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, binary)
+			ran := execute(test, binary)
 			if ran.exitCode != truth.exitCode || string(ran.stdout) != string(truth.stdout) {
-				t.Fatalf("the spliced build disagrees with Node: exit %d, stdout %q, stderr %q", ran.exitCode, ran.stdout, ran.stderr)
+				test.Fatalf(
+					"the spliced build disagrees with Node: exit %d, stdout %q, stderr %q",
+					ran.exitCode,
+					ran.stdout,
+					ran.stderr,
+				)
 			}
 			if report := leakcheck.Unbalanced(leakRun(ran)); report != "" {
-				t.Fatal(report)
+				test.Fatal(report)
 			}
 			windows := countWindowLine.FindAllSubmatch(ran.stderr, -1)
 			if len(windows) != 1 {
-				t.Fatalf("want one count window, measured is called once; stderr %q", ran.stderr)
+				test.Fatalf("want one count window, measured is called once; stderr %q", ran.stderr)
 			}
 			for index, column := range []struct {
 				name string
 				want int
-			}{{"allocations", c.allocations}, {"frees", c.frees}, {"buffers", c.buffers}} {
-				measured, err := strconv.Atoi(string(windows[0][index+1]))
-				if err != nil {
-					t.Fatalf("%s %q: %v", column.name, windows[0][index+1], err)
+			}{
+				{"allocations", countWindowCase.allocations},
+				{"frees", countWindowCase.frees},
+				{"buffers", countWindowCase.buffers},
+			} {
+				measured, parseError := strconv.Atoi(string(windows[0][index+1]))
+				if parseError != nil {
+					test.Fatalf("%s %q: %v", column.name, windows[0][index+1], parseError)
 				}
-				t.Logf("%s %d", column.name, measured)
+				test.Logf("%s %d", column.name, measured)
 				if column.want != countWindowUnpinned && measured != column.want {
-					t.Errorf("%s across the call: %d, want %d", column.name, measured, column.want)
+					test.Errorf("%s across the call: %d, want %d", column.name, measured, column.want)
 				}
 			}
 		})

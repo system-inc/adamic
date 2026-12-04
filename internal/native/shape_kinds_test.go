@@ -18,20 +18,20 @@ import (
 	regex "github.com/system-inc/adamic/internal/regexp"
 )
 
-func TestShapeKindsDistinguishScalarLayouts(t *testing.T) {
-	t.Parallel()
-	e := &emitter{program: &ir.Program{}}
-	number := e.shapeOf([]string{"value"}, []ir.Type{ir.Number})
-	boolean := e.shapeOf([]string{"value"}, []ir.Type{ir.Boolean})
-	reference := e.shapeOf([]string{"value"}, []ir.Type{ir.String})
+func TestShapeKindsDistinguishScalarLayouts(test *testing.T) {
+	test.Parallel()
+	emitter := &emitter{program: &ir.Program{}}
+	number := emitter.shapeOf([]string{"value"}, []ir.Type{ir.Number})
+	boolean := emitter.shapeOf([]string{"value"}, []ir.Type{ir.Boolean})
+	reference := emitter.shapeOf([]string{"value"}, []ir.Type{ir.String})
 	if number == boolean || number == reference || boolean == reference {
-		t.Fatal("different storage kinds share a shape")
+		test.Fatal("different storage kinds share a shape")
 	}
-	if e.shapeOf([]string{"value"}, []ir.Type{ir.Number}) != number {
-		t.Fatal("identical layouts do not share a shape")
+	if emitter.shapeOf([]string{"value"}, []ir.Type{ir.Number}) != number {
+		test.Fatal("identical layouts do not share a shape")
 	}
-	if e.shapeOf([]string{"value"}, []ir.Type{ir.MaybeBoolean}) != number {
-		t.Fatal("packed optional scalar must use number storage")
+	if emitter.shapeOf([]string{"value"}, []ir.Type{ir.MaybeBoolean}) != number {
+		test.Fatal("packed optional scalar must use number storage")
 	}
 }
 
@@ -47,25 +47,43 @@ var shapeProducers = []struct{ name, path string }{
 	{"PrimitiveProbe", "testdata/to-primitive/runtime.c"},
 	{"TupleViewProbe", "fx7_view_runtime_test.go"},
 	{"JSONEncoderProbe", "../oracle/testdata/json_encoder_contract/runtime.c"},
-	{"AsyncFrameObjects", ""}, {"WASIRecords", ""},
+	{"AsyncFrameObjects", ""},
+	{"WASIRecords", ""},
 	{"NodeFSDirectory", "../native_runtime/c/node_fs_directory.c"},
-	{"Directory", "../native_runtime/c/directory.c"}, {"Input", "../native_runtime/c/input.c"},
+	{"Directory", "../native_runtime/c/directory.c"},
+	{"Input", "../native_runtime/c/input.c"},
 	{"Foreign", "../native_runtime/c/foreign.c"},
-	{"Exceptions", "../native_runtime/c/exceptions.c"}, {"AsyncHost", "../native_runtime/c/async_host_impl.h"}, {"Timers", "../native_runtime/c/timers_impl.h"},
-	{"Record", "../native_runtime/c/record.c"}, {"RegExp", "../native_runtime/c/regexp.c"},
-	{"TSGo", "../native_runtime/c/tsgo.c"}, {"NodeProcess", "../native_runtime/c/node_process.c"}, {"ProcessStatus", "../native_runtime/c/process.c"},
-	{"NodeFS", "../native_runtime/c/node_fs_file.c"}, {"NodeFSWatch", "../native_runtime/c/node_fs_watch_impl.h"}, {"NodeCrypto", "../native_runtime/c/node_crypto.c"},
-	{"Reflection", "../native_runtime/c/library_object.c"}, {"Iterators", "../native_runtime/c/map_set.c"},
+	{"Exceptions", "../native_runtime/c/exceptions.c"},
+	{"AsyncHost", "../native_runtime/c/async_host_impl.h"},
+	{"Timers", "../native_runtime/c/timers_impl.h"},
+	{"Record", "../native_runtime/c/record.c"},
+	{"RegExp", "../native_runtime/c/regexp.c"},
+	{"TSGo", "../native_runtime/c/tsgo.c"},
+	{"NodeProcess", "../native_runtime/c/node_process.c"},
+	{"ProcessStatus", "../native_runtime/c/process.c"},
+	{"NodeFS", "../native_runtime/c/node_fs_file.c"},
+	{"NodeFSWatch", "../native_runtime/c/node_fs_watch_impl.h"},
+	{"NodeCrypto", "../native_runtime/c/node_crypto.c"},
+	{"Reflection", "../native_runtime/c/library_object.c"},
+	{"Iterators", "../native_runtime/c/map_set.c"},
 	{"Intl", "../native_runtime/c/library_intl.c"},
-	{"CaptureGroups", ""}, {"Emitted", ""},
-	{"Graph", "graph_regions_test.go"}, {"GraphAdoption", "graph_concurrency_test.go"},
-	{"Region", "region_end_test.go"}, {"EnvironmentMixed", "environment_placement_runtime_test.go"}, {"Program", "testdata/program_region/core.c"},
+	{"CaptureGroups", ""},
+	{"Emitted", ""},
+	{"Graph", "graph_regions_test.go"},
+	{"GraphAdoption", "graph_concurrency_test.go"},
+	{"Region", "region_end_test.go"},
+	{"EnvironmentMixed", "environment_placement_runtime_test.go"},
+	{"Program", "testdata/program_region/core.c"},
 	{"FieldCache", "testdata/runtime-statics/field_cache.c"},
 	{"ShapeRegistry", "testdata/runtime-statics/shape_types.c"},
-	{"JSON", "testdata/runtime-statics/json.c"}, {"EmptyWeak", "testdata/runtime-statics/heap_weak.c"},
-	{"ParallelMemory", "testdata/parallel/memory.c"}, {"ParallelLifecycle", "testdata/parallel/lifecycle.c"},
-	{"ParallelCache", "testdata/parallel/cache_pairs.c"}, {"ParallelMap", "testdata/parallel/map.c"},
-	{"EmptyMapHash", "testdata/map_hash.c"}, {"RegExpResult", "regexp_test.go"},
+	{"JSON", "testdata/runtime-statics/json.c"},
+	{"EmptyWeak", "testdata/runtime-statics/heap_weak.c"},
+	{"ParallelMemory", "testdata/parallel/memory.c"},
+	{"ParallelLifecycle", "testdata/parallel/lifecycle.c"},
+	{"ParallelCache", "testdata/parallel/cache_pairs.c"},
+	{"ParallelMap", "testdata/parallel/map.c"},
+	{"EmptyMapHash", "testdata/map_hash.c"},
+	{"RegExpResult", "regexp_test.go"},
 	{"CheckedView", "../oracle/checked_views_v2_migration_test.go"},
 }
 
@@ -74,77 +92,86 @@ type shapeDescriptor struct {
 	count int
 }
 
-func producerSource(t *testing.T, name, path string) string {
-	t.Helper()
+func producerSource(test *testing.T, name, path string) string {
+	test.Helper()
 	if name == "AsyncFrameObjects" || name == "WASIRecords" {
 		text := "async function inspect(): Promise<void> { const state = {value:'held',flag:true}; await Promise.resolve(); console.log(`${state.value}:${state.flag}`); } await inspect();"
 		if name == "WASIRecords" {
 			text = "export function echo(value: {n:number,b:boolean,s:string}): {n:number,b:boolean,s:string} {return value;}"
 		}
-		path := filepath.Join(t.TempDir(), "shape.a")
-		if err := os.WriteFile(path, []byte(text), 0644); err != nil {
-			t.Fatal(err)
+		path := filepath.Join(test.TempDir(), "shape.a")
+		if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		source, err := load.Load([]string{path})
-		if err != nil {
-			t.Fatal(err)
+		source, loadError := load.Load([]string{path})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
-		program, err := lower.LowerWithOptions(context.Background(), source, lower.Options{})
-		if err != nil {
-			t.Fatal(err)
+		program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), source, lower.Options{})
+		if lowerWithOptionsError != nil {
+			test.Fatal(lowerWithOptionsError)
 		}
 		if name == "AsyncFrameObjects" {
 			code := C(program)
-			if !strings.Contains(code, "adamic_generated_frame_") || !strings.Contains(code, "adamic_async_frame base;") {
-				t.Fatal("missing ordinary async frame")
+			if !strings.Contains(code, "adamic_generated_frame_") ||
+				!strings.Contains(code, "adamic_async_frame base;") {
+				test.Fatal("missing ordinary async frame")
 			}
 			// Frames use cells and a child walker, not an object descriptor. Their held objects still use shapes.
 			return code
 		}
-		record := ABIType{Kind: "record", Fields: []ABIField{{Name: "n", Type: ABIType{Kind: "number"}}, {Name: "b", Type: ABIType{Kind: "boolean"}}, {Name: "s", Type: ABIType{Kind: "string"}}}}
+		record := AbiType{Kind: "record", Fields: []AbiField{
+			{Name: "n", Type: AbiType{Kind: "number"}},
+			{Name: "b", Type: AbiType{Kind: "boolean"}},
+			{Name: "s", Type: AbiType{Kind: "string"}},
+		}}
 		index := -1
-		for i, f := range program.Functions {
-			if f.Name == "echo" {
-				index = i
+		for functionIndex, function := range program.Functions {
+			if function.Name == "echo" {
+				index = functionIndex
 			}
 		}
-		code, err := WASIExports(program, []ABIExport{{Name: "echo", Function: index, Parameters: []ABIField{{Name: "value", Type: record}}, Returns: record}})
-		if err != nil {
-			t.Fatal(err)
+		code, wasiExportsError := WasiExports(program, []AbiExport{
+			{Name: "echo", Function: index, Parameters: []AbiField{{Name: "value", Type: record}}, Returns: record},
+		})
+		if wasiExportsError != nil {
+			test.Fatal(wasiExportsError)
 		}
 		return code
 	}
 	if name == "CaptureGroups" {
-		program, err := regex.Compile("(?<word>a)(?<tail>b)", "d")
-		if err != nil {
-			t.Fatal(err)
+		program, compileError := regex.Compile("(?<word>a)(?<tail>b)", "d")
+		if compileError != nil {
+			test.Fatal(compileError)
 		}
-		code, err := program.NativeDeclarations("capture")
-		if err != nil {
-			t.Fatal(err)
+		code, nativeDeclarationsError := program.NativeDeclarations("capture")
+		if nativeDeclarationsError != nil {
+			test.Fatal(nativeDeclarationsError)
 		}
 		return code
 	}
 	if name == "Emitted" {
-		e := &emitter{program: &ir.Program{}}
+		emitter := &emitter{program: &ir.Program{}}
 		for _, kind := range []ir.Type{ir.Number, ir.Boolean, ir.String, ir.MaybeNumber, ir.MaybeBoolean} {
-			e.shapeOf([]string{"value"}, []ir.Type{kind})
+			emitter.shapeOf([]string{"value"}, []ir.Type{kind})
 		}
-		e.shapeOf(nil, nil)
-		return strings.Join(e.declarations, "\n")
+		emitter.shapeOf(nil, nil)
+		return strings.Join(emitter.declarations, "\n")
 	}
-	code, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	code, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(code)
 }
 
-func producerDescriptors(t *testing.T, source string) []shapeDescriptor {
-	t.Helper()
+func producerDescriptors(test *testing.T, source string) []shapeDescriptor {
+	test.Helper()
 	// Shape arrays are expanded into their individual initializers. Local statics
 	// use the nearest preceding declaration, preserving their original C scope.
-	pattern := regexp.MustCompile(`(?s)static const adamic_shape \w+(?:\[[^]]*\])?(?: __attribute__\(\(unused\)\))?\s*=\s*\{([^;]*)\};`)
+	pattern := regexp.MustCompile(
+		`(?s)static const adamic_shape \w+(?:\[[^]]*\])?(?: __attribute__\(\(unused\)\))?\s*=\s*\{([^;]*)\};`,
+	)
 	assigned := regexp.MustCompile(`\(adamic_shape\)\s*\{([^{}]*)\}`)
 	type initializer struct {
 		fields string
@@ -168,36 +195,42 @@ func producerDescriptors(t *testing.T, source string) []shapeDescriptor {
 	for _, input := range inputs {
 		fields := strings.Split(input.fields, ",")
 		if len(fields) != 5 {
-			t.Fatalf("shape must have five fields: %s", input.fields)
+			test.Fatalf("shape must have five fields: %s", input.fields)
 		}
-		count, err := strconv.Atoi(strings.TrimSpace(fields[0]))
-		if err != nil {
-			t.Fatalf("unrecognized count: %s", input.fields)
+		count, parseError := strconv.Atoi(strings.TrimSpace(fields[0]))
+		if parseError != nil {
+			test.Fatalf("unrecognized count: %s", input.fields)
 		}
 		var code strings.Builder
 		for _, position := range []int{1, 2, 4} {
 			value := strings.TrimSpace(fields[position])
 			if value == "NULL" {
 				if position == 4 && count != 0 {
-					t.Fatalf("missing kinds for %d fields: %s", count, input.fields)
+					test.Fatalf("missing kinds for %d fields: %s", count, input.fields)
 				}
 				continue
 			}
 			root := regexp.MustCompile(`^\w+`).FindString(value)
-			declaration := regexp.MustCompile(`(?s)static const (?:char \*const|bool|adamic_field_kind) ` + regexp.QuoteMeta(root) + `\[[^;=]*\]\s*=\s*\{[^;]*\};`)
+			declaration := regexp.MustCompile(`(?s)static const (?:char \*const|bool|adamic_field_kind) ` +
+				regexp.QuoteMeta(root) +
+				`\[[^;=]*\]\s*=\s*\{[^;]*\};`)
 			matches := declaration.FindAllString(source[:input.at], -1)
 			if len(matches) == 0 {
-				t.Fatalf("missing %s for %s", value, input.fields)
+				test.Fatalf("missing %s for %s", value, input.fields)
 			}
 			if position == 4 {
 				// Check explicit entries too: C zero-fills a missing numeric kind.
 				rows := regexp.MustCompile(`\{([^{}]*)\}`).FindAllStringSubmatch(matches[len(matches)-1], -1)
 				row := 0
 				if index := regexp.MustCompile(`\[(\d+)\]$`).FindStringSubmatch(value); index != nil {
-					row, _ = strconv.Atoi(index[1])
+					parsed, atoiError := strconv.Atoi(index[1])
+					if atoiError != nil {
+						test.Fatalf("kind row %s: %v", value, atoiError)
+					}
+					row = parsed
 				}
 				if row >= len(rows) {
-					t.Fatalf("missing kind row %s", value)
+					test.Fatalf("missing kind row %s", value)
 				}
 				entries := strings.Trim(strings.TrimSpace(rows[row][1]), ",")
 				number := 0
@@ -205,7 +238,7 @@ func producerDescriptors(t *testing.T, source string) []shapeDescriptor {
 					number = len(strings.Split(entries, ","))
 				}
 				if number < count {
-					t.Fatalf("%s lists %d explicit kinds for %d fields", value, number, count)
+					test.Fatalf("%s lists %d explicit kinds for %d fields", value, number, count)
 				}
 			}
 			code.WriteString(matches[len(matches)-1])
@@ -217,147 +250,9 @@ func producerDescriptors(t *testing.T, source string) []shapeDescriptor {
 		result = append(result, shapeDescriptor{code.String(), count})
 	}
 	if len(result) == 0 {
-		t.Fatal("producer has no recognized descriptors")
+		test.Fatal("producer has no recognized descriptors")
 	}
 	return result
-}
-
-func shapeProbeProduct(t *testing.T) string {
-	t.Helper()
-	var code strings.Builder
-	code.WriteString("#include \"adamic.h\"\n#include <string.h>\n_Static_assert(sizeof(adamic_field_kind)==1, \"one byte per slot\");\nint main(int argc,char **argv) {\nadamic_start(argc,argv);\nif(argc!=4) return 2;\nint index=atoi(argv[2]); int mutation=atoi(argv[3]);\n")
-	inputs := buildcache.Inputs{Name: "shape-kind-producers", Files: []string{"internal/native_runtime/c", "internal/native/shape_kinds_test.go", "internal/native/emit_objects.go", "internal/regexp/native.go"}}
-	for _, producer := range shapeProducers {
-		if producer.path != "" {
-			inputs.Files = append(inputs.Files, filepath.ToSlash(filepath.Join("internal/native", producer.path)))
-		}
-		for index, descriptor := range producerDescriptors(t, producerSource(t, producer.name, producer.path)) {
-			fmt.Fprintf(&code, "if(strcmp(argv[1],%s)==0 && index==%d) {\n%s", strconv.Quote(producer.name), index, descriptor.code)
-			if descriptor.count > 0 {
-				code.WriteString("adamic_field_kind changed[shape.count];\nmemcpy(changed,shape.kinds,sizeof changed);\nif(mutation==1 || mutation==5 || mutation==7) { changed[0]=shape.references[0]?adamic_field_number:adamic_field_reference; shape.kinds=changed; }\nif(mutation==2) shape.kinds=NULL;\nif(mutation==3) { changed[0]=255; shape.kinds=changed; }\nif(mutation>=100) { size_t field=(size_t)(mutation-100); if(field>=shape.count) return 5; changed[field]=shape.references[field]?adamic_field_number:adamic_field_reference; shape.kinds=changed; }\n")
-			} else {
-				code.WriteString("if(mutation) return 3;\n")
-			}
-			code.WriteString("if(mutation>=4 && mutation<=7) { adamic_region region={0}; adamic_object *object=mutation<6 ? adamic_object_new_in(&region,&shape) : adamic_object_new_filled_in(&region,&shape); memset(object->slots,0,shape.count*sizeof(adamic_value)); adamic_region_end(&region); } else { adamic_object *object=adamic_object_new(&shape); adamic_release(object); } return 0;\n}\n")
-		}
-	}
-	code.WriteString("return 4;\n}\n")
-	source := code.String()
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Count: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	inputs.Flags = append([]string{source}, request.Portable...)
-	inputs.Files = append(inputs.Files, "internal/native/testdata/parallel/scaling.c")
-	inputs.Toolchain = []string{buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version")}
-	inputs.Files = append(inputs.Files, "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native_runtime/target.go")
-	return buildcache.Product(t, inputs, func(directory string) error {
-		if err := Build(source, filepath.Join(directory, "probe"), native_runtime.Options{Count: true}); err != nil {
-			return err
-		}
-		scaling, err := os.ReadFile("testdata/parallel/scaling.c")
-		if err != nil {
-			return err
-		}
-		if err := Build(string(scaling), filepath.Join(directory, "scaling"), native_runtime.Options{Count: true}); err != nil {
-			return err
-		}
-		before := "adamic_object *object = adamic_object_new(&shape);"
-		if strings.Count(string(scaling), before) != 1 {
-			return fmt.Errorf("scaling mutation is stale")
-		}
-		changed := strings.Replace(string(scaling), before, "kinds[count-1]=adamic_field_reference;\n"+before, 1)
-		if err := Build(changed, filepath.Join(directory, "scaling-mutant"), native_runtime.Options{Count: true}); err != nil {
-			return err
-		}
-		foreign, err := os.ReadFile("../native_runtime/c/foreign.c")
-		if err != nil {
-			return err
-		}
-		foreignBefore := "object->shape = &foreign_shape;"
-		if strings.Count(string(foreign), foreignBefore) != 1 {
-			return fmt.Errorf("foreign shape producer mutation is stale")
-		}
-		for _, mutant := range []bool{false, true} {
-			producer, name := string(foreign), "foreign"
-			if mutant {
-				producer = strings.Replace(producer, foreignBefore, "object->shape = NULL;", 1)
-				name += "-mutant"
-			}
-			// Compile the actual producer under private names, alongside the runtime.
-			// This needs no Objective-C or SDK: the box holds a plain C pointer.
-			code := "#define adamic_foreign_new shape_probe_foreign_new\n#define adamic_foreign_pointer shape_probe_foreign_pointer\n#define adamic_foreign_dropped shape_probe_foreign_dropped\n" + producer + foreignShapeWitness
-			if err := Build(code, filepath.Join(directory, name), native_runtime.Options{Count: true}); err != nil {
-				return err
-			}
-		}
-		for _, sanitize := range []bool{false, true} {
-			name := "string"
-			if sanitize {
-				name += "-sanitized"
-			}
-			if err := Build(stringShapeWitness, filepath.Join(directory, name), native_runtime.Options{Count: true, Sanitize: sanitize}); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func TestProduct_ShapeKindProducers(t *testing.T) { t.Parallel(); shapeProbeProduct(t) }
-
-func checkShapeProducer(t *testing.T, name string) {
-	t.Helper()
-	binary := filepath.Join(shapeProbeProduct(t), "probe")
-	var descriptors []shapeDescriptor
-	for _, producer := range shapeProducers {
-		if producer.name == name {
-			descriptors = producerDescriptors(t, producerSource(t, name, producer.path))
-		}
-	}
-	if len(descriptors) == 0 {
-		t.Fatal("unknown producer", name)
-	}
-	for index, descriptor := range descriptors {
-		control := inlineArrayRun(t, binary, name, strconv.Itoa(index), "0")
-		if control.exit != 0 || len(control.stdout) != 0 || !strings.HasPrefix(string(control.stderr), "adamic: counts:") {
-			t.Fatalf("%s descriptor %d control: %+v", name, index, control)
-		}
-		if descriptor.count == 0 {
-			continue
-		} // An empty layout has no ownership bit to contradict.
-		mutations := []string{"1", "2", "3"}
-		for field := 1; field < descriptor.count; field++ {
-			mutations = append(mutations, strconv.Itoa(100+field))
-		}
-		for _, mutation := range mutations {
-			mutant := inlineArrayRun(t, binary, name, strconv.Itoa(index), mutation)
-			if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "adamic: inconsistent shape kind for field") {
-				t.Fatalf("%s descriptor %d mutation %s survived: %+v", name, index, mutation, mutant)
-			}
-		}
-	}
-	t.Logf("%s: %d actual descriptors checked, each nonempty bitmap mutant caught", name, len(descriptors))
-}
-
-func TestShapeKindsDirectory(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Directory") }
-
-func TestShapeKindsInput(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Input") }
-
-// The generic empty-layout control has no bitmap mutant. Check the actual
-// foreign producer too, and remove its shape assignment in the paired mutant.
-func TestShapeKindsForeign(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "Foreign")
-	directory := shapeProbeProduct(t)
-	control := inlineArrayRun(t, filepath.Join(directory, "foreign"))
-	if control.exit != 0 || len(control.stdout) != 0 || !strings.HasPrefix(string(control.stderr), "adamic: counts:") {
-		t.Fatalf("foreign shape control: %+v", control)
-	}
-	mutant := inlineArrayRun(t, filepath.Join(directory, "foreign-mutant"))
-	if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "object->shape == &foreign_shape") {
-		t.Fatalf("foreign shape producer mutant survived: %+v", mutant)
-	}
 }
 
 const foreignShapeWitness = `
@@ -381,72 +276,6 @@ int main(int argc, char **argv) {
 }
 `
 
-func TestShapeKindsExceptions(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Exceptions") }
-
-func TestShapeKindsAsyncHost(t *testing.T) { t.Parallel(); checkShapeProducer(t, "AsyncHost") }
-
-func TestShapeKindsTimers(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Timers") }
-
-func TestShapeKindsRecord(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Record") }
-
-func TestShapeKindsRegExp(t *testing.T) { t.Parallel(); checkShapeProducer(t, "RegExp") }
-
-func TestShapeKindsTSGo(t *testing.T) { t.Parallel(); checkShapeProducer(t, "TSGo") }
-
-func TestShapeKindsNodeProcess(t *testing.T) { t.Parallel(); checkShapeProducer(t, "NodeProcess") }
-
-func TestShapeKindsNodeFS(t *testing.T) { t.Parallel(); checkShapeProducer(t, "NodeFS") }
-
-func TestShapeKindsNodeFSWatch(t *testing.T) { t.Parallel(); checkShapeProducer(t, "NodeFSWatch") }
-
-func TestShapeKindsNodeCrypto(t *testing.T) { t.Parallel(); checkShapeProducer(t, "NodeCrypto") }
-
-func TestShapeKindsReflection(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Reflection") }
-
-func TestShapeKindsIterators(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Iterators") }
-
-func TestShapeKindsIntl(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Intl") }
-
-func TestShapeKindsCaptureGroups(t *testing.T) { t.Parallel(); checkShapeProducer(t, "CaptureGroups") }
-
-func TestShapeKindsEmitted(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Emitted") }
-
-func TestShapeKindsGraph(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Graph") }
-
-func TestShapeKindsGraphAdoption(t *testing.T) { t.Parallel(); checkShapeProducer(t, "GraphAdoption") }
-
-func TestShapeKindsRegion(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Region") }
-
-func TestShapeKindsProgram(t *testing.T) { t.Parallel(); checkShapeProducer(t, "Program") }
-
-func TestShapeKindsFieldCache(t *testing.T) { t.Parallel(); checkShapeProducer(t, "FieldCache") }
-
-func TestShapeKindsShapeRegistry(t *testing.T) { t.Parallel(); checkShapeProducer(t, "ShapeRegistry") }
-
-func TestShapeKindsJSON(t *testing.T) { t.Parallel(); checkShapeProducer(t, "JSON") }
-
-func TestShapeKindsEmptyWeak(t *testing.T) { t.Parallel(); checkShapeProducer(t, "EmptyWeak") }
-
-func TestShapeKindsParallelMemory(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "ParallelMemory")
-}
-
-func TestShapeKindsParallelLifecycle(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "ParallelLifecycle")
-}
-
-func TestShapeKindsParallelCache(t *testing.T) { t.Parallel(); checkShapeProducer(t, "ParallelCache") }
-
-func TestShapeKindsParallelMap(t *testing.T) { t.Parallel(); checkShapeProducer(t, "ParallelMap") }
-
-func TestShapeKindsEmptyMapHash(t *testing.T) { t.Parallel(); checkShapeProducer(t, "EmptyMapHash") }
-
-func TestShapeKindsRegExpResult(t *testing.T) { t.Parallel(); checkShapeProducer(t, "RegExpResult") }
-
-func TestShapeKindsCheckedView(t *testing.T) { t.Parallel(); checkShapeProducer(t, "CheckedView") }
-
 const stringShapeWitness = `#include "adamic.h"
 #include <assert.h>
 int main(int argc,char **argv) {
@@ -468,52 +297,361 @@ int main(int argc,char **argv) {
 }
 `
 
-func TestShapeKindsParallelScaling(t *testing.T) {
-	t.Parallel()
-	directory := shapeProbeProduct(t)
-	control := inlineArrayRun(t, filepath.Join(directory, "scaling"))
-	if control.exit != 0 || string(control.stdout) != "scaling clean\n" {
-		t.Fatalf("control: %+v", control)
+func shapeProbeProduct(test *testing.T) string {
+	test.Helper()
+	var code strings.Builder
+	code.WriteString(
+		"#include \"adamic.h\"\n#include <string.h>\n_Static_assert(sizeof(adamic_field_kind)==1, \"one byte per slot\");\nint main(int argc,char **argv) {\nadamic_start(argc,argv);\nif(argc!=4) return 2;\nint index=atoi(argv[2]); int mutation=atoi(argv[3]);\n",
+	)
+	inputs := buildcache.Inputs{Name: "shape-kind-producers", Files: []string{
+		"internal/native_runtime/c",
+		"internal/native/shape_kinds_test.go",
+		"internal/native/emit_objects.go",
+		"internal/native/emitter_objects.go",
+		"internal/regexp/native.go",
+		"internal/regexp/program.go",
+	}}
+	for _, producer := range shapeProducers {
+		if producer.path != "" {
+			inputs.Files = append(inputs.Files, filepath.ToSlash(filepath.Join("internal/native", producer.path)))
+		}
+		for index, descriptor := range producerDescriptors(test, producerSource(test, producer.name, producer.path)) {
+			fmt.Fprintf(
+				&code,
+				"if(strcmp(argv[1],%s)==0 && index==%d) {\n%s",
+				strconv.Quote(producer.name),
+				index,
+				descriptor.code,
+			)
+			if descriptor.count > 0 {
+				code.WriteString(
+					"adamic_field_kind changed[shape.count];\nmemcpy(changed,shape.kinds,sizeof changed);\nif(mutation==1 || mutation==5 || mutation==7) { changed[0]=shape.references[0]?adamic_field_number:adamic_field_reference; shape.kinds=changed; }\nif(mutation==2) shape.kinds=NULL;\nif(mutation==3) { changed[0]=255; shape.kinds=changed; }\nif(mutation>=100) { size_t field=(size_t)(mutation-100); if(field>=shape.count) return 5; changed[field]=shape.references[field]?adamic_field_number:adamic_field_reference; shape.kinds=changed; }\n",
+				)
+			} else {
+				code.WriteString("if(mutation) return 3;\n")
+			}
+			code.WriteString(
+				"if(mutation>=4 && mutation<=7) { adamic_region region={0}; adamic_object *object=mutation<6 ? adamic_object_new_in(&region,&shape) : adamic_object_new_filled_in(&region,&shape); memset(object->slots,0,shape.count*sizeof(adamic_value)); adamic_region_end(&region); } else { adamic_object *object=adamic_object_new(&shape); adamic_release(object); } return 0;\n}\n",
+			)
+		}
 	}
-	mutant := inlineArrayRun(t, filepath.Join(directory, "scaling-mutant"))
-	if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "inconsistent shape kind for field value") {
-		t.Fatalf("dynamic bitmap mutant survived: %+v", mutant)
+	code.WriteString("return 4;\n}\n")
+	source := code.String()
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(native_runtime.Options{Count: true})
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
+	}
+	inputs.Flags = append([]string{source}, request.Portable...)
+	inputs.Files = append(inputs.Files, "internal/native/testdata/parallel/scaling.c")
+	inputs.Toolchain = []string{
+		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		buildcache.Tool(request.Archiver, "--version"),
+	}
+	inputs.Files = append(
+		inputs.Files,
+		"internal/native/native.go",
+		"internal/native_runtime/options.go",
+		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
+		"internal/native_runtime/target.go",
+	)
+	return buildcache.Product(test, inputs, func(directory string) error {
+		if buildError := Build(
+			source,
+			filepath.Join(directory, "probe"),
+			native_runtime.Options{Count: true},
+		); buildError != nil {
+			return buildError
+		}
+		scaling, readError := os.ReadFile("testdata/parallel/scaling.c")
+		if readError != nil {
+			return readError
+		}
+		if buildError := Build(
+			string(scaling),
+			filepath.Join(directory, "scaling"),
+			native_runtime.Options{Count: true},
+		); buildError != nil {
+			return buildError
+		}
+		before := "adamic_object *object = adamic_object_new(&shape);"
+		if strings.Count(string(scaling), before) != 1 {
+			return fmt.Errorf("scaling mutation is stale")
+		}
+		changed := strings.Replace(string(scaling), before, "kinds[count-1]=adamic_field_reference;\n"+before, 1)
+		if buildError := Build(
+			changed,
+			filepath.Join(directory, "scaling-mutant"),
+			native_runtime.Options{Count: true},
+		); buildError != nil {
+			return buildError
+		}
+		foreign, readError := os.ReadFile("../native_runtime/c/foreign.c")
+		if readError != nil {
+			return readError
+		}
+		foreignBefore := "object->shape = &foreign_shape;"
+		if strings.Count(string(foreign), foreignBefore) != 1 {
+			return fmt.Errorf("foreign shape producer mutation is stale")
+		}
+		for _, mutant := range []bool{false, true} {
+			producer, name := string(foreign), "foreign"
+			if mutant {
+				producer = strings.Replace(producer, foreignBefore, "object->shape = NULL;", 1)
+				name += "-mutant"
+			}
+			// Compile the actual producer under private names, alongside the runtime.
+			// This needs no Objective-C or SDK: the box holds a plain C pointer.
+			code := "#define adamic_foreign_new shape_probe_foreign_new\n" +
+				"#define adamic_foreign_pointer shape_probe_foreign_pointer\n" +
+				"#define adamic_foreign_dropped shape_probe_foreign_dropped\n" +
+				producer +
+				foreignShapeWitness
+			if buildError := Build(
+				code,
+				filepath.Join(directory, name),
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				return buildError
+			}
+		}
+		for _, sanitize := range []bool{false, true} {
+			name := "string"
+			if sanitize {
+				name += "-sanitized"
+			}
+			if buildError := Build(
+				stringShapeWitness,
+				filepath.Join(directory, name),
+				native_runtime.Options{Count: true, Sanitize: sanitize},
+			); buildError != nil {
+				return buildError
+			}
+		}
+		return nil
+	})
+}
+
+func TestProduct_ShapeKindProducers(test *testing.T) { test.Parallel(); shapeProbeProduct(test) }
+
+func checkShapeProducer(test *testing.T, name string) {
+	test.Helper()
+	binary := filepath.Join(shapeProbeProduct(test), "probe")
+	var descriptors []shapeDescriptor
+	for _, producer := range shapeProducers {
+		if producer.name == name {
+			descriptors = producerDescriptors(test, producerSource(test, name, producer.path))
+		}
+	}
+	if len(descriptors) == 0 {
+		test.Fatal("unknown producer", name)
+	}
+	for index, descriptor := range descriptors {
+		control := inlineArrayRun(test, binary, name, strconv.Itoa(index), "0")
+		if control.exit != 0 ||
+			len(control.stdout) != 0 ||
+			!strings.HasPrefix(string(control.stderr), "adamic: counts:") {
+			test.Fatalf("%s descriptor %d control: %+v", name, index, control)
+		}
+		if descriptor.count == 0 {
+			continue
+		} // An empty layout has no ownership bit to contradict.
+		mutations := []string{"1", "2", "3"}
+		for field := 1; field < descriptor.count; field++ {
+			mutations = append(mutations, strconv.Itoa(100+field))
+		}
+		for _, mutation := range mutations {
+			mutant := inlineArrayRun(test, binary, name, strconv.Itoa(index), mutation)
+			if mutant.exit == 0 ||
+				!strings.Contains(string(mutant.stderr), "adamic: inconsistent shape kind for field") {
+				test.Fatalf("%s descriptor %d mutation %s survived: %+v", name, index, mutation, mutant)
+			}
+		}
+	}
+	test.Logf("%s: %d actual descriptors checked, each nonempty bitmap mutant caught", name, len(descriptors))
+}
+
+func TestShapeKindsDirectory(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Directory") }
+
+func TestShapeKindsInput(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Input") }
+
+// The generic empty-layout control has no bitmap mutant. Check the actual
+// foreign producer too, and remove its shape assignment in the paired mutant.
+func TestShapeKindsForeign(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "Foreign")
+	directory := shapeProbeProduct(test)
+	control := inlineArrayRun(test, filepath.Join(directory, "foreign"))
+	if control.exit != 0 || len(control.stdout) != 0 || !strings.HasPrefix(string(control.stderr), "adamic: counts:") {
+		test.Fatalf("foreign shape control: %+v", control)
+	}
+	mutant := inlineArrayRun(test, filepath.Join(directory, "foreign-mutant"))
+	if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "object->shape == &foreign_shape") {
+		test.Fatalf("foreign shape producer mutant survived: %+v", mutant)
 	}
 }
 
-func TestStringIteratorKindsAgreeWithNode(t *testing.T) {
-	t.Parallel()
-	node := inlineArrayRun(t, "node", "--eval", `for(const value of "a😀b") console.log(value); console.log("done")`)
-	if node.exit != 0 || len(node.stderr) != 0 {
-		t.Fatalf("Node: %+v", node)
+func TestShapeKindsExceptions(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "Exceptions")
+}
+
+func TestShapeKindsAsyncHost(test *testing.T) { test.Parallel(); checkShapeProducer(test, "AsyncHost") }
+
+func TestShapeKindsTimers(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Timers") }
+
+func TestShapeKindsRecord(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Record") }
+
+func TestShapeKindsRegExp(test *testing.T) { test.Parallel(); checkShapeProducer(test, "RegExp") }
+
+func TestShapeKindsTsGo(test *testing.T) { test.Parallel(); checkShapeProducer(test, "TSGo") }
+
+func TestShapeKindsNodeProcess(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "NodeProcess")
+}
+
+func TestShapeKindsNodeFileSystem(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "NodeFS")
+}
+
+func TestShapeKindsNodeFileSystemWatch(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "NodeFSWatch")
+}
+
+func TestShapeKindsNodeCrypto(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "NodeCrypto")
+}
+
+func TestShapeKindsReflection(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "Reflection")
+}
+
+func TestShapeKindsIterators(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Iterators") }
+
+func TestShapeKindsIntl(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Intl") }
+
+func TestShapeKindsCaptureGroups(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "CaptureGroups")
+}
+
+func TestShapeKindsEmitted(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Emitted") }
+
+func TestShapeKindsGraph(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Graph") }
+
+func TestShapeKindsGraphAdoption(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "GraphAdoption")
+}
+
+func TestShapeKindsRegion(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Region") }
+
+func TestShapeKindsProgram(test *testing.T) { test.Parallel(); checkShapeProducer(test, "Program") }
+
+func TestShapeKindsFieldCache(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "FieldCache")
+}
+
+func TestShapeKindsShapeRegistry(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ShapeRegistry")
+}
+
+func TestShapeKindsJson(test *testing.T) { test.Parallel(); checkShapeProducer(test, "JSON") }
+
+func TestShapeKindsEmptyWeak(test *testing.T) { test.Parallel(); checkShapeProducer(test, "EmptyWeak") }
+
+func TestShapeKindsParallelMemory(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ParallelMemory")
+}
+
+func TestShapeKindsParallelLifecycle(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ParallelLifecycle")
+}
+
+func TestShapeKindsParallelCache(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ParallelCache")
+}
+
+func TestShapeKindsParallelMap(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ParallelMap")
+}
+
+func TestShapeKindsEmptyMapHash(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "EmptyMapHash")
+}
+
+func TestShapeKindsRegExpResult(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "RegExpResult")
+}
+
+func TestShapeKindsCheckedView(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "CheckedView")
+}
+
+func TestShapeKindsParallelScaling(test *testing.T) {
+	test.Parallel()
+	directory := shapeProbeProduct(test)
+	control := inlineArrayRun(test, filepath.Join(directory, "scaling"))
+	if control.exit != 0 || string(control.stdout) != "scaling clean\n" {
+		test.Fatalf("control: %+v", control)
 	}
-	directory := shapeProbeProduct(t)
+	mutant := inlineArrayRun(test, filepath.Join(directory, "scaling-mutant"))
+	if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "inconsistent shape kind for field value") {
+		test.Fatalf("dynamic bitmap mutant survived: %+v", mutant)
+	}
+}
+
+func TestStringIteratorKindsAgreeWithNode(test *testing.T) {
+	test.Parallel()
+	node := inlineArrayRun(test, "node", "--eval", `for(const value of "a😀b") console.log(value); console.log("done")`)
+	if node.exit != 0 || len(node.stderr) != 0 {
+		test.Fatalf("Node: %+v", node)
+	}
+	directory := shapeProbeProduct(test)
 	for _, name := range []string{"string", "string-sanitized"} {
-		got := inlineArrayRun(t, filepath.Join(directory, name))
-		if got.exit != 0 || string(got.stdout) != string(node.stdout) || !strings.HasPrefix(string(got.stderr), "adamic: counts:") {
-			t.Fatalf("%s: %+v; Node %q", name, got, node.stdout)
+		got := inlineArrayRun(test, filepath.Join(directory, name))
+		if got.exit != 0 ||
+			string(got.stdout) != string(node.stdout) ||
+			!strings.HasPrefix(string(got.stderr), "adamic: counts:") {
+			test.Fatalf("%s: %+v; Node %q", name, got, node.stdout)
 		}
 	}
 }
 
-func TestShapeProducerInventory(t *testing.T) {
-	t.Parallel()
+func TestShapeProducerInventory(test *testing.T) {
+	test.Parallel()
 	known := map[string]bool{}
 	for _, producer := range shapeProducers {
 		known[producer.path] = true
 	}
-	entries, err := native_runtime.Sources.ReadDir("c")
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := native_runtime.Sources.ReadDir("c")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
-		data, err := native_runtime.Sources.ReadFile("c/" + entry.Name())
-		if err != nil {
-			t.Fatal(err)
+		data, readFileError := native_runtime.Sources.ReadFile("c/" + entry.Name())
+		if readFileError != nil {
+			test.Fatal(readFileError)
 		}
 		path := "../native_runtime/c/" + entry.Name()
-		hasShape := strings.Contains(string(data), "static const adamic_shape ") || strings.Contains(string(data), "(adamic_shape){")
-		if path == "../native_runtime/c/regexp_compile_bytecode.c" || path == "../native_runtime/c/regexp_compile_runtime.c" {
+		hasShape := strings.Contains(string(data), "static const adamic_shape ") ||
+			strings.Contains(string(data), "(adamic_shape){")
+		if path == "../native_runtime/c/regexp_compile_bytecode.c" ||
+			path == "../native_runtime/c/regexp_compile_runtime.c" {
 			// TestShapeKindsRuntimeCompiledGroups checks the actual dynamic descriptors.
 			continue
 		}
@@ -524,64 +662,67 @@ func TestShapeProducerInventory(t *testing.T) {
 			continue
 		}
 		if hasShape && !known[path] {
-			t.Errorf("shape producer needs its own control and mutant: %s", path)
+			test.Errorf("shape producer needs its own control and mutant: %s", path)
 		}
 	}
 }
 
-func TestShapeKindsRegionAllocators(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(shapeProbeProduct(t), "probe")
+func TestShapeKindsRegionAllocators(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(shapeProbeProduct(test), "probe")
 	for _, mode := range []string{"4", "6"} {
-		control := inlineArrayRun(t, binary, "Directory", "0", mode)
+		control := inlineArrayRun(test, binary, "Directory", "0", mode)
 		if control.exit != 0 || !strings.HasPrefix(string(control.stderr), "adamic: counts:") {
-			t.Fatalf("region control %s: %+v", mode, control)
+			test.Fatalf("region control %s: %+v", mode, control)
 		}
 	}
 	for _, mode := range []string{"5", "7"} {
-		mutant := inlineArrayRun(t, binary, "Directory", "0", mode)
+		mutant := inlineArrayRun(test, binary, "Directory", "0", mode)
 		if mutant.exit == 0 || !strings.Contains(string(mutant.stderr), "inconsistent shape kind for field") {
-			t.Fatalf("region bitmap mutant %s survived: %+v", mode, mutant)
+			test.Fatalf("region bitmap mutant %s survived: %+v", mode, mutant)
 		}
 	}
 }
 
-func TestShapeKindsCompiledRegExpOwner(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "CompiledRegExpOwner")
+func TestShapeKindsCompiledRegExpOwner(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "CompiledRegExpOwner")
 }
-func TestShapeKindsPrototypeProbe(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "PrototypeProbe")
+func TestShapeKindsPrototypeProbe(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "PrototypeProbe")
 }
-func TestShapeKindsConcurrentShapeRegistry(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "ConcurrentShapeRegistry")
+func TestShapeKindsConcurrentShapeRegistry(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ConcurrentShapeRegistry")
 }
-func TestShapeKindsJSONRecordProbe(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "JSONRecordProbe")
+func TestShapeKindsJsonRecordProbe(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "JSONRecordProbe")
 }
-func TestShapeKindsPrimitiveProbe(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "PrimitiveProbe")
+func TestShapeKindsPrimitiveProbe(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "PrimitiveProbe")
 }
-func TestShapeKindsTupleViewProbe(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "TupleViewProbe")
+func TestShapeKindsTupleViewProbe(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "TupleViewProbe")
 }
-func TestShapeKindsJSONEncoderProbe(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "JSONEncoderProbe")
+func TestShapeKindsJsonEncoderProbe(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "JSONEncoderProbe")
 }
-func TestShapeKindsAsyncFrameObjects(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "AsyncFrameObjects")
+func TestShapeKindsAsyncFrameObjects(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "AsyncFrameObjects")
 }
-func TestShapeKindsWASIRecords(t *testing.T) { t.Parallel(); checkShapeProducer(t, "WASIRecords") }
+func TestShapeKindsWasiRecords(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "WASIRecords")
+}
 
-func TestShapeKindsRuntimeCompiledGroups(t *testing.T) {
-	t.Parallel()
+func TestShapeKindsRuntimeCompiledGroups(test *testing.T) {
+	test.Parallel()
 	code := constructorPreamble + `
 #include <assert.h>
 static void check(const adamic_shape *shape,size_t count) {
@@ -602,25 +743,31 @@ int main(int argc,char **argv) {
  adamic_release(match);adamic_release(input);adamic_release(regex);
  return 0;
 }`
-	binary := filepath.Join(t.TempDir(), "groups")
-	if err := Build(code+"\n", binary, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "groups")
+	if buildError := Build(code+"\n", binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	got := inlineArrayRun(t, binary)
+	got := inlineArrayRun(test, binary)
 	if got.exit != 0 || len(got.stdout) != 0 || !strings.HasPrefix(string(got.stderr), "adamic: counts:") {
-		t.Fatalf("dynamic shape control: %+v", got)
+		test.Fatalf("dynamic shape control: %+v", got)
 	}
 }
 
-func TestShapeKindsEnvironmentMixed(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "EnvironmentMixed")
+func TestShapeKindsEnvironmentMixed(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "EnvironmentMixed")
 }
-func TestShapeKindsJSONDecoder(t *testing.T) { t.Parallel(); checkShapeProducer(t, "JSONDecoder") }
-
-func TestShapeKindsNodeFSDirectory(t *testing.T) {
-	t.Parallel()
-	checkShapeProducer(t, "NodeFSDirectory")
+func TestShapeKindsJsonDecoder(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "JSONDecoder")
 }
 
-func TestShapeKindsProcessStatus(t *testing.T) { t.Parallel(); checkShapeProducer(t, "ProcessStatus") }
+func TestShapeKindsNodeFileSystemDirectory(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "NodeFSDirectory")
+}
+
+func TestShapeKindsProcessStatus(test *testing.T) {
+	test.Parallel()
+	checkShapeProducer(test, "ProcessStatus")
+}

@@ -3,17 +3,20 @@
 Run on this Linux box on 2026-11-15. The mutant uses Go's file overlay, so the
 real compiler source and concurrent unmutated builds stay unchanged.
 
-In `internal/lower/function_bind_names.go`, in the function returned by
+In `internal/lower/lowering_function_bind_names.go`, in the function returned by
 `boundNameReach`, change exactly:
 
 ```go
-if entry == nil || entry.unreadable || l.boundMemberUnreadable(l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
+if entry == nil || entry.unreadable || lowering.boundMemberUnreadable(
+			lowering.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression),
+			target.Name().Text(),
+		) {
 ```
 
 to:
 
 ```go
-if entry == nil || l.boundMemberUnreadable(l.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
+if entry == nil || lowering.boundMemberUnreadable(lowering.checker.GetTypeAtLocation(target.AsPropertyAccessExpression().Expression), target.Name().Text()) {
 ```
 
 This treats an unreadable name as its readable candidates alone, which can be

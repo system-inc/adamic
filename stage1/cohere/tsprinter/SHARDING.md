@@ -1,5 +1,7 @@
 # Whole-corpus process sharding
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 Branch `stage1-format/tsprinter-shards`, based on
 `stage1-guards/printers` at `5dcbeb7606db4b561c4a4d4fcfc1485535ce91f8`.
 Only the tsprinter test harness changes. The printer, parser, independent Go
@@ -73,10 +75,10 @@ Go 1.27.1, clang 20.1.8 and Node 24.19.0. Setup logged node/go ready at
 Test-binary warming was deferred. Setup log:
 `/tmp/tsprinter-shards-setup.log`.
 
-| Complete package | Command wall | Package elapsed | User CPU | System CPU | Result |
-|---|---:|---:|---:|---:|---|
-| Unloaded | 893.135s (14m 53s) | 891.013s | 2864.628s | 178.926s | 51 pass, 0 fail, 0 skip |
-| Ten CPU burners | 2360.994s (39m 21s) | 2338.084s | 2920.308s | 134.882s | 51 pass, 0 fail, 0 skip |
+| Complete package |        Command wall | Package elapsed |  User CPU | System CPU | Result                  |
+| ---------------- | ------------------: | --------------: | --------: | ---------: | ----------------------- |
+| Unloaded         |  893.135s (14m 53s) |        891.013s | 2864.628s |   178.926s | 51 pass, 0 fail, 0 skip |
+| Ten CPU burners  | 2360.994s (39m 21s) |       2338.084s | 2920.308s |   134.882s | 51 pass, 0 fail, 0 skip |
 
 Each result includes 15 top-level tests and 36 subtests. All 29 original
 printer mutants were caught on both Node and native by normal-exit byte

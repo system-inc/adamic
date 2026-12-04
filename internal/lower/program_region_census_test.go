@@ -28,68 +28,109 @@ import (
 	"time"
 )
 
-func programRegionCensus(t *testing.T, indexed bool) []byte {
-	t.Helper()
-	root := programRegionSource(t)
-	input, err := os.Open("../oracle/testdata/program_region/census.csv")
-	if err != nil {
-		t.Fatal(err)
+// Compiler's reading is an independent comparison, never a membership override.
+var programCompilerContainerReading = map[string]string{
+	"K24": "in region", "K67": "in region", "K85": "in region", "K86": "in region", "K118": "in region",
+	"K109": "in region", "K116": "in region", "K117": "in region", "K130": "in region", "K131": "in region",
+	"K60": "counted", "K144": "counted", "K90": "counted", "K91": "counted",
+}
+
+func programRegionCensus(test *testing.T, indexed bool) []byte {
+	test.Helper()
+	root := programRegionSource(test)
+	input, openError := os.Open("../oracle/testdata/program_region/census.csv")
+	if openError != nil {
+		test.Fatal(openError)
 	}
-	records, err := csv.NewReader(input).ReadAll()
-	input.Close()
-	if err != nil {
-		t.Fatal(err)
+	records, readAllError := csv.NewReader(input).ReadAll()
+	if closeError := input.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	if readAllError != nil {
+		test.Fatal(readAllError)
 	}
 	if len(records) != 1686 {
-		t.Fatalf("inventory records %d", len(records)-1)
+		test.Fatalf("inventory records %d", len(records)-1)
 	}
 	roots := []tspath.RootedFilePath{}
-	err = filepath.WalkDir(filepath.Join(root, "src/compiler"), func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(filepath.Join(
+		root,
+		"src/compiler",
+	), func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if !entry.IsDir() && strings.HasSuffix(path, ".ts") {
 			roots = append(roots, tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path)))
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	fileSystem := bundled.WrapFS(osvfs.FS())
-	options := &core.CompilerOptions{Strict: core.TSTrue, Module: core.ModuleKindESNext, ModuleResolution: core.ModuleResolutionKindBundler, Target: core.ScriptTargetESNext, NoEmit: core.TSTrue, Types: []string{}}
-	config := tsoptions.NewParsedCommandLine(options, roots, nil, tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(root)), fileSystem.CaseSensitivity())
-	sourceProgram := compiler.NewProgram(compiler.ProgramOptions{Config: config, Host: compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil), SingleThreaded: core.TSTrue})
+	options := &core.CompilerOptions{
+		Strict:           core.TSTrue,
+		Module:           core.ModuleKindESNext,
+		ModuleResolution: core.ModuleResolutionKindBundler,
+		Target:           core.ScriptTargetESNext,
+		NoEmit:           core.TSTrue,
+		Types:            []string{},
+	}
+	configuration := tsoptions.NewParsedCommandLine(
+		options,
+		roots,
+		nil,
+		tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(root)),
+		fileSystem.CaseSensitivity(),
+	)
+	sourceProgram, newProgramError := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
+		Config:         configuration,
+		Host:           compiler.NewCachedFSCompilerHost(fileSystem, bundled.LibPath(), nil, nil, nil),
+		SingleThreaded: core.TSTrue,
+	})
+	if newProgramError != nil {
+		test.Fatal(newProgramError)
+	}
 	entry := sourceProgram.GetSourceFile(roots[0])
 	if entry == nil {
-		t.Fatal("entry missing")
+		test.Fatal("entry missing")
 	}
 	typeChecker, release := sourceProgram.GetTypeCheckerForFile(context.Background(), entry)
 	defer release()
 	analysis := &lowering{checker: typeChecker, result: &ir.Program{}, this: -1, functionIndex: -1}
-	finder := &cycleFinder{l: analysis, where: map[*checker.Type]*ast.Node{}}
+	finder := &cycleFinder{lowering: analysis, where: map[*checker.Type]*ast.Node{}}
 	type property struct {
 		node         *ast.Node
 		holder, slot *checker.Type
 	}
 	properties := map[string][]property{}
 	for _, file := range sourceProgram.GetSourceFiles() {
-		relative, err := filepath.Rel(filepath.Join(root, "src/compiler"), file.FileName().AsString())
-		if err != nil || strings.HasPrefix(relative, "..") {
+		relative, relativePathError := filepath.Rel(filepath.Join(root, "src/compiler"), file.FileName().AsString())
+		if relativePathError != nil || strings.HasPrefix(relative, "..") {
 			continue
 		}
 		relative = filepath.ToSlash(relative)
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
-			if node.Kind == ast.KindPropertySignature || node.Kind == ast.KindPropertyDeclaration || node.Kind == ast.KindMethodSignature || node.Kind == ast.KindMethodDeclaration || node.Kind == ast.KindGetAccessor {
+			if node.Kind == ast.KindPropertySignature ||
+				node.Kind == ast.KindPropertyDeclaration ||
+				node.Kind == ast.KindMethodSignature ||
+				node.Kind == ast.KindMethodDeclaration ||
+				node.Kind == ast.KindGetAccessor {
 				name := node.Name()
-				if name != nil && (ast.IsIdentifier(name) || name.Kind == ast.KindStringLiteral || name.Kind == ast.KindNumericLiteral) {
-					pos := scanner.GetTokenPosOfNode(name, file, false)
-					line := strings.Count(file.Text()[:pos], "\n") + 1
+				if name != nil && (ast.IsIdentifier(name) ||
+					name.Kind == ast.KindStringLiteral ||
+					name.Kind == ast.KindNumericLiteral) {
+					position := scanner.GetTokenPosOfNode(name, file, false)
+					line := strings.Count(file.Text()[:position], "\n") + 1
 					slot := typeChecker.GetTypeAtLocation(name)
 					holder := typeChecker.GetTypeAtLocation(node.Parent)
-					if node.Parent.Name() != nil && (node.Parent.Kind == ast.KindInterfaceDeclaration || node.Parent.Kind == ast.KindClassDeclaration) {
-						holder = typeChecker.GetDeclaredTypeOfSymbol(typeChecker.GetSymbolAtLocation(node.Parent.Name()))
+					if node.Parent.Name() != nil && (node.Parent.Kind == ast.KindInterfaceDeclaration ||
+						node.Parent.Kind == ast.KindClassDeclaration) {
+						holder = typeChecker.GetDeclaredTypeOfSymbol(
+							typeChecker.GetSymbolAtLocation(node.Parent.Name()),
+						)
 					}
 					key := fmt.Sprintf("%s:%d:%s", relative, line, name.Text())
 					properties[key] = append(properties[key], property{node, holder, slot})
@@ -101,23 +142,23 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 	}
 	site := regexp.MustCompile(`\[([^\]]+):(\d+)\]`)
 	inputs := make([]property, len(records)-1)
-	for i, row := range records[1:] {
+	for index, row := range records[1:] {
 		if strings.HasPrefix(row[0], "K") {
 			continue
 		}
 		location := site.FindStringSubmatch(row[2])
 		if location == nil {
-			t.Fatalf("no site for %s", row[0])
+			test.Fatalf("no site for %s", row[0])
 		}
 		name := strings.Trim(row[1][strings.LastIndex(row[1], ".")+1:], "\"'")
 		candidates := properties[location[1]+":"+location[2]+":"+name]
 		if len(candidates) == 0 {
-			t.Fatalf("pinned declared slot missing: %s %s", row[0], row[1])
+			test.Fatalf("pinned declared slot missing: %s %s", row[0], row[1])
 		}
 		chosen := candidates[0]
 		// A shared physical line can carry anonymous refinements. Their source holder
 		// is used directly; we do not replace it with a named broad view from the witness.
-		inputs[i] = chosen
+		inputs[index] = chosen
 		finder.use(chosen.holder, chosen.node)
 		finder.use(chosen.slot, chosen.node)
 	}
@@ -131,18 +172,22 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 		}
 	}
 	for _, file := range sourceProgram.GetSourceFiles() {
-		relative, err := filepath.Rel(filepath.Join(root, "src/compiler"), file.FileName().AsString())
-		if err != nil || strings.HasPrefix(relative, "..") {
+		relative, relativePathError := filepath.Rel(filepath.Join(root, "src/compiler"), file.FileName().AsString())
+		if relativePathError != nil || strings.HasPrefix(relative, "..") {
 			continue
 		}
 		var visit ast.Visitor
 		visit = func(node *ast.Node) bool {
 			var proven *checker.Type
-			if node.Kind == ast.KindVariableDeclaration || node.Kind == ast.KindParameter || node.Kind == ast.KindTypeAliasDeclaration {
+			if node.Kind == ast.KindVariableDeclaration ||
+				node.Kind == ast.KindParameter ||
+				node.Kind == ast.KindTypeAliasDeclaration {
 				if node.Name() != nil && ast.IsIdentifier(node.Name()) {
 					proven = typeChecker.GetTypeAtLocation(node.Name())
 				}
-			} else if ast.IsTypeNode(node) || node.Kind == ast.KindNewExpression || node.Kind == ast.KindArrayLiteralExpression {
+			} else if ast.IsTypeNode(node) ||
+				node.Kind == ast.KindNewExpression ||
+				node.Kind == ast.KindArrayLiteralExpression {
 				proven = typeChecker.GetTypeAtLocation(node)
 			}
 			if proven != nil {
@@ -158,7 +203,7 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 	}
 	started := time.Now()
 	selected := finder.programRegionSelectionMode(indexed)
-	t.Logf("selection indexed=%t: %.6f seconds", indexed, time.Since(started).Seconds())
+	test.Logf("selection indexed=%t: %.6f seconds", indexed, time.Since(started).Seconds())
 	labels := map[string]*checker.Type{}
 	format := func(proven *checker.Type) string {
 		return typeChecker.TypeToStringEx(proven, nil, checker.TypeFormatFlagsNoTruncation, nil)
@@ -167,10 +212,15 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 	for proven := range finder.where {
 		candidates = append(candidates, proven)
 	}
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Id() < candidates[j].Id() })
+	sort.Slice(candidates, func(left, right int) bool { return candidates[left].Id() < candidates[right].Id() })
 	for _, proven := range candidates {
 		labels[programCensusTypeLabel(format(proven))] = proven
-		expanded := typeChecker.TypeToStringEx(proven, nil, checker.TypeFormatFlagsNoTruncation|checker.TypeFormatFlagsInTypeAlias, nil)
+		expanded := typeChecker.TypeToStringEx(
+			proven,
+			nil,
+			checker.TypeFormatFlagsNoTruncation|checker.TypeFormatFlagsInTypeAlias,
+			nil,
+		)
 		labels[programCensusTypeLabel(expanded)] = proven
 	}
 	for label, proven := range resolvedContainers {
@@ -178,21 +228,25 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 	}
 	var output bytes.Buffer
 	writer := csv.NewWriter(&output)
-	writer.Write([]string{"record_id", "declared_type", "in_region_or_counted", "why", "slot_type"})
+	if writeError := writer.Write(
+		[]string{"record_id", "declared_type", "in_region_or_counted", "why", "slot_type"},
+	); writeError != nil {
+		test.Fatal(writeError)
+	}
 	seen := map[string]bool{}
 	in, unresolved, waiting := 0, 0, 0
-	for i, row := range records[1:] {
+	for index, row := range records[1:] {
 		if seen[row[0]] {
-			t.Fatalf("duplicate %s", row[0])
+			test.Fatalf("duplicate %s", row[0])
 		}
 		seen[row[0]] = true
-		candidate := inputs[i].holder
+		candidate := inputs[index].holder
 		slotType := ""
-		declared := row[1]
+		var declared string
 		why := "outside the owning-field SCC of the provisional declaration graph"
 		if candidate != nil {
 			declared = format(candidate)
-			slotType = format(inputs[i].slot)
+			slotType = format(inputs[index].slot)
 		} else {
 			declared = strings.ReplaceAll(row[1], "&#124;", "|")
 			candidate = labels[programCensusTypeLabel(declared)]
@@ -203,7 +257,10 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 			if candidate == nil && regexp.MustCompile(`^Map<Node, T[A-Za-z0-9_]+>$`).MatchString(declared) {
 				for _, actual := range resolvedContainers {
 					arguments := typeChecker.GetTypeArguments(actual)
-					if analysis.isLibraryType(actual, "Map") && len(arguments) == 2 && format(arguments[0]) == "Node" && arguments[1].Flags()&checker.TypeFlagsTypeParameter != 0 {
+					if analysis.isLibraryType(actual, "Map") &&
+						len(arguments) == 2 &&
+						format(arguments[0]) == "Node" &&
+						arguments[1].Flags()&checker.TypeFlagsTypeParameter != 0 {
 						candidate = actual
 						break
 					}
@@ -218,21 +275,23 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 		if candidate != nil {
 			switch {
 			case finder.programContainer(candidate):
-				why = "allocation-site container rule" + "; no selected element/key/value; stays counted"
+				why = "allocation-site container rule; no selected element/key/value; stays counted"
 				if finder.template(candidate) {
 					why += "; waiting for concrete allocation-site type"
 				}
 				if finder.programContainerMember(candidate, selected) {
 					membership = "in region"
 					in++
-					why = "allocation-site container rule" + "; selected element/key/value; region member"
+					why = "allocation-site container rule; selected element/key/value; region member"
 				}
 			case finder.template(candidate):
 				waiting++
 				why = "uninstantiated generic/any declaration; keep counted pending concrete allocation-site type"
 			case finder.programScalarStorage(candidate):
 				why = "scalar scratch storage; no owned graph elements"
-			case selected[cycleNode{proven: candidate}] && !finder.weak(candidate) && !analysis.isLibraryType(candidate, "Promise"):
+			case selected[cycleNode{proven: candidate}] &&
+				!finder.weak(candidate) &&
+				!analysis.isLibraryType(candidate, "Promise"):
 				membership = "in region"
 				in++
 				why = "owning-field SCC selected by programRegionSelection; declaration audit has no lowered capture cells"
@@ -240,63 +299,56 @@ func programRegionCensus(t *testing.T, indexed bool) []byte {
 		}
 		if expected, reviewed := programCompilerContainerReading[row[0]]; reviewed {
 			if candidate == nil {
-				t.Fatalf("reviewed container %s still unresolved", row[0])
+				test.Fatalf("reviewed container %s still unresolved", row[0])
 			}
 			if membership != expected {
 				why += "; differs from compiler reading (" + expected + "); provisional structural SCC selection"
-				t.Logf("compiler reading differs: %s got %s want %s (%s)", row[0], membership, expected, declared)
+				test.Logf("compiler reading differs: %s got %s want %s (%s)", row[0], membership, expected, declared)
 				if row[0] == "K60" || row[0] == "K144" {
-					t.Fatal("ruled scalar container became a member")
+					test.Fatal("ruled scalar container became a member")
 				}
 			}
 		}
-		if err := writer.Write([]string{row[0], declared, membership, why, slotType}); err != nil {
-			t.Fatal(err)
+		if writeError := writer.Write([]string{row[0], declared, membership, why, slotType}); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	if waiting != 77 {
-		t.Fatalf("uninstantiated declarations waiting: %d, want 77", waiting)
+		test.Fatalf("uninstantiated declarations waiting: %d, want 77", waiting)
 	}
 	writer.Flush()
-	if err := writer.Error(); err != nil {
-		t.Fatal(err)
+	if writerError := writer.Error(); writerError != nil {
+		test.Fatal(writerError)
 	}
 	if len(seen) != 1685 {
-		t.Fatal("record omitted")
+		test.Fatal("record omitted")
 	}
 	// Independent anchors make missing/changed input records visible.
 	required := []string{"D11", "D633", "D634", "D708", "D938", "K15", "K69"}
 	sort.Strings(required)
 	for _, id := range required {
 		if !seen[id] {
-			t.Fatalf("required census record missing: %s", id)
+			test.Fatalf("required census record missing: %s", id)
 		}
 	}
 	return output.Bytes()
-}
-
-// Compiler's reading is an independent comparison, never a membership override.
-var programCompilerContainerReading = map[string]string{
-	"K24": "in region", "K67": "in region", "K85": "in region", "K86": "in region", "K118": "in region",
-	"K109": "in region", "K116": "in region", "K117": "in region", "K130": "in region", "K131": "in region",
-	"K60": "counted", "K144": "counted", "K90": "counted", "K91": "counted",
 }
 
 // Checker output orders union constituents and spells readonly arrays differently
 // from the stock census. Canonicalize display only; retain checker identities for
 // selection, and do not synthesize missing types or substitute record-specific flags.
 func programCensusTypeLabel(label string) string {
-	label = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(label), "readonly "))
-	if strings.HasSuffix(label, "[]") {
-		return "(" + programCensusTypeLabel(strings.TrimSuffix(label, "[]")) + ")[]"
+	display := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(label), "readonly "))
+	if strings.HasSuffix(display, "[]") {
+		return "(" + programCensusTypeLabel(strings.TrimSuffix(display, "[]")) + ")[]"
 	}
-	if strings.HasPrefix(label, "(") && strings.HasSuffix(label, ")") {
-		label = label[1 : len(label)-1]
+	if strings.HasPrefix(display, "(") && strings.HasSuffix(display, ")") {
+		display = display[1 : len(display)-1]
 	}
 	depth, start := 0, 0
 	parts := []string{}
-	for i, r := range label {
-		switch r {
+	for index, character := range display {
+		switch character {
 		case '(', '[', '{', '<':
 			depth++
 		case ')', ']', '}', '>':
@@ -305,38 +357,38 @@ func programCensusTypeLabel(label string) string {
 			}
 		case '|':
 			if depth == 0 {
-				parts = append(parts, programCensusTypeLabel(label[start:i]))
-				start = i + 1
+				parts = append(parts, programCensusTypeLabel(display[start:index]))
+				start = index + 1
 			}
 		}
 	}
 	if len(parts) != 0 {
-		parts = append(parts, programCensusTypeLabel(label[start:]))
+		parts = append(parts, programCensusTypeLabel(display[start:]))
 		sort.Strings(parts)
 		return strings.Join(parts, "|")
 	}
 	// Normalize unions within generic arguments too (e.g. SourceFile | Bundle).
-	for start := 0; start < len(label); start++ {
-		if label[start] != '<' {
+	for start := 0; start < len(display); start++ {
+		if display[start] != '<' {
 			continue
 		}
 		depth, end := 1, start+1
-		for ; end < len(label) && depth != 0; end++ {
-			if label[end] == '<' {
+		for ; end < len(display) && depth != 0; end++ {
+			if display[end] == '<' {
 				depth++
 			}
-			if label[end] == '>' {
+			if display[end] == '>' {
 				depth--
 			}
 		}
 		if depth != 0 {
 			break
 		}
-		inside := label[start+1 : end-1]
+		inside := display[start+1 : end-1]
 		// Normalize each argument; commas in nested generics must stay nested.
-		args, begin, nesting := []string{}, 0, 0
-		for i, r := range inside {
-			switch r {
+		arguments, begin, nesting := []string{}, 0, 0
+		for index, character := range inside {
+			switch character {
 			case '<', '(', '[', '{':
 				nesting++
 			case '>', ')', ']', '}':
@@ -345,49 +397,65 @@ func programCensusTypeLabel(label string) string {
 				}
 			case ',':
 				if nesting == 0 {
-					args = append(args, programCensusTypeLabel(inside[begin:i]))
-					begin = i + 1
+					arguments = append(arguments, programCensusTypeLabel(inside[begin:index]))
+					begin = index + 1
 				}
 			}
 		}
-		args = append(args, programCensusTypeLabel(inside[begin:]))
-		replacement := "<" + strings.Join(args, ",") + ">"
-		label = label[:start] + replacement + label[end:]
+		arguments = append(arguments, programCensusTypeLabel(inside[begin:]))
+		replacement := "<" + strings.Join(arguments, ",") + ">"
+		display = display[:start] + replacement + display[end:]
 		start += len(replacement) - 1
 	}
-	return strings.Join(strings.Fields(label), "")
+	return strings.Join(strings.Fields(display), "")
 }
-func programRegionSource(t *testing.T) string {
-	t.Helper()
-	inputs, build := programsource.Request(t, "../..")
-	return buildcache.BuiltElsewhere(t, "the pinned tsc corpus", inputs, "internal/oracle.TestProduct_ProgramTscSource", build)
+func programRegionSource(test *testing.T) string {
+	test.Helper()
+	inputs, build := programsource.Request(test, "../..")
+	return buildcache.BuiltElsewhere(
+		test,
+		"the pinned tsc corpus",
+		inputs,
+		"internal/oracle.TestProduct_ProgramTscSource",
+		build,
+	)
 }
 
-func programRegionCensusProduct(t *testing.T, indexed bool) string {
-	t.Helper()
-	return buildcache.Product(t, buildcache.Inputs{Name: fmt.Sprint("program-region-census-", indexed), Files: []string{"internal/lower", "internal/ir", "internal/oracle/testdata/program_region/census.csv", "stage3/source.json", "internal/programsource", "internal/oracle/testdata/program_region/parse_manifest.json"}}, func(directory string) error {
-		return os.WriteFile(path.Join(directory, "membership.csv"), programRegionCensus(t, indexed), 0600)
+func programRegionCensusProduct(test *testing.T, indexed bool) string {
+	test.Helper()
+	return buildcache.Product(test, buildcache.Inputs{
+		Name: fmt.Sprint("program-region-census-", indexed),
+		Files: []string{
+			"internal/lower",
+			"internal/ir",
+			"internal/oracle/testdata/program_region/census.csv",
+			"stage3/source.json",
+			"internal/programsource",
+			"internal/oracle/testdata/program_region/parse_manifest.json",
+		},
+	}, func(directory string) error {
+		return os.WriteFile(path.Join(directory, "membership.csv"), programRegionCensus(test, indexed), 0o600)
 	})
 }
-func TestProduct_ProgramRegionCensusIndexed(t *testing.T) {
-	t.Parallel()
-	programRegionCensusProduct(t, true)
+func TestProduct_ProgramRegionCensusIndexed(test *testing.T) {
+	test.Parallel()
+	programRegionCensusProduct(test, true)
 }
-func TestProduct_ProgramRegionCensusPairwise(t *testing.T) {
-	t.Parallel()
-	programRegionCensusProduct(t, false)
+func TestProduct_ProgramRegionCensusPairwise(test *testing.T) {
+	test.Parallel()
+	programRegionCensusProduct(test, false)
 }
-func TestProgramRegionCensusMembership(t *testing.T) {
-	t.Parallel()
-	a, err := os.ReadFile(path.Join(programRegionCensusProduct(t, true), "membership.csv"))
-	if err != nil {
-		t.Fatal(err)
+func TestProgramRegionCensusMembership(test *testing.T) {
+	test.Parallel()
+	indexed, readError := os.ReadFile(path.Join(programRegionCensusProduct(test, true), "membership.csv"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	b, err := os.ReadFile(path.Join(programRegionCensusProduct(t, false), "membership.csv"))
-	if err != nil {
-		t.Fatal(err)
+	pairwise, readError := os.ReadFile(path.Join(programRegionCensusProduct(test, false), "membership.csv"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if !bytes.Equal(a, b) {
-		t.Fatal("indexed and pairwise membership differ")
+	if !bytes.Equal(indexed, pairwise) {
+		test.Fatal("indexed and pairwise membership differ")
 	}
 }

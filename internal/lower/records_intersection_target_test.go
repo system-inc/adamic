@@ -16,8 +16,8 @@ import (
 // field is a record where the intersection's is fixed, while a fixed object with the same fields is, seen
 // either way. An intersection with a dictionary member isn't one objectIntersection holds, and keeps the
 // answer present's nil gives.
-func TestSameRecordStorageFixedIntersection(t *testing.T) {
-	t.Parallel()
+func TestSameRecordStorageFixedIntersection(test *testing.T) {
+	test.Parallel()
 	const prelude = "type Entry = { count?: number } & { count?: number };\n" +
 		"type Nested = { inner: { count?: number } } & { label?: string };\n" +
 		"type Mixed = Record<string, number> & { readonly id: number };\n"
@@ -35,11 +35,14 @@ func TestSameRecordStorageFixedIntersection(t *testing.T) {
 		{"source_index_signature", "Entry", "{ [key: string]: number | undefined }", false},
 		{"source_fixed_object", "Entry", "{ count?: number }", true},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			l, from, to := sameRecordStorageParameters(t, prelude+"function view(from: "+probe.from+", to: "+probe.to+"): void {}\n")
-			if got := l.sameRecordStorage(from, to, newRecordStorageWalk()); got != probe.same {
-				t.Errorf("sameRecordStorage(%s, %s) = %t, want %t", probe.from, probe.to, got, probe.same)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			lowering, from, to := sameRecordStorageParameters(
+				test,
+				prelude+"function view(from: "+probe.from+", to: "+probe.to+"): void {}\n",
+			)
+			if got := lowering.sameRecordStorage(from, to, newRecordStorageWalk()); got != probe.same {
+				test.Errorf("sameRecordStorage(%s, %s) = %t, want %t", probe.from, probe.to, got, probe.same)
 			}
 		})
 	}
@@ -47,19 +50,23 @@ func TestSameRecordStorageFixedIntersection(t *testing.T) {
 
 // sameRecordStorageParameters loads source as a .ts program and gives back a lowering over its checker
 // and the types of its last function's parameters from and to.
-func sameRecordStorageParameters(t *testing.T, source string) (*lowering, *checker.Type, *checker.Type) {
-	t.Helper()
-	program, err := load.Load([]string{writeAgreementSource(t, "main.ts", source)})
-	if err != nil {
-		t.Fatal(err)
+func sameRecordStorageParameters(test *testing.T, source string) (*lowering, *checker.Type, *checker.Type) {
+	test.Helper()
+	program, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", source)})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	file := program.Files()[0]
 	checked, release := program.Checker(context.Background(), file)
-	t.Cleanup(release)
+	test.Cleanup(release)
 	statement := file.Statements.Nodes[len(file.Statements.Nodes)-1]
 	if statement.Kind != ast.KindFunctionDeclaration {
-		t.Fatalf("last statement is %v, want the function view", statement.Kind)
+		test.Fatalf("last statement is %v, want the function view", statement.Kind)
 	}
 	parameters := statement.AsFunctionDeclaration().Parameters.Nodes
-	return &lowering{checker: checked, program: program, result: &ir.Program{}}, checked.GetTypeAtLocation(parameters[0].Name()), checked.GetTypeAtLocation(parameters[1].Name())
+	return &lowering{
+		checker: checked,
+		program: program,
+		result:  &ir.Program{},
+	}, checked.GetTypeAtLocation(parameters[0].Name()), checked.GetTypeAtLocation(parameters[1].Name())
 }

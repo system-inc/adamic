@@ -1,5 +1,7 @@
 # First increment: validation and measurements
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 Branch `codex/stage1-ts-printer`, from `origin/codex/typescript-scanner` at
 `ed2477e538f54e772c62593de9bab4ddeca0d4ab`. Only `stage1/cohere/tsprinter/` changes.
 This increment is the complete shared doc layout engine and a partial expression printer. It does
@@ -80,11 +82,11 @@ attributing cost to any specific compiler analysis. No compiler or runtime perfo
 Every mutant is compiled successfully and must exit 0 with empty stderr before a differing stdout
 counts as caught. All three were caught on native with ASan/UBSan and on Node.
 
-| Mutant | First independent Go mismatch | Native / Node |
-|---|---|---|
-| Group ignores its width fit result (`&&` becomes `||`) | Doc line 18: `\n` instead of `tab\tbctab\tbc` | Both caught, normal exit |
-| Fill never packs a pair (`separatorMode = 1`) | Doc line 6: `xéé\n\nword\n\n ` instead of `xéé\nword\n ` | Both caught, normal exit |
-| Required expression parentheses disappear | Expression line 81: `0.5 * body.mass * body.vx * body.vx + body.vy * body.vy + body.vz * body.vz;` instead of `0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz);` | Both caught, normal exit |
+| Mutant                                                   | First independent Go mismatch                                                                                                                                                                  | Native / Node            |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Group ignores its width fit result (`&&` becomes `\|\|`) | Doc line 18: `\n` instead of `tab\tbctab\tbc`                                                                                                                                                  | Both caught, normal exit |
+| Fill never packs a pair (`separatorMode = 1`)            | Doc line 6: `xéé\n\nword\n\n ` instead of `xéé\nword\n `                                                                                                                                       | Both caught, normal exit |
+| Required expression parentheses disappear                | Expression line 81: `0.5 * body.mass * body.vx * body.vx + body.vy * body.vy + body.vz * body.vz;` instead of `0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz);` | Both caught, normal exit |
 
 `TestCompilerGaps` also passes the three recorded Node/diagnostic proving programs in `gaps/`.
 `GAPS.md` distinguishes two stage-0 NotYet cases from an intentional 0.1 refusal.
@@ -113,12 +115,12 @@ against Go's bytes. Native is a release `-O2` build; Node runs the Adamic source
 overlaid test binary whose benchmark entry formats the same batch protocol. Prettier is the actual
 pinned npm library. These are isolated-fragment rates, not whole-TypeScript-file throughput.
 
-| Side | Seconds, three runs | Median texts/s |
-|---|---|---:|
-| Native | 1.803, 1.800, 1.782 | 83,244 |
-| Node | 1.327, 1.431, 1.419 | 105,573 |
-| Go cohere | 1.875, 1.817, 1.775 | 82,490 |
-| Prettier | 42.654, 42.869, 42.123 | 3,513 |
+| Side      | Seconds, three runs    | Median texts/s |
+| --------- | ---------------------- | -------------: |
+| Native    | 1.803, 1.800, 1.782    |         83,244 |
+| Node      | 1.327, 1.431, 1.419    |        105,573 |
+| Go cohere | 1.875, 1.817, 1.775    |         82,490 |
+| Prettier  | 42.654, 42.869, 42.123 |          3,513 |
 
 Native is 23.7 times Prettier's rate on this fragment corpus and 0.79 times Node. Native and Go
 are approximately equal here (their run ranges overlap); the measured median ratio is 1.01.
@@ -558,13 +560,13 @@ fragments byte-identical to Go, npm Prettier 3.9.6 and the embedded fork on sour
 ASan/UBSan, JS backend and native release; the separate leak run passes. Mutants use this same
 final corpus, compile and finish normally with exit 0 and empty stderr on both Node and native:
 
-| Mutant | First mismatch | Subtest seconds |
-|---|---|---:|
-| Arrow token removed | Case 79, `random.sort((left, right)  left - right)` | 513.13 |
-| Return keyword changed to throw | Case 278, the repository's counter callback | 506.86 |
-| Expression-statement semicolon removed | Case 278, `count += 1` | 511.07 |
-| Block opening brace changed to `[` | Case 278, the counter callback | 502.20 |
-| Debugger removed | Case 114242, generated debugger/return body | 524.99 |
+| Mutant                                 | First mismatch                                      | Subtest seconds |
+| -------------------------------------- | --------------------------------------------------- | --------------: |
+| Arrow token removed                    | Case 79, `random.sort((left, right)  left - right)` |          513.13 |
+| Return keyword changed to throw        | Case 278, the repository's counter callback         |          506.86 |
+| Expression-statement semicolon removed | Case 278, `count += 1`                              |          511.07 |
+| Block opening brace changed to `[`     | Case 278, the counter callback                      |          502.20 |
+| Debugger removed                       | Case 114242, generated debugger/return body         |          524.99 |
 
 Complete mutant command exit 0, 530.843 s. The two separate execution-gap checks also pass,
 18.166 s: Node prints `17`, class/interface native exits 70 with the missing-field panic; the
@@ -596,13 +598,13 @@ intermediate workload used by both throughput measurements.
 
 Final-source output mutants, all exit 0 with empty stderr on both Node and native:
 
-| Mutant | First mismatch | Subtest seconds |
-|---|---|---:|
-| Return becomes throw | Case 278, counter callback | 529.33 |
-| Opening block brace becomes `[` | Case 278, counter callback | 532.78 |
-| Expression statement loses semicolon | Case 278, counter callback | 544.01 |
-| Debugger disappears | Case 114241, generated arrow body | 550.53 |
-| Arrow token disappears | Case 79, random-sort comparator | 476.52 |
+| Mutant                               | First mismatch                    | Subtest seconds |
+| ------------------------------------ | --------------------------------- | --------------: |
+| Return becomes throw                 | Case 278, counter callback        |          529.33 |
+| Opening block brace becomes `[`      | Case 278, counter callback        |          532.78 |
+| Expression statement loses semicolon | Case 278, counter callback        |          544.01 |
+| Debugger disappears                  | Case 114241, generated arrow body |          550.53 |
+| Arrow token disappears               | Case 79, random-sort comparator   |          476.52 |
 
 The combined command in `/tmp/ts-printer-arrow-direct-mutants.log` exited 1 in 556.741 s:
 its arrow string anchor no longer matched the formatted source, while the other four subtests
@@ -640,12 +642,12 @@ mutants; their exact counts and commands remain in the preceding sections.
 Controlled direct-layout throughput, three sequential complete processes on the unchanged
 139,235-case intermediate corpus (all output samples byte-identical, exit 0, empty stderr):
 
-| Printer | Median texts/s | Seconds, all three runs |
-|---|---:|---|
-| Native release | 35,415 | 3.932, 4.023, 3.778 |
-| Source Node | 65,528 | 2.127, 2.117, 2.125 |
-| Go cohere | 51,139 | 2.723, 2.761, 2.706 |
-| npm Prettier | 3,063 | 45.461, 43.890, 47.768 |
+| Printer        | Median texts/s | Seconds, all three runs |
+| -------------- | -------------: | ----------------------- |
+| Native release |         35,415 | 3.932, 4.023, 3.778     |
+| Source Node    |         65,528 | 2.127, 2.117, 2.125     |
+| Go cohere      |         51,139 | 2.723, 2.761, 2.706     |
+| npm Prettier   |          3,063 | 45.461, 43.890, 47.768  |
 
 `results/arrow-timing.json` contains the precise samples. The callback-layout native median was
 35,571: the direct-layout median is 0.44% lower, and the timing ranges overlap. This experiment
@@ -699,15 +701,15 @@ No full-repository gate was run; no parser or internal compiler file changed.
 
 ### Pushed families in this unit
 
-| Commit | Family |
-|---|---|
-| `fbed1b7` | Sequence expressions |
-| `3f7e19b` | Assignments and chains |
-| `5305f40` | Conditional expressions |
-| `e191d3d` | Object values and wrapping |
-| `f2e5e8a` | Expanded call arguments |
-| `80bca68` | Member and curried-call chains |
-| `6ccd848` | Interpolated and multiline templates |
+| Commit    | Family                                      |
+| --------- | ------------------------------------------- |
+| `fbed1b7` | Sequence expressions                        |
+| `3f7e19b` | Assignments and chains                      |
+| `5305f40` | Conditional expressions                     |
+| `e191d3d` | Object values and wrapping                  |
+| `f2e5e8a` | Expanded call arguments                     |
+| `80bca68` | Member and curried-call chains              |
+| `6ccd848` | Interpolated and multiline templates        |
 | `4990187` | Arrow signatures and basic statement bodies |
 
 Each was pushed after its own green byte oracle and normal-run output mutant checks. This remains
@@ -719,12 +721,12 @@ The implementation and proving gaps are explicit; no input is passed through as 
 Final optional-boundary throughput, three sequential complete batch processes including input,
 output and startup, all 139,716 expected outputs verified on every sample:
 
-| Printer | Median texts/s | Seconds, all three runs |
-|---|---:|---|
-| Native release | 36,814 | 3.882, 3.795, 3.763 |
-| Source Node | 65,190 | 2.084, 2.184, 2.143 |
-| Go cohere | 52,324 | 2.873, 2.670, 2.590 |
-| npm Prettier | 3,111 | 44.910, 45.557, 43.415 |
+| Printer        | Median texts/s | Seconds, all three runs |
+| -------------- | -------------: | ----------------------- |
+| Native release |         36,814 | 3.882, 3.795, 3.763     |
+| Source Node    |         65,190 | 2.084, 2.184, 2.143     |
+| Go cohere      |         52,324 | 2.873, 2.670, 2.590     |
+| npm Prettier   |          3,111 | 44.910, 45.557, 43.415  |
 
 `results/optional-timing.json` retains the precise measurements. Command exit 0, empty stderr:
 
@@ -785,12 +787,12 @@ was run, and no internal compiler or parser file changed.
 Named-function throughput: three sequential complete batches, 142,132 texts, every sample held
 to all Go expected bytes, normal exit 0 and empty stderr:
 
-| Printer | Median texts/s | Seconds, all three runs |
-|---|---:|---|
-| Native release | 35,331 | 4.040, 3.975, 4.023 |
-| Source Node | 65,664 | 2.165, 2.156, 2.207 |
-| Go cohere | 52,320 | 2.703, 2.717, 2.728 |
-| npm Prettier | 3,122 | 44.958, 45.523, 47.095 |
+| Printer        | Median texts/s | Seconds, all three runs |
+| -------------- | -------------: | ----------------------- |
+| Native release |         35,331 | 4.040, 3.975, 4.023     |
+| Source Node    |         65,664 | 2.165, 2.156, 2.207     |
+| Go cohere      |         52,320 | 2.703, 2.717, 2.728     |
+| npm Prettier   |          3,122 | 44.958, 45.523, 47.095  |
 
 Precise samples: `results/function-timing.json`. Command:
 
@@ -847,11 +849,11 @@ passes, as do all 13 exact NotYet proofs. Coverage is in `results/method-coverag
 All three selected mutants compile and finish normally, exit 0 and empty stderr on Node and
 native, then mismatch only in output:
 
-| Mutant | First mismatch | Subtest seconds |
-|---|---|---:|
-| Method loses key | Case 117049, `({ () {}, value: 1 });` | 339.46 |
-| Computed-key text cleanup is undone | Case 119673, line break after `[x]:` | 336.03 |
-| Member method dot disappears | Case 35, `Mathsqrt` | 335.95 |
+| Mutant                              | First mismatch                        | Subtest seconds |
+| ----------------------------------- | ------------------------------------- | --------------: |
+| Method loses key                    | Case 117049, `({ () {}, value: 1 });` |          339.46 |
+| Computed-key text cleanup is undone | Case 119673, line break after `[x]:`  |          336.03 |
+| Member method dot disappears        | Case 35, `Mathsqrt`                   |          335.95 |
 
 Complete mutant command exit 0, 344.956 s. Source cohere, vet and whitespace checks pass.
 No full-repository gate was run, and no internal compiler or parser file changed.
@@ -927,7 +929,7 @@ Coverage is in `results/tag-coverage.json`. The source cohere check prints 276 r
 100% Adamic-ready; package vet and whitespace checks pass. No internal or parser file changed.
 
 The tag-removal mutant compiles and finishes normally, exit 0 and empty stderr on both Node and
-native, then mismatches at line 114199: `` `raw`; `` instead of `` tag`raw`; ``. Its subtest passes
+native, then mismatches at line 114199: `` `raw`; `` instead of ``tag`raw`;``. Its subtest passes
 in **271.19 s**, complete command **277.182 s**. This was on the semantically identical source before
 moving the two pure declarations; the tag printer and mutation anchor are unchanged by that move.
 No full-repository gate was run.

@@ -26,25 +26,31 @@ const firstLinkLowerDirectory = ".."
 
 // firstLinkHelpers are the five calls that carry a first-link phase, and the methods of those names whose own
 // bodies pass a phase through rather than name one, so their bodies are left out by their declarations.
-var firstLinkHelpers = []string{"firstLinkPass", "firstLinkProgramStop", "firstLinkCatch", "firstLinkRow", "firstLinkRecord"}
+var firstLinkHelpers = []string{
+	"firstLinkPass",
+	"firstLinkProgramStop",
+	"firstLinkCatch",
+	"firstLinkRow",
+	"firstLinkRecord",
+}
 
 // firstLinkReportItem is one string in a set literal of report.py, which is read as text and never run.
 var firstLinkReportItem = regexp.MustCompile(`"([^"]+)"`)
 
 // firstLinkReportPhases is the named set in report's text, by literal parsing. A set that isn't there, or holds no
 // string, fails the test, so the comparison can't pass empty.
-func firstLinkReportPhases(t *testing.T, report, name string) []string {
-	t.Helper()
+func firstLinkReportPhases(test *testing.T, report, name string) []string {
+	test.Helper()
 	literal := regexp.MustCompile(`(?ms)^` + regexp.QuoteMeta(name) + `\s*=\s*\{(.*?)\}`).FindStringSubmatch(report)
 	if literal == nil {
-		t.Fatalf("%s holds no %s = {...} set", firstLinkHarnessReport, name)
+		test.Fatalf("%s holds no %s = {...} set", firstLinkHarnessReport, name)
 	}
 	var phases []string
 	for _, item := range firstLinkReportItem.FindAllStringSubmatch(literal[1], -1) {
 		phases = append(phases, item[1])
 	}
 	if len(phases) == 0 {
-		t.Fatalf("%s's %s is empty", firstLinkHarnessReport, name)
+		test.Fatalf("%s's %s is empty", firstLinkHarnessReport, name)
 	}
 	slices.Sort(phases)
 	return slices.Compact(phases)
@@ -56,11 +62,11 @@ func firstLinkStringLiteral(expression ast.Expr) (string, bool) {
 	if !ok || literal.Kind != token.STRING {
 		return "", false
 	}
-	value, err := strconv.Unquote(literal.Value)
-	return value, err == nil
+	value, unquoteError := strconv.Unquote(literal.Value)
+	return value, unquoteError == nil
 }
 
-// firstLinkHelperCall is the helper a call names through a selector (l.firstLinkRow(...)), or empty.
+// firstLinkHelperCall is the helper a call names through a selector (lowering.firstLinkRow(...)), or empty.
 func firstLinkHelperCall(node ast.Node) (*ast.CallExpr, string) {
 	call, ok := node.(*ast.CallExpr)
 	if !ok {
@@ -176,11 +182,11 @@ func firstLinkRowNames(declaration *ast.FuncDecl) map[string]bool {
 // tests is parsed, so a phase moving to a new file is still seen, and a file that doesn't parse fails the test.
 // override, by file name, is parsed in place of a file's text, so a mutant needs no file of its own. A package that
 // names no phase on either side fails the test.
-func firstLinkLoweringPhases(t *testing.T, override map[string]string) (body, whole, unread []string) {
-	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
-	if err != nil {
-		t.Fatal(err)
+func firstLinkLoweringPhases(test *testing.T, override map[string]string) (body, whole, unread []string) {
+	test.Helper()
+	paths, globError := filepath.Glob(filepath.Join(firstLinkLowerDirectory, "*.go"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	files := token.NewFileSet()
 	parsed := 0
@@ -191,15 +197,15 @@ func firstLinkLoweringPhases(t *testing.T, override map[string]string) (body, wh
 		}
 		text, overridden := override[name]
 		if !overridden {
-			contents, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+			contents, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			text = string(contents)
 		}
-		file, err := parser.ParseFile(files, name, text, parser.SkipObjectResolution)
-		if err != nil {
-			t.Fatalf("%s doesn't parse: %v", name, err)
+		file, parseFileError := parser.ParseFile(files, name, text, parser.SkipObjectResolution)
+		if parseFileError != nil {
+			test.Fatalf("%s doesn't parse: %v", name, parseFileError)
 		}
 		parsed++
 		for _, declaration := range file.Decls {
@@ -246,10 +252,15 @@ func firstLinkLoweringPhases(t *testing.T, override map[string]string) (body, wh
 		}
 	}
 	if parsed == 0 {
-		t.Fatalf("no lowering source under %s", firstLinkLowerDirectory)
+		test.Fatalf("no lowering source under %s", firstLinkLowerDirectory)
 	}
 	if len(body) == 0 || len(whole) == 0 {
-		t.Fatalf("lower's %d non-test files name no first-link phase (body %d, whole-program %d)", parsed, len(body), len(whole))
+		test.Fatalf(
+			"lower's %d non-test files name no first-link phase (body %d, whole-program %d)",
+			parsed,
+			len(body),
+			len(whole),
+		)
 	}
 	slices.Sort(body)
 	slices.Sort(whole)
@@ -279,14 +290,14 @@ func firstLinkPhaseGap(reportBody, reportWhole, body, whole []string) string {
 }
 
 // firstLinkPlant is a lowering file's text with one change, failing when the anchor isn't there exactly once.
-func firstLinkPlant(t *testing.T, file, before, after string) map[string]string {
-	t.Helper()
-	contents, err := os.ReadFile(filepath.Join(firstLinkLowerDirectory, file))
-	if err != nil {
-		t.Fatal(err)
+func firstLinkPlant(test *testing.T, file, before, after string) map[string]string {
+	test.Helper()
+	contents, readError := os.ReadFile(filepath.Join(firstLinkLowerDirectory, file))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if strings.Count(string(contents), before) != 1 {
-		t.Fatalf("%s no longer holds %q once; the mutant can't be planted", file, before)
+		test.Fatalf("%s no longer holds %q once; the mutant can't be planted", file, before)
 	}
 	return map[string]string{file: strings.Replace(string(contents), before, after, 1)}
 }
@@ -296,48 +307,85 @@ func firstLinkPlant(t *testing.T, file, before, after string) map[string]string 
 // WHOLE_PROGRAM_PHASES the whole-program ones'. Mutants, each named: report.py's BODY_PHASES without Statics; a
 // firstLinkPass("probeOnly", ...) call in a lowering file; a firstLinkPass whose phase is a variable; a row
 // reassigned from elsewhere before firstLinkRefusalGap records it.
-func TestFirstLinkPhasesMatchHarnessReport(t *testing.T) {
-	t.Parallel()
+func TestFirstLinkPhasesMatchHarnessReport(test *testing.T) {
+	test.Parallel()
 	// Reads: stage3/firstlink/report.py
 	// Reads: internal/lower/*.go
-	contents, err := os.ReadFile(firstLinkHarnessReport)
-	if err != nil {
-		t.Fatal(err)
+	contents, readError := os.ReadFile(firstLinkHarnessReport)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	report := string(contents)
-	reportBody, reportWhole := firstLinkReportPhases(t, report, "BODY_PHASES"), firstLinkReportPhases(t, report, "WHOLE_PROGRAM_PHASES")
-	body, whole, unread := firstLinkLoweringPhases(t, nil)
+	reportBody, reportWhole := firstLinkReportPhases(
+		test,
+		report,
+		"BODY_PHASES",
+	), firstLinkReportPhases(test, report, "WHOLE_PROGRAM_PHASES")
+	body, whole, unread := firstLinkLoweringPhases(test, nil)
 	if len(unread) != 0 {
-		t.Fatalf("first-link calls whose phase this test can't read: %v", unread)
+		test.Fatalf("first-link calls whose phase this test can't read: %v", unread)
 	}
 	if gap := firstLinkPhaseGap(reportBody, reportWhole, body, whole); gap != "" {
-		t.Fatalf("the harness's report and internal/lower differ: %s", gap)
+		test.Fatalf("the harness's report and internal/lower differ: %s", gap)
 	}
 
 	dropped := `"Statics", `
 	if strings.Count(report, dropped) != 1 {
-		t.Fatalf("%s no longer holds %s once; the mutant can't be planted", firstLinkHarnessReport, dropped)
+		test.Fatalf("%s no longer holds %s once; the mutant can't be planted", firstLinkHarnessReport, dropped)
 	}
-	withoutStatics := firstLinkReportPhases(t, strings.Replace(report, dropped, "", 1), "BODY_PHASES")
+	withoutStatics := firstLinkReportPhases(test, strings.Replace(report, dropped, "", 1), "BODY_PHASES")
 	if gap := firstLinkPhaseGap(withoutStatics, reportWhole, body, whole); !strings.Contains(gap, "Statics") {
-		t.Errorf("with Statics dropped from BODY_PHASES: got %q, want the gap to name Statics", gap)
+		test.Errorf("with Statics dropped from BODY_PHASES: got %q, want the gap to name Statics", gap)
 	}
 
-	passes := "\nfunc (l *lowering) firstLinkPass(name string,"
-	probe := firstLinkPlant(t, "first_link_passes.go", passes, "\nfunc (l *lowering) firstLinkProbeOnly() error { return l.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+passes)
-	probeBody, probeWhole, probeUnread := firstLinkLoweringPhases(t, probe)
-	if gap := firstLinkPhaseGap(reportBody, reportWhole, probeBody, probeWhole); len(probeUnread) != 0 || !strings.Contains(gap, "probeOnly") {
-		t.Errorf("with a firstLinkPass(\"probeOnly\", ...) call planted: got gap %q and unread %v, want the gap to name probeOnly", gap, probeUnread)
+	passes := "\nfunc (lowering *lowering) firstLinkPass(name string,"
+	probe := firstLinkPlant(
+		test,
+		"lowering_first_link_passes.go",
+		passes,
+		"\nfunc (lowering *lowering) firstLinkProbeOnly() error { return "+
+			"lowering.firstLinkPass(\"probeOnly\", false, nil, nil) }\n"+
+			passes,
+	)
+	probeBody, probeWhole, probeUnread := firstLinkLoweringPhases(test, probe)
+	if gap := firstLinkPhaseGap(
+		reportBody,
+		reportWhole,
+		probeBody,
+		probeWhole,
+	); len(probeUnread) != 0 || !strings.Contains(gap, "probeOnly") {
+		test.Errorf(
+			"with a firstLinkPass(\"probeOnly\", ...) call planted: got gap %q and unread %v, want the gap to name probeOnly",
+			gap,
+			probeUnread,
+		)
 	}
 
-	variable := firstLinkPlant(t, "first_link_passes.go", passes, "\nfunc (l *lowering) firstLinkProbeVariable(name string) error { return l.firstLinkPass(name, false, nil, nil) }\n"+passes)
-	if _, _, variableUnread := firstLinkLoweringPhases(t, variable); len(variableUnread) != 1 || !strings.HasPrefix(variableUnread[0], "first_link_passes.go:") || !strings.HasSuffix(variableUnread[0], " firstLinkPass") {
-		t.Errorf("with a firstLinkPass whose phase is a variable: got unread %v, want that one call named", variableUnread)
+	variable := firstLinkPlant(
+		test,
+		"lowering_first_link_passes.go",
+		passes,
+		"\nfunc (lowering *lowering) firstLinkProbeVariable(name string) error { return "+
+			"lowering.firstLinkPass(name, false, nil, nil) }\n"+
+			passes,
+	)
+	if _, _, variableUnread := firstLinkLoweringPhases(test, variable); len(variableUnread) != 1 ||
+		!strings.HasPrefix(variableUnread[0], "lowering_first_link_passes.go:") ||
+		!strings.HasSuffix(variableUnread[0], " firstLinkPass") {
+		test.Errorf(
+			"with a firstLinkPass whose phase is a variable: got unread %v, want that one call named",
+			variableUnread,
+		)
 	}
 
-	gap := "if row, stopped := l.firstLinkRow(nil, stop, \"Refusal\", nil, nil); stopped {\n"
-	reassigned := firstLinkPlant(t, "first_link_refusals.go", gap, gap+"\t\trow = r\n")
-	if _, _, reassignedUnread := firstLinkLoweringPhases(t, reassigned); len(reassignedUnread) != 1 || !strings.HasPrefix(reassignedUnread[0], "first_link_refusals.go:") || !strings.HasSuffix(reassignedUnread[0], " firstLinkRecord") {
-		t.Errorf("with the row reassigned from elsewhere before it's recorded: got unread %v, want that record named", reassignedUnread)
+	gap := "if row, stopped := lowering.firstLinkRow(nil, stop, \"Refusal\", nil, nil); stopped {\n"
+	reassigned := firstLinkPlant(test, "lowering_first_link_refusals.go", gap, gap+"\t\trow = r\n")
+	if _, _, reassignedUnread := firstLinkLoweringPhases(test, reassigned); len(reassignedUnread) != 1 ||
+		!strings.HasPrefix(reassignedUnread[0], "lowering_first_link_refusals.go:") ||
+		!strings.HasSuffix(reassignedUnread[0], " firstLinkRecord") {
+		test.Errorf(
+			"with the row reassigned from elsewhere before it's recorded: got unread %v, want that record named",
+			reassignedUnread,
+		)
 	}
 }

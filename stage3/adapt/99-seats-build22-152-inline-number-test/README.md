@@ -9,7 +9,7 @@ The adapted `core.ts:1780` defines the predicate as follows.
 
 ```ts
 export function isNumber(x: unknown): x is number {
-    return typeof x === "number";
+    return typeof x === 'number';
 }
 ```
 

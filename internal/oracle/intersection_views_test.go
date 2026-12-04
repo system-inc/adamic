@@ -13,12 +13,12 @@ import (
 // intersection read field by field, and a write through it that reads back. Each agrees with Node
 // natively, sanitized and on the JavaScript backend. The nested ones cast through an interface that
 // extends its source with no tag of its own, the downcast .a refuses (#995z2fa), so each is .ts.
-func TestIntersectionViewsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestIntersectionViewsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/intersection_views"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -27,13 +27,17 @@ func TestIntersectionViewsAgreeWithNode(t *testing.T) {
 		}
 		programs++
 		path := directory + "/" + entry.Name()
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
-			loomViewsDAgrees(t, path)
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
+			loomViewsDAgrees(test, path)
 		})
 	}
 	if programs != 3 {
-		t.Fatalf("%d programs in %s, want 3: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 3: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }
 
@@ -42,33 +46,61 @@ func TestIntersectionViewsAgreeWithNode(t *testing.T) {
 // that holds another number, a boolean refined to true that holds false, and a field narrowed to a
 // string that holds a number. A write stops where the slot holds what the view says it can't.
 // Node, without the checks, prints on.
-func TestIntersectionViewsStopAtTheRead(t *testing.T) {
-	t.Parallel()
+func TestIntersectionViewsStopAtTheRead(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/intersection_views_stops/"
 	for _, stop := range []struct{ name, node, stdout, stderr string }{
-		{"nested_literal.ts", "other\nnode:fs 12\n", "other\n", "field read failed: imported.argument.literal expected 11, found number 12"},
-		{"nested_boolean.ts", "other\n4 false\n", "other\n", "field read failed: declaration.clause.isTypeOnly expected true, found boolean false"},
-		{"nested_token.ts", "other\nnode:fs undefined\n", "other\n", "field read failed: imported.argument.token is not a string; expected string, found number"},
-		{"nested_write.ts", "other\nstamped\nnumber\n", "other\n", "field read failed: <write>.flags is not a number; expected number, found string"},
+		{
+			"nested_literal.ts",
+			"other\nnode:fs 12\n",
+			"other\n",
+			"field read failed: imported.argument.literal expected 11, found number 12",
+		},
+		{
+			"nested_boolean.ts",
+			"other\n4 false\n",
+			"other\n",
+			"field read failed: declaration.clause.isTypeOnly expected true, found boolean false",
+		},
+		{
+			"nested_token.ts",
+			"other\nnode:fs undefined\n",
+			"other\n",
+			"field read failed: imported.argument.token is not a string; expected string, found number",
+		},
+		{
+			"nested_write.ts",
+			"other\nstamped\nnumber\n",
+			"other\n",
+			"field read failed: <write>.flags is not a number; expected number, found string",
+		},
 	} {
-		t.Run(stop.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, directory+stop.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(stop.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, directory+stop.name))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			if truth := onNode(t, path); truth.exitCode != 0 || string(truth.stdout) != stop.node {
-				t.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+			if truth := onNode(test, path); truth.exitCode != 0 || string(truth.stdout) != stop.node {
+				test.Fatalf("Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			want := run{exitCode: 70, stdout: []byte(stop.stdout), stderr: []byte("adamic: panic: " + stop.stderr + "\n")}
-			sanitized, _ := nativelyUncached(t, program)
-			for backend, got := range map[string]run{"native": releasedUncached(t, program), "sanitized": sanitized, "javascript": onJavaScriptBackend(t, program)} {
+			want := run{
+				exitCode: 70,
+				stdout:   []byte(stop.stdout),
+				stderr:   []byte("adamic: panic: " + stop.stderr + "\n"),
+			}
+			sanitized, _ := nativelyUncached(test, program)
+			for backend, got := range map[string]run{
+				"native":     releasedUncached(test, program),
+				"sanitized":  sanitized,
+				"javascript": onJavaScriptBackend(test, program),
+			} {
 				if diff := disagreement(want, got); diff != "" {
-					t.Errorf("%s: %s, stderr %q", backend, diff, got.stderr)
+					test.Errorf("%s: %s, stderr %q", backend, diff, got.stderr)
 				}
 			}
 		})
@@ -78,12 +110,12 @@ func TestIntersectionViewsStopAtTheRead(t *testing.T) {
 // The four stops are negative witnesses of the checked_boundary form (#qqvq6n7), listed in
 // cloud/admission-corpus/negative-witnesses.json, and each one's repair, which stores what the view
 // says the field holds, agrees with Node natively, sanitized and on JavaScript.
-func TestIntersectionViewWitnessRepairsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestIntersectionViewWitnessRepairsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"nested_literal", "nested_boolean", "nested_token", "nested_write"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			loomViewsDAgrees(t, "internal/oracle/testdata/intersection_views_stops/"+name+"_repaired.ts")
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			loomViewsDAgrees(test, "internal/oracle/testdata/intersection_views_stops/"+name+"_repaired.ts")
 		})
 	}
 }
@@ -99,13 +131,14 @@ func TestIntersectionViewWitnessRepairsAgreeWithNode(t *testing.T) {
 // Node prints the field. Mutants: checkViewWidenedReads returning nil at once, or readiness stripping a marked
 // read's view, and every one reads the lie raw; intersectionViewFamily always "intersection" (the contract this
 // change builds dropped) stops each at another place, so the intersection's own contract is what these reach.
-func TestIntersectionViewWidenedReadIsChecked(t *testing.T) {
-	t.Parallel()
+func TestIntersectionViewWidenedReadIsChecked(test *testing.T) {
+	test.Parallel()
 	const declared = "interface Lit extends Node { readonly kind: 9; readonly text: string; }"
 	const nested = "interface Outer extends Node { readonly kind: 9; readonly inner: Lit; } type Lit = Node & { readonly kind: 9; readonly text: string };"
 	const lying = "const v = { kind: 9, pos: 1, text: 5 };"
 	const lyingInner = "const v = { kind: 9, pos: 1, inner: { kind: 9, pos: 1, text: 5 } };"
-	const cast, nestedCast = "n as Lit", "(n as Outer).inner"
+	const cast = "n as Lit"
+	const nestedCast = "(n as Outer).inner"
 	for _, probe := range []struct{ file, read, node string }{
 		{"view_widened.ts", "h.text", "5\n"},
 		{"view_widened_array.ts", "h.text", "5\n"},
@@ -122,15 +155,17 @@ func TestIntersectionViewWidenedReadIsChecked(t *testing.T) {
 		{"view_widened_optional.ts", "h?.text", "5\n"},
 		{"view_widened_anonymous.ts", "r.text", "5\n"},
 	} {
-		t.Run(probe.file, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.file, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile(
+				filepath.Join(repository, "internal/oracle/testdata/reland_refused", probe.file),
+			)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			lines := strings.Split(string(source), "\n")
 			if len(lines) < 4 || lines[1] != declared || lines[3] != lying {
-				t.Fatalf("%s isn't the shape the rewrite expects: the rewrite would test nothing", probe.file)
+				test.Fatalf("%s isn't the shape the rewrite expects: the rewrite would test nothing", probe.file)
 			}
 			lines[1], lines[3] = nested, lyingInner
 			casts := 0
@@ -142,20 +177,25 @@ func TestIntersectionViewWidenedReadIsChecked(t *testing.T) {
 				lines[index] = strings.Replace(text, cast, nestedCast, 1)
 			}
 			if casts != 1 {
-				t.Fatalf("%s has %d casts to Lit, want 1", probe.file, casts)
+				test.Fatalf("%s has %d casts to Lit, want 1", probe.file, casts)
 			}
-			path := filepath.Join(t.TempDir(), probe.file)
-			if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
-				t.Fatal(err)
+			path := filepath.Join(test.TempDir(), probe.file)
+			if writeError := os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
-			if truth := onNode(t, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
-				t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+			if truth := onNode(test, path); disagreement(run{stdout: []byte(probe.node)}, truth) != "" {
+				test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("want the widened read lowered as a checked read, got %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("want the widened read lowered as a checked read, got %v", loweredError)
 			}
-			stopsAtFieldRead(t, program, "", "field read failed: "+probe.read+" is not a string; expected string, found number")
+			stopsAtFieldRead(
+				test,
+				program,
+				"",
+				"field read failed: "+probe.read+" is not a string; expected string, found number",
+			)
 		})
 	}
 }
@@ -165,40 +205,40 @@ func TestIntersectionViewWidenedReadIsChecked(t *testing.T) {
 // was built). It's castRoad's structural view of the checker's merged properties, which checks every field where it's
 // read. A value with the kind and without the added field is a lie the cast's tag test doesn't see, and it stops at
 // the read on every backend, where Node prints undefined, as the predicate entry below does.
-func TestIntersectionDirectEntryChecksAtTheRead(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "cast.ts")
+func TestIntersectionDirectEntryChecksAtTheRead(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "cast.ts")
 	source := "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction show(n: Node): void { if (n.kind === 9) { const l = n as Lit; console.log(l.text); } }\nshow({ kind: 9, pos: 1 });\n"
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if truth := onNode(t, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+	if truth := onNode(test, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("want the cast lowered with its view, got %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("want the cast lowered with its view, got %v", loweredError)
 	}
-	stopsAtFieldRead(t, program, "", "field read failed: l.text is not initialized; expected string, found missing")
+	stopsAtFieldRead(test, program, "", "field read failed: l.text is not initialized; expected string, found missing")
 }
 
 // A checked predicate claiming an intersection with one literal kind is an entry (#c7w6j0y's compound-node
 // cause): the call tests the tag, and the view over the intersection checks every field where it's read. A
 // value with the kind and without the added field is a lie the predicate's body doesn't see, and it stops at
 // the read on every backend, where Node prints undefined.
-func TestIntersectionPredicateEntryChecksAtTheRead(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "predicate.ts")
+func TestIntersectionPredicateEntryChecksAtTheRead(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "predicate.ts")
 	source := "interface Node { readonly kind: number; readonly pos: number; }\ntype Lit = Node & { readonly kind: 9; readonly text: string; };\nfunction isLit(n: Node): n is Lit { return n.kind === 9; }\nfunction show(n: Node): void { if (isLit(n)) { console.log(n.text); } }\nshow({ kind: 9, pos: 1 });\n"
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if truth := onNode(t, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
-		t.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
+	if truth := onNode(test, path); disagreement(run{stdout: []byte("undefined\n")}, truth) != "" {
+		test.Fatalf("source Node: exit %d, stdout %q, stderr %q", truth.exitCode, truth.stdout, truth.stderr)
 	}
-	program, err := lowered(t, path)
-	if err != nil {
-		t.Fatalf("want the predicate lowered with its view, got %v", err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatalf("want the predicate lowered with its view, got %v", loweredError)
 	}
-	stopsAtFieldRead(t, program, "", "field read failed: n.text is not initialized; expected string, found missing")
+	stopsAtFieldRead(test, program, "", "field read failed: n.text is not initialized; expected string, found missing")
 }

@@ -13,43 +13,50 @@ import (
 )
 
 // Not parallel: changes the process-wide umask inherited by the generator.
-func TestPublishedCopyModeIsPrivate(t *testing.T) {
+func TestPublishedCopyModeIsPrivate(test *testing.T) {
 	previous := syscall.Umask(0)
 	defer syscall.Umask(previous)
-	root := t.TempDir()
+	root := test.TempDir()
 	folder := filepath.Join(root, "internal", "lower")
-	if err := os.MkdirAll(folder, 0700); err != nil {
-		t.Fatal(err)
+	if createDirectoryError := os.MkdirAll(folder, 0o700); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	input := filepath.Join(folder, "lower.go")
-	if err := os.WriteFile(input, []byte("package lower\ntype lowering struct { state int }\n"), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		input,
+		[]byte("package lower\ntype lowering struct { state int }\n"),
+		0o600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
 	output := filepath.Join(root, "copy.go")
 	logPath := filepath.Join(root, "generation.log")
-	log, err := os.Create(logPath)
-	if err != nil {
-		t.Fatal(err)
+	log, createError := os.Create(logPath)
+	if createError != nil {
+		test.Fatal(createError)
 	}
 	// The generator is built ahead, so the deadline covers its run alone, not a go run's compile.
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, statecopy(t), root, input, output)
+	command := exec.CommandContext(timeoutContext, statecopy(test), root, input, output)
 	command.Stdout, command.Stderr = log, log
-	err = command.Run()
-	closeErr := log.Close()
-	if err != nil {
-		text, _ := os.ReadFile(logPath)
-		t.Fatalf("generator failed: %v\n%s", err, text)
+	runError := command.Run()
+	closeError := log.Close()
+	if runError != nil {
+		text, readError := os.ReadFile(logPath)
+		if readError != nil {
+			test.Fatalf("generator failed: %v, and its log can't be read: %v", runError, readError)
+		}
+		test.Fatalf("generator failed: %v\n%s", runError, text)
 	}
-	if closeErr != nil {
-		t.Fatal(closeErr)
+	if closeError != nil {
+		test.Fatal(closeError)
 	}
-	info, err := os.Stat(output)
-	if err != nil {
-		t.Fatal(err)
+	info, statError := os.Stat(output)
+	if statError != nil {
+		test.Fatal(statError)
 	}
-	if got := info.Mode().Perm(); got != 0600 {
-		t.Fatalf("published output mode = %04o, want 0600 with umask 000", got)
+	if got := info.Mode().Perm(); got != 0o600 {
+		test.Fatalf("published output mode = %04o, want 0600 with umask 000", got)
 	}
 }

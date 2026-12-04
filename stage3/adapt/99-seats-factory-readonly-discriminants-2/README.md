@@ -10,13 +10,13 @@ J-mv8e1jb then named defaultValueDescription as the next writable
 field at these five sites. The full base at 776b3d36 has the same
 coordinates. The checker field audit found one failing field per site.
 
-| Family | Site in commandLineParser.ts | Expression |
-| --- | --- | --- |
-| 105 | 2595:32 | option as CommandLineOptionOfListType |
-| 105 | 3854:78 | opt as CommandLineOptionOfCustomType |
-| 223 | 2590:86 | option as TsConfigOnlyOption |
-| 224 | 1906:66 | opt.element as CommandLineOptionOfCustomType |
-| 225 | 2107:63 | opt as CommandLineOptionOfCustomType |
+| Family | Site in commandLineParser.ts | Expression                                   |
+| ------ | ---------------------------- | -------------------------------------------- |
+| 105    | 2595:32                      | option as CommandLineOptionOfListType        |
+| 105    | 3854:78                      | opt as CommandLineOptionOfCustomType         |
+| 223    | 2590:86                      | option as TsConfigOnlyOption                 |
+| 224    | 1906:66                      | opt.element as CommandLineOptionOfCustomType |
+| 225    | 2107:63                      | opt as CommandLineOptionOfCustomType         |
 
 This adapter serves all five sites. It adds readonly to the five
 internal declarations of defaultValueDescription. TsConfigOnlyOption

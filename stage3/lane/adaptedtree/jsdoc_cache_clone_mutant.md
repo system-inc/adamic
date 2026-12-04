@@ -1,4 +1,4 @@
-# TestJSDocTagsAreSharedByClones's mutant
+# TestJsDocTagsAreSharedByClones's mutant
 
 Task #7ez1s16. A clone made before the first tag read shares the parsed
 function's JSDoc array. After the original fills the cache, the clone must read
@@ -23,8 +23,8 @@ The three cache functions also accept `object` keys. Both hereby build tasks
 type-check the resulting tree. The test reaches Node, which reports that the
 clone's tag array is empty.
 
-- Head: `--- PASS: TestJSDocTagsAreSharedByClones (573.31s)`.
-- Mutant: `--- FAIL: TestJSDocTagsAreSharedByClones (597.87s)`. The clone probe reports `+ []`.
-- Restored: `--- PASS: TestJSDocTagsAreSharedByClones (1.21s)`. Both adapter files compare equal to their pre-mutant copies.
+- Head: `--- PASS: TestJsDocTagsAreSharedByClones (573.31s)`.
+- Mutant: `--- FAIL: TestJsDocTagsAreSharedByClones (597.87s)`. The clone probe reports `+ []`.
+- Restored: `--- PASS: TestJsDocTagsAreSharedByClones (1.21s)`. Both adapter files compare equal to their pre-mutant copies.
 
 The house's sealed proof follows.

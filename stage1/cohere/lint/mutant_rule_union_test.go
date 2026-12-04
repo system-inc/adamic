@@ -21,75 +21,111 @@ type mutantRuleOwner struct{ name, slug string }
 
 // Read the actual gate-visible functions and their helper arguments. A second
 // maintained list could agree with itself while a real wrapper dropped a rule.
-func mutantRuleDeclarations(t *testing.T, prefix, helper string) []mutantRuleOwner {
-	t.Helper()
-	file, err := parser.ParseFile(token.NewFileSet(), "mutant_rule_shards_test.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+func mutantRuleDeclarations(test *testing.T, prefix, helper string) []mutantRuleOwner {
+	test.Helper()
+	file, parseFileError := parser.ParseFile(token.NewFileSet(), "mutant_rule_shards_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	var owners []mutantRuleOwner
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || !strings.HasPrefix(fn.Name.Name, prefix) {
+		function, ok := decl.(*ast.FuncDecl)
+		if !ok || !strings.HasPrefix(function.Name.Name, prefix) {
 			continue
 		}
-		if fn.Body == nil || len(fn.Body.List) != 2 {
-			t.Fatalf("%s must parallelize then call its shared helper", fn.Name.Name)
+		if function.Body == nil || len(function.Body.List) != 2 {
+			test.Fatalf("%s must parallelize then call its shared helper", function.Name.Name)
 		}
-		first, ok := fn.Body.List[0].(*ast.ExprStmt)
+		// The receiver and the helper's argument must be the wrapper's own test handle, whatever it is named.
+		if len(function.Type.Params.List) != 1 || len(function.Type.Params.List[0].Names) != 1 {
+			test.Fatalf("%s must take one named test handle", function.Name.Name)
+		}
+		handle := function.Type.Params.List[0].Names[0].Name
+		first, ok := function.Body.List[0].(*ast.ExprStmt)
 		if !ok {
-			t.Fatalf("%s does not parallelize first", fn.Name.Name)
+			test.Fatalf("%s does not parallelize first", function.Name.Name)
 		}
 		parallel, ok := first.X.(*ast.CallExpr)
 		if !ok {
-			t.Fatalf("%s does not parallelize first", fn.Name.Name)
+			test.Fatalf("%s does not parallelize first", function.Name.Name)
 		}
 		selector, ok := parallel.Fun.(*ast.SelectorExpr)
 		if !ok || selector.Sel.Name != "Parallel" || len(parallel.Args) != 0 {
-			t.Fatalf("%s does not parallelize first", fn.Name.Name)
+			test.Fatalf("%s does not parallelize first", function.Name.Name)
 		}
 		receiver, ok := selector.X.(*ast.Ident)
-		if !ok || receiver.Name != "t" {
-			t.Fatalf("%s parallelizes the wrong receiver", fn.Name.Name)
+		if !ok || receiver.Name != handle {
+			test.Fatalf("%s parallelizes the wrong receiver", function.Name.Name)
 		}
-		second, ok := fn.Body.List[1].(*ast.ExprStmt)
+		second, ok := function.Body.List[1].(*ast.ExprStmt)
 		if !ok {
-			t.Fatalf("%s does not call its shared helper", fn.Name.Name)
+			test.Fatalf("%s does not call its shared helper", function.Name.Name)
 		}
 		call, ok := second.X.(*ast.CallExpr)
 		if !ok || len(call.Args) != 2 {
-			t.Fatalf("%s does not call its shared helper", fn.Name.Name)
+			test.Fatalf("%s does not call its shared helper", function.Name.Name)
 		}
 		callee, ok := call.Fun.(*ast.Ident)
 		if !ok || callee.Name != helper {
-			t.Fatalf("%s calls the wrong helper", fn.Name.Name)
+			test.Fatalf("%s calls the wrong helper", function.Name.Name)
 		}
 		argument, ok := call.Args[0].(*ast.Ident)
-		if !ok || argument.Name != "t" {
-			t.Fatalf("%s passes the wrong test", fn.Name.Name)
+		if !ok || argument.Name != handle {
+			test.Fatalf("%s passes the wrong test", function.Name.Name)
 		}
 		literal, ok := call.Args[1].(*ast.BasicLit)
 		if !ok || literal.Kind != token.STRING {
-			t.Fatalf("%s needs a literal rule slug", fn.Name.Name)
+			test.Fatalf("%s needs a literal rule slug", function.Name.Name)
 		}
-		slug, err := strconv.Unquote(literal.Value)
-		if err != nil {
-			t.Fatal(err)
+		slug, unquoteError := strconv.Unquote(literal.Value)
+		if unquoteError != nil {
+			test.Fatal(unquoteError)
 		}
-		owners = append(owners, mutantRuleOwner{fn.Name.Name, slug})
+		owners = append(owners, mutantRuleOwner{function.Name.Name, slug})
 	}
 	return owners
 }
 
+// ruleSlugTestWords spells the slugs whose hyphenated words are abbreviations, since a test name is read by the
+// house's vocabulary and a slug is upstream's. no-var and vars-on-top mean JavaScript's var keyword, which has no
+// longer word, so they take the keyword's own spellings (VarKeyword, VarDeclarations), and forward-ref keeps React's
+// forwardRef while the ref it must use is a reference.
+var ruleSlugTestWords = map[string]string{
+	"no-cond-assign":             "NoConditionAssign",
+	"no-var":                     "NoVarKeyword",
+	"react-forward-ref-uses-ref": "ReactForwardRefUsesReference",
+	"vars-on-top":                "VarDeclarationsOnTop",
+}
+
+// ruleSlugTestName is the test a rule's slug names in a per-rule family: the prefix, then each hyphenated part of the
+// slug with its first letter capitalized, so "no-underscore-dangle" under "TestMutants" is
+// TestMutantsNoUnderscoreDangle, or the slug's spelling in ruleSlugTestWords, so "no-var" is TestMutantsNoVarKeyword.
+func ruleSlugTestName(prefix, slug string) string {
+	if words, spelled := ruleSlugTestWords[slug]; spelled {
+		return prefix + words
+	}
+	var name strings.Builder
+	name.WriteString(prefix)
+	for _, part := range strings.Split(slug, "-") {
+		if part != "" {
+			name.WriteString(strings.ToUpper(part[:1]) + part[1:])
+		}
+	}
+	return name.String()
+}
+
 func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRuleOwner, prefix string) error {
 	want := make(map[string]bool, len(descriptors))
-	for _, d := range descriptors {
-		if want[d.Slug] {
-			return fmt.Errorf("duplicate registry mutant %s", d.Slug)
+	for _, descriptor := range descriptors {
+		if want[descriptor.Slug] {
+			return fmt.Errorf("duplicate registry mutant %s", descriptor.Slug)
 		}
-		want[d.Slug] = true
+		want[descriptor.Slug] = true
 	}
 	seen := make(map[string]bool, len(owners))
+	// Capitalizing drops the hyphens, so two slugs can name one wrapper ("rule-1b" and "rule1b"); each wrapper name
+	// owns one slug, or a wrapper could answer for a rule it never calls.
+	named := make(map[string]string, len(owners))
 	for _, owner := range owners {
 		if !want[owner.slug] {
 			return fmt.Errorf("unexpected mutant shard %s", owner.slug)
@@ -97,14 +133,18 @@ func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRule
 		if seen[owner.slug] {
 			return fmt.Errorf("duplicate mutant shard %s", owner.slug)
 		}
-		if owner.name != prefix+strings.ReplaceAll(owner.slug, "-", "_") {
+		if owner.name != ruleSlugTestName(prefix, owner.slug) {
 			return fmt.Errorf("%s calls the wrong rule %s", owner.name, owner.slug)
 		}
+		if other, ok := named[owner.name]; ok {
+			return fmt.Errorf("%s names both %s and %s", owner.name, other, owner.slug)
+		}
+		named[owner.name] = owner.slug
 		seen[owner.slug] = true
 	}
-	for _, d := range descriptors {
-		if !seen[d.Slug] {
-			return fmt.Errorf("missing mutant shard %s", d.Slug)
+	for _, descriptor := range descriptors {
+		if !seen[descriptor.Slug] {
+			return fmt.Errorf("missing mutant shard %s", descriptor.Slug)
 		}
 	}
 	if len(owners) != len(descriptors) {
@@ -113,79 +153,112 @@ func checkMutantRuleUnion(descriptors []registry.Descriptor, owners []mutantRule
 	return nil
 }
 
-func TestMutantsUnion(t *testing.T) {
-	t.Parallel()
+func TestMutantsUnion(test *testing.T) {
+	test.Parallel()
 	// Discover validates the owned mutant.json for every registry rule, including
 	// the JSX canary previously skipped by the parent TestMutants.
-	descriptors := prepareRegistry(t, packageDirectory)
-	shards := mutantRuleDeclarations(t, "TestMutants_", "mutantRuleShard")
-	products := mutantRuleDeclarations(t, "TestProduct_LintMutant_", "requireMutantRuleProduct")
+	descriptors := prepareRegistry(test, packageDirectory)
+	shards := mutantRuleDeclarations(test, "TestMutants", "mutantRuleShard")
+	products := mutantRuleDeclarations(test, "TestProduct_LintMutant", "requireMutantRuleProduct")
 	for _, group := range []struct {
 		owners []mutantRuleOwner
 		prefix string
-	}{{shards, "TestMutants_"}, {products, "TestProduct_LintMutant_"}} {
-		if err := checkMutantRuleUnion(descriptors, group.owners, group.prefix); err != nil {
-			t.Fatal(err)
+	}{{shards, "TestMutants"}, {products, "TestProduct_LintMutant"}} {
+		if checkMutantRuleUnionError := checkMutantRuleUnion(
+			descriptors,
+			group.owners,
+			group.prefix,
+		); checkMutantRuleUnionError != nil {
+			test.Fatal(checkMutantRuleUnionError)
 		}
 	}
-	if checkMutantRuleUnion(descriptors, shards[1:], "TestMutants_") == nil {
-		t.Fatal("missing rule survived the union check")
+	if checkMutantRuleUnion(descriptors, shards[1:], "TestMutants") == nil {
+		test.Fatal("missing rule survived the union check")
 	}
 	repeated := append(append([]mutantRuleOwner(nil), shards...), shards[0])
-	if checkMutantRuleUnion(descriptors, repeated, "TestMutants_") == nil {
-		t.Fatal("duplicate rule survived the union check")
+	if checkMutantRuleUnion(descriptors, repeated, "TestMutants") == nil {
+		test.Fatal("duplicate rule survived the union check")
 	}
 	wrong := append([]mutantRuleOwner(nil), shards...)
 	wrong[0].slug = "unregistered-planted-rule"
-	if checkMutantRuleUnion(descriptors, wrong, "TestMutants_") == nil {
-		t.Fatal("unexpected rule survived the union check")
+	if checkMutantRuleUnion(descriptors, wrong, "TestMutants") == nil {
+		test.Fatal("unexpected rule survived the union check")
 	}
 	wrong = append([]mutantRuleOwner(nil), shards...)
-	wrong[0].name = "TestMutants_planted_wrong_wrapper"
-	if checkMutantRuleUnion(descriptors, wrong, "TestMutants_") == nil {
-		t.Fatal("wrong wrapper survived the union check")
+	wrong[0].name = "TestMutantsPlantedWrongWrapper"
+	if checkMutantRuleUnion(descriptors, wrong, "TestMutants") == nil {
+		test.Fatal("wrong wrapper survived the union check")
 	}
-	t.Logf("mutant union: %d registry mutants exactly once in %d rule shards; %d matching product declarations", len(descriptors), len(shards), len(products))
+	// Two registered slugs that capitalize to one wrapper name, each claimed by that one name.
+	sharing := append(
+		append([]registry.Descriptor(nil), descriptors...),
+		registry.Descriptor{Slug: "planted-rule-1b"},
+		registry.Descriptor{Slug: "planted-rule1b"},
+	)
+	shared := append(
+		append([]mutantRuleOwner(nil), shards...),
+		mutantRuleOwner{"TestMutantsPlantedRule1b", "planted-rule-1b"},
+		mutantRuleOwner{"TestMutantsPlantedRule1b", "planted-rule1b"},
+	)
+	if checkMutantRuleUnion(sharing, shared, "TestMutants") == nil {
+		test.Fatal("one wrapper name for two rules survived the union check")
+	}
+	test.Logf(
+		"mutant union: %d registry mutants exactly once in %d rule shards; %d matching product declarations",
+		len(descriptors),
+		len(shards),
+		len(products),
+	)
 }
 
-func TestMutantsPlantedFailure(t *testing.T) {
-	t.Parallel()
+func TestMutantsPlantedFailure(test *testing.T) {
+	test.Parallel()
 	const slug = "no-underscore-dangle"
-	const shard = "TestMutants_no_underscore_dangle"
-	descriptor := mutantRuleDescriptor(t, slug)
-	change := mutantRuleMutation(t, descriptor)
+	const shard = "TestMutantsNoUnderscoreDangle"
+	descriptor := mutantRuleDescriptor(test, slug)
+	change := mutantRuleMutation(test, descriptor)
 	// Prepare the same declared products independently before the probe's work.
-	lintGoOracleProduct(t)
-	mutantRuleProduct(t, slug)
-	binary, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	lintGoOracleProduct(test)
+	mutantRuleProduct(test, slug)
+	binary, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
 	for _, side := range []string{"Node", "emitted JavaScript"} {
 		// No timeout context surrounds a setup child. Its test timeout and Loom's
 		// whole-unit ceiling bound it; its own work deadline starts after fetching.
-		command := exec.CommandContext(t.Context(), binary, "-test.run=^"+shard+"$", "-test.skip=^TestProduct_", "-test.timeout=90s", "-test.v")
+		command := exec.CommandContext(
+			test.Context(),
+			binary,
+			"-test.run=^"+shard+"$",
+			"-test.skip=^TestProduct_",
+			"-test.timeout=90s",
+			"-test.v",
+		)
 		command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		command.Cancel = func() error {
-			err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-			if err == syscall.ESRCH {
+			killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+			if killError == syscall.ESRCH {
 				return os.ErrProcessDone
 			}
-			return err
+			return killError
 		}
 		command.Env = append(os.Environ(), "ADAMIC_MUTANT_SHARD_PROBE="+slug+":"+side)
-		// Read through childguard.Capture, to its end with no WaitDelay deciding when: exec's copying under a one-second
-		// WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the child exited, an
-		// error that reads as the child's failure here whatever it exited with, beside output cut short (#n3gk22h's shape).
-		stdout, stderr, err := childguard.Capture(t.Context(), command)
+		// Read through childguard.Capture, to its end with no WaitDelay deciding when: exec's copying under a
+		// one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
+		// child exited, an error that reads as the child's failure here whatever it exited with, beside output cut
+		// short (#n3gk22h's shape).
+		stdout, stderr, captureError := childguard.Capture(test.Context(), command)
 		output := append(stdout, stderr...)
-		if err == nil {
-			t.Fatalf("planted %s mutant survivor passed", side)
+		if captureError == nil {
+			test.Fatalf("planted %s mutant survivor passed", side)
 		}
 		message := change.Name + " mutant survived on " + side
-		if !bytes.Contains(output, []byte(message)) || bytes.Count(output, []byte("--- FAIL: "+shard+" ")) != 1 || bytes.Count(output, []byte("--- FAIL:")) != 1 {
-			t.Fatalf("wrong failure for planted %s survivor: %v\n%s", side, err, output)
+		if !bytes.Contains(output, []byte(message)) ||
+			bytes.Count(output, []byte("--- FAIL: "+shard+" ")) != 1 ||
+			bytes.Count(output, []byte("--- FAIL:")) != 1 {
+			test.Fatalf("wrong failure for planted %s survivor: %v\n%s", side, captureError, output)
 		}
-		t.Logf("planted %s survivor caught by %s", side, shard)
+		test.Logf("planted %s survivor caught by %s", side, shard)
 	}
 }

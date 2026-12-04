@@ -2,11 +2,11 @@ Adamic ruled this adaptation on Nov 22 2026 (#bbssdcy, family 38 of the Nov 22 m
 
 The following declarations are pinned in the adapter's own before snapshot.
 
-| Slot | Declaration | Provider | Reads `this` | Stock strict diagnostics |
-| --- | --- | --- | --- | ---: |
-| `ModuleSpecifierPreferences.getAllowedEndingsInPreferredOrder` | `src/compiler/moduleSpecifiers.ts:177:5` | Arrow at `src/compiler/moduleSpecifiers.ts:199:44` | No | 0 |
-| `EvaluationResolver.evaluateEntityNameExpression` | `src/compiler/types.ts:10652:5` | Shorthand at `src/compiler/checker.ts:1559:9` refers to the closure declared at `src/compiler/checker.ts:47991:5` | No | 0 |
-| `EvaluationResolver.evaluateElementAccessExpression` | `src/compiler/types.ts:10653:5` | Shorthand at `src/compiler/checker.ts:1558:9` refers to the closure declared at `src/compiler/checker.ts:48026:5` | No | 0 |
+| Slot                                                           | Declaration                              | Provider                                                                                                          | Reads `this` | Stock strict diagnostics |
+| -------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------ | -----------------------: |
+| `ModuleSpecifierPreferences.getAllowedEndingsInPreferredOrder` | `src/compiler/moduleSpecifiers.ts:177:5` | Arrow at `src/compiler/moduleSpecifiers.ts:199:44`                                                                | No           |                        0 |
+| `EvaluationResolver.evaluateEntityNameExpression`              | `src/compiler/types.ts:10652:5`          | Shorthand at `src/compiler/checker.ts:1559:9` refers to the closure declared at `src/compiler/checker.ts:47991:5` | No           |                        0 |
+| `EvaluationResolver.evaluateElementAccessExpression`           | `src/compiler/types.ts:10653:5`          | Shorthand at `src/compiler/checker.ts:1558:9` refers to the closure declared at `src/compiler/checker.ts:48026:5` | No           |                        0 |
 
 The stock TypeScript reference search includes every TypeScript file under
 `src/`, including services and server. No provider flows through `mutateMap`

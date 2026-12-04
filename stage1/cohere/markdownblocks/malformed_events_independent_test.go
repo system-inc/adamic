@@ -26,8 +26,8 @@ import (
 const testMdastMalformedEventsShards = 3
 
 // The error modes are a pinned corpus, one case per contiguous shard.
-func malformedEventsEnumeration(t *testing.T) [][]string {
-	t.Helper()
+func malformedEventsEnumeration(test *testing.T) [][]string {
+	test.Helper()
 	cases := []string{"unclosed", "not-open", "mismatch"}
 	shards := make([][]string, testMdastMalformedEventsShards)
 	seen := make(map[string]int)
@@ -37,7 +37,7 @@ func malformedEventsEnumeration(t *testing.T) [][]string {
 	}
 	for _, names := range shards {
 		if len(names) == 0 {
-			t.Fatal("empty malformed-events shard")
+			test.Fatal("empty malformed-events shard")
 		}
 		for _, name := range names {
 			seen[name]++
@@ -45,11 +45,11 @@ func malformedEventsEnumeration(t *testing.T) [][]string {
 	}
 	for _, name := range cases {
 		if seen[name] != 1 {
-			t.Fatalf("case %s occurs %d times", name, seen[name])
+			test.Fatalf("case %s occurs %d times", name, seen[name])
 		}
 	}
 	if len(seen) != len(cases) {
-		t.Fatal("malformed-events shard union differs from enumeration")
+		test.Fatal("malformed-events shard union differs from enumeration")
 	}
 	// A planted disagreement must route to exactly one shard. The opt-in
 	// actual run changes that case's expected bytes and exercises the oracle check.
@@ -62,9 +62,9 @@ func malformedEventsEnumeration(t *testing.T) [][]string {
 		}
 	}
 	if caught != 1 {
-		t.Fatalf("planted disagreement belongs to %d shards", caught)
+		test.Fatalf("planted disagreement belongs to %d shards", caught)
 	}
-	t.Logf("shard union: %d cases, each exactly once; %d shards", len(seen), len(shards))
+	test.Logf("shard union: %d cases, each exactly once; %d shards", len(seen), len(shards))
 	return shards
 }
 
@@ -76,19 +76,24 @@ func malformedEventsExpected(name string, truth []byte) []byte {
 	return expected
 }
 
-func malformedEventsSetupTimer(t *testing.T) func() {
+func malformedEventsSetupTimer(test *testing.T) func() {
 	started := time.Now()
-	return func() { t.Logf("TestMdastMalformedEvents (setup): %.3fs", time.Since(started).Seconds()) }
+	return func() { test.Logf("TestMdastMalformedEvents (setup): %.3fs", time.Since(started).Seconds()) }
 }
 
 // Cache the lowered backend products together, so checking/lowering and code
 // generation happen once before any shard starts. No IR serialization is needed.
-func malformedEventsProducts(t *testing.T, ctx context.Context, main string) (string, string) {
-	return malformedEventsBuildProduct(t, ctx, main, false)
+func malformedEventsProducts(test *testing.T, callerContext context.Context, main string) (string, string) {
+	return malformedEventsBuildProduct(test, callerContext, main, false)
 }
 
-func malformedEventsBuildProduct(t *testing.T, ctx context.Context, main string, lowerOnly bool) (string, string) {
-	t.Helper()
+func malformedEventsBuildProduct(
+	test *testing.T,
+	callerContext context.Context,
+	main string,
+	lowerOnly bool,
+) (string, string) {
+	test.Helper()
 	inputs := buildcache.Inputs{
 		Name: "markdownblocks-malformed-events-lowered",
 		// What lowering reads (whitespaceLayoutBuildFiles, which TestLoweringInputsCoverCompilerDependencies keeps
@@ -96,70 +101,84 @@ func malformedEventsBuildProduct(t *testing.T, ctx context.Context, main string,
 		Files:     whitespaceLayoutBuildFiles(),
 		Toolchain: []string{runtime.Version()},
 	}
-	loweredDir := buildcache.Product(t, inputs, func(dir string) error {
-		program, err := loweredResult(main)
-		if err != nil {
-			return err
+	loweredDirectory := buildcache.Product(test, inputs, func(dir string) error {
+		program, loweredResultError := loweredResult(main)
+		if loweredResultError != nil {
+			return loweredResultError
 		}
-		if err := os.WriteFile(filepath.Join(dir, "main.c"), []byte(native.C(program)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(
+			filepath.Join(dir, "main.c"),
+			[]byte(native.C(program)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
-		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0644)
+		return os.WriteFile(filepath.Join(dir, "program.mjs"), []byte(javascript.JavaScript(program)), 0o644)
 	})
 	if lowerOnly {
-		return "", filepath.Join(loweredDir, "program.mjs")
+		return "", filepath.Join(loweredDirectory, "program.mjs")
 	}
 	options := native_runtime.Options{Sanitize: true}
 	inputs.Name = "markdownblocks-malformed-events-native"
 	inputs.Flags = append(native_runtime.Flags(options), "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
-	for _, name := range []string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CANONICAL_CLOSURES", "ADAMIC_CLOSURE_RECEIVERS", "ADAMIC_REGEXP_REPLACE_CALLBACK", "ADAMIC_NODE_HOST"} {
+	for _, name := range []string{
+		"ADAMIC_CLOSURE_CONVENTION",
+		"ADAMIC_CANONICAL_CLOSURES",
+		"ADAMIC_CLOSURE_RECEIVERS",
+		"ADAMIC_REGEXP_REPLACE_CALLBACK",
+		"ADAMIC_NODE_HOST",
+	} {
 		inputs.Flags = append(inputs.Flags, name+"="+os.Getenv(name))
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.CompilerReport("clang"))
-	nativeDir := buildcache.Product(t, inputs, func(dir string) error {
-		source, err := os.ReadFile(filepath.Join(loweredDir, "main.c"))
-		if err != nil {
-			return err
+	nativeDirectory := buildcache.Product(test, inputs, func(dir string) error {
+		source, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
+		if readError != nil {
+			return readError
 		}
-		return malformedEventsNativeBuild(ctx, string(source), filepath.Join(dir, "port"), options)
+		return malformedEventsNativeBuild(callerContext, string(source), filepath.Join(dir, "port"), options)
 	})
-	return filepath.Join(nativeDir, "port"), filepath.Join(loweredDir, "program.mjs")
+	return filepath.Join(nativeDirectory, "port"), filepath.Join(loweredDirectory, "program.mjs")
 }
 
 // Each top-level shard is visible to go test -list and the test-only gate.
-func TestMdastMalformedEvents_000(t *testing.T) {
-	t.Parallel()
-	malformedEventsRun(t)
+func TestMdastMalformedEvents_000(test *testing.T) {
+	test.Parallel()
+	malformedEventsRun(test)
 }
-func TestMdastMalformedEvents_001(t *testing.T) {
-	t.Parallel()
-	malformedEventsRun(t)
+func TestMdastMalformedEvents_001(test *testing.T) {
+	test.Parallel()
+	malformedEventsRun(test)
 }
-func TestMdastMalformedEvents_002(t *testing.T) {
-	t.Parallel()
-	malformedEventsRun(t)
+func TestMdastMalformedEvents_002(test *testing.T) {
+	test.Parallel()
+	malformedEventsRun(test)
 }
-func TestMdastMalformedEventsUnion(t *testing.T) {
-	t.Parallel()
-	shards := malformedEventsEnumeration(t)
+func TestMdastMalformedEventsUnion(test *testing.T) {
+	test.Parallel()
+	shards := malformedEventsEnumeration(test)
 	if len(shards) != testMdastMalformedEventsShards {
-		t.Fatal("shard count")
+		test.Fatal("shard count")
 	}
 	// Keep the declaration list checked against the pinned enumeration.
-	declarations := []string{"TestMdastMalformedEvents_000", "TestMdastMalformedEvents_001", "TestMdastMalformedEvents_002"}
+	declarations := []string{
+		"TestMdastMalformedEvents_000",
+		"TestMdastMalformedEvents_001",
+		"TestMdastMalformedEvents_002",
+	}
 	if len(declarations) != len(shards) {
-		t.Fatal("top-level shard declaration count")
+		test.Fatal("top-level shard declaration count")
 	}
 }
 
-func malformedEventsSelectedCases(t *testing.T) []string {
-	shards := malformedEventsEnumeration(t)
+func malformedEventsSelectedCases(test *testing.T) []string {
+	shards := malformedEventsEnumeration(test)
 	for index, cases := range shards {
-		if t.Name() == fmt.Sprintf("TestMdastMalformedEvents_%03d", index) {
+		if test.Name() == fmt.Sprintf("TestMdastMalformedEvents_%03d", index) {
 			return cases
 		}
 	}
-	t.Fatalf("unknown malformed-events shard %s", t.Name())
+	test.Fatalf("unknown malformed-events shard %s", test.Name())
 	return nil
 }
 
@@ -168,40 +187,59 @@ type malformedEventsProductSet struct{ goBinary, main, fork, nativeBinary, javas
 var malformedEventsOnce sync.Once
 var malformedEventsShared malformedEventsProductSet
 
-func malformedEventsRun(t *testing.T) {
-	products := malformedEventsSharedSetup(t)
-	configureMarkdownMemory(t)
+func malformedEventsRun(test *testing.T) {
+	products := malformedEventsSharedSetup(test)
+	configureMarkdownMemory(test)
 	markdownMemory.acquire(1)
-	t.Cleanup(func() { markdownMemory.release(1) })
-	ctx, finish := malformedEventsDeadline(t, t.Name())
+	test.Cleanup(func() { markdownMemory.release(1) })
+	deadlineContext, finish := malformedEventsDeadline(test, test.Name())
 	defer finish()
 	goBinary, main, fork := products.goBinary, products.main, products.fork
 	nativeBinary, javascriptPath := products.nativeBinary, products.javascriptPath
-	for _, name := range malformedEventsSelectedCases(t) {
-		truth := malformedEventsExecute(t, ctx, nil, goBinary, "--error", name)
-		clean(t, "Go error as value", truth)
-		original := malformedEventsExecute(t, ctx, nil, "node", "testdata/mdast_library.mjs", fork, "--error", name)
-		clean(t, "fork error as value", original)
+	for _, name := range malformedEventsSelectedCases(test) {
+		truth := malformedEventsExecute(test, deadlineContext, nil, goBinary, "--error", name)
+		clean(test, "Go error as value", truth)
+		original := malformedEventsExecute(
+			test,
+			deadlineContext,
+			nil,
+			"node",
+			"testdata/mdast_library.mjs",
+			fork,
+			"--error",
+			name,
+		)
+		clean(test, "fork error as value", original)
 		forkMessages := map[string]string{
 			"unclosed": "Cannot close document, a token (`paragraph`, 1:1-1:1) is still open\n",
 			"not-open": "Cannot close `paragraph` (1:1-1:1): it’s not open\n",
 			"mismatch": "Cannot close `strong` (1:1-1:1): a different token (`paragraph`, 1:1-1:1) is open\n",
 		}
-		equal(t, "retained fork diagnostic", original.stdout, []byte(forkMessages[name]))
+		equal(test, "retained fork diagnostic", original.stdout, []byte(forkMessages[name]))
 
 		cases := "gaps/event_" + name + ".txt"
 
-		answer := malformedEventsExecute(t, ctx, []string{"ASAN_OPTIONS=detect_leaks=0"}, nativeBinary, cases)
-		for _, side := range []run{answer, malformedEventsNode(t, ctx, main, cases), malformedEventsNode(t, ctx, javascriptPath, cases)} {
+		answer := malformedEventsExecute(
+			test,
+			deadlineContext,
+			[]string{"ASAN_OPTIONS=detect_leaks=0"},
+			nativeBinary,
+			cases,
+		)
+		for _, side := range []run{
+			answer,
+			malformedEventsNode(test, deadlineContext, main, cases),
+			malformedEventsNode(test, deadlineContext, javascriptPath, cases),
+		} {
 			if side.exitCode != 70 {
-				t.Fatalf("%s expected error exit70 got%d", name, side.exitCode)
+				test.Fatalf("%s expected error exit70 got%d", name, side.exitCode)
 			}
-			equal(t, "empty pre-error stdout", side.stdout, nil)
-			equal(t, "normalized actual error", side.stderr, malformedEventsExpected(name, truth.stdout))
+			equal(test, "empty pre-error stdout", side.stdout, nil)
+			equal(test, "normalized actual error", side.stderr, malformedEventsExpected(name, truth.stdout))
 		}
-		scratch := t.TempDir()
-		if e := os.Mkdir(filepath.Join(scratch, "testdata"), 0755); e != nil {
-			t.Fatal(e)
+		scratch := test.TempDir()
+		if createDirectoryError := os.Mkdir(filepath.Join(scratch, "testdata"), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 		from, to := "Cannot close document, a token", "Cannot close document, token"
 		if name == "not-open" {
@@ -210,93 +248,112 @@ func malformedEventsRun(t *testing.T) {
 		if name == "mismatch" {
 			from, to = "a different token", "another token"
 		}
-		for _, file := range []string{"tokenizerEvents.ts", "tokenArena.ts", "tokenSource.ts", "mdastNode.ts", "inputChunks.ts", "codec.ts", "mdastArena.ts", "mdastCompile.ts", "parseFrontMatter.ts", "identifier.ts", "identifierCaseKeys.ts", "identifierCaseValues.ts", "decodeString.ts", "upperEntityNames.ts", "upperEntityValues.ts", "lowerEntityNames.ts", "lowerEntityValues.ts", "testdata/mdast_probe.ts"} {
-			data, e := os.ReadFile(file)
-			if e != nil {
-				t.Fatal(e)
+		for _, file := range []string{
+			"tokenizerEvents.ts",
+			"tokenArena.ts",
+			"tokenSource.ts",
+			"mdastNode.ts",
+			"inputChunks.ts",
+			"codec.ts",
+			"mdastArena.ts",
+			"mdastCompile.ts",
+			"parseFrontMatter.ts",
+			"identifier.ts",
+			"identifierCaseKeys.ts",
+			"identifierCaseValues.ts",
+			"decodeString.ts",
+			"upperEntityNames.ts",
+			"upperEntityValues.ts",
+			"lowerEntityNames.ts",
+			"lowerEntityValues.ts",
+			"testdata/mdast_probe.ts",
+		} {
+			data, readError := os.ReadFile(file)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if file == "mdastCompile.ts" {
 				if strings.Count(string(data), from) != 1 {
-					t.Fatal("error mutation anchor")
+					test.Fatal("error mutation anchor")
 				}
 				data = []byte(strings.Replace(string(data), from, to, 1))
 			}
-			write(t, filepath.Join(scratch, file), data)
+			write(test, filepath.Join(scratch, file), data)
 		}
-		mutant := malformedEventsNode(t, ctx, filepath.Join(scratch, "testdata/mdast_probe.ts"), cases)
+		mutant := malformedEventsNode(test, deadlineContext, filepath.Join(scratch, "testdata/mdast_probe.ts"), cases)
 		if mutant.exitCode != 70 {
-			t.Fatalf("error mutant did not reach expected error: %d", mutant.exitCode)
+			test.Fatalf("error mutant did not reach expected error: %d", mutant.exitCode)
 		}
-		equal(t, "error mutant stdout", mutant.stdout, nil)
+		equal(test, "error mutant stdout", mutant.stdout, nil)
 		if bytes.Equal(mutant.stderr, []byte("adamic: panic: "+string(truth.stdout))) {
-			t.Fatal("error mutant survived")
+			test.Fatal("error mutant survived")
 		}
-		t.Logf("stderr-only message mutant caught; Go=%q fork=%q", truth.stdout, original.stdout)
-		t.Logf("%s", truth.stdout)
+		test.Logf("stderr-only message mutant caught; Go=%q fork=%q", truth.stdout, original.stdout)
+		test.Logf("%s", truth.stdout)
 	}
 }
 
 // Preparation (including the cache lock) completes before a shard's case clock
 // starts. The named setup test exercises the same preparation without a deadline;
 // filtered shard runs can also fetch it without charging setup to their cases.
-func malformedEventsSharedSetup(t *testing.T) malformedEventsProductSet {
-	t.Helper()
+func malformedEventsSharedSetup(test *testing.T) malformedEventsProductSet {
+	test.Helper()
 	malformedEventsOnce.Do(func() {
-		ctx, finish := markdownLayoutSetupContext(t.Context())
+		setupContext, finish := markdownLayoutSetupContext(test.Context())
 		defer finish()
-		defer malformedEventsSetupTimer(t)()
-		configureMarkdownMemory(t)
+		defer malformedEventsSetupTimer(test)()
+		configureMarkdownMemory(test)
 		markdownMemory.acquire(1)
 		defer markdownMemory.release(1)
-		root, e := filepath.Abs(repository)
-		if e != nil {
-			t.Fatal(e)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		cohere := filepath.Join(root, "cohere")
-		goDir := malformedEventsGoProduct(t, ctx, root)
-		goBinary := filepath.Join(goDir, "go-errors")
+		goDirectory := malformedEventsGoProduct(test, setupContext, root)
+		goBinary := filepath.Join(goDirectory, "go-errors")
 		fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
 		if fork == "" {
 			fork = filepath.Join(cohere, "internal/format/prettier/bundles")
 		}
-		main, e := filepath.Abs("testdata/mdast_probe.ts")
-		if e != nil {
-			t.Fatal(e)
+		main, absolutePathError := filepath.Abs("testdata/mdast_probe.ts")
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		nativeBinary, javascriptPath := malformedEventsProducts(t, ctx, main)
+		nativeBinary, javascriptPath := malformedEventsProducts(test, setupContext, main)
 		malformedEventsShared = malformedEventsProductSet{goBinary, main, fork, nativeBinary, javascriptPath}
 	})
 
 	if malformedEventsShared.goBinary == "" {
-		t.Fatal("malformed-events setup did not complete")
+		test.Fatal("malformed-events setup did not complete")
 	}
 	return malformedEventsShared
 }
 
 // One 90-second hard deadline per shard, after shared setup.
-func malformedEventsDeadline(t *testing.T, name string) (context.Context, func()) {
-	t.Helper()
+func malformedEventsDeadline(test *testing.T, name string) (context.Context, func()) {
+	test.Helper()
 	started := time.Now()
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	timeoutContext, cancel := context.WithTimeout(test.Context(), 90*time.Second)
 	timer := time.AfterFunc(90*time.Second, func() {
 		cancel()
 		panic("cooked: " + name + " exceeded its 90s deadline")
 	})
-	return ctx, func() {
+	return timeoutContext, func() {
 		timer.Stop()
 		cancel()
-		t.Logf("%s case/unit time: %.3fs", name, time.Since(started).Seconds())
+		test.Logf("%s case/unit time: %.3fs", name, time.Since(started).Seconds())
 	}
 }
 
-func malformedEventsCommand(ctx context.Context, name string, arguments ...string) *exec.Cmd {
-	command := exec.CommandContext(ctx, name, arguments...)
+func malformedEventsCommand(callerContext context.Context, name string, arguments ...string) *exec.Cmd {
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.Cancel = func() error {
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
+		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		if errors.Is(killError, syscall.ESRCH) {
 			return os.ErrProcessDone
 		}
-		return err
+		return killError
 	}
 	return command
 }
@@ -304,49 +361,69 @@ func malformedEventsCommand(ctx context.Context, name string, arguments ...strin
 // malformedEventsExecute reads a run's output through childguard.Capture, to its end with no timer deciding when:
 // exec's own copying under a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a
 // second after the child exited, so a run that had finished could fail its shard under load (#n3gk22h's shape).
-func malformedEventsExecute(t *testing.T, ctx context.Context, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	command := malformedEventsCommand(ctx, name, arguments...)
+func malformedEventsExecute(
+	test *testing.T,
+	callerContext context.Context,
+	environment []string,
+	name string,
+	arguments ...string,
+) run {
+	test.Helper()
+	command := malformedEventsCommand(callerContext, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	if ctx.Err() != nil {
-		t.Fatalf("cooked: %s exceeded 90s: %v", t.Name(), ctx.Err())
+	stdout, stderr, captureError := childguard.Capture(callerContext, command)
+	if callerContext.Err() != nil {
+		test.Fatalf("cooked: %s exceeded 90s: %v", test.Name(), callerContext.Err())
 	}
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if captureError != nil && !errors.As(captureError, &exitError) {
+		test.Fatalf("running %s: %v", name, captureError)
 	}
 	return run{stdout, stderr, command.ProcessState.ExitCode()}
 }
 
-func malformedEventsNode(t *testing.T, ctx context.Context, path string, arguments ...string) run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func malformedEventsNode(test *testing.T, callerContext context.Context, path string, arguments ...string) run {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return malformedEventsExecute(t, ctx, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
+	return malformedEventsExecute(
+		test,
+		callerContext,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }
 
-func malformedEventsNativeBuild(ctx context.Context, source, output string, options native_runtime.Options) error {
-	if err := ctx.Err(); err != nil {
-		return err
+func malformedEventsNativeBuild(
+	callerContext context.Context,
+	source, output string,
+	options native_runtime.Options,
+) error {
+	if contextError := callerContext.Err(); contextError != nil {
+		return contextError
 	}
-	if err := os.WriteFile(filepath.Join(filepath.Dir(output), "main.c"), []byte(source), 0644); err != nil {
-		return err
+	if writeError := os.WriteFile(
+		filepath.Join(filepath.Dir(output), "main.c"),
+		[]byte(source),
+		0o644,
+	); writeError != nil {
+		return writeError
 	}
 	// native.Build compiles in a directory of its own and gives clang no absolute path, so the binary names no build
 	// directory: given <build directory>/main.c, the sanitized port kept it in its globals' metadata, random per build
 	// (landable-17c's tree, Oct 11: markdownblocks-malformed-events-native, refs/action/ddf7d5cae0d2).
-	if err := native.Build(source, output, options); err != nil {
-		return fmt.Errorf("native build: %w", err)
+	if buildError := native.Build(source, output, options); buildError != nil {
+		return fmt.Errorf("native build: %w", buildError)
 	}
 	return nil
 }
 
-func malformedEventsGoProduct(t *testing.T, ctx context.Context, root string) string {
-	t.Helper()
-	return filepath.Dir(oracles.MalformedEventsGoOracle(t))
+func malformedEventsGoProduct(test *testing.T, callerContext context.Context, root string) string {
+	test.Helper()
+	return filepath.Dir(oracles.MalformedEventsGoOracle(test))
 }

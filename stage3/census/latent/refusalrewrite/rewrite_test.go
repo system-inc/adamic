@@ -13,96 +13,112 @@ import (
 
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/stage3/census/latent/declared"
 )
 
-func TestCompiler41231d51Shape(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("testdata/refusals-41231d51.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestCompiler41231d51Shape(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("testdata/refusals-41231d51.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	output, err := Rewrite(source)
-	if err != nil {
-		t.Fatal(err)
+	output, rewriteError := Rewrite(source)
+	if rewriteError != nil {
+		test.Fatal(rewriteError)
 	}
-	before, err := parser.ParseFile(token.NewFileSet(), "before.go", source, 0)
-	if err != nil {
-		t.Fatal(err)
+	before, parseFileError := parser.ParseFile(token.NewFileSet(), "before.go", source, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
-	after, err := parser.ParseFile(token.NewFileSet(), "after.go", output, 0)
-	if err != nil {
-		t.Fatal(err)
+	after, parseFileError := parser.ParseFile(token.NewFileSet(), "after.go", output, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	find := func(file *ast.File, name string) *ast.FuncDecl {
-		for _, d := range file.Decls {
-			if f, ok := d.(*ast.FuncDecl); ok && f.Name.Name == name {
-				return f
+		for _, declaration := range file.Decls {
+			if function, ok := declaration.(*ast.FuncDecl); ok && function.Name.Name == name {
+				return function
 			}
 		}
-		t.Fatalf("missing %s", name)
+		test.Fatalf("missing %s", name)
 		return nil
 	}
 	if printed(find(before, "refuse")) != printed(find(after, "refuse")) {
-		t.Fatal("production refuse changed")
+		test.Fatal("production refuse changed")
 	}
 	latent := find(after, "latentRefuse")
 	count := 0
-	ast.Inspect(latent.Body, func(n ast.Node) bool {
-		if _, ok := n.(*ast.DeferStmt); ok {
+	ast.Inspect(latent.Body, func(node ast.Node) bool {
+		if _, ok := node.(*ast.DeferStmt); ok {
 			count++
 		}
 		return true
 	})
 	if count != 4 {
-		t.Fatalf("expected independently instrumented contracts and visit functions with scoped owners, got %d", count)
+		test.Fatalf(
+			"expected independently instrumented contracts and visit functions with scoped owners, got %d",
+			count,
+		)
 	}
 }
 
-func TestMissingFunctionMutantFailsLoudly(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("testdata/refusals-41231d51.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestMissingFunctionMutantFailsLoudly(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("testdata/refusals-41231d51.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	mutant := strings.Replace(string(source), "func (l *lowering) refuse(", "func (l *lowering) missingRefuse(", 1)
-	output, err := Rewrite([]byte(mutant))
-	if err == nil || !strings.Contains(err.Error(), "lowering.refuse: expected exactly one function, found 0") {
-		t.Fatalf("missing-function mutant not caught: output=%d error=%v", len(output), err)
+	mutant := strings.Replace(
+		string(source),
+		"func (lowering *lowering) refuse(",
+		"func (lowering *lowering) missingRefuse(",
+		1,
+	)
+	output, rewriteError := Rewrite([]byte(mutant))
+	if rewriteError == nil ||
+		!strings.Contains(rewriteError.Error(), "lowering.refuse: expected exactly one function, found 0") {
+		test.Fatalf("missing-function mutant not caught: output=%d error=%v", len(output), rewriteError)
 	}
 	if output != nil {
-		t.Fatal("failed rewrite returned partial source")
+		test.Fatal("failed rewrite returned partial source")
 	}
 }
 
-func TestChangedVisitorMutantFailsLoudly(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("testdata/refusals-41231d51.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestChangedVisitorMutantFailsLoudly(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("testdata/refusals-41231d51.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	mutant := strings.Replace(string(source), "node.ForEachChild(visit)", "node.ForEachChild(other)", 1)
-	_, err = Rewrite([]byte(mutant))
-	if err == nil || !strings.Contains(err.Error(), "lowering.refuse: visit expected one child walk, found 0") {
-		t.Fatalf("changed visitor mutant not caught: %v", err)
+	_, rewriteError := Rewrite([]byte(mutant))
+	if rewriteError == nil ||
+		!strings.Contains(rewriteError.Error(), "lowering.refuse: visit expected one child walk, found 0") {
+		test.Fatalf("changed visitor mutant not caught: %v", rewriteError)
 	}
 }
 
-func TestVisitorsCollectContinueAndSkipDiagnosedBodies(t *testing.T) {
-	t.Parallel()
-	probe := behaviorProbe(t)
-	log, err := os.Create(filepath.Join(t.TempDir(), "test.log"))
-	if err != nil {
-		t.Fatal(err)
+func TestVisitorsCollectContinueAndSkipDiagnosedBodies(test *testing.T) {
+	test.Parallel()
+	probe := behaviorProbe(test)
+	log, createError := os.Create(filepath.Join(test.TempDir(), "test.log"))
+	if createError != nil {
+		test.Fatal(createError)
 	}
-	cmd := exec.Command(probe, "-test.count=1")
-	cmd.Dir = filepath.Dir(probe)
-	cmd.Stdout = log
-	cmd.Stderr = log
-	err = cmd.Run()
-	_ = log.Close()
-	if err != nil {
-		contents, _ := os.ReadFile(log.Name())
-		t.Fatalf("compiled behavior probe: %v\n%s", err, contents)
+	command := exec.Command(probe, "-test.count=1")
+	command.Dir = filepath.Dir(probe)
+	command.Stdout = log
+	command.Stderr = log
+	runError := command.Run()
+	if closeError := log.Close(); closeError != nil {
+		test.Fatal(closeError)
+	}
+	if runError != nil {
+		contents, readError := os.ReadFile(log.Name())
+		if readError != nil {
+			test.Fatalf("compiled behavior probe: %v, and its log can't be read: %v", runError, readError)
+		}
+		test.Fatalf("compiled behavior probe: %v\n%s", runError, contents)
 	}
 }
 
@@ -110,10 +126,10 @@ func TestVisitorsCollectContinueAndSkipDiagnosedBodies(t *testing.T) {
 // visitor and a syntax visitor that stop at diagnosed bodies.
 const behaviorSource = `package lower
 import "probe/ast"
-func (l *lowering) refuse(module *ast.SourceFile) error {
- if err := l.referenceRefusal(module); err != nil { return err }
- if err := l.parallelPreflight(module); err != nil { return err }
- if err := l.futurePreflight(module); err != nil { return err }
+func (lowering *lowering) refuse(module *ast.SourceFile) error {
+ if referenceRefusalError := lowering.referenceRefusal(module); referenceRefusalError != nil { return referenceRefusalError }
+ if parallelPreflightError := lowering.parallelPreflight(module); parallelPreflightError != nil { return parallelPreflightError }
+ if futurePreflightError := lowering.futurePreflight(module); futurePreflightError != nil { return futurePreflightError }
  if len(module.CommentDirectives)>0 {
   directive:=module.CommentDirectives[0]
   return &Refused{What:directive.Name}
@@ -123,7 +139,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
  var contracts ast.Visitor
  contracts=func(node *ast.Node) bool {
   if contractError!=nil{return true}
-  if node.Kind==ast.KindCallExpression {contractError=l.predicateArguments(node)}
+  if node.Kind==ast.KindCallExpression {contractError=lowering.predicateArguments(node)}
   if contractError==nil {node.ForEachChild(contracts)}
   return contractError!=nil
  }
@@ -133,7 +149,7 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
  var visit ast.Visitor
  visit=func(node *ast.Node) bool {
   if found!=nil{return true}
-  if err:=l.nodeRefusal(node);err!=nil{found=err;return true}
+  if err:=lowering.nodeRefusal(node);err!=nil{found=err;return true}
   node.ForEachChild(visit)
   return false
  }
@@ -142,8 +158,8 @@ func (l *lowering) refuse(module *ast.SourceFile) error {
 }
 `
 
-// behaviorAST is the stub of the ast package Rewrite's output compiles against.
-const behaviorAST = `package ast
+// behaviorAst is the stub of the ast package Rewrite's output compiles against.
+const behaviorAst = `package ast
 const (KindSourceFile=1;KindFunctionDeclaration=2;KindCallExpression=3)
 type Visitor func(*Node) bool
 type Node struct {Kind int;Parent *Node;Children []*Node;Label string;Contract,Syntax,Diagnosed bool}
@@ -190,18 +206,22 @@ func TestBehavior(t *testing.T){
 }
 `
 
-// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with GOWORK
-// off, at the repository, whose go and toolchain directives the probe's module declares, so GOTOOLCHAIN selects the
-// same release for the key as for the build, and a go env file (which toolchain's GOENV=off never reads) reaches neither.
-func probeToolchain(t *testing.T) []string {
-	t.Helper()
+// probeToolchain is the probe's go, asked as its build runs go: toolchain's, under toolchain's environment with
+// `GOWORK` off, at the repository, whose go and toolchain directives the probe's module declares, so `GOTOOLCHAIN`
+// selects the same release for the key as for the build, and a go env file (which toolchain's `GOENV=off` never reads)
+// reaches neither.
+func probeToolchain(test *testing.T) []string {
+	test.Helper()
 	var reports []string
-	for _, arguments := range [][]string{{"version"}, {"env", "GOOS", "GOARCH", "CGO_ENABLED", "CC", "GOFLAGS", "GOEXPERIMENT"}} {
+	for _, arguments := range [][]string{
+		{"version"},
+		{"env", "GOOS", "GOARCH", "CGO_ENABLED", "CC", "GOFLAGS", "GOEXPERIMENT"},
+	} {
 		command := toolchain.CommandIn("../../../..", "go", arguments...)
 		command.Env = append(command.Env, "GOWORK=off")
-		output, err := command.Output()
-		if err != nil {
-			t.Fatalf("go %s: %v", strings.Join(arguments, " "), err)
+		output, outputError := command.Output()
+		if outputError != nil {
+			test.Fatalf("go %s: %v", strings.Join(arguments, " "), outputError)
 		}
 		reports = append(reports, strings.TrimSpace(string(output)))
 	}
@@ -209,26 +229,30 @@ func probeToolchain(t *testing.T) []string {
 }
 
 // behaviorProbe is the test binary of a module holding Rewrite's output for behaviorSource beside behaviorAST and
-// behaviorTest: a product built ahead (go test -c with GOWORK off, which vets it as go test did), so the unit runs it
+// behaviorTest: a product built ahead (go test -c with `GOWORK` off, which vets it as go test did), so the unit runs it
 // without go. Rewrite runs in this process, so its source and this file key it.
-func behaviorProbe(t *testing.T) string {
-	t.Helper()
+func behaviorProbe(test *testing.T) string {
+	test.Helper()
 	inputs := buildcache.Inputs{
-		Name:      "refusalrewrite behavior probe",
-		Files:     []string{"go.mod", "stage3/census/latent/refusalrewrite/rewrite.go", "stage3/census/latent/refusalrewrite/rewrite_test.go"},
+		Name: "refusalrewrite behavior probe",
+		Files: []string{
+			"go.mod",
+			"stage3/census/latent/refusalrewrite/rewrite.go",
+			"stage3/census/latent/refusalrewrite/rewrite_test.go",
+		},
 		Flags:     []string{"go test -c -trimpath -ldflags=-buildid= -buildvcs=false", "GOWORK=off"},
-		Toolchain: probeToolchain(t),
+		Toolchain: probeToolchain(test),
 	}
-	directory := buildcache.Product(t, inputs, func(directory string) error {
-		output, err := Rewrite([]byte(behaviorSource))
-		if err != nil {
-			return err
+	directory := buildcache.Product(test, inputs, func(directory string) error {
+		output, rewriteError := Rewrite([]byte(behaviorSource))
+		if rewriteError != nil {
+			return rewriteError
 		}
-		// The probe declares the repository's go version, so GOTOOLCHAIN selects for its build the release the key's
+		// The probe declares the repository's go version, so `GOTOOLCHAIN` selects for its build the release the key's
 		// go version, asked at the repository, names.
-		repository, err := os.ReadFile("../../../../go.mod")
-		if err != nil {
-			return err
+		repository, readError := os.ReadFile("../../../../go.mod")
+		if readError != nil {
+			return readError
 		}
 		directives := ""
 		for _, line := range strings.Split(string(repository), "\n") {
@@ -240,93 +264,124 @@ func behaviorProbe(t *testing.T) string {
 			return fmt.Errorf("the repository's go.mod declares no go version")
 		}
 		module := filepath.Join(directory, "module")
-		for name, text := range map[string]string{"go.mod": "module probe\n\n" + directives, "refusals.go": string(output), "ast/ast.go": behaviorAST, "behavior_test.go": behaviorTest} {
+		for name, text := range map[string]string{
+			"go.mod":           "module probe\n\n" + directives,
+			"refusals.go":      string(output),
+			"ast/ast.go":       behaviorAst,
+			"behavior_test.go": behaviorTest,
+		} {
 			path := filepath.Join(module, name)
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				return err
+			if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+				return createDirectoryError
 			}
-			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-				return err
+			if writeError := os.WriteFile(path, []byte(text), 0o644); writeError != nil {
+				return writeError
 			}
 		}
-		command := toolchain.CommandIn(module, "go", "test", "-c", "-trimpath", "-ldflags=-buildid=", "-buildvcs=false", "-o", filepath.Join(directory, "probe.test"), ".")
+		command := toolchain.CommandIn(
+			module,
+			"go",
+			"test",
+			"-c",
+			"-trimpath",
+			"-ldflags=-buildid=",
+			"-buildvcs=false",
+			"-o",
+			filepath.Join(directory, "probe.test"),
+			".",
+		)
 		command.Env = append(command.Env, "GOWORK=off")
-		if combined, err := command.CombinedOutput(); err != nil {
-			return fmt.Errorf("go test -c of the behavior probe: %v\n%s", err, combined)
+		if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+			return fmt.Errorf("go test -c of the behavior probe: %w\n%s", combinedOutputError, combined)
 		}
 		return nil
 	})
 	return filepath.Join(directory, "probe.test")
 }
 
-func TestProduct_RefusalRewriteBehaviorProbe(t *testing.T) {
-	t.Parallel()
-	behaviorProbe(t)
+func TestProduct_RefusalRewriteBehaviorProbe(test *testing.T) {
+	test.Parallel()
+	behaviorProbe(test)
 }
 
-func TestModulePreflightShapes(t *testing.T) {
-	t.Parallel()
+func TestModulePreflightShapes(test *testing.T) {
+	test.Parallel()
 	for _, preflight := range []string{"referenceRefusal", "parallelPreflight", "unknownPreflight"} {
-		input := strings.Replace(behaviorSource, "if len(module.CommentDirectives)", "if err := l."+preflight+"(module); err != nil { return err }; if len(module.CommentDirectives)", 1)
-		output, err := Rewrite([]byte(input))
-		if err != nil {
-			t.Fatal(err)
+		input := strings.Replace(
+			behaviorSource,
+			"if len(module.CommentDirectives)",
+			"if "+preflight+"Error := lowering."+preflight+"(module); "+preflight+"Error != nil { return "+
+				preflight+"Error }; if len(module.CommentDirectives)",
+			1,
+		)
+		output, rewriteError := Rewrite([]byte(input))
+		if rewriteError != nil {
+			test.Fatal(rewriteError)
 		}
-		clone := string(output)[strings.Index(string(output), "func (l *lowering) latentRefuse"):]
-		if !strings.Contains(clone, "latentRecord(err)") {
-			t.Fatal("preflight error not recorded")
+		clone := string(output)[strings.Index(string(output), "func (lowering *lowering) latentRefuse"):]
+		if !strings.Contains(clone, "latentRecord("+preflight+"Error)") {
+			test.Fatal("preflight error not recorded")
 		}
 	}
 }
 
-func TestUnsupportedPreflightReturns(t *testing.T) {
-	t.Parallel()
+func TestUnsupportedPreflightReturns(test *testing.T) {
+	test.Parallel()
 	for _, statement := range []string{
-		`if err := l.unknownPreflight(module); err != nil { return fmt.Errorf("wrapped: %w", err) }`,
-		`if module != nil { if err := l.unknownPreflight(module); err != nil { return err } }`,
-		`if err = l.unknownPreflight(module); err != nil { return err }`,
-		`if err := l.unknownPreflight(other); err != nil { return err }`,
+		`if unknownPreflightError := lowering.unknownPreflight(module); unknownPreflightError != nil { return fmt.Errorf("wrapped: %w", unknownPreflightError) }`,
+		`if module != nil { if unknownPreflightError := lowering.unknownPreflight(module); unknownPreflightError != nil { return unknownPreflightError } }`,
+		`if unknownPreflightError = lowering.unknownPreflight(module); unknownPreflightError != nil { return unknownPreflightError }`,
+		`if unknownPreflightError := lowering.unknownPreflight(other); unknownPreflightError != nil { return unknownPreflightError }`,
 	} {
-		input := strings.Replace(behaviorSource, "if len(module.CommentDirectives)", statement+"; if len(module.CommentDirectives)", 1)
-		output, err := Rewrite([]byte(input))
-		if err == nil || output != nil {
-			t.Fatalf("unsupported return published: %s", statement)
+		input := strings.Replace(
+			behaviorSource,
+			"if len(module.CommentDirectives)",
+			statement+"; if len(module.CommentDirectives)",
+			1,
+		)
+		output, rewriteError := Rewrite([]byte(input))
+		if rewriteError == nil || output != nil {
+			test.Fatalf("unsupported return published: %s", statement)
 		}
 	}
 }
 
-func TestCompilerSlice3Shape(t *testing.T) {
-	t.Parallel()
-	source, err := os.ReadFile("testdata/refusals-slice3.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestCompilerSlice3Shape(test *testing.T) {
+	test.Parallel()
+	source, readError := os.ReadFile("testdata/refusals-slice3.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if _, err := Rewrite(source); err != nil {
-		t.Fatal(err)
+	if _, rewriteError := Rewrite(source); rewriteError != nil {
+		test.Fatal(rewriteError)
 	}
 }
 
 // Main's own lowering.refuse rewrites and keeps every line make_overlay.py counts on afterwards, so a reshape in
 // internal/lower reds here, at its author's change, not at the next meter run.
-func TestRefusalRewriteReadsMainRefusals(t *testing.T) {
-	t.Parallel()
-	// Reads: internal/lower/refusals.go
-	source, err := os.ReadFile("../../../../internal/lower/refusals.go")
-	if err != nil {
-		t.Fatal(err)
+func TestRefusalRewriteReadsMainRefusals(test *testing.T) {
+	test.Parallel()
+	// Reads: internal/lower/*.go
+	refusals, findError := declared.Method("../../../../internal/lower", "lowering", "refuse")
+	if findError != nil {
+		test.Fatal(findError)
 	}
-	output, err := Rewrite(source)
-	if err != nil {
-		t.Fatalf("main's lowering.refuse doesn't rewrite: %v", err)
+	source, readError := os.ReadFile(refusals)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	output, rewriteError := Rewrite(source)
+	if rewriteError != nil {
+		test.Fatalf("main's lowering.refuse doesn't rewrite: %v", rewriteError)
 	}
 	for _, binding := range []string{"found", "contractError"} {
 		if count := strings.Count(string(output), "\t\t\tlatentRecord("+binding+")\n"); count != 1 {
-			t.Errorf("make_overlay.py's refusal visitor identity for %s: found %d, want 1", binding, count)
+			test.Errorf("make_overlay.py's refusal visitor identity for %s: found %d, want 1", binding, count)
 		}
 	}
 	for _, visitor := range []string{"contracts", "visit"} {
 		if count := strings.Count(string(output), visitor+" = func(node *ast.Node) (latentStop bool) {"); count != 1 {
-			t.Errorf("make_overlay.py's %s visitor entry: found %d, want 1", visitor, count)
+			test.Errorf("make_overlay.py's %s visitor entry: found %d, want 1", visitor, count)
 		}
 	}
 }

@@ -23,509 +23,590 @@ import (
 )
 
 // Not parallel: this subprocess entry point owns stdin/stdout and exits the process.
-func TestHelperProcess(t *testing.T) {
+func TestHelperProcess(test *testing.T) {
 	if os.Getenv("ADAMIC_CACHE_HELPER") != "1" {
 		return
 	}
-	main()
+	if runError := run(os.Stdin, os.Stdout, os.Stderr); runError != nil {
+		// stdout is the protocol the parent reads, so the reason goes to stderr, where transact and go show it, and
+		// the exit is taken here, as main takes it, so the test's own verdict never lands on stdout.
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "adamic-gocacheprog:", runError)
+		test.Fail()
+		os.Exit(1)
+	}
 	os.Exit(0)
 }
 
 type store struct {
-	mu       sync.Mutex
+	mutex    sync.Mutex
 	data     map[string][]byte
 	requests []string
 }
 
-func fakeStore(t *testing.T) (*store, *httptest.Server) {
-	t.Helper()
-	s := &store{data: map[string][]byte{}}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.requests = append(s.requests, r.Method+" "+r.URL.Path)
-		switch r.Method {
+func fakeStore(test *testing.T) (*store, *httptest.Server) {
+	test.Helper()
+	store := &store{data: map[string][]byte{}}
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		store.mutex.Lock()
+		defer store.mutex.Unlock()
+		store.requests = append(store.requests, request.Method+" "+request.URL.Path)
+		switch request.Method {
 		case "PUT":
-			if r.Header.Get("Authorization") != "Bearer test-token" {
-				w.WriteHeader(401)
+			if request.Header.Get("Authorization") != "Bearer test-token" {
+				writer.WriteHeader(401)
 				return
 			}
-			b, _ := io.ReadAll(r.Body)
-			if old, ok := s.data[r.URL.Path]; ok && strings.HasPrefix(r.URL.Path, "/refs/") && !bytes.Equal(old, b) {
-				w.WriteHeader(409)
+			content, readError := io.ReadAll(request.Body)
+			if readError != nil {
+				test.Errorf("reading the put to %s: %v", request.URL.Path, readError)
+				writer.WriteHeader(500)
 				return
 			}
-			s.data[r.URL.Path] = b
-			w.WriteHeader(201)
+			if old, ok := store.data[request.URL.Path]; ok &&
+				strings.HasPrefix(request.URL.Path, "/refs/") &&
+				!bytes.Equal(old, content) {
+				writer.WriteHeader(409)
+				return
+			}
+			store.data[request.URL.Path] = content
+			writer.WriteHeader(201)
 		case "GET":
-			b, ok := s.data[r.URL.Path]
+			stored, ok := store.data[request.URL.Path]
 			if !ok {
-				w.WriteHeader(404)
+				writer.WriteHeader(404)
 				return
 			}
-			_, _ = w.Write(b)
+			if _, writeError := writer.Write(stored); writeError != nil {
+				test.Errorf("answering the get of %s: %v", request.URL.Path, writeError)
+			}
 		}
 	}))
-	t.Cleanup(server.Close)
-	return s, server
+	test.Cleanup(server.Close)
+	return store, server
 }
 
 // helperSettings are what the helper process reads, pointed at a test's own store and directory.
 func helperSettings(dir, url, trust, token string) map[string]string {
-	return map[string]string{"ADAMIC_CACHE_HELPER": "1", "ADAMIC_GOCACHE_DIR": dir, "ADAMIC_GOCACHE_STORE": url, "ADAMIC_GOCACHE_WRITE": url, "ADAMIC_GOCACHE_TRUST": trust, "ADAMIC_GOCACHE_TOKEN": token, "GOWORK": "off", "GOCACHEPROG": ""}
+	return map[string]string{
+		"ADAMIC_CACHE_HELPER":  "1",
+		"ADAMIC_GOCACHE_DIR":   dir,
+		"ADAMIC_GOCACHE_STORE": url,
+		"ADAMIC_GOCACHE_WRITE": url,
+		"ADAMIC_GOCACHE_TRUST": trust,
+		"ADAMIC_GOCACHE_TOKEN": token,
+		"GOWORK":               "off",
+		"GOCACHEPROG":          "",
+	}
 }
 
-// helperEnv is this process's environment with helperSettings over it, for the helper, a copy of this test binary.
-func helperEnv(dir, url, trust, token string) []string {
+// helperEnvironment is this process's environment with helperSettings over it, for the helper, a copy of this test
+// binary.
+func helperEnvironment(dir, url, trust, token string) []string {
 	overrides := helperSettings(dir, url, trust, token)
 	result := []string{}
-	for _, v := range os.Environ() {
-		key, _, _ := strings.Cut(v, "=")
+	for _, value := range os.Environ() {
+		key, _, _ := strings.Cut(value, "=")
 		if _, ok := overrides[key]; !ok {
-			result = append(result, v)
+			result = append(result, value)
 		}
 	}
-	for k, v := range overrides {
-		result = append(result, k+"="+v)
+	for key, value := range overrides {
+		result = append(result, key+"="+value)
 	}
 	return result
 }
 
-func tokenFile(t *testing.T) string {
-	t.Helper()
-	p := filepath.Join(t.TempDir(), "token")
-	if err := os.WriteFile(p, []byte("test-token\n"), 0600); err != nil {
-		t.Fatal(err)
+func tokenFile(test *testing.T) string {
+	test.Helper()
+	tokenPath := filepath.Join(test.TempDir(), "token")
+	if writeError := os.WriteFile(tokenPath, []byte("test-token\n"), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	return p
+	return tokenPath
 }
 
-func transact(t *testing.T, dir, url, trust, token string, req request, body []byte) (response, string) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+func transact(test *testing.T, dir, url, trust, token string, sent request, body []byte) (response, string) {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestHelperProcess$")
-	cmd.Env = helperEnv(dir, url, trust, token)
-	var input, stderr, stdout bytes.Buffer
+	command := exec.CommandContext(timeoutContext, os.Args[0], "-test.run=^TestHelperProcess$")
+	command.Env = helperEnvironment(dir, url, trust, token)
+	var input bytes.Buffer
+	var stderr bytes.Buffer
+	var stdout bytes.Buffer
 	enc := json.NewEncoder(&input)
-	_ = enc.Encode(req)
-	if req.Command == "put" && req.BodySize > 0 {
-		_ = enc.Encode(body)
+	if encodeError := enc.Encode(sent); encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	_ = enc.Encode(request{ID: 99, Command: "close"})
-	cmd.Stdin = &input
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("helper: %v: %s", err, stderr.String())
+	if sent.Command == "put" && sent.BodySize > 0 {
+		if encodeError := enc.Encode(body); encodeError != nil {
+			test.Fatal(encodeError)
+		}
+	}
+	if encodeError := enc.Encode(request{Id: 99, Command: "close"}); encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	command.Stdin = &input
+	command.Stdout = &stdout
+	command.Stderr = &stderr
+	if runError := command.Run(); runError != nil {
+		test.Fatalf("helper: %v: %s", runError, stderr.String())
 	}
 	dec := json.NewDecoder(&stdout)
-	var hello, out, close response
-	if err := dec.Decode(&hello); err != nil {
-		t.Fatal(err)
+	var hello response
+	var out response
+	var close response
+	if decodeError := dec.Decode(&hello); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	if hello.ID != 0 || len(hello.KnownCommands) != 3 {
-		t.Fatalf("capabilities: %+v", hello)
+	if hello.Id != 0 || len(hello.KnownCommands) != 3 {
+		test.Fatalf("capabilities: %+v", hello)
 	}
-	if err := dec.Decode(&out); err != nil {
-		t.Fatal(err)
+	if decodeError := dec.Decode(&out); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	if err := dec.Decode(&close); err != nil {
-		t.Fatal(err)
+	if decodeError := dec.Decode(&close); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	if out.ID != req.ID || close.ID != 99 || out.Err != "" {
-		t.Fatalf("responses: %+v %+v", out, close)
+	if out.Id != sent.Id || close.Id != 99 || out.Error != "" {
+		test.Fatalf("responses: %+v %+v", out, close)
 	}
 	return out, stderr.String()
 }
 
 func putRequest(body []byte) request {
-	a := sha256.Sum256([]byte("action"))
-	o := sha256.Sum256(body)
-	return request{ID: 1, Command: "put", ActionID: a[:], OutputID: o[:], BodySize: int64(len(body))}
+	action := sha256.Sum256([]byte("action"))
+	output := sha256.Sum256(body)
+	return request{Id: 1, Command: "put", ActionId: action[:], OutputId: output[:], BodySize: int64(len(body))}
 }
 
 func getRequest() request {
-	a := sha256.Sum256([]byte("action"))
-	return request{ID: 2, Command: "get", ActionID: a[:]}
+	action := sha256.Sum256([]byte("action"))
+	return request{Id: 2, Command: "get", ActionId: action[:]}
 }
 
-func TestSharedCache(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
+func TestSharedCache(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
 	body := []byte("compiled output")
-	token := tokenFile(t)
-	transact(t, t.TempDir(), srv.URL, "main", token, putRequest(body), body)
-	out, _ := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+	token := tokenFile(test)
+	transact(test, test.TempDir(), srv.URL, "main", token, putRequest(body), body)
+	out, _ := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 	if out.Miss || out.Size != int64(len(body)) {
-		t.Fatalf("get: %+v", out)
+		test.Fatalf("get: %+v", out)
 	}
-	got, err := os.ReadFile(out.DiskPath)
-	if err != nil || !bytes.Equal(got, body) {
-		t.Fatalf("body: %q, %v", got, err)
+	got, readError := os.ReadFile(out.DiskPath)
+	if readError != nil || !bytes.Equal(got, body) {
+		test.Fatalf("body: %q, %v", got, readError)
 	}
 }
 
-func TestPoisoning(t *testing.T) {
-	t.Parallel()
+func TestPoisoning(test *testing.T) {
+	test.Parallel()
 	for _, tampered := range []string{"poisoned output", "compiled output plus extra bytes"} {
-		t.Run(tampered, func(t *testing.T) {
-			s, srv := fakeStore(t)
+		test.Run(tampered, func(test *testing.T) {
+			test.Parallel()
+			store, srv := fakeStore(test)
 			body := []byte("compiled output")
-			transact(t, t.TempDir(), srv.URL, "main", tokenFile(t), putRequest(body), body)
-			s.mu.Lock()
-			s.data["/blobs/"+digest(body)] = []byte(tampered)
-			s.mu.Unlock()
-			out, log := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+			transact(test, test.TempDir(), srv.URL, "main", tokenFile(test), putRequest(body), body)
+			store.mutex.Lock()
+			store.data["/blobs/"+digest(body)] = []byte(tampered)
+			store.mutex.Unlock()
+			out, log := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 			if !out.Miss || !strings.Contains(log, "cache poisoning") {
-				t.Fatalf("response %+v; log %q", out, log)
+				test.Fatalf("response %+v; log %q", out, log)
 			}
 		})
 	}
 }
 
-func TestUnavailable(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
+func TestUnavailable(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
 	srv.Close()
-	out, _ := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+	out, _ := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 	if !out.Miss {
-		t.Fatal("expected miss")
+		test.Fatal("expected miss")
 	}
 }
 
-func TestNoToken(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
+func TestNoToken(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
 	body := []byte("compiled output")
-	dir := t.TempDir()
-	transact(t, dir, srv.URL, "main", "", putRequest(body), body)
-	out, _ := transact(t, dir, srv.URL, "main", "", getRequest(), nil)
+	dir := test.TempDir()
+	transact(test, dir, srv.URL, "main", "", putRequest(body), body)
+	out, _ := transact(test, dir, srv.URL, "main", "", getRequest(), nil)
 	if out.Miss {
-		t.Fatal("local miss")
+		test.Fatal("local miss")
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.requests) != 0 {
-		t.Fatalf("unexpected network: %v", s.requests)
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+	if len(store.requests) != 0 {
+		test.Fatalf("unexpected network: %v", store.requests)
 	}
 }
 
-func TestTrustSplit(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
+func TestTrustSplit(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
 	body := []byte("compiled output")
-	transact(t, t.TempDir(), srv.URL, "", tokenFile(t), putRequest(body), body)
-	out, _ := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+	transact(test, test.TempDir(), srv.URL, "", tokenFile(test), putRequest(body), body)
+	out, _ := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 	if !out.Miss {
-		t.Fatal("trusted reader used candidate")
+		test.Fatal("trusted reader used candidate")
 	}
-	s.mu.Lock()
-	for _, r := range s.requests {
-		if strings.HasPrefix(r, "PUT /refs/gocache/") || strings.HasPrefix(r, "GET /refs/gocache-candidate/") {
-			t.Fatalf("wrong namespace: %s", r)
+	store.mutex.Lock()
+	for _, request := range store.requests {
+		if strings.HasPrefix(request, "PUT /refs/gocache/") ||
+			strings.HasPrefix(request, "GET /refs/gocache-candidate/") {
+			test.Fatalf("wrong namespace: %s", request)
 		}
 	}
-	s.mu.Unlock()
-	out, _ = transact(t, t.TempDir(), srv.URL, "", "", getRequest(), nil)
+	store.mutex.Unlock()
+	out, _ = transact(test, test.TempDir(), srv.URL, "", "", getRequest(), nil)
 	if out.Miss {
-		t.Fatal("candidate reader missed")
+		test.Fatal("candidate reader missed")
 	}
 }
 
-func TestRefConflict(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
-	token := tokenFile(t)
+func TestRefConflict(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
+	token := tokenFile(test)
 	body := []byte("first")
-	transact(t, t.TempDir(), srv.URL, "main", token, putRequest(body), body)
+	transact(test, test.TempDir(), srv.URL, "main", token, putRequest(body), body)
 	body = []byte("second")
-	dir := t.TempDir()
-	_, log := transact(t, dir, srv.URL, "main", token, putRequest(body), body)
+	dir := test.TempDir()
+	_, log := transact(test, dir, srv.URL, "main", token, putRequest(body), body)
 	if !strings.Contains(log, "ref conflict") {
-		t.Fatal(log)
+		test.Fatal(log)
 	}
-	out, _ := transact(t, dir, srv.URL, "main", "", getRequest(), nil)
-	got, _ := os.ReadFile(out.DiskPath)
+	out, _ := transact(test, dir, srv.URL, "main", "", getRequest(), nil)
+	got, readError := os.ReadFile(out.DiskPath)
+	if readError != nil {
+		test.Fatal(readError)
+	}
 	if !bytes.Equal(got, body) {
-		t.Fatalf("local entry: %q", got)
+		test.Fatalf("local entry: %q", got)
 	}
 }
 
-func TestEmptyBody(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
-	transact(t, t.TempDir(), srv.URL, "main", tokenFile(t), putRequest(nil), nil)
-	out, _ := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+func TestEmptyBody(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
+	transact(test, test.TempDir(), srv.URL, "main", tokenFile(test), putRequest(nil), nil)
+	out, _ := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 	if out.Miss || out.Size != 0 {
-		t.Fatalf("get: %+v", out)
+		test.Fatalf("get: %+v", out)
 	}
 }
 
-func runGo(t *testing.T, dir, url, token string, args ...string) (string, time.Duration) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+func runGo(test *testing.T, dir, url, token string, arguments ...string) (string, time.Duration) {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	// runtime.GOROOT is empty in a test binary built with -trimpath, so the go command is toolchain's, and it runs with
-	// toolchain's environment, the helper's settings over it: go hands them to the helper it starts as GOCACHEPROG.
-	// A go test that's running has a Go, so toolchain not finding one is the box's, said red: a skip here is recorded as
-	// a pass, a green that never ran the case, and no key holds where toolchain looks.
-	goCommand, err := toolchain.Path("go")
-	if err != nil {
-		t.Fatalf("no go command: %v", err)
+	// `runtime.GOROOT` is empty in a test binary built with -trimpath, so the go command is toolchain's, and it runs
+	// with toolchain's environment, the helper's settings over it: go hands them to the helper it starts as
+	// `GOCACHEPROG`. A go test that's running has a Go, so toolchain not finding one is the box's, said red: a skip
+	// here is recorded as a pass, a green that never ran the case, and no key holds where toolchain looks.
+	goCommand, pathError := toolchain.Path("go")
+	if pathError != nil {
+		test.Fatalf("no go command: %v", pathError)
 	}
-	cmd := exec.CommandContext(ctx, goCommand, args...)
-	cmd.Dir = dir
+	command := exec.CommandContext(timeoutContext, goCommand, arguments...)
+	command.Dir = dir
 	var settings []string
-	for key, value := range helperSettings(t.TempDir(), url, "main", token) {
+	for key, value := range helperSettings(test.TempDir(), url, "main", token) {
 		settings = append(settings, key+"="+value)
 	}
-	cmd.Env = toolchain.Env(append(settings, "GOCACHE="+t.TempDir(), "GOCACHEPROG="+fmt.Sprintf("%q -test.run=^TestHelperProcess$", os.Args[0]), "GOMAXPROCS=4")...)
+	command.Env = toolchain.Environment(append(
+		settings,
+		"GOCACHE="+test.TempDir(),
+		"GOCACHEPROG="+fmt.Sprintf("%q -test.run=^TestHelperProcess$", os.Args[0]),
+		"GOMAXPROCS=4",
+	)...)
 	start := time.Now()
-	b, err := cmd.CombinedOutput()
+	output, combinedOutputError := command.CombinedOutput()
 	elapsed := time.Since(start)
-	if err != nil {
-		t.Fatalf("go %v: %v\n%s", args, err, b)
+	if combinedOutputError != nil {
+		test.Fatalf("go %v: %v\n%s", arguments, combinedOutputError, output)
 	}
-	return string(b), elapsed
+	return string(output), elapsed
 }
 
-func TestGoBuildEndToEnd(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
-	dir := t.TempDir()
-	token := tokenFile(t)
-	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module cachetest\n\ngo 1.24\n"), 0600); err != nil {
-		t.Fatal(err)
+func TestGoBuildEndToEnd(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
+	dir := test.TempDir()
+	token := tokenFile(test)
+	if writeError := os.WriteFile(
+		filepath.Join(dir, "go.mod"),
+		[]byte("module cachetest\n\ngo 1.24\n"),
+		0o600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "tiny.go"), []byte("package cachetest\nfunc Add(a,b int) int { return a+b }\n"), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(
+		filepath.Join(dir, "tiny.go"),
+		[]byte("package cachetest\nfunc Add(a,b int) int { return a+b }\n"),
+		0o600,
+	); writeError != nil {
+		test.Fatal(writeError)
 	}
-	cold, _ := runGo(t, dir, srv.URL, token, "build", "-x", ".")
-	warm, _ := runGo(t, dir, srv.URL, "", "build", "-x", ".")
+	cold, _ := runGo(test, dir, srv.URL, token, "build", "-x", ".")
+	warm, _ := runGo(test, dir, srv.URL, "", "build", "-x", ".")
 	if !strings.Contains(cold, "/compile ") {
-		t.Fatalf("cold build did not compile: %s", cold)
+		test.Fatalf("cold build did not compile: %s", cold)
 	}
 	if strings.Contains(warm, "/compile ") {
-		t.Fatalf("warm build compiled: %s", warm)
+		test.Fatalf("warm build compiled: %s", warm)
 	}
 }
 
-func TestRecordPoisoning(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
+func TestRecordPoisoning(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
 	body := []byte("compiled output")
-	transact(t, t.TempDir(), srv.URL, "main", tokenFile(t), putRequest(body), body)
-	s.mu.Lock()
-	for p, b := range s.data {
-		if strings.HasPrefix(p, "/blobs/") && !bytes.Equal(b, body) {
-			s.data[p] = []byte(`{"size":0}`)
+	transact(test, test.TempDir(), srv.URL, "main", tokenFile(test), putRequest(body), body)
+	store.mutex.Lock()
+	for key, value := range store.data {
+		if strings.HasPrefix(key, "/blobs/") && !bytes.Equal(value, body) {
+			store.data[key] = []byte(`{"size":0}`)
 		}
 	}
-	s.mu.Unlock()
-	out, log := transact(t, t.TempDir(), srv.URL, "main", "", getRequest(), nil)
+	store.mutex.Unlock()
+	out, log := transact(test, test.TempDir(), srv.URL, "main", "", getRequest(), nil)
 	if !out.Miss || !strings.Contains(log, "cache poisoning") {
-		t.Fatalf("response %+v; log %q", out, log)
+		test.Fatalf("response %+v; log %q", out, log)
 	}
 }
 
-func TestTrustedLocalIsolation(t *testing.T) {
-	t.Parallel()
-	_, srv := fakeStore(t)
+func TestTrustedLocalIsolation(test *testing.T) {
+	test.Parallel()
+	_, srv := fakeStore(test)
 	body := []byte("compiled output")
-	dir := t.TempDir()
-	transact(t, dir, srv.URL, "", "", putRequest(body), body)
-	out, _ := transact(t, dir, "off", "main", "", getRequest(), nil)
+	dir := test.TempDir()
+	transact(test, dir, srv.URL, "", "", putRequest(body), body)
+	out, _ := transact(test, dir, "off", "main", "", getRequest(), nil)
 	if !out.Miss {
-		t.Fatal("trusted reader used local candidate")
+		test.Fatal("trusted reader used local candidate")
 	}
 }
 
-func TestLocalPoisoning(t *testing.T) {
-	t.Parallel()
+func TestLocalPoisoning(test *testing.T) {
+	test.Parallel()
 	body := []byte("compiled output")
-	dir := t.TempDir()
-	out, _ := transact(t, dir, "off", "main", "", putRequest(body), body)
-	if err := os.WriteFile(out.DiskPath, []byte("tampered"), 0600); err != nil {
-		t.Fatal(err)
+	dir := test.TempDir()
+	out, _ := transact(test, dir, "off", "main", "", putRequest(body), body)
+	if writeError := os.WriteFile(out.DiskPath, []byte("tampered"), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	out, log := transact(t, dir, "off", "main", "", getRequest(), nil)
+	out, log := transact(test, dir, "off", "main", "", getRequest(), nil)
 	if !out.Miss || !strings.Contains(log, "cache poisoning") {
-		t.Fatalf("response %+v; log %q", out, log)
+		test.Fatalf("response %+v; log %q", out, log)
 	}
 }
 
-func TestFailedWritesKeepLocal(t *testing.T) {
-	t.Parallel()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(500) }))
+func TestFailedWritesKeepLocal(test *testing.T) {
+	test.Parallel()
+	srv := httptest.NewServer(
+		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) { writer.WriteHeader(500) }),
+	)
 	defer srv.Close()
 	body := []byte("compiled output")
-	dir := t.TempDir()
-	out, log := transact(t, dir, srv.URL, "main", tokenFile(t), putRequest(body), body)
+	dir := test.TempDir()
+	out, log := transact(test, dir, srv.URL, "main", tokenFile(test), putRequest(body), body)
 	if out.DiskPath == "" || !strings.Contains(log, "HTTP 500") {
-		t.Fatalf("response %+v; log %q", out, log)
+		test.Fatalf("response %+v; log %q", out, log)
 	}
-	out, _ = transact(t, dir, "off", "main", "", getRequest(), nil)
+	out, _ = transact(test, dir, "off", "main", "", getRequest(), nil)
 	if out.Miss {
-		t.Fatal("remote failure lost local entry")
+		test.Fatal("remote failure lost local entry")
 	}
 }
 
-func TestMissingTokenWritesNothing(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
+func TestMissingTokenWritesNothing(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
 	body := []byte("compiled output")
-	_, log := transact(t, t.TempDir(), srv.URL, "main", filepath.Join(t.TempDir(), "missing-token"), putRequest(body), body)
+	_, log := transact(
+		test,
+		test.TempDir(),
+		srv.URL,
+		"main",
+		filepath.Join(test.TempDir(), "missing-token"),
+		putRequest(body),
+		body,
+	)
 	if !strings.Contains(log, "token unavailable") {
-		t.Fatal(log)
+		test.Fatal(log)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.requests) != 0 {
-		t.Fatalf("unexpected network: %v", s.requests)
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+	if len(store.requests) != 0 {
+		test.Fatalf("unexpected network: %v", store.requests)
 	}
 }
 
-func TestCandidateReadsMainFirst(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
-	token := tokenFile(t)
-	transact(t, t.TempDir(), srv.URL, "", token, putRequest([]byte("candidate")), []byte("candidate"))
-	transact(t, t.TempDir(), srv.URL, "main", token, putRequest([]byte("main")), []byte("main"))
-	s.mu.Lock()
-	s.requests = nil
-	s.mu.Unlock()
-	out, _ := transact(t, t.TempDir(), srv.URL, "", "", getRequest(), nil)
-	b, _ := os.ReadFile(out.DiskPath)
-	if out.Miss || string(b) != "main" {
-		t.Fatalf("expected main: %+v %q", out, b)
+func TestCandidateReadsMainFirst(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
+	token := tokenFile(test)
+	transact(test, test.TempDir(), srv.URL, "", token, putRequest([]byte("candidate")), []byte("candidate"))
+	transact(test, test.TempDir(), srv.URL, "main", token, putRequest([]byte("main")), []byte("main"))
+	store.mutex.Lock()
+	store.requests = nil
+	store.mutex.Unlock()
+	out, _ := transact(test, test.TempDir(), srv.URL, "", "", getRequest(), nil)
+	content, readError := os.ReadFile(out.DiskPath)
+	if readError != nil {
+		test.Fatalf("expected main: %+v: %v", out, readError)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, r := range s.requests {
-		if strings.HasPrefix(r, "GET /refs/gocache-candidate/") {
-			t.Fatalf("unnecessary candidate read: %s", r)
+	if out.Miss || string(content) != "main" {
+		test.Fatalf("expected main: %+v %q", out, content)
+	}
+	store.mutex.Lock()
+	defer store.mutex.Unlock()
+	for _, request := range store.requests {
+		if strings.HasPrefix(request, "GET /refs/gocache-candidate/") {
+			test.Fatalf("unnecessary candidate read: %s", request)
 		}
 	}
 }
 
-func TestPoisoningStopsFallback(t *testing.T) {
-	t.Parallel()
-	s, srv := fakeStore(t)
-	token := tokenFile(t)
-	transact(t, t.TempDir(), srv.URL, "", token, putRequest([]byte("candidate")), []byte("candidate"))
-	transact(t, t.TempDir(), srv.URL, "main", token, putRequest([]byte("main")), []byte("main"))
-	s.mu.Lock()
-	s.data["/blobs/"+digest([]byte("main"))] = []byte("evil")
-	s.mu.Unlock()
-	out, log := transact(t, t.TempDir(), srv.URL, "", "", getRequest(), nil)
+func TestPoisoningStopsFallback(test *testing.T) {
+	test.Parallel()
+	store, srv := fakeStore(test)
+	token := tokenFile(test)
+	transact(test, test.TempDir(), srv.URL, "", token, putRequest([]byte("candidate")), []byte("candidate"))
+	transact(test, test.TempDir(), srv.URL, "main", token, putRequest([]byte("main")), []byte("main"))
+	store.mutex.Lock()
+	store.data["/blobs/"+digest([]byte("main"))] = []byte("evil")
+	store.mutex.Unlock()
+	out, log := transact(test, test.TempDir(), srv.URL, "", "", getRequest(), nil)
 	if !out.Miss || !strings.Contains(log, "cache poisoning") {
-		t.Fatalf("response %+v; log %q", out, log)
+		test.Fatalf("response %+v; log %q", out, log)
 	}
 }
 
 // writeLikeGo frames a request the way cmd/go's writeToChild does: JSON, a
 // blank line, then for a put the base64 body as a quoted line.
-func writeLikeGo(b *bytes.Buffer, req request, body []byte) {
-	j, _ := json.Marshal(req)
-	b.Write(j)
-	b.WriteString("\n\n")
-	if req.Command == "put" && req.BodySize > 0 {
-		b.WriteString(`"` + base64.StdEncoding.EncodeToString(body) + "\"\n")
+func writeLikeGo(buffer *bytes.Buffer, sent request, body []byte) {
+	encoded, marshalError := json.Marshal(sent)
+	if marshalError != nil {
+		// Invariant: a request holds only integers, strings and bytes, each of which json always encodes.
+		panic(marshalError)
+	}
+	buffer.Write(encoded)
+	buffer.WriteString("\n\n")
+	if sent.Command == "put" && sent.BodySize > 0 {
+		buffer.WriteString(`"` + base64.StdEncoding.EncodeToString(body) + "\"\n")
 	}
 }
 
-func serveStream(t *testing.T, c *cache, input []byte) (map[int64]response, error) {
-	t.Helper()
+func serveStream(test *testing.T, cache *cache, input []byte) (map[int64]response, error) {
+	test.Helper()
 	var output bytes.Buffer
-	err := serve(c, bytes.NewReader(input), &output)
+	serveError := serve(cache, bytes.NewReader(input), &output)
 	responses := map[int64]response{}
 	dec := json.NewDecoder(&output)
 	for {
-		var r response
-		if dec.Decode(&r) != nil {
+		var response response
+		if dec.Decode(&response) != nil {
 			break
 		}
-		if _, ok := responses[r.ID]; ok {
-			t.Fatalf("duplicate response for ID %d", r.ID)
+		if _, ok := responses[response.Id]; ok {
+			test.Fatalf("duplicate response for ID %d", response.Id)
 		}
-		responses[r.ID] = r
+		responses[response.Id] = response
 	}
-	return responses, err
+	return responses, serveError
 }
 
-func localCache(t *testing.T) (*cache, *bytes.Buffer) {
+func localCache(test *testing.T) (*cache, *bytes.Buffer) {
 	var log bytes.Buffer
-	return &cache{dir: t.TempDir(), namespace: "gocache", stderr: &log, client: http.DefaultClient}, &log
+	return &cache{dir: test.TempDir(), namespace: "gocache", stderr: &log, client: http.DefaultClient}, &log
 }
 
 // Go abandons a put whose body changed size mid-copy and writes the next
 // request straight after the truncated base64, on the same line.
-func TestAbandonedPutResyncs(t *testing.T) {
-	t.Parallel()
-	c, log := localCache(t)
+func TestAbandonedPutResyncs(test *testing.T) {
+	test.Parallel()
+	cache, log := localCache(test)
 	body := []byte("compiled output")
 	var input bytes.Buffer
 	writeLikeGo(&input, putRequest(body), body)
-	a := sha256.Sum256([]byte("abandoned"))
-	o := sha256.Sum256([]byte("changed"))
-	abandoned := request{ID: 2, Command: "put", ActionID: a[:], OutputID: o[:], BodySize: 4096}
-	j, _ := json.Marshal(abandoned)
-	input.Write(j)
+	action := sha256.Sum256([]byte("abandoned"))
+	output := sha256.Sum256([]byte("changed"))
+	abandoned := request{Id: 2, Command: "put", ActionId: action[:], OutputId: output[:], BodySize: 4096}
+	encoded, marshalError := json.Marshal(abandoned)
+	if marshalError != nil {
+		test.Fatal(marshalError)
+	}
+	input.Write(encoded)
 	input.WriteString("\n\n\"" + base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("x"), 300))[:100])
-	writeLikeGo(&input, request{ID: 3, Command: "get", ActionID: a[:]}, nil)
+	writeLikeGo(&input, request{Id: 3, Command: "get", ActionId: action[:]}, nil)
 	get := getRequest()
-	get.ID = 4
+	get.Id = 4
 	writeLikeGo(&input, get, nil)
-	writeLikeGo(&input, request{ID: 5, Command: "close"}, nil)
-	responses, err := serveStream(t, c, input.Bytes())
-	if err != nil {
-		t.Fatalf("serve: %v", err)
+	writeLikeGo(&input, request{Id: 5, Command: "close"}, nil)
+	responses, serveStreamError := serveStream(test, cache, input.Bytes())
+	if serveStreamError != nil {
+		test.Fatalf("serve: %v", serveStreamError)
 	}
-	if r, ok := responses[2]; ok {
-		t.Fatalf("answered the abandoned put: %+v", r)
+	if response, ok := responses[2]; ok {
+		test.Fatalf("answered the abandoned put: %+v", response)
 	}
-	if r, ok := responses[1]; !ok || r.Err != "" || r.DiskPath == "" {
-		t.Fatalf("valid put: %+v", r)
+	if response, ok := responses[1]; !ok || response.Error != "" || response.DiskPath == "" {
+		test.Fatalf("valid put: %+v", response)
 	}
-	if r, ok := responses[3]; !ok || !r.Miss {
-		t.Fatalf("get after the abandoned body: %+v", r)
+	if response, ok := responses[3]; !ok || !response.Miss {
+		test.Fatalf("get after the abandoned body: %+v", response)
 	}
 	if _, ok := responses[4]; !ok {
-		t.Fatal("following get unanswered")
+		test.Fatal("following get unanswered")
 	}
 	if _, ok := responses[5]; !ok || len(responses) != 5 {
-		t.Fatalf("responses: %+v", responses)
+		test.Fatalf("responses: %+v", responses)
 	}
-	want := fmt.Sprintf("put 2 abandoned mid-body by go: action %s, BodySize 4096, 100 base64 bytes arrived", hex.EncodeToString(a[:]))
+	want := fmt.Sprintf(
+		"put 2 abandoned mid-body by go: action %s, BodySize 4096, 100 base64 bytes arrived",
+		hex.EncodeToString(action[:]),
+	)
 	if !strings.Contains(log.String(), want) {
-		t.Fatalf("log %q", log.String())
+		test.Fatalf("log %q", log.String())
 	}
 	input.Reset()
 	writeLikeGo(&input, getRequest(), nil)
-	writeLikeGo(&input, request{ID: 3, Command: "close"}, nil)
-	responses, err = serveStream(t, c, input.Bytes())
-	got, _ := os.ReadFile(responses[2].DiskPath)
-	if err != nil || responses[2].Miss || !bytes.Equal(got, body) {
-		t.Fatalf("valid put not served: %+v %q %v", responses[2], got, err)
+	writeLikeGo(&input, request{Id: 3, Command: "close"}, nil)
+	responses, serveStreamError = serveStream(test, cache, input.Bytes())
+	got, readError := os.ReadFile(responses[2].DiskPath)
+	if serveStreamError != nil || responses[2].Miss || readError != nil || !bytes.Equal(got, body) {
+		test.Fatalf("valid put not served: %+v %q %v %v", responses[2], got, serveStreamError, readError)
 	}
 }
 
-func TestAbandonedPutAtEOF(t *testing.T) {
-	t.Parallel()
+func TestAbandonedPutAtEof(test *testing.T) {
+	test.Parallel()
 	for _, tail := range []string{"", "\"QUJD", "\"QUJD\n"} {
-		t.Run(fmt.Sprintf("%q", tail), func(t *testing.T) {
-			c, log := localCache(t)
-			j, _ := json.Marshal(putRequest([]byte("never arrives")))
-			responses, err := serveStream(t, c, append(j, "\n\n"+tail...))
-			if err != nil {
-				t.Fatalf("serve: %v", err)
+		test.Run(fmt.Sprintf("%q", tail), func(test *testing.T) {
+			test.Parallel()
+			cache, log := localCache(test)
+			encoded, marshalError := json.Marshal(putRequest([]byte("never arrives")))
+			if marshalError != nil {
+				test.Fatal(marshalError)
+			}
+			responses, serveStreamError := serveStream(test, cache, append(encoded, "\n\n"+tail...))
+			if serveStreamError != nil {
+				test.Fatalf("serve: %v", serveStreamError)
 			}
 			if _, ok := responses[1]; ok || len(responses) != 1 {
-				t.Fatalf("responses: %+v", responses)
+				test.Fatalf("responses: %+v", responses)
 			}
 			if !strings.Contains(log.String(), "put 1 abandoned mid-body") {
-				t.Fatalf("log %q", log.String())
+				test.Fatalf("log %q", log.String())
 			}
 		})
 	}

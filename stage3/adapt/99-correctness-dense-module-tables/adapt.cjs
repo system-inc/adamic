@@ -110,19 +110,43 @@ const noRegexBefore = `const noRegexTable: true[] = arrayToNumericMap<SyntaxKind
     token => token,
     () => true,
 );`;
-const noRegexAfter = noRegexBefore.replace('const noRegexTable: true[] =', 'const noRegexTable: (true | undefined)[] =');
+const noRegexAfter = noRegexBefore.replace(
+    'const noRegexTable: true[] =',
+    'const noRegexTable: (true | undefined)[] =',
+);
 
 // Each owner: its file, how it's found at the file's top level, how many declarations it spans (an overloaded function
 // spans all of them), and its text as it arrives and as this leaves it.
 const pins = [
-    { file: emitter, name: 'createBracketsMap', kind: 'function', declarations: 1, before: bracketsBefore, after: bracketsAfter },
+    {
+        file: emitter,
+        name: 'createBracketsMap',
+        kind: 'function',
+        declarations: 1,
+        before: bracketsBefore,
+        after: bracketsAfter,
+    },
     { file: emitter, name: 'getOpeningBracket', kind: 'function', declarations: 1, ...opening },
     { file: emitter, name: 'getClosingBracket', kind: 'function', declarations: 1, ...closing },
-    { file: core, name: 'arrayToNumericMap', kind: 'function', declarations: 3, before: numericMapBefore, after: numericMapAfter },
-    { file: classifier, name: 'noRegexTable', kind: 'variable', declarations: 1, before: noRegexBefore, after: noRegexAfter },
+    {
+        file: core,
+        name: 'arrayToNumericMap',
+        kind: 'function',
+        declarations: 3,
+        before: numericMapBefore,
+        after: numericMapAfter,
+    },
+    {
+        file: classifier,
+        name: 'noRegexTable',
+        kind: 'variable',
+        declarations: 1,
+        before: noRegexBefore,
+        after: noRegexAfter,
+    },
 ];
-for (const pin of pins) assert.notEqual(pin.before, pin.after, `${pin.name}: the edit didn't apply to its own pin`);
-const files = [...new Set(pins.map(pin => pin.file))];
+for(const pin of pins) assert.notEqual(pin.before, pin.after, `${pin.name}: the edit didn't apply to its own pin`);
+const files = [...new Set(pins.map((pin) => pin.file))];
 
 function parse(fileName, text) {
     const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
@@ -133,10 +157,14 @@ function parse(fileName, text) {
 // The top-level statements that declare the pin's name: function declarations, or a variable statement whose one
 // declaration it is.
 function owners(source, pin) {
-    return source.statements.filter(node => pin.kind === 'function'
-        ? ts.isFunctionDeclaration(node) && node.name?.text === pin.name
-        : ts.isVariableStatement(node) && node.declarationList.declarations.length === 1
-            && ts.isIdentifier(node.declarationList.declarations[0].name) && node.declarationList.declarations[0].name.text === pin.name);
+    return source.statements.filter((node) =>
+        pin.kind === 'function'
+            ? ts.isFunctionDeclaration(node) && node.name?.text === pin.name
+            : ts.isVariableStatement(node) &&
+              node.declarationList.declarations.length === 1 &&
+              ts.isIdentifier(node.declarationList.declarations[0].name) &&
+              node.declarationList.declarations[0].name.text === pin.name,
+    );
 }
 
 // One file's owners, each read as 'before' or 'after', and the edits that bring each to `wanted`. Line endings are
@@ -148,7 +176,7 @@ function read(file, raw, wanted) {
     const source = parse(file, raw);
     const states = [];
     const edits = [];
-    for (const pin of pins.filter(pin => pin.file === file)) {
+    for(const pin of pins.filter((pin) => pin.file === file)) {
         const found = owners(source, pin);
         assert.equal(found.length, pin.declarations, `${file}: ${pin.name} declaration count drift (${found.length})`);
         const start = found[0].getStart(source);
@@ -157,10 +185,14 @@ function read(file, raw, wanted) {
         assert(!(span.includes('\r\n') && /(?<!\r)\n/.test(span)), `${file}: ${pin.name}: mixed line endings`);
         const crlf = span.includes('\r\n');
         const current = span.replaceAll('\r\n', '\n');
-        assert([pin.before, pin.after].includes(current), `${file}: ${pin.name} drift or partial adaptation, found ${JSON.stringify(current)}`);
+        assert(
+            [pin.before, pin.after].includes(current),
+            `${file}: ${pin.name} drift or partial adaptation, found ${JSON.stringify(current)}`,
+        );
         const state = current === pin.after ? 'after' : 'before';
         states.push({ file, name: pin.name, state });
-        if (state !== wanted) edits.push({ start, end, text: crlf ? pin[wanted].replaceAll('\n', '\r\n') : pin[wanted] });
+        if(state !== wanted)
+            edits.push({ start, end, text: crlf ? pin[wanted].replaceAll('\n', '\r\n') : pin[wanted] });
     }
     return { states, edits };
 }
@@ -171,38 +203,48 @@ function planFile(file, raw, wanted) {
     const { states, edits } = read(file, raw, wanted);
     let output = raw;
     edits.sort((a, b) => b.start - a.start);
-    for (const edit of edits) output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
-    if (output !== raw) parse(file, output);
+    for(const edit of edits) output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
+    if(output !== raw) parse(file, output);
     return { states, output, edits: edits.length };
 }
 
 // The tree's files as they should be. Every owner must read as it arrived, or every one as adapted.
 function plan(raws, wanted = 'after') {
     const plans = Object.entries(raws).map(([file, raw]) => ({ file, raw, ...planFile(file, raw, wanted) }));
-    const states = plans.flatMap(entry => entry.states);
-    const adapted = states.filter(state => state.state === 'after');
-    assert(adapted.length === 0 || adapted.length === states.length,
-        `partly adapted: ${states.map(state => `${state.file} ${state.name} ${state.state}`).join(', ')}`);
+    const states = plans.flatMap((entry) => entry.states);
+    const adapted = states.filter((state) => state.state === 'after');
+    assert(
+        adapted.length === 0 || adapted.length === states.length,
+        `partly adapted: ${states.map((state) => `${state.file} ${state.name} ${state.state}`).join(', ')}`,
+    );
     return plans;
 }
 
 function rewrite(tree, { restore = false } = {}) {
     const wanted = restore ? 'before' : 'after';
-    const raws = Object.fromEntries(files.map(file => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
+    const raws = Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
     const plans = plan(raws, wanted);
-    const changed = plans.filter(entry => entry.output !== entry.raw);
-    if (!changed.length) return { files: 0, edits: 0, javascriptChanging: true };
+    const changed = plans.filter((entry) => entry.output !== entry.raw);
+    if(!changed.length) return { files: 0, edits: 0, javascriptChanging: true };
     // The planned files must read wholly as wanted to a second plan, which then edits nothing.
-    const second = plan(Object.fromEntries(plans.map(entry => [entry.file, entry.output])), wanted);
-    assert(second.every(entry => entry.output === entry.raw), 'invalid planned result');
-    for (const file of files) assert.equal(fs.readFileSync(path.join(tree, file), 'utf8'), raws[file], `${file}: changed while planning`);
-    for (const entry of changed) fs.writeFileSync(path.join(tree, entry.file), entry.output);
-    return { files: changed.length, edits: changed.reduce((sum, entry) => sum + entry.edits, 0), javascriptChanging: true };
+    const second = plan(Object.fromEntries(plans.map((entry) => [entry.file, entry.output])), wanted);
+    assert(
+        second.every((entry) => entry.output === entry.raw),
+        'invalid planned result',
+    );
+    for(const file of files)
+        assert.equal(fs.readFileSync(path.join(tree, file), 'utf8'), raws[file], `${file}: changed while planning`);
+    for(const entry of changed) fs.writeFileSync(path.join(tree, entry.file), entry.output);
+    return {
+        files: changed.length,
+        edits: changed.reduce((sum, entry) => sum + entry.edits, 0),
+        javascriptChanging: true,
+    };
 }
 
-const adapt = tree => rewrite(tree);
+const adapt = (tree) => rewrite(tree);
 module.exports = { adapt, rewrite, plan, pins };
-if (require.main === module) {
+if(require.main === module) {
     assert.equal(process.argv.length, 3, 'usage: node adapt.cjs <tree>');
     console.log(JSON.stringify({ typescript: ts.version, task: '#s59veah', ...adapt(path.resolve(process.argv[2])) }));
 }

@@ -13,8 +13,8 @@ import (
 // The prelude is exactly three files, each a real one beside this, each served at its path in the prelude
 // directory, and IsPrelude, which answers by that directory, says yes to the two a program holds and to nothing
 // of its own. A fourth prelude file nobody names here fails it, whether it's put beside these or served.
-func TestThePreludeIsThreeFiles(t *testing.T) {
-	t.Parallel()
+func TestThePreludeIsThreeFiles(test *testing.T) {
+	test.Parallel()
 	named := map[string]tspath.RootedFilePath{
 		"prelude.d.ts":         preludePath,
 		"prelude_console.d.ts": preludeConsolePath,
@@ -22,9 +22,9 @@ func TestThePreludeIsThreeFiles(t *testing.T) {
 	}
 
 	// On disk: every prelude file beside load's source is one of the three.
-	onDisk, err := filepath.Glob("prelude*.d.ts")
-	if err != nil {
-		t.Fatal(err)
+	onDisk, globError := filepath.Glob("prelude*.d.ts")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	want := make([]string, 0, len(named))
 	for file := range named {
@@ -33,31 +33,31 @@ func TestThePreludeIsThreeFiles(t *testing.T) {
 	slices.Sort(want)
 	slices.Sort(onDisk)
 	if !slices.Equal(onDisk, want) {
-		t.Fatalf("the prelude files beside load are %q, want exactly %q", onDisk, want)
+		test.Fatalf("the prelude files beside load are %q, want exactly %q", onDisk, want)
 	}
 
 	// Served: each file's bytes at its path, and nothing at a path in the directory nobody names.
-	view := &sourceFS{FS: osvfs.FS()}
+	view := &sourceFileSystem{FS: osvfs.FS()}
 	for file, path := range named {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source, served := view.ReadFile(path)
 		if !served || source != string(data) || !view.FileExists(path) {
-			t.Errorf("%s isn't served as %s, byte for byte", path, file)
+			test.Errorf("%s isn't served as %s, byte for byte", path, file)
 		}
 	}
 	unnamed := tspath.RootedFilePath(preludeDirectory + "/other.d.ts")
 	if _, served := view.ReadFile(unnamed); served || view.FileExists(unnamed) {
-		t.Errorf("the prelude directory serves %s, which nobody names", unnamed)
+		test.Errorf("the prelude directory serves %s, which nobody names", unnamed)
 	}
 
 	// In a program: the prelude and the standalone console, or the prelude and Node's, and never a program's own
 	// file, even one in a directory of the prelude directory's name.
-	directory := filepath.Join(t.TempDir(), "adamic-prelude")
-	if err := os.Mkdir(directory, 0o755); err != nil {
-		t.Fatal(err)
+	directory := filepath.Join(test.TempDir(), "adamic-prelude")
+	if createDirectoryError := os.Mkdir(directory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	for _, row := range []struct {
 		source string
@@ -67,12 +67,12 @@ func TestThePreludeIsThreeFiles(t *testing.T) {
 		{"import 'node:process';\nconsole.log('node');\n", []string{string(preludePath), string(preludeNodePath)}},
 	} {
 		entry := filepath.Join(directory, "main.a")
-		if err := os.WriteFile(entry, []byte(row.source), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(entry, []byte(row.source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		program, err := Load([]string{entry})
-		if err != nil {
-			t.Fatal(err)
+		program, loadError := Load([]string{entry})
+		if loadError != nil {
+			test.Fatal(loadError)
 		}
 		held := []string{}
 		for _, file := range program.compiler.GetSourceFiles() {
@@ -82,11 +82,11 @@ func TestThePreludeIsThreeFiles(t *testing.T) {
 		}
 		slices.Sort(held)
 		if !slices.Equal(held, row.want) {
-			t.Errorf("%q holds the prelude files %q, want %q", row.source, held, row.want)
+			test.Errorf("%q holds the prelude files %q, want %q", row.source, held, row.want)
 		}
 		for _, own := range program.Files() {
 			if IsPrelude(own) {
-				t.Errorf("IsPrelude says yes to the program's own %s", own.FileName())
+				test.Errorf("IsPrelude says yes to the program's own %s", own.FileName())
 			}
 		}
 	}

@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"debug/macho"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	gotoken "go/token"
 	"io/fs"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,18 +37,27 @@ var freshFlags = []string{"-trimpath", "-ldflags=-buildid=", "-buildvcs=false"}
 // an empty Go build cache, or a copy of a template built from one (freshGoCache), so nothing cached anywhere can stand
 // in for the build. It runs toolchain's go under toolchain's environment, as GoBuild's own build does, so the two
 // builds it compares differ only in the cache.
-func freshGoBuild(t *testing.T, root, output, pkg, goCache string, arguments []string, environment ...string) ([]byte, float64) {
-	t.Helper()
+func freshGoBuild(
+	test *testing.T,
+	root, output, packagePath, goCache string,
+	arguments []string,
+	environment ...string,
+) ([]byte, float64) {
+	test.Helper()
 	started := time.Now()
-	path := filepath.Join(t.TempDir(), output)
-	command := toolchain.CommandIn(root, "go", append(append(append(append([]string{"build"}, freshFlags...), arguments...), "-o", path), pkg)...)
+	path := filepath.Join(test.TempDir(), output)
+	command := toolchain.CommandIn(
+		root,
+		"go",
+		append(append(append(append([]string{"build"}, freshFlags...), arguments...), "-o", path), packagePath)...,
+	)
 	command.Env = append(append(command.Env, environment...), "GOCACHE="+goCache)
-	if combined, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("go build %s: %v\n%s", pkg, err, combined)
+	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("go build %s: %v\n%s", packagePath, combinedOutputError, combined)
 	}
-	content, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	content, readError := os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return content, time.Since(started).Seconds()
 }
@@ -55,8 +66,8 @@ func freshGoBuild(t *testing.T, root, output, pkg, goCache string, arguments []s
 // linker, which can write a different LC_UUID for the same objects, and the code signature hashes the page holding it
 // (#cchsq45): a difference confined to those two is reported with its offsets and accepted there, and any other byte
 // fails. Everywhere else every byte must match.
-func identical(t *testing.T, name string, want, got []byte) bool {
-	t.Helper()
+func identical(test *testing.T, name string, want, got []byte) bool {
+	test.Helper()
 	if bytes.Equal(want, got) {
 		return true
 	}
@@ -72,11 +83,21 @@ func identical(t *testing.T, name string, want, got []byte) bool {
 			confined = confined && inside
 		}
 		if confined {
-			t.Logf("%s: differs only in LC_UUID and the code signature, at %s (macOS, #cchsq45; byte-identical on Linux)", name, describeRanges(ranges, regions))
+			test.Logf(
+				"%s: differs only in LC_UUID and the code signature, at %s (macOS, #cchsq45; byte-identical on Linux)",
+				name,
+				describeRanges(ranges, regions),
+			)
 			return true
 		}
 	}
-	t.Errorf("%s: %d and %d bytes, differing at %s", name, len(want), len(got), describeRanges(ranges, uuidAndSignature(want)))
+	test.Errorf(
+		"%s: %d and %d bytes, differing at %s",
+		name,
+		len(want),
+		len(got),
+		describeRanges(ranges, uuidAndSignature(want)),
+	)
 	return false
 }
 
@@ -114,11 +135,11 @@ func describeRanges(ranges [][2]int, regions map[string][2]int) string {
 
 // uuidAndSignature is where a Mach-O's LC_UUID bytes and its code signature sit, or nothing for another format.
 func uuidAndSignature(content []byte) map[string][2]int {
-	file, err := macho.NewFile(bytes.NewReader(content))
-	if err != nil {
+	// A file NewFile reads from memory holds nothing open, so there is nothing to close.
+	file, newFileError := macho.NewFile(bytes.NewReader(content))
+	if newFileError != nil {
 		return nil
 	}
-	defer file.Close()
 	regions := map[string][2]int{}
 	offset := 32
 	if file.Magic == macho.Magic32 {
@@ -140,336 +161,289 @@ func uuidAndSignature(content []byte) map[string][2]int {
 
 // Every GoBuild product, built fresh, built cold through the cache into a store, and fetched warm by another machine
 // from that store, is the same bytes all three ways.
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through t.Setenv.
-func TestProductIdentityOfGoBuildProducts(t *testing.T) {
-	root, err := repositoryRoot()
-	if err != nil {
-		t.Fatal(err)
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through
+// test.Setenv.
+func TestProductIdentityOfGoBuildProducts(test *testing.T) {
+	root, repositoryRootError := repositoryRoot()
+	if repositoryRootError != nil {
+		test.Fatal(repositoryRootError)
 	}
-	for _, built := range []struct{ output, pkg string }{
+	for _, built := range []struct{ output, packagePath string }{
 		{"hello", "./internal/buildcache/testdata/hello"},
-		// withc (cgo) comes back with #c91x2tn: on Linux its fresh and cold links differed in the ELF build id and about 442
-		// bytes of the external link's debug info (Oct 9 16:34Z). GoBuild has no callers yet, so no gate product is affected.
+		// withc (cgo) comes back with #c91x2tn: on Linux its fresh and cold links differed in the `ELF` build id and
+		// about 442 bytes of the external link's debug info (Oct 9 16:34Z). GoBuild has no callers yet, so no gate
+		// product is affected.
 	} {
-		t.Run(built.output, func(t *testing.T) {
+		// Not parallel: cached points ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG, ADAMIC_BUILD_CACHE and
+		// ADAMIC_BUILD_STORE at this subtest through test.Setenv.
+		test.Run(built.output, func(test *testing.T) {
 			// Built for this machine alone (ADAMIC_BUILD_STORE=off), keyed by GoInputs' declared files: a fetched
 			// product's bytes are its manifest's, checked by hash, so the store's half is the Settle tests'.
-			cached(t)
-			fresh, freshSeconds := freshGoBuild(t, root, built.output, built.pkg, freshGoCache(t)(), nil)
+			cached(test)
+			fresh, freshSeconds := freshGoBuild(test, root, built.output, built.packagePath, freshGoCache(test)(), nil)
 
 			started := time.Now()
-			cold, err := os.ReadFile(GoBuild(t, built.output, built.pkg, nil))
-			if err != nil {
-				t.Fatal(err)
+			cold, readError := os.ReadFile(GoBuild(test, built.output, built.packagePath, nil))
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			coldSeconds := time.Since(started).Seconds()
-			t.Logf("product %s fresh=%x cold=%x seconds fresh=%.2f cold=%.2f", built.output, sha256.Sum256(fresh), sha256.Sum256(cold), freshSeconds, coldSeconds)
-			identical(t, built.output+" fresh and cold", fresh, cold)
+			test.Logf(
+				"product %s fresh=%x cold=%x seconds fresh=%.2f cold=%.2f",
+				built.output,
+				sha256.Sum256(fresh),
+				sha256.Sum256(cold),
+				freshSeconds,
+				coldSeconds,
+			)
+			identical(test, built.output+" fresh and cold", fresh, cold)
 		})
 	}
 }
 
 // inRepository points repositoryRoot at directory for this test, and back after it.
-func inRepository(t *testing.T, directory string) {
-	t.Chdir(directory)
+func inRepository(test *testing.T, directory string) {
+	test.Chdir(directory)
 	resetRepositoryRoot()
-	t.Cleanup(resetRepositoryRoot)
+	test.Cleanup(resetRepositoryRoot)
 }
 
 func resetRepositoryRoot() {
 	forgetInputs()
 	root.once = sync.Once{}
 	root.directory = ""
-	root.err = nil
+	root.findError = nil
+}
+
+// freshTemplate is freshGoCache's template, built once per process in a directory TestMain removes.
+var freshTemplate struct {
+	once       sync.Once
+	directory  string
+	buildError error
 }
 
 // freshGoCache is a Go build cache holding the standard library and runtime/cgo and nothing of the repository under
 // test, built from a module of its own: each fresh build gets a copy, so it compiles every package of the repository
 // from source without paying for the standard library each time. The template is built once per process and only ever
 // copied: four identity tests built one each, a third of their seconds alone on one core (#hqxje9h).
-func freshGoCache(t *testing.T) func() string {
-	t.Helper()
+func freshGoCache(test *testing.T) func() string {
+	test.Helper()
 	freshTemplate.once.Do(func() {
-		freshTemplate.directory, freshTemplate.err = buildFreshTemplate()
+		freshTemplate.directory, freshTemplate.buildError = buildFreshTemplate()
 	})
-	if freshTemplate.err != nil {
-		t.Fatal(freshTemplate.err)
+	if freshTemplate.buildError != nil {
+		test.Fatal(freshTemplate.buildError)
 	}
 	return func() string {
-		t.Helper()
-		directory := filepath.Join(t.TempDir(), "go-build")
-		if err := os.CopyFS(directory, os.DirFS(freshTemplate.directory)); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		directory := filepath.Join(test.TempDir(), "go-build")
+		if copyFsError := os.CopyFS(directory, os.DirFS(freshTemplate.directory)); copyFsError != nil {
+			test.Fatal(copyFsError)
 		}
 		return directory
 	}
 }
 
-// freshTemplate is freshGoCache's template, built once per process in a directory TestMain removes.
-var freshTemplate struct {
-	once      sync.Once
-	directory string
-	err       error
-}
-
 func buildFreshTemplate() (string, error) {
-	directory, err := os.MkdirTemp("", "buildcache-fresh-template-")
-	if err != nil {
-		return "", err
+	directory, temporaryDirectoryError := os.MkdirTemp("", "buildcache-fresh-template-")
+	if temporaryDirectoryError != nil {
+		return "", temporaryDirectoryError
 	}
 	template, module := filepath.Join(directory, "go-build"), filepath.Join(directory, "module")
 	for name, content := range map[string]string{
 		"go.mod":  "module example.com/template\n\ngo 1.21\n",
 		"main.go": "package main\n\n// int one(void) { return 1; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(C.one()) }\n",
 	} {
-		if err := os.MkdirAll(module, 0o755); err != nil {
-			return directory, err
+		if createDirectoryError := os.MkdirAll(module, 0o755); createDirectoryError != nil {
+			return directory, createDirectoryError
 		}
-		if err := os.WriteFile(filepath.Join(module, name), []byte(content), 0o644); err != nil {
-			return directory, err
+		if writeError := os.WriteFile(filepath.Join(module, name), []byte(content), 0o644); writeError != nil {
+			return directory, writeError
 		}
 	}
-	command := toolchain.CommandIn(module, "go", append(append([]string{"build"}, freshFlags...), "-o", filepath.Join(module, "template"), ".")...)
+	command := toolchain.CommandIn(
+		module,
+		"go",
+		append(append([]string{"build"}, freshFlags...), "-o", filepath.Join(module, "template"), ".")...,
+	)
 	command.Env = append(command.Env, "GOCACHE="+template, "GOWORK=off", "GOFLAGS=")
-	if combined, err := command.CombinedOutput(); err != nil {
-		return directory, fmt.Errorf("the template Go build cache: %v\n%s", err, combined)
+	if combined, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		return directory, fmt.Errorf("the template Go build cache: %w\n%s", combinedOutputError, combined)
 	}
 	return template, nil
 }
 
-func TestMain(m *testing.M) {
-	code := m.Run()
+func TestMain(suite *testing.M) {
+	code := suite.Run()
 	if freshTemplate.directory != "" {
-		// Go writes its cache read-only, so the copy's tree is made writable before it goes.
-		filepath.WalkDir(filepath.Dir(freshTemplate.directory), func(path string, entry fs.DirEntry, err error) error {
-			if err == nil {
-				os.Chmod(path, 0o755)
-			}
-			return nil
-		})
-		os.RemoveAll(filepath.Dir(freshTemplate.directory))
+		// A template that won't go changes no test's verdict, so it is named rather than failing the run.
+		if removeError := removeFreshTemplate(); removeError != nil {
+			log.Printf("buildcache: the fresh Go build cache template stays behind: %v", removeError)
+		}
 	}
 	os.Exit(code)
 }
 
-// A repository of its own for the stale-product tests, keyed and built from the test's working directory.
-func goModule(t *testing.T, files map[string]string) string {
-	t.Helper()
-	directory := t.TempDir()
-	for name, content := range files {
-		write(t, directory, name, content)
+// removeFreshTemplate removes the directory freshTemplate was built in. Go writes its cache read-only, so the tree is
+// made writable before it goes; what couldn't be made writable is named only when the directory stays.
+func removeFreshTemplate() error {
+	directory := filepath.Dir(freshTemplate.directory)
+	var unwritable []error
+	walkError := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			unwritable = append(unwritable, pathError)
+			return nil
+		}
+		if changeModeError := os.Chmod(path, 0o755); changeModeError != nil {
+			unwritable = append(unwritable, changeModeError)
+		}
+		return nil
+	})
+	removeError := os.RemoveAll(directory)
+	if removeError == nil {
+		return nil
 	}
-	inRepository(t, directory)
-	t.Setenv("GOWORK", "off")
-	t.Setenv("GOFLAGS", "")
+	return errors.Join(append(unwritable, walkError, removeError)...)
+}
+
+// A repository of its own for the stale-product tests, keyed and built from the test's working directory.
+func goModule(test *testing.T, files map[string]string) string {
+	test.Helper()
+	directory := test.TempDir()
+	for name, content := range files {
+		write(test, directory, name, content)
+	}
+	inRepository(test, directory)
+	test.Setenv("GOWORK", "off")
+	test.Setenv("GOFLAGS", "")
 	return directory
 }
 
+// An inputChange is one step of changeEachInput: the input it changes, the edit it makes to the tree (none when
+// nil), the build's arguments and environment from this step on, and what the product prints after it.
 type inputChange struct {
-	input  string
-	change func()
-	output string
+	input       string
+	change      func()
+	arguments   []string
+	environment []string
+	output      string
 }
 
 // changeEachInput applies each change in turn and requires GoBuild to give, cold through one cache kept across the
 // steps and warm from the store into an empty cache, exactly what a fresh build of the changed tree gives: the same
 // output and the same bytes. A key that ignores the input finds the product from before the change in either place.
-func changeEachInput(t *testing.T, directory, output, pkg string, arguments, environment *[]string, steps []inputChange) {
-	t.Helper()
+func changeEachInput(
+	test *testing.T,
+	directory, output, packagePath string,
+	steps []inputChange,
+) {
+	test.Helper()
 	// Each change is built for this machine alone through one cache kept across the steps, keyed by GoInputs' declared
-	// files: the tripwire a measured read set is held against, so a declared key that ignores an input still fails here.
-	_, log := cached(t)
-	cold := t.TempDir()
-	cache := freshGoCache(t)
+	// files: the tripwire a measured read set is held against, so a declared key that ignores an input still fails
+	// here.
+	_, log := cached(test)
+	cold := test.TempDir()
+	cache := freshGoCache(test)
 	var previous []byte
 	for _, step := range steps {
-		step.change()
-		fresh, _ := freshGoBuild(t, directory, output, pkg, cache(), *arguments, *environment...)
-		if got := run(t, filepath.Join(t.TempDir(), output), fresh); got != step.output {
-			t.Fatalf("after changing %s a fresh build printed %q, want %q: the test's own expectation is wrong", step.input, got, step.output)
+		if step.change != nil {
+			step.change()
+		}
+		fresh, _ := freshGoBuild(test, directory, output, packagePath, cache(), step.arguments, step.environment...)
+		if got := run(test, filepath.Join(test.TempDir(), output), fresh); got != step.output {
+			test.Fatalf(
+				"after changing %s a fresh build printed %q, want %q: the test's own expectation is wrong",
+				step.input,
+				got,
+				step.output,
+			)
 		}
 		if previous != nil && !changedOutsideTheLink(previous, fresh) {
-			t.Fatalf("changing %s didn't change the product, so this step proves nothing", step.input)
+			test.Fatalf("changing %s didn't change the product, so this step proves nothing", step.input)
 		}
 		previous = fresh
 		for _, way := range []string{"cold"} {
-			t.Setenv("ADAMIC_BUILD_CACHE_DIR", cold)
-			before, _ := os.ReadFile(log)
+			test.Setenv("ADAMIC_BUILD_CACHE_DIR", cold)
+			// Before the first build nothing has written the log yet: an absent log is an empty one.
+			before, readError := os.ReadFile(log)
+			if readError != nil && !errors.Is(readError, fs.ErrNotExist) {
+				test.Fatal(readError)
+			}
 			// Each step changed the tree under this process, which a unit's never does: key it afresh.
 			forgetInputs()
-			binary := GoBuild(t, output, pkg, *arguments, *environment...)
-			after, _ := os.ReadFile(log)
-			// The census line this build wrote: 'build <name> <key12> <outcome> <seconds>', after any note about the store.
+			binary := GoBuild(test, output, packagePath, step.arguments, step.environment...)
+			after, readError := os.ReadFile(log)
+			if readError != nil {
+				test.Fatal(readError)
+			}
+			// The census line this build wrote: 'build <name> <key12> <outcome> <seconds>', after any note about the
+			// store.
 			var outcome []string
 			for _, line := range strings.Split(string(after[len(before):]), "\n") {
 				if fields := strings.Fields(line); len(fields) == 5 && fields[0] == "build" {
 					outcome = fields
 				}
 			}
-			content, err := os.ReadFile(binary)
-			if err != nil {
-				t.Fatal(err)
+			content, readError := os.ReadFile(binary)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			got := run(t, binary, nil)
-			stale := got != step.output || !identical(t, fmt.Sprintf("after changing %s, %s and fresh", step.input, way), fresh, content)
+			got := run(test, binary, nil)
+			stale := got != step.output ||
+				!identical(test, fmt.Sprintf("after changing %s, %s and fresh", step.input, way), fresh, content)
 			switch {
 			case !stale:
 			case way == "cold" && len(outcome) == 5 && outcome[3] == "hit":
-				t.Fatalf("after changing %s, the cold product printed %q, a fresh build %q: the key ignores %s, so the product from before the change was a hit", step.input, got, step.output, step.input)
+				test.Fatalf(
+					"after changing %s, the cold product printed %q, a fresh build %q: the key ignores %s, so the product from before the change was a hit",
+					step.input,
+					got,
+					step.output,
+					step.input,
+				)
 			case way == "cold":
-				t.Fatalf("after changing %s, the cold product printed %q, a fresh build %q, though its key moved (%v): go build itself built a stale product, and it was placed under an honest key", step.input, got, step.output, outcome)
+				test.Fatalf(
+					"after changing %s, the cold product printed %q, a fresh build %q, though its key moved (%v): go build itself built a stale product, and it was placed under an honest key",
+					step.input,
+					got,
+					step.output,
+					outcome,
+				)
 			default:
-				t.Fatalf("after changing %s, the warm product printed %q, a fresh build %q (%v): the key ignores %s, or the store served another product", step.input, got, step.output, outcome, step.input)
+				test.Fatalf(
+					"after changing %s, the warm product printed %q, a fresh build %q (%v): the key ignores %s, or the store served another product",
+					step.input,
+					got,
+					step.output,
+					outcome,
+					step.input,
+				)
 			}
 		}
 	}
 }
 
 // run runs a product and returns what it printed; with content, it writes the product to path first.
-func run(t *testing.T, path string, content []byte) string {
-	t.Helper()
+func run(test *testing.T, path string, content []byte) string {
+	test.Helper()
 	if content != nil {
-		writeExecutable(t, path, string(content))
+		writeExecutable(test, path, string(content))
 	}
-	output, err := exec.Command(path).Output()
-	if err != nil {
-		t.Fatalf("%s: %v", path, err)
+	output, outputError := exec.Command(path).Output()
+	if outputError != nil {
+		test.Fatalf("%s: %v", path, outputError)
 	}
 	return strings.TrimSpace(string(output))
 }
 
-func replaceIn(t *testing.T, directory, name, old, new string) func() {
+func replaceIn(test *testing.T, directory, name, old, new string) func() {
 	return func() {
-		t.Helper()
-		content, err := os.ReadFile(filepath.Join(directory, name))
-		if err != nil || !bytes.Contains(content, []byte(old)) {
-			t.Fatalf("%s has no %q: %v", name, old, err)
+		test.Helper()
+		content, readError := os.ReadFile(filepath.Join(directory, name))
+		if readError != nil || !bytes.Contains(content, []byte(old)) {
+			test.Fatalf("%s has no %q: %v", name, old, readError)
 		}
-		write(t, directory, name, strings.Replace(string(content), old, new, 1))
-	}
-}
-
-// A key that leaves out one of a GoBuild's inputs serves a stale product: each input go build reads from inside the
-// package's own directories is changed in turn, and the product must follow. Drop that input from GoInputs and its
-// step fails, naming it. everyInputSteps is the sequence, in the order its changes apply to everyInputModule.
-func everyInputSteps(t *testing.T, directory string, arguments, environment *[]string) []inputChange {
-	return []inputChange{
-		{"nothing (the first build)", func() {}, "hello 42 first 9 plain"},
-		{"the package's Go file", replaceIn(t, directory, "app/main.go", "fmt.Println(", `fmt.Println("go",`), "go hello 42 first 9 plain"},
-		{"a dependency's Go file", replaceIn(t, directory, "library/library.go", "index < 3", "index < 4"), "go hello 42 first 16 plain"},
-		{"the package's header", replaceIn(t, directory, "app/greeting.h", "hello", "howdy"), "go howdy 42 first 16 plain"},
-		{"a C file", replaceIn(t, directory, "app/answer.c", "42", "43"), "go howdy 43 first 16 plain"},
-		{"an embedded file", replaceIn(t, directory, "app/message.txt", "first", "second"), "go howdy 43 second 16 plain"},
-		{"go.mod", replaceIn(t, directory, "go.mod", "go 1.21", "go 1.22"), "go howdy 43 second 6 plain"},
-		// -gcflags changes the code and no file go list reports, so only the key's arguments can tell.
-		{"an argument that changes no file", func() { *arguments = []string{"-gcflags=-N -l"} }, "go howdy 43 second 6 plain"},
-		{"an argument that changes the files", func() { *arguments = []string{"-gcflags=-N -l", "-tags=fancy"} }, "go howdy 43 second 6 fancy"},
-		{"the environment", func() { *environment = []string{"CGO_CFLAGS=-O2 -g -DANSWER_OFFSET=100"} }, "go howdy 143 second 6 fancy"},
-	}
-}
-
-// The sequence runs as two top-level tests, each its own Loom atom: the ten steps in one test were 31 s alone on one
-// core of a Loom box. Each part names its test and its first and last step; TestEveryInputStepRunsInExactlyOnePart
-// holds the parts to the whole sequence.
-var everyInputParts = []struct{ test, first, last string }{
-	{"TestProductIdentityAfterEveryCompiledFileChanges", "nothing (the first build)", "a C file"},
-	{"TestProductIdentityAfterEveryOtherInputChanges", "an embedded file", "the environment"},
-}
-
-// Not parallel: changes the working directory (t.Chdir) and points the build cache and the store at this test through t.Setenv.
-func TestProductIdentityAfterEveryCompiledFileChanges(t *testing.T) {
-	changeEveryInputPart(t)
-}
-
-// Not parallel: changes the working directory (t.Chdir) and points the build cache and the store at this test through t.Setenv.
-func TestProductIdentityAfterEveryOtherInputChanges(t *testing.T) {
-	changeEveryInputPart(t)
-}
-
-// changeEveryInputPart runs the steps of the part named for this test. A part that starts later in the sequence first
-// makes every earlier change, unbuilt, and builds that tree as its own first step, expecting what the step before its
-// first printed: its first change then has a product from before it, which a key that ignores the change finds as a
-// hit, and a fresh build to differ from, exactly as in the whole sequence.
-func changeEveryInputPart(t *testing.T) {
-	t.Helper()
-	directory := goModule(t, everyInputModule)
-	var arguments, environment []string
-	steps := everyInputSteps(t, directory, &arguments, &environment)
-	first, last := everyInputPart(t, steps, t.Name())
-	part := steps[first : last+1]
-	if first > 0 {
-		for _, step := range steps[:first] {
-			step.change()
-		}
-		part = append([]inputChange{{"nothing since " + steps[first-1].input + " (this part's first build)", func() {}, steps[first-1].output}}, part...)
-	}
-	changeEachInput(t, directory, "app", "./app", &arguments, &environment, part)
-}
-
-// everyInputPart is where in steps the part a test runs starts and ends.
-func everyInputPart(t *testing.T, steps []inputChange, test string) (int, int) {
-	t.Helper()
-	at := func(input string) int {
-		index := slices.IndexFunc(steps, func(step inputChange) bool { return step.input == input })
-		if index < 0 {
-			t.Fatalf("no step changes %q", input)
-		}
-		return index
-	}
-	for _, part := range everyInputParts {
-		if part.test == test {
-			return at(part.first), at(part.last)
-		}
-	}
-	t.Fatalf("no part of everyInputParts is %s's", test)
-	return 0, 0
-}
-
-// Every step of everyInputSteps runs in exactly one part, in order: the parts, one after another, are the whole
-// sequence, and each part's test is a top-level test of this file that runs its part, the only caller of
-// changeEveryInputPart. It builds nothing.
-func TestEveryInputStepRunsInExactlyOnePart(t *testing.T) {
-	t.Parallel()
-	file, err := parser.ParseFile(gotoken.NewFileSet(), "identity_test.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	callers := map[string]bool{}
-	for _, declaration := range file.Decls {
-		function, ok := declaration.(*ast.FuncDecl)
-		if !ok || function.Body == nil {
-			continue
-		}
-		ast.Inspect(function.Body, func(node ast.Node) bool {
-			if call, ok := node.(*ast.CallExpr); ok {
-				if name, ok := call.Fun.(*ast.Ident); ok && name.Name == "changeEveryInputPart" {
-					callers[function.Name.Name] = true
-				}
-			}
-			return true
-		})
-	}
-	for _, part := range everyInputParts {
-		if !callers[part.test] {
-			t.Errorf("%s runs no part: no test of that name calls changeEveryInputPart, so its steps would run nowhere", part.test)
-		}
-		delete(callers, part.test)
-	}
-	for caller := range callers {
-		t.Errorf("%s calls changeEveryInputPart but is no part of everyInputParts", caller)
-	}
-	var arguments, environment []string
-	steps := everyInputSteps(t, t.TempDir(), &arguments, &environment)
-	next := 0
-	for _, part := range everyInputParts {
-		first, last := everyInputPart(t, steps, part.test)
-		if first != next || last < first {
-			t.Fatalf("%s runs steps %d to %d, want it to start at %d (%q): a step would run in no part or in two", part.test, first, last, next, steps[min(next, len(steps)-1)].input)
-		}
-		next = last + 1
-	}
-	if next != len(steps) {
-		t.Fatalf("the parts end at step %d of %d: %q runs in no part", next, len(steps), steps[next].input)
+		write(test, directory, name, strings.Replace(string(content), old, new, 1))
 	}
 }
 
@@ -519,23 +493,205 @@ func main() { fmt.Println(C.GoString(C.greeting()), C.answer(), message, library
 `,
 }
 
-// GoBuild keys a header reached through '#cgo CFLAGS: -I' outside the package's directory, so the product must follow
+// A key that leaves out one of a GoBuild's inputs serves a stale product: each input go build reads from inside the
+// package's own directories is changed in turn, and the product must follow. Drop that input from GoInputs and its
+// step fails, naming it. everyInputSteps is the sequence, in the order its changes apply to everyInputModule. The
+// arguments and environment a step sets hold for every step after it.
+func everyInputSteps(test *testing.T, directory string) []inputChange {
+	// -gcflags changes the code and no file go list reports, so only the key's arguments can tell.
+	codeOnly := []string{"-gcflags=-N -l"}
+	tagged := []string{"-gcflags=-N -l", "-tags=fancy"}
+	return []inputChange{
+		{input: "nothing (the first build)", output: "hello 42 first 9 plain"},
+		{
+			input:  "the package's Go file",
+			change: replaceIn(test, directory, "app/main.go", "fmt.Println(", `fmt.Println("go",`),
+			output: "go hello 42 first 9 plain",
+		},
+		{
+			input:  "a dependency's Go file",
+			change: replaceIn(test, directory, "library/library.go", "index < 3", "index < 4"),
+			output: "go hello 42 first 16 plain",
+		},
+		{
+			input:  "the package's header",
+			change: replaceIn(test, directory, "app/greeting.h", "hello", "howdy"),
+			output: "go howdy 42 first 16 plain",
+		},
+		{
+			input:  "a C file",
+			change: replaceIn(test, directory, "app/answer.c", "42", "43"),
+			output: "go howdy 43 first 16 plain",
+		},
+		{
+			input:  "an embedded file",
+			change: replaceIn(test, directory, "app/message.txt", "first", "second"),
+			output: "go howdy 43 second 16 plain",
+		},
+		{
+			input:  "go.mod",
+			change: replaceIn(test, directory, "go.mod", "go 1.21", "go 1.22"),
+			output: "go howdy 43 second 6 plain",
+		},
+		{input: "an argument that changes no file", arguments: codeOnly, output: "go howdy 43 second 6 plain"},
+		{input: "an argument that changes the files", arguments: tagged, output: "go howdy 43 second 6 fancy"},
+		{
+			input:       "the environment",
+			arguments:   tagged,
+			environment: []string{"CGO_CFLAGS=-O2 -g -DANSWER_OFFSET=100"},
+			output:      "go howdy 143 second 6 fancy",
+		},
+	}
+}
+
+// The sequence runs as two top-level tests, each its own Loom atom: the ten steps in one test were 31 s alone on one
+// core of a Loom box. Each part names its test and its first and last step; TestEveryInputStepRunsInExactlyOnePart
+// holds the parts to the whole sequence.
+var everyInputParts = []struct{ test, first, last string }{
+	{"TestProductIdentityAfterEveryCompiledFileChanges", "nothing (the first build)", "a C file"},
+	{"TestProductIdentityAfterEveryOtherInputChanges", "an embedded file", "the environment"},
+}
+
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
+func TestProductIdentityAfterEveryCompiledFileChanges(test *testing.T) {
+	changeEveryInputPart(test)
+}
+
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
+func TestProductIdentityAfterEveryOtherInputChanges(test *testing.T) {
+	changeEveryInputPart(test)
+}
+
+// changeEveryInputPart runs the steps of the part named for this test. A part that starts later in the sequence first
+// makes every earlier change, unbuilt, and builds that tree as its own first step, expecting what the step before its
+// first printed: its first change then has a product from before it, which a key that ignores the change finds as a
+// hit, and a fresh build to differ from, exactly as in the whole sequence.
+func changeEveryInputPart(test *testing.T) {
+	test.Helper()
+	directory := goModule(test, everyInputModule)
+	steps := everyInputSteps(test, directory)
+	first, last := everyInputPart(test, steps, test.Name())
+	part := steps[first : last+1]
+	if first > 0 {
+		for _, step := range steps[:first] {
+			if step.change != nil {
+				step.change()
+			}
+		}
+		before := steps[first-1]
+		part = append([]inputChange{{
+			input:       "nothing since " + before.input + " (this part's first build)",
+			arguments:   before.arguments,
+			environment: before.environment,
+			output:      before.output,
+		}}, part...)
+	}
+	changeEachInput(test, directory, "app", "./app", part)
+}
+
+// everyInputPart is where in steps the part the test named testName runs starts and ends.
+func everyInputPart(test *testing.T, steps []inputChange, testName string) (int, int) {
+	test.Helper()
+	at := func(input string) int {
+		index := slices.IndexFunc(steps, func(step inputChange) bool { return step.input == input })
+		if index < 0 {
+			test.Fatalf("no step changes %q", input)
+		}
+		return index
+	}
+	for _, part := range everyInputParts {
+		if part.test == testName {
+			return at(part.first), at(part.last)
+		}
+	}
+	test.Fatalf("no part of everyInputParts is %s's", testName)
+	return 0, 0
+}
+
+// Every step of everyInputSteps runs in exactly one part, in order: the parts, one after another, are the whole
+// sequence, and each part's test is a top-level test of this file that runs its part, the only caller of
+// changeEveryInputPart. It builds nothing.
+func TestEveryInputStepRunsInExactlyOnePart(test *testing.T) {
+	test.Parallel()
+	file, parseFileError := parser.ParseFile(gotoken.NewFileSet(), "identity_test.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
+	}
+	callers := map[string]bool{}
+	for _, declaration := range file.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+		if !ok || function.Body == nil {
+			continue
+		}
+		ast.Inspect(function.Body, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok {
+				if name, ok := call.Fun.(*ast.Ident); ok && name.Name == "changeEveryInputPart" {
+					callers[function.Name.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	for _, part := range everyInputParts {
+		if !callers[part.test] {
+			test.Errorf(
+				"%s runs no part: no test of that name calls changeEveryInputPart, so its steps would run nowhere",
+				part.test,
+			)
+		}
+		delete(callers, part.test)
+	}
+	for caller := range callers {
+		test.Errorf("%s calls changeEveryInputPart but is no part of everyInputParts", caller)
+	}
+	steps := everyInputSteps(test, test.TempDir())
+	next := 0
+	for _, part := range everyInputParts {
+		first, last := everyInputPart(test, steps, part.test)
+		if first != next || last < first {
+			test.Fatalf(
+				"%s runs steps %d to %d, want it to start at %d (%q): a step would run in no part or in two",
+				part.test,
+				first,
+				last,
+				next,
+				steps[min(next, len(steps)-1)].input,
+			)
+		}
+		next = last + 1
+	}
+	if next != len(steps) {
+		test.Fatalf("the parts end at step %d of %d: %q runs in no part", next, len(steps), steps[next].input)
+	}
+}
+
+// GoBuild keys a header reached through `#cgo CFLAGS: -I` outside the package's directory, so the product must follow
 // it too. Go's own build cache doesn't see such a header (its action ID hashes the package's directory, not the
 // headers the C compiler opens elsewhere), so go build alone, run again after the header changes, links the object
 // built from the old one.
-// Not parallel: changes the working directory (t.Chdir) and points the build cache and the store at this test through t.Setenv.
-func TestProductIdentityAfterAHeaderOutsideThePackageChanges(t *testing.T) {
-	directory := goModule(t, map[string]string{
+// Not parallel: changes the working directory (test.Chdir) and points the build cache and the store at this test
+// through test.Setenv.
+func TestProductIdentityAfterAHeaderOutsideThePackageChanges(test *testing.T) {
+	directory := goModule(test, map[string]string{
 		"go.mod":                   "module github.com/system-inc/adamic\n\ngo 1.22\n",
 		"include/outside.h":        "#define OUTSIDE \"before\"\n",
 		"reached/main.go":          "package main\n\n// #cgo CFLAGS: -I${SRCDIR}/../include\n// #include \"outside.h\"\n// static const char *outside(void) { return OUTSIDE; }\nimport \"C\"\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"reached\", C.GoString(C.outside())) }\n",
 		"include/unrelated-note.h": "/* in the directory the key hashes, read by nothing */\n",
 	})
-	var arguments, environment []string
-	changeEachInput(t, directory, "reached", "./reached", &arguments, &environment, []inputChange{
-		{"nothing (the first build)", func() {}, "reached before"},
-		{"a header reached through #cgo CFLAGS: -I", replaceIn(t, directory, "include/outside.h", "before", "after!"), "reached after!"},
-		{"it back", replaceIn(t, directory, "include/outside.h", "after!", "before"), "reached before"},
+	changeEachInput(test, directory, "reached", "./reached", []inputChange{
+		{input: "nothing (the first build)", output: "reached before"},
+		{
+			input:  "a header reached through #cgo CFLAGS: -I",
+			change: replaceIn(test, directory, "include/outside.h", "before", "after!"),
+			output: "reached after!",
+		},
+		{
+			input:  "it back",
+			change: replaceIn(test, directory, "include/outside.h", "after!", "before"),
+			output: "reached before",
+		},
 	})
 }
 

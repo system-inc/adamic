@@ -2,6 +2,7 @@ package native
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -43,8 +44,11 @@ int main(int argc,char **argv){
 	// A new collator's compare read as a value (#9tw2b9z): lowering admits it only off the new expression
 	// itself, so anything else reaching adamic_intl_collator_compare is a compiler bug, stopped by name
 	// rather than retaining another shape's slot (Runtime's ruling (b)). The control reads a real
-	// collator's compare, then hands it NULL; the guard-removal mutant dereferences it, UBSan's witness.
-	"Collator": {"library_intl.c", "if (collator == NULL || collator->shape != &collator_shape || strcmp(collator_names[collator_compare_slot], \"#compare\") != 0) { adamic_invariant(\"compare read off something other than a new collator\"); }", `
+	// collator's compare, then hands it `NULL`; the guard-removal mutant dereferences it, UBSan's witness.
+	"Collator": {
+		"library_intl.c",
+		"if (collator == NULL || collator->shape != &collator_shape || strcmp(collator_names[collator_compare_slot], \"#compare\") != 0) { adamic_invariant(\"compare read off something other than a new collator\"); }",
+		`
 int main(int argc,char **argv){
  adamic_start(argc,argv);
  adamic_object *collator=adamic_intl_collator_new(NULL);
@@ -53,40 +57,57 @@ int main(int argc,char **argv){
  adamic_release(compare);adamic_release(collator);
  adamic_intl_collator_compare(NULL);return 0;
 }
-`, "", "compare read off something other than a new collator"},
+`,
+		"",
+		"compare read off something other than a new collator",
+	},
 }
 
 // Build the normal sanitized archive once. Only the inspected C translation
 // unit is embedded in each private control/mutant main, with its public names
 // renamed so the whole shipping archive remains linked and unchanged.
-func gccInvariantProduct(t *testing.T, kind string) string {
-	t.Helper()
+func gccInvariantProduct(test *testing.T, kind string) string {
+	test.Helper()
 	spec, ok := gccInvariants[kind]
 	if !ok {
-		t.Fatal(kind)
+		test.Fatal(kind)
 	}
 	options := native_runtime.Options{Sanitize: true}
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, nil)
-	if err != nil {
-		t.Fatal(err)
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, nil)
+	if runtimeInputsError != nil {
+		test.Fatal(runtimeInputsError)
 	}
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		t.Fatal(err)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{"go.mod", "bridge/tsgo/tsgo.h", "internal/native_runtime/c", "internal/native/gcc_invariants_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native/build_runtime.go", "internal/native_runtime/target.go"}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{buildcache.CompilerReport(compiler), buildcache.Tool(native_runtime.ArchiverName(compiler), "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		cache, err := native_runtime.CacheDirectory("gcc-invariant")
-		if err != nil {
-			return err
+	inputs := buildcache.Inputs{Name: "gcc-invariant-" + kind, Files: []string{
+		"go.mod",
+		"bridge/tsgo/tsgo.h",
+		"internal/native_runtime/c",
+		"internal/native/gcc_invariants_test.go",
+		"internal/native/native.go",
+		"internal/native_runtime/options.go",
+		"internal/native_runtime/library.go",
+		"internal/native_runtime/runtime_request.go",
+		"internal/native/build_runtime.go",
+		"internal/native_runtime/target.go",
+	}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{
+		buildcache.CompilerReport(compiler),
+		buildcache.Tool(native_runtime.ArchiverName(compiler), "--version"),
+	}}
+	return buildcache.Product(test, inputs, func(directory string) error {
+		cache, cacheDirectoryError := native_runtime.CacheDirectory("gcc-invariant")
+		if cacheDirectoryError != nil {
+			return cacheDirectoryError
 		}
-		library, err := native_runtime.CachedRuntime(files, flags, compiler, version, cache)
-		if err != nil {
-			return err
+		library, cachedRuntimeError := native_runtime.CachedRuntime(files, flags, compiler, version, cache, os.Stderr)
+		if cachedRuntimeError != nil {
+			return cachedRuntimeError
 		}
-		data, err := native_runtime.Sources.ReadFile("c/" + spec.file)
-		if err != nil {
-			return err
+		data, readFileError := native_runtime.Sources.ReadFile("c/" + spec.file)
+		if readFileError != nil {
+			return readFileError
 		}
 		text := string(data)
 		if strings.Count(text, spec.guard) != 1 {
@@ -107,64 +128,92 @@ func gccInvariantProduct(t *testing.T, kind string) string {
 				source = strings.Replace(source, spec.guard, "/* invariant guard removed */", 1)
 			}
 			var renames strings.Builder
-			for _, match := range regexp.MustCompile(`(?m)^[A-Za-z_][^;\n]*?\b(adamic_[A-Za-z0-9_]+)\([^;\n]*\) \{`).FindAllStringSubmatch(text, -1) {
+			for _, match := range regexp.MustCompile(
+				`(?m)^[A-Za-z_][^;\n]*?\b(adamic_[A-Za-z0-9_]+)\([^;\n]*\) \{`,
+			).FindAllStringSubmatch(text, -1) {
 				fmt.Fprintf(&renames, "#define %s probe_%s\n", match[1], match[1])
 			}
 			source = "#include <stdio.h>\n" + renames.String() + source + spec.main
-			if err := BuildWithRuntime(source, filepath.Join(directory, variant), options, library); err != nil {
-				return err
+			if buildWithRuntimeError := BuildWithRuntime(
+				source,
+				filepath.Join(directory, variant),
+				options,
+				library,
+			); buildWithRuntimeError != nil {
+				return buildWithRuntimeError
 			}
 		}
 		return nil
 	})
 }
-func checkGCCInvariant(t *testing.T, kind string, mutant bool) {
-	t.Helper()
+func checkGccInvariant(test *testing.T, kind string, mutant bool) {
+	test.Helper()
 	variant := "control"
 	if mutant {
 		variant = "mutant"
 	}
-	result := inlineArrayRun(t, filepath.Join(gccInvariantProduct(t, kind), variant))
-	stop := result.exit == 70 && string(result.stderr) == "adamic: panic: runtime invariant broken: "+gccInvariants[kind].what+"\n"
+	result := inlineArrayRun(test, filepath.Join(gccInvariantProduct(test, kind), variant))
+	stop := result.exit == 70 &&
+		string(result.stderr) == "adamic: panic: runtime invariant broken: "+gccInvariants[kind].what+"\n"
 	if !mutant {
 		if !stop || len(result.stdout) != 0 {
-			t.Fatalf("missing loud invariant stop: exit %d stdout %q stderr %s", result.exit, result.stdout, result.stderr)
+			test.Fatalf(
+				"missing loud invariant stop: exit %d stdout %q stderr %s",
+				result.exit,
+				result.stdout,
+				result.stderr,
+			)
 		}
 	} else {
 		if stop {
-			t.Fatal("guard-removal mutant survived")
+			test.Fatal("guard-removal mutant survived")
 		}
 		if kind == "Reduction" {
 			if result.exit != 0 || len(result.stdout) == 0 {
-				t.Fatalf("reduction mutant must return a wrong result: %+v", result)
+				test.Fatalf("reduction mutant must return a wrong result: %+v", result)
 			}
 		} else if result.exit != 1 || !strings.Contains(string(result.stderr), "runtime error:") {
-			t.Fatalf("missing UBSan witness: exit %d %s", result.exit, result.stderr)
+			test.Fatalf("missing UBSan witness: exit %d %s", result.exit, result.stderr)
 		}
 	}
-	t.Logf("%s %s: exit %d stdout %q", kind, variant, result.exit, result.stdout)
+	test.Logf("%s %s: exit %d stdout %q", kind, variant, result.exit, result.stdout)
 }
-func TestProduct_GCCInvariantDTOA(t *testing.T) { t.Parallel(); gccInvariantProduct(t, "DTOA") }
-func TestProduct_GCCInvariantReduction(t *testing.T) {
-	t.Parallel()
-	gccInvariantProduct(t, "Reduction")
+func TestProduct_GccInvariantDtoa(test *testing.T) {
+	test.Parallel()
+	gccInvariantProduct(test, "DTOA")
 }
-func TestProduct_GCCInvariantMap(t *testing.T) { t.Parallel(); gccInvariantProduct(t, "Map") }
-func TestProduct_GCCInvariantCollator(t *testing.T) {
-	t.Parallel()
-	gccInvariantProduct(t, "Collator")
+func TestProduct_GccInvariantReduction(test *testing.T) {
+	test.Parallel()
+	gccInvariantProduct(test, "Reduction")
 }
-func TestGCCInvariantCollator(t *testing.T) { t.Parallel(); checkGCCInvariant(t, "Collator", false) }
-func TestGCCInvariantCollatorMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCInvariant(t, "Collator", true)
+func TestProduct_GccInvariantMap(test *testing.T) { test.Parallel(); gccInvariantProduct(test, "Map") }
+func TestProduct_GccInvariantCollator(test *testing.T) {
+	test.Parallel()
+	gccInvariantProduct(test, "Collator")
 }
-func TestGCCInvariantDTOA(t *testing.T)       { t.Parallel(); checkGCCInvariant(t, "DTOA", false) }
-func TestGCCInvariantReduction(t *testing.T)  { t.Parallel(); checkGCCInvariant(t, "Reduction", false) }
-func TestGCCInvariantMap(t *testing.T)        { t.Parallel(); checkGCCInvariant(t, "Map", false) }
-func TestGCCInvariantDTOAMutant(t *testing.T) { t.Parallel(); checkGCCInvariant(t, "DTOA", true) }
-func TestGCCInvariantReductionMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCInvariant(t, "Reduction", true)
+func TestGccInvariantCollator(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "Collator", false)
 }
-func TestGCCInvariantMapMutant(t *testing.T) { t.Parallel(); checkGCCInvariant(t, "Map", true) }
+func TestGccInvariantCollatorMutant(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "Collator", true)
+}
+func TestGccInvariantDtoa(test *testing.T) { test.Parallel(); checkGccInvariant(test, "DTOA", false) }
+func TestGccInvariantReduction(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "Reduction", false)
+}
+func TestGccInvariantMap(test *testing.T) { test.Parallel(); checkGccInvariant(test, "Map", false) }
+func TestGccInvariantDtoaMutant(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "DTOA", true)
+}
+func TestGccInvariantReductionMutant(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "Reduction", true)
+}
+func TestGccInvariantMapMutant(test *testing.T) {
+	test.Parallel()
+	checkGccInvariant(test, "Map", true)
+}

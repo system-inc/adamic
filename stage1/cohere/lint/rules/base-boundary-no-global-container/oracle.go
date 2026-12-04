@@ -5,8 +5,8 @@ package main
 import (
 	"encoding/json"
 
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/base"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/base"
 )
 
 func oracleBaseBoundaryNoGlobalContainer(options any) rule.Bound {
@@ -20,8 +20,6 @@ func oracleBaseBoundaryNoGlobalContainerOptions(fields []string) any {
 	// Upstream declares schema [] and no options type. Decode supplied JSON
 	// rather than dropping it; the upstream listener deliberately ignores it.
 	var decoded json.RawMessage
-	if err := json.Unmarshal([]byte(fields[5]), &decoded); err != nil {
-		panic(err)
-	}
+	decodeOptionsCell(rules.BoundaryNoGlobalContainer.Name, fields, &decoded)
 	return decoded
 }

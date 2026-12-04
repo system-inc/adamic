@@ -57,7 +57,7 @@ from byte lengths or clamped byte-slice boundaries.
 postcss-scss 4.0.9 on `\😀|a`. Both originals report:
 
 ```json
-{"reason":"Unknown word \\\ud83d","endColumn":3,"endOffset":2}
+{ "reason": "Unknown word \\\ud83d", "endColumn": 3, "endOffset": 2 }
 ```
 
 That `endOffset` is the original UTF-16 offset. The oracle's conversion to bytes
@@ -92,7 +92,7 @@ See `NATIVE_REPORT.md` for observed results and native throughput.
 
 ## Printer boundaries against full Prettier
 
-`TestCSSPrinterAgreesWithGo_000` through `TestCSSPrinterAgreesWithGo_127`,
+`TestCssPrinterAgreesWithGo_000` through `TestCssPrinterAgreesWithGo_127`,
 the unmutated printer's shards, hold four full-API boundaries against npm Prettier and the fork, in default
 and narrow option modes. Their `comparePrinterLibrary` helper reads
 [`testdata/printer_library_gaps.json`](testdata/printer_library_gaps.json)

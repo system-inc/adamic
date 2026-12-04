@@ -64,7 +64,7 @@ GOPROXY='https://proxy.golang.org|direct' bash cloud/setup.sh
 source /workspace/adamic-tools/env.sh
 Scratch overlay: go test -overlay=<scratch overlay> ./stage1/cohere/markdownblocks -run '^TestMeasureSemanticMutants$' -count=1 -v
 Before/after timing: go test ./stage1/cohere/markdownblocks -run '^TestMarkdown(ListLayout|QuoteLayout|TableLayout|CodeBlockLayout|HTMLBlockLayout|WhitespaceLayout|LeafComposition|RootLayout|StructureLayout)$' -count=1 -v -timeout=30m
-Remaining before catches: captured unchanged markdownblocks.test -test.v -test.count=1 -test.timeout=30m -test.run='^(TestMarkdownASTPreprocessing|TestMicromarkInputChunks|TestTokenizerEvents|TestNativeMdastConstruction|TestMarkdownAstPath|TestMarkdownParserPrefixes|TestMarkdownSourceDecoding|TestMdastIdentifierScalars|TestMdastMalformedEvents|TestFrontMatterStage|TestMarkdownTextSplitting|TestMarkdownUnicodeWidths|TestWholeDocumentOraclePreflight)$'
+Remaining before catches: captured unchanged markdownblocks.test -test.v -test.count=1 -test.timeout=30m -test.run='^(TestMarkdownAstPreprocessing|TestMicromarkInputChunks|TestTokenizerEvents|TestNativeMdastConstruction|TestMarkdownAstPath|TestMarkdownParserPrefixes|TestMarkdownSourceDecoding|TestMdastIdentifierScalars|TestMdastMalformedEvents|TestFrontMatterStage|TestMarkdownTextSplitting|TestMarkdownUnicodeWidths|TestWholeDocumentOraclePreflight)$'
 After full gate: go test ./stage1/cohere/markdownblocks -count=1 -v -timeout=30m
 Canary control: go test -overlay=<scratch assertion overlay> ./stage1/cohere/markdownblocks -run '^TestMarkdownListLayout$/^unordered_marker$' -count=1 -v -timeout=30m
 ADAMIC_MARKDOWNWIDTH_DEPS=/workspace/adamic-tools/markdown-width, installed at

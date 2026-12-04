@@ -15,39 +15,9 @@ import (
 )
 
 // A Mutation is one planted change a product is built with: File, a file of the repository the build reads (a
-// package's source or an overlay's replacement), relative to the repository, with Before, which must occur in it exactly
-// once, replaced by After. It is how a test proves a check can fail, built ahead like any other product.
+// package's source or an overlay's replacement), relative to the repository, with Before, which must occur in it
+// exactly once, replaced by After. It is how a test proves a check can fail, built ahead like any other product.
 type Mutation struct{ File, Before, After string }
-
-// A goRequest is one go invocation a product is built by: 'go build', or 'go test -c', of pkg in module (a directory
-// of the repository, its root when empty), with arguments and environment added.
-type goRequest struct {
-	verb, module, output, pkg string
-	arguments, environment    []string
-	mutations                 []Mutation
-}
-
-// mutated is each file the request's mutations change, by its path in the repository, with every mutation of it
-// applied in order. A mutation whose Before isn't in its file exactly once is refused, since it would plant nothing
-// or plant it in the wrong place.
-func (request goRequest) mutated(root string) (map[string]string, error) {
-	texts := map[string]string{}
-	for _, mutation := range request.mutations {
-		text, ok := texts[mutation.File]
-		if !ok {
-			content, err := os.ReadFile(filepath.Join(root, mutation.File))
-			if err != nil {
-				return nil, fmt.Errorf("mutation of %s: %v", mutation.File, err)
-			}
-			text = string(content)
-		}
-		if count := strings.Count(text, mutation.Before); count != 1 {
-			return nil, fmt.Errorf("mutation of %s: %q occurs %d times, not once", mutation.File, mutation.Before, count)
-		}
-		texts[mutation.File] = strings.Replace(text, mutation.Before, mutation.After, 1)
-	}
-	return texts, nil
-}
 
 // ReproducibleGoFlags are the flags GoBuild and GoTest add to every go build (reproducible). A product that runs go
 // itself (from an overlay it generates, or through its own harness) adds them to its command and to its key, so its
@@ -66,8 +36,14 @@ func ReproducibleGoFlags() []string {
 func reproducible(arguments []string) []string {
 	kept := ReproducibleGoFlags()
 	for _, argument := range arguments {
-		if argument == "-trimpath" || strings.HasPrefix(argument, "-ldflags") || strings.HasPrefix(argument, "-buildvcs") {
-			panic("buildcache.GoBuild and GoTest set -trimpath, -ldflags and -buildvcs themselves, for a product that's the same from any checkout path and commit")
+		if argument == "-trimpath" ||
+			strings.HasPrefix(argument, "-ldflags") ||
+			strings.HasPrefix(argument, "-buildvcs") {
+			// Invariant: arguments are written in a test's source, never read from input, so a caller passing these
+			// flags is a mistake in that source, and its first run stops on it here.
+			panic(
+				"buildcache.GoBuild and GoTest set -trimpath, -ldflags and -buildvcs themselves, for a product that's the same from any checkout path and commit",
+			)
 		}
 	}
 	return append(kept, arguments...)
@@ -78,34 +54,38 @@ func reproducible(arguments []string) []string {
 // keeps only packages themselves, their test variants and external tests, and what any of those imports directly
 // (GoDirectExports): the rest of -deps is listed by go and dropped, so neither its file nor its listing entry is kept.
 func goExports(root string, packages []string, listingName, directory string, direct bool) error {
-	command := toolchain.Command("go", append([]string{"list", "-trimpath", "-buildvcs=false", "-export", "-deps", "-test", "-json"}, packages...)...)
+	command := toolchain.Command(
+		"go",
+		append([]string{"list", "-trimpath", "-buildvcs=false", "-export", "-deps", "-test", "-json"}, packages...)...,
+	)
 	command.Dir = root
-	output, err := command.Output()
-	if err != nil {
+	output, outputError := command.Output()
+	if outputError != nil {
 		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return fmt.Errorf("go list -export: %v\n%s", err, exit.Stderr)
+		if errors.As(outputError, &exit) {
+			return fmt.Errorf("go list -export: %w\n%s", outputError, exit.Stderr)
 		}
-		return err
+		return outputError
 	}
-	if err := os.Mkdir(filepath.Join(directory, "exports"), 0o755); err != nil {
-		return err
+	if createDirectoryError := os.Mkdir(filepath.Join(directory, "exports"), 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	real := resolved(root)
 	var listing []ListedPackage
 	keep := func(string) bool { return true }
 	if direct {
-		if keep, err = directPackages(root, real, packages, output); err != nil {
-			return err
+		var directPackagesError error
+		if keep, directPackagesError = directPackages(root, real, packages, output); directPackagesError != nil {
+			return directPackagesError
 		}
 	}
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed ListedPackage
-		if err := decoder.Decode(&listed); err == io.EOF {
+		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
 			break
-		} else if err != nil {
-			return err
+		} else if decodeError != nil {
+			return decodeError
 		}
 		if !keep(listed.ImportPath) {
 			continue
@@ -114,12 +94,12 @@ func goExports(root string, packages []string, listingName, directory string, di
 		// cache) is left out, since only its export data is read.
 		relative := ""
 		for _, spelling := range []string{root, real} {
-			if spelling != "" && inside(spelling, listed.Dir) {
-				relative = filepath.ToSlash(mustRelative(spelling, listed.Dir))
+			if spelling != "" && inside(spelling, listed.Directory) {
+				relative = filepath.ToSlash(mustRelative(spelling, listed.Directory))
 				break
 			}
 		}
-		listed.Dir = relative
+		listed.Directory = relative
 		// Likewise a file go generated in its own cache (a test main) is named absolutely and left out, and so is that
 		// package's export data: it names the generated file where go's cache sits, which -trimpath doesn't rewrite, so
 		// two builders' caches gave a test main's export data two sizes (#dhm3wav: 4 of 339 archives, 2 bytes apart).
@@ -132,20 +112,20 @@ func goExports(root string, packages []string, listingName, directory string, di
 			listed.Export = ""
 		}
 		if listed.Export != "" {
-			content, err := os.ReadFile(listed.Export)
-			if err != nil {
-				return err
+			content, readError := os.ReadFile(listed.Export)
+			if readError != nil {
+				return readError
 			}
 			listed.Export = fmt.Sprintf("exports/%d.a", len(listing))
-			if err := os.WriteFile(filepath.Join(directory, listed.Export), content, 0o644); err != nil {
-				return err
+			if writeError := os.WriteFile(filepath.Join(directory, listed.Export), content, 0o644); writeError != nil {
+				return writeError
 			}
 		}
 		listing = append(listing, listed)
 	}
-	encoded, err := json.MarshalIndent(listing, "", "\t")
-	if err != nil {
-		return err
+	encoded, encodeError := json.MarshalIndent(listing, "", "\t")
+	if encodeError != nil {
+		return encodeError
 	}
 	return os.WriteFile(filepath.Join(directory, listingName), encoded, 0o644)
 }
@@ -156,25 +136,26 @@ func goExports(root string, packages []string, listingName, directory string, di
 // go/importer asks for a plain path.
 func directPackages(root, real string, packages []string, output []byte) (func(string) bool, error) {
 	named := map[string]bool{}
-	for _, pkg := range packages {
-		named[filepath.ToSlash(filepath.Clean(pkg))] = true
+	for _, packagePath := range packages {
+		named[filepath.ToSlash(filepath.Clean(packagePath))] = true
 	}
 	kept := map[string]bool{}
 	decoder := json.NewDecoder(strings.NewReader(string(output)))
 	for {
 		var listed struct {
-			ImportPath, Dir string
-			Imports         []string
+			ImportPath string
+			Directory  string `json:"Dir"`
+			Imports    []string
 		}
-		if err := decoder.Decode(&listed); err == io.EOF {
+		if decodeError := decoder.Decode(&listed); decodeError == io.EOF {
 			break
-		} else if err != nil {
-			return nil, err
+		} else if decodeError != nil {
+			return nil, decodeError
 		}
 		relative := ""
 		for _, spelling := range []string{root, real} {
-			if spelling != "" && inside(spelling, listed.Dir) {
-				relative = filepath.ToSlash(mustRelative(spelling, listed.Dir))
+			if spelling != "" && inside(spelling, listed.Directory) {
+				relative = filepath.ToSlash(mustRelative(spelling, listed.Directory))
 				break
 			}
 		}
@@ -193,21 +174,29 @@ func directPackages(root, real string, packages []string, output []byte) (func(s
 	return func(importPath string) bool { return kept[importPath] }, nil
 }
 
-// A ListedPackage is one package of a GoExports listing, as go list reports it, except that Dir is relative to the
-// repository (empty for a package outside it), a file go generated in its own cache is left out, and Export names a
-// file in the product.
+// A ListedPackage is one package of a GoExports listing, as go list reports it, except that Directory is relative to
+// the repository (empty for a package outside it), a file go generated in its own cache is left out, and Export names a
+// file in the product. Directory keeps go list's field name, Dir, in the listing, which a GoExports product holds.
 type ListedPackage struct {
-	ImportPath, Dir, Export, ForTest   string
+	ImportPath                         string
+	Directory                          string `json:"Dir"`
+	Export, ForTest                    string
 	Standard                           bool
 	GoFiles, TestGoFiles, XTestGoFiles []string
 }
 
 func inside(root, path string) bool {
-	relative, err := filepath.Rel(root, path)
-	return err == nil && relative != ".." && !strings.HasPrefix(relative, "../") && !filepath.IsAbs(relative)
+	relative, relativePathError := filepath.Rel(root, path)
+	return relativePathError == nil &&
+		relative != ".." &&
+		!strings.HasPrefix(relative, "../") &&
+		!filepath.IsAbs(relative)
 }
 
+// mustRelative is path relative to root, for a path already known to lie inside it.
 func mustRelative(root, path string) string {
+	// Ignored: every caller has proven path inside root first, by inside, which relates the same two paths, or by
+	// walking root to reach it, so Rel cannot fail here.
 	relative, _ := filepath.Rel(root, path)
 	return relative
 }

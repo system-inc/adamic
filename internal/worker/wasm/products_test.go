@@ -14,50 +14,64 @@ import (
 )
 
 // Select tools before parallel tests; no builds or verdicts live in TestMain.
-func TestMain(m *testing.M) { testtools.ConfigureWASI(); os.Exit(m.Run()) }
+func TestMain(suite *testing.M) { testtools.ConfigureWasi(); os.Exit(suite.Run()) }
 
-func wasiClang(t *testing.T) string {
-	t.Helper()
-	if err := native_runtime.ValidateOptions(native_runtime.Options{Target: "wasm32-wasi"}); err != nil {
-		t.Fatal(err)
+func wasiClang(test *testing.T) string {
+	test.Helper()
+	if validateOptionsError := native_runtime.ValidateOptions(
+		native_runtime.Options{Target: "wasm32-wasi"},
+	); validateOptionsError != nil {
+		test.Fatal(validateOptionsError)
 	}
-	compiler, err := native_runtime.WASIClang()
-	if err != nil {
-		t.Fatal(err)
+	compiler, wasiClangError := native_runtime.WasiClang()
+	if wasiClangError != nil {
+		test.Fatal(wasiClangError)
 	}
 	return compiler
 }
 
 // Compilation, fixture bytes and generated reference observations are inputs,
 // built ahead. The harness and each planted mutant still run in every test.
-func integrationInputs(t *testing.T, name string) buildcache.Inputs {
-	t.Helper()
-	inputs, err := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		t.Fatal(err)
+func integrationInputs(test *testing.T, name string) buildcache.Inputs {
+	test.Helper()
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("", "adamic", "./cmd/adamic", nil, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
 	inputs.Name = name
-	inputs.Files = append(append([]string{}, inputs.Files...), "internal/worker/wasm", "cmd/adamic/testdata/wasi", "internal/native/wasm")
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Target: "wasm32-wasi", Count: true})
-	if err != nil {
-		t.Fatal(err)
+	inputs.Files = append(
+		append([]string{}, inputs.Files...),
+		"internal/worker/wasm",
+		"cmd/adamic/testdata/wasi",
+		"internal/native/wasm",
+	)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
+		native_runtime.Options{Target: "wasm32-wasi", Count: true},
+	)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	inputs.Flags = append(append([]string{}, inputs.Flags...), request.Portable...)
-	inputs.Toolchain = append(append([]string{}, inputs.Toolchain...), buildcache.Tool(wasiClang(t), "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version"), buildcache.Tool("node", "--version"))
+	inputs.Toolchain = append(
+		append([]string{}, inputs.Toolchain...),
+		buildcache.Tool(wasiClang(test), "--target="+request.Options.Target, "--version"),
+		buildcache.Tool(request.Archiver, "--version"),
+		buildcache.Tool("node", "--version"),
+	)
 	return inputs
 }
 
-func commandRunner(t *testing.T, root string) func(string, ...string) []byte {
-	t.Helper()
-	return func(name string, args ...string) []byte {
-		t.Helper()
-		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+func commandRunner(test *testing.T, root string) func(string, ...string) []byte {
+	test.Helper()
+	return func(name string, arguments ...string) []byte {
+		test.Helper()
+		timeoutContext, cancel := context.WithTimeout(test.Context(), 3*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, name, args...)
-		cmd.Dir = root
-		output, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("%s %v: %v\n%s", name, args, err, output)
+		command := exec.CommandContext(timeoutContext, name, arguments...)
+		command.Dir = root
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("%s %v: %v\n%s", name, arguments, combinedOutputError, output)
 		}
 		return output
 	}

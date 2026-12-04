@@ -12,41 +12,68 @@ import (
 
 const function = "lowering.refuse"
 
-func fail(message string, args ...any) error {
-	return fmt.Errorf("latent refusal rewrite: %s: %s", function, fmt.Sprintf(message, args...))
+func fail(message string, arguments ...any) error {
+	return fmt.Errorf("latent refusal rewrite: %s: %s", function, fmt.Sprintf(message, arguments...))
 }
 
-func ident(node ast.Node, name string) bool { n, ok := node.(*ast.Ident); return ok && n.Name == name }
+func ident(node ast.Node, name string) bool {
+	ident, ok := node.(*ast.Ident)
+	return ok && ident.Name == name
+}
+
+// printed is node as gofmt prints it, or "" for no node, as a variable declared without a type has no type to print.
 func printed(node ast.Node) string {
-	var b bytes.Buffer
-	_ = format.Node(&b, token.NewFileSet(), node)
-	return b.String()
+	if node == nil {
+		return ""
+	}
+	var buffer bytes.Buffer
+	if nodeError := format.Node(&buffer, token.NewFileSet(), node); nodeError != nil {
+		// Invariant: every node printed is one the parser made, an expression, a statement or a declaration, each a
+		// node format prints.
+		panic(nodeError)
+	}
+	return buffer.String()
 }
 
 // statements parses our fixed instrumentation, never compiler source substitutions.
 func statements(text string) []ast.Stmt {
-	f, err := parser.ParseFile(token.NewFileSet(), "instrument.go", "package lower\nfunc instrument(){"+text+"}", 0)
-	if err != nil {
-		panic(err)
+	file, parseFileError := parser.ParseFile(
+		token.NewFileSet(),
+		"instrument.go",
+		"package lower\nfunc instrument(){"+text+"}",
+		0,
+	)
+	if parseFileError != nil {
+		// Invariant: text is this package's own fixed instrumentation, which parses.
+		panic(parseFileError)
 	}
-	return f.Decls[0].(*ast.FuncDecl).Body.List
+	instrument, isFunction := file.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		// Invariant: the wrapper around text declares one function and nothing else.
+		panic(fmt.Sprintf("latent refusal rewrite: the instrumentation wrapper parsed as a %T", file.Decls[0]))
+	}
+	return instrument.Body.List
 }
 
 // Rewrite retains production refuse and appends a separate measurement-only clone.
 // Every supported walker must have its own error binding and exactly one child walk.
 func Rewrite(source []byte) ([]byte, error) {
 	fs := token.NewFileSet()
-	file, err := parser.ParseFile(fs, "refusals.go", source, 0)
-	if err != nil {
-		return nil, fail("cannot parse refusals.go: %v", err)
+	file, parseFileError := parser.ParseFile(fs, "refuse.go", source, 0)
+	if parseFileError != nil {
+		return nil, fail("cannot parse the file that declares lowering.refuse: %v", parseFileError)
 	}
 	var matches []*ast.FuncDecl
 	for _, declaration := range file.Decls {
-		fn, ok := declaration.(*ast.FuncDecl)
-		if ok && fn.Name.Name == "refuse" && fn.Recv != nil && len(fn.Recv.List) == 1 && printed(fn.Recv.List[0].Type) == "*lowering" {
-			matches = append(matches, fn)
+		candidate, ok := declaration.(*ast.FuncDecl)
+		if ok &&
+			candidate.Name.Name == "refuse" &&
+			candidate.Recv != nil &&
+			len(candidate.Recv.List) == 1 &&
+			printed(candidate.Recv.List[0].Type) == "*lowering" {
+			matches = append(matches, candidate)
 		}
-		if ok && fn.Name.Name == "latentRefuse" {
+		if ok && candidate.Name.Name == "latentRefuse" {
 			return nil, fail("latentRefuse already exists")
 		}
 	}
@@ -54,22 +81,27 @@ func Rewrite(source []byte) ([]byte, error) {
 		return nil, fail("expected exactly one function, found %d", len(matches))
 	}
 	original := matches[0]
-	if printed(original.Type) != "func(module *ast.SourceFile) error" || len(original.Recv.List[0].Names) != 1 || original.Recv.List[0].Names[0].Name != "l" {
+	if printed(original.Type) != "func(module *ast.SourceFile) error" ||
+		len(original.Recv.List[0].Names) != 1 ||
+		original.Recv.List[0].Names[0].Name != "lowering" {
 		return nil, fail("unsupported signature")
 	}
 	var text bytes.Buffer
-	if err := format.Node(&text, fs, original); err != nil {
-		return nil, fail("cannot clone: %v", err)
+	if nodeError := format.Node(&text, fs, original); nodeError != nil {
+		return nil, fail("cannot clone: %v", nodeError)
 	}
-	cloneFile, err := parser.ParseFile(fs, "latent-refuse.go", "package lower\n"+text.String(), 0)
-	if err != nil {
-		return nil, fail("cannot clone: %v", err)
+	cloneFile, parseFileError := parser.ParseFile(fs, "latent-refuse.go", "package lower\n"+text.String(), 0)
+	if parseFileError != nil {
+		return nil, fail("cannot clone: %v", parseFileError)
 	}
-	clone := cloneFile.Decls[0].(*ast.FuncDecl)
+	clone, isFunction := cloneFile.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		return nil, fail("cannot clone: the clone parsed as a %T", cloneFile.Decls[0])
+	}
 	clone.Name.Name = "latentRefuse"
 	var collision bool
-	ast.Inspect(clone.Body, func(n ast.Node) bool {
-		if ident(n, "latentStop") {
+	ast.Inspect(clone.Body, func(node ast.Node) bool {
+		if ident(node, "latentStop") {
 			collision = true
 		}
 		return true
@@ -83,9 +115,9 @@ func Rewrite(source []byte) ([]byte, error) {
 		if declaration, ok := statement.(*ast.DeclStmt); ok {
 			if group, ok := declaration.Decl.(*ast.GenDecl); ok && group.Tok == token.VAR {
 				for _, spec := range group.Specs {
-					v, ok := spec.(*ast.ValueSpec)
-					if ok && printed(v.Type) == "error" {
-						for _, name := range v.Names {
+					valueSpec, ok := spec.(*ast.ValueSpec)
+					if ok && printed(valueSpec.Type) == "error" {
+						for _, name := range valueSpec.Names {
 							bindings[name.Name] = true
 						}
 					}
@@ -138,10 +170,12 @@ func Rewrite(source []byte) ([]byte, error) {
 			if _, ok := node.(*ast.FuncLit); ok {
 				return false
 			}
-			if expr, ok := node.(*ast.ExprStmt); ok {
-				if call, ok := expr.X.(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Args[0], name) {
-					if sel, ok := call.Fun.(*ast.SelectorExpr); ok && ident(sel.X, "node") && sel.Sel.Name == "ForEachChild" {
-						expr.X = ast.NewIdent("nil")
+			if expression, ok := node.(*ast.ExprStmt); ok {
+				if call, ok := expression.X.(*ast.CallExpr); ok && len(call.Args) == 1 && ident(call.Args[0], name) {
+					if selector, ok := call.Fun.(*ast.SelectorExpr); ok &&
+						ident(selector.X, "node") &&
+						selector.Sel.Name == "ForEachChild" {
+						expression.X = ast.NewIdent("nil")
 						count++
 					}
 				}
@@ -157,14 +191,16 @@ func Rewrite(source []byte) ([]byte, error) {
 		prefix := statements(`
 if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
     outerOwner := latentFindingOwner
-    latentFindingOwner = l.program.Where(node)
+    latentFindingOwner = lowering.program.Where(node)
     defer func(){ latentFindingOwner = outerOwner }()
-    if len(l.latentBodyDiagnostics(node.Body())) > 0 { latentNestedDeclarations(node.Body(), ` + name + `); return false }
+    if len(lowering.latentBodyDiagnostics(node.Body())) > 0 { ` +
+			`latentNestedDeclarations(node.Body(), ` + name + `); return false }
 } else {
-    if node.Parent != nil && node.Parent.Kind == ast.KindSourceFile { latentFindingOwner = l.program.Where(node) }
-    if node.Kind == ast.KindFunctionDeclaration && node.Parent != nil && node.Parent.Kind == ast.KindSourceFile && len(l.program.LatentDiagnosticsIn(node.Body())) > 0 { return false }
+    if node.Parent != nil && node.Parent.Kind == ast.KindSourceFile { latentFindingOwner = lowering.program.Where(node) }
+    if node.Kind == ast.KindFunctionDeclaration && node.Parent != nil && node.Parent.Kind == ast.KindSourceFile && len(lowering.program.LatentDiagnosticsIn(node.Body())) > 0 { return false }
 }
-` + fmt.Sprintf(`defer func(){ latentRecord(%s); %s = nil; node.ForEachChild(%s); latentStop = false }()`, binding, binding, name))
+` + fmt.Sprintf(`defer func(){ latentRecord(%s); %s = nil; node.ForEachChild(%s); latentStop = false }()`,
+			binding, binding, name))
 		walker.Body.List = append(prefix, walker.Body.List...)
 	}
 	// Module metadata returns are outside the visitors. Collect each directive and pragma.
@@ -178,16 +214,33 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			return nil, fail("unsupported directive loop")
 		}
 		first, ok := conditional.Body.List[0].(*ast.AssignStmt)
-		if !ok || first.Tok != token.DEFINE || len(first.Lhs) != 1 || !ident(first.Lhs[0], "directive") || len(first.Rhs) != 1 || printed(first.Rhs[0]) != "module.CommentDirectives[0]" {
+		if !ok ||
+			first.Tok != token.DEFINE ||
+			len(first.Lhs) != 1 ||
+			!ident(first.Lhs[0], "directive") ||
+			len(first.Rhs) != 1 ||
+			printed(first.Rhs[0]) != "module.CommentDirectives[0]" {
 			return nil, fail("missing directive binding")
 		}
-		clone.Body.List[index] = &ast.RangeStmt{Key: ast.NewIdent("_"), Value: ast.NewIdent("directive"), Tok: token.DEFINE, X: statements("_ = module.CommentDirectives")[0].(*ast.AssignStmt).Rhs[0], Body: &ast.BlockStmt{List: conditional.Body.List[1:]}}
+		directivesAssignment, isAssignment := statements("_ = module.CommentDirectives")[0].(*ast.AssignStmt)
+		if !isAssignment {
+			// Invariant: the fixed text is one assignment statement.
+			panic("latent refusal rewrite: the directives' assignment parsed as another statement")
+		}
+		clone.Body.List[index] = &ast.RangeStmt{
+			Key:   ast.NewIdent("_"),
+			Value: ast.NewIdent("directive"),
+			Tok:   token.DEFINE,
+			X:     directivesAssignment.Rhs[0],
+			Body:  &ast.BlockStmt{List: conditional.Body.List[1:]},
+		}
 		directives++
 	}
 	if directives != 1 {
 		return nil, fail("expected one directive scan, found %d", directives)
 	}
-	// Top-level module preflights may return only their own local err.
+	// Top-level module preflights may return only their own local error, named for the preflight
+	// (referenceRefusalError for lowering.referenceRefusal).
 	preflightReturns := map[*ast.ReturnStmt]bool{}
 	for _, statement := range clone.Body.List {
 		conditional, ok := statement.(*ast.IfStmt)
@@ -195,11 +248,11 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			continue
 		}
 		condition, ok := conditional.Cond.(*ast.BinaryExpr)
-		if !ok || condition.Op != token.NEQ || !ident(condition.X, "err") || !ident(condition.Y, "nil") {
+		if !ok || condition.Op != token.NEQ || !ident(condition.Y, "nil") {
 			continue
 		}
 		init, ok := conditional.Init.(*ast.AssignStmt)
-		if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || !ident(init.Lhs[0], "err") || len(init.Rhs) != 1 {
+		if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || len(init.Rhs) != 1 {
 			continue
 		}
 		call, ok := init.Rhs[0].(*ast.CallExpr)
@@ -207,11 +260,15 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 			continue
 		}
 		method, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || !ident(method.X, "l") {
+		if !ok || !ident(method.X, "lowering") {
+			continue
+		}
+		binding := method.Sel.Name + "Error"
+		if !ident(condition.X, binding) || !ident(init.Lhs[0], binding) {
 			continue
 		}
 		ret, ok := conditional.Body.List[0].(*ast.ReturnStmt)
-		if ok && len(ret.Results) == 1 && ident(ret.Results[0], "err") {
+		if ok && len(ret.Results) == 1 && ident(ret.Results[0], binding) {
 			preflightReturns[ret] = true
 		}
 	}
@@ -251,7 +308,12 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 	var body []ast.Stmt
 	for _, statement := range clone.Body.List {
 		conditional, ok := statement.(*ast.IfStmt)
-		if ok && conditional.Init == nil && conditional.Else == nil && printed(conditional.Cond) == "found == nil" && len(conditional.Body.List) == 1 && printed(conditional.Body.List[0]) == "found = l.refusal.deferred" {
+		if ok &&
+			conditional.Init == nil &&
+			conditional.Else == nil &&
+			printed(conditional.Cond) == "found == nil" &&
+			len(conditional.Body.List) == 1 &&
+			printed(conditional.Body.List[0]) == "found = lowering.refusal.deferred" {
 			continue
 		}
 		body = append(body, statement)
@@ -261,15 +323,15 @@ if latentFullEnabled() && node.Kind == ast.KindFunctionDeclaration {
 	clone.Body.List = append(clone.Body.List, &ast.ReturnStmt{Results: []ast.Expr{ast.NewIdent("nil")}})
 	file.Decls = append(file.Decls, clone)
 	var output bytes.Buffer
-	if err := format.Node(&output, fs, file); err != nil {
-		return nil, fail("cannot format: %v", err)
+	if nodeError := format.Node(&output, fs, file); nodeError != nil {
+		return nil, fail("cannot format: %v", nodeError)
 	}
 	return output.Bytes(), nil
 }
 
 func eraseWalks(block *ast.BlockStmt) {
 	rewriteBlocks(block, func(statement ast.Stmt) []ast.Stmt {
-		if expr, ok := statement.(*ast.ExprStmt); ok && ident(expr.X, "nil") {
+		if expression, ok := statement.(*ast.ExprStmt); ok && ident(expression.X, "nil") {
 			return nil
 		}
 		return []ast.Stmt{statement}
@@ -285,6 +347,9 @@ func collectReturns(block *ast.BlockStmt) {
 }
 
 // Only statement blocks are visited; nested function literals are separate scopes.
+//
+// Mutates: block is the clone's body or a block inside it, whose statements this rewrites in place, as the clone is
+// built to be changed.
 func rewriteBlocks(block *ast.BlockStmt, rewrite func(ast.Stmt) []ast.Stmt) {
 	var list []ast.Stmt
 	for _, statement := range block.List {

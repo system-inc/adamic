@@ -10,28 +10,38 @@ import (
 type madeUpExpression struct{}
 
 func (madeUpExpression) Type() Type { return Number }
+func (madeUpExpression) node()      {}
 
 // Inert fails closed: an operation not on its list, as one added later would be, isn't inert
 // (#qk8rztp S2c-2b, Compiler's and Adamic's ruling). Mutant: Inert's last line made `return true`.
-func TestInertFailsClosedOnAMadeUpExpression(t *testing.T) {
-	t.Parallel()
+func TestInertFailsClosedOnAMadeUpExpression(test *testing.T) {
+	test.Parallel()
 	if Inert(madeUpExpression{}) {
-		t.Fatal("a made-up expression is inert; Inert's default must be closed")
+		test.Fatal("a made-up expression is inert; Inert's default must be closed")
 	}
-	for _, expression := range []Expression{Call{}, CallClosure{}, GeneratorNext{}, Await{}, Yield{}, DynamicKeyedProperty{}, ReadTextFile{}, NodeFSFile{}} {
+	for _, expression := range []Expression{
+		Call{},
+		CallClosure{},
+		GeneratorNext{},
+		Await{},
+		Yield{},
+		DynamicKeyedProperty{},
+		ReadTextFile{},
+		NodeFsFile{},
+	} {
 		if Inert(expression) {
-			t.Errorf("%T is inert, but it runs program code or reaches the host", expression)
+			test.Errorf("%T is inert, but it runs program code or reaches the host", expression)
 		}
 	}
 	if !Inert(Read{}) || !Inert(Binary{}) || !Inert(FunctionLength{}) {
-		t.Fatal("a read, a binary operation, and a function length read must be inert")
+		test.Fatal("a read, a binary operation, and a function length read must be inert")
 	}
 }
 
 // Every name on Inert's list is an expression the IR declares, so a rename can't leave a stale entry
 // that names nothing while the renamed node falls to the closed default unnoticed.
-func TestInertNamesOnlyExpressions(t *testing.T) {
-	t.Parallel()
+func TestInertNamesOnlyExpressions(test *testing.T) {
+	test.Parallel()
 	declared := map[string]bool{}
 	for _, value := range gobTypes {
 		if _, isExpression := value.(Expression); isExpression {
@@ -40,7 +50,7 @@ func TestInertNamesOnlyExpressions(t *testing.T) {
 	}
 	for name := range inertExpressions {
 		if !declared[name] {
-			t.Errorf("Inert lists %s, which no IR expression is named", name)
+			test.Errorf("Inert lists %s, which no IR expression is named", name)
 		}
 	}
 }

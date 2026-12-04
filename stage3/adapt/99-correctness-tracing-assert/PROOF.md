@@ -58,10 +58,10 @@ census build was explicitly cancelled and is not used as evidence.
 
 All 10 normal emitted JavaScript files are compared. Exactly three hunks differ:
 
-| File | Hunk | Classification |
-| --- | --- | --- |
-| _tsc.js | `@@ -2221,7 +2221,7 @@` | stopTracing argument: tracing becomes !!tracing |
-| run.js | `@@ -2611,7 +2611,7 @@` | stopTracing argument: tracing becomes !!tracing |
+| File          | Hunk                    | Classification                                  |
+| ------------- | ----------------------- | ----------------------------------------------- |
+| _tsc.js       | `@@ -2221,7 +2221,7 @@` | stopTracing argument: tracing becomes !!tracing |
+| run.js        | `@@ -2611,7 +2611,7 @@` | stopTracing argument: tracing becomes !!tracing |
 | typescript.js | `@@ -4817,7 +4817,7 @@` | stopTracing argument: tracing becomes !!tracing |
 
 There are no additional hunks and no esbuild rename hunks. A direct byte check
@@ -103,7 +103,6 @@ all TestShard_ units. No failed subset is spliced into the successful run.
 Prepared artifact key: 992a2f82aa271647ada0e23b446f5cf9c161ee2fa63c47629d3e51a1825d2a11.
 The lane ran against frozen inputs before this final README and proof summary
 were added. Adapter code, pins and all runtime source bytes remain unchanged.
-
 
 ## Reproduction and evidence
 

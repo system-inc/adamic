@@ -44,7 +44,9 @@ At the meter's `utilities.ts:6875:9` in `getAllAccessorDeclarations`,
 The predicate obtains the name and calls the same helper:
 
 ```ts
-export function hasDynamicName(declaration: Declaration): declaration is DynamicNamedDeclaration | DynamicNamedBinaryExpression {
+export function hasDynamicName(
+    declaration: Declaration,
+): declaration is DynamicNamedDeclaration | DynamicNamedBinaryExpression {
     const name = getNameOfDeclaration(declaration);
     return !!name && isDynamicName(name);
 }
@@ -62,31 +64,33 @@ paths supply the same `accessor.name` to the same helper.
 
 ```ts
 export function isDynamicName(name: DeclarationName): boolean {
-    if (!(name.kind === SyntaxKind.ComputedPropertyName || name.kind === SyntaxKind.ElementAccessExpression)) {
+    if(!(name.kind === SyntaxKind.ComputedPropertyName || name.kind === SyntaxKind.ElementAccessExpression)) {
         return false;
     }
     const expr = isElementAccessExpression(name) ? skipParentheses(name.argumentExpression) : name.expression;
-    return !isStringOrNumericLiteralLike(expr) &&
-        !isSignedNumericLiteral(expr);
+    return !isStringOrNumericLiteralLike(expr) && !isSignedNumericLiteral(expr);
 }
 ```
 
-
 ```ts
 export function getNameOfDeclaration(declaration: Declaration | Expression | undefined): DeclarationName | undefined {
-    if (declaration === undefined) return undefined;
-    return getNonAssignedNameOfDeclaration(declaration) ||
-        (isFunctionExpression(declaration) || isArrowFunction(declaration) || isClassExpression(declaration) ? getAssignedName(declaration) : undefined);
+    if(declaration === undefined) return undefined;
+    return (
+        getNonAssignedNameOfDeclaration(declaration) ||
+        (isFunctionExpression(declaration) || isArrowFunction(declaration) || isClassExpression(declaration)
+            ? getAssignedName(declaration)
+            : undefined)
+    );
 }
 
 export function getNonAssignedNameOfDeclaration(declaration: Declaration | Expression): DeclarationName | undefined {
-    switch (declaration.kind) {
+    switch(declaration.kind) {
         case SyntaxKind.Identifier:
             return declaration as Identifier;
         case SyntaxKind.JSDocPropertyTag:
         case SyntaxKind.JSDocParameterTag: {
             const { name } = declaration as JSDocPropertyLikeTag;
-            if (name.kind === SyntaxKind.QualifiedName) {
+            if(name.kind === SyntaxKind.QualifiedName) {
                 return name.right;
             }
             break;
@@ -94,12 +98,14 @@ export function getNonAssignedNameOfDeclaration(declaration: Declaration | Expre
         case SyntaxKind.CallExpression:
         case SyntaxKind.BinaryExpression: {
             const expr = declaration as BinaryExpression | CallExpression;
-            switch (getAssignmentDeclarationKind(expr)) {
+            switch(getAssignmentDeclarationKind(expr)) {
                 case AssignmentDeclarationKind.ExportsProperty:
                 case AssignmentDeclarationKind.ThisProperty:
                 case AssignmentDeclarationKind.Property:
                 case AssignmentDeclarationKind.PrototypeProperty:
-                    return getElementOrPropertyAccessArgumentExpressionOrName((expr as BinaryExpression).left as AccessExpression);
+                    return getElementOrPropertyAccessArgumentExpressionOrName(
+                        (expr as BinaryExpression).left as AccessExpression,
+                    );
                 case AssignmentDeclarationKind.ObjectDefinePropertyValue:
                 case AssignmentDeclarationKind.ObjectDefinePropertyExports:
                 case AssignmentDeclarationKind.ObjectDefinePrototypeProperty:
@@ -118,7 +124,7 @@ export function getNonAssignedNameOfDeclaration(declaration: Declaration | Expre
         }
         case SyntaxKind.ElementAccessExpression:
             const expr = declaration as ElementAccessExpression;
-            if (isBindableStaticElementAccessExpression(expr)) {
+            if(isBindableStaticElementAccessExpression(expr)) {
                 return expr.argumentExpression;
             }
     }
@@ -137,7 +143,7 @@ for the three declaration kinds and otherwise returns `undefined`. The
 existing cast encloses the replacement conditional:
 
 ```ts
-isVariableDeclaration(result) || isPropertyDeclaration(result) || isParameter(result) ? result : undefined
+isVariableDeclaration(result) || isPropertyDeclaration(result) || isParameter(result) ? result : undefined;
 ```
 
 The locked checker reads `VariableDeclaration | ParameterDeclaration |
@@ -147,13 +153,25 @@ test. The round 1 kind comparisons admitted `Statement` in the operand type and
 have been replaced.
 
 ```ts
-const result = findAncestor(node, n => isExportAssignment(n) || isStatement(n) || isVariableDeclaration(n) || isPropertyDeclaration(n) || isParameter(n));
-if (!result) return undefined;
+const result = findAncestor(
+    node,
+    (n) =>
+        isExportAssignment(n) ||
+        isStatement(n) ||
+        isVariableDeclaration(n) ||
+        isPropertyDeclaration(n) ||
+        isParameter(n),
+);
+if(!result) return undefined;
 
-if (isExportAssignment(result)) return result;
+if(isExportAssignment(result)) return result;
 
-if (isReturnStatement(result)) {
-    return findAncestor(result, (n): n is Exclude<FunctionLikeDeclaration, ConstructorDeclaration> => isFunctionLikeDeclaration(n) && !isConstructorDeclaration(n));
+if(isReturnStatement(result)) {
+    return findAncestor(
+        result,
+        (n): n is Exclude<FunctionLikeDeclaration, ConstructorDeclaration> =>
+            isFunctionLikeDeclaration(n) && !isConstructorDeclaration(n),
+    );
 }
 ```
 
@@ -165,15 +183,13 @@ leave before the final conditional. Each remaining result therefore passed
 ```ts
 export function isStatement(node: Node): node is Statement {
     const kind = node.kind;
-    return isStatementKindButNotDeclarationKind(kind)
-        || isDeclarationStatementKind(kind)
-        || isBlockStatement(node);
+    return isStatementKindButNotDeclarationKind(kind) || isDeclarationStatementKind(kind) || isBlockStatement(node);
 }
 
 function isBlockStatement(node: Node): node is Block {
-    if (node.kind !== SyntaxKind.Block) return false;
-    if (node.parent !== undefined) {
-        if (node.parent.kind === SyntaxKind.TryStatement || node.parent.kind === SyntaxKind.CatchClause) {
+    if(node.kind !== SyntaxKind.Block) return false;
+    if(node.parent !== undefined) {
+        if(node.parent.kind === SyntaxKind.TryStatement || node.parent.kind === SyntaxKind.CatchClause) {
             return false;
         }
     }

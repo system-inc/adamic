@@ -15,13 +15,13 @@ emitter erases all of them.
 ObjectType declares five resolved slots, all optional, and ResolvedType
 redeclares them required:
 
-| Slot | ObjectType | ResolvedType |
-|---|---|---|
-| `members` | `SymbolTable \| undefined` | `SymbolTable` |
-| `properties` | `Symbol[] \| undefined` | `Symbol[]` |
-| `callSignatures` | `readonly Signature[] \| undefined` | `readonly Signature[]` |
+| Slot                  | ObjectType                          | ResolvedType           |
+| --------------------- | ----------------------------------- | ---------------------- |
+| `members`             | `SymbolTable \| undefined`          | `SymbolTable`          |
+| `properties`          | `Symbol[] \| undefined`             | `Symbol[]`             |
+| `callSignatures`      | `readonly Signature[] \| undefined` | `readonly Signature[]` |
 | `constructSignatures` | `readonly Signature[] \| undefined` | `readonly Signature[]` |
-| `indexInfos` | `readonly IndexInfo[] \| undefined` | `readonly IndexInfo[]` |
+| `indexInfos`          | `readonly IndexInfo[] \| undefined` | `readonly IndexInfo[]` |
 
 So a ResolvedType seen as ObjectType, or a `GenericType | ResolvedType` seen
 that way, is a view that can write `undefined` where ResolvedType reads a
@@ -40,11 +40,11 @@ first, writes every optional member that way:
 // dprint-ignore
 export interface ObjectType extends Type {
     objectFlags: ObjectFlags;
-    /** @internal */ readonly members?: SymbolTable | undefined;             // Properties by name
-    /** @internal */ readonly properties?: Symbol[] | undefined;             // Properties
-    /** @internal */ readonly callSignatures?: readonly Signature[] | undefined;      // Call signatures of type
+    /** @internal */ readonly members?: SymbolTable | undefined; // Properties by name
+    /** @internal */ readonly properties?: Symbol[] | undefined; // Properties
+    /** @internal */ readonly callSignatures?: readonly Signature[] | undefined; // Call signatures of type
     /** @internal */ readonly constructSignatures?: readonly Signature[] | undefined; // Construct signatures of type
-    /** @internal */ readonly indexInfos?: readonly IndexInfo[] | undefined;  // Index signatures
+    /** @internal */ readonly indexInfos?: readonly IndexInfo[] | undefined; // Index signatures
     /** @internal */ objectTypeWithoutAbstractConstructSignatures?: ObjectType;
 }
 ```
@@ -155,7 +155,10 @@ the type they're given. Each calls the creator with the same arguments, and
 nothing else in them changes:
 
 ```ts
-const type = createObjectTypeUnderConstruction(ObjectFlags.Anonymous | ObjectFlags.SingleSignatureType, signature.declaration?.symbol);
+const type = createObjectTypeUnderConstruction(
+    ObjectFlags.Anonymous | ObjectFlags.SingleSignatureType,
+    signature.declaration?.symbol,
+);
 const result = createObjectTypeUnderConstruction(ObjectFlags.Anonymous, type.symbol);
 ```
 
@@ -304,7 +307,7 @@ already holds as `type`.
 import:
 
 ```ts
-import type { ObjectTypeUnderConstruction } from "./types.js";
+import type { ObjectTypeUnderConstruction } from './types.js';
 ```
 
 The one import from `./_namespaces/ts.js` keeps its bytes. Later adaptations
@@ -338,14 +341,14 @@ J-jwgad54 counted the writes to the five slots in apply's tree at main
 932a6344, checker-resolved over all 605 src roots. It found 24, all in
 checker.ts. Upstream line numbers:
 
-| Writer | Lines | Receiver | After 77 |
-|---|---|---|---|
-| createObjectType | :5555 to :5559 | ObjectType, fresh | ObjectTypeUnderConstruction, in createObjectTypeUnderConstruction, its creation cast |
-| setStructuredTypeMembers | :5653 to :5659, six writes | ResolvedType | unchanged |
-| getBaseTypes' reset, in resolveBaseTypesOfClass | :13369 | InterfaceType | ObjectTypeUnderConstruction, by assertion |
-| resolveAnonymousTypeMembers | :14662, :14683 | AnonymousType | ResolvedType, setStructuredTypeMembers' result (#38kdd4d) |
-| getOrCreateTypeFromSignature | :16664 to :16668 | createObjectType's return | ObjectTypeUnderConstruction, from createObjectTypeUnderConstruction |
-| getTypeWithoutSignatures | :21255 to :21259 | createObjectType's return | ObjectTypeUnderConstruction, from createObjectTypeUnderConstruction; the regression below, closed by #2gf0k9w |
+| Writer                                          | Lines                      | Receiver                  | After 77                                                                                                      |
+| ----------------------------------------------- | -------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| createObjectType                                | :5555 to :5559             | ObjectType, fresh         | ObjectTypeUnderConstruction, in createObjectTypeUnderConstruction, its creation cast                          |
+| setStructuredTypeMembers                        | :5653 to :5659, six writes | ResolvedType              | unchanged                                                                                                     |
+| getBaseTypes' reset, in resolveBaseTypesOfClass | :13369                     | InterfaceType             | ObjectTypeUnderConstruction, by assertion                                                                     |
+| resolveAnonymousTypeMembers                     | :14662, :14683             | AnonymousType             | ResolvedType, setStructuredTypeMembers' result (#38kdd4d)                                                     |
+| getOrCreateTypeFromSignature                    | :16664 to :16668           | createObjectType's return | ObjectTypeUnderConstruction, from createObjectTypeUnderConstruction                                           |
+| getTypeWithoutSignatures                        | :21255 to :21259           | createObjectType's return | ObjectTypeUnderConstruction, from createObjectTypeUnderConstruction; the regression below, closed by #2gf0k9w |
 
 There were no writes with a key that isn't a literal, none through `any`, and
 no `Object.assign` or other property road onto an ObjectType. After the edit,
@@ -411,14 +414,14 @@ that grows.
 Measured on J-gb2pzgn (adaptation at 2c950a95, scratch measure `scratch-77/`
 beside it, on a sealed box), with 77 present (after) and dropped (before):
 
-| Measurement | Before | After |
-|---|---:|---:|
-| Writes to the five slots, all of src, checker-resolved | 24, 15 through plain ObjectType | 24: 18 through the view, 6 through ResolvedType, 0 through plain ObjectType |
-| Writes with a key that isn't a literal, through `any`, or by `Object.assign` | 0 | 0 |
-| Stock tsc diagnostics, all upstream src | the same set | the same set, 0 TS2540 new |
-| The meter's latent total | 3,926 | 3,910 |
-| The object family (a ResolvedType view of ObjectType writing undefined) | 21 | 0 |
-| Lane, whole, on the after tree | | 398 units, 106,366 pass, the plan's 1 fail |
+| Measurement                                                                  |                          Before |                                                                       After |
+| ---------------------------------------------------------------------------- | ------------------------------: | --------------------------------------------------------------------------: |
+| Writes to the five slots, all of src, checker-resolved                       | 24, 15 through plain ObjectType | 24: 18 through the view, 6 through ResolvedType, 0 through plain ObjectType |
+| Writes with a key that isn't a literal, through `any`, or by `Object.assign` |                               0 |                                                                           0 |
+| Stock tsc diagnostics, all upstream src                                      |                    the same set |                                                  the same set, 0 TS2540 new |
+| The meter's latent total                                                     |                           3,926 |                                                                       3,910 |
+| The object family (a ResolvedType view of ObjectType writing undefined)      |                              21 |                                                                           0 |
+| Lane, whole, on the after tree                                               |                                 |                                  398 units, 106,366 pass, the plan's 1 fail |
 
 `stage3-lane-byte-comparisons` passed with `typescript.d.ts` byte-identical,
 and `shard-plan.json`'s runtime holds. That measure is of 77 before #2gf0k9w,

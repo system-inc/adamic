@@ -11,6 +11,7 @@ it, as a reader that finds TypeScript by where it points would.
 Run: `go test -count=1 ./internal/submodules/`, sealed, at the mutant's commit 1978dc70e2 (Loom job J-s0hcrvf).
 
 Red, exit 1, three tests:
+
 - `TestSubmodulePathFindsTypeScriptBeforeTheMove`
 - `TestSubmodulePathFindsTypeScriptAfterTheMove`
 - `TestSubmodulePathRefusesANameTwiceAtOneDepth`

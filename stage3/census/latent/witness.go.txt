@@ -63,7 +63,7 @@ func latentWriteWitnesses(ctx context.Context, program *load.Program, records []
 		func() {
 			checked, release := program.Checker(ctx, file)
 			defer release()
-			base := &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
+			base := &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checked, result: &ir.Program{}, this: -1, functionIndex: -1}
 			registered := false
 			resetOwner := os.Getenv("LATENT_MUTANT_WITNESS_RESET_OWNER") == "1"
 			observe := func(call *ast.Node, owner string) {

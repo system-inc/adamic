@@ -14,37 +14,45 @@ import (
 
 // numbersCommand bounds each owned child, including its compiler descendants. It returns the command's context with it,
 // for childguard.Capture to end the reads by.
-func numbersCommand(t *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	return numbersCommandContext(t, ctx, cancel, name, arguments...), ctx
+func numbersCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	return numbersCommandContext(test, timeoutContext, cancel, name, arguments...), timeoutContext
 }
 
 // Shared setup has no deadline; cancellation still kills the process group.
-func numbersSetupCommand(t *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
-	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
-	return numbersCommandContext(t, ctx, cancel, name, arguments...), ctx
+func numbersSetupCommand(test *testing.T, name string, arguments ...string) (*exec.Cmd, context.Context) {
+	test.Helper()
+	cancelContext, cancel := context.WithCancel(context.Background())
+	return numbersCommandContext(test, cancelContext, cancel, name, arguments...), cancelContext
 }
 
-func numbersCommandContext(t *testing.T, ctx context.Context, cancel context.CancelFunc, name string, arguments ...string) *exec.Cmd {
-	t.Helper()
-	command := exec.CommandContext(ctx, name, arguments...)
+func numbersCommandContext(
+	test *testing.T,
+	callerContext context.Context,
+	cancel context.CancelFunc,
+	name string,
+	arguments ...string,
+) *exec.Cmd {
+	test.Helper()
+	command := exec.CommandContext(callerContext, name, arguments...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error {
 		if command.Process == nil {
 			return os.ErrProcessDone
 		}
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
+		killError := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+		if errors.Is(killError, syscall.ESRCH) {
 			return os.ErrProcessDone
 		}
-		return err
+		return killError
 	}
-	t.Cleanup(func() {
+	test.Cleanup(func() {
 		cancel()
 		if command.Process != nil && command.ProcessState == nil {
-			_ = command.Cancel()
+			if cancelError := command.Cancel(); cancelError != nil && !errors.Is(cancelError, os.ErrProcessDone) {
+				test.Errorf("killing %s's process group: %v", name, cancelError)
+			}
 		}
 	})
 	return command
@@ -55,24 +63,29 @@ func numbersCommandContext(t *testing.T, ctx context.Context, cancel context.Can
 // the child exited, so a port, Node, leaks or probe run that had finished could fail its shard under load (#n3gk22h's
 // shape). Capture has no stall guard, and the runs lose nothing by it: childguard.Run's windows (two minutes of
 // silence, thirty before the first byte) are longer than the command's 90 s deadline, which ends a hung run sooner.
-func numbersExecute(t *testing.T, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	command, ctx := numbersCommand(t, name, arguments...)
+func numbersExecute(test *testing.T, environment []string, name string, arguments ...string) run {
+	test.Helper()
+	command, commandContext := numbersCommand(test, name, arguments...)
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(commandContext, command)
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if captureError != nil && !errors.As(captureError, &exitError) {
+		test.Fatalf("running %s: %v", name, captureError)
 	}
 	return run{stdout: stdout, stderr: stderr, exitCode: command.ProcessState.ExitCode()}
 }
-func numbersOnNode(t *testing.T, path string, arguments ...string) run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
+func numbersOnNode(test *testing.T, path string, arguments ...string) run {
+	test.Helper()
+	runner, absolutePathError := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	return numbersExecute(t, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
+	return numbersExecute(
+		test,
+		nil,
+		"node",
+		append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...,
+	)
 }

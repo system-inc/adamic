@@ -8,9 +8,9 @@
 // only which locals that piece of the program reads and which one it defines. That is all single
 // assignment asks.
 //
-// The analyses are lifted from cohere's high-level IR (cohere/internal/lint/ecmascript/
+// The analyses are lifted from cohere's high-level IR (cohere/internal/typescript_language/ecmascript/
 // high_level_intermediate_representation), which ports the React Compiler's. Names that mean the same
-// thing there keep cohere's spelling, so a lifted pass reads side by side with its original; ssa.go,
+// thing there keep cohere's spelling, so a lifted pass reads side by side with its original; ssa_builder.go,
 // ssa_eliminate.go, ssa_verify.go and graph.go say what changed from cohere's and why.
 //
 // # Which locals are values here
@@ -47,34 +47,6 @@ type EvaluationOrder uint32
 // DeclarationId names one variable across every value it takes: the IR's local index, plus one, so
 // that zero is never a variable. A temporary with no variable of its own has zero.
 type DeclarationId uint32
-
-// Function is one IR function (or the program's top level) as a control-flow graph.
-type Function struct {
-	// Name is the IR function's name, or "main" for the top level, for reading only.
-	Name string
-
-	// Program is the IR program the function is from: its locals' types, and the statements its
-	// instructions point back at.
-	Program *ir.Program
-
-	// Params are the parameters the graph tracks, in order, defined on entry.
-	Params []Place
-
-	// Entry is the block control begins at.
-	Entry BlockId
-
-	// Blocks are the basic blocks, in reverse postorder after Finalize.
-	Blocks []*BasicBlock
-
-	// Instructions is the flat instruction table. Blocks hold indices into it.
-	Instructions []*Instruction
-
-	// Identifiers names every value. Indexed by IdentifierId.
-	Identifiers []*Identifier
-
-	blocksById map[BlockId]*BasicBlock
-	nextBlock  BlockId
-}
 
 // BasicBlock is a straight-line run of instructions ending in exactly one terminal.
 type BasicBlock struct {
@@ -224,6 +196,9 @@ func Suspends(terminal Terminal) bool {
 	switch terminal.(type) {
 	case *Suspend, *Yield:
 		return true
+	case *Goto, *If, *Return, *Unreachable, *MayThrow, *Throw, *Choose:
+		// Each of these goes on within the same run of the function, or leaves it for good.
+		return false
 	}
 	return false
 }
@@ -231,44 +206,6 @@ func Suspends(terminal Terminal) bool {
 // NewFunction makes an empty function ready to build.
 func NewFunction(name string) *Function {
 	return &Function{Name: name, blocksById: map[BlockId]*BasicBlock{}, nextBlock: 1}
-}
-
-// NewBlock appends a block and returns it.
-func (f *Function) NewBlock() *BasicBlock {
-	block := &BasicBlock{Id: f.nextBlock}
-	f.nextBlock++
-	f.Blocks = append(f.Blocks, block)
-	f.blocksById[block.Id] = block
-	return block
-}
-
-// Block returns the block with the given id, and false for one that isn't there (InvalidBlock, or
-// one Finalize removed as unreachable).
-func (f *Function) Block(id BlockId) (*BasicBlock, bool) {
-	block, ok := f.blocksById[id]
-	return block, ok
-}
-
-// NewIdentifier mints a new value of a variable.
-func (f *Function) NewIdentifier(name string, declaration DeclarationId) *Identifier {
-	identifier := &Identifier{Id: IdentifierId(len(f.Identifiers)), Declaration: declaration, Name: name}
-	f.Identifiers = append(f.Identifiers, identifier)
-	return identifier
-}
-
-// AddInstruction appends an instruction to the table and to a block.
-func (f *Function) AddInstruction(block *BasicBlock, instruction *Instruction) InstructionId {
-	id := InstructionId(len(f.Instructions))
-	instruction.Id = id
-	f.Instructions = append(f.Instructions, instruction)
-	block.Instructions = append(block.Instructions, id)
-	return id
-}
-
-// PlaceString renders a place as its variable's name and its value's id.
-func (f *Function) PlaceString(place Place) string {
-	identifier := f.Identifiers[place.Identifier]
-	return fmt.Sprintf("%s$%d", identifier.Name, identifier.Id)
 }
 
 // EachInstructionPlacePointer visits an instruction's places, uses first, so a pass may rewrite them.
@@ -287,11 +224,15 @@ func EachInstructionPlace(instruction *Instruction, visit func(place Place, role
 }
 
 // EachTerminalPlace visits a terminal's places: none, as EachTerminalPlacePointer says.
-func EachTerminalPlace(terminal Terminal, visit func(place Place, role PlaceRole)) {}
+func EachTerminalPlace(terminal Terminal, visit func(place Place, role PlaceRole)) {
+	// No terminal holds a place, so there is nothing to visit.
+}
 
 // EachTerminalPlacePointer visits a terminal's places. Adamic's terminals hold none: whatever a
 // branch tests or a return returns is read by an instruction just before it.
-func EachTerminalPlacePointer(terminal Terminal, visit func(place *Place, role PlaceRole)) {}
+func EachTerminalPlacePointer(terminal Terminal, visit func(place *Place, role PlaceRole)) {
+	// No terminal holds a place, so there is nothing to visit.
+}
 
 // EachSuccessor visits every block control can go to next.
 func EachSuccessor(terminal Terminal, visit func(block BlockId)) {
@@ -315,6 +256,8 @@ func EachSuccessor(terminal Terminal, visit func(block BlockId)) {
 		}
 	case *Return, *Unreachable, *Throw:
 	default:
+		// Invariant: every Terminal is named above, so only a nil terminal reaches here, and a finished block never
+		// holds one.
 		panic(fmt.Sprintf("flow: no successors known for %T", terminal))
 	}
 }
@@ -329,6 +272,7 @@ func throwsTo(block *BasicBlock, successor BlockId) bool {
 	// Build always continues in a new block, so the two edges are never one. If they were, the one
 	// edge would carry both the definition and its absence, and no single value could say which.
 	if throws.Next == successor {
+		// Invariant: Build always continues a MayThrow in a new block, so its two edges never meet.
 		panic(fmt.Sprintf("flow: bb%d's MayThrow goes on and throws to the same block", block.Id))
 	}
 	return true

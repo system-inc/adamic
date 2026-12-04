@@ -8,16 +8,16 @@ rule to the private factory return and internal command-line options.
 
 The coordinates below are at 6f38d763, after the full base apply.
 
-| Family | Compiler file and coordinates | Result |
-| --- | --- | --- |
-| 68 | factory/nodeFactory.ts:2444:22, 2450:16, 2460:16 | Built |
-| 105 | commandLineParser.ts:2595:32, 3854:78 | Built |
-| 106 | tsbuildPublic.ts:1852:18, 1852:72 | Status writer |
-| 108 | checker.ts:22095:44, 22097:127 | Public predicate |
-| 223 | commandLineParser.ts:2590:86 | Built |
-| 224 | commandLineParser.ts:1906:66 | Built |
-| 225 | commandLineParser.ts:2107:63 | Built |
-| 227 | checker.ts:28648:55 | Public flags and writers |
+| Family | Compiler file and coordinates                    | Result                   |
+| ------ | ------------------------------------------------ | ------------------------ |
+| 68     | factory/nodeFactory.ts:2444:22, 2450:16, 2460:16 | Built                    |
+| 105    | commandLineParser.ts:2595:32, 3854:78            | Built                    |
+| 106    | tsbuildPublic.ts:1852:18, 1852:72                | Status writer            |
+| 108    | checker.ts:22095:44, 22097:127                   | Public predicate         |
+| 223    | commandLineParser.ts:2590:86                     | Built                    |
+| 224    | commandLineParser.ts:1906:66                     | Built                    |
+| 225    | commandLineParser.ts:2107:63                     | Built                    |
+| 227    | checker.ts:28648:55                              | Public flags and writers |
 
 The private createUnionOrIntersectionTypeNode worker initializes the
 node through its existing mutable view. Its return now names the union

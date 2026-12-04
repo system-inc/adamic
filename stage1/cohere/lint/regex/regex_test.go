@@ -23,32 +23,57 @@ import (
 	"testing"
 )
 
-func run(t *testing.T, cwd, command string, args ...string) []byte {
-	t.Helper()
-	c := exec.Command(command, args...)
-	c.Dir = cwd
+func run(test *testing.T, cwd, command string, arguments ...string) []byte {
+	test.Helper()
+	process := exec.Command(command, arguments...)
+	process.Dir = cwd
 	if !strings.ContainsRune(command, filepath.Separator) {
 		// A bare name (node) is a tool: the one internal/toolchain resolves, with a tool's environment, not PATH's, run
 		// in cwd with PWD to match. A program a test built (an oracle, the native runner) runs as named, with this
 		// process's environment.
-		c = toolchain.CommandIn(cwd, command, args...)
+		process = toolchain.CommandIn(cwd, command, arguments...)
 	}
-	var out, err bytes.Buffer
-	c.Stdout = &out
-	c.Stderr = &err
-	if e := c.Run(); e != nil || err.Len() != 0 {
-		t.Fatalf("%s: %v stderr=%s", command, e, err.String())
+	var out bytes.Buffer
+	var stderr bytes.Buffer
+	process.Stdout = &out
+	process.Stderr = &stderr
+	if runError := process.Run(); runError != nil || stderr.Len() != 0 {
+		test.Fatalf("%s: %v stderr=%s", command, runError, stderr.String())
 	}
 	return out.Bytes()
 }
 
+// absolute is path made absolute against the working directory, failing test when that can't be read.
+func absolute(test *testing.T, path string) string {
+	test.Helper()
+	resolved, absolutePathError := filepath.Abs(path)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	return resolved
+}
+
 // backends are the runner's answers on source Node, emitted JS and sanitized native, the last two built ahead by
 // runnerProduct from the same source tree.
-func backends(t *testing.T, root, product string) [][]byte {
-	t.Helper()
+func backends(test *testing.T, root, product string) [][]byte {
+	test.Helper()
 	entry := filepath.Join(root, "testdata/runner.a")
-	repository, _ := filepath.Abs("../../../..")
-	return [][]byte{run(t, root, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), entry), run(t, root, "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), filepath.Join(product, "runner.js")), run(t, root, filepath.Join(product, "runner"))}
+	repository := absolute(test, "../../../..")
+	return [][]byte{run(
+		test,
+		root,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		entry,
+	), run(
+		test,
+		root,
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		filepath.Join(product, "runner.js"),
+	), run(test, root, filepath.Join(product, "runner"))}
 }
 
 // translationMutant is the one translation character TestFixedPatterns changes in patterns.a.
@@ -56,40 +81,22 @@ var translationMutant = [2]string{"/PaginationInput(", "/PaginationInputBROKEN("
 
 // writeTranslationMutant writes the runner's source tree into directory with translationMutant applied.
 func writeTranslationMutant(directory string) error {
-	if e := os.MkdirAll(filepath.Join(directory, "testdata"), 0755); e != nil {
-		return e
+	if createDirectoryError := os.MkdirAll(filepath.Join(directory, "testdata"), 0o755); createDirectoryError != nil {
+		return createDirectoryError
 	}
 	for _, name := range []string{"patterns.a", "testdata/runner.a", "testdata/corpus.a"} {
-		content, e := os.ReadFile(name)
-		if e != nil {
-			return e
+		content, readError := os.ReadFile(name)
+		if readError != nil {
+			return readError
 		}
 		if name == "patterns.a" {
 			content = bytes.Replace(content, []byte(translationMutant[0]), []byte(translationMutant[1]), 1)
 		}
-		if e := os.WriteFile(filepath.Join(directory, name), content, 0644); e != nil {
-			return e
+		if writeError := os.WriteFile(filepath.Join(directory, name), content, 0o644); writeError != nil {
+			return writeError
 		}
 	}
 	return nil
-}
-
-// runnerProduct is testdata/runner.a lowered once to emitted JS (runner.js) and a sanitized native binary (runner),
-// built ahead so the unit only runs them. With mutant, it is built from writeTranslationMutant's tree, which the
-// product also holds (mutant/) for source Node. Its key is the runner's three sources, every file go list says the
-// lowering and building packages compile (GoInputs: their sources, embedded runtime and modules, Go and C), the
-// mutation, clang and the native flags. Each is looked up once per process.
-func runnerProduct(t *testing.T, mutant bool) string {
-	t.Helper()
-	product := &runnerProducts[0]
-	if mutant {
-		product = &runnerProducts[1]
-	}
-	product.once.Do(func() { product.directory = buildRunnerProduct(t, mutant) })
-	if product.directory == "" {
-		t.Fatal("runner product lookup did not complete")
-	}
-	return product.directory
 }
 
 // runnerProducts are the real runner's product and the mutant's, each looked up once.
@@ -98,38 +105,81 @@ var runnerProducts [2]struct {
 	directory string
 }
 
-func buildRunnerProduct(t *testing.T, mutant bool) string {
-	t.Helper()
-	compiler, e := buildcache.GoInputs("regex-runner", "./internal/load ./internal/lower ./internal/javascript ./internal/native", nil, nil)
-	if e != nil {
-		t.Fatal(e)
+// runnerProduct is testdata/runner.a lowered once to emitted JS (runner.js) and a sanitized native binary (runner),
+// built ahead so the unit only runs them. With mutant, it is built from writeTranslationMutant's tree, which the
+// product also holds (mutant/) for source Node. Its key is the runner's three sources, every file go list says the
+// lowering and building packages compile (GoInputs: their sources, embedded runtime and modules, Go and C), the
+// mutation, clang and the native flags. Each is looked up once per process.
+func runnerProduct(test *testing.T, mutant bool) string {
+	test.Helper()
+	product := &runnerProducts[0]
+	if mutant {
+		product = &runnerProducts[1]
 	}
-	inputs := buildcache.Inputs{Name: "regex-runner", Files: slices.Concat([]string{"stage1/cohere/lint/regex/patterns.a", "stage1/cohere/lint/regex/testdata/runner.a", "stage1/cohere/lint/regex/testdata/corpus.a"}, compiler.Files), Flags: slices.Concat(compiler.Flags, native_runtime.Flags(native_runtime.Options{Sanitize: true}), []string{"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT")}), Toolchain: slices.Concat(compiler.Toolchain, []string{buildcache.CompilerReport("clang")})}
+	product.once.Do(func() { product.directory = buildRunnerProduct(test, mutant) })
+	if product.directory == "" {
+		test.Fatal("runner product lookup did not complete")
+	}
+	return product.directory
+}
+
+func buildRunnerProduct(test *testing.T, mutant bool) string {
+	test.Helper()
+	compiler, goInputsError := buildcache.GoInputs(
+		"regex-runner",
+		"./internal/load ./internal/lower ./internal/javascript ./internal/native",
+		nil,
+		nil,
+	)
+	if goInputsError != nil {
+		test.Fatal(goInputsError)
+	}
+	inputs := buildcache.Inputs{
+		Name: "regex-runner",
+		Files: slices.Concat([]string{
+			"stage1/cohere/lint/regex/patterns.a",
+			"stage1/cohere/lint/regex/testdata/runner.a",
+			"stage1/cohere/lint/regex/testdata/corpus.a",
+		}, compiler.Files),
+		Flags: slices.Concat(
+			compiler.Flags,
+			native_runtime.Flags(native_runtime.Options{Sanitize: true}),
+			[]string{"ADAMIC_NATIVE_SPLIT=" + os.Getenv("ADAMIC_NATIVE_SPLIT")},
+		),
+		Toolchain: slices.Concat(compiler.Toolchain, []string{buildcache.CompilerReport("clang")}),
+	}
 	if mutant {
 		inputs.Name = "regex-runner-mutant"
-		inputs.Flags = append(inputs.Flags, "mutant "+strconv.Quote(translationMutant[0])+" "+strconv.Quote(translationMutant[1]))
+		inputs.Flags = append(
+			inputs.Flags,
+			"mutant "+strconv.Quote(translationMutant[0])+" "+strconv.Quote(translationMutant[1]),
+		)
 	}
-	return buildcache.Product(t, inputs, func(directory string) error {
-		root, e := filepath.Abs(".")
-		if e != nil {
-			return e
+	return buildcache.Product(test, inputs, func(directory string) error {
+		root, absolutePathError := filepath.Abs(".")
+		if absolutePathError != nil {
+			return absolutePathError
 		}
 		if mutant {
 			root = filepath.Join(directory, "mutant")
-			if e := writeTranslationMutant(root); e != nil {
-				return e
+			if writeTranslationMutantError := writeTranslationMutant(root); writeTranslationMutantError != nil {
+				return writeTranslationMutantError
 			}
 		}
-		p, e := load.Load([]string{filepath.Join(root, "testdata/runner.a")})
-		if e != nil {
-			return e
+		program, loadError := load.Load([]string{filepath.Join(root, "testdata/runner.a")})
+		if loadError != nil {
+			return loadError
 		}
-		ir, e := lower.Lower(context.Background(), p)
-		if e != nil {
-			return e
+		ir, lowerError := lower.Lower(context.Background(), program)
+		if lowerError != nil {
+			return lowerError
 		}
-		if e := os.WriteFile(filepath.Join(directory, "runner.js"), []byte(javascript.JavaScript(ir)), 0644); e != nil {
-			return e
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "runner.js"),
+			[]byte(javascript.JavaScript(ir)),
+			0o644,
+		); writeError != nil {
+			return writeError
 		}
 		return native.Build(native.C(ir), filepath.Join(directory, "runner"), native_runtime.Options{Sanitize: true})
 	})
@@ -137,98 +187,138 @@ func buildRunnerProduct(t *testing.T, mutant bool) string {
 
 // cohereProgram is one of testdata's Go programs built in cohere's module, where it ran with go run: a product built
 // ahead, so the unit only runs it (#5qykzj5).
-func cohereProgram(t *testing.T, file, output string) string {
-	t.Helper()
-	return oracles.Program(t, file, output)
+func cohereProgram(test *testing.T, file, output string) string {
+	test.Helper()
+	return oracles.Program(test, file, output)
 }
 
-func firstRow(a, b []byte) int {
-	left := strings.Split(string(a), "\n")
-	right := strings.Split(string(b), "\n")
-	for i, s := range left {
-		if i >= len(right) || s != right[i] {
-			n, _ := strconv.Atoi(strings.Split(s, ":")[0])
-			return n
+// firstDifference names the first row where a and b differ: the id of the pattern its row number names, or the row
+// itself when it doesn't start with a row number of ids, or that b runs on past a's end.
+func firstDifference(ids []string, got, want []byte) string {
+	left := strings.Split(string(got), "\n")
+	right := strings.Split(string(want), "\n")
+	for index, text := range left {
+		if index >= len(right) || text != right[index] {
+			number, atoiError := strconv.Atoi(strings.Split(text, ":")[0])
+			if atoiError != nil || number < 0 || number >= len(ids) {
+				return "row " + strconv.Quote(text)
+			}
+			return ids[number]
 		}
 	}
-	return 0
+	return "rows past the expected output's end"
 }
 
-func TestFixedPatterns(t *testing.T) {
-	t.Parallel()
-	root, _ := filepath.Abs(".")
-	cohere, _ := filepath.Abs("../../../../cohere")
-	expected := run(t, cohere, cohereProgram(t, "testdata/oracle.go", "regex-oracle"), filepath.Join(root, "table.json"), filepath.Join(root, "testdata/corpus.json"))
+func TestFixedPatterns(test *testing.T) {
+	test.Parallel()
+	root := absolute(test, ".")
+	cohere := absolute(test, "../../../../cohere")
+	expected := run(
+		test,
+		cohere,
+		cohereProgram(test, "testdata/oracle.go", "regex-oracle"),
+		filepath.Join(root, "table.json"),
+		filepath.Join(root, "testdata/corpus.json"),
+	)
 	var rows []struct {
-		ID      string  `json:"id"`
+		Id      string  `json:"id"`
 		Pattern *string `json:"go_pattern"`
 	}
-	data, _ := os.ReadFile("table.json")
-	if e := json.Unmarshal(data, &rows); e != nil {
-		t.Fatal(e)
+	data, readError := os.ReadFile("table.json")
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	ids := []string{}
-	for _, r := range rows {
-		if r.Pattern != nil {
-			ids = append(ids, r.ID)
+	for _, row := range rows {
+		if row.Pattern != nil {
+			ids = append(ids, row.Id)
 		}
 	}
-	for backend, actual := range backends(t, root, runnerProduct(t, false)) {
+	for backend, actual := range backends(test, root, runnerProduct(test, false)) {
 		if !bytes.Equal(expected, actual) {
-			t.Fatalf("backend %d differs: %s", backend, ids[firstRow(expected, actual)])
+			test.Fatalf("backend %d differs: %s", backend, firstDifference(ids, expected, actual))
 		}
 	}
-	t.Logf("%d fixed patterns, %d match records, %d identical bytes on Go, Node, emitted JS and sanitized native", len(ids), bytes.Count(expected, []byte("\n")), len(expected))
-	mutant := runnerProduct(t, true)
-	for backend, actual := range backends(t, filepath.Join(mutant, "mutant"), mutant) {
+	test.Logf(
+		"%d fixed patterns, %d match records, %d identical bytes on Go, Node, emitted JS and sanitized native",
+		len(ids),
+		bytes.Count(expected, []byte("\n")),
+		len(expected),
+	)
+	mutant := runnerProduct(test, true)
+	for backend, actual := range backends(test, filepath.Join(mutant, "mutant"), mutant) {
 		if bytes.Equal(expected, actual) {
-			t.Fatalf("translation mutant escaped backend %d", backend)
+			test.Fatalf("translation mutant escaped backend %d", backend)
 		}
-		t.Logf("translation mutant caught by byte comparison on backend %d: %s", backend, ids[firstRow(expected, actual)])
+		test.Logf(
+			"translation mutant caught by byte comparison on backend %d: %s",
+			backend,
+			firstDifference(ids, expected, actual),
+		)
 	}
 }
-func TestDynamicPatternGap(t *testing.T) {
-	t.Parallel()
-	entry, _ := filepath.Abs("testdata/dynamic_gap.a")
-	repository, _ := filepath.Abs("../../../..")
-	out := run(t, ".", "node", "--disable-warning=ExperimentalWarning", filepath.Join(repository, "oracle/node.mjs"), entry, "TODO")
+func TestDynamicPatternGap(test *testing.T) {
+	test.Parallel()
+	entry := absolute(test, "testdata/dynamic_gap.a")
+	repository := absolute(test, "../../../..")
+	out := run(
+		test,
+		".",
+		"node",
+		"--disable-warning=ExperimentalWarning",
+		filepath.Join(repository, "oracle/node.mjs"),
+		entry,
+		"TODO",
+	)
 	if string(out) != "true\n" {
-		t.Fatalf("Node %q", out)
+		test.Fatalf("Node %q", out)
 	}
-	p, e := load.Load([]string{entry})
-	if e != nil {
-		t.Fatal(e)
+	program, loadError := load.Load([]string{entry})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, e = lower.Lower(context.Background(), p)
-	if e == nil || !strings.Contains(e.Error(), "RegExp with a nonconstant pattern") {
-		t.Fatalf("expected named native gap, got %v", e)
+	_, lowerError := lower.Lower(context.Background(), program)
+	if lowerError == nil || !strings.Contains(lowerError.Error(), "RegExp with a nonconstant pattern") {
+		test.Fatalf("expected named native gap, got %v", lowerError)
 	}
-	t.Log(e)
+	test.Log(lowerError)
 }
 
-func TestOptionDialectGap(t *testing.T) {
-	t.Parallel()
-	root, _ := filepath.Abs(".")
-	cohere, _ := filepath.Abs("../../../../cohere")
-	goAnswer := run(t, cohere, cohereProgram(t, "testdata/option_dialects.go", "regex-option-dialects"))
-	nodeAnswer := run(t, root, "node", filepath.Join(root, "testdata/option_dialects.mjs"))
+func TestOptionDialectGap(test *testing.T) {
+	test.Parallel()
+	root := absolute(test, ".")
+	cohere := absolute(test, "../../../../cohere")
+	goAnswer := run(test, cohere, cohereProgram(test, "testdata/option_dialects.go", "regex-option-dialects"))
+	nodeAnswer := run(test, root, "node", filepath.Join(root, "testdata/option_dialects.mjs"))
 	expectedGo := "\\s\tfalse\na$\tfalse\n(?i)todo\ttrue\n\\p{Greek}\ttrue\na\\z\ttrue\n(?P<word>a)\ttrue\n"
 	expectedNode := "\\s\ttrue\na$\tfalse\n(?i)todo\tSyntaxError\n\\p{Greek}\tSyntaxError\na\\z\tSyntaxError\n(?P<word>a)\tSyntaxError\n"
 	if string(goAnswer) != expectedGo || string(nodeAnswer) != expectedNode {
-		t.Fatalf("dialect observations changed: Go %q Node %q", goAnswer, nodeAnswer)
+		test.Fatalf("dialect observations changed: Go %q Node %q", goAnswer, nodeAnswer)
 	}
-	t.Logf("raw new RegExp(pattern, u) differs from accepted Go options on five of six named controls; Go=%q Node=%q", goAnswer, nodeAnswer)
+	test.Logf(
+		"raw new RegExp(pattern, u) differs from accepted Go options on five of six named controls; Go=%q Node=%q",
+		goAnswer,
+		nodeAnswer,
+	)
 }
 
-func TestInventoryMatchesPinnedSource(t *testing.T) {
-	t.Parallel()
-	cohere, _ := filepath.Abs("../../../../cohere")
-	actual := run(t, cohere, cohereProgram(t, "testdata/inventory.go", "regex-inventory"), filepath.Join(cohere, "internal/lint/rules"))
-	expected, err := os.ReadFile("sites.json")
-	if err != nil {
-		t.Fatal(err)
+func TestInventoryMatchesPinnedSource(test *testing.T) {
+	test.Parallel()
+	cohere := absolute(test, "../../../../cohere")
+	actual := run(
+		test,
+		cohere,
+		cohereProgram(test, "testdata/inventory.go", "regex-inventory"),
+		filepath.Join(cohere, "internal/typescript_language/rules"),
+	)
+	expected, readError := os.ReadFile("sites.json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !bytes.Equal(expected, actual) {
-		t.Fatal("regexp census drifted from pinned cohere AST; regenerate and review the table")
+		test.Fatal("regexp census drifted from pinned cohere AST; regenerate and review the table")
 	}
 }

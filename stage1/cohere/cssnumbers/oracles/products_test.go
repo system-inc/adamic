@@ -5,29 +5,29 @@ import (
 	"testing"
 )
 
-func TestMain(m *testing.M) {
-	if err := os.Chdir(".."); err != nil {
-		panic(err)
+func TestMain(suite *testing.M) {
+	if chdirError := os.Chdir(".."); chdirError != nil {
+		panic(chdirError)
 	}
 	EnableProductProduction()
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
-func TestProduct_CSSNumbersGoOracle(t *testing.T) { t.Parallel(); Printer(t) }
-func TestProduct_CSSNumbersGoAnswers(t *testing.T) {
-	t.Parallel()
-	c := Enumerate(t)
-	p := Printer(t)
-	FullAnswers(t, p, nil, Input(c.Texts), Identity(t, p))
+func TestProduct_CssNumbersGoOracle(test *testing.T) { test.Parallel(); Printer(test) }
+func TestProduct_CssNumbersGoAnswers(test *testing.T) {
+	test.Parallel()
+	corpus := Enumerate(test)
+	printer := Printer(test)
+	FullAnswers(test, printer, nil, Input(corpus.Texts), Identity(test, printer))
 }
-func TestProduct_CSSNumbersGoBatchAnswers(t *testing.T) {
-	t.Parallel()
-	c := Enumerate(t)
-	p := Printer(t)
-	BatchAnswers(t, p, Identity(t, p), BatchCases(c))
+func TestProduct_CssNumbersGoBatchAnswers(test *testing.T) {
+	test.Parallel()
+	corpus := Enumerate(test)
+	printer := Printer(test)
+	BatchAnswers(test, printer, Identity(test, printer), BatchCases(corpus))
 }
-func TestProduct_CSSNumbersGoRawAnswers(t *testing.T) {
-	t.Parallel()
-	c := Enumerate(t)
-	p := Printer(t)
-	RawAnswers(t, p, Identity(t, p), RawCases(c))
+func TestProduct_CssNumbersGoRawAnswers(test *testing.T) {
+	test.Parallel()
+	corpus := Enumerate(test)
+	printer := Printer(test)
+	RawAnswers(test, printer, Identity(test, printer), RawCases(corpus))
 }

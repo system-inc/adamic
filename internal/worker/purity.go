@@ -26,10 +26,17 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 			return fmt.Errorf("impure: holds workers:KvNamespace")
 		}
 
-		if err := walk(reflect.ValueOf(program.Functions[index].Body)); err != nil {
+		if walkError := walk(reflect.ValueOf(program.Functions[index].Body)); walkError != nil {
 			function := program.Functions[index]
 			position := function.Position
-			return fmt.Errorf("%s:%d:%d: %s: %w", position.File, position.Line, position.Column, function.Name, err)
+			return fmt.Errorf(
+				"%s:%d:%d: %s: %w",
+				position.File,
+				position.Line,
+				position.Column,
+				function.Name,
+				walkError,
+			)
 		}
 		return nil
 	}
@@ -49,7 +56,7 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 				return fmt.Errorf("calls console")
 			case ir.ReadTextFile, ir.WriteTextFile, ir.ReadDirectory, ir.FileStatus, ir.ProgramArguments:
 				return fmt.Errorf("calls adamic I/O (%T)", node)
-			case ir.NodeFSFile:
+			case ir.NodeFsFile:
 				return fmt.Errorf("impure: host operation %s", node.Operation)
 			case ir.NodeHostCall:
 				return fmt.Errorf("impure: host operation %s.%s", node.Module, node.Member)
@@ -62,23 +69,28 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 			case ir.Read:
 				return global(node.Local)
 			case ir.Assign:
-				if err := global(node.Local); err != nil {
-					return err
+				if globalError := global(node.Local); globalError != nil {
+					return globalError
 				}
 			case ir.Call:
 				for _, target := range program.CallTargets(node) {
-					if err := inspect(target); err != nil {
-						return err
+					if inspectError := inspect(target); inspectError != nil {
+						return inspectError
 					}
 				}
 			case ir.CallClosure, ir.ArrayMap, ir.ArrayVisit, ir.ArrayReduce, ir.ArrayFrom, ir.MapForEach, ir.ArraySort:
-				targets := program.ClosureTargets(node.(ir.Expression))
+				expression, isExpression := node.(ir.Expression)
+				if !isExpression {
+					// Fails closed like an unreviewed operation: a body purity can't read is refused, never passed.
+					return fmt.Errorf("compiler bug: %T is a closure call but not an ir.Expression", node)
+				}
+				targets := program.ClosureTargets(expression)
 				if targets.Unknown {
 					return fmt.Errorf("calls an unbounded function value")
 				}
 				for _, target := range targets.Functions {
-					if err := inspect(target); err != nil {
-						return err
+					if inspectError := inspect(target); inspectError != nil {
+						return inspectError
 					}
 				}
 			case ir.GeneratorNext:
@@ -87,30 +99,30 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 				// inspected here: every body of Functions, since any of them may have made the
 				// frame, and one impure body makes the step impure (#qk8rztp S3c-2).
 				for _, function := range node.Functions {
-					if err := inspect(function); err != nil {
-						return err
+					if inspectError := inspect(function); inspectError != nil {
+						return inspectError
 					}
 				}
 			case ir.IteratorNext:
 				// A hand-driven next() steps a generator as GeneratorNext does, and a collection's
 				// iterator by the runtime's own next.
-				if err := inspect(node.Function); err != nil {
-					return err
+				if inspectError := inspect(node.Function); inspectError != nil {
+					return inspectError
 				}
 			case ir.ObjectLiteral:
 				// A spread runs every getter its source may own, the set lowering reads off the
 				// accessor registry, never a test of the source's type (Memory's and Compiler's
 				// ruling on #qk8rztp S2c-2b), so each must be pure.
 				for _, getter := range node.SpreadGetters {
-					if err := inspect(getter); err != nil {
-						return err
+					if inspectError := inspect(getter); inspectError != nil {
+						return inspectError
 					}
 				}
 			case ir.RegExpCall:
 				if node.Replacement != nil {
 					return fmt.Errorf("calls an unbounded function value")
 				}
-			case ir.JSONEncode:
+			case ir.JsonEncode:
 				// Lowering refuses an operand that bears a getter, so the encoding reads the
 				// value's fields and runs nothing of the program's.
 			default:
@@ -126,21 +138,24 @@ func CheckPure(program *ir.Program, function int, capabilities map[ir.SourcePosi
 			}
 		case reflect.Struct:
 			for index := 0; index < value.NumField(); index++ {
-				if err := walk(value.Field(index)); err != nil {
-					return err
+				if walkError := walk(value.Field(index)); walkError != nil {
+					return walkError
 				}
 			}
 		case reflect.Slice, reflect.Array:
 			for index := 0; index < value.Len(); index++ {
-				if err := walk(value.Index(index)); err != nil {
-					return err
+				if walkError := walk(value.Index(index)); walkError != nil {
+					return walkError
 				}
 			}
 		}
 		return nil
 	}
-	if err := inspect(function); err != nil {
-		return fmt.Errorf("worker: refused Wasm function %w; fix: remove I/O and module-global access and use statically known callees", err)
+	if inspectError := inspect(function); inspectError != nil {
+		return fmt.Errorf(
+			"worker: refused Wasm function %w; fix: remove I/O and module-global access and use statically known callees",
+			inspectError,
+		)
 	}
 	return nil
 }

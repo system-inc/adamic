@@ -64,8 +64,7 @@ until its own slice.
 `member:["ts","DiagnosticRelatedInformation","file"|"start"|"length"]#0`, each
 the original property signature with `ReadonlyKeyword` added and nothing else.
 `shard-plan.json`'s runtime hash moves with the sanction, and
-`stage3/lane/test_check.py` counts 276 sanctioned API changes, three more than
-273.
+`stage3/lane/test_check.py` counts 276 sanctioned API changes, three more than 273.
 
 ## Measured, from J-4m3dv80
 
@@ -74,12 +73,12 @@ where the same edit ran as `71-scratch-diagnostic-slots`, after
 70-readonly-views and before 71-writable-views. 71-writable-views edits none of
 the three members.
 
-| Measurement | Before | After |
-|---|---:|---:|
-| TS2540 new in after, over all 747 upstream src files | | 0 |
-| The meter's latent total | 4,138 | 3,940 |
-| Refusal family 4 | 192 | 0 |
-| Lane units failing, whole lane on the after tree | | 1 |
+| Measurement                                          | Before | After |
+| ---------------------------------------------------- | -----: | ----: |
+| TS2540 new in after, over all 747 upstream src files |        |     0 |
+| The meter's latent total                             |  4,138 | 3,940 |
+| Refusal family 4                                     |    192 |     0 |
+| Lane units failing, whole lane on the after tree     |        |     1 |
 
 The one failing lane unit was `stage3-lane-byte-comparisons`, with
 "unsanctioned API declaration" for the three members, since the scratch carried

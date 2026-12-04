@@ -1,0 +1,35 @@
+import { allowedNames, vocabulary } from './policy_data.a';
+import { Word } from './word.a';
+
+// The policy is prepared in vocabulary order once, never mutated by a walk.
+export class Policy {
+    readonly allowed: Set<string> = new Set<string>();
+    readonly whole: Map<string, Word> = new Map<string, Word>();
+    readonly early: Word[] = [];
+    readonly suffix: Word[] = [];
+    readonly late: Word[] = [];
+    readonly segment: Word[] = [];
+    constructor() {
+        for(const text of allowedNames) {
+            this.allowed.add(text);
+        }
+        for(const entry of vocabulary) {
+            const item = new Word(entry);
+            if(entry[3] !== '') {
+                this.whole.set(item.word, item);
+            }
+            if(entry[4] === 'early') {
+                this.early.push(item);
+            }
+            if(entry[6] === 'true') {
+                this.suffix.push(item);
+            }
+            if(entry[4] === 'late') {
+                this.late.push(item);
+            }
+            if(entry[10] === 'true') {
+                this.segment.push(item);
+            }
+        }
+    }
+}

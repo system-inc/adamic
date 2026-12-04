@@ -14,7 +14,7 @@ import (
 )
 
 type typeAwarePlan struct {
-	h        *harness
+	harness  *harness
 	expected []string
 	shards   []sixShard
 }
@@ -26,194 +26,219 @@ type typeAwarePlanEntry struct {
 
 var typeAwarePlans sync.Map
 
-func newTypeAwarePlan(t *testing.T, h *harness, expected []string, shards []sixShard, required int) *typeAwarePlan {
-	t.Helper()
+func newTypeAwarePlan(
+	test *testing.T,
+	harness *harness,
+	expected []string,
+	shards []sixShard,
+	required int,
+) *typeAwarePlan {
+	test.Helper()
 	if len(shards) != required {
-		t.Fatalf("enumerated shard count %d differs from declared %d", len(shards), required)
+		test.Fatalf("enumerated shard count %d differs from declared %d", len(shards), required)
 	}
-	if err := sixUnion(expected, shards); err != nil {
-		t.Fatal(err)
+	if sixUnionError := sixUnion(expected, shards); sixUnionError != nil {
+		test.Fatal(sixUnionError)
 	}
-	t.Logf("six-union count=%d unique=%d shards=%d", len(expected), len(expected), len(shards))
-	t.Logf("split-setup elapsed_s=%.6f builds=shared-once", time.Since(h.setupStarted).Seconds())
-	return &typeAwarePlan{h: h, expected: expected, shards: shards}
+	test.Logf("six-union count=%d unique=%d shards=%d", len(expected), len(expected), len(shards))
+	test.Logf("split-setup elapsed_s=%.6f builds=shared-once", time.Since(harness.setupStarted).Seconds())
+	return &typeAwarePlan{harness: harness, expected: expected, shards: shards}
 }
-func typeAwareTopPlan(t *testing.T, key string) *typeAwarePlan {
-	t.Helper()
+func typeAwareTopPlan(test *testing.T, key string) *typeAwarePlan {
+	test.Helper()
 	stored, _ := typeAwarePlans.LoadOrStore(key, &typeAwarePlanEntry{})
-	entry := stored.(*typeAwarePlanEntry)
+	entry, isEntry := stored.(*typeAwarePlanEntry)
+	if !isEntry {
+		// Invariant: typeAwareTopPlan is the only writer of typeAwarePlans, and it stores only *typeAwarePlanEntry.
+		test.Fatalf("plan %s: typeAwarePlans holds a %T, not a plan entry", key, stored)
+	}
 	entry.once.Do(func() {
 		// Any selected shard prepares this plan once per process, without a
 		// setup watchdog. Its own-work deadline starts after preparation.
 		if key == "planted" {
-			entry.plan = typeAwarePlantedPlan(t)
+			entry.plan = typeAwarePlantedPlan(test)
 		} else if key == "six" {
-			entry.plan = prepareSixRuleAgreementAndMutants(t)
+			entry.plan = prepareSixRuleAgreementAndMutants(test)
 		} else {
-			entry.plan = prepareTypeAwareAgreementAndMutants(t)
+			entry.plan = prepareTypeAwareAgreementAndMutants(test)
 		}
 	})
 	if entry.plan == nil {
-		t.Fatal("shared shard setup did not complete")
+		test.Fatal("shared shard setup did not complete")
 	}
 	return entry.plan
 }
-func typeAwareTopShard(t *testing.T, key string, index int) {
-	t.Helper()
-	plan := typeAwareTopPlan(t, key)
-	defer typeAwareDeadline(t, t.Name())()
+func typeAwareTopShard(test *testing.T, key string, index int) {
+	test.Helper()
+	plan := typeAwareTopPlan(test, key)
+	defer typeAwareDeadline(test, test.Name())()
 	shard := plan.shards[index]
-	directory := filepath.Join(productDirectory, "top-shards", t.Name())
-	if err := os.MkdirAll(directory, 0755); err != nil {
-		t.Fatal(err)
+	directory := filepath.Join(productDirectory, "top-shards", test.Name())
+	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	h := &harness{t: t, repository: plan.h.repository, directory: directory, parallel: true}
+	harness := &harness{test: test, repository: plan.harness.repository, directory: directory, parallel: true}
 	started := time.Now()
 	defer func() {
-		t.Logf("six-shard name=shard-%03d content=%s cases=%d elapsed_s=%.6f", index, shard.name, len(shard.ids), time.Since(started).Seconds())
+		test.Logf(
+			"six-shard name=shard-%03d content=%s cases=%d elapsed_s=%.6f",
+			index,
+			shard.name,
+			len(shard.ids),
+			time.Since(started).Seconds(),
+		)
 	}()
-	shard.run(h)
+	shard.run(harness)
 }
-func typeAwareTopUnion(t *testing.T, key string) {
-	t.Helper()
-	plan := typeAwareTopPlan(t, key)
-	defer typeAwareDeadline(t, t.Name())()
+func typeAwareTopUnion(test *testing.T, key string) {
+	test.Helper()
+	plan := typeAwareTopPlan(test, key)
+	defer typeAwareDeadline(test, test.Name())()
 	if len(plan.expected) == 0 {
-		t.Fatal("empty shard corpus")
+		test.Fatal("empty shard corpus")
 	}
-	if err := sixUnion(plan.expected, plan.shards); err != nil {
-		t.Fatal(err)
+	if sixUnionError := sixUnion(plan.expected, plan.shards); sixUnionError != nil {
+		test.Fatal(sixUnionError)
 	}
-	t.Logf("six-union count=%d unique=%d shards=%d", len(plan.expected), len(plan.expected), len(plan.shards))
+	test.Logf("six-union count=%d unique=%d shards=%d", len(plan.expected), len(plan.expected), len(plan.shards))
 }
 
 // Corrupt one case and run the actual selected top-level leaf in a child.
 // Precisely the owning leaf must fail; another slice must remain green.
-func typeAwarePlantedPlan(t *testing.T) *typeAwarePlan {
+func typeAwarePlantedPlan(test *testing.T) *typeAwarePlan {
 	var shards []sixShard
-	for i := range 2 {
-		id := fmt.Sprintf("file.ts/%d", i)
-		shards = append(shards, sixShard{name: fmt.Sprintf("planted-%d", i), ids: []string{id}, run: func(h *harness) {
-			want := []byte("file\t" + id + "\n")
-			got := append([]byte(nil), want...)
-			if i == 1 && os.Getenv("ADAMIC_TYPEAWARE_TOP_PLANTED") == "1" {
-				got[0] = 'X'
-			}
-			if err := sixOutputError(h.t.Name(), want, got, nil); err != nil {
-				h.t.Fatal(err)
-			}
-		}})
+	for index := range 2 {
+		id := fmt.Sprintf("file.ts/%d", index)
+		shards = append(
+			shards,
+			sixShard{name: fmt.Sprintf("planted-%d", index), ids: []string{id}, run: func(harness *harness) {
+				want := []byte("file\t" + id + "\n")
+				got := append([]byte(nil), want...)
+				if index == 1 && os.Getenv("ADAMIC_TYPEAWARE_TOP_PLANTED") == "1" {
+					got[0] = 'X'
+				}
+				if outputError := sixOutputError(harness.test.Name(), want, got, nil); outputError != nil {
+					harness.test.Fatal(outputError)
+				}
+			}},
+		)
 	}
-	return newTypeAwarePlan(t, &harness{setupStarted: time.Now()}, []string{"file.ts/0", "file.ts/1"}, shards, 2)
+	return newTypeAwarePlan(test, &harness{setupStarted: time.Now()}, []string{"file.ts/0", "file.ts/1"}, shards, 2)
 }
-func TestTypeAwareTopPlanted_000(t *testing.T) { t.Parallel(); typeAwareTopShard(t, "planted", 0) }
-func TestTypeAwareTopPlanted_001(t *testing.T) { t.Parallel(); typeAwareTopShard(t, "planted", 1) }
-func TestTypeAwareTopShardPlantedFailure(t *testing.T) {
-	t.Parallel()
-	for i := range 2 {
-		ctx, cancel := context.WithTimeout(context.Background(), typeAwareChildLimit)
-		name := fmt.Sprintf("TestTypeAwareTopPlanted_%03d", i)
-		command := typeAwareContextCommand(ctx, os.Args[0], "-test.run=^"+name+"$", "-test.v")
+func TestTypeAwareTopPlanted_000(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "planted", 0)
+}
+func TestTypeAwareTopPlanted_001(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "planted", 1)
+}
+func TestTypeAwareTopShardPlantedFailure(test *testing.T) {
+	test.Parallel()
+	for index := range 2 {
+		timeoutContext, cancel := context.WithTimeout(context.Background(), typeAwareChildLimit)
+		name := fmt.Sprintf("TestTypeAwareTopPlanted_%03d", index)
+		command := typeAwareContextCommand(timeoutContext, os.Args[0], "-test.run=^"+name+"$", "-test.v")
 		command.Env = append(os.Environ(), "ADAMIC_TYPEAWARE_TOP_PLANTED=1")
 		// Read through childguard.Capture, to its end with no WaitDelay deciding when, so a nonholding leaf that passed
 		// but was slow to drain under load never reads as failed, and the holding leaf's message is never cut short.
-		stdout, stderr, err := childguard.Capture(ctx, command)
+		stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 		output := append(stdout, stderr...)
 		cancel()
-		if i == 0 && err != nil {
-			t.Fatalf("nonholding leaf failed: %v %s", err, output)
+		if index == 0 && captureError != nil {
+			test.Fatalf("nonholding leaf failed: %v %s", captureError, output)
 		}
-		if i == 1 && (err == nil || !bytes.Contains(output, []byte("shard "+name+" mismatch"))) {
-			t.Fatalf("holding leaf did not catch planted failure: %v %s", err, output)
+		if index == 1 && (captureError == nil || !bytes.Contains(output, []byte("shard "+name+" mismatch"))) {
+			test.Fatalf("holding leaf did not catch planted failure: %v %s", captureError, output)
 		}
 	}
 }
 
-func TestTypeAwareAgreementAndMutantsUnion(t *testing.T) {
-	t.Parallel()
-	typeAwareTopUnion(t, "typeaware")
+func TestTypeAwareAgreementAndMutantsUnion(test *testing.T) {
+	test.Parallel()
+	typeAwareTopUnion(test, "typeaware")
 }
-func TestTypeAwareAgreementAndMutants_000(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 0)
+func TestTypeAwareAgreementAndMutants_000(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 0)
 }
-func TestTypeAwareAgreementAndMutants_001(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 1)
+func TestTypeAwareAgreementAndMutants_001(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 1)
 }
-func TestTypeAwareAgreementAndMutants_002(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 2)
+func TestTypeAwareAgreementAndMutants_002(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 2)
 }
-func TestTypeAwareAgreementAndMutants_003(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 3)
+func TestTypeAwareAgreementAndMutants_003(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 3)
 }
-func TestTypeAwareAgreementAndMutants_004(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 4)
+func TestTypeAwareAgreementAndMutants_004(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 4)
 }
-func TestTypeAwareAgreementAndMutants_005(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 5)
+func TestTypeAwareAgreementAndMutants_005(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 5)
 }
-func TestTypeAwareAgreementAndMutants_006(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 6)
+func TestTypeAwareAgreementAndMutants_006(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 6)
 }
-func TestTypeAwareAgreementAndMutants_007(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 7)
+func TestTypeAwareAgreementAndMutants_007(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 7)
 }
-func TestTypeAwareAgreementAndMutants_008(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 8)
+func TestTypeAwareAgreementAndMutants_008(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 8)
 }
-func TestTypeAwareAgreementAndMutants_009(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 9)
+func TestTypeAwareAgreementAndMutants_009(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 9)
 }
-func TestTypeAwareAgreementAndMutants_010(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 10)
+func TestTypeAwareAgreementAndMutants_010(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 10)
 }
-func TestTypeAwareAgreementAndMutants_011(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 11)
+func TestTypeAwareAgreementAndMutants_011(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 11)
 }
-func TestTypeAwareAgreementAndMutants_012(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 12)
+func TestTypeAwareAgreementAndMutants_012(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 12)
 }
-func TestTypeAwareAgreementAndMutants_013(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 13)
+func TestTypeAwareAgreementAndMutants_013(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 13)
 }
-func TestTypeAwareAgreementAndMutants_014(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 14)
+func TestTypeAwareAgreementAndMutants_014(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 14)
 }
-func TestTypeAwareAgreementAndMutants_015(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 15)
+func TestTypeAwareAgreementAndMutants_015(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 15)
 }
-func TestTypeAwareAgreementAndMutants_016(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 16)
+func TestTypeAwareAgreementAndMutants_016(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 16)
 }
-func TestTypeAwareAgreementAndMutants_017(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 17)
+func TestTypeAwareAgreementAndMutants_017(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 17)
 }
-func TestTypeAwareAgreementAndMutants_018(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 18)
+func TestTypeAwareAgreementAndMutants_018(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 18)
 }
-func TestTypeAwareAgreementAndMutants_019(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 19)
+func TestTypeAwareAgreementAndMutants_019(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 19)
 }
-func TestTypeAwareAgreementAndMutants_020(t *testing.T) {
-	t.Parallel()
-	typeAwareTopShard(t, "typeaware", 20)
+func TestTypeAwareAgreementAndMutants_020(test *testing.T) {
+	test.Parallel()
+	typeAwareTopShard(test, "typeaware", 20)
 }

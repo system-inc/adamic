@@ -27,47 +27,71 @@ const unionViewLiterals = "interface StringLit { readonly flags: 1; readonly val
 // lowersAndAgreesWithNodeAs does and on the sanitized native. It lowers the row itself first, so a refusal names
 // the row: the mutants of union_view_strict_mutants_test.go are caught by those words, and the compiler bug of a
 // hand-off that registered checks (unionViewHandOffRegistered) is told apart from any other stop.
-func unionViewStrictAgrees(t *testing.T, name, source, stdout string) {
-	t.Helper()
-	path := writeAgreementSource(t, "main.ts", source)
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func unionViewStrictAgrees(test *testing.T, name, source, stdout string) {
+	test.Helper()
+	path := writeAgreementSource(test, "main.ts", source)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := Lower(context.Background(), checked)
+	program, lowerError := Lower(context.Background(), checked)
 	switch {
-	case err != nil && strings.Contains(err.Error(), unionViewHandOffRegistered):
-		t.Fatalf("union view strict row %s met the compiler bug: %v", name, err)
-	case err != nil:
-		t.Fatalf("union view strict row %s was refused: %v", name, err)
+	case lowerError != nil && strings.Contains(lowerError.Error(), unionViewHandOffRegistered):
+		test.Fatalf("union view strict row %s met the compiler bug: %v", name, lowerError)
+	case lowerError != nil:
+		test.Fatalf("union view strict row %s was refused: %v", name, lowerError)
 	}
-	agreeEntry(t, path, program, 0, nil, nil)
-	if code, out, errs := brandedNative(t, program); code != 0 || out != stdout {
-		t.Fatalf("union view strict row %s natively: exit %d, stdout %q, stderr %.300q; want %q, as Node prints", name, code, out, errs, stdout)
+	agreeEntry(test, path, program, 0, nil, nil)
+	if code, out, errs := brandedNative(test, program); code != 0 || out != stdout {
+		test.Fatalf(
+			"union view strict row %s natively: exit %d, stdout %q, stderr %.300q; want %q, as Node prints",
+			name,
+			code,
+			out,
+			errs,
+			stdout,
+		)
 	}
 }
 
 // unionViewStrictStops lowers a lie and holds the sanitized native to a loud stop before anything prints, as
 // cast_untagged_union_test.go's lie rows do, and, where javaScript is set, the JavaScript backend too, each in
 // the runtime's panic words.
-func unionViewStrictStops(t *testing.T, name, source string, javaScript bool) {
-	t.Helper()
-	program, err := lowerSourceAs(t, source, ".ts")
-	if err != nil {
-		t.Fatalf("union view strict row %s was refused: %v", name, err)
+func unionViewStrictStops(test *testing.T, name, source string, javaScript bool) {
+	test.Helper()
+	program, lowerSourceAsError := lowerSourceAs(test, source, ".ts")
+	if lowerSourceAsError != nil {
+		test.Fatalf("union view strict row %s was refused: %v", name, lowerSourceAsError)
 	}
-	if code, stdout, stderr := brandedNative(t, program); code == 0 || stdout != "" || !strings.Contains(stderr, "adamic: panic: ") {
-		t.Fatalf("union view strict row %s natively: exit %d, stdout %q, stderr %.300q; want a loud stop before anything prints, where Node prints the lie", name, code, stdout, stderr)
+	if code, stdout, stderr := brandedNative(
+		test,
+		program,
+	); code == 0 || stdout != "" || !strings.Contains(stderr, "adamic: panic: ") {
+		test.Fatalf(
+			"union view strict row %s natively: exit %d, stdout %q, stderr %.300q; want a loud stop before anything prints, where Node prints the lie",
+			name,
+			code,
+			stdout,
+			stderr,
+		)
 	}
 	if !javaScript {
 		return
 	}
-	generated := filepath.Join(t.TempDir(), "generated.mjs")
-	if err := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
+	generated := filepath.Join(test.TempDir(), "generated.mjs")
+	if writeError := os.WriteFile(generated, []byte(javascript.JavaScript(program)), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	if observed := runAgreementNode(t, generated); observed.code == 0 || len(observed.stdout) != 0 || !strings.Contains(string(observed.stderr), "adamic: panic: ") {
-		t.Fatalf("union view strict row %s on the JavaScript backend: exit %d, stdout %q, stderr %.300q; want a loud stop before anything prints", name, observed.code, observed.stdout, observed.stderr)
+	if observed := runAgreementNode(test, generated); observed.code == 0 ||
+		len(observed.stdout) != 0 ||
+		!strings.Contains(string(observed.stderr), "adamic: panic: ") {
+		test.Fatalf(
+			"union view strict row %s on the JavaScript backend: exit %d, stdout %q, stderr %.300q; want a loud stop before anything prints",
+			name,
+			observed.code,
+			observed.stdout,
+			observed.stderr,
+		)
 	}
 }
 
@@ -94,39 +118,89 @@ func unionViewStrictStops(t *testing.T, name, source string, javaScript bool) {
 //
 // Mutants (union_view_strict_mutants_test.go): view ignoring the hand-off reds "array read" with its refusal, and
 // legacyView registering a view source before it hands off reds it with the compiler bug.
-func TestUnionViewStrictLowers(t *testing.T) {
-	t.Parallel()
+func TestUnionViewStrictLowers(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, stdout string }{
-		{"scalar read", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } const b: BundleInfo = { version: '1', fileNames: ['a'], errorCount: 2 }; console.log(String(f(b)));", "2\n"},
-		{"array read", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } const p: ProjectInfo = { version: '1', fileNames: ['a', 'b'], root: [0], errorCount: 0 }; console.log(String(f(p)));", "2\n"},
-		{"escape", unionViewBuildInfos + "function count(view: { readonly fileNames: readonly string[] }): number { return view.fileNames.length; } function f(info: BuildInfo): number { return count(info as BundleInfo | ProjectInfo); } const b: BundleInfo = { version: '1', fileNames: ['a', 'b', 'c'], errorCount: 0 }; console.log(String(f(b)));", "3\n"},
-		{"flags beside target", unionViewTargets + "function flagsOf(t: Type): number { return (t as Anon | Ref).flags; } console.log(String(flagsOf(ref)) + ' ' + String(flagsOf(anon)));", "4 16\n"},
-		{"target then flags", unionViewTargets + "function targetFlags(t: Type): number { const target = (t as Anon | Ref).target; return target === undefined ? -1 : target.flags; } console.log(String(targetFlags(ref)) + ' ' + String(targetFlags(anon)) + ' ' + String(targetFlags(outer)));", "8 -1 16\n"},
-		{"value of each literal", unionViewLiterals + "const s: StringLit = { flags: 1, value: 'a' }; const n: NumberLit = { flags: 2, value: 7 }; console.log(nameOf(s)); console.log(nameOf(n));", "a\n7\n"},
-		{"stale string value", unionViewLiterals + "const loose: { readonly flags: 1; readonly value: string | number } = { flags: 1, value: 5 }; console.log(nameOf(loose as StringLit));", "5\n"},
-		{"stale number value", unionViewLiterals + "const loose: { readonly flags: 2; readonly value: string | number } = { flags: 2, value: 'x' }; console.log(nameOf(loose as NumberLit));", "x\n"},
+		{
+			"scalar read",
+			unionViewBuildInfos +
+				"function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } const b: BundleInfo = { version: '1', fileNames: ['a'], errorCount: 2 }; console.log(String(f(b)));",
+			"2\n",
+		},
+		{
+			"array read",
+			unionViewBuildInfos +
+				"function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } const p: ProjectInfo = { version: '1', fileNames: ['a', 'b'], root: [0], errorCount: 0 }; console.log(String(f(p)));",
+			"2\n",
+		},
+		{
+			"escape",
+			unionViewBuildInfos +
+				"function count(view: { readonly fileNames: readonly string[] }): number { return view.fileNames.length; } function f(info: BuildInfo): number { return count(info as BundleInfo | ProjectInfo); } const b: BundleInfo = { version: '1', fileNames: ['a', 'b', 'c'], errorCount: 0 }; console.log(String(f(b)));",
+			"3\n",
+		},
+		{
+			"flags beside target",
+			unionViewTargets +
+				"function flagsOf(t: Type): number { return (t as Anon | Ref).flags; } console.log(String(flagsOf(ref)) + ' ' + String(flagsOf(anon)));",
+			"4 16\n",
+		},
+		{
+			"target then flags",
+			unionViewTargets +
+				"function targetFlags(t: Type): number { const target = (t as Anon | Ref).target; return target === undefined ? -1 : target.flags; } console.log(String(targetFlags(ref)) + ' ' + String(targetFlags(anon)) + ' ' + String(targetFlags(outer)));",
+			"8 -1 16\n",
+		},
+		{
+			"value of each literal",
+			unionViewLiterals +
+				"const s: StringLit = { flags: 1, value: 'a' }; const n: NumberLit = { flags: 2, value: 7 }; console.log(nameOf(s)); console.log(nameOf(n));",
+			"a\n7\n",
+		},
+		{
+			"stale string value",
+			unionViewLiterals +
+				"const loose: { readonly flags: 1; readonly value: string | number } = { flags: 1, value: 5 }; console.log(nameOf(loose as StringLit));",
+			"5\n",
+		},
+		{
+			"stale number value",
+			unionViewLiterals +
+				"const loose: { readonly flags: 2; readonly value: string | number } = { flags: 2, value: 'x' }; console.log(nameOf(loose as NumberLit));",
+			"x\n",
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			unionViewStrictAgrees(t, row.name, row.source, row.stdout)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			unionViewStrictAgrees(test, row.name, row.source, row.stdout)
 		})
 	}
 }
 
 // A lie read through the strict engine's union view stops loudly on both backends where Node prints it (Lower's
 // condition 3): a build info holding neither member's errorCount, and one whose fileNames is a number.
-func TestUnionViewStrictLiesStop(t *testing.T) {
-	t.Parallel()
+func TestUnionViewStrictLiesStop(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct {
 		name, source string
 		javaScript   bool
 	}{
-		{"errorCount missing", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } console.log(String(f({ version: 'v' } as BuildInfo)));", true},
-		{"fileNames a number", unionViewBuildInfos + "function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } console.log(String(f({ version: 'v', fileNames: 7, errorCount: 3 } as BuildInfo)));", true},
+		{
+			"errorCount missing",
+			unionViewBuildInfos +
+				"function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).errorCount; } console.log(String(f({ version: 'v' } as BuildInfo)));",
+			true,
+		},
+		{
+			"fileNames a number",
+			unionViewBuildInfos +
+				"function f(info: BuildInfo): number { return (info as BundleInfo | ProjectInfo).fileNames.length; } console.log(String(f({ version: 'v', fileNames: 7, errorCount: 3 } as BuildInfo)));",
+			true,
+		},
 	} {
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			unionViewStrictStops(t, row.name, row.source, row.javaScript)
+		test.Run(row.name, func(test *testing.T) {
+			test.Parallel()
+			unionViewStrictStops(test, row.name, row.source, row.javaScript)
 		})
 	}
 }

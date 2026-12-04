@@ -19,7 +19,10 @@ var graphCheckedViewFixtures = []string{
 
 func init() {
 	for _, path := range graphCheckedViewFixtures {
-		additionalFixtureCounts = append(additionalFixtureCounts, countCase{path, func(t *testing.T) (string, func() string) { return counted(t, path, false, nil, false, false) }})
+		additionalFixtureCounts = append(additionalFixtureCounts, countCase{
+			path,
+			func(test *testing.T) (string, func() string) { return counted(test, path, false, nil, false, false) },
+		})
 	}
 }
 
@@ -34,34 +37,46 @@ func init() {
 //
 // Mutant: graphAdoptionBoundary's refusal of ViewOrigins and CheckedFields put back stops every
 // fixture before it lowers.
-func TestGraphCheckedViews(t *testing.T) {
-	t.Parallel()
+func TestGraphCheckedViews(test *testing.T) {
+	test.Parallel()
 	for _, fixture := range graphCheckedViewFixtures {
-		t.Run(filepath.Base(fixture), func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, fixture))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(filepath.Base(fixture), func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, fixture))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if len(program.GraphTypes) == 0 {
-				t.Fatal("not a graph program, so it pins nothing about one")
+				test.Fatal("not a graph program, so it pins nothing about one")
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			counted := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

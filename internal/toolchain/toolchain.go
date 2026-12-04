@@ -14,36 +14,38 @@
 //
 // # Which environment
 //
-// The rule: a variable that can change what a build produces is either read by the key or not passed. A variable
-// passed that the key doesn't read must provably not change a product's bytes. Nothing else of the caller's
-// environment reaches a tool: not GIT_DIR, GIT_INDEX_FILE or GIT_WORK_TREE from a hook that runs the tests, not
-// GOROOT, GODEBUG, GOFIPS140, GO111MODULE, GOARM, GO386 or the other per-architecture variables the key doesn't ask go
-// about, not SDKROOT, LD_LIBRARY_PATH, DYLD_*, PKG_CONFIG, AR or CGO_FFLAGS, and none of adamic's own ADAMIC_* variables
-// but the shared cache's.
+// The rule: a variable that can change what a build produces is either read by the key or not passed. A variable passed
+// that the key doesn't read must provably not change a product's bytes. Nothing else of the caller's environment
+// reaches a tool: not GIT_DIR, GIT_INDEX_FILE or GIT_WORK_TREE from a hook that runs the tests, not `GOROOT`,
+// `GODEBUG`, GOFIPS140, GO111MODULE, `GOARM`, GO386 or the other per-architecture variables the key doesn't ask go
+// about, not `SDKROOT`, LD_LIBRARY_PATH, DYLD_*, PKG_CONFIG, AR or CGO_FFLAGS, and none of adamic's own ADAMIC_*
+// variables but the shared cache's.
 //
-// Env, for go (and any other tool a build runs), passes these from the caller when they are set:
+// Environment, for go (and any other tool a build runs), passes these from the caller when they are set:
 //
-//   - GoSettings, every variable buildcache's key reads through go env (GOOS, GOARCH, GOAMD64, GOARM64, GOEXPERIMENT,
-//     GOFLAGS, GOWORK, CGO_ENABLED, CC, CXX, CGO_CFLAGS, CGO_CPPFLAGS, CGO_CXXFLAGS, CGO_LDFLAGS, GOTOOLCHAIN): passed
-//     because the key asks go itself, under this same environment, what each resolves to. GOTOOLCHAIN passes as it is
-//     set (auto on the cloud boxes, so a box whose go is older than go.mod's fetches the release go.mod names, and
-//     local on Workshop's gate): the key names the release it selects, never the policy, so forcing local would fail
-//     an auto box's build without making any key truer.
-//   - Where go keeps and fetches things, which buildcache's goSetting names as locations and never values (GOCACHE,
-//     GOMODCACHE, GOPATH, GOTMPDIR, GOCACHEPROG, GOPROXY, GOSUMDB, GONOSUMDB, GONOSUMCHECK, GONOPROXY, GOPRIVATE,
-//     GOINSECURE, GOVCS, GOAUTH): a cached action is go's own content-addressed answer and a module is checked against
-//     go.sum, which the key hashes, so neither can change bytes. GOCACHEPROG's own ADAMIC_GOCACHE_* settings pass with
-//     it; cloud/gocacheprog-identity.sh proves a build through that cache is byte for byte go's own.
-//   - HOME, XDG_CACHE_HOME and XDG_CONFIG_HOME: go finds its build cache and GOPATH under them when GOCACHE and GOPATH
-//     are unset (it refuses to build with neither GOCACHE nor a home), and its telemetry under the configuration
-//     directory, which a trace classes as go's bookkeeping (buildcache's settleFacts) only where go put it. Its
-//     configuration file under them is never read (GOENV=off below), so a home holds nothing a build reads.
-//   - TMPDIR: where go and the C compiler write scratch files, removed when they finish. -trimpath and cgo's own
+//   - GoSettings, every variable buildcache's key reads through go env (`GOOS`, `GOARCH`, GOAMD64, GOARM64,
+//     `GOEXPERIMENT`, `GOFLAGS`, `GOWORK`, CGO_ENABLED, CC, CXX, CGO_CFLAGS, CGO_CPPFLAGS, CGO_CXXFLAGS, CGO_LDFLAGS,
+//     `GOTOOLCHAIN`): passed because the key asks go itself, under this same environment, what each resolves to.
+//     `GOTOOLCHAIN` passes as it is set (auto on the cloud boxes, so a box whose go is older than go.mod's fetches the
+//     release go.mod names, and local on Workshop's gate): the key names the release it selects, never the policy, so
+//     forcing local would fail an auto box's build without making any key truer.
+//   - Where go keeps and fetches things, which buildcache's goSetting names as locations and never values (`GOCACHE`,
+//     `GOMODCACHE`, `GOPATH`, `GOTMPDIR`, `GOCACHEPROG`, `GOPROXY`, `GOSUMDB`, `GONOSUMDB`, `GONOSUMCHECK`,
+//     `GONOPROXY`, `GOPRIVATE`, `GOINSECURE`, `GOVCS`, `GOAUTH`): a cached action is go's own content-addressed answer
+//     and a module is checked against go.sum, which the key hashes, so neither can change bytes. `GOCACHEPROG`'s own
+//     ADAMIC_GOCACHE_* settings pass with it; cloud/gocacheprog-identity.sh proves a build through that cache is byte
+//     for byte go's own.
+//   - `HOME`, XDG_CACHE_HOME and XDG_CONFIG_HOME: go finds its build cache and `GOPATH` under them when `GOCACHE` and
+//     `GOPATH` are unset (it refuses to build with neither `GOCACHE` nor a home), and its telemetry under the
+//     configuration directory, which a trace classes as go's bookkeeping (buildcache's settleFacts) only where go put
+//     it. Its configuration file under them is never read (`GOENV=off` below), so a home holds nothing a build reads.
+//   - `TMPDIR`: where go and the C compiler write scratch files, removed when they finish. -trimpath and cgo's own
 //     prefix maps keep the name out of the bytes.
-//   - GOCOVERDIR: where a program built with coverage writes its counters when it exits, read by nothing a build does,
-//     so it never changes a product's bytes. Passed so a covered child a test starts through Env (a test running its
-//     own binary again, os.Args[0]) writes its counters beside its parent's, where Loom's runner reads what the child
-//     executed (#2pxxnme, Node's refinement 3); dropped, the child writes none and its unit can't be narrowed.
+//   - `GOCOVERDIR`: where a program built with coverage writes its counters when it exits, read by nothing a build
+//     does, so it never changes a product's bytes. Passed so a covered child a test starts through Environment (a test
+//     running its own binary again, os.Args[0]) writes its counters beside its parent's, where Loom's runner reads what
+//     the child executed (#2pxxnme, Node's refinement 3); dropped, the child writes none and its unit can't be
+//     narrowed.
 //   - PWD: how the caller spells its working directory (/var or /private/var on a Mac). A program trusts it only once
 //     it has checked it names its own directory (os.Getwd), so a tool run elsewhere ignores it, and one run where the
 //     caller stands spells its directory as the caller does, which a workspace file naming a module by that spelling
@@ -55,44 +57,45 @@
 //   - PATH, with ADAMIC_TOOLS's bin and go/bin directories put first when they exist, as env.sh puts them: go finds
 //     the C compiler a cgo build runs on PATH, and Path must find the same one, or the key's report of the compiler
 //     would name another than the build ran. PATH is a selector whose selection the key reads (the tool's report).
-//   - TZ: the time zone a tool keeps from its caller. Without it, a Go tool, glibc and node read the machine's zone file,
-//     /etc/localtime, and a traced build keys it, so a product built where the zone is Denver misses on a box set to Los
-//     Angeles (Server, Oct 12: 742 read sets held it). A unit's environment sets TZ=UTC, and carried here it reaches
-//     every tool, which then reads no zone file at all.
+//   - TZ: the time zone a tool keeps from its caller. Without it, a Go tool, glibc and node read the machine's zone
+//     file, /etc/localtime, and a traced build keys it, so a product built where the zone is Denver misses on a box set
+//     to Los Angeles (Server, Oct 12: 742 read sets held it). A unit's environment sets TZ=UTC, and carried here it
+//     reaches every tool, which then reads no zone file at all.
 //   - DEVELOPER_DIR: on macOS it selects the Xcode whose clang /usr/bin/clang runs. Like PATH it selects, and the
 //     compiler's report the key holds is the selected one's: dropping it would build with one clang and key another.
-//   - GOMAXPROCS, GOGC and GOMEMLIMIT: how hard the go command works (its -p and the compiler's -c), never what it
-//     writes. Go builds the same bytes at any parallelism, which is why the key already drops GOFLAGS' -p.
+//   - `GOMAXPROCS`, `GOGC` and `GOMEMLIMIT`: how hard the go command works (its -p and the compiler's -c), never what
+//     it writes. Go builds the same bytes at any parallelism, which is why the key already drops `GOFLAGS`' -p.
 //   - HTTP_PROXY, HTTPS_PROXY, NO_PROXY, ALL_PROXY (either case), SSL_CERT_FILE and SSL_CERT_DIR: how a box reaches
 //     the module proxy and the toolchain download, whose content go.sum and the release's own checksum fix.
 //
 // and sets these when the caller sets neither:
 //
 //   - CC=clang and CXX=clang++, each with --target=<triple> for the build's `GOOS` and `GOARCH` (Compilers): the
-//     resolver's clang, by its name, which go finds on Env's PATH (the tools directory first, as Path finds it). Unset,
-//     go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the machine's gcc,
-//     as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same on every machine
-//     building for one platform, and buildcache keys the compiler itself by its report, its install place dropped
-//     (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom, Oct 12: one
-//     re-key of every cgo product, the run after the gate being uncached anyway.) The triple is the one native's builds
-//     pass (#5xsd2ha), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu, never for the box it runs on.
+//     resolver's clang, by its name, which go finds on Environment's PATH (the tools directory first, as Path finds
+//     it). Unset, go's default on Linux is gcc from PATH, and the naughty list's run (#eehjrv6) found cgo running the
+//     machine's gcc, as and ld in 66 units and products: a compiler no key named. By its name, a key reads CC the same
+//     on every machine building for one platform, and buildcache keys the compiler itself by its report, its install
+//     place dropped (Tool). A machine without clang fails a cgo build naming clang, and never falls back to gcc. (Loom,
+//     Oct 12: one re-key of every cgo product, the run after the gate being uncached anyway.) The triple is the one
+//     native's builds pass (#5xsd2ha), so a `GOARCH=arm64` build's cgo compiles for aarch64-linux-gnu, never for the
+//     box it runs on.
 //
 // and sets these, whatever the caller had:
 //
-//   - GOENV=off: go's configuration file (~/Library/Application Support/go/env on a Mac, ~/.config/go/env on Linux)
+//   - `GOENV=off`: go's configuration file (~/Library/Application Support/go/env on a Mac, ~/.config/go/env on Linux)
 //     is a second source of every go setting, under the home, which go env reports merged so the key read it, but no
-//     two machines share. The release's own $GOROOT/go.env (GOPROXY, GOSUMDB, GOTOOLCHAIN=auto) is still read: it is
-//     part of the release the key names.
+//     two machines share. The release's own `$GOROOT/go.env` (`GOPROXY`, `GOSUMDB`, `GOTOOLCHAIN=auto`) is still read:
+//     it is part of the release the key names.
 //   - ZERO_AR_DATE=1: Apple's ar stamps the time into an archive's symbol table, so a c-archive built twice a second
 //     apart differs (cloud/gocacheprog-identity.sh, measured Oct 9). With it, ar writes zero, and the bytes stop
 //     depending on the clock. Other archivers ignore it.
 //
-// GitEnv, for git, passes only PATH (as Env spells it), TMPDIR and DEVELOPER_DIR (/usr/bin/git on a Mac is Xcode's),
-// and sets GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 (no ~/.gitconfig, no /etc/gitconfig: their
-// core.autocrlf, filters and aliases change what git answers), core.excludesFile and core.attributesFile to /dev/null
-// (both default under the home even with no global configuration), and LC_ALL=C. No HOME: git reads nothing there it
-// needs, and without it there is nothing of the home for it to read. A git answer then depends on the repository
-// alone.
+// GitEnvironment, for git, passes only PATH (as Environment spells it), `TMPDIR` and DEVELOPER_DIR (/usr/bin/git on a
+// Mac is Xcode's), and sets GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 (no ~/.gitconfig, no /etc/gitconfig:
+// their core.autocrlf, filters and aliases change what git answers), core.excludesFile and core.attributesFile to
+// /dev/null (both default under the home even with no global configuration), and LC_ALL=C. No `HOME`: git reads nothing
+// there it needs, and without it there is nothing of the home for it to read. A git answer then depends on the
+// repository alone.
 //
 // Either takes extra settings, appended last so they win, for a caller whose request names its own environment: a
 // product's request keys every one of those itself.
@@ -109,25 +112,78 @@ import (
 )
 
 // GoSettings are the go env variables a product's key reads (buildcache's goSettings, each as goSetting keys it), and
-// Env passes each from the caller: the key asks go, under Env, what each one resolves to.
-var GoSettings = []string{"GOOS", "GOARCH", "GOAMD64", "GOARM64", "GOEXPERIMENT", "GOFLAGS", "GOWORK", "CGO_ENABLED", "CC", "CXX",
-	"CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS", "GOTOOLCHAIN"}
+// Environment passes each from the caller: the key asks go, under Environment, what each one resolves to.
+var GoSettings = []string{
+	"GOOS",
+	"GOARCH",
+	"GOAMD64",
+	"GOARM64",
+	"GOEXPERIMENT",
+	"GOFLAGS",
+	"GOWORK",
+	"CGO_ENABLED",
+	"CC",
+	"CXX",
+	"CGO_CFLAGS",
+	"CGO_CPPFLAGS",
+	"CGO_CXXFLAGS",
+	"CGO_LDFLAGS",
+	"GOTOOLCHAIN",
+}
 
 // goLocations are where go keeps and fetches things: passed, never keyed (the package doc says why).
-var goLocations = []string{"GOCACHE", "GOMODCACHE", "GOPATH", "GOTMPDIR", "GOCACHEPROG", "GOPROXY", "GOSUMDB", "GONOSUMDB",
-	"GONOSUMCHECK", "GONOPROXY", "GOPRIVATE", "GOINSECURE", "GOVCS", "GOAUTH"}
+var goLocations = []string{
+	"GOCACHE",
+	"GOMODCACHE",
+	"GOPATH",
+	"GOTMPDIR",
+	"GOCACHEPROG",
+	"GOPROXY",
+	"GOSUMDB",
+	"GONOSUMDB",
+	"GONOSUMCHECK",
+	"GONOPROXY",
+	"GOPRIVATE",
+	"GOINSECURE",
+	"GOVCS",
+	"GOAUTH",
+}
 
-// carried are the rest of what Env passes from the caller (the package doc says why for each). PATH is Env's own.
-var carried = []string{"HOME", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "TMPDIR", "GOCOVERDIR", "PWD", "TZ", "DEVELOPER_DIR", "GOMAXPROCS", "GOGC", "GOMEMLIMIT",
-	"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "no_proxy", "all_proxy", "SSL_CERT_FILE", "SSL_CERT_DIR"}
+// carried are the rest of what Environment passes from the caller (the package doc says why for each). PATH is
+// Environment's own.
+var carried = []string{
+	"HOME",
+	"XDG_CACHE_HOME",
+	"XDG_CONFIG_HOME",
+	"TMPDIR",
+	"GOCOVERDIR",
+	"PWD",
+	"TZ",
+	"DEVELOPER_DIR",
+	"GOMAXPROCS",
+	"GOGC",
+	"GOMEMLIMIT",
+	"HTTP_PROXY",
+	"HTTPS_PROXY",
+	"NO_PROXY",
+	"ALL_PROXY",
+	"http_proxy",
+	"https_proxy",
+	"no_proxy",
+	"all_proxy",
+	"SSL_CERT_FILE",
+	"SSL_CERT_DIR",
+}
 
-// gocacheSettings is the prefix of the shared Go cache's own settings (cmd/adamic-gocacheprog), passed with GOCACHEPROG.
+// gocacheSettings is the prefix of the shared Go cache's own settings (cmd/adamic-gocacheprog), passed with
+// `GOCACHEPROG`.
 const gocacheSettings = "ADAMIC_GOCACHE_"
 
-// fixed are the settings Env gives every tool, whatever the caller had.
+// fixed are the settings Environment gives every tool, whatever the caller had.
 var fixed = []string{"GOENV=off", "ZERO_AR_DATE=1"}
 
-// gitFixed are the settings GitEnv gives git, whatever the caller had: no configuration but the repository's own.
+// gitFixed are the settings GitEnvironment gives git, whatever the caller had: no configuration but the repository's
+// own.
 var gitFixed = []string{"GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
 	"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=core.excludesFile", "GIT_CONFIG_VALUE_0=" + os.DevNull,
 	"GIT_CONFIG_KEY_1=core.attributesFile", "GIT_CONFIG_VALUE_1=" + os.DevNull, "LC_ALL=C"}
@@ -146,7 +202,7 @@ func directories() []string {
 	}
 	var found []string
 	for _, directory := range []string{filepath.Join(tools, "bin"), filepath.Join(tools, "go", "bin")} {
-		if info, err := os.Stat(directory); err == nil && info.IsDir() {
+		if info, statError := os.Stat(directory); statError == nil && info.IsDir() {
 			found = append(found, directory)
 		}
 	}
@@ -161,56 +217,63 @@ func Path(name string) (string, error) {
 		return name, nil
 	}
 	for _, directory := range directories() {
-		if path, err := exec.LookPath(filepath.Join(directory, name)); err == nil {
+		if path, lookPathError := exec.LookPath(filepath.Join(directory, name)); lookPathError == nil {
 			return path, nil
 		}
 	}
 	if Sandboxed() {
 		tools := os.Getenv("ADAMIC_TOOLS")
 		if tools == "" {
-			return "", fmt.Errorf("%s: ADAMIC_SANDBOX=1 runs only tools under ADAMIC_TOOLS, and ADAMIC_TOOLS is unset", name)
+			return "", fmt.Errorf(
+				"%s: ADAMIC_SANDBOX=1 runs only tools under ADAMIC_TOOLS, and ADAMIC_TOOLS is unset",
+				name,
+			)
 		}
-		return "", fmt.Errorf("%s: ADAMIC_SANDBOX=1 runs only tools under ADAMIC_TOOLS, and neither %s nor %s holds it", name,
-			filepath.Join(tools, "bin"), filepath.Join(tools, "go", "bin"))
+		return "", fmt.Errorf(
+			"%s: ADAMIC_SANDBOX=1 runs only tools under ADAMIC_TOOLS, and neither %s nor %s holds it",
+			name,
+			filepath.Join(tools, "bin"),
+			filepath.Join(tools, "go", "bin"),
+		)
 	}
 	return exec.LookPath(name)
 }
 
-// Command is exec.Command for the program Path resolves name to, with Env. A name Path can't resolve runs as itself,
-// so the command fails as it starts, with Path's error.
+// Command is exec.Command for the program Path resolves name to, with Environment. A name Path can't resolve runs as
+// itself, so the command fails as it starts, with Path's error.
 func Command(name string, arguments ...string) *exec.Cmd {
-	path, err := Path(name)
-	if err != nil {
+	path, pathError := Path(name)
+	if pathError != nil {
 		command := exec.Command(name, arguments...)
-		command.Err = err
+		command.Err = pathError
 		return command
 	}
 	command := exec.Command(path, arguments...)
-	command.Env = Env()
+	command.Env = Environment()
 	return command
 }
 
 // CommandContextIn is CommandIn with cancellation controlled by ctx. An empty
 // directory keeps the caller's directory. Use childguard to cancel the child group.
-func CommandContextIn(ctx context.Context, directory, name string, arguments ...string) *exec.Cmd {
-	path, err := Path(name)
-	if err != nil {
+func CommandContextIn(callerContext context.Context, directory, name string, arguments ...string) *exec.Cmd {
+	path, pathError := Path(name)
+	if pathError != nil {
 		path = name
 	}
-	command := exec.CommandContext(ctx, path, arguments...)
-	command.Err = err
-	command.Env = Env()
+	command := exec.CommandContext(callerContext, path, arguments...)
+	command.Err = pathError
+	command.Env = Environment()
 	if directory != "" {
 		return in(directory, command)
 	}
 	return command
 }
 
-// GitCommand is Command for git, with GitEnv.
+// GitCommand is Command for git, with GitEnvironment.
 func GitCommand(arguments ...string) *exec.Cmd {
 	command := Command("git", arguments...)
 	if command.Err == nil {
-		command.Env = GitEnv()
+		command.Env = GitEnvironment()
 	}
 	return command
 }
@@ -227,32 +290,38 @@ func GitCommandIn(directory string, arguments ...string) *exec.Cmd {
 }
 
 // in sets command's Dir to directory and its PWD to directory's absolute path, unless it failed to resolve.
+//
+// Mutates: command the command its caller has just made and holds alone, set here to run in directory.
 func in(directory string, command *exec.Cmd) *exec.Cmd {
 	command.Dir = directory
 	if command.Err != nil {
 		return command
 	}
-	absolute, err := filepath.Abs(directory)
-	if err != nil {
-		command.Err = err
+	absolute, absolutePathError := filepath.Abs(directory)
+	if absolutePathError != nil {
+		command.Err = absolutePathError
 		return command
 	}
 	command.Env = append(command.Env, "PWD="+absolute)
 	return command
 }
 
-// Env is the environment a tool runs with: what the package doc lists, from the caller, the fixed settings, then extra.
-func Env(extra ...string) []string {
+// Environment is the environment a tool runs with: what the package doc lists, from the caller, the fixed settings,
+// then extra.
+func Environment(extra ...string) []string {
 	environment := []string{"PATH=" + searchPath()}
 	for _, setting := range os.Environ() {
 		name, _, _ := strings.Cut(setting, "=")
-		if slices.Contains(GoSettings, name) || slices.Contains(goLocations, name) || slices.Contains(carried, name) || strings.HasPrefix(name, gocacheSettings) {
+		if slices.Contains(GoSettings, name) ||
+			slices.Contains(goLocations, name) ||
+			slices.Contains(carried, name) ||
+			strings.HasPrefix(name, gocacheSettings) {
 			environment = append(environment, setting)
 		}
 	}
 	// The build's platform is the one go reads: what the caller passes, then extra's, which win.
-	c, cPlusPlus := Compilers(append(slices.Clone(environment), extra...))
-	for _, compiler := range []string{"CC=" + c, "CXX=" + cPlusPlus} {
+	forC, forCPlusPlus := Compilers(append(slices.Clone(environment), extra...))
+	for _, compiler := range []string{"CC=" + forC, "CXX=" + forCPlusPlus} {
 		if name, _, _ := strings.Cut(compiler, "="); os.Getenv(name) == "" {
 			environment = append(environment, compiler)
 		}
@@ -261,9 +330,9 @@ func Env(extra ...string) []string {
 	return append(environment, extra...)
 }
 
-// GitEnv is the environment git runs with: PATH, TMPDIR and DEVELOPER_DIR, git's configuration out of reach, then
-// extra.
-func GitEnv(extra ...string) []string {
+// GitEnvironment is the environment git runs with: PATH, `TMPDIR` and DEVELOPER_DIR, git's configuration out of reach,
+// then extra.
+func GitEnvironment(extra ...string) []string {
 	environment := []string{"PATH=" + searchPath()}
 	for _, name := range []string{"TMPDIR", "DEVELOPER_DIR"} {
 		if value, ok := os.LookupEnv(name); ok {

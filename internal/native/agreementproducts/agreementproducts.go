@@ -6,9 +6,9 @@
 // its own window and what it's handed: the C, a file of the lower agreement C (C, a product of its own, built ahead by
 // TestProduct_LowerAgreementC), and the runtime archive its features need, found first as runtimeproducts' own product.
 // It builds through native.BuildLean, which reads nothing of the process, and the code that build reaches is the files
-// it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since buildcache builds lean only for a package
-// it has reviewed (its leanCallers), and the C's build is here too, since it runs stage 0 rather than lowering in
-// process: a package that imported internal/lower couldn't be imported by lower's own tests.
+// it's keyed by (NativeFiles). The recipe is here, not in lower's tests, since buildcache builds lean only for a
+// package it has reviewed (its leanCallers), and the C's build is here too, since it runs stage 0 rather than lowering
+// in process: a package that imported internal/lower couldn't be imported by lower's own tests.
 package agreementproducts
 
 import (
@@ -29,9 +29,18 @@ import (
 
 // NativeFiles are internal/native's and internal/native_runtime's files defining everything native.BuildLean reaches,
 // which an agreement native's lean recipe keys as files: runtimeproducts' TestTheLeanBuildReachesOnlyItsDeclaredFiles
-// holds BuildLean to them, its reach into internal/native_runtime with it, and the rest of internal/native, the compiler,
-// is no input of the binary. The runtime is keyed as the archive it's handed.
-var NativeFiles = []string{"internal/native/lean_build.go", "internal/native/native.go", "internal/native/regexp_compiler_library.go", "internal/native_runtime/jobserver.go", "internal/native_runtime/library.go", "internal/native_runtime/options.go", "internal/native_runtime/target.go"}
+// holds BuildLean to them, its reach into internal/native_runtime with it, and the rest of internal/native, the
+// compiler, is no input of the binary. The runtime is keyed as the archive it's handed.
+var NativeFiles = []string{
+	"internal/native/lean_build.go",
+	"internal/native/native.go",
+	"internal/native/regexp_compiler_library.go",
+	"internal/native_runtime/jobserver.go",
+	"internal/native_runtime/library.go",
+	"internal/native_runtime/runtime_request.go",
+	"internal/native_runtime/options.go",
+	"internal/native_runtime/target.go",
+}
 
 // Product is the directory holding the native agreement binary, native, that the C at source, a file of the lower
 // agreement C (FindC), builds, linked with the runtime archive in archive (a runtimeproducts product's directory).
@@ -39,44 +48,59 @@ var NativeFiles = []string{"internal/native/lean_build.go", "internal/native/nat
 // reads the unit cache, so split on is refused.
 //
 // clang is found here, outside the build's window, as Build finds it (toolchain.Path), keyed by its report under the
-// binary's triple (buildcache.Tool, which names what it is and never where), and handed to the build by its absolute path, the third of
-// handed.Paths: a handed path never keys, so the key is the same on every machine running the same clang, and the
-// window values what it reads there by content. A Flags entry would key the path's spelling, per box.
-func Product(t testing.TB, source string, archive string, split string) string {
-	t.Helper()
+// binary's triple (buildcache.Tool, which names what it is and never where), and handed to the build by its absolute
+// path, the third of handed.Paths: a handed path never keys, so the key is the same on every machine running the same
+// clang, and the window values what it reads there by content. A Flags entry would key the path's spelling, per box.
+func Product(test testing.TB, source string, archive string, split string) string {
+	test.Helper()
 	if split == "1" {
-		t.Fatal("ADAMIC_NATIVE_SPLIT=1: an agreement native is built lean, in one translation unit (native.BuildLean)")
+		test.Fatal(
+			"ADAMIC_NATIVE_SPLIT=1: an agreement native is built lean, in one translation unit (native.BuildLean)",
+		)
 	}
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		t.Fatal(err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
-	// A C its test wrote, outside every product, is a read under the temporary directory, which a traced window can only
-	// refuse as temp not made by this run (#egjbcre): refused here first, on every machine, naming where it came from.
+	// A C its test wrote, outside every product, is a read under the temporary directory, which a traced window can
+	// only refuse as temp not made by this run (#egjbcre): refused here first, on every machine, naming where it came
+	// from.
 	if !strings.HasPrefix(buildcache.Relative(source), "<build cache>/") {
-		t.Fatalf("agreementproducts: the C at %s isn't a product's: hand a native the lower agreement C's <name>/main.c (FindC)", source)
+		test.Fatalf(
+			"agreementproducts: the C at %s isn't a product's: hand a native the lower agreement C's <name>/main.c (FindC)",
+			source,
+		)
 	}
-	code, err := os.ReadFile(source)
-	if err != nil {
-		t.Fatal(err)
+	code, readError := os.ReadFile(source)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	digest, err := archiveDigest(archive)
-	if err != nil {
-		t.Fatal(err)
+	digest, archiveDigestError := archiveDigest(archive)
+	if archiveDigestError != nil {
+		test.Fatal(archiveDigestError)
 	}
 	// clang's report is read under the triple the binary is built for, which picks clang's config files (#5xsd2ha).
-	resolved, err := native_runtime.ResolveTarget(options())
-	if err != nil {
-		t.Fatal(err)
+	resolved, resolveTargetError := native_runtime.ResolveTarget(options())
+	if resolveTargetError != nil {
+		test.Fatal(resolveTargetError)
 	}
 	inputs := buildcache.Inputs{
 		// v3: a lean build of what it's handed, keyed by its own window (#egjbcre).
-		Name:      "lower agreement native v3",
-		Files:     append(slices.Clone(NativeFiles), "internal/native/agreementproducts"),
-		Flags:     append(native_runtime.Flags(options()), fmt.Sprintf("C=%x", sha256.Sum256(code)), "archive="+digest, "ADAMIC_NATIVE_SPLIT="+split),
+		Name:  "lower agreement native v3",
+		Files: append(slices.Clone(NativeFiles), "internal/native/agreementproducts"),
+		Flags: append(
+			native_runtime.Flags(options()),
+			fmt.Sprintf("C=%x", sha256.Sum256(code)),
+			"archive="+digest,
+			"ADAMIC_NATIVE_SPLIT="+split,
+		),
 		Toolchain: append(platform(), buildcache.Tool(compiler, "--target="+resolved.Target, "--version")),
 	}
-	return buildcache.LeanProductOf(t, buildcache.Handed{Inputs: inputs, Paths: []string{source, archive, compiler}}, BuildAgreementNative)
+	return buildcache.LeanProductOf(
+		test,
+		buildcache.Handed{Inputs: inputs, Paths: []string{source, archive, compiler}},
+		BuildAgreementNative,
+	)
 }
 
 // BuildAgreementNative builds what it's handed, the C, the archive's directory and clang, into directory as native.
@@ -88,17 +112,24 @@ func BuildAgreementNative(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
 		return fmt.Errorf("agreementproducts: handed %q, want the C, the archive's directory and clang", handed.Paths)
 	}
-	jobserver, err := ccjobserver.Process()
-	if err != nil {
-		return err
+	jobserver, processError := ccjobserver.Process()
+	if processError != nil {
+		return processError
 	}
-	return native.BuildLean(handed.Paths[2], handed.Paths[0], handed.Paths[1], filepath.Join(directory, "native"), options(), jobserver)
+	return native.BuildLean(
+		handed.Paths[2],
+		handed.Paths[0],
+		handed.Paths[1],
+		filepath.Join(directory, "native"),
+		options(),
+		jobserver,
+	)
 }
 
 // options are what every agreement native is compiled with: native, unsanitized, as a user's build.
 // platform is the build's goos and goarch, toolchain.Platform of the environment, as native's builds and cgo's
-// compilers read it: a key holding this process's runtime.GOOS and runtime.GOARCH would key a cross build as the host's
-// (#5xsd2ha).
+// compilers read it: a key holding this process's `runtime.GOOS` and `runtime.GOARCH` would key a cross build as the
+// host's (#5xsd2ha).
 func platform() []string {
 	goos, goarch := toolchain.Platform(os.Environ())
 	return []string{goos, goarch}
@@ -111,18 +142,18 @@ func options() native_runtime.Options {
 // archiveDigest is the sha256 of every file the archive's directory holds, each by its name and the sha256 of what it
 // holds: so a build outside a trace, keyed by Inputs alone, keys apart on another runtime.
 func archiveDigest(directory string) (string, error) {
-	entries, err := os.ReadDir(directory)
-	if err != nil {
-		return "", err
+	entries, readDirectoryError := os.ReadDir(directory)
+	if readDirectoryError != nil {
+		return "", readDirectoryError
 	}
 	hash := sha256.New()
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() {
 			continue
 		}
-		content, err := os.ReadFile(filepath.Join(directory, entry.Name()))
-		if err != nil {
-			return "", err
+		content, readError := os.ReadFile(filepath.Join(directory, entry.Name()))
+		if readError != nil {
+			return "", readError
 		}
 		fmt.Fprintf(hash, "%s %x\n", entry.Name(), sha256.Sum256(content))
 	}

@@ -30,17 +30,18 @@ console.log(two({ n: a }));
 // reaches a view that fails at registration, and the mutant that keeps such a failure's error for the pair
 // survives here (J-51b5pqs). A view failing at registration is #3bf1yxs's to pin (Compiler's should on
 // #x2cjvy9): narrowedCheckedViews keeps only views that registered, so such a pair is asked again at each site.
-func TestEnumTagSwingSitesStopInTheirOwnUnits(t *testing.T) {
-	t.Parallel()
-	loaded, err := load.Load([]string{writeAgreementSource(t, "main.ts", enumTagSwingTwoSites)})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func TestEnumTagSwingSitesStopInTheirOwnUnits(test *testing.T) {
+	test.Parallel()
+	loaded, loadError := load.Load([]string{writeAgreementSource(test, "main.ts", enumTagSwingTwoSites)})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	program, err := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
-	if err != nil {
-		t.Fatalf("want a first-link lowering, got %v", err)
+	program, lowerWithOptionsError := LowerWithOptions(context.Background(), loaded, Options{FirstLinkTraps: true})
+	if lowerWithOptionsError != nil {
+		test.Fatalf("want a first-link lowering, got %v", lowerWithOptionsError)
 	}
-	var one, two bool
+	var one bool
+	var two bool
 	for _, trap := range program.Traps {
 		switch {
 		case strings.HasSuffix(trap.Unit, " one") && strings.Contains(trap.Site, "main.ts:8:"):
@@ -50,6 +51,6 @@ func TestEnumTagSwingSitesStopInTheirOwnUnits(t *testing.T) {
 		}
 	}
 	if !one || !two {
-		t.Fatalf("want a stop in one at line 8 and one in two at line 9, got %+v", program.Traps)
+		test.Fatalf("want a stop in one at line 8 and one in two at line 9, got %+v", program.Traps)
 	}
 }

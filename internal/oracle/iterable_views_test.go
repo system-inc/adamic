@@ -21,12 +21,12 @@ import (
 // feeds (hand_next_generator*.a, hand_next_mixed.a, hand_next_maybe_string.a): Memory's P1 to P3, a
 // generator and a collection's iterator into one parameter, and a string that may be undefined. Keys
 // and values are built, never only literals. The mutants are in testdata/iterable_views/mutants.md.
-func TestIterableViewsAgreeWithNode(t *testing.T) {
-	t.Parallel()
+func TestIterableViewsAgreeWithNode(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/iterable_views"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -34,13 +34,17 @@ func TestIterableViewsAgreeWithNode(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			// generatorAgrees holds any program to Node on every backend and to leaking nothing.
-			generatorAgrees(t, directory+"/"+entry.Name())
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	if programs != 13 {
-		t.Fatalf("%d programs in %s, want 13: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 13: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }

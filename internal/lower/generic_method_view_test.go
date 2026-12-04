@@ -17,8 +17,8 @@ class Cat extends Animal { }
 // from her attack on #q6gs98r). tsc relates a method's parameters both ways, so each of these is accepted
 // there and hands a Dog method a Cat. One signature on each side is related by rule G (#7fd51gk) and
 // refused at the narrowed parameter; an overload set stops unjudged.
-func TestAGenericMethodSeenThroughANarrowerViewStops(t *testing.T) {
-	t.Parallel()
+func TestAGenericMethodSeenThroughANarrowerViewStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source, want string }{
 		{"g1, T unused on both sides", `interface Handler { handle<T>(x: Animal): string; }
 class DogHandler { handle<T>(x: Dog): string { return x.bark(); } }
@@ -55,21 +55,25 @@ interface Handler {
 const h: Handler = new DogHandler();
 console.log(h.handle(new Cat()));
 `, "stage 0 can't lower a generic method handle "},
-		{"one class's generic method under two type arguments", `class Box<E> { put<T>(x: E): string { return "kept"; } }
+		{
+			"one class's generic method under two type arguments",
+			`class Box<E> { put<T>(x: E): string { return "kept"; } }
 const dogs: Box<Dog> = new Box<Dog>();
 const animals: Box<Animal> = dogs;
 console.log(animals.put(new Cat()));
-`, "a function taking Dog seen as one taking Animal"},
+`,
+			"a function taking Dog seen as one taking Animal",
+		},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, genericMethodAnimals+row.source, extension)
-				if err == nil {
-					t.Fatal("lowered, but a Dog method is handed a Cat through this view")
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, lowerSourceAsError := lowerSourceAs(test, genericMethodAnimals+row.source, extension)
+				if lowerSourceAsError == nil {
+					test.Fatal("lowered, but a Dog method is handed a Cat through this view")
 				}
-				if !strings.Contains(err.Error(), row.want) {
-					t.Fatalf("got %q, want %q", err, row.want)
+				if !strings.Contains(lowerSourceAsError.Error(), row.want) {
+					test.Fatalf("got %q, want %q", lowerSourceAsError, row.want)
 				}
 			})
 		}
@@ -78,8 +82,8 @@ console.log(animals.put(new Cat()));
 
 // A generic method whose type is identical to the view's is the same method, so it's still judged as
 // it was: Language's control g2, and a class seen through the interface it implements.
-func TestAGenericMethodSeenAsItsIdenticalTypeLowers(t *testing.T) {
-	t.Parallel()
+func TestAGenericMethodSeenAsItsIdenticalTypeLowers(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source string }{
 		{"g2, an honest handle<T>(x: Animal)", `interface Handler { handle<T>(x: Animal): string; }
 class AnyHandler { handle<T>(x: Animal): string { return x.name; } }
@@ -93,10 +97,14 @@ console.log(h.handle(new Dog()));
 `},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				if _, err := lowerSourceAs(t, genericMethodAnimals+row.source, extension); err != nil {
-					t.Fatal(err)
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				if _, lowerSourceAsError := lowerSourceAs(
+					test,
+					genericMethodAnimals+row.source,
+					extension,
+				); lowerSourceAsError != nil {
+					test.Fatal(lowerSourceAsError)
 				}
 			})
 		}
@@ -107,8 +115,8 @@ console.log(h.handle(new Dog()));
 // method, so it stops as a program's does rather than taking the host exemption (Runtime's must on #q6gs98r):
 // without the view's <T>, the wider parameter is refused at widenedParameters. process itself can't be
 // held in a view (a namespace object used as a value stops first), so the pin holds an FSWatcher.
-func TestAHostMethodAViewMakesGenericStops(t *testing.T) {
-	t.Parallel()
+func TestAHostMethodAViewMakesGenericStops(test *testing.T) {
+	test.Parallel()
 	for _, row := range []struct{ name, source string }{
 		{"setMaxListeners", `import * as fs from 'node:fs';
 const watcher = fs.watch('.');
@@ -118,14 +126,17 @@ watcher.close();
 `},
 	} {
 		for _, extension := range []string{".a", ".ts"} {
-			t.Run(row.name+extension, func(t *testing.T) {
-				t.Parallel()
-				_, err := lowerSourceAs(t, row.source, extension)
-				if err == nil {
-					t.Fatal("lowered, but the host is handed a parameter wider than its own")
+			test.Run(row.name+extension, func(test *testing.T) {
+				test.Parallel()
+				_, lowerSourceAsError := lowerSourceAs(test, row.source, extension)
+				if lowerSourceAsError == nil {
+					test.Fatal("lowered, but the host is handed a parameter wider than its own")
 				}
-				if want := "a function taking number seen as one taking string | number"; !strings.Contains(err.Error(), want) {
-					t.Fatalf("got %q, want %q", err, want)
+				if want := "a function taking number seen as one taking string | number"; !strings.Contains(
+					lowerSourceAsError.Error(),
+					want,
+				) {
+					test.Fatalf("got %q, want %q", lowerSourceAsError, want)
 				}
 			})
 		}

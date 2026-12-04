@@ -81,7 +81,7 @@ func (l *lowering) latentLexicalLocal(identifier *ast.Node, symbol *ast.Symbol) 
 	if _, exists := l.locals[symbol]; exists {
 		return
 	}
-	declaration := symbol.ValueDeclaration
+	declaration := symbol.ValueDeclaration()
 	if declaration == nil {
 		return
 	}
@@ -137,7 +137,7 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 		record := LatentFile{Measurement: LatentMeasurementLabel, File: program.FileName(file), Declarations: latentDeclarations(program, file), Units: []LatentUnit{}}
 		checker, release := program.Checker(ctx, file)
 		fresh := func() *lowering {
-			return &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJSBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1, viewSites: viewSites, placeholderSlots: placeholderSlots}
+			return &lowering{moduleFormat: moduleformat.Resolve(ModuleFormatCommonJsBundle, ModuleFormatEcmaScript), program: program, checker: checker, result: &ir.Program{}, this: -1, functionIndex: -1, viewSites: viewSites, placeholderSlots: placeholderSlots}
 		}
 		if selection == nil {
 			func() {
@@ -224,7 +224,8 @@ func latentFullSelected(ctx context.Context, program *load.Program, emit func(La
 				continue
 			}
 			func() {
-				defer latentUnitTimer.Start(record.File, unit.Where)()
+				stopUnitTimer := latentUnitTimer.Start(record.File, unit.Where)
+				defer func() { if err := stopUnitTimer(); err != nil { panic(err) } }()
 				defer func() {
 					if failure := recover(); failure != nil {
 						unit.Status = "panic"

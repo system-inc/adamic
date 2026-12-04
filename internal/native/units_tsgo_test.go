@@ -20,169 +20,193 @@ import (
 )
 
 // tsgoArchive is the checker archive (./bridge/tsgo/archive as a c-archive), a product built ahead by
-// TestProduct_TSGoArchive. The units used to read it from ADAMIC_CLANG_TSGO_ARCHIVE, which only Workshop's env.sh
+// TestProduct_TsGoArchive. The units used to read it from ADAMIC_CLANG_TSGO_ARCHIVE, which only Workshop's env.sh
 // set, so on a runner both skipped (landable-15: internal/native's skip census).
-func tsgoArchive(t *testing.T) string {
-	t.Helper()
-	return buildcache.GoBuild(t, "tsgo.a", "./bridge/tsgo/archive", []string{"-buildmode=c-archive"})
+func tsgoArchive(test *testing.T) string {
+	test.Helper()
+	return buildcache.GoBuild(test, "tsgo.a", "./bridge/tsgo/archive", []string{"-buildmode=c-archive"})
 }
 
-// TestProduct_TSGoArchive builds the checker archive the split units link, so the tree build builds it ahead.
-func TestProduct_TSGoArchive(t *testing.T) {
-	t.Parallel()
-	tsgoArchive(t)
+// TestProduct_TsGoArchive builds the checker archive the split units link, so the tree build builds it ahead.
+func TestProduct_TsGoArchive(test *testing.T) {
+	test.Parallel()
+	tsgoArchive(test)
 }
 
-// splitTSGoOptions are the options both the whole baseline and every split build are built with.
-var splitTSGoOptions = native_runtime.Options{Sanitize: true, Jobs: 5}
+// splitTsGoOptions are the options both the whole baseline and every split build are built with.
+var splitTsGoOptions = native_runtime.Options{Sanitize: true, Jobs: 5}
 
-// splitTSGoSource is the C both units build: typeaware's main.ts loaded, lowered and emitted with TSGoC, a product
-// built ahead by TestProduct_SplitTSGoSource. Every unit used to load and lower it again, a few seconds each. Built
+// splitTsGoSource is the C both units build: typeaware's main.ts loaded, lowered and emitted with TSGoC, a product
+// built ahead by TestProduct_SplitTsGoSource. Every unit used to load and lower it again, a few seconds each. Built
 // in process, so its declared inputs are every file go compiles into the packages that make it (load, lowering and
 // emission), the program's own sources with everything they import (typeaware's unary_minus.ts reaches lint's
-// finding.ts and its suggestions.a) and this recipe; under the tree builder's trace its key is what it read.
-func splitTSGoSource(t *testing.T) string {
-	t.Helper()
-	compiler, err := buildcache.GoInputs("main.c", "./internal/load ./internal/lower ./internal/native", nil, nil)
-	if err != nil {
-		t.Fatal(err)
+// finding.ts, its suggestions.a and suggestion_edit.a) and this recipe; under the tree builder's trace its key is
+// what it read.
+func splitTsGoSource(test *testing.T) string {
+	test.Helper()
+	compiler, goInputsError := buildcache.GoInputs(
+		"main.c",
+		"./internal/load ./internal/lower ./internal/native",
+		nil,
+		nil,
+	)
+	if goInputsError != nil {
+		test.Fatal(goInputsError)
 	}
-	directory := buildcache.Product(t, buildcache.Inputs{
+	directory := buildcache.Product(test, buildcache.Inputs{
 		Name: "split-tsgo-source",
-		Files: append([]string{"stage1/cohere/typeaware", "stage1/cohere/lint/finding.ts", "stage1/cohere/lint/suggestions.a",
-			"stage1/typescript", "internal/native/units_tsgo_test.go"}, compiler.Files...),
+		Files: append(
+			[]string{
+				"stage1/cohere/typeaware",
+				"stage1/cohere/lint/finding.ts",
+				"stage1/cohere/lint/suggestion_edit.a",
+				"stage1/cohere/lint/suggestions.a",
+				"stage1/typescript",
+				"internal/native/units_tsgo_test.go",
+			},
+			compiler.Files...,
+		),
 		Flags:     compiler.Flags,
 		Toolchain: compiler.Toolchain,
 	}, func(directory string) error {
-		program, err := load.Load([]string{"../../stage1/cohere/typeaware/main.ts"})
-		if err != nil {
-			return err
+		program, loadError := load.Load([]string{"../../stage1/cohere/typeaware/main.ts"})
+		if loadError != nil {
+			return loadError
 		}
-		program.EnableTSGo()
-		lowered, err := lower.Lower(context.Background(), program)
-		if err != nil {
-			return err
+		program.EnableTsGo()
+		lowered, lowerError := lower.Lower(context.Background(), program)
+		if lowerError != nil {
+			return lowerError
 		}
-		source, err := TSGoC(lowered)
-		if err != nil {
-			return err
+		source, tsGoCError := TsGoC(lowered)
+		if tsGoCError != nil {
+			return tsGoCError
 		}
 		return os.WriteFile(filepath.Join(directory, "main.c"), []byte(source), 0o644)
 	})
-	source, err := os.ReadFile(filepath.Join(directory, "main.c"))
-	if err != nil {
-		t.Fatal(err)
+	source, readError := os.ReadFile(filepath.Join(directory, "main.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(source)
 }
 
-// splitTSGoBaseline is the whole sanitized checker both units compare their split builds with, BuildTSGo of the
-// source product against the archive product, a product built ahead by TestProduct_SplitTSGoBaseline. Both inputs
+// splitTsGoBaseline is the whole sanitized checker both units compare their split builds with, BuildTsGo of the
+// source product against the archive product, a product built ahead by TestProduct_SplitTsGoBaseline. Both inputs
 // are products, so they key it by their bytes: the same bytes wherever they were fetched.
-func splitTSGoBaseline(t *testing.T, source, archive string) string {
-	t.Helper()
-	archiveBytes, err := os.ReadFile(archive)
-	if err != nil {
-		t.Fatal(err)
+func splitTsGoBaseline(test *testing.T, source, archive string) string {
+	test.Helper()
+	archiveBytes, readError := os.ReadFile(archive)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	optionBytes, err := json.Marshal(splitTSGoOptions)
-	if err != nil {
-		t.Fatal(err)
+	optionBytes, encodeError := json.Marshal(splitTsGoOptions)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(t, buildcache.Inputs{
-		Name:      "split-tsgo-baseline",
-		Files:     []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
-		Flags:     []string{fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))), fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)), "options=" + string(optionBytes)},
+	directory := buildcache.Product(test, buildcache.Inputs{
+		Name:  "split-tsgo-baseline",
+		Files: []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
+		Flags: []string{
+			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
+			fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)),
+			"options=" + string(optionBytes),
+		},
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}, func(directory string) error {
 		// Baseline compilation is a separate product unit, never a behavior unit's setup.
-		if !strings.HasPrefix(t.Name(), "TestProduct_") {
-			return fmt.Errorf("split-tsgo-baseline must be built ahead by TestProduct_SplitTSGoBaseline")
+		if !strings.HasPrefix(test.Name(), "TestProduct_") {
+			return fmt.Errorf("split-tsgo-baseline must be built ahead by TestProduct_SplitTsGoBaseline")
 		}
-		return BuildTSGo(source, filepath.Join(directory, "whole"), archive, splitTSGoOptions)
+		return BuildTsGo(source, filepath.Join(directory, "whole"), archive, splitTsGoOptions)
 	})
 	return filepath.Join(directory, "whole")
 }
 
-// TestProduct_SplitTSGoSource builds the C the split units build, so the tree build builds it ahead.
-func TestProduct_SplitTSGoSource(t *testing.T) {
-	t.Parallel()
-	splitTSGoSource(t)
+// TestProduct_SplitTsGoSource builds the C the split units build, so the tree build builds it ahead.
+func TestProduct_SplitTsGoSource(test *testing.T) {
+	test.Parallel()
+	splitTsGoSource(test)
 }
 
-// TestProduct_SplitTSGoBaseline builds the whole checker the split units compare with, so the tree build builds it
+// TestProduct_SplitTsGoBaseline builds the whole checker the split units compare with, so the tree build builds it
 // ahead.
-func TestProduct_SplitTSGoBaseline(t *testing.T) {
-	t.Parallel()
-	splitTSGoBaseline(t, splitTSGoSource(t), tsgoArchive(t))
+func TestProduct_SplitTsGoBaseline(test *testing.T) {
+	test.Parallel()
+	splitTsGoBaseline(test, splitTsGoSource(test), tsgoArchive(test))
 }
 
-// splitTSGoSplit is the split sanitized checker built from the source product against the archive product with the
-// units cache bypassed, a product built ahead by TestProduct_SplitTSGoSplit. Its compile is the whole of the agreement
+// splitTsGoSplit is the split sanitized checker built from the source product against the archive product with the
+// units cache bypassed, a product built ahead by TestProduct_SplitTsGoSplit. Its compile is the whole of the agreement
 // test's cost: 23 units and about 17 s of clang quiet, 24 s at twice the box's load, one 1 MB unit the long pole
-// (#dgcy49s). Bypassed, its build reads no units cache, so nothing outside its inputs reaches it; a build mixing hits and
-// misses is TestSplitMixesHitsAndMisses's. Keyed as the baseline is, by its inputs' bytes.
-func splitTSGoSplit(t *testing.T, source, archive string) string {
-	t.Helper()
-	t.Setenv("ADAMIC_GATE_UNCACHED", "1")
-	archiveBytes, err := os.ReadFile(archive)
-	if err != nil {
-		t.Fatal(err)
+// (#dgcy49s). Bypassed, its build reads no units cache, so nothing outside its inputs reaches it; a build mixing hits
+// and misses is TestSplitMixesHitsAndMisses's. Keyed as the baseline is, by its inputs' bytes.
+func splitTsGoSplit(test *testing.T, source, archive string) string {
+	test.Helper()
+	test.Setenv("ADAMIC_GATE_UNCACHED", "1")
+	archiveBytes, readError := os.ReadFile(archive)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	optionBytes, err := json.Marshal(splitTSGoOptions)
-	if err != nil {
-		t.Fatal(err)
+	optionBytes, encodeError := json.Marshal(splitTsGoOptions)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(t, buildcache.Inputs{
-		Name:      "split-tsgo-split",
-		Files:     []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
-		Flags:     []string{fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))), fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)), "options=" + string(optionBytes), "uncached=1"},
+	directory := buildcache.Product(test, buildcache.Inputs{
+		Name:  "split-tsgo-split",
+		Files: []string{"internal/native", "internal/native_runtime", "bridge/tsgo"},
+		Flags: []string{
+			fmt.Sprintf("source=%x", sha256.Sum256([]byte(source))),
+			fmt.Sprintf("archive=%x", sha256.Sum256(archiveBytes)),
+			"options=" + string(optionBytes),
+			"uncached=1",
+		},
 		Toolchain: []string{buildcache.CompilerReport("clang")},
 	}, func(directory string) error {
-		return BuildSplitTSGo(source, filepath.Join(directory, "split"), archive, splitTSGoOptions)
+		return BuildSplitTsGo(source, filepath.Join(directory, "split"), archive, splitTsGoOptions)
 	})
 	return filepath.Join(directory, "split")
 }
 
-// TestProduct_SplitTSGoSplit builds the split checker the agreement test runs, so the tree build builds it ahead.
-// Not parallel: splitTSGoSplit sets ADAMIC_GATE_UNCACHED for the process.
-func TestProduct_SplitTSGoSplit(t *testing.T) {
-	archive := tsgoArchive(t)
-	splitTSGoSplit(t, splitTSGoSource(t), archive)
+// TestProduct_SplitTsGoSplit builds the split checker the agreement test runs, so the tree build builds it ahead.
+// Not parallel: splitTsGoSplit sets ADAMIC_GATE_UNCACHED for the process.
+func TestProduct_SplitTsGoSplit(test *testing.T) {
+	archive := tsgoArchive(test)
+	splitTsGoSplit(test, splitTsGoSource(test), archive)
 }
 
 // The split checker, built ahead, prints what the whole one prints. Each was compiled by a product test, so this test
 // is a fetch, two runs and a compare. It used to compile the split checker itself, once per cache mode: a cached build
 // on a box with an empty units cache was the bypass's compile plus writes, about 27 s at twice the box's load and 60.73
-// s at load 82, which reddened a change that touched nothing here (#dgcy49s). Not parallel: splitTSGoSplit sets
-// ADAMIC_GATE_UNCACHED for the process.
-func TestSplitTSGoAgrees(t *testing.T) {
+// s at load 82, which reddened a change that touched nothing here (#dgcy49s).
+// Not parallel: splitTsGoSplit sets ADAMIC_GATE_UNCACHED for the process.
+func TestSplitTsGoAgrees(test *testing.T) {
 	phase := time.Now()
-	archive := tsgoArchive(t)
-	source := splitTSGoSource(t)
-	whole := splitTSGoBaseline(t, source, archive)
-	split := splitTSGoSplit(t, source, archive)
-	t.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
-	directory := t.TempDir()
+	archive := tsgoArchive(test)
+	source := splitTsGoSource(test)
+	whole := splitTsGoBaseline(test, source, archive)
+	split := splitTsGoSplit(test, source, archive)
+	test.Logf("product fetch phase %.3fs", time.Since(phase).Seconds())
+	directory := test.TempDir()
 	input := filepath.Join(directory, "sample.a")
-	config := filepath.Join(directory, "tsconfig.json")
+	configuration := filepath.Join(directory, "tsconfig.json")
 	manifest := filepath.Join(directory, "manifest")
 	for name, contents := range map[string]string{
-		input:    "const value = 1; const negative = -value;\n",
-		config:   `{"compilerOptions":{"strict":true,"target":"esnext"},"files":["sample.a"]}`,
-		manifest: input + "\n",
+		input:         "const value = 1; const negative = -value;\n",
+		configuration: `{"compilerOptions":{"strict":true,"target":"esnext"},"files":["sample.a"]}`,
+		manifest:      input + "\n",
 	} {
-		if err := os.WriteFile(name, []byte(contents), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(name, []byte(contents), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	want, err := exec.Command(whole, config, manifest).CombinedOutput()
-	if err != nil {
-		t.Fatalf("whole checker: %v\n%s", err, want)
+	want, combinedOutputError := exec.Command(whole, configuration, manifest).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("whole checker: %v\n%s", combinedOutputError, want)
 	}
-	got, err := exec.Command(split, config, manifest).CombinedOutput()
-	if err != nil || !bytes.Equal(got, want) {
-		t.Fatalf("split checker: %v\nwhole=%s\nsplit=%s", err, want, got)
+	got, combinedOutputError := exec.Command(split, configuration, manifest).CombinedOutput()
+	if combinedOutputError != nil || !bytes.Equal(got, want) {
+		test.Fatalf("split checker: %v\nwhole=%s\nsplit=%s", combinedOutputError, want, got)
 	}
-	t.Logf("split checker: %d identical bytes: %s", len(got), got)
+	test.Logf("split checker: %d identical bytes: %s", len(got), got)
 }

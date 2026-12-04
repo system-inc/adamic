@@ -2,9 +2,9 @@ package oracle
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,8 +17,8 @@ import (
 const memoryExamples = "internal/oracle/testdata/memory_examples/"
 
 // Each example owns its differential and documentation checks in one bounded test.
-func checkMemoryExample(t *testing.T, name, output string) {
-	t.Helper()
+func checkMemoryExample(test *testing.T, name, output string) {
+	test.Helper()
 	path := memoryExamples + name + ".a"
 	registered := false
 	for _, fixture := range fixtures {
@@ -27,101 +27,132 @@ func checkMemoryExample(t *testing.T, name, output string) {
 		}
 	}
 	if !registered {
-		t.Fatalf("%s is not registered with the Node oracle", path)
+		test.Fatalf("%s is not registered with the Node oracle", path)
 	}
-	absolute, err := filepath.Abs(filepath.Join(repository, path))
-	if err != nil {
-		t.Fatal(err)
+	absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	result := onNode(t, absolute)
+	result := onNode(test, absolute)
 	if result.exitCode != 0 || string(result.stdout) != output || len(result.stderr) != 0 {
-		t.Fatalf("Node: exit %d stdout %q stderr %q", result.exitCode, result.stdout, result.stderr)
+		test.Fatalf("Node: exit %d stdout %q stderr %q", result.exitCode, result.stdout, result.stderr)
 	}
-	checkRuntimeWitness(t, "memory_examples/"+name+".a")
-	program, err := lowered(t, absolute)
-	if err != nil {
-		t.Fatal(err)
+	checkRuntimeWitness(test, "memory_examples/"+name+".a")
+	program, loweredError := lowered(test, absolute)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
 	// Rebuild the documented counts even when ordinary oracle observations are cached.
-	binary := filepath.Join(t.TempDir(), "counted")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "counted")
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command, arguments := pinnedStack(binary)
-	counted := execute(t, command, arguments...)
+	counted := execute(test, command, arguments...)
 	match := leakcheck.CountsLine.FindSubmatch(counted.stderr)
 	if counted.exitCode != 0 || match == nil {
-		t.Fatalf("counted exit %d: %s", counted.exitCode, counted.stderr)
+		test.Fatalf("counted exit %d: %s", counted.exitCode, counted.stderr)
 	}
-	row := fmt.Sprintf("| %s | %s | %s | %s | %s | %s | %s |", path, match[1], match[2], match[3], match[4], match[5], match[6])
-	document, err := os.ReadFile(filepath.Join(repository, "docs/memory.md"))
-	if err != nil {
-		t.Fatal(err)
+	cells := []string{
+		path,
+		string(match[1]),
+		string(match[2]),
+		string(match[3]),
+		string(match[4]),
+		string(match[5]),
+		string(match[6]),
+	}
+	row := "| " + strings.Join(cells, " | ") + " |"
+	document, readError := os.ReadFile(filepath.Join(repository, "docs/memory.md"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	section := strings.SplitN(string(document), "## Worked examples\n", 2)
 	if len(section) != 2 {
-		t.Fatal("missing Worked examples")
+		test.Fatal("missing Worked examples")
 	}
 	worked := strings.SplitN(section[1], "## Counting\n", 2)[0]
-	if strings.Count(worked, row+"\n") != 1 {
-		t.Errorf("docs/memory.md must contain exactly one measured row:\n%s", row)
+	measured := 0
+	for _, line := range strings.Split(worked, "\n") {
+		if slices.Equal(tableRowCells(line), cells) {
+			measured++
+		}
 	}
-	t.Log(row)
+	if measured != 1 {
+		test.Errorf("docs/memory.md must contain exactly one measured row, found %d:\n%s", measured, row)
+	}
+	test.Log(row)
 }
 
-func checkMemoryExampleRefusal(t *testing.T, name, output, reason string) {
-	t.Helper()
-	path, err := filepath.Abs(filepath.Join(repository, memoryExamples, "refused", name+".a"))
-	if err != nil {
-		t.Fatal(err)
+// tableRowCells is a markdown table row's cells, each trimmed, or nil for a line that isn't a row, so a row is read by
+// what its cells say however the formatter pads them to align the columns.
+func tableRowCells(line string) []string {
+	trimmed := strings.TrimSpace(line)
+	if !strings.HasPrefix(trimmed, "|") || !strings.HasSuffix(trimmed, "|") || len(trimmed) < 2 {
+		return nil
 	}
-	result := onNode(t, path)
+	cells := strings.Split(trimmed[1:len(trimmed)-1], "|")
+	for index, cell := range cells {
+		cells[index] = strings.TrimSpace(cell)
+	}
+	return cells
+}
+
+func checkMemoryExampleRefusal(test *testing.T, name, output, reason string) {
+	test.Helper()
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, memoryExamples, "refused", name+".a"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	result := onNode(test, path)
 	if result.exitCode != 0 || string(result.stdout) != output || len(result.stderr) != 0 {
-		t.Fatalf("Node: exit %d stdout %q stderr %q", result.exitCode, result.stdout, result.stderr)
+		test.Fatalf("Node: exit %d stdout %q stderr %q", result.exitCode, result.stdout, result.stderr)
 	}
-	program, err := lowered(t, path)
-	if err == nil {
-		checkGraphAdmission(t, path, program)
+	program, loweredError := lowered(test, path)
+	if loweredError == nil {
+		checkGraphAdmission(test, path, program)
 		return
 	}
 	var refused *lower.Refused
-	if !errors.As(err, &refused) || !strings.Contains(err.Error(), "adamic/cycle-capable") || !strings.Contains(err.Error(), reason) {
-		t.Fatalf("want cycle refusal naming %q, got %v", reason, err)
+	if !errors.As(loweredError, &refused) ||
+		!strings.Contains(loweredError.Error(), "adamic/cycle-capable") ||
+		!strings.Contains(loweredError.Error(), reason) {
+		test.Fatalf("want cycle refusal naming %q, got %v", reason, loweredError)
 	}
-	t.Logf("Node stdout %q; %v", result.stdout, err)
+	test.Logf("Node stdout %q; %v", result.stdout, loweredError)
 }
 
-func TestMemoryExampleList(t *testing.T) {
-	t.Parallel()
-	checkMemoryExample(t, "list", "6\n12\n")
+func TestMemoryExampleList(test *testing.T) {
+	test.Parallel()
+	checkMemoryExample(test, "list", "6\n12\n")
 }
 
-func TestMemoryExampleTree(t *testing.T) {
-	t.Parallel()
-	checkMemoryExample(t, "tree", "6\n")
+func TestMemoryExampleTree(test *testing.T) {
+	test.Parallel()
+	checkMemoryExample(test, "tree", "6\n")
 }
 
-func TestMemoryExampleClosures(t *testing.T) {
-	t.Parallel()
-	checkMemoryExample(t, "closures", "7 9\n3\n")
+func TestMemoryExampleClosures(test *testing.T) {
+	test.Parallel()
+	checkMemoryExample(test, "closures", "7 9\n3\n")
 }
 
-func TestMemoryExampleRegions(t *testing.T) {
-	t.Parallel()
-	checkMemoryExample(t, "regions", "18\n")
+func TestMemoryExampleRegions(test *testing.T) {
+	test.Parallel()
+	checkMemoryExample(test, "regions", "18\n")
 }
 
-func TestMemoryExampleStrings(t *testing.T) {
-	t.Parallel()
-	checkMemoryExample(t, "strings", "160 129 x !\n")
+func TestMemoryExampleStrings(test *testing.T) {
+	test.Parallel()
+	checkMemoryExample(test, "strings", "160 129 x !\n")
 }
 
-func TestMemoryExampleRefusedTree(t *testing.T) {
-	t.Parallel()
-	checkMemoryExampleRefusal(t, "tree", "6\n", "Tree.parent")
+func TestMemoryExampleRefusedTree(test *testing.T) {
+	test.Parallel()
+	checkMemoryExampleRefusal(test, "tree", "6\n", "Tree.parent")
 }
 
-func TestMemoryExampleRefusedClosure(t *testing.T) {
-	t.Parallel()
-	checkMemoryExampleRefusal(t, "closure", "3\n", "'countdown'")
+func TestMemoryExampleRefusedClosure(test *testing.T) {
+	test.Parallel()
+	checkMemoryExampleRefusal(test, "closure", "3\n", "'countdown'")
 }

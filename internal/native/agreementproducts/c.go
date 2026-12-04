@@ -39,7 +39,8 @@ for (const value of values) { console.log(value.toString()); }
 console.log(values.length.toString());
 for (const value of values) { console.log(value.toString()); }
 `,
-	"ObjectDestructuringAssignmentWiden": `function parse(text: string): { major: number; minor: number; prerelease: string } {
+	"ObjectDestructuringAssignmentWiden": `function parse(text: string): { major: number; minor: number; ` +
+		`prerelease: string } {
 	return { major: text.length, minor: 2, prerelease: 'beta.1' };
 }
 class Version {
@@ -58,7 +59,8 @@ class Version {
 }
 const parsed = new Version('1.2.3');
 const given = new Version(4, 5, ['rc']);
-console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} ${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
+console.log(` + "`${parsed.major}.${parsed.minor}-${parsed.prerelease.join('.')} " +
+		"${given.major}.${given.minor}-${given.prerelease.join('.')}`" + `);
 `,
 	"ObjectDestructuringAssignmentGetter": `class Clock {
 	count = 0;
@@ -119,37 +121,37 @@ func Plant(name, code string) (string, error) {
 // <name>/main.c, a product read its window values by this product's key.
 //
 // It's a LeanProductOf build of what it's handed, the stage 0 compiler (buildcache.AdamicBuiltElsewhere, found first),
-// whose window values that binary by its product's key: every file of the tree it compiles (lower, load and prelude.d.ts,
-// ir, native's C emitter and the rest, cmd/adamic's GoInputs). The programs and their plants are this package's code,
-// keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which declare the compiler's files and
-// this package's, so a change to the lowering misses it on every machine.
-func C(t testing.TB) string {
-	t.Helper()
-	inputs := cInputs(t)
-	adamic := buildcache.AdamicBuiltElsewhere(t)
-	return buildcache.LeanProductOf(t, buildcache.Handed{Inputs: inputs, Paths: []string{adamic}}, BuildAgreementC)
+// whose window values that binary by its product's key: every file of the tree it compiles (lower, load and
+// prelude.d.ts, ir, native's C emitter and the rest, cmd/adamic's GoInputs). The programs and their plants are this
+// package's code, keyed by its recipe and its Files. Outside a trace it's keyed by Inputs alone, which declare the
+// compiler's files and this package's, so a change to the lowering misses it on every machine.
+func C(test testing.TB) string {
+	test.Helper()
+	inputs := cInputs(test)
+	adamic := buildcache.AdamicBuiltElsewhere(test)
+	return buildcache.LeanProductOf(test, buildcache.Handed{Inputs: inputs, Paths: []string{adamic}}, BuildAgreementC)
 }
 
 // FindC is the lower agreement C for a test that reads it and whose product test waits for owner, C's product test, in
 // cloud/fast-gate/product-order.json: under the trace it's found by name, failing and naming owner when it isn't there,
-// and never built, as runtimeproducts.Archive finds an archive; outside the trace it's built as C builds it, the stage 0
-// compiler found only when it's missed, so a runner that finds the C never fetches the compiler.
-func FindC(t testing.TB, owner string) string {
-	t.Helper()
-	inputs := cInputs(t)
-	return buildcache.BuiltElsewhere(t, "the lower agreement C", inputs, owner, func(directory string) error {
-		return BuildAgreementC(buildcache.Handed{Inputs: inputs, Paths: []string{buildcache.Adamic(t)}}, directory)
+// and never built, as runtimeproducts.Archive finds an archive; outside the trace it's built as C builds it, the stage
+// 0 compiler found only when it's missed, so a runner that finds the C never fetches the compiler.
+func FindC(test testing.TB, owner string) string {
+	test.Helper()
+	inputs := cInputs(test)
+	return buildcache.BuiltElsewhere(test, "the lower agreement C", inputs, owner, func(directory string) error {
+		return BuildAgreementC(buildcache.Handed{Inputs: inputs, Paths: []string{buildcache.Adamic(test)}}, directory)
 	})
 }
 
 // cInputs key the lower agreement C: its name, the platform, and as files every file of the tree the stage 0 compiler
 // compiles (cmd/adamic's GoInputs, its go version among its tool reports) and this package, which holds the programs
 // and their plants.
-func cInputs(t testing.TB) buildcache.Inputs {
-	t.Helper()
-	compiler, err := buildcache.GoInputs("adamic", "./cmd/adamic", nil, nil)
-	if err != nil {
-		t.Fatalf("go list ./cmd/adamic: %v", err)
+func cInputs(test testing.TB) buildcache.Inputs {
+	test.Helper()
+	compiler, goInputsError := buildcache.GoInputs("adamic", "./cmd/adamic", nil, nil)
+	if goInputsError != nil {
+		test.Fatalf("go list ./cmd/adamic: %v", goInputsError)
 	}
 	return buildcache.Inputs{
 		// v1: lowered by stage 0's `adamic c` in a build of what it's handed (#egjbcre).
@@ -164,31 +166,33 @@ func cInputs(t testing.TB) buildcache.Inputs {
 // It's a top-level function of what it's handed alone (buildcache.LeanProductOf): no test, no package state but the
 // programs' table, no environment (runtimeproducts' TestTheAgreementCBuildReachesOnlyItsDeclaredFiles). The source sits
 // in the product's own directory, which reads the same every run, never in `TMPDIR`; the C is the same bytes wherever
-// the source is, and the same as internal/lower's tests lower it in process (TestNativeAgreementLeanBuildIsBuildsBytes).
+// the source is, and the same as internal/lower's tests lower it in process
+// (TestNativeAgreementLeanBuildIsBuildsBytes).
 func BuildAgreementC(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 1 {
 		return fmt.Errorf("agreementproducts: handed %q, want the stage 0 compiler", handed.Paths)
 	}
 	for name, source := range programs {
 		program := filepath.Join(directory, name)
-		if err := os.Mkdir(program, 0o755); err != nil {
-			return err
+		if createDirectoryError := os.Mkdir(program, 0o755); createDirectoryError != nil {
+			return createDirectoryError
 		}
-		if err := os.WriteFile(filepath.Join(program, "main.a"), []byte(source), 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(program, "main.a"), []byte(source), 0o644); writeError != nil {
+			return writeError
 		}
 		command := toolchain.CommandIn(program, handed.Paths[0], "c", "main.a")
-		var stdout, stderr bytes.Buffer
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
-		if err := command.Run(); err != nil {
-			return fmt.Errorf("agreementproducts: adamic c %s: %v\n%s", name, err, stderr.Bytes())
+		if runError := command.Run(); runError != nil {
+			return fmt.Errorf("agreementproducts: adamic c %s: %w\n%s", name, runError, stderr.Bytes())
 		}
-		code, err := Plant(name, stdout.String())
-		if err != nil {
-			return fmt.Errorf("agreementproducts: %s: %w", name, err)
+		code, plantError := Plant(name, stdout.String())
+		if plantError != nil {
+			return fmt.Errorf("agreementproducts: %s: %w", name, plantError)
 		}
-		if err := os.WriteFile(filepath.Join(program, "main.c"), []byte(code), 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(program, "main.c"), []byte(code), 0o644); writeError != nil {
+			return writeError
 		}
 	}
 	return nil

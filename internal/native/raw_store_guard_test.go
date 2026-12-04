@@ -19,20 +19,20 @@ import (
 // so a line moving doesn't move a key. The list only shrinks: an entry that matches no site fails as
 // stale.
 var rawStoreAllowed = map[string]string{
-	"class_errors.go:emitter.makeError:1":              "a fresh error object's name, a string; the error is never adopted",
-	"constant_tables.go:emitter.emitConstantRecords:1": "a fresh constant-table object and its fresh number array; constant tables exclude graph literals",
-	"emit_locals.go:emitter.replaceIterationCell:1":    "an async or generator frame cell, never a graph member (frames are unmovable)",
-	"emit_locals.go:emitter.store:1":                   "an async frame cell borrowing its source's value, never a graph member (async frames are unmovable)",
-	"emit_locals.go:emitter.store:2":                   "a counted cell, not a GraphCell, so never adopted (GraphCell spreads to every cell of an adopted environment)",
-	"emit_objects.go:emitter.objectLiteral:1":          "a region value, stored only into a region-allocated literal, which is never adopted",
-	"emit_records.go:emitter.recordCall:1":             "a fresh entries pair's key, a string, before the pair's adoption",
-	"emit_statements.go:emitter.writeProperty:1":       "a number or boolean box behind a checked field, which graph programs refuse",
-	"emit_statements.go:emitter.writeProperty:2":       "keptValue is e.keptIn(object, value), made above for every reference",
-	"exceptions.go:emitter.throwNamed:1":               "a fresh error object's name, a static string; the error is never adopted",
-	"foreign.go:emitter.blockFunctions:1":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a retained box, never an object's slot",
-	"foreign.go:emitter.blockFunctions:2":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a fresh string, never an object's slot",
-	"reuse.go:emitter.checkDefinedWhen:1":              "a fresh error object's name, a static string; the error is never adopted",
-	"reuse.go:emitter.reused:1":                        "a reused spread bails on graph literals, and reuses only a source adamic_graph_counted says is no member",
+	"emitter_class_errors.go:emitter.makeError:1":              "a fresh error object's name, a string; the error is never adopted",
+	"emitter_constant_tables.go:emitter.emitConstantRecords:1": "a fresh constant-table object and its fresh number array; constant tables exclude graph literals",
+	"emitter_locals.go:emitter.replaceIterationCell:1":         "an async or generator frame cell, never a graph member (frames are unmovable)",
+	"emitter_locals.go:emitter.store:1":                        "an async frame cell borrowing its source's value, never a graph member (async frames are unmovable)",
+	"emitter_locals.go:emitter.store:2":                        "a counted cell, not a GraphCell, so never adopted (GraphCell spreads to every cell of an adopted environment)",
+	"emitter_objects.go:emitter.objectLiteral:1":               "a region value, stored only into a region-allocated literal, which is never adopted",
+	"emitter_records.go:emitter.recordCall:1":                  "a fresh entries pair's key, a string, before the pair's adoption",
+	"emitter_statements.go:emitter.writeProperty:1":            "a number or boolean box behind a checked field, which graph programs refuse",
+	"emitter_statements.go:emitter.writeProperty:2":            "keptValue is e.keptIn(object, value), made above for every reference",
+	"emitter_exceptions.go:emitter.throwNamed:1":               "a fresh error object's name, a static string; the error is never adopted",
+	"emitter_foreign.go:emitter.blockFunctions:1":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a retained box, never an object's slot",
+	"emitter_foreign.go:emitter.blockFunctions:2":              "an Apple block's deliver filling its own stack array of arguments for the closure call with a fresh string, never an object's slot",
+	"emitter_reuse.go:emitter.checkDefinedWhen:1":              "a fresh error object's name, a static string; the error is never adopted",
+	"emitter_reuse.go:emitter.reused:1":                        "a reused spread bails on graph literals, and reuses only a source adamic_graph_counted says is no member",
 }
 
 // rawStoreSite is one string literal an emitter call is handed that stores a reference into a slot
@@ -56,19 +56,19 @@ var rawStorePrefixes = []string{"->reference = ", "].reference = ", ".value.refe
 // slot has to go through the graph (keptIn, heldReferenceIn, heldIn or dropIn in Go, or
 // adamic_graph_hold, adamic_graph_take or adamic_graph_escape in the C), or the region's counts go
 // wrong: a leak, a crash, or an early free. Three raw stores were found by hand: two in
-// logical_assignment.go and one in emit_slots.go's typeof of a pop. This reads every emitter source
+// emitter_logical_assignment.go and one in emitter_slots.go's typeof of a pop. This reads every emitter source
 // file, finds each string literal handed to a call that stores a reference into a slot or pops one
 // out of an array, and fails on one that's neither graph-aware nor listed in rawStoreAllowed with why,
 // so the next raw store fails here instead of shipping. A listed entry that matches no site fails too,
 // so the list may only shrink.
 //
-// Its mutants: logical_assignment.go's field store using retained(value) instead of
-// e.heldReferenceIn(receiver, value) goes red as an unlisted site (M1); emit_slots.go's typeof-of-pop
+// Its mutants: emitter_logical_assignment.go's field store using retained(value) instead of
+// e.heldReferenceIn(receiver, value) goes red as an unlisted site (M1); emitter_slots.go's typeof-of-pop
 // path without its escape goes red the same way (M2); and an allowlist entry for a site that no
 // longer exists goes red as stale (M3).
-func TestRawSlotStoresAreGuarded(t *testing.T) {
-	t.Parallel()
-	sites := rawStoreSites(t)
+func TestRawSlotStoresAreGuarded(test *testing.T) {
+	test.Parallel()
+	sites := rawStoreSites(test)
 	unguarded := map[string]bool{}
 	guarded := 0
 	for _, site := range sites {
@@ -78,31 +78,39 @@ func TestRawSlotStoresAreGuarded(t *testing.T) {
 		}
 		unguarded[site.key] = true
 		if _, listed := rawStoreAllowed[site.key]; !listed {
-			t.Errorf("%s (%s) stores a reference into a slot, or pops one, with no graph-aware helper: %q. Store it through keptIn, heldReferenceIn, heldIn or dropIn (or adamic_graph_hold, take or escape in the C), or, if the slot can never be a graph member's, list it in rawStoreAllowed with why", site.key, site.at, site.literal)
+			test.Errorf(
+				"%s (%s) stores a reference into a slot, or pops one, with no graph-aware helper: %q. Store it through keptIn, heldReferenceIn, heldIn or dropIn (or adamic_graph_hold, take or escape in the C), or, if the slot can never be a graph member's, list it in rawStoreAllowed with why",
+				site.key,
+				site.at,
+				site.literal,
+			)
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(rawStoreAllowed)) {
 		if rawStoreAllowed[key] == "" {
-			t.Errorf("rawStoreAllowed lists %s without why", key)
+			test.Errorf("rawStoreAllowed lists %s without why", key)
 		}
 		if !unguarded[key] {
-			t.Errorf("rawStoreAllowed lists %s, which matches no unguarded site: stale, remove it", key)
+			test.Errorf("rawStoreAllowed lists %s, which matches no unguarded site: stale, remove it", key)
 		}
 	}
 	// store's GraphCell branch, a spread literal's fields, the take loops, ArrayPop and logical
 	// assignment are graph-aware today, so a reading that finds fewer has stopped seeing the emitter.
 	if guarded < 5 {
-		t.Fatalf("read %d guarded stores from the emitter's source; the test's reading of internal/native is out of date", guarded)
+		test.Fatalf(
+			"read %d guarded stores from the emitter's source; the test's reading of internal/native is out of date",
+			guarded,
+		)
 	}
 }
 
 // rawStoreSites is every slot store and pop the emitter's source hands a call, each unguarded one
 // keyed as rawStoreAllowed is.
-func rawStoreSites(t *testing.T) []rawStoreSite {
-	t.Helper()
-	paths, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+func rawStoreSites(test *testing.T) []rawStoreSite {
+	test.Helper()
+	paths, globError := filepath.Glob("*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	fileSet := token.NewFileSet()
 	var sites []rawStoreSite
@@ -110,9 +118,9 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fileSet, path, nil, 0)
-		if err != nil {
-			t.Fatal(err)
+		file, parseFileError := parser.ParseFile(fileSet, path, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		for _, declaration := range file.Decls {
 			function := "(package)"
@@ -130,19 +138,26 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 					if !isLiteral || literal.Kind != token.STRING {
 						continue
 					}
-					text, err := strconv.Unquote(literal.Value)
-					if err != nil {
-						t.Fatalf("%s: %v", fileSet.Position(literal.Pos()), err)
+					text, unquoteError := strconv.Unquote(literal.Value)
+					if unquoteError != nil {
+						test.Fatalf("%s: %v", fileSet.Position(literal.Pos()), unquoteError)
 					}
 					store, pop := rawStoreSlotStore(text), strings.Contains(text, "elements[--")
 					if !store && !pop {
 						continue
 					}
 					guarded := true
-					if store && !strings.Contains(text, "adamic_graph_hold(") && !strings.Contains(text, "adamic_graph_take(") && !strings.Contains(text, "adamic_graph_escape(") && !rawStoreCallsHelper(call) {
+					if store &&
+						!strings.Contains(text, "adamic_graph_hold(") &&
+						!strings.Contains(text, "adamic_graph_take(") &&
+						!strings.Contains(text, "adamic_graph_escape(") &&
+						!rawStoreCallsHelper(call) {
 						guarded = false
 					}
-					if pop && !strings.Contains(text, "adamic_graph_escape") && !rawStoreMentions(call, "adamic_graph_escape") && !escaped {
+					if pop &&
+						!strings.Contains(text, "adamic_graph_escape") &&
+						!rawStoreMentions(call, "adamic_graph_escape") &&
+						!escaped {
 						guarded = false
 					}
 					position := fileSet.Position(literal.Pos())
@@ -161,7 +176,10 @@ func rawStoreSites(t *testing.T) []rawStoreSite {
 	}
 	// A call's literal is seen before a call nested in an earlier argument, so the ordinals are counted
 	// in source order, not in the walk's.
-	slices.SortStableFunc(sites, func(left, right rawStoreSite) int { return cmp.Compare(left.position, right.position) })
+	slices.SortStableFunc(
+		sites,
+		func(left, right rawStoreSite) int { return cmp.Compare(left.position, right.position) },
+	)
 	ordinals := map[string]int{}
 	for index := range sites {
 		if sites[index].guarded {
@@ -196,7 +214,7 @@ func rawStoreFunctionName(decl *ast.FuncDecl) string {
 }
 
 // rawStoreSlotStore says text stores a reference through a slot: one of rawStorePrefixes, not
-// followed by NULL, since a NULL store holds nothing.
+// followed by `NULL`, since a `NULL` store holds nothing.
 func rawStoreSlotStore(text string) bool {
 	for _, prefix := range rawStorePrefixes {
 		for rest := text; ; {
@@ -262,7 +280,9 @@ func rawStoreEscapesPops(declaration ast.Decl) bool {
 			return !found
 		}
 		ast.Inspect(branch.Body, func(inner ast.Node) bool {
-			if literal, isLiteral := inner.(*ast.BasicLit); isLiteral && literal.Kind == token.STRING && strings.Contains(literal.Value, "adamic_graph_escape(") {
+			if literal, isLiteral := inner.(*ast.BasicLit); isLiteral &&
+				literal.Kind == token.STRING &&
+				strings.Contains(literal.Value, "adamic_graph_escape(") {
 				found = true
 			}
 			return !found

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {adapt, locate, owners} = require('./adapt.cjs');
+const { adapt, locate, owners } = require('./adapt.cjs');
 const pin = owners[0];
 assert.equal(process.argv.length, 3, 'usage: node contract.cjs TREE');
 const raw = fs.readFileSync(path.join(process.argv[2], pin.file), 'utf8');
@@ -17,21 +17,21 @@ assert(state.adapted, 'contract: the tree must hold the adapted owner');
 const before = original.slice(0, state.start) + pin.before + original.slice(state.end);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'visit-node-owner-'));
 const file = path.join(scratch, pin.file);
-fs.mkdirSync(path.dirname(file), {recursive: true});
-for (const newline of ['\n', '\r\n']) {
+fs.mkdirSync(path.dirname(file), { recursive: true });
+for(const newline of ['\n', '\r\n']) {
     const input = before.replace(/\n/g, newline);
     fs.writeFileSync(file, input);
     assert.equal(adapt(scratch).edits, 1);
     const expected = original.replace(/\n/g, newline);
     assert.equal(fs.readFileSync(file, 'utf8'), expected);
-    const stamp = fs.statSync(file, {bigint: true}).mtimeNs;
+    const stamp = fs.statSync(file, { bigint: true }).mtimeNs;
     assert.equal(adapt(scratch).edits, 0);
     assert.equal(fs.readFileSync(file, 'utf8'), expected);
-    assert.equal(fs.statSync(file, {bigint: true}).mtimeNs, stamp);
+    assert.equal(fs.statSync(file, { bigint: true }).mtimeNs, stamp);
 }
 const overload = before.slice(0, state.start).match(/export function visitNode<[^]*?;\n/);
 assert(overload, 'contract: no overload of visitNode to duplicate');
-for (const mutant of [
+for(const mutant of [
     before.replace('export function visitNode(\n    node: Node,', 'export function visitNodeRenamed(\n    node: Node,'),
     before + '\n' + pin.before + '\n',
     before.replace(pin.before, pin.before.replace('if (node === undefined) {', 'if (node == null) {')),
@@ -48,4 +48,6 @@ for (const mutant of [
 fs.writeFileSync(file, before + '\n// unrelated owner stays\n');
 adapt(scratch);
 assert(fs.readFileSync(file, 'utf8').endsWith('// unrelated owner stays\n'));
-console.log('whole-owner drift, renamed, duplicate, third overload, LF/CRLF, unrelated bytes and zero-edit replay: pass');
+console.log(
+    'whole-owner drift, renamed, duplicate, third overload, LF/CRLF, unrelated bytes and zero-edit replay: pass',
+);

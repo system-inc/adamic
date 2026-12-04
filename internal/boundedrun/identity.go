@@ -15,18 +15,21 @@ import (
 var sources embed.FS
 
 func Identity() string {
-	entries, err := sources.ReadDir(".")
-	if err != nil {
-		panic(err)
+	entries, readDirectoryError := sources.ReadDir(".")
+	if readDirectoryError != nil {
+		// Invariant: sources is this package's own embedded files, which go:embed refuses to build without, and an
+		// embedded file system always lists its root.
+		panic(readDirectoryError)
 	}
 	hash := sha256.New()
 	for _, entry := range entries {
 		if strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		data, err := sources.ReadFile(entry.Name())
-		if err != nil {
-			panic(err)
+		data, readFileError := sources.ReadFile(entry.Name())
+		if readFileError != nil {
+			// Invariant: the name came from listing sources itself, so the embedded file it names is there to read.
+			panic(readFileError)
 		}
 		fmt.Fprintf(hash, "%d:%s%d:", len(entry.Name()), entry.Name(), len(data))
 		hash.Write(data)

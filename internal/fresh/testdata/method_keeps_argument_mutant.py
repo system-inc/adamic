@@ -9,9 +9,9 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[3]
-source = root / "internal/fresh/fresh.go"
+source = root / "internal/fresh/analysis.go"
 original = source.read_text()
-old = "\tfor _, operand := range operands {\n\t\ta.state.escape(operand)\n\t}"
+old = "\tfor _, operand := range operands {\n\t\tanalysis.state.escape(operand)\n\t}"
 assert original.count(old) == 1, "call escape seam changed"
 log = Path(tempfile.mkdtemp(prefix="method-keeps-argument-mutant-")) / "test.log"
 try:

@@ -1,5 +1,7 @@
 # Opt-in disposable scoped tail
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/scoped-tail/.
+
 Parent: `8685b6f42c854030fe71656b7b4ce87d349ed5da`, the approved ledger on
 `e3dcb944c74000e5098138b818187bdc8597d111`. The compiler source base is main
 `219dbb6e7e20ea99d3e5d4b61c0cb14102dc9205`.
@@ -49,29 +51,29 @@ this package. The normalizer is the only new compiler component used directly.
 
 The first-error observation covers all **81** resolved sources and **4,566** top-level units of the checker-clean tsc entry. **3,186** units lower without a body stop; **0** have their whole-program passes measured. There are **2** scoped-tail stops and **0** panics. All twelve children exited **0**, before their 1,700-second deadlines. Every attempted unit has the ordered 31-step ledger; the audit checks clean execution, stop censoring, and preserved omissions.
 
-| Scoped step | Calls | Stopped units | Panics | Timed pass wall (s) | Prototype stops |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `forwarderValues` | 3186 | 0 | 0 | 0.007453 | 0 |
-| `finishClassCalls` | 3186 | 0 | 0 | 0.010585 | 0 |
-| `finishAccessors` | 3186 | 0 | 0 | 0.002471 | 0 |
-| `finishToPrimitive` | 3186 | 0 | 0 | 0.010243 | 0 |
-| `checkRecordGuardedReads` | 3186 | 2 | 0 | 0.002303 | 2 |
-| `flow.NormalizeAsync` | 3184 | 0 | 0 | 0.369700 | 0 |
-| `asyncEntrySource` | 3184 | 0 | 0 | 0.000995 | 0 |
-| `checkViewOptionalWrites` | 3184 | 0 | 0 | 0.005247 | 0 |
-| `checkHostMemberWrites` | 3184 | 0 | 0 | 0.002080 | 0 |
-| `asyncPayloadFailures` | 3184 | 0 | 0 | 0.000532 | 0 |
-| `checkViewLogicalWrites` | 3184 | 0 | 0 | 0.278805 | 0 |
-| `borrow` | 3184 | 0 | 0 | 0.743206 | 0 |
-| `counters` | 3184 | 0 | 0 | 0.625744 | 0 |
+| Scoped step               | Calls | Stopped units | Panics | Timed pass wall (s) | Prototype stops |
+| ------------------------- | ----: | ------------: | -----: | ------------------: | --------------: |
+| `forwarderValues`         |  3186 |             0 |      0 |            0.007453 |               0 |
+| `finishClassCalls`        |  3186 |             0 |      0 |            0.010585 |               0 |
+| `finishAccessors`         |  3186 |             0 |      0 |            0.002471 |               0 |
+| `finishToPrimitive`       |  3186 |             0 |      0 |            0.010243 |               0 |
+| `checkRecordGuardedReads` |  3186 |             2 |      0 |            0.002303 |               2 |
+| `flow.NormalizeAsync`     |  3184 |             0 |      0 |            0.369700 |               0 |
+| `asyncEntrySource`        |  3184 |             0 |      0 |            0.000995 |               0 |
+| `checkViewOptionalWrites` |  3184 |             0 |      0 |            0.005247 |               0 |
+| `checkHostMemberWrites`   |  3184 |             0 |      0 |            0.002080 |               0 |
+| `asyncPayloadFailures`    |  3184 |             0 |      0 |            0.000532 |               0 |
+| `checkViewLogicalWrites`  |  3184 |             0 |      0 |            0.278805 |               0 |
+| `borrow`                  |  3184 |             0 |      0 |            0.743206 |               0 |
+| `counters`                |  3184 |             0 |      0 |            0.625744 |               0 |
 
 Both stops have the exact reason:
 
 > a union or optional field read in a program with record storage
 
-| Unit | Read site |
-| --- | --- |
-| `isTypeDeclaration` — `src/compiler/utilities.ts:11026:1` | `src/compiler/utilities.ts:11038:20` |
+| Unit                                                                     | Read site                                 |
+| ------------------------------------------------------------------------ | ----------------------------------------- |
+| `isTypeDeclaration` — `src/compiler/utilities.ts:11026:1`                | `src/compiler/utilities.ts:11038:20`      |
 | `isTypeOnlyImportDeclaration` — `src/compiler/utilitiesPublic.ts:1536:1` | `src/compiler/utilitiesPublic.ts:1539:60` |
 
 Every paired body finding and every unit field outside the pass ledger is identical. The stock pairing tool independently reports two new tail findings, zero lowered/moved findings, and zero body first-stop deltas in both raw and distinct-read views (`evidence/scoped-tail/pair-check.json`). These are added **tail** findings; the body first-stop population is unchanged. The actual report lines are:
@@ -81,11 +83,11 @@ Every paired body finding and every unit field outside the pass ledger is identi
 Scoped tail: 2 units stopped (checkRecordGuardedReads: 2).
 ```
 
-| Cost | Tail off | Tail on | Observed difference |
-| --- | ---: | ---: | ---: |
+| Cost                              |    Tail off |     Tail on | Observed difference |
+| --------------------------------- | ----------: | ----------: | ------------------: |
 | Sum of census unit-clock wall (s) | 2250.477979 | 2462.639733 | +212.161754 (9.43%) |
-| Sum of child process wall (s) | 5251.029134 | 5363.398966 | +112.369832 (2.14%) |
-| Maximum child peak RSS (MiB) | 2262.257812 | 2402.609375 | +140.351562 |
+| Sum of child process wall (s)     | 5251.029134 | 5363.398966 | +112.369832 (2.14%) |
+| Maximum child peak RSS (MiB)      | 2262.257812 | 2402.609375 |         +140.351562 |
 
 Direct pass timers sum to **2.059364 s**. They use `time.Now`/`time.Since`, as the census unit timer does. Unit times include the disposable snapshot and tail bookkeeping; the direct pass sum excludes them. Child wall includes loading, independent refusal scans, reporting and serialization. Peak RSS is the maximum child high-water mark, not a sum.
 

@@ -45,20 +45,20 @@ Contrary to the request's shared-path description, range-check.a does not
 import tsc source: it imports only adamic and fails on its non-null assertions.
 Its new comment describes that actual standalone failure.
 
-| Program | Original evidence / history | Decision | Today: exit and full stderr on one line |
-| --- | --- | --- | --- |
-| adapt/65-temporary-node-builtins/evidence/previous-process-host-types.a | Prior adaptation 65 official Node Process/browser contract (6c34bb145; previous-process-README.md) | header fixed: ambient refusal replaces TS2591 | exit 1; adamic: stage3/adapt/65-temporary-node-builtins/evidence/previous-process-host-types.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/71-writable-views/language-questions/generic-storage.a | Captured DiagnosticWithLocation escapes through Diagnostic[]; wider alias writes undefined (f8dea48fd; DIAGNOSTICS.md) | left: witness.cjs reads it | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/generic-storage.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/71-writable-views/language-questions/node-flags.a | Mutable flags view changes a literal-zero holder (3bc499480; README.md) | left: witness.cjs reads it | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/node-flags.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/71-writable-views/language-questions/text-range.a | Generic position setter changes a literal-zero holder (3bc499480; README.md) | left: witness.cjs reads it | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/text-range.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/75-optional-widening/probes/read-write.a | Eight optional-view alias/write classifications (89119e9d7; READ_WRITE.md) | left: probe-read-write.cjs reads it | exit 1; stage3/adapt/75-optional-widening/probes/read-write.a:11:13: error TS2345: Argument of type 'number &#124; undefined' is not assignable to parameter of type 'string'. \n   Type 'undefined' is not assignable to type 'string'. |
-| drivers/parser/native-function-any-view-called-only.a | Namespace-free Debug.shouldAssertFunction callable marker (e74c38e43) | header fixed: current return-domain writable-view refusal | exit 1; adamic: stage3/drivers/parser/native-function-any-view-called-only.a:7:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable) |
-| drivers/parser/native-function-any-view.a | Debug.shouldAssertFunction callable marker with namespace (5d777de3b) | left: front24/minimals.py reads it | exit 1; adamic: stage3/drivers/parser/native-function-any-view.a:5:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable) |
-| drivers/parser/native-node-binding.a | First standalone performanceCore require checker stop (7280bbde3) | header fixed: TS2591 plus standalone explanation | exit 1; stage3/drivers/parser/native-node-binding.a:5:20: error TS2591: Cannot find name 'require'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig. |
-| drivers/parser/native-process-next-tick-read.a | Node-loader nextTick truthiness read in isNodeLikeSystem (05d1fe88c) | left: front21/front22 run-probe.py read it | exit 1; adamic: stage3/drivers/parser/native-process-next-tick-read.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| drivers/parser/native-require-perf-hooks.a | Reduced performanceCore perf_hooks assertion (ff2d95cc9) | header fixed: unchecked cast replaces TS2591 | exit 1; adamic: stage3/drivers/parser/native-require-perf-hooks.a:4:50: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast) |
-| drivers/parser/range-cases.a | Directed parser inputs for addRange repeated-read invariant (c6c109ac0) | header fixed: TS7006 plus adapted-tree import explanation | exit 1; stage3/drivers/parser/range-cases.a:15:24: error TS7006: Parameter 'child' implicitly has an 'any' type. \n stage3/drivers/parser/range-cases.a:4:48: error TS2307: Cannot find module './src/compiler/parser.ts' or its corresponding type declarations. \n stage3/drivers/parser/range-cases.a:5:42: error TS2307: Cannot find module './src/compiler/types.ts' or its corresponding type declarations. \n stage3/drivers/parser/range-cases.a:6:27: error TS2307: Cannot find module './src/compiler/types.ts' or its corresponding type declarations. |
-| drivers/parser/range-check.a | Guarded repeated-read probe with invalid-getter mutation (c6c109ac0) | header fixed: non-null assertion refusal plus standalone explanation | exit 1; adamic: stage3/drivers/parser/range-check.a:10:13: Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case |
+| Program                                                                 | Original evidence / history                                                                                            | Decision                                                             | Today: exit and full stderr on one line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| adapt/65-temporary-node-builtins/evidence/previous-process-host-types.a | Prior adaptation 65 official Node Process/browser contract (6c34bb145; previous-process-README.md)                     | header fixed: ambient refusal replaces TS2591                        | exit 1; adamic: stage3/adapt/65-temporary-node-builtins/evidence/previous-process-host-types.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                                                                                                                                                                                        |
+| adapt/71-writable-views/language-questions/generic-storage.a            | Captured DiagnosticWithLocation escapes through Diagnostic[]; wider alias writes undefined (f8dea48fd; DIAGNOSTICS.md) | left: witness.cjs reads it                                           | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/generic-storage.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                                                                                                                                                                                                   |
+| adapt/71-writable-views/language-questions/node-flags.a                 | Mutable flags view changes a literal-zero holder (3bc499480; README.md)                                                | left: witness.cjs reads it                                           | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/node-flags.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                                                                                                                                                                                                        |
+| adapt/71-writable-views/language-questions/text-range.a                 | Generic position setter changes a literal-zero holder (3bc499480; README.md)                                           | left: witness.cjs reads it                                           | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/text-range.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                                                                                                                                                                                                        |
+| adapt/75-optional-widening/probes/read-write.a                          | Eight optional-view alias/write classifications (89119e9d7; READ_WRITE.md)                                             | left: probe-read-write.cjs reads it                                  | exit 1; stage3/adapt/75-optional-widening/probes/read-write.a:11:13: error TS2345: Argument of type 'number &#124; undefined' is not assignable to parameter of type 'string'. \n Type 'undefined' is not assignable to type 'string'.                                                                                                                                                                                                                                                                                                                            |
+| drivers/parser/native-function-any-view-called-only.a                   | Namespace-free Debug.shouldAssertFunction callable marker (e74c38e43)                                                  | header fixed: current return-domain writable-view refusal            | exit 1; adamic: stage3/drivers/parser/native-function-any-view-called-only.a:7:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)                                                                                                                                                                            |
+| drivers/parser/native-function-any-view.a                               | Debug.shouldAssertFunction callable marker with namespace (5d777de3b)                                                  | left: front24/minimals.py reads it                                   | exit 1; adamic: stage3/drivers/parser/native-function-any-view.a:5:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)                                                                                                                                                                                        |
+| drivers/parser/native-node-binding.a                                    | First standalone performanceCore require checker stop (7280bbde3)                                                      | header fixed: TS2591 plus standalone explanation                     | exit 1; stage3/drivers/parser/native-node-binding.a:5:20: error TS2591: Cannot find name 'require'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.                                                                                                                                                                                                                                                                                                                 |
+| drivers/parser/native-process-next-tick-read.a                          | Node-loader nextTick truthiness read in isNodeLikeSystem (05d1fe88c)                                                   | left: front21/front22 run-probe.py read it                           | exit 1; adamic: stage3/drivers/parser/native-process-next-tick-read.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                                                                                                                                                                                                                 |
+| drivers/parser/native-require-perf-hooks.a                              | Reduced performanceCore perf_hooks assertion (ff2d95cc9)                                                               | header fixed: unchecked cast replaces TS2591                         | exit 1; adamic: stage3/drivers/parser/native-require-perf-hooks.a:4:50: Adamic 0.1 refuses a cast the runtime can't check; use a proven upcast, cast a discriminated object union with unique literal or enum tags to members or a sub-union, or downcast along nominal class ancestry (adamic/no-unchecked-cast)                                                                                                                                                                                                                                                 |
+| drivers/parser/range-cases.a                                            | Directed parser inputs for addRange repeated-read invariant (c6c109ac0)                                                | header fixed: TS7006 plus adapted-tree import explanation            | exit 1; stage3/drivers/parser/range-cases.a:15:24: error TS7006: Parameter 'child' implicitly has an 'any' type. \n stage3/drivers/parser/range-cases.a:4:48: error TS2307: Cannot find module './src/compiler/parser.ts' or its corresponding type declarations. \n stage3/drivers/parser/range-cases.a:5:42: error TS2307: Cannot find module './src/compiler/types.ts' or its corresponding type declarations. \n stage3/drivers/parser/range-cases.a:6:27: error TS2307: Cannot find module './src/compiler/types.ts' or its corresponding type declarations. |
+| drivers/parser/range-check.a                                            | Guarded repeated-read probe with invalid-getter mutation (c6c109ac0)                                                   | header fixed: non-null assertion refusal plus standalone explanation | exit 1; adamic: stage3/drivers/parser/range-check.a:10:13: Adamic 0.1 refuses the non-null assertion !; write ?? panic('why it can't be missing'), or narrow and handle the missing case                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Measurement
 
@@ -138,18 +138,18 @@ per-file git history is alongside it. The earlier source/notes audit remains
 applicable. Old promises for the five header replacements live in the table,
 not in additional source lines.
 
-| Program relative to stage3/ | History: old first-line promise | Decision and purpose | Today's output on one line |
-| --- | --- | --- | --- |
-| adapt/71-writable-views/language-questions/generic-storage.a | refused the non-null assertion ! | header fixed: Ambient console stops before the diagnostic-storage question. | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/generic-storage.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/71-writable-views/language-questions/node-flags.a | refused a value of type Node seen as Mutable<Node>, whose readonly field pos becomes writable: a readonly field may hold something narrower than number, which a write of number would replace | header fixed: Ambient console stops before the mutable Node flags question. | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/node-flags.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/71-writable-views/language-questions/text-range.a | refused a value of type T seen as TextRange, whose readonly field pos becomes writable: a readonly field may hold something narrower than number, which a write of number would replace | header fixed: Ambient console stops before the generic position-setter question. | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/text-range.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
-| adapt/75-optional-widening/probes/read-write.a | (none) | Left byte-identical: adding a first line moves every AST site line. | exit 1; stage3/adapt/75-optional-widening/probes/read-write.a:11:13: error TS2345: Argument of type 'number &#124; undefined' is not assignable to parameter of type 'string'. \n   Type 'undefined' is not assignable to type 'string'. |
-| drivers/parser/native-array-is-array-predicate.a | refused a type predicate whose return is not proven (return expression is not a trusted check on value) | history fixed: Lower admits the library exact Array.isArray predicate. | exit 0; stderr empty; checked |
-| drivers/parser/native-function-any-view.a | refused a namespace | header fixed: Current callable-view refusal replaces the namespace refusal. | exit 1; adamic: stage3/drivers/parser/native-function-any-view.a:5:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable) |
-| drivers/parser/native-predicate-callback.a | refused a type predicate whose return is not proven (there is no body proving this parameter) | history fixed: Lower admits the parameter predicate when passed arguments are proven. | exit 0; stderr empty; checked |
-| drivers/parser/native-predicate-function-view.a | refused a type predicate whose return is not proven (there is no body proving this parameter) | history fixed: The predicate is never called and narrows nothing. | exit 0; stderr empty; checked |
-| drivers/parser/native-predicate-overload.a | refused a type predicate whose return is not proven (there is no body proving this parameter) | history fixed: Lower admits the proven callback arguments through the overload. | exit 0; stderr empty; checked |
-| drivers/parser/native-process-next-tick-read.a | type error TS2591 | header fixed: Current ambient declaration refusal replaces TS2591. | exit 1; adamic: stage3/drivers/parser/native-process-next-tick-read.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values |
+| Program relative to stage3/                                  | History: old first-line promise                                                                                                                                                                | Decision and purpose                                                                  | Today's output on one line                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| adapt/71-writable-views/language-questions/generic-storage.a | refused the non-null assertion !                                                                                                                                                               | header fixed: Ambient console stops before the diagnostic-storage question.           | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/generic-storage.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                            |
+| adapt/71-writable-views/language-questions/node-flags.a      | refused a value of type Node seen as Mutable<Node>, whose readonly field pos becomes writable: a readonly field may hold something narrower than number, which a write of number would replace | header fixed: Ambient console stops before the mutable Node flags question.           | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/node-flags.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                 |
+| adapt/71-writable-views/language-questions/text-range.a      | refused a value of type T seen as TextRange, whose readonly field pos becomes writable: a readonly field may hold something narrower than number, which a write of number would replace        | header fixed: Ambient console stops before the generic position-setter question.      | exit 1; adamic: stage3/adapt/71-writable-views/language-questions/text-range.a:2:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                 |
+| adapt/75-optional-widening/probes/read-write.a               | (none)                                                                                                                                                                                         | Left byte-identical: adding a first line moves every AST site line.                   | exit 1; stage3/adapt/75-optional-widening/probes/read-write.a:11:13: error TS2345: Argument of type 'number &#124; undefined' is not assignable to parameter of type 'string'. \n Type 'undefined' is not assignable to type 'string'.                                                                                                                                     |
+| drivers/parser/native-array-is-array-predicate.a             | refused a type predicate whose return is not proven (return expression is not a trusted check on value)                                                                                        | history fixed: Lower admits the library exact Array.isArray predicate.                | exit 0; stderr empty; checked                                                                                                                                                                                                                                                                                                                                              |
+| drivers/parser/native-function-any-view.a                    | refused a namespace                                                                                                                                                                            | header fixed: Current callable-view refusal replaces the namespace refusal.           | exit 1; adamic: stage3/drivers/parser/native-function-any-view.a:5:56: Adamic 0.1 refuses a value of type (level: number) => boolean seen as AnyFunction, which can write void where boolean is read; make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable) |
+| drivers/parser/native-predicate-callback.a                   | refused a type predicate whose return is not proven (there is no body proving this parameter)                                                                                                  | history fixed: Lower admits the parameter predicate when passed arguments are proven. | exit 0; stderr empty; checked                                                                                                                                                                                                                                                                                                                                              |
+| drivers/parser/native-predicate-function-view.a              | refused a type predicate whose return is not proven (there is no body proving this parameter)                                                                                                  | history fixed: The predicate is never called and narrows nothing.                     | exit 0; stderr empty; checked                                                                                                                                                                                                                                                                                                                                              |
+| drivers/parser/native-predicate-overload.a                   | refused a type predicate whose return is not proven (there is no body proving this parameter)                                                                                                  | history fixed: Lower admits the proven callback arguments through the overload.       | exit 0; stderr empty; checked                                                                                                                                                                                                                                                                                                                                              |
+| drivers/parser/native-process-next-tick-read.a               | type error TS2591                                                                                                                                                                              | header fixed: Current ambient declaration refusal replaces TS2591.                    | exit 1; adamic: stage3/drivers/parser/native-process-next-tick-read.a:6:1: Adamic 0.1 refuses an ambient value declaration; define the values in a module and import them; use Adamic-generated platform bindings for host values                                                                                                                                          |
 
 ### Reader before/after evidence
 
@@ -160,14 +160,14 @@ Every reader run captured stdout, stderr, and exit status separately in
 /tmp/acheck-wave4/before/ and after/. All six witness runs were compared byte
 for byte, including assertion stack traces; no normalization was needed.
 
-| witness.cjs arguments | Before / after exit | Before / after output | Comparison |
-| --- | --- | --- | --- |
-| --generic-storage | 0 / 0 | {"diagnostics":0,"promised_type":"SourceFile","output":["1"],"source_write":"generic-storage.a:12"}; stderr empty | stdout/stderr byte-identical |
-| --generic-storage --mutant | 1 / 1 | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1'] | stdout/stderr byte-identical |
-| --node-flags | 0 / 0 | {"diagnostics":0,"promised_type":0,"output":["1"],"source_write":"binder.ts:1113:17"}; stderr empty | stdout/stderr byte-identical |
-| --node-flags --mutant | 1 / 1 | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1'] | stdout/stderr byte-identical |
-| (none) | 0 / 0 | {"diagnostics":0,"promised_type":0,"output":["1"],"source_write":"utilities.ts:10645:5"}; stderr empty | stdout/stderr byte-identical |
-|  --mutant | 1 / 1 | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1'] | stdout/stderr byte-identical |
+| witness.cjs arguments      | Before / after exit | Before / after output                                                                                             | Comparison                   |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| --generic-storage          | 0 / 0               | {"diagnostics":0,"promised_type":"SourceFile","output":["1"],"source_write":"generic-storage.a:12"}; stderr empty | stdout/stderr byte-identical |
+| --generic-storage --mutant | 1 / 1               | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1']                                     | stdout/stderr byte-identical |
+| --node-flags               | 0 / 0               | {"diagnostics":0,"promised_type":0,"output":["1"],"source_write":"binder.ts:1113:17"}; stderr empty               | stdout/stderr byte-identical |
+| --node-flags --mutant      | 1 / 1               | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1']                                     | stdout/stderr byte-identical |
+| (none)                     | 0 / 0               | {"diagnostics":0,"promised_type":0,"output":["1"],"source_write":"utilities.ts:10645:5"}; stderr empty            | stdout/stderr byte-identical |
+| --mutant                   | 1 / 1               | stdout empty; ERR_ASSERTION at witness.cjs:33:8, actual ['0'], expected ['1']                                     | stdout/stderr byte-identical |
 
 The no-argument row above is node witness.cjs. Each mutant preserves the
 reader's existing zero-write mutation and fails the same output assertion.
@@ -177,28 +177,28 @@ probe-read-write.cjs ran before and after the trial added header; both exited
 
 ```json
 {
-  "status": "pass",
-  "original": {
-    "total": 8,
-    "read_only": 1,
-    "write": 7
-  },
-  "alias_edge_dropped": {
-    "total": 8,
-    "read_only": 2,
-    "write": 6
-  },
-  "checks": [
-    "direct multi-variable alias reaches c.p = 2",
-    "callback alias reaches alias.p = 3",
-    "unrelated p symbol leaves read-only site unchanged",
-    "dropping alias changes the write count",
-    "write to another missing member is detected",
-    "computed keyof member write is detected",
-    "Object.assign alias write is detected",
-    "untyped alias does not hide a write",
-    "library-returned receiver alias is detected"
-  ]
+    "status": "pass",
+    "original": {
+        "total": 8,
+        "read_only": 1,
+        "write": 7
+    },
+    "alias_edge_dropped": {
+        "total": 8,
+        "read_only": 2,
+        "write": 6
+    },
+    "checks": [
+        "direct multi-variable alias reaches c.p = 2",
+        "callback alias reaches alias.p = 3",
+        "unrelated p symbol leaves read-only site unchanged",
+        "dropping alias changes the write count",
+        "write to another missing member is detected",
+        "computed keyof member write is detected",
+        "Object.assign alias write is detected",
+        "untyped alias does not hide a write",
+        "library-returned receiver alias is detected"
+    ]
 }
 ```
 
@@ -208,15 +208,15 @@ directory; it did not change source or reader logic. The eight Line/Column
 pairs differed as follows:
 
 | Before | After trial added header |
-| --- | --- |
-| 5:19 | 6:19 |
-| 10:18 | 11:18 |
-| 19:22 | 20:22 |
-| 21:27 | 22:27 |
-| 24:22 | 25:22 |
-| 27:20 | 28:20 |
-| 30:21 | 31:21 |
-| 33:22 | 34:22 |
+| ------ | ------------------------ |
+| 5:19   | 6:19                     |
+| 10:18  | 11:18                    |
+| 19:22  | 20:22                    |
+| 21:27  | 22:27                    |
+| 24:22  | 25:22                    |
+| 27:20  | 28:20                    |
+| 30:21  | 31:21                    |
+| 33:22  | 34:22                    |
 
 All eight lines increase by one; columns are unchanged. The trial header was
 removed and read-write.a verified byte-identical to parent 6118fbd3. Its known
@@ -311,37 +311,37 @@ Both runs exited 0. Full stdout and stderr are saved separately in
 Compared both streams with cmp: stdout exit 0; stderr exit 0. Stderr is empty
 on both runs. The stdout records have the following SHA256:
 
-| Run | Exit | Stdout bytes | Stdout SHA256 | Stderr |
-| --- | --- | --- | --- | --- |
-| before | 0 | 629 | 2e22e1e7114d0aab6243da9fe96736ab2c744fd63dc039b9cba4bef038673e1f | empty |
-| after | 0 | 629 | 2e22e1e7114d0aab6243da9fe96736ab2c744fd63dc039b9cba4bef038673e1f | empty |
+| Run    | Exit | Stdout bytes | Stdout SHA256                                                    | Stderr |
+| ------ | ---- | ------------ | ---------------------------------------------------------------- | ------ |
+| before | 0    | 629          | 2e22e1e7114d0aab6243da9fe96736ab2c744fd63dc039b9cba4bef038673e1f | empty  |
+| after  | 0    | 629          | 2e22e1e7114d0aab6243da9fe96736ab2c744fd63dc039b9cba4bef038673e1f | empty  |
 
 Exact stdout, identical before and after:
 
 ```json
 {
-  "status": "pass",
-  "original": {
-    "total": 8,
-    "read_only": 1,
-    "write": 7
-  },
-  "alias_edge_dropped": {
-    "total": 8,
-    "read_only": 2,
-    "write": 6
-  },
-  "checks": [
-    "direct multi-variable alias reaches c.p = 2",
-    "callback alias reaches alias.p = 3",
-    "unrelated p symbol leaves read-only site unchanged",
-    "dropping alias changes the write count",
-    "write to another missing member is detected",
-    "computed keyof member write is detected",
-    "Object.assign alias write is detected",
-    "untyped alias does not hide a write",
-    "library-returned receiver alias is detected"
-  ]
+    "status": "pass",
+    "original": {
+        "total": 8,
+        "read_only": 1,
+        "write": 7
+    },
+    "alias_edge_dropped": {
+        "total": 8,
+        "read_only": 2,
+        "write": 6
+    },
+    "checks": [
+        "direct multi-variable alias reaches c.p = 2",
+        "callback alias reaches alias.p = 3",
+        "unrelated p symbol leaves read-only site unchanged",
+        "dropping alias changes the write count",
+        "write to another missing member is detected",
+        "computed keyof member write is detected",
+        "Object.assign alias write is detected",
+        "untyped alias does not hide a write",
+        "library-returned receiver alias is detected"
+    ]
 }
 ```
 

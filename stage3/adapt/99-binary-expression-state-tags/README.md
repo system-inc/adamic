@@ -22,12 +22,12 @@ namespace and trampoline implementation. The class declaration is also pinned
 to guard callback types and ordering. A mixed or unknown snapshot is rejected
 before a write. The exported overloads are outside the replacements.
 
-| Shape | Site coordinates in this adapter's pinned before snapshot |
-| --- | --- |
-| Compare a stack state with a named state | 1282:27, 1295:27, 1313:27, 1327:27, 1345:27, 1366:27 |
-| Pass a state to `nextState` | 1284:53, 1297:53, 1315:53, 1329:53, 1346:53 |
-| Write the result of `nextState` | 1284:34, 1297:34, 1315:34, 1329:34, 1346:34 |
-| Store an enter state directly | 1394:34, 1477:54 |
+| Shape                                    | Site coordinates in this adapter's pinned before snapshot |
+| ---------------------------------------- | --------------------------------------------------------- |
+| Compare a stack state with a named state | 1282:27, 1295:27, 1313:27, 1327:27, 1345:27, 1366:27      |
+| Pass a state to `nextState`              | 1284:53, 1297:53, 1315:53, 1329:53, 1346:53               |
+| Write the result of `nextState`          | 1284:34, 1297:34, 1315:34, 1329:34, 1346:34               |
+| Store an enter state directly            | 1394:34, 1477:54                                          |
 
 All coordinates refer to `src/compiler/factory/utilities.ts` in this adapter's
 `-before` tree `7a13290fa12616d8699d8d962c2cc56d49920b2b`, shared by Adamic

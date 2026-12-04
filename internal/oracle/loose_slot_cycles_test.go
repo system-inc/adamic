@@ -84,47 +84,55 @@ var looseSlotControls = []struct {
 }
 
 // looseSlotSource writes a pin's committed text into a file of its own.
-func looseSlotSource(t *testing.T, name string) string {
-	t.Helper()
-	source, err := os.ReadFile(filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"))
-	if err != nil {
-		t.Fatal(err)
+func looseSlotSource(test *testing.T, name string) string {
+	test.Helper()
+	source, readError := os.ReadFile(
+		filepath.Join(repository, "internal/oracle/testdata/loose_slot_cycles", name+".ts"),
+	)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	path := filepath.Join(t.TempDir(), name+".ts")
-	if err := os.WriteFile(path, source, 0o644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), name+".ts")
+	if writeError := os.WriteFile(path, source, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
 
 // TestLooseSlotCyclesStop holds each road to its stop, a NotYet. A road that lowers instead is run on the
 // counted build, so the failure says what the cycle leaked (g13's 1 allocation and 0 frees without the stop).
-func TestLooseSlotCyclesStop(t *testing.T) {
-	t.Parallel()
+func TestLooseSlotCyclesStop(test *testing.T) {
+	test.Parallel()
 	for _, pin := range looseSlotStops {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path := looseSlotSource(t, pin.name)
-			program, err := lowered(t, path)
-			if err == nil {
-				binary := filepath.Join(t.TempDir(), "counted")
-				if buildErr := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildErr != nil {
-					t.Fatalf("lowered, want a stop; the counted build failed: %v", buildErr)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path := looseSlotSource(test, pin.name)
+			program, loweredError := lowered(test, path)
+			if loweredError == nil {
+				binary := filepath.Join(test.TempDir(), "counted")
+				if buildError := native.Build(
+					native.C(program),
+					binary,
+					native_runtime.Options{Count: true},
+				); buildError != nil {
+					test.Fatalf("lowered, want a stop; the counted build failed: %v", buildError)
 				}
-				got := execute(t, binary)
+				got := execute(test, binary)
 				counts := "no counts line"
 				if match := leakcheck.CountsLine.FindSubmatch(got.stderr); match != nil {
 					counts = "allocations " + string(match[1]) + " frees " + string(match[2])
 				}
-				t.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)
+				test.Fatalf("lowered, want a stop; counted: %s, stdout %q", counts, got.stdout)
 			}
-			t.Logf("stop: %v", err)
+			test.Logf("stop: %v", loweredError)
 			if pin.other {
 				return
 			}
 			var notYet *lower.NotYet
-			if !errors.As(err, &notYet) || !strings.HasSuffix(notYet.What, looseSlotWords) || !strings.Contains(notYet.Where, pin.name+".ts"+pin.at) {
-				t.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", err, pin.name, pin.at)
+			if !errors.As(loweredError, &notYet) ||
+				!strings.HasSuffix(notYet.What, looseSlotWords) ||
+				!strings.Contains(notYet.Where, pin.name+".ts"+pin.at) {
+				test.Fatalf("got %v, want the loose-slot stop, a NotYet, at %s.ts%s", loweredError, pin.name, pin.at)
 			}
 		})
 	}
@@ -132,20 +140,20 @@ func TestLooseSlotCyclesStop(t *testing.T) {
 
 // TestLooseSlotControlsBalance holds each control to Node and to its want, natively, sanitized with the
 // leak check, on the counted build with allocations equal to frees, and on JavaScript (capturedUnionRuns).
-func TestLooseSlotControlsBalance(t *testing.T) {
-	t.Parallel()
+func TestLooseSlotControlsBalance(test *testing.T) {
+	test.Parallel()
 	for _, pin := range looseSlotControls {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path := looseSlotSource(t, pin.name)
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path := looseSlotSource(test, pin.name)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			if pin.region && len(program.GraphTypes) == 0 {
-				t.Fatalf("no graph types, so %s no longer forms its region", pin.name)
+				test.Fatalf("no graph types, so %s no longer forms its region", pin.name)
 			}
-			capturedUnionRuns(t, path, program, pin.want)
+			capturedUnionRuns(test, path, program, pin.want)
 		})
 	}
 }

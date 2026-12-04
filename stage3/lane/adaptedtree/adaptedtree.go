@@ -35,7 +35,7 @@ const pinFlag = "typescript "
 // files: buildcache.PinnedGit asks the input's git for the pinned commit's objects as a pack, as key-time work, and
 // the key names the commit in a flag, so the key moves with the pin and the read set holds the commit, the adaptation
 // scripts, stage3/api's packages and the tools, never 81,500 walked files. The pack is indexed into a repository of
-// the product's own, which checks the pin out detached, so the tree's HEAD is the pinned commit itself, as
+// the product's own, which checks the pin out detached, so the tree's `HEAD` is the pinned commit itself, as
 // stage3/lane/check.py's API check reads it, and stage3/apply.py --adapt-checkout adapts it in place.
 //
 // The tree is then built: hereby local and hereby tests make TypeScript's own adapted compiler and its test harness
@@ -48,27 +48,37 @@ const pinFlag = "typescript "
 // (ADAMIC_TYPESCRIPT_SOURCE, read only through buildcache.PinnedGit), stage3/typescript's install (hereby runs from
 // it, linked into the tree, then removed) and stage3/api's install (apply.py's pinned_packages reads its
 // .package-lock.json and every byte, against node_modules.sha256).
-func Product(t testing.TB) string {
-	t.Helper()
-	repository, err := filepath.Abs(repositoryFromLane)
-	if err != nil {
-		t.Fatal(err)
+func Product(test testing.TB) string {
+	test.Helper()
+	repository, absolutePathError := filepath.Abs(repositoryFromLane)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	source := os.Getenv("ADAMIC_TYPESCRIPT_SOURCE")
 	if source == "" {
-		t.Fatal("ADAMIC_TYPESCRIPT_SOURCE names no checkout of the pinned TypeScript, the gate input the adapted tree is made from")
+		test.Fatal(
+			"ADAMIC_TYPESCRIPT_SOURCE names no checkout of the pinned TypeScript, the gate input the adapted tree is made from",
+		)
 	}
-	pin := typescriptPin(t, repository)
+	pin := typescriptPin(test, repository)
 	inputs := buildcache.Inputs{
 		Name: "stage3-adapted-tree",
 		Files: []string{"stage3/source.json", "stage3/apply.py", "stage3/caches.py", "stage3/adapt",
 			"stage3/api/package.json", "stage3/api/package-lock.json", "stage3/api/node_modules.sha256",
 			"stage3/typescript/package.json", "stage3/typescript/package-lock.json"},
-		Flags:     []string{pinFlag + pin},
-		Toolchain: []string{buildcache.Tool("git", "--version"), buildcache.Tool("node", "--version"), buildcache.Tool("python3", "--version")},
+		Flags: []string{pinFlag + pin},
+		Toolchain: []string{
+			buildcache.Tool("git", "--version"),
+			buildcache.Tool("node", "--version"),
+			buildcache.Tool("python3", "--version"),
+		},
 	}
-	paths := []string{source, filepath.Join(repository, "stage3/typescript/node_modules"), filepath.Join(repository, "stage3/api/node_modules")}
-	return buildcache.LeanProductOf(t, buildcache.Handed{Inputs: inputs, Paths: paths}, build)
+	paths := []string{
+		source,
+		filepath.Join(repository, "stage3/typescript/node_modules"),
+		filepath.Join(repository, "stage3/api/node_modules"),
+	}
+	return buildcache.LeanProductOf(test, buildcache.Handed{Inputs: inputs, Paths: paths}, build)
 }
 
 // build makes the adapted tree in directory from what it's handed: the TypeScript source checkout, stage3/typescript's
@@ -79,27 +89,48 @@ func Product(t testing.TB) string {
 // of the tree.
 func build(handed buildcache.Handed, directory string) error {
 	if len(handed.Paths) != 3 {
-		return fmt.Errorf("adaptedtree: handed %q, want the TypeScript source, stage3/typescript's install and stage3/api's", handed.Paths)
+		return fmt.Errorf(
+			"adaptedtree: handed %q, want the TypeScript source, stage3/typescript's install and stage3/api's",
+			handed.Paths,
+		)
 	}
 	source, install := handed.Paths[0], handed.Paths[1]
-	repository, err := filepath.Abs(repositoryFromLane)
-	if err != nil {
-		return err
+	repository, absolutePathError := filepath.Abs(repositoryFromLane)
+	if absolutePathError != nil {
+		return absolutePathError
 	}
-	pin, err := pinOf(handed.Inputs)
-	if err != nil {
-		return err
+	pin, pinOfError := pinOf(handed.Inputs)
+	if pinOfError != nil {
+		return pinOfError
 	}
-	objects, err := buildcache.PinnedGit(source, handed.Inputs, pin, nil, "rev-list", "--objects", "--no-object-names", pin)
-	if err != nil {
-		return err
+	objects, pinnedGitError := buildcache.PinnedGit(
+		source,
+		handed.Inputs,
+		pin,
+		nil,
+		"rev-list",
+		"--objects",
+		"--no-object-names",
+		pin,
+	)
+	if pinnedGitError != nil {
+		return pinnedGitError
 	}
 	// One thread, so the pack's bytes are a function of its objects: pack-objects' threaded delta search lays the same
 	// objects out differently from build to build, which an audit rebuild reads as Nondeterministic (Node's ruling on
 	// #qwfw9pv). Its objects are the pin's alone, since the source is the gate input's depth-one checkout.
-	pack, err := buildcache.PinnedGit(source, handed.Inputs, pin, objects, "-c", "pack.threads=1", "pack-objects", "--stdout")
-	if err != nil {
-		return err
+	pack, pinnedGitError := buildcache.PinnedGit(
+		source,
+		handed.Inputs,
+		pin,
+		objects,
+		"-c",
+		"pack.threads=1",
+		"pack-objects",
+		"--stdout",
+	)
+	if pinnedGitError != nil {
+		return pinnedGitError
 	}
 	tree := filepath.Join(directory, "tree")
 	// No template directory, so nothing of git's install enters the product, and no reflogs, which hold the time.
@@ -111,97 +142,111 @@ func build(handed buildcache.Handed, directory string) error {
 	// The build's home is an empty directory of its own, removed before the product settles (isolated says why).
 	home := filepath.Join(directory, "home")
 	for _, made := range []string{tree, home} {
-		if err := os.MkdirAll(made, 0o755); err != nil {
-			return err
+		if createDirectoryError := os.MkdirAll(made, 0o755); createDirectoryError != nil {
+			return createDirectoryError
 		}
 	}
-	if err := git(nil, "init", "--quiet", "--template=", "."); err != nil {
-		return err
+	if gitError := git(nil, "init", "--quiet", "--template=", "."); gitError != nil {
+		return gitError
 	}
-	if err := git(pack, "index-pack", "--stdin"); err != nil {
-		return err
+	if gitError := git(pack, "index-pack", "--stdin"); gitError != nil {
+		return gitError
 	}
 	// The pack holds the commit and no parent, as a depth-one clone does.
-	if err := os.WriteFile(filepath.Join(tree, ".git/shallow"), []byte(pin+"\n"), 0o644); err != nil {
-		return err
+	if writeError := os.WriteFile(filepath.Join(tree, ".git/shallow"), []byte(pin+"\n"), 0o644); writeError != nil {
+		return writeError
 	}
-	if err := git(nil, "checkout", "--quiet", "--detach", pin); err != nil {
-		return err
+	if gitError := git(nil, "checkout", "--quiet", "--detach", pin); gitError != nil {
+		return gitError
 	}
-	// -E and -S keep python off the box's PYTHON* settings and site directories, whose listing would enter the read
+	// -E and -S keep python off the box's `PYTHON*` settings and site directories, whose listing would enter the read
 	// set; not -I, which would also drop the script's directory, where apply.py finds caches.py.
-	adapt := isolated(home, toolchain.CommandIn(repository, "python3", "-E", "-S", "-B", "stage3/apply.py", "--adapt-checkout", tree))
+	adapt := isolated(
+		home,
+		toolchain.CommandIn(repository, "python3", "-E", "-S", "-B", "stage3/apply.py", "--adapt-checkout", tree),
+	)
 	// apply.py runs git itself (add, write-tree, update-ref), which would read the home's ~/.gitconfig: Workshop
-	// has one and Golem none, so tree 276cc52a refused the product. GitEnv's GIT_ settings keep every git
+	// has one and Golem none, so tree 276cc52a refused the product. GitEnvironment's GIT_ settings keep every git
 	// configuration but the repository's out of reach, as toolchain's own git runs.
-	for _, setting := range toolchain.GitEnv() {
+	for _, setting := range toolchain.GitEnvironment() {
 		if strings.HasPrefix(setting, "GIT_") {
 			adapt.Env = append(adapt.Env, setting)
 		}
 	}
-	if err := described(adapt); err != nil {
-		return err
+	if describedError := described(adapt); describedError != nil {
+		return describedError
 	}
 	// The index records each file's inode and times, which differ on every build; nothing reads it after adaptation.
-	if err := os.Remove(filepath.Join(tree, ".git/index")); err != nil {
-		return err
+	if removeError := os.Remove(filepath.Join(tree, ".git/index")); removeError != nil {
+		return removeError
 	}
-	if _, err := os.Stat(install); err != nil {
-		return fmt.Errorf("stage3/typescript's install, the adapted tree's devDependencies, isn't in the checkout: %w", err)
+	if _, statError := os.Stat(install); statError != nil {
+		return fmt.Errorf(
+			"stage3/typescript's install, the adapted tree's devDependencies, isn't in the checkout: %w",
+			statError,
+		)
 	}
 	link := filepath.Join(tree, "node_modules")
-	if err := os.Symlink(install, link); err != nil {
-		return err
+	if symlinkError := os.Symlink(install, link); symlinkError != nil {
+		return symlinkError
 	}
 	for _, task := range []string{"local", "tests"} {
-		if err := described(isolated(home, toolchain.CommandIn(tree, "node", filepath.Join(install, "hereby/bin/hereby.js"), task))); err != nil {
-			return err
+		if describedError := described(
+			isolated(home, toolchain.CommandIn(tree, "node", filepath.Join(install, "hereby/bin/hereby.js"), task)),
+		); describedError != nil {
+			return describedError
 		}
 	}
-	if err := os.Remove(link); err != nil {
-		return err
+	if removeError := os.Remove(link); removeError != nil {
+		return removeError
 	}
 	// The typecheck's tsconfig.tsbuildinfo files record each library's path relative to the build, up through the
 	// checkout to the install's real path, so two checkouts would build two products under one key (Golem, Oct 16:
 	// 13 files). They serve only an incremental rebuild, and nothing runs from them.
-	err = filepath.WalkDir(filepath.Join(tree, "built"), func(path string, entry os.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".tsbuildinfo" {
-			return err
+	walkError := filepath.WalkDir(filepath.Join(
+		tree,
+		"built",
+	), func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || entry.IsDir() || filepath.Ext(path) != ".tsbuildinfo" {
+			return pathError
 		}
 		return os.Remove(path)
 	})
-	if err != nil {
-		return err
+	if walkError != nil {
+		return walkError
 	}
-	if err := keepEmptyDirectories(filepath.Join(tree, ".git")); err != nil {
-		return err
+	if keepEmptyDirectoriesError := keepEmptyDirectories(
+		filepath.Join(tree, ".git"),
+	); keepEmptyDirectoriesError != nil {
+		return keepEmptyDirectoriesError
 	}
 	return os.RemoveAll(home)
 }
 
 // keepEmptyDirectories writes an empty .keep into each directory under root that holds nothing (#rhj78rk, Node's
 // ruling). The house's lay keeps no empty directory, and git finds a repository only with refs/ beside objects/ and
-// HEAD: a laid copy of this tree's .git, whose refs/heads and refs/tags are empty since the pin is checked out
-// detached, would read "not a git repository" to stage3/lane/check.py's API check. git's loose-ref walk skips every name
-// beginning with a dot, as no ref name may begin with one, so a .keep is read as no ref and the tree reads as before.
+// `HEAD`: a laid copy of this tree's .git, whose refs/heads and refs/tags are empty since the pin is checked out
+// detached, would read "not a git repository" to stage3/lane/check.py's API check. git's loose-ref walk skips every
+// name beginning with a dot, as no ref name may begin with one, so a .keep is read as no ref and the tree reads as
+// before.
 func keepEmptyDirectories(root string) error {
 	empty := []string{}
-	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil || !entry.IsDir() {
-			return err
+	walkError := filepath.WalkDir(root, func(path string, entry os.DirEntry, pathError error) error {
+		if pathError != nil || !entry.IsDir() {
+			return pathError
 		}
-		entries, err := os.ReadDir(path)
-		if err == nil && len(entries) == 0 {
+		entries, readDirectoryError := os.ReadDir(path)
+		if readDirectoryError == nil && len(entries) == 0 {
 			empty = append(empty, path)
 		}
-		return err
+		return readDirectoryError
 	})
-	if err != nil {
-		return err
+	if walkError != nil {
+		return walkError
 	}
 	for _, directory := range empty {
-		if err := os.WriteFile(filepath.Join(directory, ".keep"), nil, 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(directory, ".keep"), nil, 0o644); writeError != nil {
+			return writeError
 		}
 	}
 	return nil
@@ -223,6 +268,8 @@ func pinOf(inputs buildcache.Inputs) (string, error) {
 // product for /tmp/adamic-gate/node-compile-cache. With no `HOME` at all, node's os.homedir() asks the user database,
 // and /etc/passwd differs between boxes (chg_cjg1c5e4, red on Cloud), so the home is set, never dropped: reads inside
 // the product's own directory are its build's, never its inputs.
+//
+// Mutates: command is the caller's to run, so isolated sets its environment and hands the same command back.
 func isolated(home string, command *exec.Cmd) *exec.Cmd {
 	command.Env = slices.DeleteFunc(command.Env, func(setting string) bool {
 		return strings.HasPrefix(setting, "HOME=") || strings.HasPrefix(setting, "XDG_CONFIG_HOME=")
@@ -232,17 +279,17 @@ func isolated(home string, command *exec.Cmd) *exec.Cmd {
 }
 
 // typescriptPin is the commit stage3/source.json pins.
-func typescriptPin(t testing.TB, repository string) string {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join(repository, "stage3/source.json"))
-	if err != nil {
-		t.Fatal(err)
+func typescriptPin(test testing.TB, repository string) string {
+	test.Helper()
+	data, readError := os.ReadFile(filepath.Join(repository, "stage3/source.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var source struct {
 		Commit string `json:"commit"`
 	}
-	if err := json.Unmarshal(data, &source); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &source); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	return source.Commit
 }
@@ -252,8 +299,8 @@ func described(command *exec.Cmd) error {
 	if command.Err != nil {
 		return command.Err
 	}
-	if output, err := command.CombinedOutput(); err != nil {
-		return fmt.Errorf("%s: %w\n%s", command.String(), err, output)
+	if output, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		return fmt.Errorf("%s: %w\n%s", command.String(), combinedOutputError, output)
 	}
 	return nil
 }

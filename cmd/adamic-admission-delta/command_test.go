@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -18,172 +19,261 @@ import (
 )
 
 // Not parallel: the child helper exits the test process after running the command.
-func TestCommandHelper(t *testing.T) {
+func TestCommandHelper(test *testing.T) {
 	if os.Getenv("ADMISSION_COMMAND_HELPER") == "" {
-		t.Parallel()
+		test.Parallel()
 		return
 	}
-	var args []string
-	if err := json.Unmarshal([]byte(os.Getenv("ADMISSION_COMMAND_ARGS")), &args); err != nil {
-		os.Exit(2)
+	var arguments []string
+	if decodeError := json.Unmarshal([]byte(os.Getenv("ADMISSION_COMMAND_ARGS")), &arguments); decodeError != nil {
+		test.Fatalf("ADMISSION_COMMAND_ARGS isn't the JSON list of the command's arguments: %v", decodeError)
 	}
-	os.Exit(exitCode(run(args)))
+	os.Exit(exitCode(run(arguments)))
 }
 
 // Exclude forks until the writable descriptor is closed; rename alone preserves its inode.
-func writeExecutable(t *testing.T, path, script string) {
-	t.Helper()
+func writeExecutable(test *testing.T, path, script string) {
+	test.Helper()
 	var temporary string
 	defer func() {
 		if temporary != "" {
+			// Ignored: after the rename the temporary name is gone, so this fails by design; after a failure before
+			// it, the test has already failed, and a stray dot file in its own temporary directory is all that's left.
 			os.Remove(temporary)
 		}
 	}()
 	func() {
 		syscall.ForkLock.Lock()
 		defer syscall.ForkLock.Unlock()
-		file, err := os.CreateTemp(filepath.Dir(path), ".executable-*")
-		if err != nil {
-			t.Fatal(err)
+		file, temporaryFileError := os.CreateTemp(filepath.Dir(path), ".executable-*")
+		if temporaryFileError != nil {
+			test.Fatal(temporaryFileError)
 		}
 		temporary = file.Name()
-		if _, err := file.WriteString(script); err != nil {
+		if _, writeStringError := file.WriteString(script); writeStringError != nil {
+			// Ignored: the write's failure fails the test below, and the file is never run.
 			file.Close()
-			t.Fatal(err)
+			test.Fatal(writeStringError)
 		}
-		if err := file.Chmod(0700); err != nil {
+		if chmodError := file.Chmod(0o700); chmodError != nil {
+			// Ignored: the chmod's failure fails the test below, and the file is never run.
 			file.Close()
-			t.Fatal(err)
+			test.Fatal(chmodError)
 		}
-		if err := file.Close(); err != nil {
-			t.Fatal(err)
+		if closeError := file.Close(); closeError != nil {
+			test.Fatal(closeError)
 		}
 	}()
-	if err := os.Rename(temporary, path); err != nil {
-		t.Fatal(err)
+	if renameError := os.Rename(temporary, path); renameError != nil {
+		test.Fatal(renameError)
 	}
 }
 
-func commandFixture(t *testing.T) (string, string, string, string) {
-	t.Helper()
-	dir := t.TempDir()
+func commandFixture(test *testing.T) (string, string, string, string) {
+	test.Helper()
+	dir := test.TempDir()
 	write := func(path, text string) {
-		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, path)), 0755); err != nil {
-			t.Fatal(err)
+		test.Helper()
+		if createDirectoryError := os.MkdirAll(
+			filepath.Dir(filepath.Join(dir, path)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(text), 0755); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o755); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	write("cloud/admission-corpus/negative-witnesses.json", `{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "witnesses": {} }`)
-	write("cloud/admission-corpus/runtime-notyet-stops.json", `{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "stops": {} }`)
-	write("internal/oracle/testdata/backend_divergences.json", `{ "_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [] }`)
+	write(
+		"cloud/admission-corpus/negative-witnesses.json",
+		`{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "witnesses": {} }`,
+	)
+	write(
+		"cloud/admission-corpus/runtime-notyet-stops.json",
+		`{ "_comment": "Adding an entry is a ruling routed to @system_adamic", "stops": {} }`,
+	)
+	write(
+		"internal/oracle/testdata/backend_divergences.json",
+		`{ "_comment": "Adding a row is a ruling routed to @system_adamic", "divergences": [] }`,
+	)
 	write("corpus/input.a", "console.log('42');\n")
-	write("oracle/node.mjs", "import {readFileSync} from 'node:fs';console.log(readFileSync(process.argv[2],'utf8').includes('42')?'42':'changed');\n")
+	write(
+		"oracle/node.mjs",
+		"import {readFileSync} from 'node:fs';console.log(readFileSync(process.argv[2],'utf8').includes('42')?'42':'changed');\n",
+	)
 	write("generator.py", "# pinned generator\n")
-	for _, args := range [][]string{{"init", "-q"}, {"config", "user.email", "test@example.invalid"}, {"config", "user.name", "Test"}, {"add", "."}, {"commit", "-qm", "fixture"}} {
-		if _, err := git(dir, args...); err != nil {
-			t.Fatal(err)
+	for _, gitArguments := range [][]string{
+		{"init", "-q"},
+		{"config", "user.email", "test@example.invalid"},
+		{"config", "user.name", "Test"},
+		{"add", "."},
+		{"commit", "-qm", "fixture"},
+	} {
+		if _, gitError := git(dir, gitArguments...); gitError != nil {
+			test.Fatal(gitError)
 		}
 	}
-	sha, err := git(dir, "rev-parse", "HEAD")
-	if err != nil {
-		t.Fatal(err)
+	sha, gitError := git(dir, "rev-parse", "HEAD")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
-	blob, err := git(dir, "rev-parse", "HEAD:corpus/input.a")
-	if err != nil {
-		t.Fatal(err)
+	blob, gitError := git(dir, "rev-parse", "HEAD:corpus/input.a")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
-	m := manifest{SHA: sha, Generator: "generator.py", Corpora: []corpus{{Name: "witnesses", Programs: []program{{Path: "corpus/input.a", Blob: blob}}}, {Name: "fuzz", Programs: []program{}}}}
-	data, err := json.Marshal(m)
-	if err != nil {
-		t.Fatal(err)
+	manifest := manifest{Sha: sha, Generator: "generator.py", Corpora: []corpus{
+		{Name: "witnesses", Programs: []program{{Path: "corpus/input.a", Blob: blob}}},
+		{Name: "fuzz", Programs: []program{}},
+	}}
+	data, encodeError := json.Marshal(manifest)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	write("manifest.json", string(data))
-	writeExecutable(t, filepath.Join(dir, "base"), "#!/bin/sh\necho \"adamic: stage 0 can't lower witness yet\" >&2\nexit 1\n")
-	writeExecutable(t, filepath.Join(dir, "head"), "#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\nc) echo C;;\njs) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nprintf \"41\\\\n\"\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n")
+	writeExecutable(
+		test,
+		filepath.Join(dir, "base"),
+		"#!/bin/sh\necho \"adamic: stage 0 can't lower witness yet\" >&2\nexit 1\n",
+	)
+	writeExecutable(
+		test,
+		filepath.Join(dir, "head"),
+		"#!/bin/sh\ncase \"$1\" in\nadmission-lower) exit 0;;\nc) echo C;;\njs) echo \"console.log('42');\";;\nbuild) printf '#!/bin/sh\\nprintf \"41\\\\n\"\\n' > \"$4.tmp\" && chmod +x \"$4.tmp\" && mv \"$4.tmp\" \"$4\";;\nesac\n",
+	)
 	return dir, sha, filepath.Join(dir, "base"), filepath.Join(dir, "head")
 }
-func invokeCommand(t *testing.T, dir string, args ...string) observation {
-	t.Helper()
-	return invokeCommandWith(t, dir, nil, args...)
+func invokeCommand(test *testing.T, dir string, arguments ...string) observation {
+	test.Helper()
+	return invokeCommandWith(test, dir, nil, arguments...)
 }
 
 // invokeCommandWith runs the command with environment appended to the test's, returning its own exit code.
-func invokeCommandWith(t *testing.T, dir string, environment []string, args ...string) observation {
-	t.Helper()
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+func invokeCommandWith(test *testing.T, dir string, environment []string, arguments ...string) observation {
+	test.Helper()
+	exe, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
 	// Fake compilers implement the lowering adapter contract explicitly.
-	for i := 0; i+1 < len(args); i++ {
-		if args[i] == "--base-binary" {
-			args = append(args, "--base-lower-binary", args[i+1])
+	commandArguments := slices.Clone(arguments)
+	for index := 0; index+1 < len(arguments); index++ {
+		if arguments[index] == "--base-binary" {
+			commandArguments = append(commandArguments, "--base-lower-binary", arguments[index+1])
 		}
-		if args[i] == "--head-binary" {
-			args = append(args, "--head-lower-binary", args[i+1])
+		if arguments[index] == "--head-binary" {
+			commandArguments = append(commandArguments, "--head-lower-binary", arguments[index+1])
 		}
 	}
-	data, err := json.Marshal(args)
-	if err != nil {
-		t.Fatal(err)
+	data, encodeError := json.Marshal(commandArguments)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	// A bound for a hang, never the clock a test reads: the timeout tests time out two commands at 4s and retry
 	// both alone, about 16s, and the 4s leaves the real node room on a loaded box (timeout_retry_test.go).
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, exe, "-test.run=^TestCommandHelper$")
+	command := exec.CommandContext(timeoutContext, exe, "-test.run=^TestCommandHelper$")
 	command.Dir = dir
-	command.Env = append(append(os.Environ(), "ADMISSION_COMMAND_HELPER=1", "ADMISSION_COMMAND_ARGS="+string(data)), environment...)
-	var out, errors bytes.Buffer
+	command.Env = append(
+		append(os.Environ(), "ADMISSION_COMMAND_HELPER=1", "ADMISSION_COMMAND_ARGS="+string(data)),
+		environment...,
+	)
+	var out bytes.Buffer
+	var errors bytes.Buffer
 	command.Stdout = &out
 	command.Stderr = &errors
-	err = command.Run()
+	runError := command.Run()
 	code := 0
-	if exit, ok := err.(*exec.ExitError); ok {
+	if exit, ok := runError.(*exec.ExitError); ok {
 		code = exit.ExitCode()
-	} else if err != nil {
-		t.Fatal(err)
+	} else if runError != nil {
+		test.Fatal(runError)
 	}
 	return observation{Exit: code, Stdout: out.String(), Stderr: errors.String()}
 }
-func TestNewAdmissionMismatch(t *testing.T) {
-	t.Parallel()
-	dir, sha, base, head := commandFixture(t)
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json", "--timeout", "2s", "--budget", "1")
-	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatalf("%v: %s %s", err, o.Stdout, o.Stderr)
+func TestNewAdmissionMismatch(test *testing.T) {
+	test.Parallel()
+	dir, sha, base, head := commandFixture(test)
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		base,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+		"--timeout",
+		"2s",
+		"--budget",
+		"1",
+	)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatalf("%v: %s %s", decodeError, observation.Stdout, observation.Stderr)
 	}
-	if o.Exit != 1 || r.Verdict != "fail" || r.Void || r.Admitted != 1 || r.SamplingSize != 1 || r.Omitted != 0 {
-		t.Fatalf("missed mismatch, or charged it as other than a red: exit %d %+v %s", o.Exit, r, o.Stderr)
+	if observation.Exit != 1 ||
+		report.Verdict != "fail" ||
+		report.Void ||
+		report.Admitted != 1 ||
+		report.SamplingSize != 1 ||
+		report.Omitted != 0 {
+		test.Fatalf(
+			"missed mismatch, or charged it as other than a red: exit %d %+v %s",
+			observation.Exit,
+			report,
+			observation.Stderr,
+		)
 	}
-	p := r.Programs[0]
-	if p.Agree == nil || *p.Agree || p.Node.Stdout != "42\n" || p.JavaScript.Stdout != "42\n" || p.Native.Stdout != "41\n" {
-		t.Fatalf("observations: %+v", p)
+	program := report.Programs[0]
+	if program.Agree == nil ||
+		*program.Agree ||
+		program.Node.Stdout != "42\n" ||
+		program.JavaScript.Stdout != "42\n" ||
+		program.Native.Stdout != "41\n" {
+		test.Fatalf("observations: %+v", program)
 	}
-	if r.GeneratorBlob == "" || r.ManifestBlob == "" || len(r.Corpora[2].Programs) != 0 {
-		t.Fatal("missing provenance or empty corpus")
+	if report.GeneratorBlob == "" || report.ManifestBlob == "" || len(report.Corpora[2].Programs) != 0 {
+		test.Fatal("missing provenance or empty corpus")
 	}
 }
-func TestHeadInputIsolation(t *testing.T) {
-	t.Parallel()
-	dir, sha, base, head := commandFixture(t)
-	if err := os.WriteFile(filepath.Join(dir, "corpus/input.a"), []byte("changed"), 0600); err != nil {
-		t.Fatal(err)
+func TestHeadInputIsolation(test *testing.T) {
+	test.Parallel()
+	dir, sha, base, head := commandFixture(test)
+	if writeError := os.WriteFile(filepath.Join(dir, "corpus/input.a"), []byte("changed"), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", head, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatal(err, o.Stderr)
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		head,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr)
 	}
-	if r.CompileTimeoutSeconds != 45 || r.RuntimeTimeoutSeconds != 10 || r.Programs[0].Head.WallSeconds <= 0 {
-		t.Fatal("missing timeout limits or measured command time", r)
+	if report.CompileTimeoutSeconds != 45 ||
+		report.RuntimeTimeoutSeconds != 10 ||
+		report.Programs[0].Head.WallSeconds <= 0 {
+		test.Fatal("missing timeout limits or measured command time", report)
 	}
-	if o.Exit != 0 || r.Admitted != 0 || r.Programs[0].Class != "accepted-by-both" {
-		t.Fatalf("equal revisions failed: %+v %s", r, o.Stderr)
+	if observation.Exit != 0 || report.Admitted != 0 || report.Programs[0].Class != "accepted-by-both" {
+		test.Fatalf("equal revisions failed: %+v %s", report, observation.Stderr)
 	}
 	// Make the compiler inspect source bytes, so this check separates snapshot use from working-tree use.
 	script := `#!/bin/sh
@@ -195,120 +285,229 @@ js) printf "console.log('42');\n";;
 build) printf '#!/bin/sh\nprintf "42\\n"\n' > "$4.tmp" && chmod +x "$4.tmp" && mv "$4.tmp" "$4";;
 esac
 `
-	writeExecutable(t, head, script)
-	o = invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", head, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	if o.Exit != 0 {
-		t.Fatal("working-tree edits changed inputs", o.Stderr, o.Stdout)
+	writeExecutable(test, head, script)
+	observation = invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		head,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	if observation.Exit != 0 {
+		test.Fatal("working-tree edits changed inputs", observation.Stderr, observation.Stdout)
 	}
 	// A newly admitted program must also use head's bytes during runtime comparison.
-	o = invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatal(err, o.Stderr)
+	observation = invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		base,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr)
 	}
-	if o.Exit != 0 || r.Verdict != "pass" || r.Admitted != 1 || r.SamplingSize != 1 || r.NodeAgreements != 1 || len(r.Programs) != 1 {
-		t.Fatalf("working-tree edits changed runtime inputs: %+v %s", r, o.Stderr)
+	if observation.Exit != 0 ||
+		report.Verdict != "pass" ||
+		report.Admitted != 1 ||
+		report.SamplingSize != 1 ||
+		report.NodeAgreements != 1 ||
+		len(report.Programs) != 1 {
+		test.Fatalf("working-tree edits changed runtime inputs: %+v %s", report, observation.Stderr)
 	}
-	p := r.Programs[0]
-	if p.Agree == nil || !*p.Agree || p.Node == nil || p.JavaScript == nil || p.Native == nil || p.Node.Stdout != "42\n" || p.JavaScript.Stdout != "42\n" || p.Native.Stdout != "42\n" {
-		t.Fatalf("runtime comparison did not observe head's source: %+v", p)
+	program := report.Programs[0]
+	if program.Agree == nil ||
+		!*program.Agree ||
+		program.Node == nil ||
+		program.JavaScript == nil ||
+		program.Native == nil ||
+		program.Node.Stdout != "42\n" ||
+		program.JavaScript.Stdout != "42\n" ||
+		program.Native.Stdout != "42\n" {
+		test.Fatalf("runtime comparison did not observe head's source: %+v", program)
 	}
 }
-func TestManifestMismatch(t *testing.T) {
-	t.Parallel()
-	dir, sha, base, head := commandFixture(t)
-	data, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
-	if err != nil {
-		t.Fatal(err)
+func TestManifestMismatch(test *testing.T) {
+	test.Parallel()
+	dir, sha, base, head := commandFixture(test)
+	data, readError := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	var m manifest
-	if err = json.Unmarshal(data, &m); err != nil {
-		t.Fatal(err)
+	var manifest manifest
+	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	m.Corpora[0].Programs[0].Blob = "bad"
-	data, err = json.Marshal(m)
-	if err != nil {
-		t.Fatal(err)
+	manifest.Corpora[0].Programs[0].Blob = "bad"
+	data, encodeError := json.Marshal(manifest)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	if err = os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	if o.Exit == 0 || !strings.Contains(o.Stderr, "blob mismatch") {
-		t.Fatal("blob mismatch admitted", o)
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		base,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	if observation.Exit == 0 || !strings.Contains(observation.Stderr, "blob mismatch") {
+		test.Fatal("blob mismatch admitted", observation)
 	}
 }
 
-func TestNewlyRefusedIsInformational(t *testing.T) {
-	t.Parallel()
-	dir, sha, refusing, accepting := commandFixture(t)
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", accepting, "--head-binary", refusing, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatal(err, o.Stderr)
+func TestNewlyRefusedIsInformational(test *testing.T) {
+	test.Parallel()
+	dir, sha, refusing, accepting := commandFixture(test)
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		accepting,
+		"--head-binary",
+		refusing,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr)
 	}
-	if o.Exit != 0 || r.Admitted != 0 || r.Verdict != "pass" || r.Programs[0].Class != "newly-refused" {
-		t.Fatalf("new refusal failed gate: %+v %s", r, o.Stderr)
-	}
-}
-func TestEmptyCorpus(t *testing.T) {
-	t.Parallel()
-	dir, sha, base, head := commandFixture(t)
-	m := manifest{SHA: sha, Generator: "generator.py", Corpora: []corpus{{Name: "fuzz", Programs: []program{}}}}
-	data, err := json.Marshal(m)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0600); err != nil {
-		t.Fatal(err)
-	}
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", base, "--head-binary", head, "--manifest", filepath.Join(dir, "manifest.json"), "--json")
-	var r report
-	if err = json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatal(err, o.Stderr)
-	}
-	if o.Exit != 0 || r.Admitted != 0 || r.Verdict != "pass" || len(r.Corpora) != 2 || len(r.Programs) != 0 {
-		t.Fatalf("empty corpus failed: %+v %s", r, o.Stderr)
+	if observation.Exit != 0 ||
+		report.Admitted != 0 ||
+		report.Verdict != "pass" ||
+		report.Programs[0].Class != "newly-refused" {
+		test.Fatalf("new refusal failed gate: %+v %s", report, observation.Stderr)
 	}
 }
-func TestCompilerTimeoutIsError(t *testing.T) {
-	t.Parallel()
-	o := execute(t.TempDir(), 100*time.Millisecond, "sh", "-c", "while :; do :; done")
-	if o.Error != "timeout" || compileClass(o) != "error" {
-		t.Fatalf("timeout became refusal: %+v", o)
+func TestEmptyCorpus(test *testing.T) {
+	test.Parallel()
+	dir, sha, base, head := commandFixture(test)
+	manifest := manifest{Sha: sha, Generator: "generator.py", Corpora: []corpus{{Name: "fuzz", Programs: []program{}}}}
+	data, encodeError := json.Marshal(manifest)
+	if encodeError != nil {
+		test.Fatal(encodeError)
+	}
+	if writeError := os.WriteFile(filepath.Join(dir, "manifest.json"), data, 0o600); writeError != nil {
+		test.Fatal(writeError)
+	}
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		base,
+		"--head-binary",
+		head,
+		"--manifest",
+		filepath.Join(dir, "manifest.json"),
+		"--json",
+	)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr)
+	}
+	if observation.Exit != 0 ||
+		report.Admitted != 0 ||
+		report.Verdict != "pass" ||
+		len(report.Corpora) != 2 ||
+		len(report.Programs) != 0 {
+		test.Fatalf("empty corpus failed: %+v %s", report, observation.Stderr)
+	}
+}
+func TestCompilerTimeoutIsError(test *testing.T) {
+	test.Parallel()
+	observation := execute(test.TempDir(), 100*time.Millisecond, "sh", "-c", "while :; do :; done")
+	if observation.Error != "timeout" || compileClass(observation) != "error" {
+		test.Fatalf("timeout became refusal: %+v", observation)
 	}
 }
 
-func compilerFixture(t *testing.T) (string, string) {
-	t.Helper()
-	dir, _, _, _ := commandFixture(t)
-	if err := os.MkdirAll(filepath.Join(dir, "cmd/adamic"), 0755); err != nil {
-		t.Fatal(err)
+func compilerFixture(test *testing.T) (string, string) {
+	test.Helper()
+	dir, _, _, _ := commandFixture(test)
+	if createDirectoryError := os.MkdirAll(filepath.Join(dir, "cmd/adamic"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
-	for path, text := range map[string]string{"go.mod": "module github.com/system-inc/adamic\n\ngo 1.27\n", "cmd/adamic/main.go": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"C\")}\nfunc compile(string)(*int,int){n:=0;return &n,0}\n"} {
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(text), 0600); err != nil {
-			t.Fatal(err)
+	for path, text := range map[string]string{
+		"go.mod":             "module github.com/system-inc/adamic\n\ngo 1.27\n",
+		"cmd/adamic/main.go": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"C\")}\nfunc compile(string)(*int,int){n:=0;return &n,0}\n",
+	} {
+		if writeError := os.WriteFile(filepath.Join(dir, path), []byte(text), 0o600); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if _, err := git(dir, "add", "go.mod", "cmd/adamic/main.go"); err != nil {
-		t.Fatal(err)
+	if _, gitError := git(dir, "add", "go.mod", "cmd/adamic/main.go"); gitError != nil {
+		test.Fatal(gitError)
 	}
 	// A root commit with pinned metadata gives Workshop and every runner the same revision.
-	tree, err := git(dir, "write-tree")
-	if err != nil {
-		t.Fatal(err)
+	tree, gitError := git(dir, "write-tree")
+	if gitError != nil {
+		test.Fatal(gitError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, "git", "-c", "commit.gpgsign=false", "commit-tree", tree, "-m", "built compiler fixture")
+	command := exec.CommandContext(
+		timeoutContext,
+		"git",
+		"-c",
+		"commit.gpgsign=false",
+		"commit-tree",
+		tree,
+		"-m",
+		"built compiler fixture",
+	)
 	command.Dir = dir
-	command.Env = toolchain.GitEnv("TZ=UTC", "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.invalid", "GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.invalid", "GIT_AUTHOR_DATE=2000-01-01T00:00:00Z", "GIT_COMMITTER_DATE=2000-01-01T00:00:00Z")
-	out, err := command.Output()
-	if err != nil {
-		t.Fatal(err)
+	command.Env = toolchain.GitEnvironment(
+		"TZ=UTC",
+		"GIT_AUTHOR_NAME=Test",
+		"GIT_AUTHOR_EMAIL=test@example.invalid",
+		"GIT_COMMITTER_NAME=Test",
+		"GIT_COMMITTER_EMAIL=test@example.invalid",
+		"GIT_AUTHOR_DATE=2000-01-01T00:00:00Z",
+		"GIT_COMMITTER_DATE=2000-01-01T00:00:00Z",
+	)
+	out, outputError := command.Output()
+	if outputError != nil {
+		test.Fatal(outputError)
 	}
 	sha := strings.TrimSpace(string(out))
-	if _, err := git(dir, "update-ref", "HEAD", sha); err != nil {
-		t.Fatal(err)
+	if _, gitError := git(dir, "update-ref", "HEAD", sha); gitError != nil {
+		test.Fatal(gitError)
 	}
 	return dir, sha
 }
@@ -316,57 +515,76 @@ func compilerFixture(t *testing.T) (string, string) {
 const admissionCompilerOwner = "cmd/adamic-admission-delta TestProduct_AdmissionCompiler"
 
 // Not parallel: build the owner before this package's parallel readers in a developer run.
-func TestProduct_AdmissionCompiler(t *testing.T) {
-	_, sha := compilerFixture(t)
-	buildcache.Product(t, compilerInputs(sha), func(product string) error {
+func TestProduct_AdmissionCompiler(test *testing.T) {
+	_, sha := compilerFixture(test)
+	buildcache.Product(test, compilerInputs(sha), func(product string) error {
 		// Generate the build's inputs inside its trace, rather than reading another test's temporary files.
-		root, builtSHA := compilerFixture(t)
-		if builtSHA != sha {
-			return fmt.Errorf("fixture revision changed: %s != %s", builtSHA, sha)
+		root, builtSha := compilerFixture(test)
+		if builtSha != sha {
+			return fmt.Errorf("fixture revision changed: %s != %s", builtSha, sha)
 		}
-		return buildCompiler(root, t.TempDir(), sha, "compiler", product)
+		return buildCompiler(root, test.TempDir(), sha, "compiler", product)
 	})
 }
 
-func findAdmissionCompiler(t *testing.T, sha string) string {
-	t.Helper()
-	directory := buildcache.BuiltElsewhere(t, "the admission compiler", compilerInputs(sha), admissionCompilerOwner, func(string) error {
+func findAdmissionCompiler(test *testing.T, sha string) string {
+	test.Helper()
+	directory := buildcache.BuiltElsewhere(test, "the admission compiler", compilerInputs(
+		sha,
+	), admissionCompilerOwner, func(string) error {
 		return fmt.Errorf("admission compiler is %s's to build", admissionCompilerOwner)
 	})
 	return filepath.Join(directory, "adamic")
 }
 
-func TestProduct_AdmissionCompilerReady(t *testing.T) {
-	t.Parallel()
-	_, sha := compilerFixture(t)
-	findAdmissionCompiler(t, sha)
+func TestProduct_AdmissionCompilerReady(test *testing.T) {
+	test.Parallel()
+	_, sha := compilerFixture(test)
+	findAdmissionCompiler(test, sha)
 }
 
-func TestBuildRevisions(t *testing.T) {
-	t.Parallel()
-	dir, sha := compilerFixture(t)
-	compiler := findAdmissionCompiler(t, sha)
+func TestBuildRevisions(test *testing.T) {
+	test.Parallel()
+	dir, sha := compilerFixture(test)
+	compiler := findAdmissionCompiler(test, sha)
 	// Resolve in the real tree before the helper enters its temporary revision repository.
-	o := invokeCommand(t, dir, "--base", sha, "--head", sha, "--base-binary", compiler, "--head-binary", compiler, "--corpus", "corpus", "--json")
-	var r report
-	if err := json.Unmarshal([]byte(o.Stdout), &r); err != nil {
-		t.Fatal(err, o.Stderr)
+	observation := invokeCommand(
+		test,
+		dir,
+		"--base",
+		sha,
+		"--head",
+		sha,
+		"--base-binary",
+		compiler,
+		"--head-binary",
+		compiler,
+		"--corpus",
+		"corpus",
+		"--json",
+	)
+	var report report
+	if decodeError := json.Unmarshal([]byte(observation.Stdout), &report); decodeError != nil {
+		test.Fatal(decodeError, observation.Stderr)
 	}
-	if o.Exit != 0 || r.Admitted != 0 || r.Verdict != "pass" || r.Programs[0].Class != "accepted-by-both" {
-		t.Fatalf("revision build failed: %+v %s", r, o.Stderr)
+	if observation.Exit != 0 ||
+		report.Admitted != 0 ||
+		report.Verdict != "pass" ||
+		report.Programs[0].Class != "accepted-by-both" {
+		test.Fatalf("revision build failed: %+v %s", report, observation.Stderr)
 	}
 }
 
 // bareMirror is a bare repository at <directory>/<name>.git holding one commit of a single file, the shape of the
 // box's mirrors a door job's lay kit lays from, and that commit's sha.
-func bareMirror(t *testing.T, directory, name string) string {
-	t.Helper()
-	source, sha := compilerFixture(t)
+func bareMirror(test *testing.T, directory, name string) string {
+	test.Helper()
+	source, sha := compilerFixture(test)
 	mirror := filepath.Join(directory, name+".git")
 	command := exec.Command("git", "clone", "--quiet", "--bare", source, mirror)
-	command.Env = toolchain.GitEnv()
-	if out, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("git clone --bare: %v\n%s", err, out)
+	command.Env = toolchain.GitEnvironment()
+	if out, combinedOutputError := command.CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("git clone --bare: %v\n%s", combinedOutputError, out)
 	}
 	return sha
 }
@@ -375,32 +593,40 @@ func bareMirror(t *testing.T, directory, name string) string {
 // pinned submodule is checked out from the box's mirror that holds it, a clone sharing the mirror's objects, and the
 // mirror is only read (#t7b148j, J-b54e1fs). Mutant: the mirrors' lookup given an empty directory, and the pin is
 // named with every place looked in, never git's "invalid reference".
-func TestPinnedSubmoduleComesFromTheBoxsMirror(t *testing.T) {
-	t.Parallel()
-	mirrors := t.TempDir()
-	sha := bareMirror(t, mirrors, "cohere")
-	laid := t.TempDir() // a laid submodule: plain files, no .git
-	target := filepath.Join(t.TempDir(), "cohere")
-	cleanup, err := checkoutPinnedFrom("cohere", sha, laid, target, []string{mirrors})
-	if err != nil {
-		t.Fatalf("checking cohere out from the mirror: %v", err)
+func TestPinnedSubmoduleComesFromTheBoxsMirror(test *testing.T) {
+	test.Parallel()
+	mirrors := test.TempDir()
+	sha := bareMirror(test, mirrors, "cohere")
+	laid := test.TempDir() // a laid submodule: plain files, no .git
+	target := filepath.Join(test.TempDir(), "cohere")
+	cleanup, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, laid, target, []string{mirrors})
+	if checkoutPinnedFromError != nil {
+		test.Fatalf("checking cohere out from the mirror: %v", checkoutPinnedFromError)
 	}
-	head, err := git(target, "rev-parse", "HEAD")
-	if err != nil || head != sha {
-		t.Fatalf("the checkout is at %q (%v), want the pin %s", head, err, sha)
+	head, gitError := git(target, "rev-parse", "HEAD")
+	if gitError != nil || head != sha {
+		test.Fatalf("the checkout is at %q (%v), want the pin %s", head, gitError, sha)
 	}
-	if _, err := os.Stat(filepath.Join(mirrors, "cohere.git", "worktrees")); !os.IsNotExist(err) {
-		t.Fatalf("the mirror was written to (it has worktrees/): %v", err)
+	if _, statError := os.Stat(filepath.Join(mirrors, "cohere.git", "worktrees")); !os.IsNotExist(statError) {
+		test.Fatalf("the mirror was written to (it has worktrees/): %v", statError)
 	}
 	cleanup()
-	if _, err := os.Stat(target); !os.IsNotExist(err) {
-		t.Fatalf("the checkout outlived its cleanup: %v", err)
+	if _, statError := os.Stat(target); !os.IsNotExist(statError) {
+		test.Fatalf("the checkout outlived its cleanup: %v", statError)
 	}
-	empty := t.TempDir()
-	_, err = checkoutPinnedFrom("cohere", sha, laid, filepath.Join(t.TempDir(), "cohere"), []string{empty})
-	if err == nil || !strings.Contains(err.Error(), "cohere at "+sha+" is in no repository this box holds") ||
-		!strings.Contains(err.Error(), filepath.Join(empty, "cohere.git")+" (absent)") || !strings.Contains(err.Error(), laid+" (not a repository of its own)") {
-		t.Fatalf("a pin no mirror holds: %v, want it named with every place looked in", err)
+	empty := test.TempDir()
+	_, checkoutPinnedFromError = checkoutPinnedFrom(
+		"cohere",
+		sha,
+		laid,
+		filepath.Join(test.TempDir(), "cohere"),
+		[]string{empty},
+	)
+	if checkoutPinnedFromError == nil ||
+		!strings.Contains(checkoutPinnedFromError.Error(), "cohere at "+sha+" is in no repository this box holds") ||
+		!strings.Contains(checkoutPinnedFromError.Error(), filepath.Join(empty, "cohere.git")+" (absent)") ||
+		!strings.Contains(checkoutPinnedFromError.Error(), laid+" (not a repository of its own)") {
+		test.Fatalf("a pin no mirror holds: %v, want it named with every place looked in", checkoutPinnedFromError)
 	}
 }
 
@@ -409,32 +635,54 @@ func TestPinnedSubmoduleComesFromTheBoxsMirror(t *testing.T) {
 // whole. That mirror is one more place looked, with why, and the next is tried. Here the first mirror has lost its
 // tree object, so its commit is there and its checkout fails. Mutant: build.go returning the failed checkout's error
 // instead of trying the next mirror, and the first checkout below fails.
-func TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut(t *testing.T) {
-	t.Parallel()
-	broken, whole := t.TempDir(), t.TempDir()
-	sha := bareMirror(t, broken, "cohere")
-	if _, err := git(whole, "clone", "--quiet", "--bare", filepath.Join(broken, "cohere.git"), filepath.Join(whole, "cohere.git")); err != nil {
-		t.Fatalf("copying the mirror: %v", err)
+func TestPinnedSubmoduleSkipsAMirrorThatCannotCheckItOut(test *testing.T) {
+	test.Parallel()
+	broken, whole := test.TempDir(), test.TempDir()
+	sha := bareMirror(test, broken, "cohere")
+	if _, gitError := git(
+		whole,
+		"clone",
+		"--quiet",
+		"--bare",
+		filepath.Join(broken, "cohere.git"),
+		filepath.Join(whole, "cohere.git"),
+	); gitError != nil {
+		test.Fatalf("copying the mirror: %v", gitError)
 	}
-	tree, err := git(filepath.Join(broken, "cohere.git"), "rev-parse", sha+"^{tree}")
-	if err != nil {
-		t.Fatalf("reading the pin's tree: %v", err)
+	tree, gitError := git(filepath.Join(broken, "cohere.git"), "rev-parse", sha+"^{tree}")
+	if gitError != nil {
+		test.Fatalf("reading the pin's tree: %v", gitError)
 	}
-	if err := os.Remove(filepath.Join(broken, "cohere.git", "objects", tree[:2], tree[2:])); err != nil {
-		t.Fatalf("the tree isn't a loose object in the mirror, so this can't break it: %v", err)
+	if removeError := os.Remove(
+		filepath.Join(broken, "cohere.git", "objects", tree[:2], tree[2:]),
+	); removeError != nil {
+		test.Fatalf("the tree isn't a loose object in the mirror, so this can't break it: %v", removeError)
 	}
-	laid := t.TempDir()
-	target := filepath.Join(t.TempDir(), "cohere")
-	cleanup, err := checkoutPinnedFrom("cohere", sha, laid, target, []string{broken, whole})
-	if err != nil {
-		t.Fatalf("checking cohere out past the mirror that can't: %v", err)
+	laid := test.TempDir()
+	target := filepath.Join(test.TempDir(), "cohere")
+	cleanup, checkoutPinnedFromError := checkoutPinnedFrom("cohere", sha, laid, target, []string{broken, whole})
+	if checkoutPinnedFromError != nil {
+		test.Fatalf("checking cohere out past the mirror that can't: %v", checkoutPinnedFromError)
 	}
 	defer cleanup()
-	if head, err := git(target, "rev-parse", "HEAD"); err != nil || head != sha {
-		t.Fatalf("the checkout is at %q (%v), want the pin %s", head, err, sha)
+	if head, gitError := git(target, "rev-parse", "HEAD"); gitError != nil || head != sha {
+		test.Fatalf("the checkout is at %q (%v), want the pin %s", head, gitError, sha)
 	}
-	_, err = checkoutPinnedFrom("cohere", sha, laid, filepath.Join(t.TempDir(), "cohere"), []string{broken})
-	if err == nil || !strings.Contains(err.Error(), filepath.Join(broken, "cohere.git")+" (holds it, but didn't check it out: ") {
-		t.Fatalf("the broken mirror alone: %v, want it named as holding the pin and not checking it out", err)
+	_, checkoutPinnedFromError = checkoutPinnedFrom(
+		"cohere",
+		sha,
+		laid,
+		filepath.Join(test.TempDir(), "cohere"),
+		[]string{broken},
+	)
+	if checkoutPinnedFromError == nil ||
+		!strings.Contains(
+			checkoutPinnedFromError.Error(),
+			filepath.Join(broken, "cohere.git")+" (holds it, but didn't check it out: ",
+		) {
+		test.Fatalf(
+			"the broken mirror alone: %v, want it named as holding the pin and not checking it out",
+			checkoutPinnedFromError,
+		)
 	}
 }

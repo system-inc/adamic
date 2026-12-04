@@ -20,17 +20,17 @@ member access within null pointer`. JavaScript also stops after 14 stdout
 lines, exits 70, and reports `TypeError: Cannot read properties of undefined
 (reading 'isFile')`. The control passes after restoring the guard.
 
-`TestNodeFSStatsOptionalCallNullishMutant` permanently removes all eighteen guards
+`TestNodeFileSystemStatsOptionalCallNullishMutant` permanently removes all eighteen guards
 in the lowered fixture, retains their receiver declarations, and requires both
 native and JavaScript to disagree with Node. No mutant is retained in production.
 Counts were generated with `TestCountsAreRecorded` and `-update-counts`.
 
 ## Local guarded-path mark witness
 
-`TestNodeFSStatsOptionalReceiverRequiresGuard` calls `nodeFSFile` directly,
+`TestNodeFsStatsOptionalReceiverRequiresGuard` calls `nodeFsFile` directly,
 without `optionalIntrinsic`, and requires the exact StatsBase optional-call stop.
-The catch line is `unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call`.
-`TestNodeFSStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+The catch line is `unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call`.
+`TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the mark check. It requires that direct test to fail at the catch
 line. The ordinary full-Lower pins run in the lower unit; the native, JavaScript
 and WASI fixture controls run in the oracle unit. The catcher builds and runs only
@@ -38,10 +38,10 @@ the mutated lower binary. The shared receiver nullish guard is retained in this 
 
 ## Dirent guarded-path mark witness
 
-`TestNodeFSDirentOptionalReceiverRequiresGuard` calls `nodeFSDirectoryCall`
+`TestNodeFsDirentOptionalReceiverRequiresGuard` calls `nodeFsDirectoryCall`
 directly and requires `node:fs.Dirent.isFile through an optional call`.
-Its catch line is `unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
-`TestNodeFSDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+Its catch line is `unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
+`TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the Dirent mark check. Both mark mutants retain the shared
 nullish guard. Each catcher requires only its direct-call pin to fail; the full-Lower
 pins and the complete entry fixture run in their own units. Optional function calls
@@ -68,8 +68,8 @@ Earlier observation on Linux with the restored WASI SDK environment: both mark-m
 catchers pass. Their direct-test subprocesses exit 1 with these catch lines:
 
 ```
-library_node_fs_stats_optional_test.go:44: unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
-library_node_fs_dirent_optional_test.go:39: unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
+library_node_fs_stats_optional_test.go:44: unguarded nodeFsFile must refuse node:fs.StatsBase.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
+library_node_fs_dirent_optional_test.go:39: unguarded nodeFsDirectoryCall must refuse node:fs.Dirent.isFile through an optional call: handled=true value=ir.NodeHostCall err=<nil>
 ```
 
 For each mutant, the full-Lower control and the same expanded fixture remain
@@ -92,7 +92,7 @@ input_test.go:126: node --version: exec: "node": executable file not found in $P
 This was observed with a fresh HOME and Go cache, PATH containing only Go's bin
 and `/usr/bin:/bin`, and `GOFLAGS=-mod=mod`. This checkout needs `GOWORK=off`
 for that module mode; module downloads were populated before the stripped run.
-The private Go builds also need `CC=gcc` on this box: toolchain.Env otherwise
+The private Go builds also need `CC=gcc` on this box: toolchain.Environment otherwise
 selects clang, which is absent from that PATH. No Node, WASI or pinned-source
 settings were supplied. The oracle cache reports zero native, node and probe
 hits and misses because its identity check fails before a fixture runs.

@@ -1,12 +1,14 @@
-// tailwind/no_deprecated_classes.go:67; `^blur$`
+// tailwind/collapse/utility_nodes.go:143; `\s+`
 import { observe } from '../observe.a';
-const pattern = "^blur(?![\\s\\S])";
+const pattern = "[ \\t\\n\\f\\r]+";
 const flags = "gu";
 const regex = new RegExp(pattern, flags);
 observe(regex, "", 0);
 observe(regex, "🌍", 1);
 observe(regex, "TODO\n", 2);
 observe(regex, " TODO", 3);
-observe(regex, "blur", 4);
-observe(regex, "xblur", 5);
-observe(regex, "blur\n", 6);
+observe(regex, "\t", 4);
+observe(regex, "x\t", 5);
+observe(regex, "\t\n", 6);
+observe(regex, "foo\r", 7);
+observe(regex, "a\nb", 8);

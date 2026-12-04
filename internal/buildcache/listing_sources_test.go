@@ -23,36 +23,39 @@ var quotedInclude = regexp.MustCompile(`^\s*#\s*include\s*"([^"]+)"`)
 // and Go files, their cgo preambles alone.
 var includingExtensions = []string{".c", ".h", ".hh", ".hpp", ".hxx", ".cc", ".cpp", ".cxx", ".go"}
 
-// No tracked file includes, by a quoted name, a file whose extension a package listing leaves out (packageSourceExtensions,
-// Compiler's condition on fix 1b): such a file beside a package's sources could be added or removed and move no key,
-// though the include it answers changes what compiles. A C, C++ or header file is read whole, every line, comments
-// included, which can only find more. A .go file is read in its cgo preamble alone, the comment right before its import
-// "C", as cmd/cgo takes it: Go files hold C sources for other programs in strings (internal/native's probes), which no
-// package's cgo compiles. The files are the ones Tracked names, each checked-out submodule's included (cohere's), so a
-// runner's source, which has no .git, lists them from its manifest. Mutants, each caught: ".h" dropped from
-// packageSourceExtensions, which internal/buildcache/testdata/withc/main.go's #include "greeting.h" then names; a
-// tracked .c file that includes "x.inc".
-func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(t *testing.T) {
-	t.Parallel()
-	root := repositoryRootForTest(t)
+// No tracked file includes, by a quoted name, a file whose extension a package listing leaves out
+// (packageSourceExtensions, Compiler's condition on fix 1b): such a file beside a package's sources could be added or
+// removed and move no key, though the include it answers changes what compiles. A C, C++ or header file is read whole,
+// every line, comments included, which can only find more. A .go file is read in its cgo preamble alone, the comment
+// right before its import "C", as cmd/cgo takes it: Go files hold C sources for other programs in strings
+// (internal/native's probes), which no package's cgo compiles. The files are the ones Tracked names, each checked-out
+// submodule's included (cohere's), so a runner's source, which has no .git, lists them from its manifest. Mutants, each
+// caught: ".h" dropped from packageSourceExtensions, which internal/buildcache/testdata/withc/main.go's #include
+// "greeting.h" then names; a tracked .c file that includes "x.inc".
+func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(test *testing.T) {
+	test.Parallel()
+	root := repositoryRootForTest(test)
 	walked := 0
-	err := filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(root, func(file string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
-			if file != root && (entry.Name() == ".git" || entry.Name() == "node_modules" || !Tracked(root, file, true)) {
+			if file != root &&
+				(entry.Name() == ".git" || entry.Name() == "node_modules" || !Tracked(root, file, true)) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
 		// A link is read where it points, as the file the tree carries there.
-		if !entry.Type().IsRegular() || !slices.Contains(includingExtensions, filepath.Ext(file)) || !Tracked(root, file, false) {
+		if !entry.Type().IsRegular() ||
+			!slices.Contains(includingExtensions, filepath.Ext(file)) ||
+			!Tracked(root, file, false) {
 			return nil
 		}
-		content, err := os.ReadFile(file)
-		if err != nil {
-			return err
+		content, readError := os.ReadFile(file)
+		if readError != nil {
+			return readError
 		}
 		walked++
 		name := filepath.ToSlash(mustRelative(root, file))
@@ -70,18 +73,24 @@ func TestNoTrackedIncludeNamesAFileAPackageListingLeavesOut(t *testing.T) {
 				continue
 			}
 			if extension := path.Ext(match[1]); !slices.Contains(packageSourceExtensions, extension) {
-				t.Errorf("%s:%d includes %q, whose extension %q no package listing names (packageSourceExtensions), so adding or removing it moves no key", name, numbers[index], match[1], extension)
+				test.Errorf(
+					"%s:%d includes %q, whose extension %q no package listing names (packageSourceExtensions), so adding or removing it moves no key",
+					name,
+					numbers[index],
+					match[1],
+					extension,
+				)
 			}
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	if walked == 0 {
-		t.Fatalf("the tree at %s carries no C, header or Go file, so the guard read nothing", root)
+		test.Fatalf("the tree at %s carries no C, header or Go file, so the guard read nothing", root)
 	}
-	t.Logf("%d C, header and Go files", walked)
+	test.Logf("%d C, header and Go files", walked)
 }
 
 // cgoPreambles is each line of a Go file's cgo preambles, its comment markers taken off, with the line it's on: the
@@ -93,8 +102,8 @@ func cgoPreambles(name string, content []byte) ([]string, []int) {
 		return nil, nil
 	}
 	files := token.NewFileSet()
-	// The error is a syntax error at most, since content is already read, and the partial file still holds every import
-	// declaration ahead of it: cmd/cgo reads nothing else of a file for its preamble.
+	// Ignored: the error is a syntax error at most, since content is already read, and the partial file still holds
+	// every import declaration ahead of it: cmd/cgo reads nothing else of a file for its preamble.
 	parsed, _ := parser.ParseFile(files, name, content, parser.ImportsOnly|parser.ParseComments)
 	if parsed == nil {
 		return nil, nil

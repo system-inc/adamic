@@ -2,13 +2,13 @@
 
 This unit ports the next bounded high-yield helper dependency set from the 152-rule residual ledger: `comments.All`, `comments.ForFile`, `canBeginAt`, `collectListInteriors`, and `sortByPosition`. The initial claim was pushed as `29990b4` before implementation. One helper per TypeScript file; `comment.ts` only defines the immutable result value. No existing rule entry point is changed.
 
-| File | Contract | Additional fully helper-ready rules in dependency order |
-|---|---|---:|
-| `can_begin_at.ts` | Go ASCII guard and shebang exception | 0 |
-| `collect_list_interiors.ts` | Parser-owned empty and trailing-comma interiors, including empty JSX expressions | 0 |
-| `sort_by_position.ts` | Stable source order | 0 |
-| `all.ts` | Deduplicated comments, full text, block kind, UTF-8 ranges and byte columns | 0 until the cache is available |
-| `for_file.ts` | One shared scan per immutable file, with an uncached path | 16 with the four prerequisites |
+| File                        | Contract                                                                         | Additional fully helper-ready rules in dependency order |
+| --------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------: |
+| `can_begin_at.ts`           | Go ASCII guard and shebang exception                                             |                                                       0 |
+| `collect_list_interiors.ts` | Parser-owned empty and trailing-comma interiors, including empty JSX expressions |                                                       0 |
+| `sort_by_position.ts`       | Stable source order                                                              |                                                       0 |
+| `all.ts`                    | Deduplicated comments, full text, block kind, UTF-8 ranges and byte columns      |                          0 until the cache is available |
+| `for_file.ts`               | One shared scan per immutable file, with an uncached path                        |                          16 with the four prerequisites |
 
 The five-symbol bundle serves 24 consumer rules. Removing these symbols from the previous ledger yields **16 additional helper-ready candidates, 62 total, 136 still helper-blocked**. These are dependency claims under the inventory's common AST adapter assumption, not completed rules or full independent parser support. The exact rule list and residual dependencies are in `readiness.json`. No first-unit helper ledger or other worker's rule files are edited.
 

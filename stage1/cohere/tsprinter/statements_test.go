@@ -16,105 +16,147 @@ import (
 // a fixed 16 shards and SHA-256(relative path, file/mode-local index) modulo 16.
 // Build products are prepared once and shared by leaves. statementReadyShared
 // calls this once per process, after the partition and the ADAMIC_TS_PRETTIER skip.
-func statementPrepareCommon(t *testing.T, shards *oracles.StatementGateShards) statementSharedProducts {
-	t.Helper()
+func statementPrepareCommon(test *testing.T, shards *oracles.StatementGateShards) statementSharedProducts {
+	test.Helper()
 	setup := time.Now()
-	cpu := oracles.StatementCPU()
-	t.Cleanup(func() { t.Logf("shared setup CPU including builds: %.3fs", oracles.StatementCPU()-cpu) })
+	cpu := oracles.StatementCpu()
+	test.Cleanup(func() { test.Logf("shared setup CPU including builds: %.3fs", oracles.StatementCpu()-cpu) })
 	library := os.Getenv("ADAMIC_TS_PRETTIER")
-	port, _ := filepath.Abs("statementsMain.ts")
-	loweredDir := printerGateLowered(t, "statements")
-	binary, release := printerGateNative(t, "statements", true)+"/port", printerGateNative(t, "statements", false)+"/port"
+	port, absolutePathError := filepath.Abs("statementsMain.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	loweredDirectory := printerGateLowered(test, "statements")
+	binary, release := printerGateNative(test, "statements", true)+
+		"/port", printerGateNative(test, "statements", false)+"/port"
 	if keep := os.Getenv("ADAMIC_TS_STATEMENT_ARTIFACTS"); keep != "" {
-		if err := os.MkdirAll(keep, 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(keep, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		for name, source := range map[string]string{"port.c": filepath.Join(loweredDir, "port.c"), "port": release} {
-			data, err := os.ReadFile(source)
-			if err != nil {
-				t.Fatal(err)
+		for name, source := range map[string]string{
+			"port.c": filepath.Join(loweredDirectory, "port.c"),
+			"port":   release,
+		} {
+			data, readError := os.ReadFile(source)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			mode := os.FileMode(0644)
+			mode := os.FileMode(0o644)
 			if name == "port" {
-				mode = 0755
+				mode = 0o755
 			}
-			if err := os.WriteFile(filepath.Join(keep, name), data, mode); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(filepath.Join(keep, name), data, mode); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 	}
-	libraryHash := oracles.StatementLibraryHashOnce(t)
+	libraryHash := oracles.StatementLibraryHashOnce(test)
 	elapsed := time.Since(setup).Seconds()
-	t.Logf("shared setup: %.3fs, %d cases in %d shards", elapsed, strings.Count(shards.Want, "\n"), len(shards.Shards))
-	return statementSharedProducts{Cases: shards.Cases, Want: shards.Want, Specs: shards.Specs, Port: port, LoweredDir: loweredDir, Binary: binary, Release: release, Library: library, LibraryHash: libraryHash, Elapsed: elapsed, Shards: shards}
+	test.Logf(
+		"shared setup: %.3fs, %d cases in %d shards",
+		elapsed,
+		strings.Count(shards.Want, "\n"),
+		len(shards.Shards),
+	)
+	return statementSharedProducts{
+		Cases:            shards.Cases,
+		Want:             shards.Want,
+		Specs:            shards.Specs,
+		Port:             port,
+		LoweredDirectory: loweredDirectory,
+		Binary:           binary,
+		Release:          release,
+		Library:          library,
+		LibraryHash:      libraryHash,
+		Elapsed:          elapsed,
+		Shards:           shards,
+	}
 }
 
-func statementAgainstGoAndPrettierShard(t *testing.T, shardNumber int) {
-	t.Helper()
-	if !statementShardSelection(t)(shardNumber) {
+func statementAgainstGoAndPrettierShard(test *testing.T, shardNumber int) {
+	test.Helper()
+	if !statementShardSelection(test)(shardNumber) {
 		return
 	}
-	products := statementReadyShared(t)
+	products := statementReadyShared(test)
 	setup := time.Now()
-	cpu := oracles.StatementCPU()
-	t.Cleanup(func() { t.Logf("shard CPU: %.3fs", oracles.StatementCPU()-cpu) })
+	cpu := oracles.StatementCpu()
+	test.Cleanup(func() { test.Logf("shard CPU: %.3fs", oracles.StatementCpu()-cpu) })
 	// The partition is the process's; only this shard's own files are written here.
-	shard := products.Shards.Shard(t, shardNumber)
+	shard := products.Shards.Shard(test, shardNumber)
 	port := products.Port
 	binary, release, library := products.Binary, products.Release, products.Library
-	loweredDir := products.LoweredDir
+	loweredDirectory := products.LoweredDirectory
 
 	gapInput := ">const x:number=1;\n>const {x}=value;\n>export const x=1;\n>if(x)f();\n>#!/usr/bin/env node\\nf();\n"
 	gapWant := "notyet\tvariable-types\nnotyet\tvariable-pattern\nnotyet\tvariable-modifiers\nnotyet\tIfStatement\nnotyet\tcomment-attachment\n"
-	gapPath := filepath.Join(t.TempDir(), "statement-gaps.txt")
-	if err := os.WriteFile(gapPath, []byte(gapInput), 0644); err != nil {
-		t.Fatal(err)
+	gapPath := filepath.Join(test.TempDir(), "statement-gaps.txt")
+	if writeError := os.WriteFile(gapPath, []byte(gapInput), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	backend := filepath.Join(loweredDir, "program.mjs")
+	backend := filepath.Join(loweredDirectory, "program.mjs")
 	libraryHash := products.LibraryHash
 	var oracleAnswers [2][]byte
 	for side := 0; side < 2; side++ {
-		directory := oracles.StatementLibraryOracle(t, shardNumber, side, shard, libraryHash, library)
-		answers, err := os.ReadFile(filepath.Join(directory, "answers.txt"))
-		if err != nil {
-			t.Fatal(err)
+		directory := oracles.StatementLibraryOracle(test, shardNumber, side, shard, libraryHash, library)
+		answers, readError := os.ReadFile(filepath.Join(directory, "answers.txt"))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		oracleAnswers[side] = answers
 	}
-	t.Logf("shard-local input preparation: %.3fs; union: %d cases in %d shards", time.Since(setup).Seconds(), strings.Count(products.Want, "\n"), len(products.Shards.Shards))
+	test.Logf(
+		"shard-local input preparation: %.3fs; union: %d cases in %d shards",
+		time.Since(setup).Seconds(),
+		strings.Count(products.Want, "\n"),
+		len(products.Shards.Shards),
+	)
 	caseStart := time.Now()
 	caseContext, cancelCases := context.WithTimeout(context.Background(), 60*time.Second)
-	oracles.StatementCaseContexts.Store(t, caseContext)
-	t.Cleanup(func() {
+	oracles.StatementCaseContexts.Store(test, caseContext)
+	test.Cleanup(func() {
 		cancelCases()
-		oracles.StatementCaseContexts.Delete(t)
-		t.Logf("case time after shared setup: %.3fs", time.Since(caseStart).Seconds())
+		oracles.StatementCaseContexts.Delete(test)
+		test.Logf("case time after shared setup: %.3fs", time.Since(caseStart).Seconds())
 	})
 	compare := func(name string, result oracles.Run) {
-		if err := statementDisagreement(name, result, shard.Want, shard.Labels); err != nil {
-			t.Fatal(err)
+		if statementDisagreementError := statementDisagreement(
+			name,
+			result,
+			shard.Want,
+			shard.Labels,
+		); statementDisagreementError != nil {
+			test.Fatal(statementDisagreementError)
 		}
 	}
-	compare("Node", statementOnNode(t, port, "--cases", shard.Text, "80"))
-	compare("native", oracles.StatementExecute(t, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", shard.Text, "80"))
-	compare("backend", statementOnNode(t, backend, "--cases", shard.Text, "80"))
+	compare("Node", statementOnNode(test, port, "--cases", shard.Text, "80"))
+	compare(
+		"native",
+		oracles.StatementExecute(test, []string{"ASAN_OPTIONS=detect_leaks=0"}, binary, "--cases", shard.Text, "80"),
+	)
+	compare("backend", statementOnNode(test, backend, "--cases", shard.Text, "80"))
 	for _, side := range []struct {
 		name   string
 		result oracles.Run
 	}{
-		{"Node gaps", statementOnNode(t, port, "--cases", gapPath, "80")},
-		{"native gaps", oracles.StatementExecute(t, nil, binary, "--cases", gapPath, "80")},
-		{"backend gaps", statementOnNode(t, backend, "--cases", gapPath, "80")},
+		{"Node gaps", statementOnNode(test, port, "--cases", gapPath, "80")},
+		{"native gaps", oracles.StatementExecute(test, nil, binary, "--cases", gapPath, "80")},
+		{"backend gaps", statementOnNode(test, backend, "--cases", gapPath, "80")},
 	} {
-		if err := statementDisagreement(side.name, side.result, gapWant, nil); err != nil {
-			t.Fatal(err)
+		if statementDisagreementError := statementDisagreement(
+			side.name,
+			side.result,
+			gapWant,
+			nil,
+		); statementDisagreementError != nil {
+			test.Fatal(statementDisagreementError)
 		}
 	}
-	if report := statementLeaks(t, binary, release, "--cases", shard.Text, "80"); report != "" {
-		t.Fatal(report)
+	if report := statementLeaks(test, binary, release, "--cases", shard.Text, "80"); report != "" {
+		test.Fatal(report)
 	}
-	statementPrinterLibrary(t, "npm Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs, false)
-	statementPrinterLibrary(t, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs, true)
-	compare("release", oracles.StatementExecute(t, nil, release, "--cases", shard.Text, "80"))
-	t.Logf("%d statement/program fragments byte-identical", len(shard.Indices))
+	statementPrinterLibrary(test, "npm Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs, false)
+	statementPrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs, true)
+	compare("release", oracles.StatementExecute(test, nil, release, "--cases", shard.Text, "80"))
+	test.Logf("%d statement/program fragments byte-identical", len(shard.Indices))
 }

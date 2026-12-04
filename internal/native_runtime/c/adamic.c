@@ -215,8 +215,8 @@ static void stop_start(void) {
 // signals the program ignores itself (SIGPIPE, SIGXFSZ and SIGUSR1, as Node does) is one of
 // stop_signals or a real-time signal. Asking cost a sigaction a signal, 42 on Linux, about a third of
 // the handlers' share of a hello world's start (#7z36qn6). The program's own ignores are held by tests
-// that go red when one is added here: TestSignalUSR1IgnoredByTheProgramNative and
-// TestSignalXFSZIgnoredByTheProgramNative for SIGUSR1 and SIGXFSZ, and TestClosedStdoutEndsAsOnNode for
+// that go red when one is added here: TestSignalUsr1IgnoredByTheProgramNative and
+// TestSignalXfszIgnoredByTheProgramNative for SIGUSR1 and SIGXFSZ, and TestClosedStdoutEndsAsOnNode for
 // SIGPIPE, whose broken-pipe write is killed by the handler instead of failing (J-bah29tp).
 static void stop_with(int signal_number) {
 	struct sigaction handler;

@@ -7,146 +7,11 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
-	"reflect"
 	"runtime"
 	"sort"
 	"strings"
 	"testing"
 )
-
-// Every refusal rule reads the slot it judges a value against through l.slotType, never from the
-// checker, so a caller that sets a slot the checker doesn't give (a delayed Array write's element) and
-// runs the registry over a value is judged by every rule, not by the ones a second list remembered
-// (#b6m00y7). The walk starts at each rule the registry holds, found from its own function rather than
-// from a list here, and follows every function and method of this package that it names, as a call or
-// as a value, and every package variable it reads, so a rule registered later, or a helper any rule
-// reaches, is held too. A name shared by several methods follows all of them, which errs toward
-// reaching more.
-func TestRefusalRulesReadTheirSlotThroughSlotType(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	files := token.NewFileSet()
-	functions := map[string][]*ast.FuncDecl{}
-	variables := map[string][]ast.Expr{}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(files, entry.Name(), nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, declaration := range file.Decls {
-			switch declaration := declaration.(type) {
-			case *ast.FuncDecl:
-				functions[declaration.Name.Name] = append(functions[declaration.Name.Name], declaration)
-			case *ast.GenDecl:
-				for _, specification := range declaration.Specs {
-					value, isValue := specification.(*ast.ValueSpec)
-					if !isValue {
-						continue
-					}
-					for index, name := range value.Names {
-						if index < len(value.Values) {
-							variables[name.Name] = append(variables[name.Name], value.Values[index])
-						}
-					}
-				}
-			}
-		}
-	}
-	// reachedFrom is each function the walk reached, by the rule it reached it from first.
-	reachedFrom := map[string]string{}
-	var queue []string
-	for _, rule := range refusalRules.rules {
-		function := runtime.FuncForPC(reflect.ValueOf(rule.function).Pointer())
-		if function == nil {
-			t.Fatalf("refusal rule %s has no function to walk", rule.name)
-		}
-		name := strings.TrimSuffix(function.Name()[strings.LastIndex(function.Name(), ".")+1:], "-fm")
-		if len(functions[name]) == 0 {
-			t.Errorf("refusal rule %s registered %s, which isn't a function or method of this package the walk can read; register a named one", rule.name, function.Name())
-			continue
-		}
-		if _, reached := reachedFrom[name]; !reached {
-			reachedFrom[name] = rule.name
-			queue = append(queue, name)
-		}
-	}
-	// The Worker boundary is context-specific, not a generic refusal-registry
-	// rule. Audit its complete read graph explicitly, rather than accidentally
-	// reaching a method called check through an unrelated receiver's method.
-	reachedFrom["CheckWorkerEnvironment"] = "Worker environment boundary"
-	queue = append(queue, "CheckWorkerEnvironment")
-	reach := func(name, rule string) {
-		if _, reached := reachedFrom[name]; !reached && (len(functions[name]) > 0 || len(variables[name]) > 0) {
-			reachedFrom[name] = rule
-			queue = append(queue, name)
-		}
-	}
-	var direct []string
-	// readsSignature is each reached function that reads a call's resolved signature, and defers says
-	// whether it asks slotSet, so an argument's parameter it reads gives way to a slot a caller set.
-	readsSignature, defers := map[string]bool{}, map[string]bool{}
-	for len(queue) > 0 {
-		name := queue[0]
-		queue = queue[1:]
-		rule := reachedFrom[name]
-		var bodies []ast.Node
-		for _, declaration := range functions[name] {
-			if declaration.Body != nil {
-				bodies = append(bodies, declaration.Body)
-			}
-		}
-		for _, value := range variables[name] {
-			bodies = append(bodies, value)
-		}
-		for _, body := range bodies {
-			ast.Inspect(body, func(node ast.Node) bool {
-				switch node := node.(type) {
-				case *ast.SelectorExpr:
-					if node.Sel.Name == "GetContextualType" && name != "slotType" {
-						direct = append(direct, files.Position(node.Pos()).String()+" in "+name+", reached from rule "+rule)
-					}
-					if node.Sel.Name == "GetResolvedSignature" {
-						readsSignature[name] = true
-					}
-					if node.Sel.Name == "slotSet" {
-						defers[name] = true
-					}
-					reach(node.Sel.Name, rule)
-				case *ast.Ident:
-					reach(node.Name, rule)
-				}
-				return true
-			})
-		}
-	}
-	for name := range readsSignature {
-		if !defers[name] && signatureReaders[name] == "" {
-			direct = append(direct, name+" reads a call's resolved signature, reached from rule "+reachedFrom[name]+": ask slotSet before reading an argument's parameter from it, or add it to signatureReaders with why it reads no slot")
-		}
-	}
-	for name := range signatureReaders {
-		if !readsSignature[name] {
-			t.Errorf("signatureReaders names %s, which no rule reaches reading a resolved signature; take it out", name)
-		}
-	}
-	sort.Strings(direct)
-	if len(direct) > 0 {
-		t.Errorf("a refusal rule reads the checker's contextual type directly, so a slot a caller sets never reaches it; read l.slotType instead:\n%s", strings.Join(direct, "\n"))
-	}
-	// The walk has to reach the lookup itself from the rules that judge a value against its slot, or it
-	// proved nothing about them.
-	for _, name := range []string{"slotType", "refuseWidening", "refuseVoidWidening", "refuseOptionalWidening", "classViewRefusal", "stringWideningRefusal"} {
-		if _, reached := reachedFrom[name]; !reached {
-			t.Errorf("the walk from the registry never reached %s", name)
-		}
-	}
-}
 
 // signatureReaders are the functions a refusal rule reaches that read a call's resolved signature for
 // something other than the slot an argument goes into, each with what it reads instead. Any other reader
@@ -196,15 +61,172 @@ var signatureReaders = map[string]string{
 	"typeArgumentBindings":              "the callee's instantiation, to find each type argument it binds to a constrained type parameter; an argument it's inferred from is judged against its parameter typed by the constraint (judgeBinding), never by the parameter's slot",
 }
 
+// Every refusal rule reads the slot it judges a value against through l.slotType, never from the
+// checker, so a caller that sets a slot the checker doesn't give (a delayed Array write's element) and
+// runs the registry over a value is judged by every rule, not by the ones a second list remembered
+// (#b6m00y7). The walk starts at each rule the registry holds, found from its own function rather than
+// from a list here, and follows every function and method of this package that it names, as a call or
+// as a value, and every package variable it reads, so a rule registered later, or a helper any rule
+// reaches, is held too. A name shared by several methods follows all of them, which errs toward
+// reaching more.
+func TestRefusalRulesReadTheirSlotThroughSlotType(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
+	}
+	files := token.NewFileSet()
+	functions := map[string][]*ast.FuncDecl{}
+	variables := map[string][]ast.Expr{}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		file, parseFileError := parser.ParseFile(files, entry.Name(), nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
+		}
+		for _, declaration := range file.Decls {
+			switch declaration := declaration.(type) {
+			case *ast.FuncDecl:
+				functions[declaration.Name.Name] = append(functions[declaration.Name.Name], declaration)
+			case *ast.GenDecl:
+				for _, specification := range declaration.Specs {
+					value, isValue := specification.(*ast.ValueSpec)
+					if !isValue {
+						continue
+					}
+					for index, name := range value.Names {
+						if index < len(value.Values) {
+							variables[name.Name] = append(variables[name.Name], value.Values[index])
+						}
+					}
+				}
+			}
+		}
+	}
+	// reachedFrom is each function the walk reached, by the rule it reached it from first.
+	reachedFrom := map[string]string{}
+	var queue []string
+	for _, rule := range refusalRules.rules {
+		function := runtime.FuncForPC(rule.function.Pointer())
+		if function == nil {
+			test.Fatalf("refusal rule %s has no function to walk", rule.name)
+		}
+		name := strings.TrimSuffix(function.Name()[strings.LastIndex(function.Name(), ".")+1:], "-fm")
+		if len(functions[name]) == 0 {
+			test.Errorf(
+				"refusal rule %s registered %s, which isn't a function or method of this package the walk can read; register a named one",
+				rule.name,
+				function.Name(),
+			)
+			continue
+		}
+		if _, reached := reachedFrom[name]; !reached {
+			reachedFrom[name] = rule.name
+			queue = append(queue, name)
+		}
+	}
+	// The Worker boundary is context-specific, not a generic refusal-registry
+	// rule. Audit its complete read graph explicitly, rather than accidentally
+	// reaching a method called check through an unrelated receiver's method.
+	reachedFrom["CheckWorkerEnvironment"] = "Worker environment boundary"
+	queue = append(queue, "CheckWorkerEnvironment")
+	reach := func(name, rule string) {
+		if _, reached := reachedFrom[name]; !reached && (len(functions[name]) > 0 || len(variables[name]) > 0) {
+			reachedFrom[name] = rule
+			queue = append(queue, name)
+		}
+	}
+	var direct []string
+	// readsSignature is each reached function that reads a call's resolved signature, and defers says
+	// whether it asks slotSet, so an argument's parameter it reads gives way to a slot a caller set.
+	readsSignature, defers := map[string]bool{}, map[string]bool{}
+	for len(queue) > 0 {
+		name := queue[0]
+		queue = queue[1:]
+		rule := reachedFrom[name]
+		var bodies []ast.Node
+		for _, declaration := range functions[name] {
+			if declaration.Body != nil {
+				bodies = append(bodies, declaration.Body)
+			}
+		}
+		for _, value := range variables[name] {
+			bodies = append(bodies, value)
+		}
+		for _, body := range bodies {
+			ast.Inspect(body, func(node ast.Node) bool {
+				switch node := node.(type) {
+				case *ast.SelectorExpr:
+					if node.Sel.Name == "GetContextualType" && name != "slotType" {
+						direct = append(
+							direct,
+							files.Position(node.Pos()).String()+" in "+name+", reached from rule "+rule,
+						)
+					}
+					if node.Sel.Name == "GetResolvedSignature" {
+						readsSignature[name] = true
+					}
+					if node.Sel.Name == "slotSet" {
+						defers[name] = true
+					}
+					reach(node.Sel.Name, rule)
+				case *ast.Ident:
+					reach(node.Name, rule)
+				}
+				return true
+			})
+		}
+	}
+	for name := range readsSignature {
+		if !defers[name] && signatureReaders[name] == "" {
+			direct = append(direct, name+
+				" reads a call's resolved signature, reached from rule "+
+				reachedFrom[name]+
+				": ask slotSet before reading an argument's parameter from it, or add it to signatureReaders with why it reads no slot")
+		}
+	}
+	for name := range signatureReaders {
+		if !readsSignature[name] {
+			test.Errorf(
+				"signatureReaders names %s, which no rule reaches reading a resolved signature; take it out",
+				name,
+			)
+		}
+	}
+	sort.Strings(direct)
+	if len(direct) > 0 {
+		test.Errorf(
+			"a refusal rule reads the checker's contextual type directly, so a slot a caller sets never reaches it; read l.slotType instead:\n%s",
+			strings.Join(direct, "\n"),
+		)
+	}
+	// The walk has to reach the lookup itself from the rules that judge a value against its slot, or it
+	// proved nothing about them.
+	for _, name := range []string{
+		"slotType",
+		"refuseWidening",
+		"refuseVoidWidening",
+		"refuseOptionalWidening",
+		"classViewRefusal",
+		"stringWideningRefusal",
+	} {
+		if _, reached := reachedFrom[name]; !reached {
+			test.Errorf("the walk from the registry never reached %s", name)
+		}
+	}
+}
+
 // refuseNode walks a value as refuse walks a module, by a copy of refuse's visit closure, since refuse
 // keeps its own whole for the latent census to rewrite (stage3/census/latent/refusalrewrite). The two
 // closures must print the same, so the copy can never become a second walk with its own rules.
-func TestRefuseNodeWalksAsRefuseDoes(t *testing.T) {
-	t.Parallel()
+func TestRefuseNodeWalksAsRefuseDoes(test *testing.T) {
+	test.Parallel()
 	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, "refusals.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
+	file, parseFileError := parser.ParseFile(files, "lowering_refusals.go", nil, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	visits := map[string]string{}
 	for _, declaration := range file.Decls {
@@ -220,8 +242,8 @@ func TestRefuseNodeWalksAsRefuseDoes(t *testing.T) {
 			if name, isName := assignment.Lhs[0].(*ast.Ident); isName && name.Name == "visit" {
 				if literal, isLiteral := assignment.Rhs[0].(*ast.FuncLit); isLiteral {
 					var printed bytes.Buffer
-					if err := format.Node(&printed, files, literal); err != nil {
-						t.Fatal(err)
+					if nodeError := format.Node(&printed, files, literal); nodeError != nil {
+						test.Fatal(nodeError)
 					}
 					visits[function.Name.Name] = printed.String()
 				}
@@ -230,9 +252,9 @@ func TestRefuseNodeWalksAsRefuseDoes(t *testing.T) {
 		})
 	}
 	if visits["refuse"] == "" || visits["refuseNode"] == "" {
-		t.Fatalf("found visit closures in %d of refuse and refuseNode, want both", len(visits))
+		test.Fatalf("found visit closures in %d of refuse and refuseNode, want both", len(visits))
 	}
 	if visits["refuse"] != visits["refuseNode"] {
-		t.Fatalf("refuseNode's walk differs from refuse's:\n%s\nwant:\n%s", visits["refuseNode"], visits["refuse"])
+		test.Fatalf("refuseNode's walk differs from refuse's:\n%s\nwant:\n%s", visits["refuseNode"], visits["refuse"])
 	}
 }

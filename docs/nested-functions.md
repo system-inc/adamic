@@ -37,7 +37,7 @@ initialization and captured parameter initialization. Keep it visible through
 flow and native statement walking rather than synthesizing unrelated cell_new
 calls in emission. An empty capture layout needs no environment allocation.
 
-internal/native/region.go currently discovers allocations through statement
+internal/native/region_plan.go currently discovers allocations through statement
 walking and conservatively treats closure parameters/captures as escaping. A
 future environment escape fixed point can key a placement map by this exact IR
 statement and follow MakeClosure edges through Function.Environment. If no
@@ -211,12 +211,12 @@ The cycle example above is refused by adamic/cycle-capable. Weak is independentl
 tested as an accepted, leak-free alternative. These remaining gaps have named
 refusal probes in internal/lower/nested_functions_test.go:
 
-* A declaration inside an if block.
-* Storing a generic inner<T> declaration as a value. Direct generic calls are supported.
-* inner(...values: number[]). Optional/default parameters are covered by the omission follow-up.
-* Returning sibling a from b, or storing inner as a value inside inner itself.
-* A third-level function calling a declaration from its grandparent's sibling group.
-* A declaration with a dynamic this parameter.
+- A declaration inside an if block.
+- Storing a generic inner<T> declaration as a value. Direct generic calls are supported.
+- inner(...values: number[]). Optional/default parameters are covered by the omission follow-up.
+- Returning sibling a from b, or storing inner as a value inside inner itself.
+- A third-level function calling a declaration from its grandparent's sibling group.
+- A declaration with a dynamic this parameter.
 
 These are conservative implementation limits. Slotless parameter/results and
 other unsupported representations also retain their existing NotYet guards.
@@ -225,18 +225,18 @@ unsupported syntax have not received dedicated fixtures.
 
 Every requested mutant was run. Production sources were restored afterward.
 
-| Mutant | Observation and catcher |
-| --- | --- |
-| Siblings capture both closure bindings instead of direct dispatch | Node output still agrees; LeakSanitizer detects 512 bytes in 10 allocations. Permanent IR mutant test. |
-| Drop numeric write-through to a captured cell | Node prints updated counters; native prints stale counters. Output comparison fails without a sanitizer or leak failure. |
-| Initialize declarations at their source line | Call-before-declaration fails: native UBSan reports a NULL closure access; JavaScript backend throws TypeError; Node prints 7. |
-| Omit captured-read readiness check | Node exits 70 with ReferenceError; native prints 0 and exits 0. |
-| Omit captured-write readiness check | Node exits 70 with ReferenceError; native prints 5 and exits 0. |
-| Omit nested closure registration in cycle finder | Refusal test fails; accepted program agrees with Node but LeakSanitizer finds 104 bytes in two allocations. |
-| Drop an interior cell's owner retain | Returned-closure fixture fails under ASan with heap-use-after-free. |
-| Omit AllocateEnvironment | The IR one-site invariant test reports zero allocations instead of one. |
-| Hide disjoint slots retained through the same record | A dedicated cycle refusal test fails, accepting the cycle. |
-| Delete binder.ts:567 from the independent census inventory | Census coordinate audit throws nested census site mismatch. |
+| Mutant                                                            | Observation and catcher                                                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Siblings capture both closure bindings instead of direct dispatch | Node output still agrees; LeakSanitizer detects 512 bytes in 10 allocations. Permanent IR mutant test.                         |
+| Drop numeric write-through to a captured cell                     | Node prints updated counters; native prints stale counters. Output comparison fails without a sanitizer or leak failure.       |
+| Initialize declarations at their source line                      | Call-before-declaration fails: native UBSan reports a NULL closure access; JavaScript backend throws TypeError; Node prints 7. |
+| Omit captured-read readiness check                                | Node exits 70 with ReferenceError; native prints 0 and exits 0.                                                                |
+| Omit captured-write readiness check                               | Node exits 70 with ReferenceError; native prints 5 and exits 0.                                                                |
+| Omit nested closure registration in cycle finder                  | Refusal test fails; accepted program agrees with Node but LeakSanitizer finds 104 bytes in two allocations.                    |
+| Drop an interior cell's owner retain                              | Returned-closure fixture fails under ASan with heap-use-after-free.                                                            |
+| Omit AllocateEnvironment                                          | The IR one-site invariant test reports zero allocations instead of one.                                                        |
+| Hide disjoint slots retained through the same record              | A dedicated cycle refusal test fails, accepting the cycle.                                                                     |
+| Delete binder.ts:567 from the independent census inventory        | Census coordinate audit throws nested census site mismatch.                                                                    |
 
 Logs are /tmp/adamic-nested-mutant-lost-write.log,
 /tmp/adamic-nested-mutant-no-hoist.log, /tmp/adamic-nested-mutant-no-tdz.log,
@@ -293,21 +293,19 @@ suites were still running after that known failure. The final scope is all
 changed packages and the complete oracle package, uncached, plus vet and format.
 No full post-change stage1 gate or native tsc compilation is claimed.
 
-
-| Final command | Result and log |
-| --- | --- |
+| Final command                                                                                                                                                                  | Result and log                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ADAMIC_GATE_UNCACHED=1 go test ./internal/flow ./internal/fresh ./internal/ir ./internal/lower ./internal/native ./internal/javascript ./internal/oracle -count=1 -timeout 20m | flow 124.817s, fresh 55.249s, lower 36.812s, native 186.688s pass; ir/javascript have no standalone tests. Oracle behavior checks pass, but its count-table check fails because the running binary had 13 fixtures while the table gained fixture 14. /tmp/adamic-nested-environment-gate.log |
-| go test ./internal/lower ./internal/oracle -count=1 -timeout 15m | Final frozen 14-fixture registry: lower 19.744s and complete oracle 83.965s pass. Ordinary oracle cache enabled. /tmp/adamic-nested-final-complete-oracle.log |
-| ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNested\|TestNativeAgreesWithNode/internal/oracle/testdata/nested_' -count=1 -timeout 10m | All 14 fixtures plus refusal and sibling-cycle mutant tests pass, 3.610s. /tmp/adamic-nested-final-fourteen.log |
-| go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -args -update-counts | Pass, 32.953s; fourteen added rows, zero existing rows changed. /tmp/adamic-nested-environment-counts-final.log |
-| go vet ./... | Exit 0, no diagnostics. /tmp/adamic-nested-final-vet.log |
-| gofmt -l cmd internal | Exit 0, no files. /tmp/adamic-nested-final-format.log |
+| go test ./internal/lower ./internal/oracle -count=1 -timeout 15m                                                                                                               | Final frozen 14-fixture registry: lower 19.744s and complete oracle 83.965s pass. Ordinary oracle cache enabled. /tmp/adamic-nested-final-complete-oracle.log                                                                                                                                 |
+| ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run 'TestNested\|TestNativeAgreesWithNode/internal/oracle/testdata/nested_' -count=1 -timeout 10m                            | All 14 fixtures plus refusal and sibling-cycle mutant tests pass, 3.610s. /tmp/adamic-nested-final-fourteen.log                                                                                                                                                                               |
+| go test ./internal/oracle -run '^TestCountsAreRecorded$' -count=1 -args -update-counts                                                                                         | Pass, 32.953s; fourteen added rows, zero existing rows changed. /tmp/adamic-nested-environment-counts-final.log                                                                                                                                                                               |
+| go vet ./...                                                                                                                                                                   | Exit 0, no diagnostics. /tmp/adamic-nested-final-vet.log                                                                                                                                                                                                                                      |
+| gofmt -l cmd internal                                                                                                                                                          | Exit 0, no files. /tmp/adamic-nested-final-format.log                                                                                                                                                                                                                                         |
 
 The complete post-change stage1 gate remains uncovered. No escape proof, stack or
 region placement, count elision, whole tsc native compilation, or performance
 claim is included. The census's syntax counter is unchanged; seven-file structural
 clearance is the limited supplementary measurement, not successful compiler runs.
-
 
 ## Real TypeScript fixtures follow-up
 
@@ -315,14 +313,14 @@ The fixture branch 7bf6f57 was merged with two parents in c08c41c before these
 fixes. The eleven original sources and their historical status records remain
 unchanged. Counts against Node progressed as follows:
 
-| Fix | Original fixtures matching Node |
-| --- | --- |
-| Baseline b15216d | 3/11 |
-| Own captured frame parameters, including read-only initialization | 6/11 |
+| Fix                                                                 | Original fixtures matching Node                          |
+| ------------------------------------------------------------------- | -------------------------------------------------------- |
+| Baseline b15216d                                                    | 3/11                                                     |
+| Own captured frame parameters, including read-only initialization   | 6/11                                                     |
 | Return a local assignment with one RHS evaluation and write-through | 6/11; parser then exposes the conservative cycle refusal |
-| Represent undefined-only values | 6/11; cleanup then exposes generic nested calls |
-| Instantiate generic nested direct calls in their lexical frame | 7/11 |
-| Prove closed literal inputs cannot reach the frame | 8/11 |
+| Represent undefined-only values                                     | 6/11; cleanup then exposes generic nested calls          |
+| Instantiate generic nested direct calls in their lexical frame      | 7/11                                                     |
+| Prove closed literal inputs cannot reach the frame                  | 8/11                                                     |
 
 Passing originals are 02, 03, 04, 05, 06, 07, 10 and 11. Oracle registration
 holds each original to Node, the JavaScript IR backend, sanitized native C,
@@ -353,12 +351,12 @@ way to break a captured closure cycle.
 
 The three unchanged originals retain typed Refused diagnostics:
 
-* 01 scanner frame: first a non-null assertion. It also uses var, truthiness,
+- 01 scanner frame: first a non-null assertion. It also uses var, truthiness,
   comma expressions and generic helpers returned
   as values. Supporting all 24 helpers requires resolving those separate limits.
-* 08 symbol recursion: object truthiness as a condition. An explicit undefined
+- 08 symbol recursion: object truthiness as a condition. An explicit undefined
   comparison is required by Adamic's current language policy.
-* 09 constituent recursion: first a non-null assertion, also truthiness and a
+- 09 constituent recursion: first a non-null assertion, also truthiness and a
   sibling reference through a reducer arrow. Explicit null checks/conditions
   plus anonymous callback forwarding of a sibling's environment are needed.
 
@@ -367,7 +365,6 @@ claim of 11/11 or of compiling the complete scanner. AllocateEnvironment, its
 single frame layout, and the native allocation implementation are unchanged.
 Runtime's environment-placement work can still see one site and make one
 placement decision. No escape proof or placement optimization is added here.
-
 
 ### Language decisions paused on original sources
 
@@ -396,14 +393,14 @@ under the existing language policy.
 
 All logs below are saved files. Compiler overlays leave production sources intact.
 
-| Mutant | Catch |
-| --- | --- |
-| Mark an EnvironmentCell parameter borrowed | TestNestedCapturedParametersAreOwned rejects the borrowed slot |
-| Omit the write in a returned assignment | Node comparison of nested_assignment_return.a differs |
-| Evaluate assignment RHS twice | Node comparison of the same fixture differs |
-| Allow a field store in the closed-input proof | TestClosedFrameInputRejectsMutation fails on the IR store probe |
-| Lose declared storage for an undefined-narrowed field | maybe_number_slots.a exposes an incompatible native call ABI |
-| Treat an undefined-narrowed Weak read as present | weak_parent.a panics where Node continues |
+| Mutant                                                | Catch                                                           |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| Mark an EnvironmentCell parameter borrowed            | TestNestedCapturedParametersAreOwned rejects the borrowed slot  |
+| Omit the write in a returned assignment               | Node comparison of nested_assignment_return.a differs           |
+| Evaluate assignment RHS twice                         | Node comparison of the same fixture differs                     |
+| Allow a field store in the closed-input proof         | TestClosedFrameInputRejectsMutation fails on the IR store probe |
+| Lose declared storage for an undefined-narrowed field | maybe_number_slots.a exposes an incompatible native call ABI    |
+| Treat an undefined-narrowed Weak read as present      | weak_parent.a panics where Node continues                       |
 
 Logs are /tmp/adamic-real-mutant-{borrowed-parameter,dropped-return-write,
 double-return-evaluation,closed-input-mutation,undefined-field-storage,
@@ -421,7 +418,6 @@ The count update adds eleven rows and changes no existing rows (12.361s,
 logs are /tmp/adamic-real-final-{gate,vet,format}.log. No complete stage1 gate,
 whole tsc compilation, placement proof, or 11/11 claim is made.
 
-
 Final follow-up gate: ADAMIC_GATE_UNCACHED=1 go test ./internal/lower
 ./internal/native ./internal/flow ./internal/fresh ./internal/oracle -count=1
 -timeout 20m passed: lower 32.423s, native 175.564s, flow 116.661s,
@@ -431,7 +427,6 @@ original-fixture run passed in 3.114s (/tmp/adamic-real-eight-final.log).
 Published code is 990eb119f44cfb1db1a4f6f2814cb7f9e91b2b29, with merge
 c08c41c0e023104a228e5795c24c59291bdd9297. The branch reports 8/11;
 the three language decisions above remain paused.
-
 
 ## Feature branch prepared for integration, October 7
 
@@ -460,11 +455,11 @@ The first regeneration passed in 29.349s; the final one passed in 12.721s.
 Neither changed the merged table. Compared with current origin/main, this branch
 adds exactly 25 rows, removes none, and changes no existing row:
 
-* Seventeen synthetic nested-function fixtures measure the new frame/closure
+- Seventeen synthetic nested-function fixtures measure the new frame/closure
   programs, including generated-string ownership, generic captures and returned
   assignments. Three TDZ programs terminate exceptionally, so their rows are
   not assertions that allocations equal frees on normal completion.
-* Eight original TypeScript fixtures measure the unchanged upstream bodies that
+- Eight original TypeScript fixtures measure the unchanged upstream bodies that
   now compile and match Node. These are new observations, not performance deltas
   against an earlier native implementation of those fixtures.
 
@@ -492,18 +487,17 @@ repository stage1 gate was run for this integration preparation. The earlier
 individual compiler overlay mutants were not rerun; the permanent oracle mutant
 and refusal checks ran in both complete oracle gates.
 
-
 ## Reduced borrowed-parameter witnesses
 
 Three exact reduced function bodies supplied from adamic-reduce, based on full
 fixtures 02, 03 and 04 at b15216d, are now executable oracle fixtures beside the
 existing synthetic programs:
 
-| Fixture | Driver output |
-| --- | --- |
-| nested_reduced_parameter_unused.a | scanner created followed by a newline |
-| nested_reduced_parameter_unreachable.a | read: followed by a newline |
-| nested_reduced_parameter_escaped.a | scanner 4 followed by a newline |
+| Fixture                                | Driver output                         |
+| -------------------------------------- | ------------------------------------- |
+| nested_reduced_parameter_unused.a      | scanner created followed by a newline |
+| nested_reduced_parameter_unreachable.a | read: followed by a newline           |
+| nested_reduced_parameter_escaped.a     | scanner 4 followed by a newline       |
 
 Each driver builds its text at runtime with concatenation and String(number).
 The first two preserve their unused/unreachable nested declarations exactly.
@@ -515,11 +509,11 @@ The focused uncached Node/JavaScript/native/release/sanitizer/leak oracle passed
 in 2.156s (/tmp/adamic-nested-witness-oracle.log). Four compiler overlay mutants
 were run independently, with production files unchanged:
 
-* Remove the EnvironmentCell exclusion from borrowed parameters. Each of the
+- Remove the EnvironmentCell exclusion from borrowed parameters. Each of the
   three witnesses, run separately, fails with native: a store into the borrowed
   parameter text. Logs are /tmp/adamic-nested-witness-mutant-borrow-{unused,
   unreachable,escaped}.log.
-* Omit the retain when storing a reference into an environment cell. The escaped
+- Omit the retain when storing a reference into an environment cell. The escaped
   witness compiles, then ASan reports heap-use-after-free in adamic_retain called
   by getText, after the text argument was freed at the end of the createScanner
   statement. This is a runtime failure, not a clang warning. The log is
@@ -530,10 +524,10 @@ All existing rows are unchanged. Columns are allocations, frees, retains,
 releases, peak live and regions:
 
 | Reduced witness | Allocations | Frees | Retains | Releases | Peak | Regions |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| unused | 4 | 4 | 3 | 6 | 4 | 0 |
-| unreachable | 5 | 5 | 4 | 8 | 4 | 0 |
-| escaped | 4 | 4 | 6 | 10 | 4 | 0 |
+| --------------- | ----------: | ----: | ------: | -------: | ---: | ------: |
+| unused          |           4 |     4 |       3 |        6 |    4 |       0 |
+| unreachable     |           5 |     5 |       4 |        8 |    4 |       0 |
+| escaped         |           4 |     4 |       6 |       10 |    4 |       0 |
 
 These new rows measure new driver programs, including runtime-built strings and
 the counted frame/closure; they are not changes to any full fixture's counts.
@@ -550,7 +544,6 @@ No complete repository stage1 gate or other new compiler feature is claimed.
 The complete uncached oracle passed in 76.919s, including all twenty synthetic
 nested fixtures, the eight supported originals, the three typed refusal probes
 and the permanent cycle mutant. Vet and formatting passed without diagnostics.
-
 
 ## Omitted optional arguments, October 7
 
@@ -611,7 +604,6 @@ fixture count remains 8/11; 01, 08 and 09 still pause on the language decisions
 listed above. No graph-regions changes, escape proof, main/area write, complete
 repository stage1 gate or full native tsc compilation is claimed.
 
-
 ### Census follow-up after optional/default support
 
 The independent pinned inventory still reports 5,574 nested declaration sites
@@ -655,7 +647,6 @@ and its oracle failed only the relative-path mutant harness. Those initial
 failures are recorded in /tmp/adamic-omitted-gate.log and are not a green gate.
 The corrected lower run passed in 25.770s. The corrected uncached exact-probe
 and zero-padding mutant tests passed in 0.966s after the merge.
-
 
 ### Final merged validation and additional mutants
 

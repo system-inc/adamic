@@ -12,24 +12,24 @@ import (
 // own output is pinned, so a fixture that stopped testing a position shows here before it shows as an
 // agreement. Not in the oracle's fixtures list, so no counted row moves with it. Mutants:
 // lower/road_p.mutants.md.
-func TestRoadPAgreesWithNode(t *testing.T) {
-	t.Parallel()
+func TestRoadPAgreesWithNode(test *testing.T) {
+	test.Parallel()
 	const want = "abcd falsefg | ---- true-- | abcd falsefg\n" +
 		"a--- falsefg | ---- true-- | a--- falsefg\n" +
 		"---- true-g | ---- true-- | ---- true-g\n" +
 		"---- true-g | ---- true-- | ---- true-g\n"
 	for _, entry := range []string{"main.a", "main.ts"} {
-		t.Run(entry, func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry, func(test *testing.T) {
+			test.Parallel()
 			relative := "internal/oracle/testdata/road_p/" + entry
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			if node := onNode(t, path); string(node.stdout) != want || node.exitCode != 0 {
-				t.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
+			if node := onNode(test, path); string(node.stdout) != want || node.exitCode != 0 {
+				test.Fatalf("Node: exit %d, stdout %q, want exit 0 and %q", node.exitCode, node.stdout, want)
 			}
-			generatorAgrees(t, relative)
+			generatorAgrees(test, relative)
 		})
 	}
 }

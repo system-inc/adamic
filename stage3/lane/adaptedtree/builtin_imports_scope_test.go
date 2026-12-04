@@ -17,73 +17,77 @@ import (
 
 // The product retains apply.py's incremental refs, before any later adaptation
 // can change sys.ts. This consumer reads those refs and never starts a Go process.
-func TestBuiltinImportsScopeFollowsOwnerPins(t *testing.T) {
-	t.Parallel()
-	product := Product(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Second)
+func TestBuiltinImportsScopeFollowsOwnerPins(test *testing.T) {
+	test.Parallel()
+	product := Product(test)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 50*time.Second)
 	defer cancel()
-	root, err := filepath.Abs(repositoryFromLane)
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs(repositoryFromLane)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	scratch := t.TempDir()
+	scratch := test.TempDir()
 	for _, side := range []string{"before", "after"} {
-		command := toolchain.CommandContextIn(ctx, filepath.Join(product, "tree"), "git",
+		command := toolchain.CommandContextIn(timeoutContext, filepath.Join(product, "tree"), "git",
 			"archive", "refs/stage3/93-builtin-imports-"+side, "src")
-		command.Env = append(command.Env, toolchain.GitEnv()...)
-		data, err := command.Output()
-		if err != nil {
-			t.Fatal(err)
+		command.Env = append(command.Env, toolchain.GitEnvironment()...)
+		data, outputError := command.Output()
+		if outputError != nil {
+			test.Fatal(outputError)
 		}
 		reader := tar.NewReader(bytes.NewReader(data))
 		for {
-			header, err := reader.Next()
-			if err == io.EOF {
+			header, nextError := reader.Next()
+			if nextError == io.EOF {
 				break
 			}
-			if err != nil {
-				t.Fatal(err)
+			if nextError != nil {
+				test.Fatal(nextError)
 			}
 			if header.Typeflag != tar.TypeReg {
 				continue
 			}
 			if !filepath.IsLocal(header.Name) {
-				t.Fatalf("non-local snapshot path: %s", header.Name)
+				test.Fatalf("non-local snapshot path: %s", header.Name)
 			}
 			name := filepath.Join(scratch, side, header.Name)
-			if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
-				t.Fatal(err)
+			if createDirectoryError := os.MkdirAll(filepath.Dir(name), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
-			data, err := io.ReadAll(reader)
-			if err != nil {
-				t.Fatal(err)
+			data, readError := io.ReadAll(reader)
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			if err := os.WriteFile(name, data, 0o644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(name, data, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 	}
 	proofs := filepath.Join(root, "stage3/adapt/93-builtin-imports/proofs")
 	run := func(script, mode string, want string) {
-		t.Helper()
-		args := []string{filepath.Join(proofs, script), filepath.Join(scratch, "before"), filepath.Join(scratch, "after")}
-		if mode != "" {
-			args = append(args, mode)
+		test.Helper()
+		arguments := []string{
+			filepath.Join(proofs, script),
+			filepath.Join(scratch, "before"),
+			filepath.Join(scratch, "after"),
 		}
-		command := toolchain.CommandContextIn(ctx, "", "node", args...)
+		if mode != "" {
+			arguments = append(arguments, mode)
+		}
+		command := toolchain.CommandContextIn(timeoutContext, "", "node", arguments...)
 		command.Env = append(command.Env, "NODE_PATH="+filepath.Join(root, "stage3/api/node_modules"))
-		output, err := command.CombinedOutput()
+		output, combinedOutputError := command.CombinedOutput()
 		if want == "" {
-			if err != nil {
-				t.Fatalf("%s: %v\n%s", script, err, output)
+			if combinedOutputError != nil {
+				test.Fatalf("%s: %v\n%s", script, combinedOutputError, output)
 			}
 		} else {
-			exit, ok := err.(*exec.ExitError)
+			exit, ok := combinedOutputError.(*exec.ExitError)
 			if !ok || exit.ExitCode() != 1 || !strings.Contains(string(output), want) {
-				t.Fatalf("%s %s: want exit 1 naming %q, got %v\n%s", script, mode, want, err, output)
+				test.Fatalf("%s %s: want exit 1 naming %q, got %v\n%s", script, mode, want, combinedOutputError, output)
 			}
 		}
-		t.Logf("%s %s: %s", script, mode, output)
+		test.Logf("%s %s: %s", script, mode, output)
 	}
 	run("check.cjs", "", "")
 	run("scope-mutant.cjs", "", "scope-outside-mutant")

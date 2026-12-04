@@ -71,6 +71,85 @@ export class Dominance {
     }
 }
 
+// RealReversePostorder is realReversePostorder's answer: the blocks in its order, and how many of them,
+// from the first, the real edges reach.
+interface RealReversePostorderInterface<B> {
+    readonly blocks: B[];
+    readonly reached: number;
+}
+
+// RealFrame is one block on realReversePostorder's walk stack: its real successors, and the index of the
+// one it follows next.
+interface RealFrameInterface<B> {
+    readonly block: B;
+    readonly successors: BlockIdType[];
+    next: number;
+}
+
+// enterReal is realReversePostorder's frame for a block it hasn't visited, with the block's real
+// successors in the order its terminal names them, or undefined for a block it has visited or that isn't
+// there. The Go's enter is a closure over the walk that marks the block visited; this reads the walk's
+// visited set, and the walk marks the block when it gets a frame back.
+function enterReal<F, B, P>(
+    graph: GraphInterface<F, B, P>,
+    fn: F,
+    id: BlockIdType,
+    visited: ReadonlyMap<BlockIdType, boolean>,
+): RealFrameInterface<B> | undefined {
+    const block = graph.block(fn, id);
+    if(block === undefined || visited.get(id) === true) {
+        return undefined;
+    }
+    const successors: BlockIdType[] = [];
+    for(const edge of edgesOf(graph, block)) {
+        if(edge.edge !== 'Fallthrough') {
+            successors.push(edge.successor);
+        }
+    }
+    return { block, successors, next: 0 };
+}
+
+// realReversePostorder is the function's blocks in a reverse postorder of the real edges from its entry,
+// then the blocks those edges don't reach, in the block array's order; and how many the edges reach.
+// Fallthroughs are not edges. Exceptional edges are real ones, as everywhere in this module.
+function realReversePostorder<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): RealReversePostorderInterface<B> {
+    const visited = new Map<BlockIdType, boolean>();
+    const postorder: B[] = [];
+    const stack: RealFrameInterface<B>[] = [];
+    const entryId = graph.entry(fn);
+    const entry = enterReal(graph, fn, entryId, visited);
+    if(entry !== undefined) {
+        visited.set(entryId, true);
+        stack.push(entry);
+    }
+    while(stack.length > 0) {
+        const top = stack[stack.length - 1] ?? panic('an empty walk stack');
+        if(top.next === top.successors.length) {
+            postorder.push(top.block);
+            stack.pop();
+            continue;
+        }
+        const next = top.successors[top.next] ?? panic('a frame reading past its successors');
+        top.next++;
+        const child = enterReal(graph, fn, next, visited);
+        if(child !== undefined) {
+            visited.set(next, true);
+            stack.push(child);
+        }
+    }
+
+    const blocks: B[] = [];
+    for(let index = postorder.length - 1; index >= 0; index--) {
+        blocks.push(postorder[index] ?? panic('a postorder index past its end'));
+    }
+    for(const block of graph.blocks(fn)) {
+        if(visited.get(graph.id(block)) !== true) {
+            blocks.push(block);
+        }
+    }
+    return { blocks, reached: postorder.length };
+}
+
 /*
  * computeDominance runs Cooper-Harvey-Kennedy over the function's blocks.
  *
@@ -89,15 +168,14 @@ export class Dominance {
  */
 export function computeDominance<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): Dominance {
     const ordered = realReversePostorder(graph, fn);
-    const blocks = ordered.blocks;
     const position = new Map<BlockIdType, number>();
-    for(let index = 0; index < blocks.length; index++) {
-        const block = blocks[index];
+    for(let index = 0; index < ordered.blocks.length; index++) {
+        const block = ordered.blocks[index];
         if(block !== undefined) {
             position.set(graph.id(block), index);
         }
     }
-    const immediate = Array.from({ length: blocks.length }, () => -1);
+    const immediate = Array.from({ length: ordered.blocks.length }, () => -1);
     if(ordered.reached === 0) {
         return new Dominance(position, immediate);
     }
@@ -122,7 +200,7 @@ export function computeDominance<F, B, P>(graph: GraphInterface<F, B, P>, fn: F)
     while(changed) {
         changed = false;
         for(let index = 1; index < ordered.reached; index++) {
-            const block = blocks[index];
+            const block = ordered.blocks[index];
             if(block === undefined) {
                 continue;
             }
@@ -143,82 +221,6 @@ export function computeDominance<F, B, P>(graph: GraphInterface<F, B, P>, fn: F)
     return new Dominance(position, immediate);
 }
 
-// RealReversePostorder is realReversePostorder's answer: the blocks in its order, and how many of them,
-// from the first, the real edges reach.
-interface RealReversePostorderInterface<B> {
-    readonly blocks: B[];
-    readonly reached: number;
-}
-
-// RealFrame is one block on realReversePostorder's walk stack: its real successors, and the index of the
-// one it follows next.
-interface RealFrameInterface<B> {
-    readonly block: B;
-    readonly successors: BlockIdType[];
-    next: number;
-}
-
-// realReversePostorder is the function's blocks in a reverse postorder of the real edges from its entry,
-// then the blocks those edges don't reach, in the block array's order; and how many the edges reach.
-// Fallthroughs are not edges. Exceptional edges are real ones, as everywhere in this module.
-function realReversePostorder<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): RealReversePostorderInterface<B> {
-    const visited = new Map<BlockIdType, boolean>();
-    const postorder: B[] = [];
-    const stack: RealFrameInterface<B>[] = [];
-    const entry = enterReal(graph, fn, graph.entry(fn), visited);
-    if(entry !== undefined) {
-        stack.push(entry);
-    }
-    while(stack.length > 0) {
-        const top = stack[stack.length - 1] ?? panic('an empty walk stack');
-        if(top.next === top.successors.length) {
-            postorder.push(top.block);
-            stack.pop();
-            continue;
-        }
-        const next = top.successors[top.next] ?? panic('a frame reading past its successors');
-        top.next++;
-        const child = enterReal(graph, fn, next, visited);
-        if(child !== undefined) {
-            stack.push(child);
-        }
-    }
-
-    const blocks: B[] = [];
-    for(let index = postorder.length - 1; index >= 0; index--) {
-        blocks.push(postorder[index] ?? panic('a postorder index past its end'));
-    }
-    for(const block of graph.blocks(fn)) {
-        if(visited.get(graph.id(block)) !== true) {
-            blocks.push(block);
-        }
-    }
-    return { blocks, reached: postorder.length };
-}
-
-// enterReal is realReversePostorder's frame for a block it hasn't visited, with the block's real
-// successors in the order its terminal names them, or undefined for a block it has visited or that isn't
-// there. The Go's enter is a closure over the walk; this takes the walk's visited set instead.
-function enterReal<F, B, P>(
-    graph: GraphInterface<F, B, P>,
-    fn: F,
-    id: BlockIdType,
-    visited: Map<BlockIdType, boolean>,
-): RealFrameInterface<B> | undefined {
-    const block = graph.block(fn, id);
-    if(block === undefined || visited.get(id) === true) {
-        return undefined;
-    }
-    visited.set(id, true);
-    const successors: BlockIdType[] = [];
-    for(const edge of edgesOf(graph, block)) {
-        if(edge.edge !== 'Fallthrough') {
-            successors.push(edge.successor);
-        }
-    }
-    return { block, successors, next: 0 };
-}
-
 // EnteredEntry is an entry block some edge enters, and the blocks with an edge into it.
 export interface EnteredEntryInterface {
     readonly entry: BlockIdType;
@@ -228,10 +230,7 @@ export interface EnteredEntryInterface {
 // entryPredecessors is the entry block and its predecessors when it has any, which graph.entry rules
 // out: construct's lookup walks back through predecessors until a block has none, and an entry some edge
 // enters can put it on a cycle that never ends. It is undefined for an entry no edge enters.
-export function entryPredecessors<F, B, P>(
-    graph: GraphInterface<F, B, P>,
-    fn: F,
-): EnteredEntryInterface | undefined {
+export function entryPredecessors<F, B, P>(graph: GraphInterface<F, B, P>, fn: F): EnteredEntryInterface | undefined {
     const entry = graph.entry(fn);
     const block = graph.block(fn, entry);
     if(block === undefined) {

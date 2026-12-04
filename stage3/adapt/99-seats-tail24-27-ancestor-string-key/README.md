@@ -14,24 +14,23 @@ An outside provider can use its own case policy and base. The exclusion walk pas
 
 The TypeScript checker resolves the 15 call expressions by wrapper symbol, following import aliases. Of those callbacks, only `getIsExcluded` originally received `Path`. The table gives the original directory and callback types.
 
-| Call | Enclosing function | Resolved directory | Callback |
-| --- | --- | --- | --- |
-| `src/compiler/moduleNameResolver.ts:796` | `resolvePackageNameToPackageJson` | `string` | `ancestorDirectory: string` |
-| `src/compiler/moduleNameResolver.ts:2403` | `getPackageScopeForPath` | `string` | `dir: string` |
-| `src/compiler/moduleNameResolver.ts:3032` | `loadModuleFromNearestNodeModulesDirectoryWorker.lookup` | `string` | `ancestorDirectory: string` |
-| `src/compiler/moduleNameResolver.ts:3308` | `classicNameResolver.tryResolve` | `string` | `directory: string` |
-| `src/compiler/moduleSpecifiers.ts:702` | `getNearestAncestorDirectoryWithPackageJson` | `string` | `directory: string` |
-| `src/compiler/moduleSpecifiers.ts:738` | `forEachFileNameOfModule` | `string` | `realPathDirectory: string` |
-| `src/services/utilities.ts:3539` | `findPackageJsons` | `string` | `ancestor: string` |
-| `src/services/utilities.ts:3555` | `findPackageJson` | `string` | `ancestor: string` |
-| `src/services/utilities.ts:3575` | `getPackageJsonsVisibleToFile` | `string` | `ancestor: string` |
-| `src/services/exportInfoMap.ts:445` | `isImportablePath` | `string` | `ancestor: string` |
-| `src/services/exportInfoMap.ts:515` | `getIsExcluded` | `Path` | `dirPath: Path` |
-| `src/services/stringCompletions.ts:1094` | `getCompletionEntriesForNonRelativeModules` | `string` | `ancestor: string` |
-| `src/server/editorServices.ts:5617` | `getPackageJsonsVisibleToFile` | `string` | `directory: string` |
-| `src/server/editorServices.ts:5627` | `getNearestAncestorDirectoryWithPackageJson` | `string` | `directory: string` |
-| `src/server/packageJsonCache.ts:43` | `createPackageJsonCache` | `string` | `ancestor: string` |
-
+| Call                                      | Enclosing function                                       | Resolved directory | Callback                    |
+| ----------------------------------------- | -------------------------------------------------------- | ------------------ | --------------------------- |
+| `src/compiler/moduleNameResolver.ts:796`  | `resolvePackageNameToPackageJson`                        | `string`           | `ancestorDirectory: string` |
+| `src/compiler/moduleNameResolver.ts:2403` | `getPackageScopeForPath`                                 | `string`           | `dir: string`               |
+| `src/compiler/moduleNameResolver.ts:3032` | `loadModuleFromNearestNodeModulesDirectoryWorker.lookup` | `string`           | `ancestorDirectory: string` |
+| `src/compiler/moduleNameResolver.ts:3308` | `classicNameResolver.tryResolve`                         | `string`           | `directory: string`         |
+| `src/compiler/moduleSpecifiers.ts:702`    | `getNearestAncestorDirectoryWithPackageJson`             | `string`           | `directory: string`         |
+| `src/compiler/moduleSpecifiers.ts:738`    | `forEachFileNameOfModule`                                | `string`           | `realPathDirectory: string` |
+| `src/services/utilities.ts:3539`          | `findPackageJsons`                                       | `string`           | `ancestor: string`          |
+| `src/services/utilities.ts:3555`          | `findPackageJson`                                        | `string`           | `ancestor: string`          |
+| `src/services/utilities.ts:3575`          | `getPackageJsonsVisibleToFile`                           | `string`           | `ancestor: string`          |
+| `src/services/exportInfoMap.ts:445`       | `isImportablePath`                                       | `string`           | `ancestor: string`          |
+| `src/services/exportInfoMap.ts:515`       | `getIsExcluded`                                          | `Path`             | `dirPath: Path`             |
+| `src/services/stringCompletions.ts:1094`  | `getCompletionEntriesForNonRelativeModules`              | `string`           | `ancestor: string`          |
+| `src/server/editorServices.ts:5617`       | `getPackageJsonsVisibleToFile`                           | `string`           | `directory: string`         |
+| `src/server/editorServices.ts:5627`       | `getNearestAncestorDirectoryWithPackageJson`             | `string`           | `directory: string`         |
+| `src/server/packageJsonCache.ts:43`       | `createPackageJsonCache`                                 | `string`           | `ancestor: string`          |
 
 ## Rulings at the pin
 
@@ -47,13 +46,13 @@ The import already supplies `hostGetCanonicalFileName`, and the new `toPath` imp
 
 The `adapter-output-test` gate uses both snapshots. It checks the allowed source spans, replays the adapter from the before snapshot, and confirms a second application writes nothing and preserves bytes and modification times. It exercises the original and candidate exclusion functions and checks four drifted pins and an escaping wrapper alias. A second TypeScript program passes through the snapshot's own services enumeration in each provider case.
 
-| Provider case | Measured behavior |
-| --- | --- |
-| Shared base and case policy, both host settings | Each yielded directory is unchanged. Lookup sequences and module results agree. |
-| Same policy and an unrelated provider base, both host settings | The fixture uses an absolute provider base. The stored paths and walked directories are rooted and canonical under the shared case policy. Keys and results agree. |
-| Folding provider and a sensitive host | The lookup host preserves the provider's already-folded directory. Lookup sequences and module results agree. |
-| Sensitive provider and a folding host | `/provider/node_modules/UPPER` becomes `/provider/node_modules/upper` and `/provider/node_modules/Äİ` becomes `/provider/node_modules/äİ`. The before walk matches the recorded symlink key and excludes the provider file. The after walk misses that key and includes the file. |
-| Empty-base provider with the lookup host's case policy | A relative stored path is rooted against the lookup base. The original includes the file and the candidate excludes it after an absolute-key symlink hit. |
+| Provider case                                                  | Measured behavior                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared base and case policy, both host settings                | Each yielded directory is unchanged. Lookup sequences and module results agree.                                                                                                                                                                                                   |
+| Same policy and an unrelated provider base, both host settings | The fixture uses an absolute provider base. The stored paths and walked directories are rooted and canonical under the shared case policy. Keys and results agree.                                                                                                                |
+| Folding provider and a sensitive host                          | The lookup host preserves the provider's already-folded directory. Lookup sequences and module results agree.                                                                                                                                                                     |
+| Sensitive provider and a folding host                          | `/provider/node_modules/UPPER` becomes `/provider/node_modules/upper` and `/provider/node_modules/Äİ` becomes `/provider/node_modules/äİ`. The before walk matches the recorded symlink key and excludes the provider file. The after walk misses that key and includes the file. |
+| Empty-base provider with the lookup host's case policy         | A relative stored path is rooted against the lookup base. The original includes the file and the candidate excludes it after an absolute-key symlink hit.                                                                                                                         |
 
 With an empty provider base, the stored path is `rel/node_modules/UPPER/index.ts` on the sensitive host and `rel/node_modules/upper/index.ts` on the folding host. The candidate roots the relative ancestor against `/Work`, producing `/Work/rel/node_modules/UPPER` and `/work/rel/node_modules/upper`, respectively. The original enumeration includes the provider. The candidate hits the absolute symlink key and excludes it. In the main-program twin with an empty program and lookup base, keys and results agree.
 

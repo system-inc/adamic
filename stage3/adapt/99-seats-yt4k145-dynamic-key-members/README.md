@@ -4,11 +4,11 @@ Diagnostics reads this head for #yt4k145. Adamic accepts the JavaScript
 change. Seats counted three sites at a1ff6640, each the ordinal 1 first
 stop of its enclosing function:
 
-| Seats sites.tsv | Site | Unit |
-| --- | --- | --- |
-| 46 | parser.ts:10729:22 | extractPragmas |
-| 47 | parser.ts:10781:18 | addPragmaForMatch |
-| 129 | utilities.ts:9468:62 | getCompilerOptionValue |
+| Seats sites.tsv | Site                 | Unit                   |
+| --------------- | -------------------- | ---------------------- |
+| 46              | parser.ts:10729:22   | extractPragmas         |
+| 47              | parser.ts:10781:18   | addPragmaForMatch      |
+| 129             | utilities.ts:9468:62 | getCompilerOptionValue |
 
 The casts were refused under docs/rulings.md:11. The own-key predicate
 uses the checked .ts rule at :149. The strict predicate proves its result
@@ -53,7 +53,7 @@ measured only. B leaves getStrictOptionValue itself untouched.
   inherited value and its kind. The guard performs just the own-key
   query. XML unknown and single-line param also replace the missing
   read with an own-key query. The multi-line JSDoc input queries param,
-  then skips the old missing read. Multi-line __proto__ also skips the
+  then skips the old missing read. Multi-line `__proto__` also skips the
   inherited value and kind reads. See every trace in test.cjs output.
   These reads differ for source comments, but the ordinary tsc table
   produces the same parser result. The additional Proxy hook and any

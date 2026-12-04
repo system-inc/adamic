@@ -1,29 +1,14 @@
 package ir
 
-// JSONSchema describes only values whose complete JSON behavior lowering proved. A literal's
+// JsonSchema describes only values whose complete JSON behavior lowering proved. A literal's
 // fields are complete; an ordinary structural object type does not establish that fact.
-type JSONSchema struct {
+type JsonSchema struct {
 	Kind    string
-	Element *JSONSchema
-	Fields  []JSONField
+	Element *JsonSchema
+	Fields  []JsonField
 }
-type JSONField struct {
+type JsonField struct {
 	Name   int
 	Slot   int
-	Schema *JSONSchema
+	Schema *JsonSchema
 }
-type JSONStringify struct {
-	Value          Expression
-	Schema         *JSONSchema
-	Replacer       Expression
-	ReplacerSchema *JSONSchema
-	Space          Expression
-	SpaceSchema    *JSONSchema
-}
-
-func (JSONStringify) Type() Type { return String }
-
-// JSONNull occurs only inside stringify's input, until null has a general representation.
-type JSONNull struct{}
-
-func (JSONNull) Type() Type { return Object }

@@ -1,5 +1,7 @@
 # TypeScript printer: document layout and expression core
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage1/cohere/tsprinter/results/.
+
 This is a **partial port** of cohere's `internal/format/javascript`, composed with the Adamic
 TypeScript parser on `codex/typescript-scanner`. The document engine is ported; the expression core
 is the first printer increment. A separate statement driver formats complete files whose statements are supported.

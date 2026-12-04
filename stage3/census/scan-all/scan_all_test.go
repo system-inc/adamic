@@ -6,10 +6,10 @@ import (
 )
 
 // Compiler consumer: github.com/system-inc/adamic/internal/lower.
-func TestScanAllMainAnchorsMatchExactly(t *testing.T) {
-	t.Parallel()
-	out, err := exec.Command("python3", "make_overlay.py", "--check").CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v: %s", err, out)
+func TestScanAllMainAnchorsMatchExactly(test *testing.T) {
+	test.Parallel()
+	out, combinedOutputError := exec.Command("python3", "make_overlay.py", "--check").CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("%v: %s", combinedOutputError, out)
 	}
 }

@@ -57,10 +57,10 @@ a time, requires exit 1, and requires each listed row's witness line, so a pin
 that fails for some other reason doesn't count as a catch. The pins also run
 unmutated in union_view_strict_test.go and in the whole internal/lower.
 
-| Mutant | Mutation | Catching test | Catch line in union_view_strict_test.go |
-| --- | --- | --- | --- |
-| Fallback: view ignores the hand-off and gives legacyView's NotYet | `if !handOff {` to `if true \|\| !handOff {` | TestUnionViewStrictLowers/array_read | 42, `union view strict row array read was refused` |
-| Registered: legacyView appends a view source just before it hands off | `return nil, true, l.notYet(node, "checked view field "` to `l.viewSources = append(l.viewSources, viewSource{})` and the same return | TestUnionViewStrictLowers/array_read | 40, `union view strict row array read met the compiler bug` |
+| Mutant                                                                | Mutation                                                                                                                                                                      | Catching test                        | Catch line in union_view_strict_test.go                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
+| Fallback: view ignores the hand-off and gives legacyView's NotYet     | `if !handOff {` to `if true \|\| !handOff {`                                                                                                                                  | TestUnionViewStrictLowers/array_read | 42, `union view strict row array read was refused`          |
+| Registered: legacyView appends a view source just before it hands off | `return nil, true, lowering.notYet(\n\t\t\t\tnode,\n\t\t\t\t"checked view field "` to `lowering.viewSources = append(lowering.viewSources, viewSource{})` and the same return | TestUnionViewStrictLowers/array_read | 40, `union view strict row array read met the compiler bug` |
 
 Registered is caught by view's own assertion: the length of l.viewSources moved
 across the hand-off, so view gives unionViewHandOffRegistered, and the pin's

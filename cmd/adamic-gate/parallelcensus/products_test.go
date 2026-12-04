@@ -24,8 +24,8 @@ type productCensusDeclaration struct {
 	Body string // statements after a leading Parallel() call, printed through go/format
 }
 
-func TestEveryDuplicatedProductDeclarationAgrees(t *testing.T) {
-	t.Parallel()
+func TestEveryDuplicatedProductDeclarationAgrees(test *testing.T) {
+	test.Parallel()
 	// Reads: stage1/cohere/typeaware/volume_test.go
 	// Reads: internal/native/normalize_test.go
 	// Reads: internal/native/string_index_test.go
@@ -34,23 +34,29 @@ func TestEveryDuplicatedProductDeclarationAgrees(t *testing.T) {
 	// Reads: stage1/cohere/css/print_test.go
 	// Reads: stage1/cohere/lint/lint_test.go
 	// Reads: *_test.go
-	root := parallelCheckRoot(t)
+	root := parallelCheckRoot(test)
 	var declarations []productCensusDeclaration
-	var printErr error
-	err := parallelCheckEachTest(root, func(rel string, fn *ast.FuncDecl, param string, positions *token.FileSet, lines []string) {
-		declaration, ok, err := productCensusDeclare(rel, fn, param)
-		if err != nil && printErr == nil {
-			printErr = err
+	var printError error
+	parallelCheckEachTestError := parallelCheckEachTest(root, func(
+		rel string,
+		function *ast.FuncDecl,
+		parameter string,
+		positions *token.FileSet,
+		lines []string,
+	) {
+		declaration, ok, productCensusDeclareError := productCensusDeclare(rel, function, parameter)
+		if productCensusDeclareError != nil && printError == nil {
+			printError = productCensusDeclareError
 		}
 		if ok {
 			declarations = append(declarations, declaration)
 		}
 	})
-	if err != nil {
-		t.Fatal(err)
+	if parallelCheckEachTestError != nil {
+		test.Fatal(parallelCheckEachTestError)
 	}
-	if printErr != nil {
-		t.Fatal(printErr)
+	if printError != nil {
+		test.Fatal(printError)
 	}
 	counts := make(map[string]int)
 	for _, declaration := range declarations {
@@ -63,14 +69,18 @@ func TestEveryDuplicatedProductDeclarationAgrees(t *testing.T) {
 		}
 	}
 	sort.Strings(duplicated)
-	t.Logf("checked %d product declarations; declared in more than one place: %s", len(declarations), strings.Join(duplicated, ", "))
+	test.Logf(
+		"checked %d product declarations; declared in more than one place: %s",
+		len(declarations),
+		strings.Join(duplicated, ", "),
+	)
 	for _, failure := range productCensusDisagreements(declarations) {
-		t.Error(failure)
+		test.Error(failure)
 	}
 }
 
-func TestProductDeclarationCensusRefusesWhatItShould(t *testing.T) {
-	t.Parallel()
+func TestProductDeclarationCensusRefusesWhatItShould(test *testing.T) {
+	test.Parallel()
 	const adamic = "{\n\tt.Parallel()\n\tbuildcache.Adamic(t)\n}"
 	cases := []struct {
 		name    string
@@ -78,65 +88,91 @@ func TestProductDeclarationCensusRefusesWhatItShould(t *testing.T) {
 		refused []string          // files a failure must name
 	}{
 		{"same body in two packages", map[string]string{"a/a_test.go": adamic, "b/b_test.go": adamic}, nil},
-		{"different arguments", map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t, \"-race\")\n}"}, []string{"a/a_test.go", "b/b_test.go"}},
-		{"different builder", map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", []string{\"-race\"})\n}"}, []string{"a/a_test.go", "b/b_test.go"}},
-		{"extra statement", map[string]string{"a/a_test.go": adamic, "b/b_test.go": adamic, "c/c_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t)\n\tt.Setenv(\"GOFLAGS\", \"-race\")\n}"}, []string{"c/c_test.go"}},
-		{"Parallel in one and not the other", map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{ buildcache.Adamic(t) }"}, nil},
-		{"declared in one package only", map[string]string{"a/a_test.go": "{ buildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", nil) }"}, nil},
+		{"different arguments", map[string]string{
+			"a/a_test.go": adamic,
+			"b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t, \"-race\")\n}",
+		}, []string{"a/a_test.go", "b/b_test.go"}},
+		{"different builder", map[string]string{
+			"a/a_test.go": adamic,
+			"b/b_test.go": "{\n\tt.Parallel()\n\tbuildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", []string{\"-race\"})\n}",
+		}, []string{"a/a_test.go", "b/b_test.go"}},
+		{"extra statement", map[string]string{
+			"a/a_test.go": adamic,
+			"b/b_test.go": adamic,
+			"c/c_test.go": "{\n\tt.Parallel()\n\tbuildcache.Adamic(t)\n\tt.Setenv(\"GOFLAGS\", \"-race\")\n}",
+		}, []string{"c/c_test.go"}},
+		{
+			"Parallel in one and not the other",
+			map[string]string{"a/a_test.go": adamic, "b/b_test.go": "{ buildcache.Adamic(t) }"},
+			nil,
+		},
+		{
+			"declared in one package only",
+			map[string]string{"a/a_test.go": "{ buildcache.GoBuild(t, \"adamic\", \"./cmd/adamic\", nil) }"},
+			nil,
+		},
 	}
-	for _, c := range cases {
+	for _, testCase := range cases {
 		var declarations []productCensusDeclaration
-		for file, body := range c.sources {
+		for file, body := range testCase.sources {
 			source := "package p\n\nimport \"testing\"\n\nfunc TestProduct_Adamic(t *testing.T) " + body + "\n"
-			parsed, err := parser.ParseFile(token.NewFileSet(), file, source, 0)
-			if err != nil {
-				t.Fatalf("%s: %v", c.name, err)
+			parsed, parseFileError := parser.ParseFile(token.NewFileSet(), file, source, 0)
+			if parseFileError != nil {
+				test.Fatalf("%s: %v", testCase.name, parseFileError)
 			}
-			fn := parsed.Decls[1].(*ast.FuncDecl)
-			param, ok := parallelCheckTestParameter(fn, map[string]bool{"testing": true})
+			function, isFunction := parsed.Decls[1].(*ast.FuncDecl)
+			if !isFunction {
+				test.Fatalf("%s: %s's second declaration is a %T, not the test", testCase.name, file, parsed.Decls[1])
+			}
+			parameter, ok := parallelCheckTestParameter(function, map[string]bool{"testing": true})
 			if !ok {
-				t.Fatalf("%s: %s is not a test", c.name, file)
+				test.Fatalf("%s: %s is not a test", testCase.name, file)
 			}
-			declaration, ok, err := productCensusDeclare(file, fn, param)
-			if err != nil || !ok {
-				t.Fatalf("%s: %s declares no product: %v", c.name, file, err)
+			declaration, ok, productCensusDeclareError := productCensusDeclare(file, function, parameter)
+			if productCensusDeclareError != nil || !ok {
+				test.Fatalf("%s: %s declares no product: %v", testCase.name, file, productCensusDeclareError)
 			}
 			declarations = append(declarations, declaration)
 		}
 		failures := productCensusDisagreements(declarations)
-		if len(c.refused) == 0 {
+		if len(testCase.refused) == 0 {
 			if len(failures) != 0 {
-				t.Errorf("%s: refused, want passed: %q", c.name, failures)
+				test.Errorf("%s: refused, want passed: %q", testCase.name, failures)
 			}
 			continue
 		}
 		if len(failures) != 1 {
-			t.Errorf("%s: %d failures, want 1: %q", c.name, len(failures), failures)
+			test.Errorf("%s: %d failures, want 1: %q", testCase.name, len(failures), failures)
 			continue
 		}
-		for _, file := range c.refused {
+		for _, file := range testCase.refused {
 			if !strings.Contains(failures[0], file) {
-				t.Errorf("%s: failure does not name %s: %s", c.name, file, failures[0])
+				test.Errorf("%s: failure does not name %s: %s", testCase.name, file, failures[0])
 			}
 		}
 	}
 }
 
-// productCensusDeclare reads fn as a product declaration if its name starts with TestProduct_. The body is printed
+// productCensusDeclare reads function as a product declaration if its name starts with
+// TestProduct_. The body is printed
 // against an empty file set, so the printer sees no line positions and layout differences fall away with comments.
-func productCensusDeclare(rel string, fn *ast.FuncDecl, param string) (productCensusDeclaration, bool, error) {
-	if !strings.HasPrefix(fn.Name.Name, "TestProduct_") {
+func productCensusDeclare(
+	rel string,
+	function *ast.FuncDecl,
+	parameter string,
+) (productCensusDeclaration, bool, error) {
+	if !strings.HasPrefix(function.Name.Name, "TestProduct_") {
 		return productCensusDeclaration{}, false, nil
 	}
-	statements := fn.Body.List
-	if parallelCheckFirstStatement(fn, param) {
+	statements := function.Body.List
+	if parallelCheckFirstStatement(function, parameter) {
 		statements = statements[1:]
 	}
 	var body bytes.Buffer
-	if err := format.Node(&body, token.NewFileSet(), statements); err != nil {
-		return productCensusDeclaration{}, false, fmt.Errorf("%s: print %s: %w", rel, fn.Name.Name, err)
+	if nodeError := format.Node(&body, token.NewFileSet(), statements); nodeError != nil {
+		return productCensusDeclaration{}, false, fmt.Errorf("%s: print %s: %w", rel, function.Name.Name, nodeError)
 	}
-	return productCensusDeclaration{File: rel, Name: fn.Name.Name, Body: body.String()}, true, nil
+	return productCensusDeclaration{File: rel, Name: function.Name.Name, Body: body.String()}, true, nil
 }
 
 // productCensusDisagreements returns one failure per product name whose declarations differ, sorted by name. When one
@@ -157,7 +193,7 @@ func productCensusDisagreements(declarations []productCensusDeclaration) []strin
 	var failures []string
 	for _, name := range names {
 		group := byName[name]
-		sort.Slice(group, func(i, j int) bool { return group[i].File < group[j].File })
+		sort.Slice(group, func(left, right int) bool { return group[left].File < group[right].File })
 		counts := make(map[string]int)
 		for _, declaration := range group {
 			counts[declaration.Body]++
@@ -176,7 +212,12 @@ func productCensusDisagreements(declarations []productCensusDeclaration) []strin
 		}
 		var report strings.Builder
 		if tied {
-			fmt.Fprintf(&report, "%s is declared as %d different products; every declaration must have the same body:", name, len(counts))
+			fmt.Fprintf(
+				&report,
+				"%s is declared as %d different products; every declaration must have the same body:",
+				name,
+				len(counts),
+			)
 			for _, declaration := range group {
 				fmt.Fprintf(&report, "\n\t%s declares\n%s", declaration.File, indent(declaration.Body))
 			}
@@ -189,7 +230,13 @@ func productCensusDisagreements(declarations []productCensusDeclaration) []strin
 				agreeing = append(agreeing, declaration.File)
 			}
 		}
-		fmt.Fprintf(&report, "%s is declared as more than one product; every declaration must have the same body:\n\t%s declare\n%s", name, strings.Join(agreeing, ", "), indent(majority))
+		fmt.Fprintf(
+			&report,
+			"%s is declared as more than one product; every declaration must have the same body:\n\t%s declare\n%s",
+			name,
+			strings.Join(agreeing, ", "),
+			indent(majority),
+		)
 		for _, declaration := range group {
 			if declaration.Body != majority {
 				fmt.Fprintf(&report, "\n\tbut %s declares\n%s", declaration.File, indent(declaration.Body))

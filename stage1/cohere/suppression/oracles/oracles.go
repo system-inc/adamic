@@ -12,41 +12,52 @@ import (
 
 var producer bool
 
-func Suppression(t testing.TB) (string, string) {
-	t.Helper()
-	directory := t.TempDir()
-	cohere, err := filepath.Abs(filepath.Join("../../..", "cohere"))
-	if err != nil {
-		t.Fatal(err)
+func Suppression(test testing.TB) (string, string) {
+	test.Helper()
+	directory := test.TempDir()
+	cohere, absolutePathError := filepath.Abs(filepath.Join("../../..", "cohere"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	side, err := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
-	if err != nil {
-		t.Fatal(err)
+	side, absolutePathError := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	packageDirectory := filepath.Join(cohere, "internal", "lint", "suppression")
 	replace := map[string]string{filepath.Join(packageDirectory, "adamic_port_side_test.go"): side}
-	overlay, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		t.Fatal(err)
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replace})
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	overlayPath := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0o644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	binary := stock(t, "suppression.test-owner-v1", "./internal/lint/suppression", []string{"-overlay=" + overlayPath})
+	binary := stock(
+		test,
+		"suppression.test-owner-v1",
+		"./internal/typescript_language/suppression",
+		[]string{"-overlay=" + overlayPath},
+	)
 	return binary, packageDirectory
 }
 
 // stock is the identical stock request in owners and finders; only the owner builds.
-func stock(t testing.TB, output, pkg string, arguments []string, environment ...string) string {
-	t.Helper()
+func stock(test testing.TB, output, packagePath string, arguments []string, environment ...string) string {
+	test.Helper()
 	if producer {
-		return buildcache.GoTest(t, "cohere", output, pkg, arguments, environment...)
+		return buildcache.GoTest(test, "cohere", output, packagePath, arguments, environment...)
 	}
-	inputs, err := buildcache.GoTestInputs("cohere", output, pkg, arguments, nil, environment...)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goTestInputsError := buildcache.GoTestInputs("cohere", output, packagePath, arguments, nil, environment...)
+	if goTestInputsError != nil {
+		test.Fatal(goTestInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, "Go oracle", inputs, "stage1/cohere/suppression/oracles owners", func(string) error { return fmt.Errorf("settle the oracle owner first") })
+	directory := buildcache.BuiltElsewhere(
+		test,
+		"Go oracle",
+		inputs,
+		"stage1/cohere/suppression/oracles owners",
+		func(string) error { return fmt.Errorf("settle the oracle owner first") },
+	)
 	return filepath.Join(directory, output)
 }

@@ -5,39 +5,39 @@ import (
 	"testing"
 )
 
-func leafCompositionProductRoot(t *testing.T) string {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func leafCompositionProductRoot(test *testing.T) string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return root
 }
 
-func leafCompositionLoweredProduct(t *testing.T) leafCompositionProducts {
-	t.Helper()
-	main, err := filepath.Abs("testdata/list_probe.ts")
-	if err != nil {
-		t.Fatal(err)
+func leafCompositionLoweredProduct(test *testing.T) leafCompositionProducts {
+	test.Helper()
+	main, absolutePathError := filepath.Abs("testdata/list_probe.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	p := leafCompositionProducts{root: leafCompositionProductRoot(t), main: main}
-	prepareLeafCompositionLowered(t, &p)
-	return p
+	products := leafCompositionProducts{root: leafCompositionProductRoot(test), main: main}
+	products.source, products.backend = prepareLeafCompositionLowered(test, products.root, products.main)
+	return products
 }
 
-func TestProduct_MarkdownLeafLowered(t *testing.T) {
-	t.Parallel()
-	leafCompositionLoweredProduct(t)
+func TestProduct_MarkdownLeafLowered(test *testing.T) {
+	test.Parallel()
+	leafCompositionLoweredProduct(test)
 }
 
-func TestProduct_MarkdownLeafNativeSanitized(t *testing.T) {
-	t.Parallel()
-	p := leafCompositionLoweredProduct(t)
-	leafCompositionNative(t, p.source, true)
+func TestProduct_MarkdownLeafNativeSanitized(test *testing.T) {
+	test.Parallel()
+	products := leafCompositionLoweredProduct(test)
+	leafCompositionNative(test, products.source, true)
 }
 
-func TestProduct_MarkdownLeafNativeRelease(t *testing.T) {
-	t.Parallel()
-	p := leafCompositionLoweredProduct(t)
-	leafCompositionNative(t, p.source, false)
+func TestProduct_MarkdownLeafNativeRelease(test *testing.T) {
+	test.Parallel()
+	products := leafCompositionLoweredProduct(test)
+	leafCompositionNative(test, products.source, false)
 }

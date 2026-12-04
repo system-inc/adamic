@@ -8,41 +8,50 @@ import (
 	"testing"
 )
 
-// A product its builder audits is found by a later BuiltAhead with no audit and no error: a find's only build is its refusal,
-// so auditing it read as a failed rebuild of a product that was there (#v08876, internal/worker's wasm mutants under
-// 0.8.876's rekey). The same listed product looked up through Get with a real build is still rebuilt and compared.
-// Mutant: BuiltAhead audits as Get does (its error is the refusal's "its rebuild failed"). Every lookup whose only build
-// refuses is a BuiltAhead (cmd/adamic-gate/parallelcensus's TestNoLookupThatOnlyRefusesGoesThroughGet).
+// A product its builder audits is found by a later BuiltAhead with no audit and no error: a find's only build is its
+// refusal, so auditing it read as a failed rebuild of a product that was there (#v08876, internal/worker's wasm mutants
+// under 0.8.876's rekey). The same listed product looked up through Get with a real build is still rebuilt and
+// compared.
+// Mutant: BuiltAhead audits as Get does (its error is the refusal's "its rebuild failed"). Every lookup whose only
+// build refuses is a BuiltAhead (cmd/adamic-gate/parallelcensus's TestNoLookupThatOnlyRefusesGoesThroughGet).
 // Not parallel: newRig.
-func TestABuiltAheadLookupNeverAuditsAndABuildingOneStillDoes(t *testing.T) {
-	r := newRig(t)
-	Product(t, port, building("built"))
-	build := r.built(t)["port"]
-	r.window(build.Build, func() { r.open(r.pid, "source/a.c") })
-	if settlement := r.settle(t); len(settlement.Settled) != 1 {
-		t.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
+func TestABuiltAheadLookupNeverAuditsAndABuildingOneStillDoes(test *testing.T) {
+	rig := newRig(test)
+	Product(test, port, building("built"))
+	build := rig.built(test)["port"]
+	rig.window(build.Build, func() { rig.open(rig.pid, "source/a.c") })
+	if settlement := rig.settle(test); len(settlement.Settled) != 1 {
+		test.Fatalf("settled %q, refused %q", settlement.Settled, settlement.Refused)
 	}
-	t.Setenv("ADAMIC_BUILD_TRACE", "")
+	test.Setenv("ADAMIC_BUILD_TRACE", "")
 	forgetHeldForLife()
-	keys := filepath.Join(t.TempDir(), "keys")
-	if err := os.WriteFile(keys, []byte(build.NameKey+"\n"), 0o644); err != nil {
-		t.Fatal(err)
+	keys := filepath.Join(test.TempDir(), "keys")
+	if writeError := os.WriteFile(keys, []byte(build.NameKey+"\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	t.Setenv("ADAMIC_BUILD_AUDIT_KEYS", keys)
-	log := filepath.Join(t.TempDir(), "builds.log")
-	t.Setenv("ADAMIC_BUILD_LOG", log)
+	test.Setenv("ADAMIC_BUILD_AUDIT_KEYS", keys)
+	log := filepath.Join(test.TempDir(), "builds.log")
+	test.Setenv("ADAMIC_BUILD_LOG", log)
 	refusal := errors.New("port not built ahead")
-	if _, err := BuiltAhead(port, refusal); err != nil {
-		t.Fatalf("a BuiltAhead lookup of a listed product that's there: %v, want it found", err)
+	if _, builtAheadError := BuiltAhead(port, refusal); builtAheadError != nil {
+		test.Fatalf("a BuiltAhead lookup of a listed product that's there: %v, want it found", builtAheadError)
 	}
-	if lines, _ := os.ReadFile(log); strings.Contains(string(lines), "audit ") {
-		t.Errorf("a BuiltAhead lookup audited its product: census %q", lines)
+	found, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	if _, err := Get(port, building("built")); err != nil {
-		t.Fatal(err)
+	if strings.Contains(string(found), "audit ") {
+		test.Errorf("a BuiltAhead lookup audited its product: census %q", found)
 	}
-	if lines, _ := os.ReadFile(log); !strings.Contains(string(lines), "audit port ") || !strings.Contains(string(lines), " clean ") {
-		t.Errorf("a listed product looked up with a real build wasn't audited clean: census %q", lines)
+	if _, getError := Get(port, building("built")); getError != nil {
+		test.Fatal(getError)
+	}
+	audited, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if !strings.Contains(string(audited), "audit port ") || !strings.Contains(string(audited), " clean ") {
+		test.Errorf("a listed product looked up with a real build wasn't audited clean: census %q", audited)
 	}
 }
 
@@ -50,20 +59,27 @@ func TestABuiltAheadLookupNeverAuditsAndABuildingOneStillDoes(t *testing.T) {
 // find's only build is its refusal, so the audit returned that refusal, bare, for a product the store held (#v08876).
 // A lookup that builds still audits a fetch (TestAnAuditedFetchThatDiffersFromARebuildIsPoisoning).
 // Mutant: the fetch path audits a BuiltAhead lookup (its error is the refusal).
-// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through t.Setenv.
-func TestABuiltAheadFetchUnderATraceIsNeverAudited(t *testing.T) {
-	store, log := shared(t)
-	t.Setenv("ADAMIC_BUILD_AUDIT", "1")
-	t.Setenv("ADAMIC_BUILD_TRACE", t.TempDir())
-	store.put(t, recorded(t), map[string]string{"product": "built"})
-	directory, err := BuiltAhead(thisPackage, errors.New("this package's product not built ahead"))
-	if err != nil {
-		t.Fatalf("a BuiltAhead fetch of a product the store holds: %v, want it fetched", err)
+// Not parallel: points the build cache (ADAMIC_BUILD_CACHE_DIR, ADAMIC_BUILD_LOG) and the store at this test through
+// test.Setenv.
+func TestABuiltAheadFetchUnderATraceIsNeverAudited(test *testing.T) {
+	store, log := shared(test)
+	test.Setenv("ADAMIC_BUILD_AUDIT", "1")
+	test.Setenv("ADAMIC_BUILD_TRACE", test.TempDir())
+	store.put(test, recorded(test), map[string]string{"product": "built"})
+	directory, builtAheadError := BuiltAhead(thisPackage, errors.New("this package's product not built ahead"))
+	if builtAheadError != nil {
+		test.Fatalf("a BuiltAhead fetch of a product the store holds: %v, want it fetched", builtAheadError)
 	}
-	if content, _ := os.ReadFile(filepath.Join(directory, "product")); string(content) != "built" {
-		t.Errorf("fetched %q, want the stored product", content)
+	if content, readError := os.ReadFile(
+		filepath.Join(directory, "product"),
+	); readError != nil || string(content) != "built" {
+		test.Errorf("fetched %q, %v, want the stored product", content, readError)
 	}
-	if lines, _ := os.ReadFile(log); strings.Contains(string(lines), " audited ") || !strings.Contains(string(lines), " fetched ") {
-		t.Errorf("census %q: want the product fetched and never audited", lines)
+	lines, readError := os.ReadFile(log)
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	if strings.Contains(string(lines), " audited ") || !strings.Contains(string(lines), " fetched ") {
+		test.Errorf("census %q: want the product fetched and never audited", lines)
 	}
 }

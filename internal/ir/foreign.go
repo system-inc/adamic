@@ -3,7 +3,7 @@ package ir
 // Foreign is a function whose body lives outside Adamic: an Objective-C message or a C function,
 // declared in an apple/ binding file (internal/load/apple, docs/apple.md). Its IR body only panics,
 // so a backend that can't make the call (JavaScript) says so out loud; the native backend replaces
-// the body with the call itself (internal/native/foreign.go).
+// the body with the call itself (internal/native/emitter_foreign.go).
 //
 // Every reference parameter is borrowed, and a reference result comes back owned, as a fresh value.
 type Foreign struct {
@@ -113,7 +113,7 @@ const (
 	NativeInteger
 	NativeUnsigned
 
-	// NativeBoolean is a BOOL.
+	// NativeBoolean is a `BOOL`.
 	NativeBoolean
 
 	// NativeString is an NSString, an Adamic string.

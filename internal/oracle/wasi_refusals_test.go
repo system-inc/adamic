@@ -15,7 +15,7 @@ var wasiFileRefusedFixtures = map[string]string{
 }
 
 var wasiRefusedFixtures = map[string]string{
-	// fs.watch's fixtures, refused at their first host entry WASI lacks.
+	// fs.watch's fixtures, refused at their first host entry `WASI` lacks.
 	"internal/oracle/testdata/host_watch/close_pending.a":        "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 	"internal/oracle/testdata/host_watch/close_twice.a":          "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
 	"internal/oracle/testdata/host_watch/create.a":               "wasm32-wasi refuses fs.mkdtempSync: WASI has no temporary directory creation; use a native Node host target",
@@ -44,7 +44,7 @@ var wasiRefusedFixtures = map[string]string{
 	"internal/oracle/testdata/host_watch_file/tsc_close.a":                   "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
 	"internal/oracle/testdata/host_watch_file/interval_undefined.a":          "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
 	"internal/oracle/testdata/host_watch_file/interval_undefined_uncaught.a": "wasm32-wasi refuses fs.watchFile: wasi preview1 has no stat-polling watcher provider; use a native Node host target",
-	// setTimeout called from source, refused at its one host entry WASI lacks.
+	// setTimeout called from source, refused at its one host entry `WASI` lacks.
 	"internal/oracle/testdata/timers_source/callback_throw.a":       "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",
 	"internal/oracle/testdata/timers_source/clear_kinds.a":          "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",
 	"internal/oracle/testdata/timers_source/clear_then_set.a":       "wasm32-wasi refuses setTimeout: wasi preview1 has no monotonic timer provider; use a native Node host target",
@@ -86,21 +86,21 @@ var wasiProcessRefusedFixtures = map[string]string{
 	"blocking":     "process.stdout._handle requires terminal flag control",
 }
 
-func assertWASIRefusal(t *testing.T, fixture, reason string, refused map[string]string) bool {
-	t.Helper()
+func assertWasiRefusal(test *testing.T, fixture, reason string, refused map[string]string) bool {
+	test.Helper()
 	want, listed := refused[fixture]
 	if reason == "" {
 		if listed {
-			t.Fatalf("%s: listed wasm32 refusal %q, but it ran", fixture, want)
+			test.Fatalf("%s: listed wasm32 refusal %q, but it ran", fixture, want)
 		}
 		return false
 	}
 	if !listed {
-		t.Fatalf("%s: unlisted wasm32 refusal: %s", fixture, reason)
+		test.Fatalf("%s: unlisted wasm32 refusal: %s", fixture, reason)
 	}
 	if reason != want {
-		t.Fatalf("%s: wasm32 refusal changed: got %q, want %q", fixture, reason, want)
+		test.Fatalf("%s: wasm32 refusal changed: got %q, want %q", fixture, reason, want)
 	}
-	t.Logf("REFUSED %s: %s", fixture, reason)
+	test.Logf("REFUSED %s: %s", fixture, reason)
 	return true
 }

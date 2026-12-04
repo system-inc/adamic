@@ -1,6 +1,6 @@
 // next/no_html_link_for_pages_routes.go:292; "\\[[^\n\r\u2028\u2029]*\\]"
 import { observe } from '../observe.a';
-const pattern = "\\[[^\n\r  ]*\\]";
+const pattern = "\\[[^\n\r\u2028\u2029]*\\]";
 const flags = "gu";
 const regex = new RegExp(pattern, flags);
 observe(regex, "", 0);

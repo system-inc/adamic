@@ -6,10 +6,10 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[3]
-source = root / 'internal/lower/library_node_host.go'
+source = root / 'internal/lower/lowering_library_node_host.go'
 before = 'if outer.Parent == nil || outer.Parent.Kind != ast.KindExpressionStatement {'
 with tempfile.TemporaryDirectory(prefix='stdout-value-mutant-') as tmp:
-    changed = Path(tmp) / 'library_node_host.go'
+    changed = Path(tmp) / 'lowering_library_node_host.go'
     text = source.read_text()
     if text.count(before) != 1:
         raise SystemExit('discard guard must match exactly once')

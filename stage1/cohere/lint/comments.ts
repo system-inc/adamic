@@ -29,6 +29,25 @@ export function space(character: string): boolean {
         code === 12288
     );
 }
+// whitespace is JavaScript's `\s`, WhiteSpace and LineTerminator: 25 code points, the no-break space and
+// the byte order mark among them, and not Go's U+0085.
+// The matcher, the quote's words and the directive's trim all use it, as cohere's text package does;
+// every one is a single UTF-16 unit, so a unit at a time is exact.
+function whitespace(point: number): boolean {
+    return (
+        (point >= 9 && point <= 13) ||
+        point === 32 ||
+        point === 160 ||
+        point === 5760 ||
+        (point >= 8192 && point <= 8202) ||
+        point === 8232 ||
+        point === 8233 ||
+        point === 8239 ||
+        point === 8287 ||
+        point === 12288 ||
+        point === 65279
+    );
+}
 export function selfDirective(value: string): boolean {
     const name = 'no-warning-comments';
     let position = value.indexOf(name);
@@ -62,25 +81,6 @@ export function selfDirective(value: string): boolean {
         }
     }
     return false;
-}
-// whitespace is JavaScript's `\s`, WhiteSpace and LineTerminator: 25 code points, the no-break space and
-// the byte order mark among them, and not Go's U+0085.
-// The matcher, the quote's words and the directive's trim all use it, as cohere's text package does;
-// every one is a single UTF-16 unit, so a unit at a time is exact.
-function whitespace(point: number): boolean {
-    return (
-        (point >= 9 && point <= 13) ||
-        point === 32 ||
-        point === 160 ||
-        point === 5760 ||
-        (point >= 8192 && point <= 8202) ||
-        point === 8232 ||
-        point === 8233 ||
-        point === 8239 ||
-        point === 8287 ||
-        point === 12288 ||
-        point === 65279
-    );
 }
 // boundaryWord is a word character as `\b` reads one under `iu`: ASCII's, and the long s and the Kelvin
 // sign, which fold into it. The term's own `/^\w/u` and `/\w$/u` tests carry no `i` and stay ASCII.

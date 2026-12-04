@@ -22,18 +22,44 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-var bridgeProductNames = []string{"tsgo.a", "tsgo-asan.a", "length.a", "stale.a", "wrong.a", "leak.a", "stage0", "oracle", "api", "length-driver", "stale-driver", "leak-driver", "native-asan", "native", "wrong-native", "healthy-region", "region-stage0", "region-native", "linkage.test"}
+var bridgeProductNames = []string{
+	"tsgo.a",
+	"tsgo-asan.a",
+	"length.a",
+	"stale.a",
+	"wrong.a",
+	"leak.a",
+	"stage0",
+	"oracle",
+	"api",
+	"length-driver",
+	"stale-driver",
+	"leak-driver",
+	"native-asan",
+	"native",
+	"wrong-native",
+	"healthy-region",
+	"region-stage0",
+	"region-native",
+	"linkage.test",
+}
 
 // The same recipe is called by the product unit and every consumer. Dependency
 // discovery does not compile: Files retain the source and embed content, including
 // local module replacements, rather than an exported package's build ID.
-func bridgeProductInputs(t testing.TB, repository, name string) buildcache.Inputs {
-	t.Helper()
-	sources := bridgeDependencies(t, repository)
+func bridgeProductInputs(test testing.TB, repository, name string) buildcache.Inputs {
+	test.Helper()
+	sources := bridgeDependencies(test, repository)
 	reproducible := strings.Join(buildcache.ReproducibleGoFlags(), " ")
 	inputs := buildcache.Inputs{Name: "bridge-test-" + name, Flags: []string{
 		"product=" + name,
-		"go build " + reproducible + " -buildmode=c-archive; go build " + reproducible + "; go test -c " + reproducible + "; -overlay; -o=<product>",
+		"go build " +
+			reproducible +
+			" -buildmode=c-archive; go build " +
+			reproducible +
+			"; go test -c " +
+			reproducible +
+			"; -overlay; -o=<product>",
 		"asan: CC=clang CGO_CFLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all",
 		"clang -std=c11 -Wall -Wextra -Werror -pedantic -O1 -g -fsanitize=address,undefined -ffile-compilation-dir=. -I bridge/tsgo -lpthread -ldl -lm, by relative names from <repository>",
 		"native build --tsgo <archive>; --sanitize; --count",
@@ -42,10 +68,55 @@ func bridgeProductInputs(t testing.TB, repository, name string) buildcache.Input
 	inputs.Files = append(inputs.Files, sources.files...)
 	inputs.Flags = append(inputs.Flags, sources.external...)
 
-	// Go reports effective values, including settings loaded from GOENV. Runtime
+	// Go reports effective values, including settings loaded from `GOENV`. Runtime
 	// cache locations and logging switches do not change the compiled product.
-	inputs.Flags = append(inputs.Flags, buildcache.Tool("go", "env", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64", "GOWASM", "CGO_ENABLED", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS", "GOFLAGS", "GOEXPERIMENT", "GOTOOLCHAIN", "GOENV", "GOROOT", "GOPATH", "GOWORK", "CC", "CXX", "AR", "PKG_CONFIG", "GODEBUG", "GOFIPS140"))
-	for _, variable := range []string{"ADAMIC_NATIVE_SPLIT", "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET", "CGO_CFLAGS_ALLOW", "CGO_CFLAGS_DISALLOW", "CGO_LDFLAGS_ALLOW", "CGO_LDFLAGS_DISALLOW"} {
+	inputs.Flags = append(inputs.Flags, buildcache.Tool(
+		"go",
+		"env",
+		"GOOS",
+		"GOARCH",
+		"GOAMD64",
+		"GOARM",
+		"GOARM64",
+		"GO386",
+		"GOMIPS",
+		"GOMIPS64",
+		"GOPPC64",
+		"GORISCV64",
+		"GOWASM",
+		"CGO_ENABLED",
+		"CGO_CFLAGS",
+		"CGO_CPPFLAGS",
+		"CGO_CXXFLAGS",
+		"CGO_FFLAGS",
+		"CGO_LDFLAGS",
+		"GOFLAGS",
+		"GOEXPERIMENT",
+		"GOTOOLCHAIN",
+		"GOENV",
+		"GOROOT",
+		"GOPATH",
+		"GOWORK",
+		"CC",
+		"CXX",
+		"AR",
+		"PKG_CONFIG",
+		"GODEBUG",
+		"GOFIPS140",
+	))
+	for _, variable := range []string{
+		"ADAMIC_NATIVE_SPLIT",
+		"CPATH",
+		"C_INCLUDE_PATH",
+		"CPLUS_INCLUDE_PATH",
+		"LIBRARY_PATH",
+		"SDKROOT",
+		"MACOSX_DEPLOYMENT_TARGET",
+		"CGO_CFLAGS_ALLOW",
+		"CGO_CFLAGS_DISALLOW",
+		"CGO_LDFLAGS_ALLOW",
+		"CGO_LDFLAGS_DISALLOW",
+	} {
 		inputs.Flags = append(inputs.Flags, variable+"="+os.Getenv(variable))
 	}
 	inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool("go", "env", "GOVERSION", "GOTOOLDIR"))
@@ -53,17 +124,20 @@ func bridgeProductInputs(t testing.TB, repository, name string) buildcache.Input
 		inputs.Flags = append(inputs.Flags, native_runtime.Flags(options)...)
 	}
 	for _, variable := range []string{"CC", "CXX", "AR", "PKG_CONFIG"} {
-		fields := strings.Fields(strings.TrimPrefix(buildcache.Tool("go", "env", variable), "go env "+variable+": "+variable+"="))
-		// By every word, as go runs it: CC's and CXX's name the build's triple, which picks clang's config files (#5xsd2ha).
+		fields := strings.Fields(
+			strings.TrimPrefix(buildcache.Tool("go", "env", variable), "go env "+variable+": "+variable+"="),
+		)
+		// By every word, as go runs it: CC's and CXX's name the build's triple, which picks clang's config files
+		// (#5xsd2ha).
 		if len(fields) != 0 {
 			inputs.Toolchain = append(inputs.Toolchain, buildcache.Tool(fields[0], append(fields[1:], "--version")...))
 		}
 	}
 	// "repository=" names the checkout by role: Key spells its path <repository> (#t37sw0f), so a checkout at any path
-	// asks for what Workshop built. Every go build here passes -trimpath itself rather than trusting GOFLAGS for it
-	// (Loom's tree builder sets only -buildvcs=false), so stage 0, the oracle and the archives name no checkout: go then
-	// maps the module's directory out of cgo's C compiles too (-ffile-prefix-map), and the drivers and natives linking
-	// an archive carry none of its paths (#ax8mr31: tsgo-asan.a gave bridge-test-api 689).
+	// asks for what Workshop built. Every go build here passes -trimpath itself rather than trusting `GOFLAGS` for it
+	// (Loom's tree builder sets only -buildvcs=false), so stage 0, the oracle and the archives name no checkout: go
+	// then maps the module's directory out of cgo's C compiles too (-ffile-prefix-map), and the drivers and natives
+	// linking an archive carry none of its paths (#ax8mr31: tsgo-asan.a gave bridge-test-api 689).
 	return inputs
 }
 
@@ -71,20 +145,36 @@ func bridgeProductInputs(t testing.TB, repository, name string) buildcache.Input
 // the products compile, sorted, and each module-cache source as a named content fingerprint.
 type bridgeSources struct{ files, external []string }
 
+var bridgeDiscovered struct {
+	sync.Mutex
+	sources map[string]bridgeSources
+}
+
 // bridgeDependencies discovers the bridge's sources with go list, once per process for each repository: every
 // product a unit asks for keys by them, and they ran go list about 86 times a run. Parallel units wait on the
 // first discovery; a failed one isn't remembered. Callers copy the slices into Inputs of their own.
-func bridgeDependencies(t testing.TB, repository string) bridgeSources {
-	t.Helper()
+func bridgeDependencies(test testing.TB, repository string) bridgeSources {
+	test.Helper()
 	bridgeDiscovered.Lock()
 	defer bridgeDiscovered.Unlock()
 	if sources, ok := bridgeDiscovered.sources[repository]; ok {
 		return sources
 	}
-	command := toolchain.CommandIn(repository, "go", "list", "-deps", "-test", "-json", "./bridge/tsgo", "./bridge/tsgo/archive", "./bridge/tsgo/oracle", "./cmd/adamic")
-	data, err := command.Output()
-	if err != nil {
-		t.Fatalf("product dependencies: %v", err)
+	command := toolchain.CommandIn(
+		repository,
+		"go",
+		"list",
+		"-deps",
+		"-test",
+		"-json",
+		"./bridge/tsgo",
+		"./bridge/tsgo/archive",
+		"./bridge/tsgo/oracle",
+		"./cmd/adamic",
+	)
+	data, outputError := command.Output()
+	if outputError != nil {
+		test.Fatalf("product dependencies: %v", outputError)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	external := map[string]string{}
@@ -93,61 +183,81 @@ func bridgeDependencies(t testing.TB, repository string) bridgeSources {
 		"bridge/tsgo/testdata/region.a": true, "bridge/tsgo/tsgo.h": true}
 	for {
 		var dependency struct {
-			Dir                                                                        string
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			Module                                                                     *struct{ Path, Version, GoMod, Dir string }
+			Directory                                                        string `json:"Dir"`
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+			CxxFiles                                                         []string `json:"CXXFiles"`
+			Module                                                           *struct {
+				Path, Version, GoMod string
+				Directory            string `json:"Dir"`
+			}
 		}
-		if err := decoder.Decode(&dependency); err == io.EOF {
+		if decodeError := decoder.Decode(&dependency); decodeError == io.EOF {
 			break
-		} else if err != nil {
-			t.Fatal(err)
+		} else if decodeError != nil {
+			test.Fatal(decodeError)
 		}
 		add := func(path string) {
-			relative, err := filepath.Rel(repository, path)
-			if err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			relative, relativePathError := filepath.Rel(repository, path)
+			if relativePathError == nil &&
+				relative != ".." &&
+				!strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 				files[filepath.ToSlash(relative)] = true
 				return
 			}
 			// Module-cache sources cannot be repository-relative Files. Include
 			// their content fingerprints as named flags, without copying them.
-			// GOROOT belongs to Toolchain; generated test mains are not sources.
+			// `GOROOT` belongs to Toolchain; generated test mains are not sources.
 			if dependency.Module != nil {
-				module, err := filepath.Rel(repository, dependency.Module.Dir)
-				if err == nil && (module == ".." || strings.HasPrefix(module, ".."+string(filepath.Separator))) {
-					content, err := os.ReadFile(path)
-					if err != nil {
-						t.Fatal(err)
+				module, relativePathError := filepath.Rel(repository, dependency.Module.Directory)
+				if relativePathError == nil &&
+					(module == ".." || strings.HasPrefix(module, ".."+string(filepath.Separator))) {
+					content, readError := os.ReadFile(path)
+					if readError != nil {
+						test.Fatal(readError)
 					}
-					// Named by module, version and the file's path inside the module, never by where this machine's module
-					// cache sits: a Loom runner's is /tmp/loom-sources/<blob>-modcache, and an absolute path keyed every
-					// bridge product apart from Workshop's (landable-10's run, 35 go builds on Cloud).
-					inside, err := filepath.Rel(dependency.Module.Dir, path)
-					if err != nil {
-						t.Fatal(err)
+					// Named by module, version and the file's path inside the module, never by where this machine's
+					// module cache sits: a Loom runner's is /tmp/loom-sources/<blob>-modcache, and an absolute path
+					// keyed every bridge product apart from Workshop's (landable-10's run, 35 go builds on Cloud).
+					inside, relativePathError := filepath.Rel(dependency.Module.Directory, path)
+					if relativePathError != nil {
+						test.Fatal(relativePathError)
 					}
-					external[dependency.Module.Path+"@"+dependency.Module.Version+"/"+filepath.ToSlash(inside)] = fmt.Sprintf("%x", sha256.Sum256(content))
+					external[dependency.Module.Path+
+						"@"+
+						dependency.Module.Version+
+						"/"+
+						filepath.ToSlash(inside)] = fmt.Sprintf("%x", sha256.Sum256(content))
 				}
 			}
 		}
-		for _, list := range [][]string{dependency.GoFiles, dependency.CgoFiles, dependency.CFiles, dependency.CXXFiles, dependency.HFiles, dependency.SFiles, dependency.SysoFiles, dependency.EmbedFiles} {
+		for _, list := range [][]string{
+			dependency.GoFiles,
+			dependency.CgoFiles,
+			dependency.CFiles,
+			dependency.CxxFiles,
+			dependency.HFiles,
+			dependency.SFiles,
+			dependency.SysoFiles,
+			dependency.EmbedFiles,
+		} {
 			for _, file := range list {
 				if filepath.IsAbs(file) {
 					add(file)
 				} else {
-					add(filepath.Join(dependency.Dir, file))
+					add(filepath.Join(dependency.Directory, file))
 				}
 			}
 		}
 		if dependency.Module != nil {
 			add(dependency.Module.GoMod)
 			sum := filepath.Join(filepath.Dir(dependency.Module.GoMod), "go.sum")
-			if _, err := os.Stat(sum); err == nil {
+			if _, statError := os.Stat(sum); statError == nil {
 				add(sum)
 			}
 		}
 	}
 	for _, optional := range []string{"go.sum", "go.work.sum"} {
-		if _, err := os.Stat(filepath.Join(repository, optional)); err == nil {
+		if _, statError := os.Stat(filepath.Join(repository, optional)); statError == nil {
 			files[optional] = true
 		}
 	}
@@ -171,48 +281,52 @@ func bridgeDependencies(t testing.TB, repository string) bridgeSources {
 	return sources
 }
 
-var bridgeDiscovered struct {
-	sync.Mutex
-	sources map[string]bridgeSources
-}
+var bridgeProducts sync.Map
 
 // bridgeProduct is the product name of the bridge recipe, built ahead. Its path is remembered for the process, since
 // a unit fetches each product more than once and every fetch hashes all of cmd/adamic's sources again.
-func bridgeProduct(t testing.TB, repository, name string) string {
-	t.Helper()
-	if path, ok := bridgeProducts.Load(repository + "\x00" + name); ok {
-		return path.(string)
+func bridgeProduct(test testing.TB, repository, name string) string {
+	test.Helper()
+	if stored, ok := bridgeProducts.Load(repository + "\x00" + name); ok {
+		path, isPath := stored.(string)
+		if !isPath {
+			test.Fatalf("product %s: the remembered path is a %T, not a string", name, stored)
+		}
+		return path
 	}
-	path := fetchBridgeProduct(t, repository, name)
+	path := fetchBridgeProduct(test, repository, name)
 	bridgeProducts.Store(repository+"\x00"+name, path)
 	return path
 }
 
-var bridgeProducts sync.Map
-
-func fetchBridgeProduct(t testing.TB, repository, name string) string {
-	t.Helper()
-	inputs := bridgeProductInputs(t, repository, name)
-	directory := buildcache.Product(t, inputs, func(directory string) error {
-		if err := buildBridgeProduct(t, repository, directory, name); err != nil {
-			return err
+func fetchBridgeProduct(test testing.TB, repository, name string) string {
+	test.Helper()
+	inputs := bridgeProductInputs(test, repository, name)
+	directory := buildcache.Product(test, inputs, func(directory string) error {
+		if buildBridgeProductError := buildBridgeProduct(
+			test,
+			repository,
+			directory,
+			name,
+		); buildBridgeProductError != nil {
+			return buildBridgeProductError
 		}
-		data, err := os.ReadFile(filepath.Join(directory, name))
-		if err != nil {
-			return err
+		data, readError := os.ReadFile(filepath.Join(directory, name))
+		if readError != nil {
+			return readError
 		}
 		return os.WriteFile(filepath.Join(directory, "sha256"), []byte(fmt.Sprintf("%x", sha256.Sum256(data))), 0o644)
 	})
-	data, err := os.ReadFile(filepath.Join(directory, name))
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(filepath.Join(directory, name))
+	if readError != nil {
+		test.Fatal(readError)
 	}
-	digest, err := os.ReadFile(filepath.Join(directory, "sha256"))
-	if err != nil {
-		t.Fatal(err)
+	digest, readError := os.ReadFile(filepath.Join(directory, "sha256"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if string(digest) != fmt.Sprintf("%x", sha256.Sum256(data)) {
-		t.Fatalf("product digest: %s", name)
+		test.Fatalf("product digest: %s", name)
 	}
 	return filepath.Join(directory, name)
 }
@@ -224,17 +338,17 @@ func fetchBridgeProduct(t testing.TB, repository, name string) string {
 // combined proof's -p=12 build the six archives, building at once, were all still running when 5 minutes killed them
 // (and every native waiting on them failed at 456 to 469 s). With no test deadline (go test -timeout=0), the build
 // is bounded only by the run's, as Loom's unit ceiling bounds it.
-func bridgeProductDeadline(t testing.TB) (context.Context, context.CancelFunc) {
-	if test, ok := t.(interface{ Deadline() (time.Time, bool) }); ok {
-		if deadline, ok := test.Deadline(); ok {
+func bridgeProductDeadline(test testing.TB) (context.Context, context.CancelFunc) {
+	if timed, ok := test.(interface{ Deadline() (time.Time, bool) }); ok {
+		if deadline, ok := timed.Deadline(); ok {
 			return context.WithDeadline(context.Background(), deadline.Add(-10*time.Second))
 		}
 	}
 	return context.WithCancel(context.Background())
 }
 
-func buildBridgeProduct(t testing.TB, repository, directory, name string) error {
-	ctx, cancel := bridgeProductDeadline(t)
+func buildBridgeProduct(test testing.TB, repository, directory, name string) error {
+	buildContext, cancel := bridgeProductDeadline(test)
 	defer cancel()
 	run := func(command *exec.Cmd) error {
 		command.Dir = repository
@@ -242,97 +356,171 @@ func buildBridgeProduct(t testing.TB, repository, directory, name string) error 
 			// exec.Cmd sets PWD only for a command with no Env of its own; toolchain's have one.
 			command.Env = append(command.Env, "PWD="+repository)
 		}
-		output, err := command.CombinedOutput()
+		output, combinedOutputError := command.CombinedOutput()
 		if write := os.WriteFile(filepath.Join(directory, "build.log"), output, 0o644); write != nil {
 			return write
 		}
-		if err != nil {
-			return fmt.Errorf("%s: %w\n%s", name, err, output)
+		if combinedOutputError != nil {
+			return fmt.Errorf("%s: %w\n%s", name, combinedOutputError, output)
 		}
 		return nil
 	}
 	overlay := func(path, before, after string) (string, error) {
 		original := filepath.Join(repository, path)
-		text, err := os.ReadFile(original)
-		if err != nil {
-			return "", err
+		text, readError := os.ReadFile(original)
+		if readError != nil {
+			return "", readError
 		}
 		if strings.Count(string(text), before) != 1 {
 			return "", fmt.Errorf("mutant %s has no unique target", name)
 		}
 		replacement := filepath.Join(directory, "mutant"+filepath.Ext(path))
-		if err := os.WriteFile(replacement, []byte(strings.Replace(string(text), before, after, 1)), 0o644); err != nil {
-			return "", err
+		if writeError := os.WriteFile(
+			replacement,
+			[]byte(strings.Replace(string(text), before, after, 1)),
+			0o644,
+		); writeError != nil {
+			return "", writeError
 		}
-		data, err := json.Marshal(map[string]any{"Replace": map[string]string{original: replacement}})
-		if err != nil {
-			return "", err
+		data, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{original: replacement}})
+		if encodeError != nil {
+			return "", encodeError
 		}
 		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		output := filepath.Join(t.TempDir(), "overlay.json")
+		output := filepath.Join(test.TempDir(), "overlay.json")
 		return output, os.WriteFile(output, data, 0o644)
 	}
 	destination := filepath.Join(directory, name)
 	// A tool named bare (go, clang) is toolchain's program, under toolchain's environment; stage 0, named by its
 	// path, runs as itself.
 	command := func(tool string, arguments ...string) *exec.Cmd {
-		cmd := exec.CommandContext(ctx, tool, arguments...)
+		command := exec.CommandContext(buildContext, tool, arguments...)
 		if !strings.ContainsRune(tool, filepath.Separator) {
 			resolved := toolchain.Command(tool, arguments...)
-			cmd.Path, cmd.Err, cmd.Env = resolved.Path, resolved.Err, resolved.Env
+			command.Path, command.Err, command.Env = resolved.Path, resolved.Err, resolved.Env
 		}
-		return cmd
+		return command
 	}
 	if strings.HasSuffix(name, ".a") {
-		arguments := append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-buildmode=c-archive", "-o", destination)
+		arguments := append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-buildmode=c-archive",
+			"-o",
+			destination,
+		)
 		mutants := map[string][3]string{
-			"length.a": {"bridge/tsgo/archive/main.go", "result._type = buffer(answer.Type)", "result._type = buffer(answer.Type)\n\tresult._type.length++"},
-			"stale.a":  {"bridge/tsgo/archive/main.go", "delete(programs.live, uint64(handle))", "// Mutant: retain the released program in the live registry."},
-			"wrong.a":  {"bridge/tsgo/checker/program.go", "Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(node))", "Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(source.AsNode()))"},
-			"leak.a":   {"bridge/tsgo/archive/boundary.c", "free(buffer->data);", "/* Mutant: abandon the C output allocation. */"},
+			"length.a": {
+				"bridge/tsgo/archive/main.go",
+				"result._type = buffer(answer.Type)",
+				"result._type = buffer(answer.Type)\n\tresult._type.length++",
+			},
+			"stale.a": {
+				"bridge/tsgo/archive/main.go",
+				"delete(programs.live, uint64(handle))",
+				"// Mutant: retain the released program in the live registry.",
+			},
+			"wrong.a": {
+				"bridge/tsgo/checker/program.go",
+				"Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(node))",
+				"Type: typeChecker.TypeToString(typeChecker.GetTypeAtLocation(source.AsNode()))",
+			},
+			"leak.a": {
+				"bridge/tsgo/archive/boundary.c",
+				"free(buffer->data);",
+				"/* Mutant: abandon the C output allocation. */",
+			},
 		}
 		if mutant, ok := mutants[name]; ok {
-			replacement, err := overlay(mutant[0], mutant[1], mutant[2])
-			if err != nil {
-				return err
+			replacement, overlayError := overlay(mutant[0], mutant[1], mutant[2])
+			if overlayError != nil {
+				return overlayError
 			}
 			arguments = append(arguments, "-overlay", replacement)
 		} else if name != "tsgo.a" && name != "tsgo-asan.a" {
 			return fmt.Errorf("unknown archive: %s", name)
 		}
-		cmd := command("go", append(arguments, "./bridge/tsgo/archive")...)
+		osCommand := command("go", append(arguments, "./bridge/tsgo/archive")...)
 		if name == "tsgo-asan.a" {
-			cmd.Env = append(cmd.Env, "CC=clang", "CGO_CFLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all")
+			osCommand.Env = append(
+				osCommand.Env,
+				"CC=clang",
+				"CGO_CFLAGS=-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all",
+			)
 		}
-		return run(cmd)
+		return run(osCommand)
 	}
 	if name == "stage0" || name == "oracle" {
-		pkg := "./cmd/adamic"
+		packagePath := "./cmd/adamic"
 		if name == "oracle" {
-			pkg = "./bridge/tsgo/oracle"
+			packagePath = "./bridge/tsgo/oracle"
 		}
-		return run(command("go", append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", destination, pkg)...))
+		return run(command(
+			"go",
+			append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", destination, packagePath)...,
+		))
 	}
 	if name == "region-stage0" || name == "linkage.test" {
-		path, before, after := "internal/native_runtime/c/tsgo.c", "adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
+		path, before, after := "internal/native_runtime/c/tsgo.c",
+			"adamic_object_new_in(region, &shape)", "adamic_object_new(&shape)"
 		if name == "linkage.test" {
-			path, before, after = "internal/lower/tsgo.go", "if !l.program.TSGoEnabled() {", "if false {"
+			path, before, after = "internal/lower/lowering_tsgo.go",
+				"if !lowering.program.TsGoEnabled() {", "if false {"
 		}
-		replacement, err := overlay(path, before, after)
-		if err != nil {
-			return err
+		replacement, overlayError := overlay(path, before, after)
+		if overlayError != nil {
+			return overlayError
 		}
 		if name == "linkage.test" {
-			return run(command("go", append(append([]string{"test"}, buildcache.ReproducibleGoFlags()...), "-c", "-overlay", replacement, "-o", destination, "./bridge/tsgo")...))
+			return run(command("go", append(
+				append([]string{"test"}, buildcache.ReproducibleGoFlags()...),
+				"-c",
+				"-overlay",
+				replacement,
+				"-o",
+				destination,
+				"./bridge/tsgo",
+			)...))
 		}
-		return run(command("go", append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay", replacement, "-o", destination, "./cmd/adamic")...))
+		return run(command("go", append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay",
+			replacement,
+			"-o",
+			destination,
+			"./cmd/adamic",
+		)...))
 	}
-	drivers := map[string]string{"api": "tsgo-asan.a", "length-driver": "length.a", "stale-driver": "stale.a", "leak-driver": "leak.a"}
+	drivers := map[string]string{
+		"api":           "tsgo-asan.a",
+		"length-driver": "length.a",
+		"stale-driver":  "stale.a",
+		"leak-driver":   "leak.a",
+	}
 	if archiveName, ok := drivers[name]; ok {
-		archive := bridgeProduct(t, repository, archiveName)
+		archive := bridgeProduct(test, repository, archiveName)
 		// The driver compiles from the repository (run's directory) by relative names, with its compilation directory
 		// named ".", so the sanitized binary's globals and debug info name no checkout (#rmmw95x).
-		return run(command("clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-O1", "-g", "-fsanitize=address,undefined", "-ffile-compilation-dir=.", "-I", "bridge/tsgo", "bridge/tsgo/testdata/api.c", archive, "-lpthread", "-ldl", "-lm", "-o", destination))
+		return run(command(
+			"clang",
+			"-std=c11",
+			"-Wall",
+			"-Wextra",
+			"-Werror",
+			"-pedantic",
+			"-O1",
+			"-g",
+			"-fsanitize=address,undefined",
+			"-ffile-compilation-dir=.",
+			"-I",
+			"bridge/tsgo",
+			"bridge/tsgo/testdata/api.c",
+			archive,
+			"-lpthread",
+			"-ldl",
+			"-lm",
+			"-o",
+			destination,
+		))
 	}
 	binaries := map[string]struct {
 		compiler, fixture, archive string
@@ -348,9 +536,16 @@ func buildBridgeProduct(t testing.TB, repository, directory, name string) error 
 	if !ok {
 		return fmt.Errorf("unknown bridge product: %s", name)
 	}
-	compiler := bridgeProduct(t, repository, binary.compiler)
-	archive := bridgeProduct(t, repository, binary.archive)
-	arguments := []string{"build", filepath.Join(repository, "bridge/tsgo/testdata", binary.fixture), "-o", destination, "--tsgo", archive}
+	compiler := bridgeProduct(test, repository, binary.compiler)
+	archive := bridgeProduct(test, repository, binary.archive)
+	arguments := []string{
+		"build",
+		filepath.Join(repository, "bridge/tsgo/testdata", binary.fixture),
+		"-o",
+		destination,
+		"--tsgo",
+		archive,
+	}
 	if binary.sanitized {
 		arguments = append(arguments, "--sanitize")
 	}

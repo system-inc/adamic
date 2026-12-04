@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	wholeMutantsInputsEnv    = "ADAMIC_WHOLE_MUTANTS_INPUTS"
-	wholeMutantsCaseChildEnv = "ADAMIC_WHOLE_MUTANTS_CASE_CHILD"
+	wholeMutantsInputsEnvironment    = "ADAMIC_WHOLE_MUTANTS_INPUTS"
+	wholeMutantsCaseChildEnvironment = "ADAMIC_WHOLE_MUTANTS_CASE_CHILD"
 )
 
 type wholeMutantsPreparedInputs struct {
@@ -33,18 +33,20 @@ var wholeMutantsPrepared *wholeMutantsPreparedInputs
 var wholeMutantsPrepareOnce sync.Once
 
 // Children receive the parent's ready products, never a setup-test prerequisite.
-func TestMain(m *testing.M) {
-	if descriptor := os.Getenv(wholeMutantsInputsEnv); descriptor != "" {
-		data, err := os.ReadFile(descriptor)
-		if err == nil {
-			err = json.Unmarshal(data, &wholeMutantsPrepared)
+func TestMain(suite *testing.M) {
+	if descriptor := os.Getenv(wholeMutantsInputsEnvironment); descriptor != "" {
+		data, readError := os.ReadFile(descriptor)
+		setupError := readError
+		if readError == nil {
+			setupError = json.Unmarshal(data, &wholeMutantsPrepared)
 		}
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
+		if setupError != nil {
+			// Ignored: exit 1 reports the failed setup, and stderr is the only place left to say why.
+			fmt.Fprintln(os.Stderr, setupError)
 			os.Exit(1)
 		}
 	}
-	os.Exit(m.Run())
+	os.Exit(suite.Run())
 }
 
 // wholeMutantsTreeScanner is the scanner's absolute path as another checkout wrote it into a mutant copy: copyPort
@@ -52,99 +54,102 @@ func TestMain(m *testing.M) {
 // reads either as the tree spells it (#t37sw0f; the copy's own bytes are #tqrqx60's).
 var wholeMutantsTreeScanner = regexp.MustCompile(`/[^'"\s]*/stage1/typescript/scanner/scanner\.ts`)
 
-func wholeMutantsSourceHash(t *testing.T, directory string) string {
-	t.Helper()
-	scanner, err := filepath.Abs("../scanner/scanner.ts")
-	if err != nil {
-		t.Fatal(err)
+func wholeMutantsSourceHash(test *testing.T, directory string) string {
+	test.Helper()
+	scanner, absolutePathError := filepath.Abs("../scanner/scanner.ts")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	var sources strings.Builder
 	for _, name := range portFiles {
-		data, err := os.ReadFile(filepath.Join(directory, name))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(directory, name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		normalized := wholeMutantsTreeScanner.ReplaceAllString(strings.ReplaceAll(string(data), scanner, "../scanner/scanner.ts"), "../scanner/scanner.ts")
+		normalized := wholeMutantsTreeScanner.ReplaceAllString(
+			strings.ReplaceAll(string(data), scanner, "../scanner/scanner.ts"),
+			"../scanner/scanner.ts",
+		)
 		// A copy with a scanner of its own (a scanner mutant) imports it by the copy's temporary path.
 		normalized = strings.ReplaceAll(normalized, directory, "$PORT")
 		fmt.Fprintf(&sources, "%s %d\n%s", name, len(normalized), normalized)
 	}
 	// That scanner's bytes, including its changed site, are inputs like the port's.
 	for _, name := range []string{"scanner.ts", "characters.ts", "tokens.ts"} {
-		data, err := os.ReadFile(filepath.Join(directory, "scanner", name))
-		if errors.Is(err, fs.ErrNotExist) {
+		data, readError := os.ReadFile(filepath.Join(directory, "scanner", name))
+		if errors.Is(readError, fs.ErrNotExist) {
 			continue
 		}
-		if err != nil {
-			t.Fatal(err)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		fmt.Fprintf(&sources, "scanner/%s %d\n%s", name, len(data), data)
 	}
 	return fmt.Sprintf("source=%x", sha256.Sum256([]byte(sources.String())))
 }
 
-func TestWholeMutants_Setup(t *testing.T) {
-	t.Parallel()
-	wholeMutantsPrepare(t)
+func TestWholeMutants_Setup(test *testing.T) {
+	test.Parallel()
+	wholeMutantsPrepare(test)
 }
 
-func wholeMutantsPrepare(t *testing.T) {
-	t.Helper()
+func wholeMutantsPrepare(test *testing.T) {
+	test.Helper()
 	wholeMutantsPrepareOnce.Do(func() {
 		// Setup has no deadline; Loom's kill still covers the whole unit.
 		if wholeMutantsPrepared != nil {
 			return
 		}
-		wholeMutantsBuildInputs(t)
+		wholeMutantsBuildInputs(test)
 	})
-	wholeMutantsCheckInputs(t)
+	wholeMutantsCheckInputs(test)
 }
 
-func wholeMutantsBuildInputs(t *testing.T) {
-	t.Helper()
+func wholeMutantsBuildInputs(test *testing.T) {
+	test.Helper()
 	started := time.Now()
-	directory, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatal(err)
+	directory, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	inputs := &wholeMutantsPreparedInputs{
-		Oracle:   wholeMutantBuildOracleProduct(t),
+		Oracle:   wholeMutantBuildOracleProduct(test),
 		Binaries: make(map[string]string, testWholeMutantsShards+1),
 	}
 	directories := []string{directory}
 	for _, mutation := range wholeMutantCases() {
-		directories = append(directories, copyPort(t, mutation.file, mutation.from, mutation.to))
+		directories = append(directories, copyPort(test, mutation.file, mutation.from, mutation.to))
 	}
 	binaries := make([]string, len(directories))
 	var builds sync.WaitGroup
-	for i, source := range directories {
+	for index, source := range directories {
 		builds.Add(1)
 		go func() {
 			defer builds.Done()
-			binaries[i] = wholeMutantBuildPortProduct(t, source, true)
+			binaries[index] = wholeMutantBuildPortProduct(test, source, true)
 		}()
 	}
 	builds.Wait()
-	for i, source := range directories {
-		if binaries[i] == "" {
-			t.Fatal("setup product build did not complete")
+	for index, source := range directories {
+		if binaries[index] == "" {
+			test.Fatal("setup product build did not complete")
 		}
-		inputs.Binaries[wholeMutantsSourceHash(t, source)] = binaries[i]
+		inputs.Binaries[wholeMutantsSourceHash(test, source)] = binaries[index]
 	}
 	wholeMutantsPrepared = inputs
-	wholeMutantsCheckInputs(t)
+	wholeMutantsCheckInputs(test)
 
-	t.Logf("setup: %.3fs, all hash-addressed inputs ready", time.Since(started).Seconds())
+	test.Logf("setup: %.3fs, all hash-addressed inputs ready", time.Since(started).Seconds())
 }
 
-func wholeMutantsCheckInputs(t *testing.T) {
-	t.Helper()
+func wholeMutantsCheckInputs(test *testing.T) {
+	test.Helper()
 	if wholeMutantsPrepared == nil || len(wholeMutantsPrepared.Binaries) != testWholeMutantsShards+1 {
-		t.Fatal("shared setup must finish before a whole-mutant leaf runs")
+		test.Fatal("shared setup must finish before a whole-mutant leaf runs")
 	}
 	for _, path := range append([]string{wholeMutantsPrepared.Oracle}, wholeMutantsBinaryPaths()...) {
-		if _, err := os.Stat(path); err != nil {
-			t.Fatalf("prepared input %s: %v", path, err)
+		if _, statError := os.Stat(path); statError != nil {
+			test.Fatalf("prepared input %s: %v", path, statError)
 		}
 	}
 }
@@ -157,73 +162,79 @@ func wholeMutantsBinaryPaths() []string {
 	return paths
 }
 
-func wholeMutantOracleProduct(t *testing.T) string {
-	t.Helper()
-	wholeMutantsCheckInputs(t)
+func wholeMutantOracleProduct(test *testing.T) string {
+	test.Helper()
+	wholeMutantsCheckInputs(test)
 	return wholeMutantsPrepared.Oracle
 }
 
-func wholeMutantPortProduct(t *testing.T, directory string, sanitize bool) string {
-	t.Helper()
-	wholeMutantsCheckInputs(t)
+func wholeMutantPortProduct(test *testing.T, directory string, sanitize bool) string {
+	test.Helper()
+	wholeMutantsCheckInputs(test)
 	if !sanitize {
-		t.Fatal("whole-mutant inputs must retain sanitizers")
+		test.Fatal("whole-mutant inputs must retain sanitizers")
 	}
-	binary, ok := wholeMutantsPrepared.Binaries[wholeMutantsSourceHash(t, directory)]
+	binary, ok := wholeMutantsPrepared.Binaries[wholeMutantsSourceHash(test, directory)]
 	if !ok {
-		t.Fatal("mutant binary was not prepared before the shard deadline")
+		test.Fatal("mutant binary was not prepared before the shard deadline")
 	}
 	return binary
 }
 
-func wholeMutantsRunShard(t *testing.T, index int) {
-	t.Helper()
-	if !wholeMutantShardSelected(t, index) {
-		t.Skip("assigned to another ADAMIC_TEST_SHARD")
+func wholeMutantsRunShard(test *testing.T, index int) {
+	test.Helper()
+	if !wholeMutantShardSelected(test, index) {
+		test.Skip("assigned to another ADAMIC_TEST_SHARD")
 	}
-	wholeMutantsPrepare(t)
-	if os.Getenv(wholeMutantsCaseChildEnv) == "1" {
-		wholeMutantsShard(t, index)
+	wholeMutantsPrepare(test)
+	if os.Getenv(wholeMutantsCaseChildEnvironment) == "1" {
+		wholeMutantsShard(test, index)
 		return
 	}
-	environment := wholeMutantsChildEnvironment(t)
+	environment := wholeMutantsChildEnvironment(test)
 	// Shared setup is already ready: only this case is inside the deadline.
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	command := wholeMutantCommandContext(ctx, os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v", "-test.timeout=90s")
-	command.Env = append(environment, wholeMutantsCaseChildEnv+"=1")
+	command := wholeMutantCommandContext(
+		timeoutContext,
+		os.Args[0],
+		"-test.run=^"+test.Name()+"$",
+		"-test.v",
+		"-test.timeout=90s",
+	)
+	command.Env = append(environment, wholeMutantsCaseChildEnvironment+"=1")
 	// Read through childguard.Capture for wholeMutantCommandContext's reason, stdout then stderr.
-	stdout, stderr, err := childguard.Capture(ctx, command)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
 	output := append(stdout, stderr...)
-	if ctx.Err() != nil {
-		t.Fatalf("cooked: %s exceeded 90 seconds", t.Name())
+	if timeoutContext.Err() != nil {
+		test.Fatalf("cooked: %s exceeded 90 seconds", test.Name())
 	}
-	if err != nil {
-		t.Fatalf("%s: %v\n%s", t.Name(), err, output)
+	if captureError != nil {
+		test.Fatalf("%s: %v\n%s", test.Name(), captureError, output)
 	}
 	if strings.Contains(string(output), "build typescript-parser-") {
-		t.Fatalf("leaf attempted a product build after its deadline started\n%s", output)
+		test.Fatalf("leaf attempted a product build after its deadline started\n%s", output)
 	}
-	t.Logf("%s", output)
+	test.Logf("%s", output)
 }
 
 // Transient coordination for a child process, not another build cache.
-func wholeMutantsChildEnvironment(t *testing.T) []string {
-	t.Helper()
-	wholeMutantsPrepare(t)
-	data, err := json.Marshal(wholeMutantsPrepared)
-	if err != nil {
-		t.Fatal(err)
+func wholeMutantsChildEnvironment(test *testing.T) []string {
+	test.Helper()
+	wholeMutantsPrepare(test)
+	data, encodeError := json.Marshal(wholeMutantsPrepared)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	descriptor := filepath.Join(t.TempDir(), "inputs.json")
-	if err := os.WriteFile(descriptor, data, 0600); err != nil {
-		t.Fatal(err)
+	descriptor := filepath.Join(test.TempDir(), "inputs.json")
+	if writeError := os.WriteFile(descriptor, data, 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	var environment []string
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(entry, wholeMutantsInputsEnv+"=") {
+		if !strings.HasPrefix(entry, wholeMutantsInputsEnvironment+"=") {
 			environment = append(environment, entry)
 		}
 	}
-	return append(environment, wholeMutantsInputsEnv+"="+descriptor)
+	return append(environment, wholeMutantsInputsEnvironment+"="+descriptor)
 }

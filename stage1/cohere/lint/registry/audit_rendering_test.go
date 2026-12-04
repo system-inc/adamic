@@ -7,41 +7,41 @@ import (
 	"testing"
 )
 
-func TestDeterministicRegeneration(t *testing.T) {
-	t.Parallel()
-	root := copyRules(t)
-	descriptors, err := Generate(root)
-	if err != nil {
-		t.Fatal(err)
+func TestDeterministicRegeneration(test *testing.T) {
+	test.Parallel()
+	root := copyRules(test)
+	descriptors, generateError := Generate(root)
+	if generateError != nil {
+		test.Fatal(generateError)
 	}
 	ts, goSource := Render(descriptors)
-	verifyAuditRegistryRendering(t, descriptors)
+	verifyAuditRegistryRendering(test, descriptors)
 	for _, name := range []string{"registry.ts", "registry.go"} {
 		path := filepath.Join(root, ".generated", name)
-		before, err := os.Stat(path)
-		if err != nil {
-			t.Fatal(err)
+		before, statError := os.Stat(path)
+		if statError != nil {
+			test.Fatal(statError)
 		}
-		if _, err := Generate(root); err != nil {
-			t.Fatal(err)
+		if _, generateError := Generate(root); generateError != nil {
+			test.Fatal(generateError)
 		}
-		after, err := os.Stat(path)
-		if err != nil {
-			t.Fatal(err)
+		after, statError := os.Stat(path)
+		if statError != nil {
+			test.Fatal(statError)
 		}
 		if !before.ModTime().Equal(after.ModTime()) {
-			t.Fatalf("unchanged %s rewritten", name)
+			test.Fatalf("unchanged %s rewritten", name)
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		expected := ts
 		if name == "registry.go" {
 			expected = goSource
 		}
 		if !bytes.Equal(data, expected) {
-			t.Fatal("generation changed bytes")
+			test.Fatal("generation changed bytes")
 		}
 	}
 }
@@ -49,28 +49,28 @@ func TestDeterministicRegeneration(t *testing.T) {
 // Preserve the generator's ordering, then compare both complete products. These
 // two real registrations exercise ordered versus unordered rules and the parent
 // argument used by cohere's fused walk.
-func verifyAuditRegistryRendering(t *testing.T, descriptors []Descriptor) {
-	t.Helper()
+func verifyAuditRegistryRendering(test *testing.T, descriptors []Descriptor) {
+	test.Helper()
 	var selected []Descriptor
-	for _, d := range descriptors {
-		if d.Name == "no-debugger" || d.Name == "adamic/no-type-predicate" {
-			selected = append(selected, d)
+	for _, descriptor := range descriptors {
+		if descriptor.Name == "no-debugger" || descriptor.Name == "adamic/no-type-predicate" {
+			selected = append(selected, descriptor)
 		}
 	}
 	if len(selected) != 2 {
-		t.Fatalf("audit registry has %d rules, want 2", len(selected))
+		test.Fatalf("audit registry has %d rules, want 2", len(selected))
 	}
 	ts, goSource := Render(selected)
 	for _, output := range []struct {
 		name string
 		data []byte
 	}{{"registry.ts.txt", ts}, {"registry.go.txt", goSource}} {
-		want, err := os.ReadFile(filepath.Join("testdata", "audit", output.name))
-		if err != nil {
-			t.Fatal(err)
+		want, readError := os.ReadFile(filepath.Join("testdata", "audit", output.name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if !bytes.Equal(output.data, want) {
-			t.Fatalf("%s full rendering differs: got\n%s\nwant\n%s", output.name, output.data, want)
+			test.Fatalf("%s full rendering differs: got\n%s\nwant\n%s", output.name, output.data, want)
 		}
 	}
 }

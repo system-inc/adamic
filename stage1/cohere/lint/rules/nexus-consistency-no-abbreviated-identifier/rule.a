@@ -234,17 +234,41 @@ function referenceProperty(context: RuleContext, index: number): boolean {
 // Reads as declaresName and ast.IsDeclarationName, with a label added and import-equals excluded.
 function declaresName(context: RuleContext, index: number): boolean {
     const owner = parent(context, index);
-    if(owner < 0) { return false; }
+    if(owner < 0) {
+        return false;
+    }
     const kind = context.kind(owner);
-    if(kind === 'LabeledStatement') { return context.child(owner, 0) === index; }
-    if(kind === 'ImportEqualsDeclaration') { return false; }
-    return [
-        'VariableDeclaration', 'Parameter', 'BindingElement', 'FunctionDeclaration', 'FunctionExpression',
-        'ClassDeclaration', 'ClassExpression', 'InterfaceDeclaration', 'TypeAliasDeclaration',
-        'TypeParameter', 'EnumDeclaration', 'EnumMember', 'ModuleDeclaration', 'ImportClause',
-        'NamespaceImport', 'ImportSpecifier', 'ExportSpecifier', 'NamespaceExport',
-        'NamespaceExportDeclaration', 'NamedTupleMember', 'JsxAttribute',
-    ].includes(kind) && binding(context, owner) === index;
+    if(kind === 'LabeledStatement') {
+        return context.child(owner, 0) === index;
+    }
+    if(kind === 'ImportEqualsDeclaration') {
+        return false;
+    }
+    return (
+        [
+            'VariableDeclaration',
+            'Parameter',
+            'BindingElement',
+            'FunctionDeclaration',
+            'FunctionExpression',
+            'ClassDeclaration',
+            'ClassExpression',
+            'InterfaceDeclaration',
+            'TypeAliasDeclaration',
+            'TypeParameter',
+            'EnumDeclaration',
+            'EnumMember',
+            'ModuleDeclaration',
+            'ImportClause',
+            'NamespaceImport',
+            'ImportSpecifier',
+            'ExportSpecifier',
+            'NamespaceExport',
+            'NamespaceExportDeclaration',
+            'NamedTupleMember',
+            'JsxAttribute',
+        ].includes(kind) && binding(context, owner) === index
+    );
 }
 // Reads as abbreviatedPropertyMember. A computed string is a key; other computed names are reads.
 function propertyMember(context: RuleContext, index: number): number {
@@ -254,23 +278,49 @@ function propertyMember(context: RuleContext, index: number): number {
         key = owner;
         owner = parent(context, key);
     }
-    if(owner < 0 || name(context, owner) !== key) { return -1; }
-    return ['PropertySignature', 'MethodSignature', 'PropertyDeclaration', 'MethodDeclaration',
-        'GetAccessor', 'SetAccessor', 'PropertyAssignment', 'ShorthandPropertyAssignment',
-    ].includes(context.kind(owner)) ? owner : -1;
+    if(owner < 0 || name(context, owner) !== key) {
+        return -1;
+    }
+    return [
+        'PropertySignature',
+        'MethodSignature',
+        'PropertyDeclaration',
+        'MethodDeclaration',
+        'GetAccessor',
+        'SetAccessor',
+        'PropertyAssignment',
+        'ShorthandPropertyAssignment',
+    ].includes(context.kind(owner))
+        ? owner
+        : -1;
 }
 // Reads as abbreviatedOwnsProperty with TypeChecker == nil, the context this syntax port supplies.
 // Contextual, inherited, combined and merged-symbol ownership need checker facts; none are guessed here.
 function ownsProperty(context: RuleContext, member: number): boolean {
     const owner = parent(context, member);
-    if(owner < 0) { return false; }
-    if(context.kind(owner) === 'ObjectLiteralExpression') { return true; }
+    if(owner < 0) {
+        return false;
+    }
+    if(context.kind(owner) === 'ObjectLiteralExpression') {
+        return true;
+    }
     const path = context.parser.path.split('\\').join('/');
-    if(path.endsWith('.d.ts') || path.endsWith('.d.mts') || path.endsWith('.d.cts') || path.includes('/node_modules/')) { return false; }
+    if(
+        path.endsWith('.d.ts') ||
+        path.endsWith('.d.mts') ||
+        path.endsWith('.d.cts') ||
+        path.includes('/node_modules/')
+    ) {
+        return false;
+    }
     for(let cursor = member; cursor >= 0; cursor = parent(context, cursor)) {
-        if(context.kind(cursor) !== 'ModuleDeclaration') { continue; }
+        if(context.kind(cursor) !== 'ModuleDeclaration') {
+            continue;
+        }
         const key = name(context, cursor);
-        if(context.node(cursor).operator === 'GlobalKeyword' || context.kind(key) === 'StringLiteral') { return false; }
+        if(context.node(cursor).operator === 'GlobalKeyword' || context.kind(key) === 'StringLiteral') {
+            return false;
+        }
     }
     return true;
 }
@@ -280,23 +330,47 @@ function noAbbreviatedIdentifier(context: RuleContext, node: ParseNode, index: n
     const member = propertyMember(context, index);
     const property = member >= 0;
     if(property) {
-        if(!ownsProperty(context, member)) { return; }
+        if(!ownsProperty(context, member)) {
+            return;
+        }
     }
-    else if(node.kind !== 'Identifier' || !declaresName(context, index) || foreign(context, index)) { return; }
-    if(!property && routeContract(context.parser.path, text) && !nested(context, index)) { return; }
+    else if(node.kind !== 'Identifier' || !declaresName(context, index) || foreign(context, index)) {
+        return;
+    }
+    if(!property && routeContract(context.parser.path, text) && !nested(context, index)) {
+        return;
+    }
     const finding = abbreviation(text, !property);
-    if(finding === undefined) { return; }
-    if(!property && finding.word === 'params' && ['whole', 'suffix'].includes(finding.form) &&
-        (filePattern(context, 'frameworkparameterfilepatterns') || frameworkScope(context, index))) { return; }
+    if(finding === undefined) {
+        return;
+    }
+    if(
+        !property &&
+        finding.word === 'params' &&
+        ['whole', 'suffix'].includes(finding.form) &&
+        (filePattern(context, 'frameworkparameterfilepatterns') || frameworkScope(context, index))
+    ) {
+        return;
+    }
     if(!property && finding.form === 'whole') {
-        if(finding.word === 'ref' && referenceProperty(context, index)) { return; }
-        if(finding.word === 'config' && filePattern(context, 'frameworkconstantfilepatterns')) { return; }
+        if(finding.word === 'ref' && referenceProperty(context, index)) {
+            return;
+        }
+        if(finding.word === 'config' && filePattern(context, 'frameworkconstantfilepatterns')) {
+            return;
+        }
     }
     emit(context, index, 'nexus/consistency-no-abbreviated-identifier', finding.id, finding.fields);
 }
 export class Rule {
     readonly context: RuleContext;
-    constructor(context: RuleContext) { this.context = context; }
-    visit(node: ParseNode, index: number): void { noAbbreviatedIdentifier(this.context, node, index); }
+    constructor(context: RuleContext) {
+        this.context = context;
+    }
+    visit(node: ParseNode, index: number): void {
+        noAbbreviatedIdentifier(this.context, node, index);
+    }
 }
-export function create(context: RuleContext): Rule { return new Rule(context); }
+export function create(context: RuleContext): Rule {
+    return new Rule(context);
+}

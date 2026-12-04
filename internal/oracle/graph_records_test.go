@@ -159,8 +159,11 @@ console.log(` + "`${total}`" + `);
 	// closes doesn't run through it, and it lowers and frees whole. The seed's slot reaches the record
 	// type, whose values reach the node, which stopped every program of this shape at 7e4d4fb9
 	// (TestGraphFlowWriters).
-	{"an empty record a graph object holds", graphRecordNode + `console.log(` + "`${a.name} ${Object.keys(a.r).length}`" + `);
-`, ""},
+	{
+		"an empty record a graph object holds",
+		graphRecordNode + "console.log(`${a.name} ${Object.keys(a.r).length}`);\n",
+		"",
+	},
 	// An empty record a graph object holds, filled to close the cycle by each road that writes a record
 	// (#t5q4prw's TestGraphEmptyRecordFilledLaterStops before records joined graph regions): each lowers
 	// now, its record a graph member, and frees whole (#1vb0x5s).
@@ -201,7 +204,9 @@ a.next.push(b);
 Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: a.next });
 console.log(` + "`${a.name} ${Object.keys(a.r).length}`" + `);
 `, ""},
-	{"an empty record filled by push into a stored container", `interface Node { name: string; next: Node[]; r: Record<string, Node[]> }
+	{
+		"an empty record filled by push into a stored container",
+		`interface Node { name: string; next: Node[]; r: Record<string, Node[]> }
 const a: Node = { name: 'a' + '', next: [], r: {} };
 const b: Node = { name: 'b' + '', next: [a], r: {} };
 a.next.push(b);
@@ -209,7 +214,9 @@ const list: Node[] = [];
 a.r['k'] = list;
 list.push(a);
 console.log(` + "`${a.name} ${Object.keys(a.r).length}`" + `);
-`, ""},
+`,
+		"",
+	},
 	// The two record self-cycles lower's TestProgramRecordCycleLowersInBothModes lowers, held here (#1vb0x5s).
 	{"a record holding itself", `interface R { [key: string]: R }
 const r: R = {};
@@ -225,14 +232,18 @@ console.log(Object.keys(a.links).join(','));
 	// a and b in one graph region, so a counted record and array would make a counted path out of it and
 	// back in, and the region never let go (Emit on #t5q4prw: 11 allocated, 2 freed on main 89614cc0).
 	// The record and its array are graph members now, and it frees whole (#1vb0x5s).
-	{"a node pushed into an array its record holds", `interface Node { name: string; r: Record<string, Node[]>; next: Node[] }
+	{
+		"a node pushed into an array its record holds",
+		`interface Node { name: string; r: Record<string, Node[]>; next: Node[] }
 const a: Node = { name: "a", r: {}, next: [] };
 const b: Node = { name: "b", r: {}, next: [] };
 a.next.push(b);
 a.r["k"] = [];
 a.r["k"].push(b);
 console.log(String(Object.keys(a.r).length));
-`, ""},
+`,
+		"",
+	},
 	// A record type closing its own cycle, a declared field beside its index signature: refused before
 	// records joined graph regions (lower's TestGraphRecordCycleLowers), held here to Node and the counted
 	// build (#1vb0x5s).
@@ -293,21 +304,28 @@ console.log(` + "`${got === undefined ? -1 : got.length}`" + `);
 `, ""},
 	// Object.defineProperty's hidden key, defined again with another value: refused, and the value it was
 	// handed let go, as the runtime's take_in leaves a refused write's.
-	{"a define refused on a fixed key on the cycle", graphRecordTable + `Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: [b] });
+	{
+		"a define refused on a fixed key on the cycle",
+		graphRecordTable + `Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: [b] });
 try {
     Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: a.next.slice() });
     console.log('redefined');
 }
-` + graphRecordCaught + `console.log(` + "`${String('k' in a.r)} ${Object.keys(a.r).length}`" + `);
-`, ""},
-	{"a write refused on a read-only key on the cycle", graphRecordTable + `Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: [b] });
+` + graphRecordCaught + "console.log(`${String('k' in a.r)} ${Object.keys(a.r).length}`);\n",
+		"",
+	},
+	{
+		"a write refused on a read-only key on the cycle",
+		graphRecordTable + `Object.defineProperty(a.r, 'k', { enumerable: false, writable: false, value: [b] });
 try {
     a.r['k'] = [a];
     console.log('written');
 }
 ` + graphRecordCaught + `const got = a.r['k'];
 console.log(` + "`${got === undefined ? -1 : got.length}`" + `);
-`, ""},
+`,
+		"",
+	},
 	// The node holds a box, the box an inner object, the inner object the record, the record the node.
 	{"a record held two hops from the cycle", `interface Inner { r: Record<string, Node> }
 interface Box { inner: Inner }
@@ -339,14 +357,18 @@ console.log(Object.keys(a.r).join(','));
 	// numbers holds no graph value, so graphTypes never selects it, and judgeRecordSlots stops the write
 	// (scan-all's record-stop control, Correctness's fixture on #1vb0x5s). This is the stop's positive
 	// witness: every other road here lowers.
-	{"an unselected record written into a graph slot", `interface Node { name: string; next: Node[]; r: Node[] | Record<string, number> }
+	{
+		"an unselected record written into a graph slot",
+		`interface Node { name: string; next: Node[]; r: Node[] | Record<string, number> }
 const a: Node = { name: 'a' + '', next: [], r: {} };
 const b: Node = { name: 'b' + '', next: [a], r: {} };
 a.next.push(b);
 a.r = a.next.slice();
 a.r = { k: 1 };
 console.log(a.name);
-`, "a record written into a graph slot"},
+`,
+		"a record written into a graph slot",
+	},
 	// One record literal, held by both nodes, holding one of them: M7's road, whose emitted C makes
 	// exactly one graph record.
 	{"one record shared by two nodes", `interface Node { name: string; next: Node[]; r: Record<string, Node> }
@@ -359,38 +381,50 @@ console.log(` + "`${a.name} ${Object.keys(b.r).join(',')}`" + `);
 `, ""},
 }
 
-func TestGraphRecordOnACycle(t *testing.T) {
-	t.Parallel()
-	for _, c := range graphRecordRoads {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+func TestGraphRecordOnACycle(test *testing.T) {
+	test.Parallel()
+	for _, graphRecordRoad := range graphRecordRoads {
+		test.Run(graphRecordRoad.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
+			if writeError := os.WriteFile(path, []byte(graphRecordRoad.source), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(t, path)
-			if c.stopped != "" {
+			program, loweredError := lowered(test, path)
+			if graphRecordRoad.stopped != "" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || !strings.Contains(notYet.What, c.stopped) {
-					t.Fatalf("got %v, want NotYet naming %q", err, c.stopped)
+				if !errors.As(loweredError, &notYet) || !strings.Contains(notYet.What, graphRecordRoad.stopped) {
+					test.Fatalf("got %v, want NotYet naming %q", loweredError, graphRecordRoad.stopped)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			counted := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, counted)
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			ran := execute(test, counted)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
@@ -404,8 +438,8 @@ func TestGraphRecordOnACycle(t *testing.T) {
 var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	{
 		name:   "M6 noteRecordSlot's stop left firing on a selected record type",
-		file:   "internal/lower/graph_records.go",
-		before: "\treturn f.l.result.GraphTypes[int(record.Id())] || f.l.result.GraphTypes[int(f.l.concrete(record).Id())]\n",
+		file:   "internal/lower/cycle_finder.go",
+		before: "\treturn finder.lowering.result.GraphTypes[int(record.Id())] ||\n\t\tfinder.lowering.result.GraphTypes[int(finder.lowering.concrete(record).Id())]\n",
 		after:  "\treturn false\n",
 		road:   "a record literal stored into a graph field",
 	},
@@ -417,8 +451,8 @@ var graphRecordMutants = []struct{ name, file, before, after, road string }{
 	},
 	{
 		name:   "M8 a record write's seed removed from collect",
-		file:   "internal/lower/graph_flow.go",
-		before: "\t\t\tcase ir.RecordCall:\n\t\t\t\tif (value.Method == \"set\" || value.Method == \"defineHidden\") && len(value.Arguments) == 3 {\n\t\t\t\t\tmembers(value.Arguments[2], recordSlot(value.Site), graphDemand{site: value.Site})\n\t\t\t\t}\n",
+		file:   "internal/lower/cycle_finder_graph_flow.go",
+		before: "\t\t\tcase ir.RecordCall:\n\t\t\t\tif (node.Method == \"set\" || node.Method == \"defineHidden\") && len(node.Arguments) == 3 {\n\t\t\t\t\tmembers(node.Arguments[2], recordSlot(node.Site), graphDemand{site: node.Site})\n\t\t\t\t}\n",
 		after:  "",
 		road:   "a computed-key write on the cycle",
 	},
@@ -426,52 +460,61 @@ var graphRecordMutants = []struct{ name, file, before, after, road string }{
 
 // TestGraphRecordMutants holds each mutant to its text, found exactly once, and runs M7: its road's
 // emitted C, its one graph record made counted, must go unbalanced by the counted build.
-func TestGraphRecordMutants(t *testing.T) {
-	t.Parallel()
+func TestGraphRecordMutants(test *testing.T) {
+	test.Parallel()
 	for _, mutant := range graphRecordMutants {
-		t.Run(mutant.name, func(t *testing.T) {
-			t.Parallel()
-			index := slices.IndexFunc(graphRecordRoads, func(road struct{ name, source, stopped string }) bool { return road.name == mutant.road })
+		test.Run(mutant.name, func(test *testing.T) {
+			test.Parallel()
+			index := slices.IndexFunc(
+				graphRecordRoads,
+				func(road struct{ name, source, stopped string }) bool { return road.name == mutant.road },
+			)
 			if index < 0 {
-				t.Fatalf("no road named %q", mutant.road)
+				test.Fatalf("no road named %q", mutant.road)
 			}
 			road := graphRecordRoads[index]
 			if road.stopped != "" {
-				t.Fatalf("%q stops, so no mutant reds it by its run", mutant.road)
+				test.Fatalf("%q stops, so no mutant reds it by its run", mutant.road)
 			}
 			if mutant.file != "" {
-				source, err := os.ReadFile(filepath.Join(repository, mutant.file))
-				if err != nil {
-					t.Fatal(err)
+				source, readError := os.ReadFile(filepath.Join(repository, mutant.file))
+				if readError != nil {
+					test.Fatal(readError)
 				}
 				if found := strings.Count(string(source), mutant.before); found != 1 {
-					t.Fatalf("the mutant's text is in %s %d times, want once", mutant.file, found)
+					test.Fatalf("the mutant's text is in %s %d times, want once", mutant.file, found)
 				}
-				t.Logf("applied by hand to %s, %s reds %q", mutant.file, mutant.name, mutant.road)
+				test.Logf("applied by hand to %s, %s reds %q", mutant.file, mutant.name, mutant.road)
 				return
 			}
-			path := filepath.Join(t.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(road.source), 0600); err != nil {
-				t.Fatal(err)
+			path := filepath.Join(test.TempDir(), "main.a")
+			if writeError := os.WriteFile(path, []byte(road.source), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
 			source := native.C(program)
 			if found := strings.Count(source, mutant.before); found != 1 {
-				t.Fatalf("the mutant's text is in the emitted C %d times, want once", found)
+				test.Fatalf("the mutant's text is in the emitted C %d times, want once", found)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(strings.Replace(source, mutant.before, mutant.after, 1), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			counted := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				strings.Replace(source, mutant.before, mutant.after, 1),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, counted)
-			report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode})
+			ran := execute(test, counted)
+			report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			)
 			if report == "" {
-				t.Fatalf("%s left %q balanced by the counted build", mutant.name, mutant.road)
+				test.Fatalf("%s left %q balanced by the counted build", mutant.name, mutant.road)
 			}
-			t.Logf("%s reds %q: %s", mutant.name, mutant.road, report)
+			test.Logf("%s reds %q: %s", mutant.name, mutant.road, report)
 		})
 	}
 }

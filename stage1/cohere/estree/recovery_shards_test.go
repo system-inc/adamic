@@ -28,66 +28,93 @@ type recoverySetup struct {
 	builds time.Duration
 }
 
-func beginRecoverySetup(t *testing.T) *recoverySetup {
-	s := &recoverySetup{start: time.Now()}
-	cpu := recoveryCPU(t)
-	t.Cleanup(func() { t.Logf("TEST totalCPU=%.6fs", (recoveryCPU(t) - cpu).Seconds()) })
-	return s
+func beginRecoverySetup(test *testing.T) *recoverySetup {
+	setup := &recoverySetup{start: time.Now()}
+	cpu := recoveryCpu(test)
+	test.Cleanup(func() { test.Logf("TEST totalCPU=%.6fs", (recoveryCpu(test) - cpu).Seconds()) })
+	return setup
 }
-func (s *recoverySetup) report(t *testing.T) {
-	wall := time.Since(s.start)
-	t.Logf("setup wall=%.6fs builds=%.6fs without-builds=%.6fs", wall.Seconds(), s.builds.Seconds(), (wall - s.builds).Seconds())
+func (setup *recoverySetup) report(test *testing.T) {
+	wall := time.Since(setup.start)
+	test.Logf(
+		"setup wall=%.6fs builds=%.6fs without-builds=%.6fs",
+		wall.Seconds(),
+		setup.builds.Seconds(),
+		(wall - setup.builds).Seconds(),
+	)
 }
-func recoveryProduct(t *testing.T, s *recoverySetup, in buildcache.Inputs, build func(string) error) string {
-	t.Helper()
+
+// recoveryProduct is the product in, built by build when no cache holds it, its time counted in setup's builds.
+func (setup *recoverySetup) recoveryProduct(test *testing.T, in buildcache.Inputs, build func(string) error) string {
+	test.Helper()
 	start := time.Now()
-	dir := buildcache.Product(t, in, func(dir string) error {
+	dir := buildcache.Product(test, in, func(dir string) error {
 		cold := time.Now()
-		err := build(dir)
-		t.Logf("BUILD %s cold wall=%.6fs", in.Name, time.Since(cold).Seconds())
-		return err
+		buildError := build(dir)
+		test.Logf("BUILD %s cold wall=%.6fs", in.Name, time.Since(cold).Seconds())
+		return buildError
 	})
-	s.builds += time.Since(start)
+	setup.builds += time.Since(start)
 	return dir
 }
 
-func recoveryBuild(t *testing.T, path string, sanitize bool) (string, string) {
-	t.Helper()
+func recoveryBuild(test *testing.T, path string, sanitize bool) (string, string) {
+	test.Helper()
 	if !sanitize {
-		t.Fatal("recovery native products require sanitizers")
+		test.Fatal("recovery native products require sanitizers")
 	}
-	setup := beginRecoverySetup(t)
-	defer setup.report(t)
-	return recoveryPort(t, setup, path)
+	setup := beginRecoverySetup(test)
+	defer setup.report(test)
+	return recoveryPort(test, setup, path)
 }
-func recoveryPort(t *testing.T, s *recoverySetup, path string) (string, string) {
-	t.Helper()
-	inputs := recoveryCacheInputs(t, path)
-	lowered := recoveryProduct(t, s, inputs, func(dir string) error {
-		program, err := load.Load([]string{path})
-		if err != nil {
-			return err
+func recoveryPort(test *testing.T, setup *recoverySetup, path string) (string, string) {
+	test.Helper()
+	inputs := recoveryCacheInputs(test, path)
+	lowered := setup.recoveryProduct(test, inputs, func(dir string) error {
+		program, loadError := load.Load([]string{path})
+		if loadError != nil {
+			return loadError
 		}
-		ir, err := lower.Lower(context.Background(), program)
-		if err != nil {
-			return err
+		ir, lowerError := lower.Lower(context.Background(), program)
+		if lowerError != nil {
+			return lowerError
 		}
-		if err = os.WriteFile(filepath.Join(dir, "port.c"), []byte(native.C(ir)), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(filepath.Join(dir, "port.c"), []byte(native.C(ir)), 0o644); writeError != nil {
+			return writeError
 		}
-		return os.WriteFile(filepath.Join(dir, "port.mjs"), []byte(javascript.JavaScript(ir)), 0644)
+		return os.WriteFile(filepath.Join(dir, "port.mjs"), []byte(javascript.JavaScript(ir)), 0o644)
 	})
-	code, err := os.ReadFile(filepath.Join(lowered, "port.c"))
-	if err != nil {
-		t.Fatal(err)
+	code, readError := os.ReadFile(filepath.Join(lowered, "port.c"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	inputs = buildcache.Inputs{
-		Name:      "estree-sanitized-native",
-		Files:     []string{"internal/native_runtime/c", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "stage1/cohere/estree/recovery_cache_test.go"},
-		Flags:     append(native_runtime.Flags(native_runtime.Options{Sanitize: true}), fmt.Sprintf("source-sha256=%x", sha256.Sum256(code)), "relative-source-names", "canonical-debug-prefix=/adamic-estree"),
-		Toolchain: []string{runtime.GOOS, runtime.GOARCH, buildcache.CompilerReport("clang"), buildcache.Tool("getconf", "GNU_LIBC_VERSION")},
+		Name: "estree-sanitized-native",
+		Files: []string{
+			"internal/native_runtime/c",
+			"internal/native_runtime/options.go",
+			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
+			"stage1/cohere/estree/recovery_cache_test.go",
+		},
+		Flags: append(
+			native_runtime.Flags(native_runtime.Options{Sanitize: true}),
+			fmt.Sprintf("source-sha256=%x", sha256.Sum256(code)),
+			"relative-source-names",
+			"canonical-debug-prefix=/adamic-estree",
+		),
+		Toolchain: []string{
+			runtime.GOOS,
+			runtime.GOARCH,
+			buildcache.CompilerReport("clang"),
+			buildcache.Tool("getconf", "GNU_LIBC_VERSION"),
+		},
 	}
-	binary := recoveryProduct(t, s, inputs, func(dir string) error { return recoveryStableNative(root(t), dir, string(code)) })
+	binary := setup.recoveryProduct(
+		test,
+		inputs,
+		func(dir string) error { return recoveryStableNative(root(test), dir, string(code)) },
+	)
 	return filepath.Join(binary, "port"), filepath.Join(lowered, "port.mjs")
 }
 
@@ -98,80 +125,88 @@ type recoveryCase struct {
 
 func recoveryCases(prefix string, sources []string) []recoveryCase {
 	out := make([]recoveryCase, len(sources))
-	for i, source := range sources {
-		out[i] = recoveryCase{fmt.Sprintf("%s/%03d", prefix, i), source}
+	for index, source := range sources {
+		out[index] = recoveryCase{fmt.Sprintf("%s/%03d", prefix, index), source}
 	}
 	return out
 }
 
 // Partition the entire enumeration before applying ADAMIC_TEST_SHARD. Verify
 // both cardinality and exact IDs, including duplicate IDs in the original list.
-func partitionRecovery(t *testing.T, cases []recoveryCase, count int) [][]recoveryCase {
-	t.Helper()
+func partitionRecovery(test *testing.T, cases []recoveryCase, count int) [][]recoveryCase {
+	test.Helper()
 	if count < 1 || count > len(cases) {
-		t.Fatalf("declared shard count %d for %d cases", count, len(cases))
+		test.Fatalf("declared shard count %d for %d cases", count, len(cases))
 	}
 	shards := make([][]recoveryCase, count)
 	want := map[string]bool{}
-	for i, c := range cases {
-		if want[c.id] {
-			t.Fatalf("repeated case ID %s", c.id)
+	for index, recoveryCase := range cases {
+		if want[recoveryCase.id] {
+			test.Fatalf("repeated case ID %s", recoveryCase.id)
 		}
-		want[c.id] = true
-		shards[i%count] = append(shards[i%count], c)
+		want[recoveryCase.id] = true
+		shards[index%count] = append(shards[index%count], recoveryCase)
 	}
 	seen := map[string]bool{}
 	total := 0
 	for _, shard := range shards {
 		if len(shard) == 0 {
-			t.Fatal("empty enumerated shard")
+			test.Fatal("empty enumerated shard")
 		}
-		for _, c := range shard {
-			if !want[c.id] || seen[c.id] {
-				t.Fatalf("missing or repeated case ID %s", c.id)
+		for _, recoveryCase := range shard {
+			if !want[recoveryCase.id] || seen[recoveryCase.id] {
+				test.Fatalf("missing or repeated case ID %s", recoveryCase.id)
 			}
-			seen[c.id] = true
+			seen[recoveryCase.id] = true
 			total++
 		}
 	}
 	if len(shards) != count || total != len(cases) || len(seen) != len(want) {
-		t.Fatalf("union mismatch: shards=%d/%d cases=%d/%d IDs=%d/%d", len(shards), count, total, len(cases), len(seen), len(want))
+		test.Fatalf(
+			"union mismatch: shards=%d/%d cases=%d/%d IDs=%d/%d",
+			len(shards),
+			count,
+			total,
+			len(cases),
+			len(seen),
+			len(want),
+		)
 	}
 	for id := range want {
 		if !seen[id] {
-			t.Fatalf("missing case ID %s", id)
+			test.Fatalf("missing case ID %s", id)
 		}
 	}
-	t.Logf("union: %d cases, %d unique IDs, %d shards", total, len(seen), len(shards))
+	test.Logf("union: %d cases, %d unique IDs, %d shards", total, len(seen), len(shards))
 	return shards
 }
-func recoveryShardSelection(t *testing.T) (int, int) {
-	t.Helper()
+func recoveryShardSelection(test *testing.T) (int, int) {
+	test.Helper()
 	value := os.Getenv("ADAMIC_TEST_SHARD")
 	if value == "" {
 		return 0, 1
 	}
 	parts := strings.Split(value, "/")
 	if len(parts) != 2 {
-		t.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
+		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	i, e1 := strconv.Atoi(parts[0])
-	n, e2 := strconv.Atoi(parts[1])
-	if e1 != nil || e2 != nil || n < 1 || i < 0 || i >= n {
-		t.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
+	index, e1 := strconv.Atoi(parts[0])
+	count, e2 := strconv.Atoi(parts[1])
+	if e1 != nil || e2 != nil || count < 1 || index < 0 || index >= count {
+		test.Fatalf("invalid ADAMIC_TEST_SHARD %q", value)
 	}
-	return i, n
+	return index, count
 }
-func runRecoveryShards(t *testing.T, shards [][]recoveryCase, run func(*testing.T, int, []recoveryCase)) {
-	t.Helper()
-	selected, total := recoveryShardSelection(t)
-	for i, cases := range shards {
-		if i%total != selected {
+func runRecoveryShards(test *testing.T, shards [][]recoveryCase, run func(*testing.T, int, []recoveryCase)) {
+	test.Helper()
+	selected, total := recoveryShardSelection(test)
+	for index, cases := range shards {
+		if index%total != selected {
 			continue
 		}
-		// Not parallel within the parent: a parallel subtest queues behind every waiting test in the unit, and the
-		// parent's own time counts that wait (TestRecoveryLoweredRecipe, one shard: 105.6 s alone on one core, 4 s of work).
-		t.Run(fmt.Sprintf("shard-%03d", i), func(t *testing.T) { run(t, i, cases) })
+		// Not parallel: a parallel subtest queues behind every waiting test in the unit, and the parent's own time
+		// counts that wait (TestRecoveryLoweredRecipe, one shard: 105.6 s alone on one core, 4 s of work).
+		test.Run(fmt.Sprintf("shard-%03d", index), func(test *testing.T) { run(test, index, cases) })
 	}
 }
 func recoveryComparison(want, got []byte, mutant bool) string {
@@ -194,38 +229,38 @@ func recoveryCount(got []byte, needle string, want int) string {
 }
 
 type recoveryProof struct {
-	IDs            []string
+	Ids            []string `json:"IDs"`
 	Count, Planted int
 	Mode           string
 }
 
 // The subprocess deliberately fails. Its parent requires exactly the owning
 // shard to fail, using the same dispatcher and verdict checks as the real tests.
-func proveRecoveryShard(t *testing.T, cases []recoveryCase, count int, mutant bool) {
+func proveRecoveryShard(test *testing.T, cases []recoveryCase, count int, mutant bool) {
 	mode := "agreement"
 	if mutant {
 		mode = "mutant"
 	}
-	proveRecoveryVerdict(t, cases, count, mode)
+	proveRecoveryVerdict(test, cases, count, mode)
 }
-func proveRecoveryVerdict(t *testing.T, cases []recoveryCase, count int, mode string) {
-	t.Helper()
-	partitionRecovery(t, cases, count)
+func proveRecoveryVerdict(test *testing.T, cases []recoveryCase, count int, mode string) {
+	test.Helper()
+	partitionRecovery(test, cases, count)
 	planted := len(cases)/2 + 1
 	if planted >= len(cases) {
 		planted = len(cases) - 1
 	}
-	config := recoveryProof{Count: count, Planted: planted, Mode: mode}
-	for _, c := range cases {
-		config.IDs = append(config.IDs, c.id)
+	configuration := recoveryProof{Count: count, Planted: planted, Mode: mode}
+	for _, recoveryCase := range cases {
+		configuration.Ids = append(configuration.Ids, recoveryCase.id)
 	}
-	data, err := json.Marshal(config)
-	if err != nil {
-		t.Fatal(err)
+	data, encodeError := json.Marshal(configuration)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
-	executable, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
+	executable, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
 	command := exec.Command(executable, "-test.v", "-test.run=^TestRecoveryShardProofChild$")
 	for _, entry := range os.Environ() {
@@ -234,73 +269,82 @@ func proveRecoveryVerdict(t *testing.T, cases []recoveryCase, count int, mode st
 		}
 	}
 	command.Env = append(command.Env, "ADAMIC_ESTREE_SHARD_PROOF="+string(data))
-	output, err := command.CombinedOutput()
+	output, combinedOutputError := command.CombinedOutput()
 	owner := fmt.Sprintf("shard-%03d", planted%count)
 	prefix := "--- FAIL: TestRecoveryShardProofChild/"
-	if err == nil || strings.Count(string(output), prefix) != 1 || !strings.Contains(string(output), prefix+owner+" ") {
-		t.Fatalf("planted %s must fail only %s: %v\n%s", cases[planted].id, owner, err, output)
+	if combinedOutputError == nil ||
+		strings.Count(string(output), prefix) != 1 ||
+		!strings.Contains(string(output), prefix+owner+" ") {
+		test.Fatalf("planted %s must fail only %s: %v\n%s", cases[planted].id, owner, combinedOutputError, output)
 	}
-	t.Logf("planted %s %s failed only %s", mode, cases[planted].id, owner)
+	test.Logf("planted %s %s failed only %s", mode, cases[planted].id, owner)
 }
-func TestRecoveryShardProofChild(t *testing.T) {
-	t.Parallel()
+func TestRecoveryShardProofChild(test *testing.T) {
+	test.Parallel()
 	data := os.Getenv("ADAMIC_ESTREE_SHARD_PROOF")
 	if data == "" {
 		return
 	}
-	var config recoveryProof
-	if err := json.Unmarshal([]byte(data), &config); err != nil {
-		t.Fatal(err)
+	var configuration recoveryProof
+	if decodeError := json.Unmarshal([]byte(data), &configuration); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	var cases []recoveryCase
-	for _, id := range config.IDs {
+	for _, id := range configuration.Ids {
 		cases = append(cases, recoveryCase{id: id})
 	}
-	shards := partitionRecovery(t, cases, config.Count)
-	planted := cases[config.Planted].id
-	runRecoveryShards(t, shards, func(t *testing.T, i int, cases []recoveryCase) {
-		var want, got strings.Builder
-		for _, c := range cases {
-			if config.Mode == "refusal" {
+	shards := partitionRecovery(test, cases, configuration.Count)
+	planted := cases[configuration.Planted].id
+	runRecoveryShards(test, shards, func(test *testing.T, index int, cases []recoveryCase) {
+		var want strings.Builder
+		var got strings.Builder
+		for _, recoveryCase := range cases {
+			if configuration.Mode == "refusal" {
 				script := "printf 'ESTree unattached decorator' >&2; exit 1"
-				if c.id == planted {
+				if recoveryCase.id == planted {
 					script = "printf 'accepted'"
 				}
 				// A shell script, with no port to load, so no fixed cost to calibrate: the parser's own budget.
-				refusedWithin(t, []string{"/bin/sh", "-c", script}, "ESTree unattached decorator", estreeParserBudget)
+				refusedWithin(
+					test,
+					[]string{"/bin/sh", "-c", script},
+					"ESTree unattached decorator",
+					estreeParserBudget,
+				)
 				continue
 			}
-			want.WriteString("0 Program " + c.id + "\n")
-			bad := c.id == planted
-			if config.Mode == "mutant" {
-				bad = i != config.Planted%config.Count
+			want.WriteString("0 Program " + recoveryCase.id + "\n")
+			bad := recoveryCase.id == planted
+			if configuration.Mode == "mutant" {
+				bad = index != configuration.Planted%configuration.Count
 			}
 			if bad {
-				got.WriteString("0 WrongProgram " + c.id + "\n")
+				got.WriteString("0 WrongProgram " + recoveryCase.id + "\n")
 			} else {
-				got.WriteString("0 Program " + c.id + "\n")
+				got.WriteString("0 Program " + recoveryCase.id + "\n")
 			}
 		}
 		var failure string
-		if config.Mode == "control" {
+		if configuration.Mode == "control" {
 			failure = recoveryCount([]byte(got.String()), "0 Program ", len(cases))
-		} else if config.Mode != "refusal" {
-			failure = recoveryComparison([]byte(want.String()), []byte(got.String()), config.Mode == "mutant")
+		} else if configuration.Mode != "refusal" {
+			failure = recoveryComparison([]byte(want.String()), []byte(got.String()), configuration.Mode == "mutant")
 		}
 		if failure != "" {
-			t.Fatal(failure)
+			test.Fatal(failure)
 		}
 	})
 }
 
-func recoveryCPU(t *testing.T) time.Duration {
-	t.Helper()
-	var self, children syscall.Rusage
-	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &self); err != nil {
-		t.Fatal(err)
+func recoveryCpu(test *testing.T) time.Duration {
+	test.Helper()
+	var self syscall.Rusage
+	var children syscall.Rusage
+	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &self); getrusageError != nil {
+		test.Fatal(getrusageError)
 	}
-	if err := syscall.Getrusage(syscall.RUSAGE_CHILDREN, &children); err != nil {
-		t.Fatal(err)
+	if getrusageError := syscall.Getrusage(syscall.RUSAGE_CHILDREN, &children); getrusageError != nil {
+		test.Fatal(getrusageError)
 	}
 	seconds := self.Utime.Sec + self.Stime.Sec + children.Utime.Sec + children.Stime.Sec
 	micros := self.Utime.Usec + self.Stime.Usec + children.Utime.Usec + children.Stime.Usec

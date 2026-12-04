@@ -27,7 +27,24 @@ func spreadPrototypeRefusalOf(source, claim, class, member, kind, holder string)
 	if holder != class {
 		inherited = ", inherited from " + holder
 	}
-	return "Adamic 0.1 refuses a spread of " + source + ", " + claim + ", while class " + class + ", which may reach it, holds " + member + " as a " + kind + " on its prototype" + inherited + ": a spread copies own properties only, so the copy has no " + member + " though its type says it does; copy the fields you mean explicitly, or declare " + member + " a field of " + holder
+	return "Adamic 0.1 refuses a spread of " +
+		source +
+		", " +
+		claim +
+		", while class " +
+		class +
+		", which may reach it, holds " +
+		member +
+		" as a " +
+		kind +
+		" on its prototype" +
+		inherited +
+		": a spread copies own properties only, so the copy has no " +
+		member +
+		" though its type says it does; copy the fields you mean explicitly, or declare " +
+		member +
+		" a field of " +
+		holder
 }
 
 // heldAs is the claim of a copy held as its literal's contextual type, held, declaring member in form.
@@ -83,9 +100,9 @@ func genericClaim(class, member string) string {
 // those every member has: union_setter_a stopped on the compiler bug and union_getter_a at the read, and
 // both are refused. optional_setter_a's view is Source | undefined, whose copy the checker makes partial, so
 // it claims no name present and this rule passes it; its read then stops at Lower's read of a copy whose source
-// may hide a program class (#r8mazrh, generic_spread_copy_reads.go), which fails closed. over_refusal_a's only producer is Plain, whose fields
-// are own, so a closed world holding Sized's getter no longer refuses it, and its read stops as at the base,
-// since spreadCopyRead judges the copy by its type alone. literal_with_class_a's producer is
+// may hide a program class (#r8mazrh, generic_spread_copy_reads.go), which fails closed. over_refusal_a's only producer
+// is Plain, whose fields are own, so a closed world holding Sized's getter no longer refuses it, and its read stops as
+// at the base, since spreadCopyRead judges the copy by its type alone. literal_with_class_a's producer is
 // an object literal whose getter is its own, which a spread copies, so the rule passes it and the read stops
 // as c13b's does, while literal_accessor_a reads only label from such a copy and lowers and agrees.
 //
@@ -126,26 +143,26 @@ func genericClaim(class, member string) string {
 // still ends natively on the compiler bug where Node prints t number 5, so it stays refused until it lowers.
 // Head 3 (#vjvcnnj, Compiler's acceptance with three holds) makes the .ts reads Node answers honestly lower:
 // a read of a name some spread may pass over as a program class's accessor, where acceptsUndefined says the
-// read is observed as it is, is read by name (spreadAccessorRead, internal/lower/spread_accessor_reads.go).
+// read is observed as it is, is read by name (spreadAccessorRead, internal/lower/lowering_spread_accessor_reads.go).
 // read_typeof, read_undefined, read_nullish and read_template are typeof, === undefined, the left of ?? and
 // a template span over the copy, and read_setter_typeof the setter-only name under typeof; each lowers and
 // agrees. read_both reads weight in one function called with a real Sized and with its copy, so a stop would
 // meet that read and it's read by name, answering the getter's 20 for the one and undefined for the other (the
 // getter branch dropped reds it). read_real reads a real Sized alone, which no stop meets, so it keeps main's
 // read and answers 20 as on main, and read_flag a boolean getter's true beside its copy's undefined.
-// read_literal reads a plain literal's own weight beside the copy's: only a read a stop would meet is read by name, so the literal's keeps main's read
-// (TestSpreadAccessorReadKeepsMainsRead holds which road each takes). A string's undefined is a null string, which a consumer
-// keyed on the checker's string reads as present, so read_title's string read stays stopped. String's argument doesn't reach acceptsUndefined, its contextual type being any, so
-// read_string_argument, c13b and c13c still stop. Every read a consumer relies on as present stops as on
-// main: read_parameter, read_local, read_plus, read_less, read_destructure and read_return at spreadCopyRead,
-// read_narrowed's second read, after its typeof check (hold 3), there too, and read_setter_plain at the
-// read of a copy whose source may hide a program class (#r8mazrh). read_map_size holds hold 2: a library
-// instance seen through a type declaring its getter stops before any spread, so the name set holds only the
-// program's classes' accessors. A getter a derived class inherits is read by name as its own is (probe
-// J-dntx20r): read_inherited_typeof reads a copy of a Sized whose weight is Base's getter, and
-// read_inherited_both reads it in one function called with a real Sized and with its copy, so the read by name
-// runs the inherited getter for the one, 20, and answers undefined for the other; read_inherited_override adds
-// a Base whose getter Sized overrides, 20 for the Base and 30 for the Sized. read_judged_getter is a swapped
+// read_literal reads a plain literal's own weight beside the copy's: only a read a stop would meet is read by name, so
+// the literal's keeps main's read (TestSpreadAccessorReadKeepsMainsRead holds which road each takes). A string's
+// undefined is a null string, which a consumer keyed on the checker's string reads as present, so read_title's string
+// read stays stopped. String's argument doesn't reach acceptsUndefined, its contextual type being any, so
+// read_string_argument, c13b and c13c still stop. Every read a consumer relies on as present stops as on main:
+// read_parameter, read_local, read_plus, read_less, read_destructure and read_return at spreadCopyRead, read_narrowed's
+// second read, after its typeof check (hold 3), there too, and read_setter_plain at the read of a copy whose source may
+// hide a program class (#r8mazrh). read_map_size holds hold 2: a library instance seen through a type declaring its
+// getter stops before any spread, so the name set holds only the program's classes' accessors. A getter a derived class
+// inherits is read by name as its own is (probe J-dntx20r): read_inherited_typeof reads a copy of a Sized whose weight
+// is Base's getter, and read_inherited_both reads it in one function called with a real Sized and with its copy, so the
+// read by name runs the inherited getter for the one, 20, and answers undefined for the other; read_inherited_override
+// adds a Base whose getter Sized overrides, 20 for the Base and 30 for the Sized. read_judged_getter is a swapped
 // read the program-wide getter judgment stops (checkDynamicKeyedGetters, since Counter's total loops), and the
 // stop names the read, its receiver as written and why it's read by name.
 // Mutants: spreadCopyRead answering nil lowers c13b again (internal/lower/spread_copy_reads.mutants.md),
@@ -158,10 +175,15 @@ func genericClaim(class, member string) string {
 // satisfies_return_setter_a, spreadReturnHeld answering held for any function lowers satisfies_return_setter_a, and
 // alsoOwn always false lowers s06_a
 // (internal/lower/spread_prototype_members.mutants.md).
-func TestSpreadPrototypeField(t *testing.T) {
-	t.Parallel()
+func TestSpreadPrototypeField(test *testing.T) {
+	test.Parallel()
 	for _, probe := range []struct{ name, node, stop, refused string }{
-		{"c13.ts", "number\ntarget undefined undefined\n", "c13.ts:14:2: stage 0 can't lower a getter in a checked field contract yet", ""},
+		{
+			"c13.ts",
+			"number\ntarget undefined undefined\n",
+			"c13.ts:14:2: stage 0 can't lower a getter in a checked field contract yet",
+			"",
+		},
 		{"c13b.ts", "number\nundefined undefined\n", spreadCopyReadStop, ""},
 		{"c13c.ts", "undefined undefined\n", spreadCopyReadStop, ""},
 		{"c13b_a.a", "number\nundefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "getter", "Sized")},
@@ -170,35 +192,156 @@ func TestSpreadPrototypeField(t *testing.T) {
 		{"written_after_fields.ts", "t 3\nt 3 21\nt 3 20\nh 1 2\n", "", ""},
 		{"method.ts", "t\n", "", ""},
 		{"setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "setter", "Sized")},
-		{"method_field_a.a", "t\n", "", spreadPrototypeRefusalOf("built", heldAs("Weighs", "weigh", "a field"), "Scale", "weigh", "method", "Scale")},
+		{"method_field_a.a", "t\n", "", spreadPrototypeRefusalOf(
+			"built",
+			heldAs("Weighs", "weigh", "a field"),
+			"Scale",
+			"weigh",
+			"method",
+			"Scale",
+		)},
 		{"base_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusal("Sized", "weight", "getter", "Base")},
 		{"own_field_a.a", "number\nnumber 20\n", "", ""},
 		{"undeclared_getter_a.a", "t\n", "", ""},
-		{"generic_method_call_a.a", "threw\n", "", spreadPrototypeRefusalOf("source", genericClaim("Scale", "weigh"), "Scale", "weigh", "method", "Scale")},
-		{"generic_method_typeof_a.a", "t undefined\n", "", spreadPrototypeRefusalOf("source", genericClaim("Scale", "weigh"), "Scale", "weigh", "method", "Scale")},
-		{"generic_setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf("source", genericClaim("Sized", "weight"), "Sized", "weight", "setter", "Sized")},
-		{"generic_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf("source", genericClaim("Sized", "weight"), "Sized", "weight", "getter", "Sized")},
-		{"generic_partial_a.a", "t\n", "", spreadPrototypeRefusalOf("x", genericClaim("Real", "peek"), "Real", "peek", "method", "Real")},
-		{"union_setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf("source", heldArm("Heavy | Light", "Heavy", "weight", "a field"), "Sized", "weight", "setter", "Sized")},
-		{"union_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf("source", heldArm("Heavy | Light", "Heavy", "weight", "a field"), "Sized", "weight", "getter", "Sized")},
-		{"union_held_a.a", "t\n", "", spreadPrototypeRefusalOf("tree", heldArm("Plain | Tree", "Tree", "peek", "a method"), "Real", "peek", "method", "Real")},
-		{"optional_setter_a.a", "undefined undefined\n", "a read of weight from { ...source }, which may be a spread's copy", ""},
+		{
+			"generic_method_call_a.a",
+			"threw\n",
+			"",
+			spreadPrototypeRefusalOf("source", genericClaim("Scale", "weigh"), "Scale", "weigh", "method", "Scale"),
+		},
+		{
+			"generic_method_typeof_a.a",
+			"t undefined\n",
+			"",
+			spreadPrototypeRefusalOf("source", genericClaim("Scale", "weigh"), "Scale", "weigh", "method", "Scale"),
+		},
+		{
+			"generic_setter_a.a",
+			"undefined undefined\n",
+			"",
+			spreadPrototypeRefusalOf("source", genericClaim("Sized", "weight"), "Sized", "weight", "setter", "Sized"),
+		},
+		{
+			"generic_getter_a.a",
+			"undefined undefined\n",
+			"",
+			spreadPrototypeRefusalOf("source", genericClaim("Sized", "weight"), "Sized", "weight", "getter", "Sized"),
+		},
+		{
+			"generic_partial_a.a",
+			"t\n",
+			"",
+			spreadPrototypeRefusalOf("x", genericClaim("Real", "peek"), "Real", "peek", "method", "Real"),
+		},
+		{"union_setter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf(
+			"source",
+			heldArm("Heavy | Light", "Heavy", "weight", "a field"),
+			"Sized",
+			"weight",
+			"setter",
+			"Sized",
+		)},
+		{"union_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf(
+			"source",
+			heldArm("Heavy | Light", "Heavy", "weight", "a field"),
+			"Sized",
+			"weight",
+			"getter",
+			"Sized",
+		)},
+		{"union_held_a.a", "t\n", "", spreadPrototypeRefusalOf(
+			"tree",
+			heldArm("Plain | Tree", "Tree", "peek", "a method"),
+			"Real",
+			"peek",
+			"method",
+			"Real",
+		)},
+		{
+			"optional_setter_a.a",
+			"undefined undefined\n",
+			"a read of weight from { ...source }, which may be a spread's copy",
+			"",
+		},
 		{"over_refusal_a.a", "20\nnumber 2\n", spreadCopyReadStop, ""},
 		{"literal_with_class_a.a", "20\nnumber 7\n", spreadCopyReadStop, ""},
 		{"literal_accessor_a.a", "20\nl\n", "", ""},
-		{"method_signature_a.a", "threw\n", "", spreadPrototypeRefusalOf("built", heldAs("Weighs", "weigh", "a method"), "Scale", "weigh", "method", "Scale")},
-		{"method_signature_label_a.a", "t\n", "", spreadPrototypeRefusalOf("built", heldAs("Weighs", "weigh", "a method"), "Scale", "weigh", "method", "Scale")},
-		{"interface_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf("built", heldAs("Source", "weight", "a getter"), "Sized", "weight", "getter", "Sized")},
-		{"tree_peek_a.a", "threw\n", "", spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real")},
-		{"s01_a.a", "undefined\n", "s01_a.a:11:20: stage 0 can't lower a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it yet", ""},
-		{"s01_call_a.a", "threw\n", "", spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real")},
-		{"s02_a.a", "no peek\n", "", "Adamic 0.1 refuses in that narrows a union of object types (any object with the key passes); use a discriminant, or a Map"},
+		{"method_signature_a.a", "threw\n", "", spreadPrototypeRefusalOf(
+			"built",
+			heldAs("Weighs", "weigh", "a method"),
+			"Scale",
+			"weigh",
+			"method",
+			"Scale",
+		)},
+		{"method_signature_label_a.a", "t\n", "", spreadPrototypeRefusalOf(
+			"built",
+			heldAs("Weighs", "weigh", "a method"),
+			"Scale",
+			"weigh",
+			"method",
+			"Scale",
+		)},
+		{"interface_getter_a.a", "undefined undefined\n", "", spreadPrototypeRefusalOf(
+			"built",
+			heldAs("Source", "weight", "a getter"),
+			"Sized",
+			"weight",
+			"getter",
+			"Sized",
+		)},
+		{
+			"tree_peek_a.a",
+			"threw\n",
+			"",
+			spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real"),
+		},
+		{
+			"s01_a.a",
+			"undefined\n",
+			"s01_a.a:11:20: stage 0 can't lower a presence test of a method whose presence the receiver's construction doesn't prove; a view or host value has to read it yet",
+			"",
+		},
+		{
+			"s01_call_a.a",
+			"threw\n",
+			"",
+			spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real"),
+		},
+		{
+			"s02_a.a",
+			"no peek\n",
+			"",
+			"Adamic 0.1 refuses in that narrows a union of object types (any object with the key passes); use a discriminant, or a Map",
+		},
 		{"s03_a.a", "tag\n", "", ""},
-		{"s04_a.a", "undefined\n", "", "Adamic 0.1 refuses optional property peek in { readonly tag: string; peek?: () => string; } absent from structural source Plain, which can hide fields; declare peek on the source type, or build a fresh object with known fields (adamic/no-optional-widening)"},
-		{"s05_a.a", "1\n", "", spreadPrototypeRefusalOf("t", heldAs("{ tag: string; peek(): string; }", "peek", "a method"), "Real", "peek", "method", "Real")},
-		{"s06_a.a", "threw t\n", "", spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real")},
+		{
+			"s04_a.a",
+			"undefined\n",
+			"",
+			"Adamic 0.1 refuses optional property peek in { readonly tag: string; peek?: () => string; } absent from structural source Plain, which can hide fields; declare peek on the source type, or build a fresh object with known fields (adamic/no-optional-widening)",
+		},
+		{"s05_a.a", "1\n", "", spreadPrototypeRefusalOf(
+			"t",
+			heldAs("{ tag: string; peek(): string; }", "peek", "a method"),
+			"Real",
+			"peek",
+			"method",
+			"Real",
+		)},
+		{
+			"s06_a.a",
+			"threw t\n",
+			"",
+			spreadPrototypeRefusalOf("tree", ownClaim("peek", "a method"), "Real", "peek", "method", "Real"),
+		},
 		{"m7_a.a", "caught t\n", "an assignment used as a value whose target write type Plain cannot be read as", ""},
-		{"satisfies_return_setter_a.a", "t undefined undefined\n", "", spreadPrototypeRefusalOf("built", ownClaim("weight", "a field"), "Sized", "weight", "setter", "Sized")},
+		{
+			"satisfies_return_setter_a.a",
+			"t undefined undefined\n",
+			"",
+			spreadPrototypeRefusalOf("built", ownClaim("weight", "a field"), "Sized", "weight", "setter", "Sized"),
+		},
 		{"override_field_setter_a.a", "t number 5\n", "", spreadPrototypeRefusal("Sized", "weight", "setter", "Sized")},
 		{"read_typeof.ts", "undefined\n", "", ""},
 		{"read_undefined.ts", "true\n", "", ""},
@@ -207,7 +350,12 @@ func TestSpreadPrototypeField(t *testing.T) {
 		{"read_setter_typeof.ts", "undefined\n", "", ""},
 		{"read_real.ts", "number 20 20\nundefined true\n", "", ""},
 		{"read_both.ts", "number 20 20\nundefined undefined 0\n", "", ""},
-		{"read_title.ts", "home undefined\nundefined true\n", "stage 0 can't lower a read of title from { ...built }, a spread's copy of a Page instance, whose title is a getter on its prototype", ""},
+		{
+			"read_title.ts",
+			"home undefined\nundefined true\n",
+			"stage 0 can't lower a read of title from { ...built }, a spread's copy of a Page instance, whose title is a getter on its prototype",
+			"",
+		},
 		{"read_flag.ts", "true undefined\nundefined true\n", "", ""},
 		{"read_literal.ts", "number\nundefined\n", "", ""},
 		{"read_string_argument.ts", "undefined\n", spreadCopyReadStop, ""},
@@ -223,44 +371,66 @@ func TestSpreadPrototypeField(t *testing.T) {
 		{"read_inherited_typeof.ts", "undefined true\n", "", ""},
 		{"read_inherited_both.ts", "number 20 20\nundefined undefined 0\n", "", ""},
 		{"read_inherited_override.ts", "number 20 20\nnumber 30 30\nundefined undefined 0\n", "", ""},
-		{"read_judged_getter.ts", "undefined 3\n", "read_judged_getter.ts:23:20: stage 0 can't lower a read of weight from copy, which a spread's copy may lack, answered by name in a program with a class getter that does more than return its fields and literals joined by operators", ""},
+		{
+			"read_judged_getter.ts",
+			"undefined 3\n",
+			"read_judged_getter.ts:23:20: stage 0 can't lower a read of weight from copy, which a spread's copy may lack, answered by name in a program with a class getter that does more than return its fields and literals joined by operators",
+			"",
+		},
 	} {
-		t.Run(probe.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_prototype", probe.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(probe.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_prototype", probe.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if difference := disagreement(run{stdout: []byte(probe.node)}, node); difference != "" {
-				t.Fatal("Node: " + difference)
+				test.Fatal("Node: " + difference)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if probe.refused != "" {
 				var refused *lower.Refused
-				if !errors.As(err, &refused) || !strings.Contains(err.Error(), probe.refused) || !strings.Contains(err.Error(), probe.name) {
-					t.Fatalf("want a refusal with %q, got %v", probe.refused, err)
+				if !errors.As(loweredError, &refused) ||
+					!strings.Contains(loweredError.Error(), probe.refused) ||
+					!strings.Contains(loweredError.Error(), probe.name) {
+					test.Fatalf("want a refusal with %q, got %v", probe.refused, loweredError)
 				}
 				return
 			}
 			if probe.stop != "" {
 				var pending *lower.NotYet
-				if !errors.As(err, &pending) || !strings.Contains(err.Error(), probe.stop) || !strings.Contains(err.Error(), probe.name) {
-					t.Fatalf("want a not yet with %q, got %v", probe.stop, err)
+				if !errors.As(loweredError, &pending) ||
+					!strings.Contains(loweredError.Error(), probe.stop) ||
+					!strings.Contains(loweredError.Error(), probe.name) {
+					test.Fatalf("want a not yet with %q, got %v", probe.stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatal(err)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			sanitized, binary := nativelyUncached(t, program)
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			sanitized, binary := nativelyUncached(test, program)
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if difference := disagreement(node, got); difference != "" {
-					t.Fatalf("%s on %s: exit %d, stdout %q, stderr %q", difference, []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr)
+					test.Fatalf(
+						"%s on %s: exit %d, stdout %q, stderr %q",
+						difference,
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+					)
 				}
 			}
-			if report := leaksUncached(t, program, binary); report != "" {
-				t.Fatal(report)
+			if report := leaksUncached(test, program, binary); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}
@@ -283,30 +453,44 @@ func TestSpreadPrototypeField(t *testing.T) {
 // and an interface view of the class with a tuple takes the same road. Mutant: that stop kept for a spread typed as
 // a union (spread_prototype.mutants.md's M4) stops it at compile time again; the routing skipped for a union is
 // equivalent here (J-2b7x8ra), since the routing doesn't decide this literal.
-func TestSpreadPrototypeWrittenRunTimeStop(t *testing.T) {
-	t.Parallel()
+func TestSpreadPrototypeWrittenRunTimeStop(test *testing.T) {
+	test.Parallel()
 	for _, pin := range []struct{ name, before, node string }{
 		{"written_after_union_tuple.ts", "number 3\n", "3\nend\n"},
 	} {
-		t.Run(pin.name, func(t *testing.T) {
-			t.Parallel()
-			path, err := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/spread_prototype", pin.name))
-			if err != nil {
-				t.Fatal(err)
+		test.Run(pin.name, func(test *testing.T) {
+			test.Parallel()
+			path, absolutePathError := filepath.Abs(
+				filepath.Join(repository, "internal/oracle/testdata/spread_prototype", pin.name),
+			)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			node := onNode(t, path)
+			node := onNode(test, path)
 			if node.exitCode != 0 || string(node.stdout) != pin.before+pin.node {
-				t.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
+				test.Fatalf("Node: exit %d, stdout %q, stderr %q", node.exitCode, node.stdout, node.stderr)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			sanitized, _ := nativelyUncached(t, program)
+			sanitized, _ := nativelyUncached(test, program)
 			stop := "adamic: panic: " + ir.SpreadWithSourceStop + "\n"
-			for index, got := range []run{sanitized, releasedUncached(t, program), onJavaScriptBackend(t, program)} {
+			for index, got := range []run{
+				sanitized,
+				releasedUncached(test, program),
+				onJavaScriptBackend(test, program),
+			} {
 				if got.exitCode != 70 || string(got.stdout) != pin.before || string(got.stderr) != stop {
-					t.Errorf("%s: exit %d, stdout %q, stderr %q; want exit 70, stdout %q, stderr %q", []string{"sanitized native", "release native", "the JavaScript backend"}[index], got.exitCode, got.stdout, got.stderr, pin.before, stop)
+					test.Errorf(
+						"%s: exit %d, stdout %q, stderr %q; want exit 70, stdout %q, stderr %q",
+						[]string{"sanitized native", "release native", "the JavaScript backend"}[index],
+						got.exitCode,
+						got.stdout,
+						got.stderr,
+						pin.before,
+						stop,
+					)
 				}
 			}
 		})

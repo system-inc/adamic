@@ -12,13 +12,13 @@ import (
 // landed-in-line pins to the keyed adapted-tree product used by stage3. Product
 // preparation belongs to TestProduct_Stage3AdaptedTree, ahead of this unit.
 // SplitAfter retains every CR and LF; there is no normalization or trimming.
-func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(t *testing.T) {
-	t.Parallel()
-	product := Product(t)
-	t.Logf("adapted product: %s", product)
-	source, err := os.ReadFile(filepath.Join(product, "tree", "src/compiler/performanceCore.ts"))
-	if err != nil {
-		t.Fatal(err)
+func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(test *testing.T) {
+	test.Parallel()
+	product := Product(test)
+	test.Logf("adapted product: %s", product)
+	source, readError := os.ReadFile(filepath.Join(product, "tree", "src/compiler/performanceCore.ts"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	lines := bytes.SplitAfter(source, []byte("\n"))
 	pins := []struct {
@@ -29,17 +29,19 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(t *testing.T) {
 		{"performance_core_timing_facade.txt", 62, 89},
 	}
 	for _, pin := range pins {
-		t.Run(pin.file, func(t *testing.T) {
-			t.Parallel()
+		test.Run(pin.file, func(test *testing.T) {
+			test.Parallel()
 			if len(lines) < pin.last {
-				t.Fatalf("performanceCore.ts has fewer than %d lines", pin.last)
+				test.Fatalf("performanceCore.ts has fewer than %d lines", pin.last)
 			}
 			actual := bytes.Join(lines[pin.first-1:pin.last], nil)
 			// Reads: internal/lower/testdata/host_binding/performance_core_adapted.txt
 			// Reads: internal/lower/testdata/host_binding/performance_core_timing_facade.txt
-			expected, err := os.ReadFile(filepath.Join(repositoryFromLane, "internal/lower/testdata/host_binding", pin.file))
-			if err != nil {
-				t.Fatal(err)
+			expected, readError := os.ReadFile(
+				filepath.Join(repositoryFromLane, "internal/lower/testdata/host_binding", pin.file),
+			)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			if bytes.Equal(actual, expected) {
 				return
@@ -52,8 +54,21 @@ func TestPerformanceCoreYewmv46PinsEqualAdaptedProductBytes(t *testing.T) {
 			sourceColumn := offset - bytes.LastIndexByte(actual[:offset], '\n')
 			pinLine := 1 + bytes.Count(expected[:offset], []byte("\n"))
 			pinColumn := offset - bytes.LastIndexByte(expected[:offset], '\n')
-			t.Errorf("%s differs from performanceCore.ts lines %d-%d at byte offset %d (zero-based): source line %d byte-column %d is %s, pin line %d byte-column %d is %s; lengths %d/%d",
-				pin.file, pin.first, pin.last, offset, sourceLine, sourceColumn, performancePinByte(actual, offset), pinLine, pinColumn, performancePinByte(expected, offset), len(actual), len(expected))
+			test.Errorf(
+				"%s differs from performanceCore.ts lines %d-%d at byte offset %d (zero-based): source line %d byte-column %d is %s, pin line %d byte-column %d is %s; lengths %d/%d",
+				pin.file,
+				pin.first,
+				pin.last,
+				offset,
+				sourceLine,
+				sourceColumn,
+				performancePinByte(actual, offset),
+				pinLine,
+				pinColumn,
+				performancePinByte(expected, offset),
+				len(actual),
+				len(expected),
+			)
 		})
 	}
 }

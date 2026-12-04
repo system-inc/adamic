@@ -19,22 +19,22 @@ func firstDifference(left, right []byte) int {
 	return min(len(left), len(right))
 }
 
-func TestTSGoRequiresLink(t *testing.T) {
-	t.Parallel()
+func TestTsGoRequiresLink(test *testing.T) {
+	test.Parallel()
 	fixture := filepath.Join("testdata", "queries.a")
-	loaded, err := load.Load([]string{fixture})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{fixture})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	if _, err := lower.Lower(context.Background(), loaded); err == nil {
-		t.Fatal("lowering accepted an unlinked checker call")
+	if _, lowerError := lower.Lower(context.Background(), loaded); lowerError == nil {
+		test.Fatal("lowering accepted an unlinked checker call")
 	}
-	loaded.EnableTSGo()
-	lowered, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		t.Fatal(err)
+	loaded.EnableTsGo()
+	lowered, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
-	if !native.UsesTSGo(lowered) {
-		t.Fatal("opted-in bridge calls lost")
+	if !native.UsesTsGo(lowered) {
+		test.Fatal("opted-in bridge calls lost")
 	}
 }

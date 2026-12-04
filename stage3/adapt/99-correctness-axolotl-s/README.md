@@ -1,5 +1,7 @@
 # Sourcemap buffer-clear amendment
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/adapt/99-correctness-axolotl-s/direct-mutant-result.json.
+
 JavaScript-changing (byte-different, value-identical): the private mappingCharCodes buffer in createSourceMapGenerator.flushMappingBuffer is cleared with splice(0). The entire nested owner is pinned before and after, including its parent identity. All owners in both files are validated before writes. Previous complete 99s outputs migrate as a whole; mixed owners and foreign changes inside a pinned owner are refused.
 
 Run `NODE_PATH=stage3/api/node_modules node stage3/adapt/99-correctness-axolotl-s/contract.cjs APPLIED_TREE` for owner integrity and replay, and the same witness.cjs for Node equivalence. The restoring mutant is observed using Workers e8a1529e's full single-file latent census, not the standalone lowering probe (whose earlier apply NotYet remains documented). See SOURCEMAP-PROOF.md and the separate evidence branch typescript/sourcemap-splice-evidence, directory stage3/census/sourcemap-splice-evidence. Use the house `adamic types` check over all compiler roots together.
@@ -53,8 +55,8 @@ find-references.cjs uses the TypeScript language service findReferences API on
 all files under the adapted src tree. references.json retains the complete
 result, including declarations and the import alias. There is one call:
 
-| Caller | Use | Reads the exclusion narrowing? |
-| --- | --- | --- |
+| Caller                                                        | Use                                                                                             | Reads the exclusion narrowing?                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | src/compiler/transformers/ts.ts:1089, injectClassTypeMetadata | `addRange(modifiersArray, filter(skipWhile(modifiers, isExportOrDefaultModifier), isModifier))` | No. filter's isModifier guard narrows the suffix independently before addRange. |
 
 The import at transformers/ts.ts:183 is not a call. No caller check is added.
@@ -99,22 +101,28 @@ The complete adapted draft follows. It is retained separately as dequeue-draft.t
 only for reproducible isolated type and Node checks, not applied to upstream.
 
 ```ts
-interface Queue<T> { enqueue(...items: T[]): void; dequeue(): T; isEmpty(): boolean; }
+interface Queue<T> {
+    enqueue(...items: T[]): void;
+    dequeue(): T;
+    isEmpty(): boolean;
+}
 export function createQueue<T>(items?: readonly T[]): Queue<T> {
-    const elements: ({ value: T } | undefined)[] = items?.map(value => ({ value })) ?? [];
+    const elements: ({ value: T } | undefined)[] = items?.map((value) => ({ value })) ?? [];
     let headIndex = 0;
-    function isEmpty() { return headIndex === elements.length; }
+    function isEmpty() {
+        return headIndex === elements.length;
+    }
     function enqueue(...items: T[]) {
-        for (const value of items) elements.push({ value });
+        for(const value of items) elements.push({ value });
     }
     function dequeue(): T {
-        if (isEmpty()) throw new Error("Queue is empty");
+        if(isEmpty()) throw new Error('Queue is empty');
         const slot = elements[headIndex];
-        if (slot === undefined) throw new Error("Queue invariant violated");
+        if(slot === undefined) throw new Error('Queue invariant violated');
         const result = slot.value;
         elements[headIndex] = undefined;
         headIndex++;
-        if (headIndex > 100 && headIndex > (elements.length >> 1)) {
+        if(headIndex > 100 && headIndex > elements.length >> 1) {
             const newLength = elements.length - headIndex;
             elements.copyWithin(0, headIndex);
             elements.splice(newLength);
@@ -124,7 +132,6 @@ export function createQueue<T>(items?: readonly T[]): Queue<T> {
     }
     return { enqueue, dequeue, isEmpty };
 }
-
 ```
 
 ## Direct concrete mutant proofs
@@ -141,7 +148,7 @@ The earlier unknown[] clear attempt in clear-erased-attempt-*.log remains histor
 
 direct-mutant-result.json records exact diagnostics, exits, source hashes and
 the ordinary compiler hash. The C output and diagnostics are retained in the
-corresponding *-mutant-*.log files. No compiler or meter diagnostic is relabeled.
+corresponding `*-mutant-*.log` files. No compiler or meter diagnostic is relabeled.
 
 Current main says NotYet for length assignment, implemented by class.go:471.
 The ruling in docs/rulings.md:285 and :439 says Refused; enforcement is owed by

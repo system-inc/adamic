@@ -10,61 +10,62 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 )
 
-func mutantCorpus(t *testing.T, change oracles.Mutation, path, want string) (string, string) {
-	t.Helper()
+func mutantCorpus(test *testing.T, change oracles.Mutation, path, want string) (string, string) {
+	test.Helper()
 	families, ok := oracles.MutantFamilies[change.Name]
 	if !ok {
-		t.Fatalf("mutant %q has no proving corpus families", change.Name)
+		test.Fatalf("mutant %q has no proving corpus families", change.Name)
 	}
-	data, err := os.ReadFile(strings.TrimSuffix(path, ".txt") + ".json")
-	if err != nil {
-		t.Fatal(err)
+	data, readError := os.ReadFile(strings.TrimSuffix(path, ".txt") + ".json")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var specs []oracles.PrinterCase
-	if err := json.Unmarshal(data, &specs); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &specs); decodeError != nil {
+		test.Fatal(decodeError)
 	}
-	data, err = os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	data, readError = os.ReadFile(path)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	rows := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
 	answers := strings.Split(strings.TrimSuffix(want, "\n"), "\n")
 	if len(rows) != len(specs) || len(answers) != len(specs) {
-		t.Fatal("mutant corpus lost input/answer correspondence")
+		test.Fatal("mutant corpus lost input/answer correspondence")
 	}
 	selected := make(map[int]bool)
 	for _, family := range families {
 		var indices []int
-		for i, spec := range specs {
+		for index, spec := range specs {
 			if spec.Label == family {
-				indices = append(indices, i)
+				indices = append(indices, index)
 			}
 		}
 		if len(indices) == 0 {
-			t.Fatalf("mutant %q: missing proving family %q", change.Name, family)
+			test.Fatalf("mutant %q: missing proving family %q", change.Name, family)
 		}
 		count := min(len(indices), 128)
-		for i := 0; i < count; i++ {
+		for index := 0; index < count; index++ {
 			position := 0
 			if count > 1 {
-				position = i * (len(indices) - 1) / (count - 1)
+				position = index * (len(indices) - 1) / (count - 1)
 			}
 			selected[indices[position]] = true
 		}
 	}
-	var input, expected strings.Builder
-	for i := range rows {
-		if selected[i] {
-			input.WriteString(rows[i] + "\n")
-			expected.WriteString(answers[i] + "\n")
+	var input strings.Builder
+	var expected strings.Builder
+	for index := range rows {
+		if selected[index] {
+			input.WriteString(rows[index] + "\n")
+			expected.WriteString(answers[index] + "\n")
 		}
 	}
 	// A distinct basename bypasses executeShards: these already are small units.
-	subset := filepath.Join(t.TempDir(), "witnesses.txt")
-	if err := os.WriteFile(subset, []byte(input.String()), 0644); err != nil {
-		t.Fatal(err)
+	subset := filepath.Join(test.TempDir(), "witnesses.txt")
+	if writeError := os.WriteFile(subset, []byte(input.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	t.Logf("%s: %d Go-oracle witnesses from %v", change.Name, len(selected), families)
+	test.Logf("%s: %d Go-oracle witnesses from %v", change.Name, len(selected), families)
 	return subset, expected.String()
 }

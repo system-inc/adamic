@@ -1,13 +1,12 @@
-// tailwind/tools/generate_variant/main.go:261; `(?:class|className)\s*=\s*"([^"\n{}$]+)"`
+// tailwind/no_deprecated_classes.go:106; `^object-left-top$`
 import { observe } from '../observe.a';
-const pattern = "(?:class|className)[ \\t\\n\\f\\r]*=[ \\t\\n\\f\\r]*\"([^\"\\n{}$]+)\"";
+const pattern = "^object-left-top(?![\\s\\S])";
 const flags = "gu";
 const regex = new RegExp(pattern, flags);
 observe(regex, "", 0);
 observe(regex, "🌍", 1);
 observe(regex, "TODO\n", 2);
 observe(regex, " TODO", 3);
-observe(regex, "class=\"A\"", 4);
-observe(regex, "xclass=\"A\"", 5);
-observe(regex, "class=\"A\"\n", 6);
-observe(regex, "className=\"flex-grow-2\"", 7);
+observe(regex, "object-left-top", 4);
+observe(regex, "xobject-left-top", 5);
+observe(regex, "object-left-top\n", 6);

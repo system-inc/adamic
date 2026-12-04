@@ -33,6 +33,5 @@ It was discarded; only the stable rerun is retained as final evidence.
 The removed adapter and expression proof can be inspected in Git history before
 the batch 4 ruling; the old receipt remains evidence/void-proof.log.txt.
 
-
 The local expression proof does not replace the full upstream oracle. Native
 compiler execution and unobserved lowering beyond diagnosed bodies are not claimed.

@@ -15,7 +15,7 @@ import (
 // held goes in as a Source[], and append's push stores a Source whose hidden label held's reads then take as
 // a Target's string: on main it lowered and native segfaulted where Node printed 5. The invariant-mutable rule
 // judged the write by assignability alone, which a Source passes; it now runs the hiding rule's walk in the
-// write direction too (writeHidesField, internal/lower/invariance.go), on a mutable container's element and a
+// write direction too (writeHidesField, internal/lower/lowering_invariance.go), on a mutable container's element and a
 // writable field alike. Each program's row says what it shows:
 //
 //   - stops: refused at compile time, in .ts and .a alike, where the stop holds the row's words: the lie
@@ -37,20 +37,33 @@ type genericSlotHidingRow struct{ kind, detail string }
 const invariantMutableFix = "make the wider type readonly (readonly T[], ReadonlyMap, readonly fields), which can't write; or copy the value ([...items], { ...item }) (adamic/invariant-mutable)"
 
 var genericSlotHidingRows = map[string]genericSlotHidingRow{
-	"append_lie.ts":           {kind: "stops", detail: genericSlotHidingDirectory + "/append_lie.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can write Source where Target is read; " + invariantMutableFix},
-	"append_lie.a":            {kind: "stops", detail: genericSlotHidingDirectory + "/append_lie.a:22:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can write Source where Target is read; " + invariantMutableFix},
-	"append_honest_source.ts": {kind: "stops", detail: genericSlotHidingDirectory + "/append_honest_source.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can write Source where Target is read; " + invariantMutableFix},
-	"field_lie.ts":            {kind: "stops", detail: genericSlotHidingDirectory + "/field_lie.ts:14:22: Adamic 0.1 refuses a value of type Holder seen as Loose, which can write Source where Target is read; " + invariantMutableFix},
-	"append_honest.ts":        {kind: "agrees"},
-	"readonly_view.ts":        {kind: "agrees"},
-	"infers_source.ts":        {kind: "diagnoses", detail: genericSlotHidingDirectory + "/infers_source.ts:21:21: error TS2339: Property 'label' does not exist on type 'Source'"},
+	"append_lie.ts": {kind: "stops", detail: genericSlotHidingDirectory +
+		"/append_lie.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
+		"write Source where Target is read; " +
+		invariantMutableFix},
+	"append_lie.a": {kind: "stops", detail: genericSlotHidingDirectory +
+		"/append_lie.a:22:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, which can " +
+		"write Source where Target is read; " +
+		invariantMutableFix},
+	"append_honest_source.ts": {kind: "stops", detail: genericSlotHidingDirectory +
+		"/append_honest_source.ts:26:8: Adamic 0.1 refuses a value of type Target[] seen as Source[] | undefined, " +
+		"which can write Source where Target is read; " +
+		invariantMutableFix},
+	"field_lie.ts": {kind: "stops", detail: genericSlotHidingDirectory +
+		"/field_lie.ts:14:22: Adamic 0.1 refuses a value of type Holder seen as Loose, which can write Source " +
+		"where Target is read; " +
+		invariantMutableFix},
+	"append_honest.ts": {kind: "agrees"},
+	"readonly_view.ts": {kind: "agrees"},
+	"infers_source.ts": {kind: "diagnoses", detail: genericSlotHidingDirectory +
+		"/infers_source.ts:21:21: error TS2339: Property 'label' does not exist on type 'Source'"},
 }
 
-func TestGenericSlotHiding(t *testing.T) {
-	t.Parallel()
-	entries, err := os.ReadDir(filepath.Join(repository, genericSlotHidingDirectory))
-	if err != nil {
-		t.Fatal(err)
+func TestGenericSlotHiding(test *testing.T) {
+	test.Parallel()
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, genericSlotHidingDirectory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -60,43 +73,51 @@ func TestGenericSlotHiding(t *testing.T) {
 		programs++
 		row, listed := genericSlotHidingRows[entry.Name()]
 		if !listed {
-			t.Errorf("%s has no row: say what it shows", entry.Name())
+			test.Errorf("%s has no row: say what it shows", entry.Name())
 			continue
 		}
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			path := genericSlotHidingDirectory + "/" + entry.Name()
-			absolute, err := filepath.Abs(filepath.Join(repository, path))
-			if err != nil {
-				t.Fatal(err)
+			absolute, absolutePathError := filepath.Abs(filepath.Join(repository, path))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			switch row.kind {
 			case "agrees":
-				loomViewsDAgrees(t, path)
+				loomViewsDAgrees(test, path)
 			case "stops":
-				_, err := lowered(t, absolute)
-				if err == nil {
-					t.Fatalf("lowered, want a stop holding %q", row.detail)
+				_, loweredError := lowered(test, absolute)
+				if loweredError == nil {
+					test.Fatalf("lowered, want a stop holding %q", row.detail)
 				}
-				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), ""); !strings.Contains(got, row.detail) {
-					t.Fatalf("stop: got %q, want one holding %q", got, row.detail)
+				if got := strings.ReplaceAll(
+					loweredError.Error(),
+					strings.TrimSuffix(absolute, path),
+					"",
+				); !strings.Contains(got, row.detail) {
+					test.Fatalf("stop: got %q, want one holding %q", got, row.detail)
 				}
 			case "diagnoses":
-				_, err := load.Load([]string{absolute})
+				_, loadError := load.Load([]string{absolute})
 				var checked *load.CheckError
-				if !errors.As(err, &checked) {
-					t.Fatalf("want tsc's %q, got %v", row.detail, err)
+				if !errors.As(loadError, &checked) {
+					test.Fatalf("want tsc's %q, got %v", row.detail, loadError)
 				}
-				if got := strings.ReplaceAll(err.Error(), strings.TrimSuffix(absolute, path), ""); !strings.Contains(got, row.detail) {
-					t.Fatalf("diagnostic: got %q, want one holding %q", got, row.detail)
+				if got := strings.ReplaceAll(
+					loadError.Error(),
+					strings.TrimSuffix(absolute, path),
+					"",
+				); !strings.Contains(got, row.detail) {
+					test.Fatalf("diagnostic: got %q, want one holding %q", got, row.detail)
 				}
 			default:
-				t.Fatalf("row kind %q", row.kind)
+				test.Fatalf("row kind %q", row.kind)
 			}
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != len(genericSlotHidingRows) {
-		t.Fatalf("found %d programs, want %d", programs, len(genericSlotHidingRows))
+		test.Fatalf("found %d programs, want %d", programs, len(genericSlotHidingRows))
 	}
 }

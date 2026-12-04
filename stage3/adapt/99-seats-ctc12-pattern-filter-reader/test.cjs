@@ -14,8 +14,7 @@ const ref = 'refs/stage3/' + path.basename(__dirname);
 const relative = 'src/compiler/checker.ts';
 
 function git(...args) {
-    return execFileSync('git', ['-C', tree, ...args],
-        { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    return execFileSync('git', ['-C', tree, ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 }
 function read(side) {
     return git('show', `${ref}-${side}:${relative}`);
@@ -26,7 +25,7 @@ function parse(text) {
     return source;
 }
 function named(parent, name) {
-    const nodes = parent.statements.filter(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
+    const nodes = parent.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === name);
     assert.equal(nodes.length, 1, name);
     return nodes[0];
 }
@@ -35,8 +34,10 @@ function inspect(text) {
     const owner = named(source, 'createTypeChecker');
     const filter = named(owner.body, 'removeStringLiteralsMatchedByTemplateLiterals');
     const reader = named(owner.body, 'isTypeMatchedByTemplateLiteralOrStringMapping');
-    const statements = filter.body.statements.filter(node => ts.isVariableStatement(node) &&
-        node.declarationList.declarations[0]?.name.getText(source) === 'templates');
+    const statements = filter.body.statements.filter(
+        (node) =>
+            ts.isVariableStatement(node) && node.declarationList.declarations[0]?.name.getText(source) === 'templates',
+    );
     assert.equal(statements.length, 1);
     const [statement] = statements;
     const initializer = statement.declarationList.declarations[0].initializer;
@@ -54,9 +55,11 @@ fs.mkdirSync(path.dirname(target), { recursive: true });
 
 function apply(text) {
     fs.writeFileSync(target, text);
-    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), scratch],
-        { encoding: 'utf8', timeout: 60000 });
-    if (result.error) throw result.error;
+    const result = spawnSync(process.execPath, [path.join(__dirname, 'adapt.cjs'), scratch], {
+        encoding: 'utf8',
+        timeout: 60000,
+    });
+    if(result.error) throw result.error;
     return { ...result, text: fs.readFileSync(target, 'utf8') };
 }
 function refuse(text, reason) {
@@ -70,7 +73,8 @@ function row(label, test) {
     try {
         test();
         console.log('PASS ' + label);
-    } catch (error) {
+    }
+    catch(error) {
         failures++;
         console.error('FAIL ' + label + ': ' + error.message.split('\n')[0]);
     }
@@ -78,8 +82,10 @@ function row(label, test) {
 
 try {
     row('family 200 site and reader', () => {
-        assert.equal(original.statement.getText(),
-            'const templates = filter(types, isPatternLiteralType) as (TemplateLiteralType | StringMappingType)[];');
+        assert.equal(
+            original.statement.getText(),
+            'const templates = filter(types, isPatternLiteralType) as (TemplateLiteralType | StringMappingType)[];',
+        );
         assert.equal(adapted.statement.getText(), 'const templates = filter(types, isPatternLiteralType);');
         assert(ts.isAsExpression(original.initializer));
         assert(ts.isCallExpression(adapted.initializer));
@@ -104,17 +110,22 @@ try {
     row('refuse replay', () => refuse(after, 'family 200 already adapted'));
     row('refuse drifted filter', () => {
         const cast = original.initializer;
-        const drift = before.slice(0, cast.getStart()) + cast.getText().replace('filter(types,', 'filter(types /* drift */,') +
+        const drift =
+            before.slice(0, cast.getStart()) +
+            cast.getText().replace('filter(types,', 'filter(types /* drift */,') +
             before.slice(cast.end);
         refuse(drift, 'family 200 templates statement drift');
     });
     row('refuse drifted reader', () => {
         const parameter = original.parameter;
-        const drift = before.slice(0, parameter.getStart()) + 'StringMappingType | TemplateLiteralType' +
+        const drift =
+            before.slice(0, parameter.getStart()) +
+            'StringMappingType | TemplateLiteralType' +
             before.slice(parameter.end);
         refuse(drift, 'family 200 reader declaration drift');
     });
-} finally {
+}
+finally {
     fs.rmSync(scratch, { recursive: true, force: true });
 }
 process.exitCode = Number(failures !== 0);

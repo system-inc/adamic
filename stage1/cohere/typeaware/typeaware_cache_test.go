@@ -14,20 +14,21 @@ import (
 	"github.com/system-inc/adamic/internal/toolchain"
 )
 
-// typeAwareBuildSetting is name as toolchain.Env sets it, the last setting winning as it does for a program run with
-// it: what a product's go build runs with, which the caller's own environment may not say. CC is unset on every Loom
-// box, so a key reading the caller's CC said nothing, while Env names clang and cgo ran it (Tests, Oct 12).
+// typeAwareBuildSetting is name as toolchain.Environment sets it, the last setting winning as it does for a program run
+// with it: what a product's go build runs with, which the caller's own environment may not say. CC is unset on every
+// Loom box, so a key reading the caller's CC said nothing, while Environment names clang and cgo ran it (Tests, Oct
+// 12).
 func typeAwareBuildSetting(name string) string {
-	environment := toolchain.Env()
-	for i := len(environment) - 1; i >= 0; i-- {
-		if value, ok := strings.CutPrefix(environment[i], name+"="); ok {
+	environment := toolchain.Environment()
+	for index := len(environment) - 1; index >= 0; index-- {
+		if value, ok := strings.CutPrefix(environment[index], name+"="); ok {
 			return value
 		}
 	}
 	return ""
 }
 
-// typeAwareBuildSettings are names as toolchain.Env sets them, each NAME=value, for a key's Flags.
+// typeAwareBuildSettings are names as toolchain.Environment sets them, each `NAME=value`, for a key's Flags.
 func typeAwareBuildSettings(names ...string) []string {
 	settings := make([]string, 0, len(names))
 	for _, name := range names {
@@ -45,50 +46,86 @@ func typeAwareCompilerReport(compiler string) string {
 	return buildcache.Tool(fields[0], append(fields[1:], "--version")...)
 }
 
-// typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under toolchain.Env, whose
-// cgo runs Env's CC, and the emitted C and native binaries, which native compiles with clang.
+// typeAwareSharedInputs keys a shared product: stage 0 and the checker archives, built by go under
+// toolchain.Environment, whose cgo runs Environment's CC, and the emitted C and native binaries, which native compiles
+// with clang.
 func typeAwareSharedInputs(key string) buildcache.Inputs {
 	return buildcache.Inputs{
-		Name:      "typeaware shared " + key,
-		Files:     []string{"go.mod", "go.work", "internal", "cmd/adamic", "bridge/tsgo", "stage1/cohere/typeaware", "stage1/typescript", "cohere/go.mod", "cohere/go.sum", "cohere/internal", "cohere/TypeScript/tsc"},
-		Flags:     append(typeAwareBuildSettings("CC", "CGO_CFLAGS", "CGO_LDFLAGS", "GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED"), "go build "+strings.Join(buildcache.ReproducibleGoFlags(), " ")),
-		Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), buildcache.CompilerReport("clang"), typeAwareCompilerReport(typeAwareBuildSetting("CC"))},
+		Name: "typeaware shared " + key,
+		Files: []string{
+			"go.mod",
+			"go.work",
+			"internal",
+			"cmd/adamic",
+			"bridge/tsgo",
+			"stage1/cohere/typeaware",
+			"stage1/typescript",
+			"cohere/go.mod",
+			"cohere/go.sum",
+			"cohere/internal",
+			"cohere/libraries/typescript/tsc",
+		},
+		Flags: append(
+			typeAwareBuildSettings("CC", "CGO_CFLAGS", "CGO_LDFLAGS", "GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED"),
+			"go build "+strings.Join(buildcache.ReproducibleGoFlags(), " "),
+		),
+		Toolchain: []string{
+			runtime.Version(),
+			buildcache.Tool("go", "version"),
+			buildcache.CompilerReport("clang"),
+			typeAwareCompilerReport(typeAwareBuildSetting("CC")),
+		},
 	}
 }
 
-// Every key whose go build runs cgo names the compiler that build runs: Env's clang where the caller sets no CC, and the
-// caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the volume
-// profile's (controls and corpus) are each asked. Not parallel: it sets CC. Mutant: the caller's CC in the key, which
-// is empty on a Loom box while cgo runs clang.
-func TestTypeAwareKeysNameTheBuildsCompiler(t *testing.T) {
+// Every key whose go build runs cgo names the compiler that build runs: Environment's clang where the caller sets no
+// CC, and the caller's where it does, so a changed compiler misses. The shared products, the volume guard's and the
+// volume profile's (controls and corpus) are each asked. Mutant: the caller's CC in the key, which is empty on a Loom
+// box while cgo runs clang.
+// Not parallel: it sets CC, which toolchain.Environment reads for every key and build in the process.
+func TestTypeAwareKeysNameTheBuildsCompiler(test *testing.T) {
 	keys := []struct {
 		name   string
 		inputs func() buildcache.Inputs
 	}{
 		{"shared", func() buildcache.Inputs { return typeAwareSharedInputs("compiler probe") }},
-		{"volume guard", func() buildcache.Inputs { return volumeGuardInputs(context.Background(), "compiler probe", false) }},
+		{
+			"volume guard",
+			func() buildcache.Inputs { return volumeGuardInputs(context.Background(), "compiler probe", false) },
+		},
 		{"volume profile", func() buildcache.Inputs {
-			return volumeProfileNativeInputs(volumeProfileHarness(t), "", "", false, "compiler probe")
+			return volumeProfileNativeInputs(volumeProfileHarness(test), "", "", false, "compiler probe")
 		}},
 	}
-	t.Setenv("CC", "")
-	if err := os.Unsetenv("CC"); err != nil {
-		t.Fatal(err)
+	test.Setenv("CC", "")
+	if unsetenvError := os.Unsetenv("CC"); unsetenvError != nil {
+		test.Fatal(unsetenvError)
 	}
 	unset := make([]buildcache.Inputs, len(keys))
 	// clang for the build's triple (toolchain.Compilers, #5xsd2ha).
 	clang, _ := toolchain.Compilers(os.Environ())
-	for i, key := range keys {
-		unset[i] = key.inputs()
-		if !slices.Contains(unset[i].Flags, "CC="+clang) {
-			t.Errorf("%s: with CC unset the key's flags %q don't name clang, which cgo runs", key.name, unset[i].Flags)
+	for index, key := range keys {
+		unset[index] = key.inputs()
+		if !slices.Contains(unset[index].Flags, "CC="+clang) {
+			test.Errorf(
+				"%s: with CC unset the key's flags %q don't name clang, which cgo runs",
+				key.name,
+				unset[index].Flags,
+			)
 		}
 	}
-	t.Setenv("CC", "cc")
-	for i, key := range keys {
+	test.Setenv("CC", "cc")
+	for index, key := range keys {
 		changed := key.inputs()
-		if !slices.Contains(changed.Flags, "CC=cc") || slices.Equal(changed.Flags, unset[i].Flags) || slices.Equal(changed.Toolchain, unset[i].Toolchain) {
-			t.Errorf("%s: a changed compiler keys the same: flags %q, toolchain %q", key.name, changed.Flags, changed.Toolchain)
+		if !slices.Contains(changed.Flags, "CC=cc") ||
+			slices.Equal(changed.Flags, unset[index].Flags) ||
+			slices.Equal(changed.Toolchain, unset[index].Toolchain) {
+			test.Errorf(
+				"%s: a changed compiler keys the same: flags %q, toolchain %q",
+				key.name,
+				changed.Flags,
+				changed.Toolchain,
+			)
 		}
 	}
 }
@@ -99,41 +136,41 @@ func TestTypeAwareKeysNameTheBuildsCompiler(t *testing.T) {
 func cachedTypeAwareProduct(key string, build func(string) (string, error)) (string, error) {
 	return sharedProduct("cached "+key, func(_ string) (string, error) {
 		inputs := typeAwareSharedInputs(key)
-		directory, err := buildcache.Get(inputs, func(directory string) error {
-			value, err := build(directory)
-			if err != nil {
-				return err
+		directory, getError := buildcache.Get(inputs, func(directory string) error {
+			value, buildError := build(directory)
+			if buildError != nil {
+				return buildError
 			}
 			record := struct {
 				Value string
 				File  bool
 			}{Value: value}
 			if filepath.IsAbs(value) {
-				relative, err := filepath.Rel(directory, value)
-				if err != nil {
-					return err
+				relative, relativePathError := filepath.Rel(directory, value)
+				if relativePathError != nil {
+					return relativePathError
 				}
 				record.Value, record.File = relative, true
 			}
-			data, err := json.Marshal(record)
-			if err != nil {
-				return err
+			data, encodeError := json.Marshal(record)
+			if encodeError != nil {
+				return encodeError
 			}
-			return os.WriteFile(filepath.Join(directory, "product.json"), data, 0644)
+			return os.WriteFile(filepath.Join(directory, "product.json"), data, 0o644)
 		})
-		if err != nil {
-			return "", err
+		if getError != nil {
+			return "", getError
 		}
-		data, err := os.ReadFile(filepath.Join(directory, "product.json"))
-		if err != nil {
-			return "", err
+		data, readError := os.ReadFile(filepath.Join(directory, "product.json"))
+		if readError != nil {
+			return "", readError
 		}
 		var record struct {
 			Value string
 			File  bool
 		}
-		if err := json.Unmarshal(data, &record); err != nil {
-			return "", err
+		if decodeError := json.Unmarshal(data, &record); decodeError != nil {
+			return "", decodeError
 		}
 		if record.File {
 			return filepath.Join(directory, record.Value), nil

@@ -14,20 +14,27 @@ import (
 )
 
 func main() {
-	root, err := os.Getwd()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "dependencies:", err)
+	root, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "dependencies:", workingDirectoryError)
 		os.Exit(1)
 	}
-	packages, err := compilercensus.Dependencies(root)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "dependencies:", err)
+	packages, dependenciesError := compilercensus.Dependencies(root)
+	if dependenciesError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "dependencies:", dependenciesError)
 		os.Exit(1)
 	}
-	encoded, err := json.MarshalIndent(map[string]any{"version": 1, "packages": packages}, "", "  ")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "dependencies:", err)
+	encoded, encodeError := json.MarshalIndent(map[string]any{"version": 1, "packages": packages}, "", "  ")
+	if encodeError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "dependencies:", encodeError)
 		os.Exit(1)
 	}
-	fmt.Println(string(encoded))
+	if _, printError := fmt.Println(string(encoded)); printError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "dependencies: writing the census:", printError)
+		os.Exit(1)
+	}
 }

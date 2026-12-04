@@ -13,8 +13,7 @@ lane/oracle worker configuration changed. Setup finished in 38.204s, nproc=5.
 Stock TypeScript 6.0.3 reports zero compiler diagnostics. Whole sys.ts emits
 byte-identical JavaScript. The actual emitted-source throw mutant fails equality.
 
-The latent census measures 36 -> 35 direct any sites, against main's original
-37. Refused=5157 and NotYet=1468 remain unchanged: a removed any blocker can expose
+The latent census measures 36 -> 35 direct any sites, against main's original 37. Refused=5157 and NotYet=1468 remain unchanged: a removed any blocker can expose
 another first error. The scanner removal was in c6ea4131. The timer return mutant
 restores `: any` only in an isolated copy of the actual declaration and measures
 36 sites again, exactly one extra function-return site. Its raw stream is retained.
@@ -28,7 +27,7 @@ The declaration guard has exactly the existing 222 sanctioned changes. This
 matches the previous main oracle. No public API or compiler edit was added.
 
 Commands: stock tsc.js -p TREE/src/compiler --noEmit; family-proof.cjs BEFORE AFTER
- timers OUTPUT; LATENT_ASSERT_NO_OUTPUT=1 /tmp/adaptation41-census TREE/src/compiler
- OUTPUT (control and actual-source mutant); census-report.py; bash stage3/lane/run.sh
- /workspace/adaptation41-timers-lane. Every command writes a log; raw logs, counts,
+timers OUTPUT; LATENT_ASSERT_NO_OUTPUT=1 /tmp/adaptation41-census TREE/src/compiler
+OUTPUT (control and actual-source mutant); census-report.py; bash stage3/lane/run.sh
+/workspace/adaptation41-timers-lane. Every command writes a log; raw logs, counts,
 proofs and lane report are under evidence/timers/. No whole-package gate was run.

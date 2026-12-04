@@ -74,57 +74,105 @@ export function prefixMatches(word: string, text: string): boolean {
 }
 export function segmentMatches(word: string, text: string): boolean {
     switch(word) {
-        case 'cwd': return cwdBoundary.test(text) || cwdCamel.test(text);
-        case 'dir': return dirBoundary.test(text) || dirCamel.test(text);
-        case 'env': return envBoundary.test(text) || envCamel.test(text);
-        case 'cli': return cliBoundary.test(text) || cliCamel.test(text);
-        case 'len': return lenBoundary.test(text) || lenCamel.test(text);
-        case 'seq': return seqBoundary.test(text) || seqCamel.test(text);
-        case 'db': return dbBoundary.test(text) || dbCamel.test(text);
-        case 'tx': return txBoundary.test(text) || txCamel.test(text);
-        case 'vars': return varsBoundary.test(text) || varsCamel.test(text);
-        case 'var': return varBoundary.test(text) || varCamel.test(text);
-        case 'buf': return bufBoundary.test(text) || bufCamel.test(text);
-        case 'tmp': return tmpBoundary.test(text) || tmpCamel.test(text);
-        case 'pkg': return pkgBoundary.test(text) || pkgCamel.test(text);
-        case 'src': return srcBoundary.test(text) || srcCamel.test(text);
-        case 'dst': return dstBoundary.test(text) || dstCamel.test(text);
-        case 'conn': return connBoundary.test(text) || connCamel.test(text);
-        case 'cmd': return cmdBoundary.test(text) || cmdCamel.test(text);
-        case 'cfg': return cfgBoundary.test(text) || cfgCamel.test(text);
-        case 'pos': return posBoundary.test(text) || posCamel.test(text);
-        case 'wg': return wgBoundary.test(text) || wgCamel.test(text);
-        case 'mu': return muBoundary.test(text) || muCamel.test(text);
-        case 'ch': return chBoundary.test(text) || chCamel.test(text);
-        case 'sb': return sbBoundary.test(text) || sbCamel.test(text);
-        default: return false;
+        case 'cwd':
+            return cwdBoundary.test(text) || cwdCamel.test(text);
+        case 'dir':
+            return dirBoundary.test(text) || dirCamel.test(text);
+        case 'env':
+            return envBoundary.test(text) || envCamel.test(text);
+        case 'cli':
+            return cliBoundary.test(text) || cliCamel.test(text);
+        case 'len':
+            return lenBoundary.test(text) || lenCamel.test(text);
+        case 'seq':
+            return seqBoundary.test(text) || seqCamel.test(text);
+        case 'db':
+            return dbBoundary.test(text) || dbCamel.test(text);
+        case 'tx':
+            return txBoundary.test(text) || txCamel.test(text);
+        case 'vars':
+            return varsBoundary.test(text) || varsCamel.test(text);
+        case 'var':
+            return varBoundary.test(text) || varCamel.test(text);
+        case 'buf':
+            return bufBoundary.test(text) || bufCamel.test(text);
+        case 'tmp':
+            return tmpBoundary.test(text) || tmpCamel.test(text);
+        case 'pkg':
+            return pkgBoundary.test(text) || pkgCamel.test(text);
+        case 'src':
+            return srcBoundary.test(text) || srcCamel.test(text);
+        case 'dst':
+            return dstBoundary.test(text) || dstCamel.test(text);
+        case 'conn':
+            return connBoundary.test(text) || connCamel.test(text);
+        case 'cmd':
+            return cmdBoundary.test(text) || cmdCamel.test(text);
+        case 'cfg':
+            return cfgBoundary.test(text) || cfgCamel.test(text);
+        case 'pos':
+            return posBoundary.test(text) || posCamel.test(text);
+        case 'wg':
+            return wgBoundary.test(text) || wgCamel.test(text);
+        case 'mu':
+            return muBoundary.test(text) || muCamel.test(text);
+        case 'ch':
+            return chBoundary.test(text) || chCamel.test(text);
+        case 'sb':
+            return sbBoundary.test(text) || sbCamel.test(text);
+        default:
+            return false;
     }
 }
 export function replaceSegment(word: string, text: string, replacement: string): string {
     switch(word) {
-        case 'cwd': return text.replace(cwdReplace, replacement + '$1');
-        case 'dir': return text.replace(dirReplace, replacement + '$1');
-        case 'env': return text.replace(envReplace, replacement + '$1');
-        case 'cli': return text.replace(cliReplace, replacement + '$1');
-        case 'len': return text.replace(lenReplace, replacement + '$1');
-        case 'seq': return text.replace(seqReplace, replacement + '$1');
-        case 'db': return text.replace(dbReplace, replacement + '$1');
-        case 'tx': return text.replace(txReplace, replacement + '$1');
-        case 'vars': return text.replace(varsReplace, replacement + '$1');
-        case 'var': return text.replace(varReplace, replacement + '$1');
-        case 'buf': return text.replace(bufReplace, replacement + '$1');
-        case 'tmp': return text.replace(tmpReplace, replacement + '$1');
-        case 'pkg': return text.replace(pkgReplace, replacement + '$1');
-        case 'src': return text.replace(srcReplace, replacement + '$1');
-        case 'dst': return text.replace(dstReplace, replacement + '$1');
-        case 'conn': return text.replace(connReplace, replacement + '$1');
-        case 'cmd': return text.replace(cmdReplace, replacement + '$1');
-        case 'cfg': return text.replace(cfgReplace, replacement + '$1');
-        case 'pos': return text.replace(posReplace, replacement + '$1');
-        case 'wg': return text.replace(wgReplace, replacement + '$1');
-        case 'mu': return text.replace(muReplace, replacement + '$1');
-        case 'ch': return text.replace(chReplace, replacement + '$1');
-        case 'sb': return text.replace(sbReplace, replacement + '$1');
-        default: return text;
+        case 'cwd':
+            return text.replace(cwdReplace, `${replacement}$1`);
+        case 'dir':
+            return text.replace(dirReplace, `${replacement}$1`);
+        case 'env':
+            return text.replace(envReplace, `${replacement}$1`);
+        case 'cli':
+            return text.replace(cliReplace, `${replacement}$1`);
+        case 'len':
+            return text.replace(lenReplace, `${replacement}$1`);
+        case 'seq':
+            return text.replace(seqReplace, `${replacement}$1`);
+        case 'db':
+            return text.replace(dbReplace, `${replacement}$1`);
+        case 'tx':
+            return text.replace(txReplace, `${replacement}$1`);
+        case 'vars':
+            return text.replace(varsReplace, `${replacement}$1`);
+        case 'var':
+            return text.replace(varReplace, `${replacement}$1`);
+        case 'buf':
+            return text.replace(bufReplace, `${replacement}$1`);
+        case 'tmp':
+            return text.replace(tmpReplace, `${replacement}$1`);
+        case 'pkg':
+            return text.replace(pkgReplace, `${replacement}$1`);
+        case 'src':
+            return text.replace(srcReplace, `${replacement}$1`);
+        case 'dst':
+            return text.replace(dstReplace, `${replacement}$1`);
+        case 'conn':
+            return text.replace(connReplace, `${replacement}$1`);
+        case 'cmd':
+            return text.replace(cmdReplace, `${replacement}$1`);
+        case 'cfg':
+            return text.replace(cfgReplace, `${replacement}$1`);
+        case 'pos':
+            return text.replace(posReplace, `${replacement}$1`);
+        case 'wg':
+            return text.replace(wgReplace, `${replacement}$1`);
+        case 'mu':
+            return text.replace(muReplace, `${replacement}$1`);
+        case 'ch':
+            return text.replace(chReplace, `${replacement}$1`);
+        case 'sb':
+            return text.replace(sbReplace, `${replacement}$1`);
+        default:
+            return text;
     }
 }

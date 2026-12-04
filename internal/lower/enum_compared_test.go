@@ -11,17 +11,17 @@ import (
 // admitted row is modeled on a tsc site that writes token() into a slot of a few members, and lowers; the
 // oracle holds each to Node (internal/oracle/enum_compared_test.go). Mutant: the call removed from
 // freshOrWidened, which refuses every row again (internal/oracle/testdata/enum_compared/mutants.md).
-func TestEnumComparedMemberLowers(t *testing.T) {
-	t.Parallel()
+func TestEnumComparedMemberLowers(test *testing.T) {
+	test.Parallel()
 	for _, name := range []string{"case_chain", "or_and", "and_chain", "conditional"} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			if _, err := lowerSourceAs(t, string(source), ".a"); err != nil {
-				t.Fatalf("want it lowered, got %v", err)
+			if _, lowerSourceAsError := lowerSourceAs(test, string(source), ".a"); lowerSourceAsError != nil {
+				test.Fatalf("want it lowered, got %v", lowerSourceAsError)
 			}
 		})
 	}
@@ -32,8 +32,8 @@ func TestEnumComparedMemberLowers(t *testing.T) {
 // statements (fallthrough), a read in an arrow made in the then-branch (arrow), and a default over the
 // open enum (default). Mutants, each red here (mutants.md): !== proving, let taken, the function boundary
 // walked past, and the fallthrough check dropped.
-func TestEnumComparedMemberStopsAreRefused(t *testing.T) {
-	t.Parallel()
+func TestEnumComparedMemberStopsAreRefused(test *testing.T) {
+	test.Parallel()
 	for name, want := range map[string]string{
 		"excluded":    "main.a:12:15: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
 		"let":         "main.a:13:15: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
@@ -41,15 +41,20 @@ func TestEnumComparedMemberStopsAreRefused(t *testing.T) {
 		"arrow":       "main.a:13:35: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.A | K.B; ",
 		"default":     "main.a:15:16: Adamic 0.1 refuses an unproven value assigned to a numeric literal or enum member slot K.B | K.C | K.D; ",
 	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			source, err := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
-			if err != nil {
-				t.Fatal(err)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			source, readError := os.ReadFile("../oracle/testdata/enum_compared/" + name + ".a")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			want += "compare with this literal and return that constant, or widen the slot to the whole numeric enum or number (adamic/enum-literal)"
-			if _, err := lowerSourceAs(t, string(source), ".a"); err == nil || !strings.HasSuffix(err.Error(), want) {
-				t.Fatalf("want %q, got %v", want, err)
+			want += "compare with this literal and return that constant, or widen the slot to the whole numeric enum " +
+				"or number (adamic/enum-literal)"
+			if _, lowerSourceAsError := lowerSourceAs(
+				test,
+				string(source),
+				".a",
+			); lowerSourceAsError == nil || !strings.HasSuffix(lowerSourceAsError.Error(), want) {
+				test.Fatalf("want %q, got %v", want, lowerSourceAsError)
 			}
 		})
 	}

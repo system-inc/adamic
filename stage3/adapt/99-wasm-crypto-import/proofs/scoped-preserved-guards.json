@@ -1,7 +1,7 @@
 {
-  "validateBindingsUnchanged": true,
-  "plannedProgramUnchanged": true,
-  "postCheckUnchanged": true,
-  "parseCheckUnchanged": true,
-  "sourceChangedCheckUnchanged": true
+    "validateBindingsUnchanged": true,
+    "plannedProgramUnchanged": true,
+    "postCheckUnchanged": true,
+    "parseCheckUnchanged": true,
+    "sourceChangedCheckUnchanged": true
 }

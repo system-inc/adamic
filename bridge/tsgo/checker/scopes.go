@@ -20,7 +20,7 @@ func scopeTables(out *fields, source *ast.Node) {
 			tables = append(tables, table{node, "locals", node.Locals()})
 		}
 		if node.Kind == ast.KindEnumDeclaration && node.Symbol() != nil {
-			tables = append(tables, table{node, "exports", node.Symbol().Exports})
+			tables = append(tables, table{node, "exports", node.Symbol().Exports()})
 		}
 		node.ForEachChild(func(child *ast.Node) bool { walk(child); return false })
 	}
@@ -32,7 +32,7 @@ func scopeTables(out *fields, source *ast.Node) {
 		out.number(uint64(table.node.Pos()))
 		out.number(uint64(table.node.End()))
 		var names []string
-		for name, symbol := range table.symbols {
+		for name, symbol := range table.symbols.All() {
 			if symbol != nil {
 				names = append(names, name)
 			}
@@ -40,11 +40,11 @@ func scopeTables(out *fields, source *ast.Node) {
 		sort.Strings(names)
 		out.number(uint64(len(names)))
 		for _, name := range names {
-			symbol := table.symbols[name]
+			symbol := table.symbols.Get(name)
 			out.text(name)
-			out.number(uint64(symbol.Flags))
-			out.number(uint64(len(symbol.Declarations)))
-			for _, declaration := range symbol.Declarations {
+			out.number(uint64(symbol.Flags()))
+			out.number(uint64(len(symbol.Declarations())))
+			for _, declaration := range symbol.Declarations() {
 				out.text(strings.TrimPrefix(declaration.Kind.String(), "Kind"))
 				out.number(uint64(declaration.Pos()))
 				out.number(uint64(declaration.End()))

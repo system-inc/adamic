@@ -9,13 +9,23 @@ Unit 1, `loadModuleFromExportsOrImports`, still has `T = object` and stays stopp
 Before:
 
 ```ts
-!hasProperty((rootPackageInfo = getPackageJsonInfo(packageDirectory, !nodeModulesDirectoryExists, state))?.contents.packageJsonContent ?? emptyArray, "exports")
+!hasProperty(
+    (rootPackageInfo = getPackageJsonInfo(packageDirectory, !nodeModulesDirectoryExists, state))?.contents
+        .packageJsonContent ?? emptyArray,
+    'exports',
+);
 ```
 
 After adding `let rootPackageJsonContent: PackageJsonPathFields | undefined;`:
 
 ```ts
-!((rootPackageJsonContent = (rootPackageInfo = getPackageJsonInfo(packageDirectory, !nodeModulesDirectoryExists, state))?.contents.packageJsonContent) !== undefined && hasProperty(rootPackageJsonContent, "exports"))
+!(
+    (rootPackageJsonContent = (rootPackageInfo = getPackageJsonInfo(
+        packageDirectory,
+        !nodeModulesDirectoryExists,
+        state,
+    ))?.contents.packageJsonContent) !== undefined && hasProperty(rootPackageJsonContent, 'exports')
+);
 ```
 
 - `adapter-structural-pins` uses the function, the local declaration and the exact own-property call and operand, with each node unique. The test checks the adapter's snapshot refs.

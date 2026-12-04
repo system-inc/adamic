@@ -24,21 +24,20 @@
 // LegacyEquivalents are the sets a character class has to close over.
 package unicodeproperties
 
-// tables.go (the properties of strings) and canonicalize_tables.go are generated
-// from the Unicode Character Database. TestVersionMatchesNode fails when the Node
-// the oracle runs has moved to a different Unicode version.
-//go:generate go run generate.go
+// tables.go and its tables_*.go siblings (the properties of strings) and canonicalize_tables.go and its
+// canonicalize_tables_*.go siblings are generated from the Unicode Character Database. TestVersionMatchesNode
+// fails when the Node the oracle runs has moved to a different Unicode version.
+//go:generate go run ./generate_tables
 
 import (
-	"sort"
 	"sync"
 
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // Version is the Unicode Character Database version every table here is from.
 // cohere's is the source: its code-point tables are the ones Lookup reads, and
-// generate.go writes the strings and Canonicalize tables from that version's
+// generate_tables writes the strings and Canonicalize tables from that version's
 // files. NodeUnicodeVersion is what process.versions.unicode prints for it
 // (Node says "17.0" for 17.0.0).
 const (
@@ -53,55 +52,6 @@ type Range struct {
 	End   uint32
 }
 
-// Set is a set of code points, including surrogates. Nil is empty.
-type Set struct {
-	Ranges []Range
-}
-
-// Contains reports whether codePoint is in the set. Values outside 0..U+10FFFF
-// are not, and a negative rune is not a code point.
-func (s *Set) Contains(codePoint rune) bool {
-	if s == nil || codePoint < 0 || codePoint > 0x10FFFF {
-		return false
-	}
-	cp := uint32(codePoint)
-	ranges := s.Ranges
-	lo, hi := 0, len(ranges)
-	for lo < hi {
-		mid := (lo + hi) / 2
-		if ranges[mid].End < cp {
-			lo = mid + 1
-		} else {
-			hi = mid
-		}
-	}
-	return lo < len(ranges) && ranges[lo].Start <= cp
-}
-
-// Complement is the set of code points from 0 to U+10FFFF that are not in s.
-// That is what \P matches when \p matches s.
-func (s *Set) Complement() *Set {
-	ranges := []Range(nil)
-	if s != nil {
-		ranges = s.Ranges
-	}
-	var out []Range
-	next := uint32(0)
-	for _, r := range ranges {
-		if r.Start > next {
-			out = append(out, Range{Start: next, End: r.Start - 1})
-		}
-		if r.End == 0x10FFFF {
-			return &Set{Ranges: out}
-		}
-		next = r.End + 1
-	}
-	if next <= 0x10FFFF {
-		out = append(out, Range{Start: next, End: 0x10FFFF})
-	}
-	return &Set{Ranges: out}
-}
-
 // Kind distinguishes a property that matches code points from one that matches
 // strings (the v flag's RGI_Emoji and its kin).
 type Kind int
@@ -111,37 +61,26 @@ const (
 	KindStrings
 )
 
-// Property is one resolved \p{...} escape. Every spelling of one property
-// resolves to the same Set, or for a property of strings the same Sequences,
-// so that identity is the property's: "gc=Ll" and "Lowercase_Letter" share a
-// Set, and "sc=Latin" and "scx=Latin" do not.
-type Property struct {
-	Kind Kind
-	// Set is non-nil for KindCodePoints. Callers must not modify it.
-	Set *Set
-	// Sequences is non-nil for KindStrings: each string is one sequence the
-	// property matches, sorted in code-point order. Callers must not modify it.
-	Sequences []string
-}
-
-// Contains reports whether a code point is in a code-point property.
-func (p Property) Contains(codePoint rune) bool {
-	if p.Kind != KindCodePoints {
-		return false
+// codePointSets is each of cohere's properties as a Set, keyed by the address
+// of its first range. cohere's spellings of one property share its ranges, so
+// they share one Set here. Its ranges are cohere's, sorted and disjoint, and
+// cohere merges adjacent ones, which is what a Set needs (TestSetBoundaries
+// fails the day one isn't). Made once, on the first Lookup.
+var codePointSets = sync.OnceValue(func() map[*cohere.Range]*Set {
+	sets := map[*cohere.Range]*Set{}
+	for _, name := range cohere.Names() {
+		property, _ := cohere.Lookup(name)
+		if len(property.Ranges) == 0 || sets[&property.Ranges[0]] != nil {
+			continue
+		}
+		set := &Set{Ranges: make([]Range, len(property.Ranges))}
+		for index, interval := range property.Ranges {
+			set.Ranges[index] = Range{Start: uint32(interval.Lo), End: uint32(interval.Hi)}
+		}
+		sets[&property.Ranges[0]] = set
 	}
-	return p.Set.Contains(codePoint)
-}
-
-// ContainsSequence reports whether text is one of a string property's sequences.
-func (p Property) ContainsSequence(text string) bool {
-	if p.Kind != KindStrings {
-		return false
-	}
-	i := sort.Search(len(p.Sequences), func(i int) bool {
-		return p.Sequences[i] >= text
-	})
-	return i < len(p.Sequences) && p.Sequences[i] == text
-}
+	return sets
+})
 
 // Lookup resolves the text inside \p{...}. unicodeSets is true for a pattern
 // with the v flag; properties of strings exist only then.
@@ -170,6 +109,8 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 		// disagreeing, and it stops here by name rather than as a nil Set read
 		// far from the cause (TestEveryNameHasASet).
 		if set == nil {
+			// Invariant: cohere's Lookup and Names read one table, and TestEveryNameHasASet holds every spelling
+			// Lookup takes to a Set.
 			panic("unicodeproperties: cohere's Lookup takes " + expression + ", which its Names doesn't list")
 		}
 		return Property{Kind: KindCodePoints, Set: set}, true
@@ -181,24 +122,3 @@ func Lookup(expression string, unicodeSets bool) (Property, bool) {
 	}
 	return Property{}, false
 }
-
-// codePointSets is each of cohere's properties as a Set, keyed by the address
-// of its first range. cohere's spellings of one property share its ranges, so
-// they share one Set here. Its ranges are cohere's, sorted and disjoint, and
-// cohere merges adjacent ones, which is what a Set needs (TestSetBoundaries
-// fails the day one isn't). Made once, on the first Lookup.
-var codePointSets = sync.OnceValue(func() map[*cohere.Range]*Set {
-	sets := map[*cohere.Range]*Set{}
-	for _, name := range cohere.Names() {
-		property, _ := cohere.Lookup(name)
-		if len(property.Ranges) == 0 || sets[&property.Ranges[0]] != nil {
-			continue
-		}
-		set := &Set{Ranges: make([]Range, len(property.Ranges))}
-		for index, interval := range property.Ranges {
-			set.Ranges[index] = Range{Start: uint32(interval.Lo), End: uint32(interval.Hi)}
-		}
-		sets[&property.Ranges[0]] = set
-	}
-	return sets
-})

@@ -6,39 +6,54 @@ import (
 	"testing"
 )
 
-func TestLatentRelationOverflowHooksAndProductionWording(t *testing.T) {
-	t.Parallel()
-	// Reads: internal/lower/lower.go
-	main, err := readMainLower("lower.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	helper, err := os.ReadFile("../relation_overflow.go.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestLatentRelationOverflowHooksAndProductionWording(test *testing.T) {
+	test.Parallel()
+	// Reads: internal/lower/*.go
+	main := readMainLowerDeclaring(test, "lowering", "relationOverflowStop")
+	helper, readError := os.ReadFile("../relation_overflow.go.txt")
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	const wording = `"a type relation the checker gave up on as too complex, whose answer lowering read (" + overflow + ")"`
 	if strings.Count(main, wording) != 1 {
-		t.Fatal("production overflow NotYet wording changed; reconcile the census finding")
+		test.Fatal("production overflow NotYet wording changed; reconcile the census finding")
 	}
 	if !strings.Contains(string(helper), strings.ReplaceAll(wording, "overflow", "answer")) {
-		t.Fatal("census does not use production overflow NotYet wording")
+		test.Fatal("census does not use production overflow NotYet wording")
 	}
 	for file, needles := range map[string][]string{
-		"../relation_overflow.go.txt": {"program.RelationOverflow(typeChecker)", "finding.PieceAtom = latentPieceOrigin", "report.Findings = append"},
-		"../lower.go.txt":             {"relations := latentRelationReport(ctx, program)", "relations.End = latentReadRelationOverflow(ctx, program)", "relations.Complete(records)", "latentCheckUnitRelation(program, checker, &unit)"},
-		"../units.go.txt":             {"latentCheckUnitRelation(program, checker, &unit)"},
-		"../speculative.go.txt":       {"latentCheckUnitRelation(program, checker, &unit)"},
-		"../main.go.txt":              {`"relation_overflow": relations`, `"findings": relations.Findings`, "writeRecord(header)", `"status": "relation_report"`},
-		"../make_overlay.py":          {"'internal/lower/latent_relation_overflow.go'", "territory.glob('relation_*_test.go.txt')", "template.name.removesuffix('.txt')"},
+		"../relation_overflow.go.txt": {
+			"program.RelationOverflow(typeChecker)",
+			"finding.PieceAtom = latentPieceOrigin",
+			"report.Findings = append",
+		},
+		"../lower.go.txt": {
+			"relations := latentRelationReport(ctx, program)",
+			"relations.End = latentReadRelationOverflow(ctx, program)",
+			"relations.Complete(records)",
+			"latentCheckUnitRelation(program, checker, &unit)",
+		},
+		"../units.go.txt":       {"latentCheckUnitRelation(program, checker, &unit)"},
+		"../speculative.go.txt": {"latentCheckUnitRelation(program, checker, &unit)"},
+		"../main.go.txt": {
+			`"relation_overflow": relations`,
+			`"findings": relations.Findings`,
+			"writeRecord(header)",
+			`"status": "relation_report"`,
+		},
+		"../make_overlay.py": {
+			"'internal/lower/latent_relation_overflow.go'",
+			"territory.glob('relation_*_test.go.txt')",
+			"template.name.removesuffix('.txt')",
+		},
 	} {
-		source, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		for _, needle := range needles {
 			if strings.Count(string(source), needle) != 1 {
-				t.Errorf("%s: missing or repeated overflow hook %q", file, needle)
+				test.Errorf("%s: missing or repeated overflow hook %q", file, needle)
 			}
 		}
 	}

@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -14,14 +15,14 @@ import (
 
 func clean(source []byte) ([]byte, error) {
 	fs := token.NewFileSet()
-	file, err := parser.ParseFile(fs, "overlay.go", source, parser.ParseComments)
-	if err != nil {
-		return nil, err
+	file, parseFileError := parser.ParseFile(fs, "overlay.go", source, parser.ParseComments)
+	if parseFileError != nil {
+		return nil, parseFileError
 	}
 	for _, spec := range append(file.Imports[:0:0], file.Imports...) {
-		path, err := strconv.Unquote(spec.Path.Value)
-		if err != nil {
-			return nil, err
+		path, unquoteError := strconv.Unquote(spec.Path.Value)
+		if unquoteError != nil {
+			return nil, unquoteError
 		}
 		// Blank and dot imports cannot be judged by selector use; preserve their semantics.
 		if spec.Name != nil && (spec.Name.Name == "_" || spec.Name.Name == ".") {
@@ -36,24 +37,34 @@ func clean(source []byte) ([]byte, error) {
 		}
 	}
 	var output bytes.Buffer
-	if err := format.Node(&output, fs, file); err != nil {
-		return nil, err
+	if nodeError := format.Node(&output, fs, file); nodeError != nil {
+		return nil, nodeError
 	}
 	return output.Bytes(), nil
 }
 
 func main() {
-	for _, path := range os.Args[1:] {
-		source, err := os.ReadFile(path)
-		if err != nil {
-			panic(err)
+	if runError := run(os.Args[1:]); runError != nil {
+		// Ignored: exit 1 already reports the failure, and stderr is the only place left to say why.
+		fmt.Fprintln(os.Stderr, "importclean:", runError)
+		os.Exit(1)
+	}
+}
+
+// run cleans each file at paths in place, stopping at the first it can't read, clean or write back.
+func run(paths []string) error {
+	for _, path := range paths {
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
-		output, err := clean(source)
-		if err != nil {
-			panic(err)
+		output, cleanError := clean(source)
+		if cleanError != nil {
+			return fmt.Errorf("%s: %w", path, cleanError)
 		}
-		if err := os.WriteFile(path, output, 0600); err != nil {
-			panic(err)
+		if writeError := os.WriteFile(path, output, 0o600); writeError != nil {
+			return writeError
 		}
 	}
+	return nil
 }

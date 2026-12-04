@@ -1,7 +1,5 @@
 package ir
 
-import "strings"
-
 // DynamicKeyedStop is one of the places a run-time key read (DynamicKeyedProperty) stops, naming why,
 // where the representation can't answer as Node does. Each backend's stop prints its Message and then
 // " (reading 'key')", so the two stop byte for byte alike. This table is the only one: the JavaScript
@@ -70,32 +68,6 @@ var DynamicKeyedPrototypeNames = append([]string{"constructor", "__proto__"}, Dy
 type DynamicKeyedFunction struct {
 	Name   string
 	Length int
-}
-
-// DynamicKeyedFunctions are such functions, in a table's order.
-type DynamicKeyedFunctions []DynamicKeyedFunction
-
-// Names are the functions' names, in order.
-func (functions DynamicKeyedFunctions) Names() []string {
-	names := []string{}
-	for _, function := range functions {
-		names = append(names, function.Name)
-	}
-	return names
-}
-
-// NodeNames are the names Node gives the functions, in order: each one's key, but constructor's, which
-// is the constructor's own name.
-func (functions DynamicKeyedFunctions) NodeNames(constructor string) []string {
-	names := []string{}
-	for _, function := range functions {
-		if function.Name == "constructor" {
-			names = append(names, constructor)
-		} else {
-			names = append(names, function.Name)
-		}
-	}
-	return names
 }
 
 // DynamicKeyedObjectNodeNames are the names Node gives Object and then Object.prototype's ten methods
@@ -186,9 +158,18 @@ var DynamicKeyedStatsNodeNames = []string{"Stats", "", "", "", "", "", "", "", "
 // static read of one goes through its own host function (StatsFieldOperations), which the wasm32
 // build refuses by name. TestDynamicKeyedStatsFieldNamesAreNodes holds each to one of the pinned
 // Node's fields, in Node's order.
-var DynamicKeyedStatsFieldNames = []string{"mode", "uid", "gid", "rdev", "blksize", "blocks", "birthtimeMs", "birthtime"}
+var DynamicKeyedStatsFieldNames = []string{
+	"mode",
+	"uid",
+	"gid",
+	"rdev",
+	"blksize",
+	"blocks",
+	"birthtimeMs",
+	"birthtime",
+}
 
-// StatsFieldOperations are the NodeFSFile operations a static read of each of
+// StatsFieldOperations are the NodeFsFile operations a static read of each of
 // DynamicKeyedStatsFieldNames lowers to: natively adamic_fs_file_<operation>, which reads the slot,
 // and which wasm32-wasi's build refuses by that name (internal/native's wasiHostRefusals).
 var StatsFieldOperations = map[string]string{
@@ -206,22 +187,14 @@ var DynamicKeyedErrorNames = []string{"stack", "cause", "errno", "syscall", "pat
 
 // ErrorOwnKeyStopNames keeps own-key tests aligned where Node and native Error shapes differ.
 // The own-key table answers stack before this list is consulted.
-var ErrorOwnKeyStopNames = []string{"cause", "errno", "syscall", "path", "dest", "toString", "constructor", "info", "requireStack"}
-
-// DynamicKeyedMethodNames are the names a class's method table holds, the inherited ones included, as
-// both backends judge a run-time key against them: Methods by MethodName, less a getter's or a
-// setter's own entry, which the class's accessors answer.
-func (p *Program) DynamicKeyedMethodNames(class int) []string {
-	names := []string{}
-	for _, method := range p.Classes[class-1].Methods {
-		if method < 0 {
-			continue
-		}
-		name := p.Functions[method].MethodName
-		if strings.HasPrefix(name, "$get:") || strings.HasPrefix(name, "$set:") {
-			continue
-		}
-		names = append(names, name)
-	}
-	return names
+var ErrorOwnKeyStopNames = []string{
+	"cause",
+	"errno",
+	"syscall",
+	"path",
+	"dest",
+	"toString",
+	"constructor",
+	"info",
+	"requireStack",
 }

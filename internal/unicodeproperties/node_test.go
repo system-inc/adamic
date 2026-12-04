@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/system-inc/adamic/internal/toolchain"
-	cohere "github.com/system-inc/cohere/unicode_properties"
+	cohere "github.com/system-inc/cohere/modules/unicode_properties"
 )
 
 // nodeScanner is one Node process. It builds a string of every code point, split
@@ -142,26 +142,35 @@ for (const line of lines) {
 }
 `
 
-func TestVersionMatchesNode(t *testing.T) {
-	t.Parallel()
-	version, unicode := nodeVersion(t)
+func TestVersionMatchesNode(test *testing.T) {
+	test.Parallel()
+	version, unicode := nodeVersion(test)
 	if !strings.HasPrefix(version, "v24.") {
-		t.Fatalf("node is %s, want Node 24 (the oracle this package was built against)", version)
+		test.Fatalf("node is %s, want Node 24 (the oracle this package was built against)", version)
 	}
 	if unicode != NodeUnicodeVersion {
-		t.Fatalf("Node reports Unicode %s, tables are %s (%s): rerun go generate", unicode, NodeUnicodeVersion, Version)
+		test.Fatalf(
+			"Node reports Unicode %s, tables are %s (%s): rerun go generate",
+			unicode,
+			NodeUnicodeVersion,
+			Version,
+		)
 	}
 }
 
-func nodeVersion(t *testing.T) (string, string) {
-	t.Helper()
-	output, err := toolchain.Command("node", "--print", "process.version + \" \" + process.versions.unicode").Output()
-	if err != nil {
-		t.Fatal(err)
+func nodeVersion(test *testing.T) (string, string) {
+	test.Helper()
+	output, outputError := toolchain.Command(
+		"node",
+		"--print",
+		"process.version + \" \" + process.versions.unicode",
+	).Output()
+	if outputError != nil {
+		test.Fatal(outputError)
 	}
 	fields := strings.Fields(string(output))
 	if len(fields) != 2 {
-		t.Fatalf("node version line %q", output)
+		test.Fatalf("node version line %q", output)
 	}
 	return fields[0], fields[1]
 }
@@ -172,7 +181,7 @@ func nodeVersion(t *testing.T) (string, string) {
 //
 // Not parallel: it runs Node over every code point of every property, and the
 // two workers below already use both cores.
-func TestNodeAgrees(t *testing.T) {
+func TestNodeAgrees(test *testing.T) {
 	expressions := cohere.Names()
 	// Each Node process pays about 0.3 s on one core to build every code point and self-check before its first
 	// expression, so four batches instead of twenty-two do the same scans with that cost paid four times. A batch of
@@ -193,11 +202,9 @@ func TestNodeAgrees(t *testing.T) {
 		sample     []uint32
 		detail     string
 	}
-	var (
-		mu       sync.Mutex
-		problems []disagreement
-		checked  int
-	)
+	var mutex sync.Mutex
+	var problems []disagreement
+	var checked int
 	jobs := make(chan []string)
 	var workers sync.WaitGroup
 	for worker := 0; worker < 2; worker++ {
@@ -205,11 +212,11 @@ func TestNodeAgrees(t *testing.T) {
 		go func() {
 			defer workers.Done()
 			for batch := range jobs {
-				got, err := runScanner(batch)
-				mu.Lock()
-				if err != nil {
-					problems = append(problems, disagreement{detail: err.Error()})
-					mu.Unlock()
+				got, runScannerError := runScanner(batch)
+				mutex.Lock()
+				if runScannerError != nil {
+					problems = append(problems, disagreement{detail: runScannerError.Error()})
+					mutex.Unlock()
 					continue
 				}
 				checked += len(batch)
@@ -221,7 +228,10 @@ func TestNodeAgrees(t *testing.T) {
 					}
 					ranges, ok := got[expression]
 					if !ok {
-						problems = append(problems, disagreement{expression: expression, detail: "node produced no answer"})
+						problems = append(
+							problems,
+							disagreement{expression: expression, detail: "node produced no answer"},
+						)
 						continue
 					}
 					if rangesEqual(property.Set.Ranges, ranges) {
@@ -230,7 +240,7 @@ func TestNodeAgrees(t *testing.T) {
 					count, sample := differences(property.Set.Ranges, ranges)
 					problems = append(problems, disagreement{expression: expression, count: count, sample: sample})
 				}
-				mu.Unlock()
+				mutex.Unlock()
 			}
 		}()
 	}
@@ -241,30 +251,37 @@ func TestNodeAgrees(t *testing.T) {
 	workers.Wait()
 
 	codePoints := len(expressions) * (0x10FFFF + 1)
-	fmt.Printf("node code point check: %d expressions x %d code points = %d, disagreements %d\n",
-		len(expressions), 0x10FFFF+1, codePoints, len(problems))
+	if _, printError := fmt.Printf("node code point check: %d expressions x %d code points = %d, disagreements %d\n",
+		len(expressions), 0x10FFFF+1, codePoints, len(problems)); printError != nil {
+		test.Error(printError)
+	}
 	if checked != len(expressions) && len(problems) == 0 {
-		t.Fatalf("checked %d expressions, want %d", checked, len(expressions))
+		test.Fatalf("checked %d expressions, want %d", checked, len(expressions))
 	}
 	for _, problem := range problems {
 		if problem.detail != "" && problem.expression == "" {
-			t.Error(problem.detail)
+			test.Error(problem.detail)
 			continue
 		}
 		if problem.detail != "" {
-			t.Errorf("\\p{%s}: %s", problem.expression, problem.detail)
+			test.Errorf("\\p{%s}: %s", problem.expression, problem.detail)
 			continue
 		}
-		t.Errorf("\\p{%s}: %d code points disagree, first %s", problem.expression, problem.count, formatPoints(problem.sample))
+		test.Errorf(
+			"\\p{%s}: %d code points disagree, first %s",
+			problem.expression,
+			problem.count,
+			formatPoints(problem.sample),
+		)
 	}
 }
 
-func rangesEqual(a, b []Range) bool {
-	if len(a) != len(b) {
+func rangesEqual(left, right []Range) bool {
+	if len(left) != len(right) {
 		return false
 	}
-	for index := range a {
-		if a[index] != b[index] {
+	for index := range left {
+		if left[index] != right[index] {
 			return false
 		}
 	}
@@ -297,30 +314,32 @@ func formatPoints(points []uint32) string {
 }
 
 func runScanner(expressions []string) (map[string][]Range, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	command := nodeEval(ctx, nodeScanner)
+	command := nodeEval(timeoutContext, nodeScanner)
 	command.Stdin = strings.NewReader(strings.Join(expressions, "\n") + "\n")
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	if err := command.Run(); err != nil {
-		return nil, fmt.Errorf("node scanner: %v\n%s", err, stderr.String())
+	if runError := command.Run(); runError != nil {
+		return nil, fmt.Errorf("node scanner: %w\n%s", runError, stderr.String())
 	}
 	return parseRanges(stdout.String())
 }
 
 // nodeEval is node --eval script, killed when ctx ends: toolchain.Command's program and environment, under a context
-// toolchain.Command has no form for. A node toolchain.Path can't resolve fails as the command starts, with Path's error.
-func nodeEval(ctx context.Context, script string) *exec.Cmd {
-	path, err := toolchain.Path("node")
-	if err != nil {
-		command := exec.CommandContext(ctx, "node", "--eval", script)
-		command.Err = err
+// toolchain.Command has no form for. A node toolchain.Path can't resolve fails as the command starts, with Path's
+// error.
+func nodeEval(callerContext context.Context, script string) *exec.Cmd {
+	path, pathError := toolchain.Path("node")
+	if pathError != nil {
+		command := exec.CommandContext(callerContext, "node", "--eval", script)
+		command.Err = pathError
 		return command
 	}
-	command := exec.CommandContext(ctx, path, "--eval", script)
-	command.Env = toolchain.Env()
+	command := exec.CommandContext(callerContext, path, "--eval", script)
+	command.Env = toolchain.Environment()
 	return command
 }
 
@@ -354,19 +373,19 @@ func parseRanges(output string) (map[string][]Range, error) {
 			if len(fields) != 2 {
 				return nil, fmt.Errorf("range line %q", line)
 			}
-			start, err := strconv.ParseUint(fields[0], 16, 32)
-			if err != nil {
-				return nil, err
+			start, parseError := strconv.ParseUint(fields[0], 16, 32)
+			if parseError != nil {
+				return nil, parseError
 			}
-			end, err := strconv.ParseUint(fields[1], 16, 32)
-			if err != nil {
-				return nil, err
+			end, parseError := strconv.ParseUint(fields[1], 16, 32)
+			if parseError != nil {
+				return nil, parseError
 			}
 			ranges = append(ranges, Range{Start: uint32(start), End: uint32(end)})
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return nil, err
+	if scanError := scanner.Err(); scanError != nil {
+		return nil, scanError
 	}
 	if open {
 		return nil, fmt.Errorf("expression %s was not closed", expression)
@@ -374,8 +393,8 @@ func parseRanges(output string) (map[string][]Range, error) {
 	return parsed, nil
 }
 
-func TestNodeStringProperties(t *testing.T) {
-	t.Parallel()
+func TestNodeStringProperties(test *testing.T) {
+	test.Parallel()
 	var input strings.Builder
 	total := 0
 	for _, name := range []string{
@@ -389,7 +408,7 @@ func TestNodeStringProperties(t *testing.T) {
 	} {
 		property, ok := Lookup(name, true)
 		if !ok {
-			t.Fatalf("Lookup %s", name)
+			test.Fatalf("Lookup %s", name)
 		}
 		fmt.Fprintf(&input, "%s\n", name)
 		for _, sequence := range property.Sequences {
@@ -405,20 +424,32 @@ func TestNodeStringProperties(t *testing.T) {
 		input.WriteString(".\n")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	command := nodeEval(ctx, nodeStrings)
+	command := nodeEval(timeoutContext, nodeStrings)
 	command.Stdin = strings.NewReader(input.String())
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
-	if err := command.Run(); err != nil {
-		t.Fatalf("node strings: %v\n%s", err, stderr.String())
+	if runError := command.Run(); runError != nil {
+		test.Fatalf("node strings: %v\n%s", runError, stderr.String())
 	}
 	answers := strings.Fields(stdout.String())
-	fmt.Printf("node string-property check: %d sequences, disagreements %d\n", total, countNot(answers, "1"))
+	if _, printError := fmt.Printf(
+		"node string-property check: %d sequences, disagreements %d\n",
+		total,
+		countNot(answers, "1"),
+	); printError != nil {
+		test.Error(printError)
+	}
 	if len(answers) != total {
-		t.Fatalf("node answered %d lines, want %d\n%s", len(answers), total, stdout.String()[:smaller(400, stdout.Len())])
+		test.Fatalf(
+			"node answered %d lines, want %d\n%s",
+			len(answers),
+			total,
+			stdout.String()[:smaller(400, stdout.Len())],
+		)
 	}
 	var disagreed int
 	cursor := 0
@@ -431,14 +462,14 @@ func TestNodeStringProperties(t *testing.T) {
 			if answers[cursor] != "1" {
 				disagreed++
 				if disagreed <= 12 {
-					t.Errorf("\\p{%s} does not match %q (node said %s)", name, sequence, answers[cursor])
+					test.Errorf("\\p{%s} does not match %q (node said %s)", name, sequence, answers[cursor])
 				}
 			}
 			cursor++
 		}
 	}
 	if disagreed > 12 {
-		t.Errorf("%d sequences disagreed", disagreed)
+		test.Errorf("%d sequences disagreed", disagreed)
 	}
 }
 
@@ -452,9 +483,9 @@ func countNot(answers []string, want string) int {
 	return count
 }
 
-func smaller(a, b int) int {
-	if a < b {
-		return a
+func smaller(left, right int) int {
+	if left < right {
+		return left
 	}
-	return b
+	return right
 }

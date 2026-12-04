@@ -23,8 +23,8 @@ var updateSerialBaseline = flag.Bool("update-serial-baseline", false, "rewrite t
 // the lane runs this test on the merged tree (lane-checks.py), so a violator is refused at its own landing.
 const enforceParallelRule = true
 
-func TestEveryTestIsParallelOrSaysWhy(t *testing.T) {
-	t.Parallel()
+func TestEveryTestIsParallelOrSaysWhy(test *testing.T) {
+	test.Parallel()
 	// Reads: stage1/cohere/typeaware/volume_test.go
 	// Reads: internal/native/normalize_test.go
 	// Reads: internal/native/string_index_test.go
@@ -33,87 +33,100 @@ func TestEveryTestIsParallelOrSaysWhy(t *testing.T) {
 	// Reads: stage1/cohere/css/print_test.go
 	// Reads: stage1/cohere/lint/lint_test.go
 	// Reads: *_test.go
-	root := parallelCheckRoot(t)
+	root := parallelCheckRoot(test)
 	failures := make(map[string]bool)
 	tests := 0
-	err := parallelCheckEachTest(root, func(rel string, fn *ast.FuncDecl, param string, positions *token.FileSet, lines []string) {
+	parallelCheckEachTestError := parallelCheckEachTest(root, func(
+		rel string,
+		function *ast.FuncDecl,
+		parameter string,
+		positions *token.FileSet,
+		lines []string,
+	) {
 		tests++
-		if parallelCheckFirstStatement(fn, param) || parallelCheckReason(fn, positions, lines) {
+		if parallelCheckFirstStatement(function, parameter) || parallelCheckReason(function, positions, lines) {
 			return
 		}
-		failures[rel+"\t"+fn.Name.Name] = true
+		failures[rel+"\t"+function.Name.Name] = true
 	})
-	if err != nil {
-		t.Fatal(err)
+	if parallelCheckEachTestError != nil {
+		test.Fatal(parallelCheckEachTestError)
 	}
 	keys := make([]string, 0, len(failures))
 	for key := range failures {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	t.Logf("checked %d top-level tests; %d fail the parallel rule", tests, len(keys))
+	test.Logf("checked %d top-level tests; %d fail the parallel rule", tests, len(keys))
 	baselinePath := filepath.Join(root, "cmd", "adamic-gate", "parallelcensus", "testdata", "serial-baseline.txt")
 	if *updateSerialBaseline {
-		if err := os.MkdirAll(filepath.Dir(baselinePath), 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(baselinePath), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 		content := strings.Join(keys, "\n")
 		if len(keys) > 0 {
 			content += "\n"
 		}
-		if err := os.WriteFile(baselinePath, []byte(content), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(baselinePath, []byte(content), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		t.Logf("wrote %d serial baseline entries", len(keys))
+		test.Logf("wrote %d serial baseline entries", len(keys))
 		return
 	}
-	baseline, err := os.Open(baselinePath)
-	if err != nil {
-		t.Fatalf("read serial baseline: %v (regenerate with -update-serial-baseline)", err)
+	baseline, openError := os.Open(baselinePath)
+	if openError != nil {
+		test.Fatalf("read serial baseline: %v (regenerate with -update-serial-baseline)", openError)
 	}
-	defer baseline.Close()
+	defer func() {
+		if closeError := baseline.Close(); closeError != nil {
+			test.Errorf("close serial baseline: %v", closeError)
+		}
+	}()
 	allowed := make(map[string]bool)
 	scanner := bufio.NewScanner(baseline)
 	for scanner.Scan() {
 		key := scanner.Text()
 		parts := strings.Split(key, "\t")
 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" || allowed[key] {
-			t.Fatalf("invalid or duplicate serial baseline entry: %q", key)
+			test.Fatalf("invalid or duplicate serial baseline entry: %q", key)
 		}
 		allowed[key] = true
 		if !failures[key] {
-			t.Logf("stale serial baseline entry (now passes or no longer exists): %s", key)
+			test.Logf("stale serial baseline entry (now passes or no longer exists): %s", key)
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
+	if scanError := scanner.Err(); scanError != nil {
+		test.Fatal(scanError)
 	}
-	t.Logf("serial baseline contains %d entries", len(allowed))
+	test.Logf("serial baseline contains %d entries", len(allowed))
 	for _, key := range keys {
 		if !allowed[key] {
-			report := t.Errorf
+			report := test.Errorf
 			if !enforceParallelRule {
-				report = t.Logf
+				report = test.Logf
 			}
-			report("%s: call the test parameter's Parallel() as the first statement, or add // Not parallel: <shared state it touches> directly above the test with a non-empty reason", key)
+			report(
+				"%s: call the test parameter's Parallel() as the first statement, or add // Not parallel: <shared state it touches> directly above the test with a non-empty reason",
+				key,
+			)
 		}
 	}
 }
 
-func parallelCheckRoot(t *testing.T) string {
-	t.Helper()
-	dir, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
+func parallelCheckRoot(test *testing.T) string {
+	test.Helper()
+	dir, workingDirectoryError := os.Getwd()
+	if workingDirectoryError != nil {
+		test.Fatal(workingDirectoryError)
 	}
 	for {
-		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
-		if err == nil && strings.Contains(string(data), "module github.com/system-inc/adamic\n") {
+		data, readError := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if readError == nil && strings.Contains(string(data), "module github.com/system-inc/adamic\n") {
 			return dir
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			t.Fatal("cannot find Adamic repository root from test working directory")
+			test.Fatal("cannot find Adamic repository root from test working directory")
 		}
 		dir = parent
 	}
@@ -121,13 +134,19 @@ func parallelCheckRoot(t *testing.T) string {
 
 // parallelCheckEachTest walks every _test.go under root, skipping .git, vendor, testdata and the cohere submodule,
 // and visits each top-level test with its slash-separated path from root and the name of its *testing.T parameter.
-func parallelCheckEachTest(root string, visit func(rel string, fn *ast.FuncDecl, param string, positions *token.FileSet, lines []string)) error {
-	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+func parallelCheckEachTest(
+	root string,
+	visit func(rel string, function *ast.FuncDecl, parameter string, positions *token.FileSet, lines []string),
+) error {
+	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".git" || entry.Name() == "vendor" || entry.Name() == "testdata" || path == filepath.Join(root, "cohere") {
+			if entry.Name() == ".git" ||
+				entry.Name() == "vendor" ||
+				entry.Name() == "testdata" ||
+				path == filepath.Join(root, "cohere") {
 				return filepath.SkipDir
 			}
 			return nil
@@ -135,14 +154,14 @@ func parallelCheckEachTest(root string, visit func(rel string, fn *ast.FuncDecl,
 		if !strings.HasSuffix(entry.Name(), "_test.go") {
 			return nil
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			return err
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			return readError
 		}
 		positions := token.NewFileSet()
-		file, err := parser.ParseFile(positions, path, source, parser.ParseComments)
-		if err != nil {
-			return err
+		file, parseFileError := parser.ParseFile(positions, path, source, parser.ParseComments)
+		if parseFileError != nil {
+			return parseFileError
 		}
 		testingNames := make(map[string]bool)
 		for _, imp := range file.Imports {
@@ -155,66 +174,71 @@ func parallelCheckEachTest(root string, visit func(rel string, fn *ast.FuncDecl,
 			}
 		}
 		lines := strings.Split(string(source), "\n")
-		rel, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
+		rel, relativePathError := filepath.Rel(root, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
+			function, ok := decl.(*ast.FuncDecl)
 			if !ok {
 				continue
 			}
-			if param, ok := parallelCheckTestParameter(fn, testingNames); ok {
-				visit(filepath.ToSlash(rel), fn, param, positions, lines)
+			if parameter, ok := parallelCheckTestParameter(function, testingNames); ok {
+				visit(filepath.ToSlash(rel), function, parameter, positions, lines)
 			}
 		}
 		return nil
 	})
 }
 
-func parallelCheckTestParameter(fn *ast.FuncDecl, testingNames map[string]bool) (string, bool) {
-	name := fn.Name.Name
+func parallelCheckTestParameter(function *ast.FuncDecl, testingNames map[string]bool) (string, bool) {
+	name := function.Name.Name
 	if !strings.HasPrefix(name, "Test") {
 		return "", false
 	}
 	if suffix := strings.TrimPrefix(name, "Test"); suffix != "" {
-		r, _ := utf8.DecodeRuneInString(suffix)
-		if unicode.IsLower(r) {
+		character, _ := utf8.DecodeRuneInString(suffix)
+		if unicode.IsLower(character) {
 			return "", false
 		}
 	}
-	if fn.Recv != nil || fn.Body == nil || fn.Type.TypeParams != nil || fn.Type.Results != nil || fn.Type.Params.NumFields() != 1 || len(fn.Type.Params.List) != 1 {
+	if function.Recv != nil ||
+		function.Body == nil ||
+		function.Type.TypeParams != nil ||
+		function.Type.Results != nil ||
+		function.Type.Params.NumFields() != 1 ||
+		len(function.Type.Params.List) != 1 {
 		return "", false
 	}
-	param := fn.Type.Params.List[0]
-	if len(param.Names) != 1 {
+	parameter := function.Type.Params.List[0]
+	if len(parameter.Names) != 1 {
 		return "", false
 	}
-	ptr, ok := param.Type.(*ast.StarExpr)
+	pointer, ok := parameter.Type.(*ast.StarExpr)
 	if !ok {
 		return "", false
 	}
-	if typ, ok := ptr.X.(*ast.SelectorExpr); ok {
-		pkg, ok := typ.X.(*ast.Ident)
-		if ok && testingNames[pkg.Name] && typ.Sel.Name == "T" {
-			return param.Names[0].Name, true
+	if selectorExpression, ok := pointer.X.(*ast.SelectorExpr); ok {
+		ident, ok := selectorExpression.X.(*ast.Ident)
+		if ok && testingNames[ident.Name] && selectorExpression.Sel.Name == "T" {
+			return parameter.Names[0].Name, true
 		}
 	}
-	if typ, ok := ptr.X.(*ast.Ident); ok && testingNames["."] && typ.Name == "T" {
-		return param.Names[0].Name, true
+	if ident, ok := pointer.X.(*ast.Ident); ok && testingNames["."] && ident.Name == "T" {
+		return parameter.Names[0].Name, true
 	}
 	return "", false
 }
 
-func parallelCheckFirstStatement(fn *ast.FuncDecl, param string) bool {
-	if len(fn.Body.List) == 0 {
+func parallelCheckFirstStatement(function *ast.FuncDecl, parameter string) bool {
+	if len(function.Body.List) == 0 {
 		return false
 	}
-	stmt, ok := fn.Body.List[0].(*ast.ExprStmt)
+	statement, ok := function.Body.List[0].(*ast.ExprStmt)
 	if !ok {
 		return false
 	}
-	call, ok := stmt.X.(*ast.CallExpr)
+	call, ok := statement.X.(*ast.CallExpr)
 	if !ok || len(call.Args) != 0 {
 		return false
 	}
@@ -223,18 +247,18 @@ func parallelCheckFirstStatement(fn *ast.FuncDecl, param string) bool {
 		return false
 	}
 	receiver, ok := selector.X.(*ast.Ident)
-	return ok && receiver.Name == param
+	return ok && receiver.Name == parameter
 }
 
-func parallelCheckReason(fn *ast.FuncDecl, positions *token.FileSet, lines []string) bool {
+func parallelCheckReason(function *ast.FuncDecl, positions *token.FileSet, lines []string) bool {
 	hasReason := func(line string) bool {
 		_, reason, found := strings.Cut(line, "Not parallel:")
 		// Strip block-comment delimiters before checking for a non-empty reason.
 		reason = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(reason), "*/"))
 		return found && reason != ""
 	}
-	if fn.Doc != nil {
-		for _, comment := range fn.Doc.List {
+	if function.Doc != nil {
+		for _, comment := range function.Doc.List {
 			for _, line := range strings.Split(comment.Text, "\n") {
 				if hasReason(line) {
 					return true
@@ -242,7 +266,7 @@ func parallelCheckReason(fn *ast.FuncDecl, positions *token.FileSet, lines []str
 			}
 		}
 	}
-	line := positions.Position(fn.Pos()).Line
+	line := positions.Position(function.Pos()).Line
 	if line > 1 {
 		above := strings.TrimSpace(lines[line-2])
 		return strings.HasPrefix(above, "//") && hasReason(above)

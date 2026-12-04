@@ -1,5 +1,7 @@
 # Speculative private IR state copy
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/speculative-copy/RESULT.json.
+
 Base: 89c1c7958 (origin/main at task start).
 
 The speculative struct copy starts at zero, consults the generated private-field policy, and shallow-copies only exported fields before cloning mutable fields. Both copy modes share pointers selected by latentSharedIRPointer. Unknown private IR fields are still refused by loadGenerator before the overlay is published.

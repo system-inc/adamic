@@ -42,12 +42,12 @@ import (
 // Each program's expected outcome is its sidecar, x.a.stop: `lowers`, or the whole of its stop with
 // the program's path from the repository, and each stop's x.pending names the task that lifts it
 // (#kq1zj8r, #fm3ev3p). A program with no sidecar fails here.
-func TestIterableBuiltins(t *testing.T) {
-	t.Parallel()
+func TestIterableBuiltins(test *testing.T) {
+	test.Parallel()
 	directory := "internal/oracle/testdata/iterable_builtins"
-	entries, err := os.ReadDir(filepath.Join(repository, directory))
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	programs := 0
 	for _, entry := range entries {
@@ -56,37 +56,43 @@ func TestIterableBuiltins(t *testing.T) {
 			continue
 		}
 		programs++
-		t.Run(entry.Name(), func(t *testing.T) {
-			t.Parallel()
+		test.Run(entry.Name(), func(test *testing.T) {
+			test.Parallel()
 			relative := filepath.Join(directory, entry.Name())
-			path, err := filepath.Abs(filepath.Join(repository, relative))
-			if err != nil {
-				t.Fatal(err)
+			path, absolutePathError := filepath.Abs(filepath.Join(repository, relative))
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
-			expected, err := os.ReadFile(path + ".stop")
-			if err != nil {
-				t.Fatal(err)
+			expected, readError := os.ReadFile(path + ".stop")
+			if readError != nil {
+				test.Fatal(readError)
 			}
-			program, err := lowered(t, path)
+			program, loweredError := lowered(test, path)
 			if stop := strings.TrimSpace(string(expected)); stop != "lowers" {
 				var notYet *lower.NotYet
-				if !errors.As(err, &notYet) || strings.ReplaceAll(err.Error(), strings.TrimSuffix(path, relative), "") != stop {
-					t.Fatalf("want NotYet %q, got %v", stop, err)
+				if !errors.As(loweredError, &notYet) ||
+					strings.ReplaceAll(loweredError.Error(), strings.TrimSuffix(path, relative), "") != stop {
+					test.Fatalf("want NotYet %q, got %v", stop, loweredError)
 				}
 				return
 			}
-			if err != nil {
-				t.Fatalf("Lower: %v", err)
+			if loweredError != nil {
+				test.Fatalf("Lower: %v", loweredError)
 			}
-			if handed := iterableBuiltinsHanded(reflect.ValueOf(program.Main)) + iterableBuiltinsHanded(reflect.ValueOf(program.Functions)); handed == 0 {
-				t.Fatal("no Map, Set or array handed in through IterableOf")
+			if handed := iterableBuiltinsHanded(reflect.ValueOf(program.Main)) +
+				iterableBuiltinsHanded(reflect.ValueOf(program.Functions)); handed == 0 {
+				test.Fatal("no Map, Set or array handed in through IterableOf")
 			}
-			generatorAgrees(t, directory+"/"+entry.Name())
+			generatorAgrees(test, directory+"/"+entry.Name())
 		})
 	}
 	// A program lost from the directory must fail here, not shrink the walk.
 	if programs != 16 {
-		t.Fatalf("%d programs in %s, want 16: a program added or removed needs this count changed with it", programs, directory)
+		test.Fatalf(
+			"%d programs in %s, want 16: a program added or removed needs this count changed with it",
+			programs,
+			directory,
+		)
 	}
 }
 

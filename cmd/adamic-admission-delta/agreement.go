@@ -25,7 +25,7 @@ import (
 // agreementRun is what the agreement mode reads of the command's flags and the ruled lists run has read.
 type agreementRun struct {
 	root, head, headBinary, headLowerBinary, manifestPath, shard string
-	asJSON                                                       bool
+	asJson                                                       bool
 	limit, compileLimit                                          time.Duration
 	workers                                                      int
 	negatives                                                    negativeWitnessList
@@ -130,7 +130,17 @@ const nativeWarmLimit = 15 * time.Minute
 
 // agreementIgnores is every flag of the delta's that the agreement mode never reads, in the order it names them. Each
 // is refused rather than passed over, so a run can't look as if a base, a filter or a budget shaped it.
-var agreementIgnores = []string{"base", "base-binary", "base-lower-binary", "corpus", "corpus-filter", "budget", "seed", "manifest-generator", "manifest-generator-revision"}
+var agreementIgnores = []string{
+	"base",
+	"base-binary",
+	"base-lower-binary",
+	"corpus",
+	"corpus-filter",
+	"budget",
+	"seed",
+	"manifest-generator",
+	"manifest-generator-revision",
+}
 
 // agreementUsage says what is wrong with an agreement run's flags, before anything runs: it judges head alone, so it
 // takes no base and needs head named, and it reads the manifest's corpus, sharded k/n.
@@ -149,12 +159,14 @@ func agreementUsage(given map[string]bool, manifestPath, shard string) error {
 	if manifestPath == "" {
 		return fmt.Errorf("--agreement requires --manifest")
 	}
-	if _, _, err := parseShard(shard); err != nil {
-		return err
+	if _, _, parseShardError := parseShard(shard); parseShardError != nil {
+		return parseShardError
 	}
 	// A sidecar excuses a program only while its task is open, and the sealed run can't ask, so the asker says.
 	if !given["open-tasks"] {
-		return fmt.Errorf("--agreement requires --open-tasks: a pending sidecar excuses a program only while its task is open, and the run can't ask")
+		return fmt.Errorf(
+			"--agreement requires --open-tasks: a pending sidecar excuses a program only while its task is open, and the run can't ask",
+		)
 	}
 	return nil
 }
@@ -166,73 +178,101 @@ func agreementUsage(given map[string]bool, manifestPath, shard string) error {
 // a memory-unsafe disagreement. A disagreement, a compiler failure or a stale run-time stop exits 1, as the delta's red
 // does; a run that proved nothing for a timeout or a missing clang exits 3, as the delta's void does.
 func runAgreement(agreement agreementRun) error {
-	result := agreementReport{Shard: agreement.shard, Verdict: "pass", Disagreements: []agreementDisagreement{}, CompilerFailures: []agreementCompilerFailure{}, StaleRuntimeStops: []string{}, ClosedSidecars: []string{}, Programs: []agreementProgram{}}
+	result := agreementReport{
+		Shard:             agreement.shard,
+		Verdict:           "pass",
+		Disagreements:     []agreementDisagreement{},
+		CompilerFailures:  []agreementCompilerFailure{},
+		StaleRuntimeStops: []string{},
+		ClosedSidecars:    []string{},
+		Programs:          []agreementProgram{},
+	}
 	// progress says on stderr where a run is, with its seconds so far, as it goes: a whole corpus takes a box many
 	// minutes, and a run its job's ceiling stops would otherwise end with nothing said about where its time went.
 	started := time.Now()
 	progress := func(format string, arguments ...any) {
-		fmt.Fprintf(os.Stderr, "agreement: %.0f s: %s\n", time.Since(started).Seconds(), fmt.Sprintf(format, arguments...))
+		// Ignored: a progress line tells a watcher where the run is and decides nothing; the report and the summary
+		// are written apart, and a failure to write either fails the run.
+		fmt.Fprintf(
+			os.Stderr,
+			"agreement: %.0f s: %s\n",
+			time.Since(started).Seconds(),
+			fmt.Sprintf(format, arguments...),
+		)
 	}
-	var err error
-	result.Head, err = git(agreement.root, "rev-parse", agreement.head+"^{commit}")
-	if err != nil {
-		return err
+	var gitError error
+	result.Head, gitError = git(agreement.root, "rev-parse", agreement.head+"^{commit}")
+	if gitError != nil {
+		return gitError
 	}
-	scratch, err := os.MkdirTemp("", "admission-agreement-")
-	if err != nil {
-		return err
+	scratch, temporaryDirectoryError := os.MkdirTemp("", "admission-agreement-")
+	if temporaryDirectoryError != nil {
+		return temporaryDirectoryError
 	}
+	// Ignored: the verdict is decided before this runs, and a scratch directory left behind holds only this run's
+	// checkout and builds, which no later run reads.
 	defer os.RemoveAll(scratch)
 	headTree := filepath.Join(scratch, "head")
-	if _, err = git(agreement.root, "worktree", "add", "--detach", headTree, result.Head); err != nil {
-		return err
+	if _, gitError = git(agreement.root, "worktree", "add", "--detach", headTree, result.Head); gitError != nil {
+		return gitError
 	}
+	// Ignored: the verdict is decided before this runs, and a worktree still registered once the scratch directory
+	// holding it is removed is one git prunes; every run checks out into a fresh scratch directory, so none collides.
 	defer git(agreement.root, "worktree", "remove", "--force", headTree)
-	if err = prepareCheckout(agreement.root, headTree); err != nil {
-		return err
+	if prepareCheckoutError := prepareCheckout(agreement.root, headTree); prepareCheckoutError != nil {
+		return prepareCheckoutError
 	}
 	// Head's compiler and its lowering companion, as the delta takes head's: supplied, or built from head.
 	var compiler string
+	var compilerError error
 	if agreement.headBinary != "" {
-		compiler, err = filepath.Abs(agreement.headBinary)
+		compiler, compilerError = filepath.Abs(agreement.headBinary)
 	} else {
-		compiler, err = cachedCompiler(agreement.root, scratch, result.Head, "head-build")
+		compiler, compilerError = cachedCompiler(agreement.root, scratch, result.Head, "head-build")
 	}
-	if err != nil {
-		return err
+	if compilerError != nil {
+		return compilerError
 	}
 	lower := compiler
+	var lowerError error
 	if agreement.headLowerBinary != "" {
-		lower, err = filepath.Abs(agreement.headLowerBinary)
+		lower, lowerError = filepath.Abs(agreement.headLowerBinary)
 	} else if agreement.headBinary != "" {
-		lower, err = cachedCompiler(agreement.root, scratch, result.Head, "head-lower-build")
+		lower, lowerError = cachedCompiler(agreement.root, scratch, result.Head, "head-lower-build")
 	}
-	if err != nil {
-		return err
+	if lowerError != nil {
+		return lowerError
 	}
-	data, err := os.ReadFile(agreement.manifestPath)
-	if err != nil {
-		return err
+	data, readError := os.ReadFile(agreement.manifestPath)
+	if readError != nil {
+		return readError
 	}
-	var m manifest
-	if err = json.Unmarshal(data, &m); err != nil {
-		return err
+	var manifest manifest
+	if decodeError := json.Unmarshal(data, &manifest); decodeError != nil {
+		return decodeError
 	}
-	if m.SHA != result.Head {
-		return fmt.Errorf("manifest sha %s differs from head %s", m.SHA, result.Head)
+	if manifest.Sha != result.Head {
+		return fmt.Errorf("manifest sha %s differs from head %s", manifest.Sha, result.Head)
 	}
-	result.ManifestBlob, err = git(agreement.root, "hash-object", agreement.manifestPath)
-	if err != nil {
-		return err
+	result.ManifestBlob, gitError = git(agreement.root, "hash-object", agreement.manifestPath)
+	if gitError != nil {
+		return gitError
 	}
-	shardIndex, shardCount, err := parseShard(agreement.shard)
-	if err != nil {
-		return err
+	shardIndex, shardCount, parseShardError := parseShard(agreement.shard)
+	if parseShardError != nil {
+		return parseShardError
 	}
 	result.CompleteCorpus = shardCount == 1
-	programs, _, err := verifyPrograms(agreement.root, headTree, result.Head, shardByIndex(m.Corpora, shardIndex, shardCount), agreement.negatives, agreement.runtimeStops)
-	if err != nil {
-		return err
+	programs, _, verifyProgramsError := verifyPrograms(
+		agreement.root,
+		headTree,
+		result.Head,
+		shardByIndex(manifest.Corpora, shardIndex, shardCount),
+		agreement.negatives,
+		agreement.runtimeStops,
+	)
+	if verifyProgramsError != nil {
+		return verifyProgramsError
 	}
 	// Head lowers each program once: with one compiler given as both, a program's class is accepted-by-both,
 	// refused-by-both, or a compiler failure.
@@ -251,19 +291,31 @@ func runAgreement(agreement agreementRun) error {
 	clang := true
 	for _, record := range programs {
 		if record.Class == "accepted-by-both" {
-			if _, e := toolchain.Path("clang"); e != nil {
-				voids = append(voids, "native toolchain missing: "+e.Error())
+			if _, pathError := toolchain.Path("clang"); pathError != nil {
+				voids = append(voids, "native toolchain missing: "+pathError.Error())
 				clang = false
 			}
 			break
 		}
 	}
-	runner := &programRunner{headTree: headTree, scratch: scratch, compiler: compiler, limit: agreement.limit, nativeFlags: []string{"--sanitize"}, nativeEnv: []string{"ASAN_OPTIONS=detect_leaks=0"}, negatives: agreement.negatives, runtimeStops: agreement.runtimeStops, divergences: agreement.divergences, jsonTypes: jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary), compileLimit: agreement.compileLimit}
+	runner := &programRunner{
+		headTree:          headTree,
+		scratch:           scratch,
+		compiler:          compiler,
+		limit:             agreement.limit,
+		nativeFlags:       []string{"--sanitize"},
+		nativeEnvironment: []string{"ASAN_OPTIONS=detect_leaks=0"},
+		negatives:         agreement.negatives,
+		runtimeStops:      agreement.runtimeStops,
+		divergences:       agreement.divergences,
+		jsonTypes:         jsonTypesTool(agreement.root, scratch, result.Head, agreement.jsonTypesBinary),
+		compileLimit:      agreement.compileLimit,
+	}
 	// One native build first, with room to make the runtime's archives, so no program's own build has to.
 	if clang && accepted > 0 {
 		progress("building the native runtime")
-		if err := runner.warmNative(nativeWarmLimit); err != nil {
-			voids = append(voids, err.Error())
+		if warmNativeError := runner.warmNative(nativeWarmLimit); warmNativeError != nil {
+			voids = append(voids, warmNativeError.Error())
 			clang = false
 		}
 	}
@@ -286,9 +338,9 @@ func runAgreement(agreement agreementRun) error {
 				record := &programs[index]
 				record.Sampled = true
 				name := fmt.Sprintf("program-%d", index)
-				still, err := runner.runProgram(record, name)
-				if err != nil {
-					failed[index] = err
+				still, runProgramError := runner.runProgram(record, name)
+				if runProgramError != nil {
+					failed[index] = runProgramError
 					continue
 				}
 				// The binary whose run was recorded: observe builds it as name in scratch, and observeAlone's retry
@@ -301,9 +353,9 @@ func runAgreement(agreement agreementRun) error {
 				// The leak pass: a program that agreed and finished runs once more, the same binary with leak
 				// detection on. The comparison above stays as it was, leak detection off.
 				if failed[index] == nil && *record.Agree && !leakCheckStopped(*record.Native) {
-					leak, err := runner.leakRun(nativeBinary)
-					if err != nil {
-						failed[index] = fmt.Errorf("%s: %w", record.Path, err)
+					leak, leakRunError := runner.leakRun(nativeBinary)
+					if leakRunError != nil {
+						failed[index] = fmt.Errorf("%s: %w", record.Path, leakRunError)
 					}
 					leaks[index] = &leak
 				}
@@ -338,33 +390,51 @@ func runAgreement(agreement agreementRun) error {
 			voids = append(voids, record.Path+": compile timeout")
 			judged.Judgment = "void"
 		case record.Class != "accepted-by-both":
-			result.CompilerFailures = append(result.CompilerFailures, agreementCompilerFailure{Path: record.Path, Class: record.Class, Compile: record.Head})
-			lines = append(lines, fmt.Sprintf("compiler failure %s: %s, exit %s", record.Path, record.Class, exitText(record.Head)))
+			result.CompilerFailures = append(
+				result.CompilerFailures,
+				agreementCompilerFailure{Path: record.Path, Class: record.Class, Compile: record.Head},
+			)
+			lines = append(
+				lines,
+				fmt.Sprintf("compiler failure %s: %s, exit %s", record.Path, record.Class, exitText(record.Head)),
+			)
 		case !clang:
 			judged.Judgment = "void"
 		default:
 			if firstLinkTrapRun(*record.Node, *record.JavaScript, *record.Native) {
 				result.TrappedPrograms++
 				judged.Judgment = "first-link trap"
-				lines = append(lines, fmt.Sprintf("first-link trap %s: a run wrote %q, so the program was lowered in trap mode and proves nothing", record.Path, firstLinkTrapPrefix))
+				lines = append(lines, fmt.Sprintf(
+					"first-link trap %s: a run wrote %q, so the program was lowered in trap mode and proves nothing",
+					record.Path,
+					firstLinkTrapPrefix,
+				))
 				break
 			}
 			if stale[index] {
 				result.StaleRuntimeStops = append(result.StaleRuntimeStops, record.Path)
-				lines = append(lines, fmt.Sprintf("stale run-time stop %s: it agrees with Node, so its entry leaves the list", record.Path))
+				lines = append(lines, fmt.Sprintf(
+					"stale run-time stop %s: it agrees with Node, so its entry leaves the list",
+					record.Path,
+				))
 			}
 			judged.OutcomeHash = outcomeHash(headTree, *record.Node, *record.JavaScript, *record.Native)
 			// A sidecar is read only for a program that would otherwise disagree: an agreeing program stays agreeing
 			// whether or not one sits beside it.
 			if record.disagrees() {
-				judged.Task, err = pendingTask(headTree, record.Path)
-				if err != nil {
-					return err
+				var pendingTaskError error
+				judged.Task, pendingTaskError = pendingTask(headTree, record.Path)
+				if pendingTaskError != nil {
+					return pendingTaskError
 				}
 				// A sidecar naming a task that isn't open excuses nothing: the program is judged as if it had none.
 				if judged.Task != "" && !agreement.openTasks[judged.Task] {
 					result.ClosedSidecars = append(result.ClosedSidecars, record.Path)
-					lines = append(lines, fmt.Sprintf("closed sidecar %s: names #%s, which isn't open, so it excuses nothing", record.Path, judged.Task))
+					lines = append(lines, fmt.Sprintf(
+						"closed sidecar %s: names #%s, which isn't open, so it excuses nothing",
+						record.Path,
+						judged.Task,
+					))
 					judged.Task = ""
 				}
 			}
@@ -375,7 +445,16 @@ func runAgreement(agreement agreementRun) error {
 				result.Disagreeing++
 				result.MemoryUnsafe++
 				judged.Judgment = "disagreeing"
-				result.Disagreements = append(result.Disagreements, agreementDisagreement{Path: record.Path, Corpus: record.Corpus, Node: *record.Node, JavaScript: *record.JavaScript, Native: *leaks[index], JavaScriptCompile: *record.JavaScriptCompile, NativeCompile: *record.NativeCompile, MemoryUnsafe: true})
+				result.Disagreements = append(result.Disagreements, agreementDisagreement{
+					Path:              record.Path,
+					Corpus:            record.Corpus,
+					Node:              *record.Node,
+					JavaScript:        *record.JavaScript,
+					Native:            *leaks[index],
+					JavaScriptCompile: *record.JavaScriptCompile,
+					NativeCompile:     *record.NativeCompile,
+					MemoryUnsafe:      true,
+				})
 				leaked := *record
 				leaked.Native = leaks[index]
 				lines = append(lines, disagreementLine(leaked, true)+", in the leak run with detect_leaks=1")
@@ -411,15 +490,28 @@ func runAgreement(agreement agreementRun) error {
 				if unsafe {
 					result.MemoryUnsafe++
 				}
-				result.Disagreements = append(result.Disagreements, agreementDisagreement{Path: record.Path, Corpus: record.Corpus, Node: *record.Node, JavaScript: *record.JavaScript, Native: *record.Native, JavaScriptCompile: *record.JavaScriptCompile, NativeCompile: *record.NativeCompile, MemoryUnsafe: unsafe})
+				result.Disagreements = append(result.Disagreements, agreementDisagreement{
+					Path:              record.Path,
+					Corpus:            record.Corpus,
+					Node:              *record.Node,
+					JavaScript:        *record.JavaScript,
+					Native:            *record.Native,
+					JavaScriptCompile: *record.JavaScriptCompile,
+					NativeCompile:     *record.NativeCompile,
+					MemoryUnsafe:      unsafe,
+				})
 				lines = append(lines, disagreementLine(*record, unsafe))
 			}
 		}
 		result.Programs = append(result.Programs, judged)
 	}
 	result.Compared = result.Agreeing + result.Ruled + result.CheckedStops + result.Pending + result.Disagreeing
-	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns = runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
-	red := result.Disagreeing > 0 || len(result.CompilerFailures) > 0 || len(result.StaleRuntimeStops) > 0 || result.TrappedPrograms > 0
+	result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns =
+		runner.timedOutRuns, runner.retriedRuns, runner.stillTimedOutRuns
+	red := result.Disagreeing > 0 ||
+		len(result.CompilerFailures) > 0 ||
+		len(result.StaleRuntimeStops) > 0 ||
+		result.TrappedPrograms > 0
 	result.VoidReason = strings.Join(voids, "; ")
 	switch {
 	case red:
@@ -431,31 +523,58 @@ func runAgreement(agreement agreementRun) error {
 		result.Verdict = "partial"
 	}
 	// The delta retries a timed-out run alone; here the retry runs beside the other workers' runs, so the line says so
-	// and never reads as the delta's.
-	fmt.Fprintf(os.Stderr, "runtime timeouts: %d runs timed out, %d retried once beside the other workers, %d timed out again\n", result.TimedOutRuns, result.RetriedRuns, result.StillTimedOutRuns)
+	// and never reads as the delta's. The line and the program lines are written at once, so a stderr that can't take
+	// them fails the run rather than leaving a reader lines cut short.
+	var said strings.Builder
+	fmt.Fprintf(
+		&said,
+		"runtime timeouts: %d runs timed out, %d retried once beside the other workers, %d timed out again\n",
+		result.TimedOutRuns,
+		result.RetriedRuns,
+		result.StillTimedOutRuns,
+	)
 	for _, line := range lines {
-		fmt.Fprintln(os.Stderr, line)
+		fmt.Fprintln(&said, line)
 	}
-	if agreement.asJSON {
-		if err = json.NewEncoder(os.Stdout).Encode(result); err != nil {
-			return err
+	if _, writeError := os.Stderr.WriteString(said.String()); writeError != nil {
+		return fmt.Errorf("writing the agreement run's lines: %w", writeError)
+	}
+	if agreement.asJson {
+		if encodeError := json.NewEncoder(os.Stdout).Encode(result); encodeError != nil {
+			return encodeError
 		}
 	} else {
-		fmt.Printf("verdict: %s\n", result.Verdict)
+		var text strings.Builder
+		fmt.Fprintf(&text, "verdict: %s\n", result.Verdict)
 		for _, judged := range result.Programs {
-			fmt.Printf("%s %s\n", judged.Judgment, judged.Path)
+			fmt.Fprintf(&text, "%s %s\n", judged.Judgment, judged.Path)
+		}
+		if _, writeError := os.Stdout.WriteString(text.String()); writeError != nil {
+			return fmt.Errorf("writing the agreement report: %w", writeError)
 		}
 	}
-	summary := fmt.Sprintf("agreement: compared %d, agreeing %d, ruled %d, checked stops %d, pending %d, disagreeing %d, memory-unsafe %d, refused %d", result.Compared, result.Agreeing, result.Ruled, result.CheckedStops, result.Pending, result.Disagreeing, result.MemoryUnsafe, result.Refused)
+	summary := fmt.Sprintf(
+		"agreement: compared %d, agreeing %d, ruled %d, checked stops %d, pending %d, disagreeing %d, memory-unsafe %d, refused %d",
+		result.Compared,
+		result.Agreeing,
+		result.Ruled,
+		result.CheckedStops,
+		result.Pending,
+		result.Disagreeing,
+		result.MemoryUnsafe,
+		result.Refused,
+	)
 	// exitCode prints a returned error last on stderr, so a red or a void run returns the summary as its error's last
 	// line, and the summary stays the last line whatever the exit.
 	if red {
 		return errors.New(summary)
 	}
 	if result.Void {
-		return fmt.Errorf("%w: %s\n%s", errVoid, result.VoidReason, summary)
+		return fmt.Errorf("%w: %s\n%s", errorVoid, result.VoidReason, summary)
 	}
-	fmt.Fprintln(os.Stderr, summary)
+	if _, writeError := fmt.Fprintln(os.Stderr, summary); writeError != nil {
+		return fmt.Errorf("writing the agreement summary: %w", writeError)
+	}
 	return nil
 }
 
@@ -480,23 +599,6 @@ func leakCheckStopped(native observation) bool {
 	return false
 }
 
-// leakRun runs a program's native binary, the one its comparison run ran, once more with leak detection on: the
-// comparison's environment with detect_leaks=1 in place of detect_leaks=0, under the same limit and in the same
-// directory. The error is a run that never started, a binary not where the pass looked for it, so a wrong path is
-// never read as a clean run; and an environment where detect_leaks=0 didn't become detect_leaks=1 in exactly one
-// variable, since a leak run left with leak detection off reads every program clean (Compiler's must on #anpw271).
-func (runner *programRunner) leakRun(nativeBinary string) (observation, error) {
-	env, err := leakDetectionOn(runner.nativeEnv)
-	if err != nil {
-		return observation{}, err
-	}
-	leak := executeWith(runner.headTree, runner.limit, env, nativeBinary)
-	if leak.Error != "" && leak.Error != "timeout" && leak.Error != "crash" {
-		return leak, fmt.Errorf("the native leak run didn't run: %s", leak.Error)
-	}
-	return leak, nil
-}
-
 // leakDetectionOn is the comparison's environment with detect_leaks=0 turned to detect_leaks=1, or an error unless
 // exactly one variable held it: a spelling the replacement misses would leave the leak run with leak detection off.
 func leakDetectionOn(comparison []string) ([]string, error) {
@@ -509,7 +611,11 @@ func leakDetectionOn(comparison []string) ([]string, error) {
 		}
 	}
 	if changed != 1 {
-		return nil, fmt.Errorf("the leak run's environment turned detect_leaks=0 on in %d variables of %q, want exactly 1", changed, comparison)
+		return nil, fmt.Errorf(
+			"the leak run's environment turned detect_leaks=0 on in %d variables of %q, want exactly 1",
+			changed,
+			comparison,
+		)
 	}
 	return env, nil
 }
@@ -523,12 +629,12 @@ var pendingSidecar = regexp.MustCompile(`^awaits (#[0-9a-z]{6,9}|[A-Za-z0-9_./-]
 // it in head. Only a task excuses: the run is sealed and can't ask whether it is open, so the report names it and its
 // reader checks. A branch names no task to check, so its program disagrees.
 func pendingTask(headTree, path string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(headTree, strings.TrimSuffix(path, filepath.Ext(path))+".pending"))
-	if errors.Is(err, os.ErrNotExist) {
+	data, readError := os.ReadFile(filepath.Join(headTree, strings.TrimSuffix(path, filepath.Ext(path))+".pending"))
+	if errors.Is(readError, os.ErrNotExist) {
 		return "", nil
 	}
-	if err != nil {
-		return "", err
+	if readError != nil {
+		return "", readError
 	}
 	match := pendingSidecar.FindStringSubmatch(strings.TrimSuffix(string(data), "\n"))
 	if match == nil || !strings.HasPrefix(match[1], "#") {
@@ -537,16 +643,16 @@ func pendingTask(headTree, path string) (string, error) {
 	return strings.TrimPrefix(match[1], "#"), nil
 }
 
-// openTaskID is a task's id as --open-tasks writes it: the form a pending sidecar names, without its #.
-var openTaskID = regexp.MustCompile(`^[0-9a-z]{6,9}$`)
+// openTaskId is a task's id as --open-tasks writes it: the form a pending sidecar names, without its #.
+var openTaskId = regexp.MustCompile(`^[0-9a-z]{6,9}$`)
 
 // readOpenTasks reads --open-tasks: one task id a line, without its #, blank lines skipped. An empty file is a run at
 // which no task is open, so no sidecar excuses anything. A line that isn't an id is refused, so a list written in the
 // wrong form, which would otherwise read as every task closed or open, stops the run before it starts.
 func readOpenTasks(path string) (map[string]bool, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("reading --open-tasks: %w", err)
+	data, readError := os.ReadFile(path)
+	if readError != nil {
+		return nil, fmt.Errorf("reading --open-tasks: %w", readError)
 	}
 	open := map[string]bool{}
 	for number, line := range strings.Split(string(data), "\n") {
@@ -554,8 +660,13 @@ func readOpenTasks(path string) (map[string]bool, error) {
 		if id == "" {
 			continue
 		}
-		if !openTaskID.MatchString(id) {
-			return nil, fmt.Errorf("--open-tasks %s:%d: %q is no task id (one a line, without its #)", path, number+1, id)
+		if !openTaskId.MatchString(id) {
+			return nil, fmt.Errorf(
+				"--open-tasks %s:%d: %q is no task id (one a line, without its #)",
+				path,
+				number+1,
+				id,
+			)
 		}
 		open[id] = true
 	}
@@ -586,8 +697,8 @@ func outcomeHash(root string, node, javascript, native observation) string {
 }
 
 // sanitizerNames are the sanitizers whose report in a native run's stderr makes a disagreement memory-unsafe. Each
-// names itself in its report: AddressSanitizer's ERROR line, UndefinedBehaviorSanitizer's SUMMARY. LeakSanitizer is not
-// among them: the comparison run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
+// names itself in its report: AddressSanitizer's `ERROR` line, UndefinedBehaviorSanitizer's `SUMMARY`. LeakSanitizer
+// is not among them: the comparison run has detect_leaks=0, as the oracle's comparison run has (internal/oracle's
 // nativelyUncached), so it stays leak-free for every ruled stop's exact stderr, since a program that stops with exit 70
 // still holds what it held. Leaks are judged by the leak pass instead, a second run with detect_leaks=1 of each
 // program that agreed and finished (leakCheckStopped, leakRunUnsafe).
@@ -621,7 +732,13 @@ func memoryUnsafe(native observation) bool {
 // and for stderr where the three differ, the first line at which they do, as each has it, and memory-unsafe when it
 // is.
 func disagreementLine(record entry, unsafe bool) string {
-	line := fmt.Sprintf("disagreeing %s: exit node %s, javascript %s, native %s", record.Path, exitText(*record.Node), exitText(*record.JavaScript), exitText(*record.Native))
+	line := fmt.Sprintf(
+		"disagreeing %s: exit node %s, javascript %s, native %s",
+		record.Path,
+		exitText(*record.Node),
+		exitText(*record.JavaScript),
+		exitText(*record.Native),
+	)
 	for _, stream := range []struct {
 		name                     string
 		node, javascript, native string
@@ -641,11 +758,11 @@ func disagreementLine(record entry, unsafe bool) string {
 
 // exitText is a run's exit code, and its execution error when it had one, so a timeout or a failed build reads as
 // one rather than as a bare -1.
-func exitText(o observation) string {
-	if o.Error != "" {
-		return strconv.Itoa(o.Exit) + " (" + o.Error + ")"
+func exitText(observation observation) string {
+	if observation.Error != "" {
+		return strconv.Itoa(observation.Exit) + " (" + observation.Error + ")"
 	}
-	return strconv.Itoa(o.Exit)
+	return strconv.Itoa(observation.Exit)
 }
 
 // firstDifferentLine is the first line at which outputs aren't all alike, as each has it, quoted, with "end" for an

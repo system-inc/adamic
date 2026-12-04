@@ -15,53 +15,62 @@ import (
 )
 
 // The removed function body was the only use of errors, like Lower's async pass.
-func TestImportCleanDropsOnlyTheImportsARewriteLeftUnused(t *testing.T) {
-	t.Parallel()
+func TestImportCleanDropsOnlyTheImportsARewriteLeftUnused(test *testing.T) {
+	test.Parallel()
 	source := []byte(`package fixture
 import ("errors"; f "fmt"; _ "net/http")
 func lower() error { return errors.New(f.Sprint("production")) }
 `)
 	fs := token.NewFileSet()
-	file, err := parser.ParseFile(fs, "fixture.go", source, parser.ParseComments)
-	if err != nil {
-		t.Fatal(err)
+	file, parseFileError := parser.ParseFile(fs, "fixture.go", source, parser.ParseComments)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	// Model the no-output rewrite: the production body is replaced by a measurement error.
-	replacement, err := parser.ParseFile(fs, "body.go", `package fixture
+	replacement, parseFileError := parser.ParseFile(fs, "body.go", `package fixture
  func lower() error { return f.Errorf("measurement only") }`, 0)
-	if err != nil {
-		t.Fatal(err)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
-	file.Decls[1].(*ast.FuncDecl).Body = replacement.Decls[0].(*ast.FuncDecl).Body
+	lowerDeclaration, isFunction := file.Decls[1].(*ast.FuncDecl)
+	if !isFunction {
+		test.Fatalf("the fixture's second declaration is a %T, not lower", file.Decls[1])
+	}
+	replacementDeclaration, isFunction := replacement.Decls[0].(*ast.FuncDecl)
+	if !isFunction {
+		test.Fatalf("the replacement's declaration is a %T, not lower", replacement.Decls[0])
+	}
+	lowerDeclaration.Body = replacementDeclaration.Body
 	var rewritten bytes.Buffer
-	if err := format.Node(&rewritten, fs, file); err != nil {
-		t.Fatal(err)
+	if nodeError := format.Node(&rewritten, fs, file); nodeError != nil {
+		test.Fatal(nodeError)
 	}
 	// The check can fail: before cleaning, the rewritten file leaves errors unused.
-	if unused := unusedImports(t, rewritten.Bytes()); len(unused) != 1 || !strings.Contains(unused[0], `"errors"`) {
-		t.Fatalf("the rewritten fixture's unused imports are %q, want errors alone", unused)
+	if unused := unusedImports(test, rewritten.Bytes()); len(unused) != 1 || !strings.Contains(unused[0], `"errors"`) {
+		test.Fatalf("the rewritten fixture's unused imports are %q, want errors alone", unused)
 	}
-	output, err := clean(rewritten.Bytes())
-	if err != nil {
-		t.Fatal(err)
+	output, cleanError := clean(rewritten.Bytes())
+	if cleanError != nil {
+		test.Fatal(cleanError)
 	}
 	if !strings.Contains(string(output), `f "fmt"`) || !strings.Contains(string(output), `_ "net/http"`) {
-		t.Fatal("used or side-effect import lost")
+		test.Fatal("used or side-effect import lost")
 	}
-	if unused := unusedImports(t, output); len(unused) != 0 {
-		t.Fatalf("the cleaned fixture still leaves imports unused: %q\n%s", unused, output)
+	if unused := unusedImports(test, output); len(unused) != 0 {
+		test.Fatalf("the cleaned fixture still leaves imports unused: %q\n%s", unused, output)
 	}
 }
 
 // Main's own lowering files, the stable input under every overlay rewrite, use each import they declare, so
 // importclean must take each one without an error and give it back unchanged, blank imports like _ "unsafe" for
-// go:linkname included. An import form it can't read or misjudges reds here, at its author's change, not at the meter.
-func TestImportCleanKeepsMainLowerImports(t *testing.T) {
-	t.Parallel()
+// `go:linkname` included. An import form it can't read or misjudges reds here, at its author's change, not at the
+// meter.
+func TestImportCleanKeepsMainLowerImports(test *testing.T) {
+	test.Parallel()
 	// Reads: internal/lower/*.go
-	paths, err := filepath.Glob("../../../../internal/lower/*.go")
-	if err != nil {
-		t.Fatal(err)
+	paths, globError := filepath.Glob("../../../../internal/lower/*.go")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	cleaned := 0
 	for _, path := range paths {
@@ -69,33 +78,38 @@ func TestImportCleanKeepsMainLowerImports(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		source, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+		source, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		output, err := clean(source)
-		if err != nil {
-			t.Errorf("%s doesn't clean: %v", filepath.Base(path), err)
+		output, cleanError := clean(source)
+		if cleanError != nil {
+			test.Errorf("%s doesn't clean: %v", filepath.Base(path), cleanError)
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Base(path), output, parser.ImportsOnly)
-		if err != nil {
-			t.Errorf("%s cleans to source that doesn't parse: %v", filepath.Base(path), err)
+		file, parseFileError := parser.ParseFile(token.NewFileSet(), filepath.Base(path), output, parser.ImportsOnly)
+		if parseFileError != nil {
+			test.Errorf("%s cleans to source that doesn't parse: %v", filepath.Base(path), parseFileError)
 			continue
 		}
-		original, err := parser.ParseFile(token.NewFileSet(), filepath.Base(path), source, parser.ImportsOnly)
-		if err != nil {
-			t.Fatal(err)
+		original, parseFileError := parser.ParseFile(
+			token.NewFileSet(),
+			filepath.Base(path),
+			source,
+			parser.ImportsOnly,
+		)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
 		if imports, want := importSpecs(file), importSpecs(original); !slices.Equal(imports, want) {
-			t.Errorf("%s's imports after cleaning are %q, want %q", filepath.Base(path), imports, want)
+			test.Errorf("%s's imports after cleaning are %q, want %q", filepath.Base(path), imports, want)
 		} else if !bytes.Equal(output, source) {
-			t.Errorf("%s comes back changed though every import is used", filepath.Base(path))
+			test.Errorf("%s comes back changed though every import is used", filepath.Base(path))
 		}
 		cleaned++
 	}
 	if cleaned == 0 {
-		t.Fatal("no internal/lower file was read")
+		test.Fatal("no internal/lower file was read")
 	}
 }
 
@@ -114,23 +128,25 @@ func importSpecs(file *ast.File) []string {
 
 // unusedImports type-checks source the way the compiler judges imports, without running go: each import resolves to
 // an empty package, so a use reads as undefined, which is ignored, and only "imported and not used" is collected.
-func unusedImports(t *testing.T, source []byte) []string {
-	t.Helper()
+func unusedImports(test *testing.T, source []byte) []string {
+	test.Helper()
 	fs := token.NewFileSet()
-	file, err := parser.ParseFile(fs, "fixture.go", source, 0)
-	if err != nil {
-		t.Fatal(err)
+	file, parseFileError := parser.ParseFile(fs, "fixture.go", source, 0)
+	if parseFileError != nil {
+		test.Fatal(parseFileError)
 	}
 	var unused []string
-	config := types.Config{
+	configuration := types.Config{
 		Importer: stubImporter{},
-		Error: func(err error) {
-			if strings.Contains(err.Error(), "imported and not used") {
-				unused = append(unused, err.Error())
+		Error: func(typeCheckError error) {
+			if strings.Contains(typeCheckError.Error(), "imported and not used") {
+				unused = append(unused, typeCheckError.Error())
 			}
 		},
 	}
-	_, _ = config.Check("fixture", fs, []*ast.File{file}, nil)
+	// Ignored: Check hands every error to Error above, which keeps the unused imports and passes over the rest, and
+	// returns the first of them again, so its results add nothing.
+	configuration.Check("fixture", fs, []*ast.File{file}, nil)
 	return unused
 }
 
@@ -138,7 +154,7 @@ type stubImporter struct{}
 
 func (stubImporter) Import(path string) (*types.Package, error) {
 	name := path[strings.LastIndex(path, "/")+1:]
-	pkg := types.NewPackage(path, name)
-	pkg.MarkComplete()
-	return pkg, nil
+	goPackage := types.NewPackage(path, name)
+	goPackage.MarkComplete()
+	return goPackage, nil
 }

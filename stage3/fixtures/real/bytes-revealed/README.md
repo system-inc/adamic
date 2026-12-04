@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/fixtures/real/bytes-revealed/logs/.
+
 Built: ten more real tsc extracts, selected in descending attributed-byte order.
 Pins: ranking 6c4fc1af; exact negative compiler ed6e2975; accepted f9b004ad files preserved.
 Checks: ten Node goldens and ten exact diagnostics pass; seven NotYet and three Refused.
@@ -13,18 +15,18 @@ under the ranking's outermost-boundary accounting, not measured bytes newly
 compiled by a counterfactual fix. Boundary counts are that ranking's
 historical deduplicated counts, not a new corpus census.
 
-| Rank | Attributed bytes | Boundaries | Exact reason / extract |
-| ---: | ---: | ---: | --- |
-| 1 | 273,934 | 377 | [a value of type __String](escaped-string/README.md) |
-| 3 | 120,003 | 5 | [a value of type InitializedVariableDeclaration](initialized-variable/README.md) |
-| 4 | 113,387 | 4 | [a computed field name](computed-field/README.md) |
-| 6 | 97,864 | 3 | [a value of type PrivateIdentifierInExpression](private-identifier-in/README.md) |
-| 7 | 93,640 | 2 | [a function returning ImmediatelyInvokedArrowFunction](immediately-invoked-arrow/README.md) |
-| 8 | 89,627 | 2,060 | [a function returning any](any-return/README.md) |
-| 9 | 79,336 | 10 | [writeTokenText overload void / number result](overload-void-result/README.md) |
-| 10 | 63,225 | 4 | [visitBindingElement overload parameter](overload-binding-parameter/README.md) |
-| 11 | 61,355 | 3 | [a value of type ParameterPropertyDeclaration](parameter-property/README.md) |
-| 13 | 42,328 | 4 | [transformFunctionBody overload Block / ConciseBody result](overload-body-result/README.md) |
+| Rank | Attributed bytes | Boundaries | Exact reason / extract                                                                      |
+| ---: | ---------------: | ---------: | ------------------------------------------------------------------------------------------- |
+|    1 |          273,934 |        377 | [a value of type __String](escaped-string/README.md)                                        |
+|    3 |          120,003 |          5 | [a value of type InitializedVariableDeclaration](initialized-variable/README.md)            |
+|    4 |          113,387 |          4 | [a computed field name](computed-field/README.md)                                           |
+|    6 |           97,864 |          3 | [a value of type PrivateIdentifierInExpression](private-identifier-in/README.md)            |
+|    7 |           93,640 |          2 | [a function returning ImmediatelyInvokedArrowFunction](immediately-invoked-arrow/README.md) |
+|    8 |           89,627 |      2,060 | [a function returning any](any-return/README.md)                                            |
+|    9 |           79,336 |         10 | [writeTokenText overload void / number result](overload-void-result/README.md)              |
+|   10 |           63,225 |          4 | [visitBindingElement overload parameter](overload-binding-parameter/README.md)              |
+|   11 |           61,355 |          3 | [a value of type ParameterPropertyDeclaration](parameter-property/README.md)                |
+|   13 |           42,328 |          4 | [transformFunctionBody overload Block / ConciseBody result](overload-body-result/README.md) |
 
 Ranking examples can point to an enclosing transformer body. Each fixture
 note and [status entry](status.json) also gives the actual extracted function's

@@ -2,30 +2,43 @@
 package oracles
 
 import (
-	bytes "bytes"
-	context "context"
-	sha256 "crypto/sha256"
-	json "encoding/json"
-	fmt "fmt"
-	buildcache "github.com/system-inc/adamic/internal/buildcache"
-	childguard "github.com/system-inc/adamic/internal/childguard"
-	testguard "github.com/system-inc/adamic/internal/testguard"
-	toolchain "github.com/system-inc/adamic/internal/toolchain"
-	executable "github.com/system-inc/adamic/stage1/cohere/executable"
-	registry "github.com/system-inc/adamic/stage1/cohere/lint/registry"
-	fs "io/fs"
-	os "os"
-	filepath "path/filepath"
-	regexp "regexp"
-	runtime "runtime"
-	sort "sort"
-	strings "strings"
-	sync "sync"
-	testing "testing"
-	time "time"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/system-inc/adamic/internal/buildcache"
+	"github.com/system-inc/adamic/internal/childguard"
+	"github.com/system-inc/adamic/internal/testguard"
+	"github.com/system-inc/adamic/internal/toolchain"
+	"github.com/system-inc/adamic/stage1/cohere/executable"
+	"github.com/system-inc/adamic/stage1/cohere/lint/registry"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
 )
 
+const repository = "../../.."
+
+const compilerCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
+
+const goOraclePackage = "adamic_lint_oracle"
+
+const compilerAgreementCheckerKey = "compiler/src/compiler/checker.ts"
+
+const compilerAgreementCheckerPath = "<compiler agreement checker.ts row>"
+
 var packageDirectory string
+
+var packageDirectoryError error
 
 var sharedDirectory = os.TempDir()
 
@@ -33,61 +46,88 @@ var environmentOnce sync.Once
 
 var oracleProducer bool
 
-func ensureEnvironment() {
+var lintOracleOnce sync.Once
+
+var lintOraclePath string
+
+var rulesAgreeCaptureOnce sync.Once
+
+var rulesAgreeCaptureDirectory string
+
+// resolveEnvironment resolves packageDirectory once, from the working directory every caller in this process shares.
+func resolveEnvironment() error {
 	environmentOnce.Do(func() {
-		var err error
-		packageDirectory, err = filepath.Abs(".")
-		if err != nil {
-			panic(err)
-		}
+		packageDirectory, packageDirectoryError = filepath.Abs(".")
 	})
+	return packageDirectoryError
 }
 
-func oracleProduct(t *testing.T, inputs buildcache.Inputs, build func(string) error) string {
-	return oracleProductDirectory(t, inputs, build)
+func ensureEnvironment(test *testing.T) {
+	test.Helper()
+	if resolveEnvironmentError := resolveEnvironment(); resolveEnvironmentError != nil {
+		test.Fatalf("resolve the lint oracles package directory: %v", resolveEnvironmentError)
+	}
+}
+
+func oracleProduct(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+	return oracleProductDirectory(test, inputs, build)
 }
 
 // A nil build resolves a product the caller already prepared, without building it again.
 // Both producers and artifact rows use this one owner identity.
-func oracleProductDirectory(t *testing.T, inputs buildcache.Inputs, build func(string) error) string {
-	t.Helper()
+func oracleProductDirectory(test *testing.T, inputs buildcache.Inputs, build func(string) error) string {
+	test.Helper()
 	inputs.Name += " oracle-owner-v1"
 	if build == nil {
 		// Get deliberately rebuilds every request in uncached mode. Absolute also resolves
 		// directories already held by this process, including uncached products.
 		if os.Getenv("ADAMIC_BUILD_CACHE") == "off" {
-			root, err := filepath.Abs(repository)
-			if err != nil {
-				t.Fatal(err)
+			root, absolutePathError := filepath.Abs(repository)
+			if absolutePathError != nil {
+				test.Fatal(absolutePathError)
 			}
 			return buildcache.Absolute("<build cache>/" + buildcache.NameKey(root, inputs))
 		}
-		directory, err := buildcache.Get(inputs, func(string) error {
+		directory, getError := buildcache.Get(inputs, func(string) error {
 			return fmt.Errorf("prepare oracle product before checking its artifacts: %s", inputs.Name)
 		})
-		if err != nil {
-			t.Fatal(err)
+		if getError != nil {
+			test.Fatal(getError)
 		}
 		return directory
 	}
 	if oracleProducer {
-		return buildcache.Product(t, inputs, build)
+		return buildcache.Product(test, inputs, build)
 	}
-	return buildcache.BuiltElsewhere(t, inputs.Name, inputs, "stage1/cohere/lint/oracles owners", func(string) error {
+	return buildcache.BuiltElsewhere(test, inputs.Name, inputs, "stage1/cohere/lint/oracles owners", func(
+		string,
+	) error {
 		return fmt.Errorf("settle stage1/cohere/lint/oracles owners first: %s", inputs.Name)
 	})
 }
 
-func oracleFiles(t *testing.T) []string {
-	files := []string{"cohere", "go.mod", "go.work", "stage1/cohere/lint/registry", "stage1/cohere/lint/testdata", "stage1/cohere/lint/oracles"}
-	for _, f := range portFiles(t) {
-		files = append(files, "stage1/cohere/lint/"+filepath.ToSlash(f))
+func oracleFiles(test *testing.T) []string {
+	files := []string{
+		"cohere",
+		"go.mod",
+		"go.work",
+		"stage1/cohere/lint/registry",
+		"stage1/cohere/lint/testdata",
+		"stage1/cohere/lint/oracles",
+	}
+	for _, file := range portFiles(test) {
+		files = append(files, "stage1/cohere/lint/"+filepath.ToSlash(file))
 	}
 	return files
 }
 
-func guardedRun(commandName string, directory string, environment []string, args ...string) ([]byte, error) {
-	command := toolchain.CommandContextIn(context.Background(), directory, commandName, args...)
+func guardedRun(
+	commandName string,
+	directory string,
+	environment []string,
+	arguments ...string,
+) (captured []byte, runError error) {
+	command := toolchain.CommandContextIn(context.Background(), directory, commandName, arguments...)
 	if strings.ContainsRune(commandName, filepath.Separator) {
 		command.Env = append(os.Environ(), environment...)
 	} else {
@@ -96,31 +136,65 @@ func guardedRun(commandName string, directory string, environment []string, args
 	if directory != "" {
 		command.Env = append(command.Env, "PWD="+directory)
 	}
-	output, err := os.CreateTemp(sharedDirectory, "oracle-stdout-")
-	if err != nil {
-		return nil, err
+	output, temporaryFileError := os.CreateTemp(sharedDirectory, "oracle-stdout-")
+	if temporaryFileError != nil {
+		return nil, temporaryFileError
 	}
-	defer os.Remove(output.Name())
-	defer output.Close()
+	// Outside the owner's TestMain, sharedDirectory is the system's temporary directory, which nothing else clears, so
+	// a capture that won't close or go fails the run.
+	defer func() {
+		runError = errors.Join(runError, closeAndRemoveCapture(output))
+	}()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if err = testguard.PrepareCPU(command, testguard.Budget); err != nil {
-		return nil, err
+	if prepareError := testguard.PrepareCpu(command, testguard.Budget); prepareError != nil {
+		return nil, prepareError
 	}
-	err = childguard.Run(command, childguard.Options{FirstOutput: testguard.Ceiling, Stall: testguard.Ceiling, Ceiling: testguard.Ceiling})
-	if err != nil || len(commandDiagnostics(commandName, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: %v\n%s", commandName, args, err, &stderr)
+	childRunError := childguard.Run(
+		command,
+		childguard.Options{FirstOutput: testguard.Ceiling, Stall: testguard.Ceiling, Ceiling: testguard.Ceiling},
+	)
+	if childRunError != nil {
+		return nil, fmt.Errorf("%s %v: %w\n%s", commandName, arguments, childRunError, &stderr)
+	}
+	if len(commandDiagnostics(commandName, stderr.Bytes())) != 0 {
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", commandName, arguments, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
 
-func rulesAgreeCaptureRun(directory string, environment []string, args ...string) ([]byte, error) {
-	return guardedRun("go", directory, environment, args...)
+// removeOverlay removes a build's overlay from the product directory it was written into.
+func removeOverlay(path string) error {
+	if removeError := os.Remove(path); removeError != nil {
+		return fmt.Errorf("removing the overlay %s: %w", path, removeError)
+	}
+	return nil
 }
 
-func testShardsAgreeRun(directory string, environment []string, name string, args ...string) ([]byte, error) {
-	command := toolchain.CommandContextIn(context.Background(), directory, name, args...)
+// closeAndRemoveCapture closes a run's stdout capture and removes it, and returns what failed of the two.
+func closeAndRemoveCapture(capture *os.File) error {
+	var failure error
+	if closeError := capture.Close(); closeError != nil {
+		failure = fmt.Errorf("closing the stdout capture %s: %w", capture.Name(), closeError)
+	}
+	if removeError := os.Remove(capture.Name()); removeError != nil {
+		failure = errors.Join(failure, fmt.Errorf("removing the stdout capture %s: %w", capture.Name(), removeError))
+	}
+	return failure
+}
+
+func rulesAgreeCaptureRun(directory string, environment []string, arguments ...string) ([]byte, error) {
+	return guardedRun("go", directory, environment, arguments...)
+}
+
+func testShardsAgreeRun(
+	directory string,
+	environment []string,
+	name string,
+	arguments ...string,
+) (captured []byte, runError error) {
+	command := toolchain.CommandContextIn(context.Background(), directory, name, arguments...)
 	if strings.ContainsRune(name, filepath.Separator) {
 		command.Env = append(os.Environ(), environment...)
 		if directory != "" {
@@ -129,253 +203,304 @@ func testShardsAgreeRun(directory string, environment []string, name string, arg
 	} else {
 		command.Env = append(command.Env, environment...)
 	}
-	output, err := os.CreateTemp(sharedDirectory, "oracle-stdout-")
-	if err != nil {
-		return nil, err
+	output, temporaryFileError := os.CreateTemp(sharedDirectory, "oracle-stdout-")
+	if temporaryFileError != nil {
+		return nil, temporaryFileError
 	}
-	defer os.Remove(output.Name())
-	defer output.Close()
+	defer func() {
+		runError = errors.Join(runError, closeAndRemoveCapture(output))
+	}()
 	command.Stdout = output
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if err := childguard.Run(command, childguard.Options{Unbounded: true}); err != nil || len(commandDiagnostics(name, stderr.Bytes())) != 0 {
-		return nil, fmt.Errorf("%s %v: %v\n%s", name, args, err, &stderr)
+	if childRunError := childguard.Run(
+		command,
+		childguard.Options{Unbounded: true},
+	); childRunError != nil {
+		return nil, fmt.Errorf("%s %v: %w\n%s", name, arguments, childRunError, &stderr)
+	}
+	if len(commandDiagnostics(name, stderr.Bytes())) != 0 {
+		return nil, fmt.Errorf("%s %v: diagnostics on stderr\n%s", name, arguments, &stderr)
 	}
 	return os.ReadFile(output.Name())
 }
 
-func execute(t *testing.T, directory, name string, args ...string) execution {
-	t.Helper()
+func execute(test *testing.T, directory, name string, arguments ...string) execution {
+	test.Helper()
 	start := time.Now()
-	output, err := guardedRun(name, directory, nil, args...)
-	if err != nil {
-		t.Fatal(err)
+	output, guardedRunError := guardedRun(name, directory, nil, arguments...)
+	if guardedRunError != nil {
+		test.Fatal(guardedRunError)
 	}
 	return execution{output, time.Since(start)}
 }
 
-func lintGoOracleProduct(t *testing.T) string {
-	t.Helper()
+func lintGoOracleProduct(test *testing.T) string {
+	test.Helper()
 	lintOracleOnce.Do(func() {
-		prepareRegistry(t, packageDirectory)
-		path, err := goOracleOverlay(packageDirectory, t.TempDir())
-		if err != nil {
-			t.Fatal(err)
+		prepareRegistry(test, packageDirectory)
+		path, overlayError := goOracleOverlay(packageDirectory, test.TempDir())
+		if overlayError != nil {
+			test.Fatal(overlayError)
 		}
 		const output = "oracle-owner-v1"
 		arguments := []string{"-tags=lintoracle", "-overlay=" + path}
 		if oracleProducer {
-			lintOraclePath = buildcache.GoBuildIn(t, "cohere", output, "./"+goOraclePackage, arguments)
+			lintOraclePath = buildcache.GoBuildIn(test, "cohere", output, "./"+goOraclePackage, arguments)
 			return
 		}
-		inputs, err := buildcache.GoBuildInInputs("cohere", output, "./"+goOraclePackage, arguments, nil)
-		if err != nil {
-			t.Fatal(err)
+		inputs, inputsError := buildcache.GoBuildInInputs("cohere", output, "./"+goOraclePackage, arguments, nil)
+		if inputsError != nil {
+			test.Fatal(inputsError)
 		}
-		directory := buildcache.BuiltElsewhere(t, "lint Go oracle", inputs, "stage1/cohere/lint/oracles TestProduct_LintGoOracle", func(string) error { return fmt.Errorf("settle the lint Go oracle owner first") })
+		directory := buildcache.BuiltElsewhere(
+			test,
+			"lint Go oracle",
+			inputs,
+			"stage1/cohere/lint/oracles TestProduct_LintGoOracle",
+			func(string) error { return fmt.Errorf("settle the lint Go oracle owner first") },
+		)
 		lintOraclePath = filepath.Join(directory, output)
 	})
 	if lintOraclePath == "" {
-		t.Fatal("lint Go oracle preparation failed")
+		test.Fatal("lint Go oracle preparation failed")
 	}
 	return lintOraclePath
 }
 
-func completeSuggestionOracleProduct(ctx context.Context, t *testing.T, directory string) string {
-	t.Helper()
-	return oracleProduct(t, buildcache.Inputs{
-		Name: "complete-suggestion-go-oracle", Files: oracleFiles(t),
-		Flags:     []string{packageDirectory, "serialization-only-no-debugger-v1", "go build " + strings.Join(buildcache.ReproducibleGoFlags(), " ")},
+func completeSuggestionOracleProduct(callerContext context.Context, test *testing.T, directory string) string {
+	test.Helper()
+	return oracleProduct(test, buildcache.Inputs{
+		Name: "complete-suggestion-go-oracle", Files: oracleFiles(test),
+		Flags: []string{
+			packageDirectory,
+			"serialization-only-no-debugger-v1",
+			"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+		},
 		Toolchain: []string{runtime.Version(), buildcache.Tool("go", "version"), lintGoSettings()},
-	}, func(out string) error { return completeSuggestionBuildOracle(ctx, directory, out) })
+	}, func(out string) error { return completeSuggestionBuildOracle(callerContext, directory, out) })
 }
 
-func rulesAgreeCapture(t *testing.T) string {
-	t.Helper()
+func rulesAgreeCapture(test *testing.T) string {
+	test.Helper()
 	rulesAgreeCaptureOnce.Do(func() {
 		directory := packageDirectory
 		captureInputs := buildcache.Inputs{
 			Name:      "lint-rules-agree-capture",
-			Files:     oracleFiles(t),
+			Files:     oracleFiles(test),
 			Flags:     []string{"asserted-cases-overlay", "-count=1", "-timeout=0"},
 			Toolchain: []string{runtime.Version(), lintGoSettings()},
 		}
-		rulesAgreeCaptureDirectory = oracleProduct(t, captureInputs, func(output string) error {
-			captured, err := rulesAgreeCaptureUpstream(t, directory, output)
-			if err != nil {
-				return err
+		rulesAgreeCaptureDirectory = oracleProduct(test, captureInputs, func(output string) error {
+			captured, captureError := rulesAgreeCaptureUpstream(test, directory, output)
+			if captureError != nil {
+				return captureError
 			}
 			for index, row := range captured {
 				fields := strings.SplitN(row, "\t", 2)
-				relative, err := filepath.Rel(output, fields[0])
-				if err != nil {
-					return err
+				relative, relativePathError := filepath.Rel(output, fields[0])
+				if relativePathError != nil {
+					return relativePathError
 				}
 				captured[index] = relative + "\t" + fields[1]
 			}
-			data, err := json.Marshal(captured)
-			if err != nil {
-				return err
+			data, encodeError := json.Marshal(captured)
+			if encodeError != nil {
+				return encodeError
 			}
-			return os.WriteFile(filepath.Join(output, "rows.json"), data, 0644)
+			return os.WriteFile(filepath.Join(output, "rows.json"), data, 0o644)
 		})
 
 	})
 	if rulesAgreeCaptureDirectory == "" {
-		t.Fatal("capture preparation failed")
+		test.Fatal("capture preparation failed")
 	}
 	return rulesAgreeCaptureDirectory
 }
 
 // testShardsAgreeUpstream is the upstream capture's rows for ShardsAgree, each case by its path in the capture product.
 // RulesAgree and ShardsAgree read one capture: the two products they read ran the same upstream tests, through the same
-// harness overlay, into the same deduplicated and sorted cases, so every cold tree captured everything twice (#v20m3an).
-func testShardsAgreeUpstream(t *testing.T) []string {
-	t.Helper()
-	directory := rulesAgreeCapture(t)
-	data, err := os.ReadFile(filepath.Join(directory, "rows.json"))
-	if err != nil {
-		t.Fatal(err)
+// harness overlay, into the same deduplicated and sorted cases, so every cold tree captured everything twice
+// (#v20m3an).
+func testShardsAgreeUpstream(test *testing.T) []string {
+	test.Helper()
+	directory := rulesAgreeCapture(test)
+	data, readError := os.ReadFile(filepath.Join(directory, "rows.json"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	var captured []string
-	if err := json.Unmarshal(data, &captured); err != nil {
-		t.Fatal(err)
+	if decodeError := json.Unmarshal(data, &captured); decodeError != nil {
+		test.Fatal(decodeError)
 	}
 	rows := make([]string, 0, len(captured))
 	for _, row := range captured {
 		fields := strings.SplitN(row, "\t", 2)
 		path := filepath.Join(directory, fields[0])
 		if len(fields) != 2 || !strings.HasPrefix(path, directory+"/case-") {
-			t.Fatalf("capture row: %q", row)
+			test.Fatalf("capture row: %q", row)
 		}
 		rows = append(rows, path+"\t"+fields[1])
 	}
 	return rows
 }
 
-func compilationOracleInputs(t *testing.T, binary, source []byte) buildcache.Inputs {
-	t.Helper()
-	witness := strings.SplitN(compilationCase(t), "\t", 2)[0]
-	return buildcache.Inputs{Name: "lint-profile-oracle-outputs", Files: []string{witness, "stage1/cohere/lint/oracles"}, Flags: []string{"mode=no-var", fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)), fmt.Sprintf("case-sha256=%x", sha256.Sum256(source))}, Toolchain: []string{runtime.GOOS, runtime.GOARCH}}
+func compilationOracleInputs(test *testing.T, binary, source []byte) buildcache.Inputs {
+	test.Helper()
+	witness := strings.SplitN(compilationCase(test), "\t", 2)[0]
+	return buildcache.Inputs{
+		Name:  "lint-profile-oracle-outputs",
+		Files: []string{witness, "stage1/cohere/lint/oracles"},
+		Flags: []string{
+			"mode=no-var",
+			fmt.Sprintf("oracle-sha256=%x", sha256.Sum256(binary)),
+			fmt.Sprintf("case-sha256=%x", sha256.Sum256(source)),
+		},
+		Toolchain: []string{runtime.GOOS, runtime.GOARCH},
+	}
 }
 
-func compilationOracleOutputs(t *testing.T, oracle, manifestPath string) ([]byte, []byte) {
-	t.Helper()
-	binary, err := os.ReadFile(oracle)
-	if err != nil {
-		t.Fatal(err)
+func compilationOracleOutputs(test *testing.T, oracle, manifestPath string) ([]byte, []byte) {
+	test.Helper()
+	binary, oracleReadError := os.ReadFile(oracle)
+	if oracleReadError != nil {
+		test.Fatal(oracleReadError)
 	}
-	text, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatal(err)
+	text, manifestReadError := os.ReadFile(manifestPath)
+	if manifestReadError != nil {
+		test.Fatal(manifestReadError)
 	}
 	sourcePath := strings.SplitN(string(text), "\t", 2)[0]
-	source, err := os.ReadFile(sourcePath)
-	if err != nil {
-		t.Fatal(err)
+	source, sourceReadError := os.ReadFile(sourcePath)
+	if sourceReadError != nil {
+		test.Fatal(sourceReadError)
 	}
-	inputs := compilationOracleInputs(t, binary, source)
-	product := oracleProduct(t, inputs, func(dir string) error {
+	inputs := compilationOracleInputs(test, binary, source)
+	product := oracleProduct(test, inputs, func(dir string) error {
 		for _, mode := range []string{"wire", "count"} {
-			args := []string{"--manifest", manifestPath}
+			arguments := []string{"--manifest", manifestPath}
 			if mode == "count" {
-				args = append(args, "--count")
+				arguments = append(arguments, "--count")
 			}
-			data := execute(t, "", oracle, args...).output
+			data := execute(test, "", oracle, arguments...).output
 			data = bytes.ReplaceAll(data, []byte(sourcePath), []byte("@profile-case@"))
-			if err := os.WriteFile(filepath.Join(dir, mode), data, 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(filepath.Join(dir, mode), data, 0o644); writeError != nil {
+				return writeError
 			}
 		}
 		return nil
 	})
 	read := func(name string) []byte {
-		data, err := os.ReadFile(filepath.Join(product, name))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join(product, name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		return bytes.ReplaceAll(data, []byte("@profile-case@"), []byte(sourcePath))
 	}
 	return read("wire"), read("count")
 }
 
-func yepestaPrepare(t *testing.T) string {
-	t.Helper()
-	directory := oracleProduct(t, yepestaInputs(), func(out string) error {
-		oracle := lintGoOracleProduct(t)
-		rows := jsxTextnodesRows(t, oracle)
-		witnesses := recoveryRows(t, oracle, ownedWitnessRows(t, ".", jsxTextnodesDescriptor(t)))
+func yepestaPrepare(test *testing.T) string {
+	test.Helper()
+	directory := oracleProduct(test, yepestaInputs(), func(out string) error {
+		oracle := lintGoOracleProduct(test)
+		rows := jsxTextnodesRows(test, oracle)
+		witnesses := recoveryRows(test, oracle, ownedWitnessRows(test, ".", jsxTextnodesDescriptor(test)))
 		bundle := yepestaBundle{Oracle: filepath.Join(out, "oracle")}
-		data, err := os.ReadFile(oracle)
-		if err != nil {
-			return err
+		data, oracleReadError := os.ReadFile(oracle)
+		if oracleReadError != nil {
+			return oracleReadError
 		}
-		if err := executable.Write(bundle.Oracle, data); err != nil {
-			return err
+		if writeError := executable.Write(bundle.Oracle, data); writeError != nil {
+			return writeError
 		}
 		persist := func(rows []string, prefix string) ([]string, error) {
 			var result []string
-			for i, row := range rows {
+			for index, row := range rows {
 				fields := strings.Split(row, "\t")
-				data, err := os.ReadFile(fields[0])
-				if err != nil {
-					return nil, err
+				data, readError := os.ReadFile(fields[0])
+				if readError != nil {
+					return nil, readError
 				}
-				name := filepath.Join(prefix, fmt.Sprintf("%03d", i), filepath.Base(fields[0]))
-				if err := os.MkdirAll(filepath.Dir(filepath.Join(out, name)), 0755); err != nil {
-					return nil, err
+				name := filepath.Join(prefix, fmt.Sprintf("%03d", index), filepath.Base(fields[0]))
+				target := filepath.Join(out, name)
+				if createDirectoryError := os.MkdirAll(filepath.Dir(target), 0o755); createDirectoryError != nil {
+					return nil, createDirectoryError
 				}
-				if err := os.WriteFile(filepath.Join(out, name), data, 0644); err != nil {
-					return nil, err
+				if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+					return nil, writeError
 				}
 				fields[0] = name
 				result = append(result, strings.Join(fields, "\t"))
 			}
 			return result, nil
 		}
-		bundle.Rows, err = persist(rows, "rows")
-		if err != nil {
-			return err
+		var persistError error
+		bundle.Rows, persistError = persist(rows, "rows")
+		if persistError != nil {
+			return persistError
 		}
-		bundle.Witnesses, err = persist(witnesses, "witnesses")
-		if err != nil {
-			return err
+		bundle.Witnesses, persistError = persist(witnesses, "witnesses")
+		if persistError != nil {
+			return persistError
 		}
 		bundle.Oracle = "oracle"
-		data, err = json.Marshal(bundle)
-		if err != nil {
-			return err
+		encoded, encodeError := json.Marshal(bundle)
+		if encodeError != nil {
+			return encodeError
 		}
-		return os.WriteFile(filepath.Join(out, "bundle.json"), data, 0644)
+		return os.WriteFile(filepath.Join(out, "bundle.json"), encoded, 0o644)
 	})
 	return directory
 }
 
 func yepestaInputs() buildcache.Inputs {
-	return buildcache.Inputs{Name: "yepesta-setup-v2", Files: []string{"go.mod", "go.work", "stage1/cohere/lint/rules", "stage1/cohere/lint/oracles"}, Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings()}}
+	return buildcache.Inputs{
+		Name:      "yepesta-setup-v2",
+		Files:     []string{"go.mod", "go.work", "stage1/cohere/lint/rules", "stage1/cohere/lint/oracles"},
+		Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings()},
+	}
 }
 
-func jsxGoOracle(t *testing.T, name, root, side, virtualName string) string {
-	t.Helper()
-	inputs := jsxProductInputs{Name: name, Files: jsxInputFiles(t, side, filepath.Join(repository, "cohere")), Flags: []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "-overlay", virtualName}, Toolchain: []string{runtime.Version(), lintGoSettings()}}
-	directory := oracleProduct(t, buildcache.Inputs{Name: inputs.Name, Files: inputs.Files, Flags: inputs.Flags, Toolchain: inputs.Toolchain}, func(dir string) error {
+func jsxGoOracle(test *testing.T, name, root, side, virtualName string) string {
+	test.Helper()
+	inputs := jsxProductInputs{
+		Name:      name,
+		Files:     jsxInputFiles(test, side, filepath.Join(repository, "cohere")),
+		Flags:     []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "-overlay", virtualName},
+		Toolchain: []string{runtime.Version(), lintGoSettings()},
+	}
+	directory := oracleProduct(test, buildcache.Inputs{
+		Name:      inputs.Name,
+		Files:     inputs.Files,
+		Flags:     inputs.Flags,
+		Toolchain: inputs.Toolchain,
+	}, func(dir string) (buildError error) {
 		virtual := filepath.Join(root, virtualName)
-		overlay, err := json.Marshal(map[string]any{"Replace": map[string]string{virtual: side}})
-		if err != nil {
-			return err
+		overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: side}})
+		if encodeError != nil {
+			return encodeError
 		}
 		overlayPath := filepath.Join(dir, "overlay.json")
-		if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+			return writeError
 		}
-		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-		defer os.Remove(overlayPath)
+		// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so one
+		// that won't go fails the build.
+		defer func() { buildError = errors.Join(buildError, removeOverlay(overlayPath)) }()
 		// toolchain's go, under its environment, in root with PWD set to it: the go and the settings the key reads.
-		command := toolchain.CommandContextIn(t.Context(), root, "go", append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+overlayPath, "-o", filepath.Join(dir, "oracle"), virtual)...)
-		var stdout, stderr bytes.Buffer
+		command := toolchain.CommandContextIn(test.Context(), root, "go", append(
+			append([]string{"build"}, buildcache.ReproducibleGoFlags()...),
+			"-overlay="+overlayPath,
+			"-o",
+			filepath.Join(dir, "oracle"),
+			virtual,
+		)...)
+		var stdout bytes.Buffer
+		var stderr bytes.Buffer
 		command.Stdout, command.Stderr = &stdout, &stderr
-		if err := childguard.Run(command, childguard.Options{Unbounded: true}); err != nil {
-			return fmt.Errorf("build %s: %w\n%s\n%s", name, err, &stdout, &stderr)
+		if runError := childguard.Run(command, childguard.Options{Unbounded: true}); runError != nil {
+			return fmt.Errorf("build %s: %w\n%s\n%s", name, runError, &stdout, &stderr)
 		}
 		if diagnostics := commandDiagnostics("go", stderr.Bytes()); len(diagnostics) != 0 {
 			return fmt.Errorf("build %s: %s", name, diagnostics)
@@ -385,27 +510,27 @@ func jsxGoOracle(t *testing.T, name, root, side, virtualName string) string {
 	return filepath.Join(directory, "oracle")
 }
 
-func completeSuggestionBuildOracle(ctx context.Context, sourceRoot, directory string) error {
-	root, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		return err
+func completeSuggestionBuildOracle(callerContext context.Context, sourceRoot, directory string) (buildError error) {
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if rootPathError != nil {
+		return rootPathError
 	}
-	side, err := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
-	if err != nil {
-		return err
+	side, sidePathError := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
+	if sidePathError != nil {
+		return sidePathError
 	}
-	descriptors, err := registry.Generate(sourceRoot)
-	if err != nil {
-		return err
+	descriptors, generateError := registry.Generate(sourceRoot)
+	if generateError != nil {
+		return generateError
 	}
 	replacements := map[string]string{}
 	var virtualFiles []string
 	var failure error
 	add := func(name, source string) {
 		virtual := filepath.Join(root, "adamic_lint_"+name+".go")
-		absolute, err := filepath.Abs(source)
-		if err != nil {
-			failure = err
+		absolute, absolutePathError := filepath.Abs(source)
+		if absolutePathError != nil {
+			failure = absolutePathError
 			return
 		}
 		replacements[virtual] = absolute
@@ -413,55 +538,66 @@ func completeSuggestionBuildOracle(ctx context.Context, sourceRoot, directory st
 	}
 	add("oracle", side)
 	add("registry", filepath.Join(sourceRoot, ".generated/registry.go"))
-	for _, d := range descriptors {
-		add(strings.ReplaceAll(d.Slug, "-", "_"), filepath.Join(sourceRoot, "rules", d.Slug, "oracle.go"))
+	for _, descriptor := range descriptors {
+		add(
+			strings.ReplaceAll(descriptor.Slug, "-", "_"),
+			filepath.Join(sourceRoot, "rules", descriptor.Slug, "oracle.go"),
+		)
 	}
 	if failure != nil {
 		return failure
 	}
-	overlay, err := json.Marshal(map[string]any{"Replace": replacements})
-	if err != nil {
-		return err
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replacements})
+	if encodeError != nil {
+		return encodeError
 	}
 	path := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		return err
+	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
+		return writeError
 	}
-	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	defer os.Remove(path)
+	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so one that
+	// won't go fails the build.
+	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
-	args := append(append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary), virtualFiles...)
-	command := toolchain.CommandContextIn(ctx, root, "go", args...)
-	var output, stderr bytes.Buffer
+	arguments := append(
+		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
+		virtualFiles...,
+	)
+	command := toolchain.CommandContextIn(callerContext, root, "go", arguments...)
+	var output bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout, command.Stderr = &output, &stderr
-	err = childguard.Run(command, childguard.Options{Unbounded: true})
-	if err != nil || len(commandDiagnostics("go", stderr.Bytes())) != 0 {
-		return fmt.Errorf("Go oracle build: %v\n%s\n%s", err, &output, &stderr)
+	runError := childguard.Run(command, childguard.Options{Unbounded: true})
+	if runError != nil {
+		return fmt.Errorf("Go oracle build: %w\n%s\n%s", runError, &output, &stderr)
+	}
+	if len(commandDiagnostics("go", stderr.Bytes())) != 0 {
+		return fmt.Errorf("Go oracle build: diagnostics on stderr\n%s\n%s", &output, &stderr)
 	}
 	return nil
 }
 
-func suggestionAlongsideGoOracle(t *testing.T, sourceRoot, directory string) (string, error) {
-	root, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		return "", err
+func suggestionAlongsideGoOracle(test *testing.T, sourceRoot, directory string) (oracle string, buildError error) {
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if rootPathError != nil {
+		return "", rootPathError
 	}
-	side, err := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
-	if err != nil {
-		return "", err
+	side, sidePathError := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
+	if sidePathError != nil {
+		return "", sidePathError
 	}
-	descriptors, err := registry.Generate(sourceRoot)
-	if err != nil {
-		return "", err
+	descriptors, generateError := registry.Generate(sourceRoot)
+	if generateError != nil {
+		return "", generateError
 	}
 	replacements := map[string]string{}
 	var virtualFiles []string
 	var failure error
 	add := func(name, source string) {
 		virtual := filepath.Join(root, "adamic_lint_"+name+".go")
-		absolute, err := filepath.Abs(source)
-		if err != nil {
-			failure = err
+		absolute, absolutePathError := filepath.Abs(source)
+		if absolutePathError != nil {
+			failure = absolutePathError
 			return
 		}
 		replacements[virtual] = absolute
@@ -469,274 +605,335 @@ func suggestionAlongsideGoOracle(t *testing.T, sourceRoot, directory string) (st
 	}
 	add("oracle", side)
 	add("registry", filepath.Join(sourceRoot, ".generated/registry.go"))
-	for _, d := range descriptors {
-		add(strings.ReplaceAll(d.Slug, "-", "_"), filepath.Join(sourceRoot, "rules", d.Slug, "oracle.go"))
+	for _, descriptor := range descriptors {
+		add(
+			strings.ReplaceAll(descriptor.Slug, "-", "_"),
+			filepath.Join(sourceRoot, "rules", descriptor.Slug, "oracle.go"),
+		)
 	}
 	if failure != nil {
 		return "", failure
 	}
-	overlay, err := json.Marshal(map[string]any{"Replace": replacements})
-	if err != nil {
-		return "", err
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replacements})
+	if encodeError != nil {
+		return "", encodeError
 	}
 	path := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		return "", err
+	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
+		return "", writeError
 	}
-	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	defer os.Remove(path)
+	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so one that
+	// won't go fails the build.
+	defer func() { buildError = errors.Join(buildError, removeOverlay(path)) }()
 	binary := filepath.Join(directory, "oracle")
-	args := append(append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary), virtualFiles...)
-	ctx, cancel := context.WithCancel(context.Background())
+	arguments := append(
+		append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-overlay="+path, "-o", binary),
+		virtualFiles...,
+	)
+	cancelContext, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	command := toolchain.CommandContextIn(ctx, root, "go", args...)
+	command := toolchain.CommandContextIn(cancelContext, root, "go", arguments...)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
-	if err := childguard.Run(command, childguard.Options{Unbounded: true}); err != nil || len(commandDiagnostics("go", stderr.Bytes())) != 0 {
-		return "", fmt.Errorf("go build: %v\n%s", err, &stderr)
+	if runError := childguard.Run(
+		command,
+		childguard.Options{Unbounded: true},
+	); runError != nil {
+		return "", fmt.Errorf("go build: %w\n%s", runError, &stderr)
+	}
+	if len(commandDiagnostics("go", stderr.Bytes())) != 0 {
+		return "", fmt.Errorf("go build: diagnostics on stderr\n%s", &stderr)
 	}
 	return binary, nil
 }
 
-func suggestionAlongsideFixture(t *testing.T) (string, string) {
-	directory, err := os.MkdirTemp(sharedDirectory, "suggestion-alongside-")
-	if err != nil {
-		t.Fatal(err)
+func suggestionAlongsideFixture(test *testing.T) (string, string) {
+	directory, temporaryDirectoryError := os.MkdirTemp(sharedDirectory, "suggestion-alongside-")
+	if temporaryDirectoryError != nil {
+		test.Fatal(temporaryDirectoryError)
 	}
 	// Removed with the test: a package that finds this oracle (FindSuggestionAlongsideOracle) runs no TestMain of
 	// this package, so sharedDirectory there is the system's temporary directory, which nothing else clears.
-	t.Cleanup(func() {
-		if err := os.RemoveAll(directory); err != nil {
-			t.Errorf("the suggestion-alongside fixture stays behind: %v", err)
+	test.Cleanup(func() {
+		if removeError := os.RemoveAll(directory); removeError != nil {
+			test.Errorf("the suggestion-alongside fixture stays behind: %v", removeError)
 		}
 	})
-	copyPort(t, directory, "", "")
+	copyPort(test, directory, "", "")
 	// This pinned case selects only no-debugger. Exclude unrelated rules from
 	// the generated dispatch so setup does not lower the entire live corpus.
-	rules, err := os.ReadDir(filepath.Join(directory, "rules"))
-	if err != nil {
-		t.Fatal(err)
+	rules, readDirectoryError := os.ReadDir(filepath.Join(directory, "rules"))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, rule := range rules {
 		if rule.IsDir() && rule.Name() != "no-debugger" {
-			if err := os.RemoveAll(filepath.Join(directory, "rules", rule.Name())); err != nil {
-				t.Fatal(err)
+			if removeError := os.RemoveAll(filepath.Join(directory, "rules", rule.Name())); removeError != nil {
+				test.Fatal(removeError)
 			}
 		}
 	}
 	for _, name := range []string{"rule.a", "oracle.go"} {
-		data, err := os.ReadFile(filepath.Join("testdata/serialization", name))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join("testdata/serialization", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		from, to := "debuggerMessage, '', '', ''", "debuggerMessage, 'fix', ';', ''"
 		if name == "oracle.go" {
 			from, to = "d.Fixes = nil", "d.Fixes[0].Text = \";\""
 		}
 		if bytes.Count(data, []byte(from)) != 1 {
-			t.Fatal("automatic fix anchor changed")
+			test.Fatal("automatic fix anchor changed")
 		}
-		if err := os.WriteFile(filepath.Join(directory, "rules/no-debugger", name), bytes.Replace(data, []byte(from), []byte(to), 1), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(
+			filepath.Join(directory, "rules/no-debugger", name),
+			bytes.Replace(data, []byte(from), []byte(to), 1),
+			0o644,
+		); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if err := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); err != nil {
-		t.Fatal(err)
+	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
+		test.Fatal(removeError)
 	}
-	prepareRegistry(t, directory)
+	InstallSerializationDescriptor(test, directory)
+	prepareRegistry(test, directory)
 	source := filepath.Join(directory, "mixed.ts")
-	if err := os.WriteFile(source, []byte("/*😀*/debugger;\n"), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(source, []byte("/*😀*/debugger;\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	// Keep the manifest alive after the setup test returns.
 	path := filepath.Join(directory, "manifest.txt")
-	if err := os.WriteFile(path, []byte(source+"\tno-debugger\n"), 0644); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source+"\tno-debugger\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return directory, path
 }
 
-func suggestionAlongsideOracleProduct(t *testing.T, directory string) string {
-	inputs := buildcache.Inputs{Name: "suggestion-alongside-go-oracle-v1", Files: oracleFiles(t), Flags: []string{"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "), "overlay=serialization-semicolon", "GOFLAGS=" + os.Getenv("GOFLAGS"), "CGO_ENABLED=" + os.Getenv("CGO_ENABLED")}, Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings(), runtime.GOOS, runtime.GOARCH}}
-	out := oracleProduct(t, inputs, func(out string) error { _, err := suggestionAlongsideGoOracle(t, directory, out); return err })
+func suggestionAlongsideOracleProduct(test *testing.T, directory string) string {
+	inputs := buildcache.Inputs{Name: "suggestion-alongside-go-oracle-v1", Files: oracleFiles(test), Flags: []string{
+		"go build " + strings.Join(buildcache.ReproducibleGoFlags(), " "),
+		"overlay=serialization-semicolon",
+		"GOFLAGS=" + os.Getenv("GOFLAGS"),
+		"CGO_ENABLED=" + os.Getenv("CGO_ENABLED"),
+	}, Toolchain: []string{buildcache.Tool("go", "version"), lintGoSettings(), runtime.GOOS, runtime.GOARCH}}
+	out := oracleProduct(
+		test,
+		inputs,
+		func(out string) error {
+			_, buildError := suggestionAlongsideGoOracle(test, directory, out)
+			return buildError
+		},
+	)
 	return filepath.Join(out, "oracle")
 }
 
-func compilerAgreementCheckerAllAnswer(t *testing.T, owned []compilerAgreementCase) []byte {
-	t.Helper()
-	oracle := lintGoOracleProduct(t)
-	binary, err := os.ReadFile(oracle)
-	if err != nil {
-		t.Fatal(err)
+func compilerAgreementCheckerAllAnswer(test *testing.T, owned []compilerAgreementCase) []byte {
+	test.Helper()
+	oracle := lintGoOracleProduct(test)
+	binary, oracleReadError := os.ReadFile(oracle)
+	if oracleReadError != nil {
+		test.Fatal(oracleReadError)
 	}
 	files := make([][]byte, len(owned))
 	var rows []string
-	for i, c := range owned {
-		if c.key != compilerAgreementCheckerKey || c.rule != "all" {
-			t.Fatalf("the checker.ts combined-rule owner holds %s/%s", c.key, c.rule)
+	for index, agreementCase := range owned {
+		if agreementCase.key != compilerAgreementCheckerKey || agreementCase.rule != "all" {
+			test.Fatalf("the checker.ts combined-rule owner holds %s/%s", agreementCase.key, agreementCase.rule)
 		}
 		// The source bytes are key material (their SHA is in Inputs.Flags).
 		// The child reads only the private snapshot of those exact bytes below.
-		buildcache.Keying(func() { files[i], err = os.ReadFile(c.path) })
-		if err != nil {
-			t.Fatal(err)
+		var readError error
+		buildcache.Keying(func() { files[index], readError = os.ReadFile(agreementCase.path) })
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		rows = append(rows, c.path+"\t"+c.rule)
+		rows = append(rows, agreementCase.path+"\t"+agreementCase.rule)
 	}
 	if len(rows) != 1 {
-		t.Fatalf("the checker.ts combined-rule owner holds %d rows, want one", len(rows))
+		test.Fatalf("the checker.ts combined-rule owner holds %d rows, want one", len(rows))
 	}
-	directory := oracleProduct(t, compilerAgreementCheckerAllInputs(binary, owned, files), func(directory string) error {
-		scratch, err := os.MkdirTemp("", "compiler-agreement-checker-")
-		if err != nil {
-			return err
+	directory := oracleProduct(test, compilerAgreementCheckerAllInputs(
+		binary,
+		owned,
+		files,
+	), func(directory string) (productError error) {
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "compiler-agreement-checker-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
-		defer os.RemoveAll(scratch)
+		// The scratch is in the system's temporary directory, which nothing else clears, so one that won't go fails
+		// the product.
+		defer func() {
+			if removeError := os.RemoveAll(scratch); removeError != nil {
+				productError = errors.Join(
+					productError,
+					fmt.Errorf("removing the scratch %s: %w", scratch, removeError),
+				)
+			}
+		}()
 		path := filepath.Join(scratch, "manifest.txt")
 		source := filepath.Join(scratch, "checker.ts")
-		if err := os.WriteFile(source, files[0], 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(source, files[0], 0o644); writeError != nil {
+			return writeError
 		}
-		if err := os.WriteFile(path, []byte(source+"\tall\n"), 0644); err != nil {
-			return err
+		if writeError := os.WriteFile(path, []byte(source+"\tall\n"), 0o644); writeError != nil {
+			return writeError
 		}
-		output, err := testShardsAgreeRun("", nil, oracle, "--manifest", path)
-		if err != nil {
-			return err
+		output, runError := testShardsAgreeRun("", nil, oracle, "--manifest", path)
+		if runError != nil {
+			return runError
 		}
 		if bytes.Contains(output, []byte(compilerAgreementCheckerPath)) {
-			return fmt.Errorf("the Go answer for checker.ts already holds %q, so its path can't stand in for it", compilerAgreementCheckerPath)
+			return fmt.Errorf(
+				"the Go answer for checker.ts already holds %q, so its path can't stand in for it",
+				compilerAgreementCheckerPath,
+			)
 		}
-		return os.WriteFile(filepath.Join(directory, "answer"), bytes.ReplaceAll(output, []byte(source), []byte(compilerAgreementCheckerPath)), 0644)
+		return os.WriteFile(
+			filepath.Join(directory, "answer"),
+			bytes.ReplaceAll(output, []byte(source), []byte(compilerAgreementCheckerPath)),
+			0o644,
+		)
 	})
-	answer, err := os.ReadFile(filepath.Join(directory, "answer"))
-	if err != nil {
-		t.Fatal(err)
+	answer, answerReadError := os.ReadFile(filepath.Join(directory, "answer"))
+	if answerReadError != nil {
+		test.Fatal(answerReadError)
 	}
 	return bytes.ReplaceAll(answer, []byte(compilerAgreementCheckerPath), []byte(owned[0].path))
 }
 
 func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementCase, files [][]byte) buildcache.Inputs {
 	flags := []string{fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)), "--manifest"}
-	for i, c := range owned {
-		flags = append(flags, fmt.Sprintf("row %s sha256 %x rule %s", c.key, sha256.Sum256(files[i]), c.rule))
+	for index, agreementCase := range owned {
+		flags = append(
+			flags,
+			fmt.Sprintf("row %s sha256 %x rule %s", agreementCase.key, sha256.Sum256(files[index]), agreementCase.rule),
+		)
 	}
-	return buildcache.Inputs{Name: "compiler agreement checker.ts combined-rule Go answer", Files: []string{"stage1/cohere/lint/oracles"}, Flags: flags}
+	return buildcache.Inputs{
+		Name:  "compiler agreement checker.ts combined-rule Go answer",
+		Files: []string{"stage1/cohere/lint/oracles"},
+		Flags: flags,
+	}
 }
 
 // The pinned TypeScript-go fixture is byte-for-byte checker.ts from the
 // agreement corpus. Its bytes key the same answer; the live-oracle test checks
 // both that equality and the normalized answer against the supplied checkout.
-func prepareCheckerAnswer(t *testing.T) {
-	path := filepath.Join(repository, "cohere/TypeScript/tsc/testdata/fixtures/compiler/checker.ts")
-	compilerAgreementCheckerAllAnswer(t, []compilerAgreementCase{{path: path, key: compilerAgreementCheckerKey, rule: "all"}})
+func prepareCheckerAnswer(test *testing.T) {
+	path := filepath.Join(repository, "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/checker.ts")
+	compilerAgreementCheckerAllAnswer(
+		test,
+		[]compilerAgreementCase{{path: path, key: compilerAgreementCheckerKey, rule: "all"}},
+	)
 }
 
-func prepareProfileOracleOutputs(t *testing.T) {
-	compilationCase(t)
-	directory := t.TempDir()
-	copyPort(t, directory, "", "")
-	prepareRegistry(t, directory)
-	path := manifest(t, []string{ownedWitnesses(t, directory, "no-var")[0] + "\tno-var"})
-	compilationOracleOutputs(t, lintGoOracleProduct(t), path)
+func prepareProfileOracleOutputs(test *testing.T) {
+	compilationCase(test)
+	directory := test.TempDir()
+	copyPort(test, directory, "", "")
+	prepareRegistry(test, directory)
+	path := manifest(test, []string{ownedWitnesses(test, directory, "no-var")[0] + "\tno-var"})
+	compilationOracleOutputs(test, lintGoOracleProduct(test), path)
 }
-
-const compilerAgreementCheckerKey = "compiler/src/compiler/checker.ts"
 
 type compilerAgreementCase struct {
 	path, key, rule string
-	// group is a one-based checker side-4 part; zero is an ordinary corpus row.
-	group int
 }
 
-const compilerAgreementCheckerPath = "<compiler agreement checker.ts row>"
-
-func completeSuggestionFixture(t *testing.T, mutant bool) string {
-	t.Helper()
-	directory, err := os.MkdirTemp(sharedDirectory, "complete-suggestion-")
-	if err != nil {
-		t.Fatal(err)
+func completeSuggestionFixture(test *testing.T, mutant bool) string {
+	test.Helper()
+	directory, temporaryDirectoryError := os.MkdirTemp(sharedDirectory, "complete-suggestion-")
+	if temporaryDirectoryError != nil {
+		test.Fatal(temporaryDirectoryError)
 	}
-	copyPort(t, directory, "", "")
+	copyPort(test, directory, "", "")
 	for _, name := range []string{"rule.a", "oracle.go"} {
-		data, err := os.ReadFile(filepath.Join("testdata/serialization", name))
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(filepath.Join("testdata/serialization", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		if mutant && name == "rule.a" {
 			from := []byte("start + 1, start + 2, ''")
 			if bytes.Count(data, from) != 1 {
-				t.Fatal("suggestion mutant anchor changed")
+				test.Fatal("suggestion mutant anchor changed")
 			}
 			data = bytes.Replace(data, from, []byte("start + 1, start + 3, ''"), 1)
 		}
-		if err = os.WriteFile(filepath.Join(directory, "rules/no-debugger", name), data, 0644); err != nil {
-			t.Fatal(err)
+		target := filepath.Join(directory, "rules/no-debugger", name)
+		if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
-	if err = os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); err != nil {
-		t.Fatal(err)
+	if removeError := os.Remove(filepath.Join(directory, "rules/no-debugger/rule.ts")); removeError != nil {
+		test.Fatal(removeError)
 	}
-	completeSuggestionOnlyRule(t, directory)
+	InstallSerializationDescriptor(test, directory)
+	completeSuggestionOnlyRule(test, directory)
 	return directory
 }
 
-func completeSuggestionOnlyRule(t *testing.T, directory string) {
-	t.Helper()
-	entries, err := os.ReadDir(filepath.Join(directory, "rules"))
-	if err != nil {
-		t.Fatal(err)
+func completeSuggestionOnlyRule(test *testing.T, directory string) {
+	test.Helper()
+	entries, readDirectoryError := os.ReadDir(filepath.Join(directory, "rules"))
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		if entry.IsDir() && entry.Name() != "no-debugger" {
-			if err := os.RemoveAll(filepath.Join(directory, "rules", entry.Name())); err != nil {
-				t.Fatal(err)
+			if removeError := os.RemoveAll(filepath.Join(directory, "rules", entry.Name())); removeError != nil {
+				test.Fatal(removeError)
 			}
 		}
 	}
-	prepareRegistry(t, directory)
+	prepareRegistry(test, directory)
 }
 
-var rulesAgreeCaptureOnce sync.Once
-
-var rulesAgreeCaptureDirectory string
-
-func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]string, error) {
-	root, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		return nil, err
+func rulesAgreeCaptureUpstream(
+	test *testing.T,
+	sourceRoot, directory string,
+) (capturedRows []string, captureError error) {
+	root, absolutePathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if absolutePathError != nil {
+		return nil, absolutePathError
 	}
-	harness := filepath.Join(root, "internal/lint/testing/rule_testing.go")
-	data, err := os.ReadFile(harness)
-	if err != nil {
-		return nil, err
+	harness := filepath.Join(root, "internal/typescript_language/rule_testing/rule_testing.go")
+	data, readError := os.ReadFile(harness)
+	if readError != nil {
+		return nil, readError
 	}
-	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}"
-	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
+	original := "expectEachFixParses(test, sourceFile, diagnostics)\n\treturn Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}"
+	replacement := "expectEachFixParses(test, sourceFile, diagnostics)\n\tresult := Result{Diagnostics: diagnostics, SourceFile: sourceFile, Notes: notes, capture: captured}\n\tRecordAssertedCase(test, result)\n\treturn result"
 	if strings.Count(string(data), original) != 1 {
 		return nil, fmt.Errorf("capture overlay anchor changed")
 	}
 	side := filepath.Join(directory, "rule_testing.go")
-	if err := os.WriteFile(side, []byte(strings.Replace(string(data), original, replacement, 1)), 0644); err != nil {
-		return nil, err
+	sideSource := []byte(strings.Replace(string(data), original, replacement, 1))
+	if writeError := os.WriteFile(side, sideSource, 0o644); writeError != nil {
+		return nil, writeError
 	}
-	overlay, _ := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{harness: side}})
+	if encodeError != nil {
+		return nil, encodeError
+	}
 	overlayPath := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-		return nil, err
+	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+		return nil, writeError
 	}
-	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	defer os.Remove(overlayPath)
+	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60), so one that
+	// won't go fails the build.
+	defer func() { captureError = errors.Join(captureError, removeOverlay(overlayPath)) }()
 	capture := filepath.Join(directory, "capture")
-	descriptors, err := registry.Generate(sourceRoot)
-	if err != nil {
-		return nil, err
+	descriptors, generateError := registry.Generate(sourceRoot)
+	if generateError != nil {
+		return nil, generateError
 	}
 	discovered := map[string]bool{}
 	packages := map[string][]string{}
-	for _, d := range descriptors {
-		discovered[d.Name] = true
-		packages[d.UpstreamPackage] = append(packages[d.UpstreamPackage], d.UpstreamTest)
+	for _, descriptor := range descriptors {
+		discovered[descriptor.Name] = true
+		packages[descriptor.UpstreamPackage] = append(packages[descriptor.UpstreamPackage], descriptor.UpstreamTest)
 	}
 	var names []string
 	for name := range packages {
@@ -757,8 +954,18 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 			destination := filepath.Join(capture, name)
 			environment := []string{"COHERE_DOCS_CAPTURE=" + destination}
 			started := time.Now()
-			_, failures[index] = rulesAgreeCaptureRun(root, environment, "test", "-overlay="+overlayPath, "./internal/lint/rules/"+name, "-run", "^("+strings.Join(packages[name], "|")+")", "-count=1", "-timeout=0")
-			t.Logf("capture package %s: %.3fs", name, time.Since(started).Seconds())
+			_, failures[index] = rulesAgreeCaptureRun(
+				root,
+				environment,
+				"test",
+				"-overlay="+overlayPath,
+				"./internal/typescript_language/rules/"+name,
+				"-run",
+				"^("+strings.Join(packages[name], "|")+")",
+				"-count=1",
+				"-timeout=0",
+			)
+			test.Logf("capture package %s: %.3fs", name, time.Since(started).Seconds())
 		}()
 	}
 	workers.Wait()
@@ -769,17 +976,17 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 	}
 
 	var files []string
-	err = filepath.WalkDir(capture, func(path string, entry os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	captureWalkError := filepath.WalkDir(capture, func(path string, entry os.DirEntry, walkError error) error {
+		if walkError != nil {
+			return walkError
 		}
 		if !entry.IsDir() && strings.HasSuffix(path, ".jsonl") {
 			files = append(files, path)
 		}
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	if captureWalkError != nil {
+		return nil, captureWalkError
 	}
 	type record struct {
 		Rule, File, Source, Outcome, FixedSource string
@@ -789,19 +996,26 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 	// The raw capture is the upstream tests' own record, a file per process named by its pid, its lines in the
 	// order parallel tests wrote them: never a product's bytes, which must be the same build to build (landable-15's
 	// tree, Oct 11: lint-rules-agree-capture held capture-<pid>.jsonl). The rows and cases made from it are sorted.
-	defer os.RemoveAll(capture)
+	defer func() {
+		if removeError := os.RemoveAll(capture); removeError != nil {
+			captureError = errors.Join(
+				captureError,
+				fmt.Errorf("removing the raw capture %s: %w", capture, removeError),
+			)
+		}
+	}()
 	for _, path := range files {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			return nil, readError
 		}
 		for _, line := range bytes.Split(data, []byte("\n")) {
 			if len(line) == 0 {
 				continue
 			}
 			var row record
-			if err := json.Unmarshal(line, &row); err != nil {
-				return nil, err
+			if decodeError := json.Unmarshal(line, &row); decodeError != nil {
+				return nil, decodeError
 			}
 			if !discovered[row.Rule] {
 				continue
@@ -817,9 +1031,14 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 	for _, row := range unique {
 		captured[row.Rule]++
 	}
-	for _, d := range descriptors {
-		if captured[d.Name] == 0 {
-			return nil, fmt.Errorf("capture recorded no case of %s (upstream %s %s)", d.Name, d.UpstreamPackage, d.UpstreamTest)
+	for _, descriptor := range descriptors {
+		if captured[descriptor.Name] == 0 {
+			return nil, fmt.Errorf(
+				"capture recorded no case of %s (upstream %s %s)",
+				descriptor.Name,
+				descriptor.UpstreamPackage,
+				descriptor.UpstreamTest,
+			)
 		}
 	}
 	var keys []string
@@ -828,7 +1047,7 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 	}
 	sort.Strings(keys)
 	var rows []string
-	for i, key := range keys {
+	for index, key := range keys {
 		row := unique[key]
 		// The case keeps its file name's directories, not only its base name: a rule that judges a
 		// path (a utils folder, a page directory) reads them, and Go's capture recorded them.
@@ -839,21 +1058,21 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 		if name == "." || name == "" || name == ".." {
 			name = "source.ts"
 		}
-		caseDirectory := filepath.Join(directory, fmt.Sprintf("case-%03d", i))
+		caseDirectory := filepath.Join(directory, fmt.Sprintf("case-%03d", index))
 		path := filepath.Join(caseDirectory, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			return nil, err
+		if createDirectoryError := os.MkdirAll(filepath.Dir(path), 0o755); createDirectoryError != nil {
+			return nil, createDirectoryError
 		}
-		if err := os.WriteFile(path, []byte(row.Source), 0644); err != nil {
-			return nil, err
+		if writeError := os.WriteFile(path, []byte(row.Source), 0o644); writeError != nil {
+			return nil, writeError
 		}
 		var legacy struct {
 			Mode, Null      string
 			AllowEmptyCatch bool
 		}
 		if len(row.Options) > 0 && row.Options[0] == '{' {
-			if err := json.Unmarshal(row.Options, &legacy); err != nil {
-				return nil, err
+			if decodeError := json.Unmarshal(row.Options, &legacy); decodeError != nil {
+				return nil, decodeError
 			}
 		}
 		mode := ""
@@ -861,14 +1080,28 @@ func rulesAgreeCaptureUpstream(t *testing.T, sourceRoot, directory string) ([]st
 			switch row.Source {
 			case "type T = { m: => void };":
 				mode = "recovery"
-			case "interface I", "interface I { m(a: string): void;", "interface I { m<(a: string): void; }", "interface I { m<T(a: T): T; }":
+			case "interface I", "interface I { m(a: string): void;", "interface I { m<(a: string): void; }",
+				"interface I { m<T(a: T): T; }":
 				mode = "unsupported-recovery"
 			}
 		}
-		if row.Rule == "no-div-regex" && (row.Source == "var a = /;" || row.Source == "var a = /" || row.Source == "var a = [/];" || row.Source == "if (/) {}" || row.Source == "var a = /=") {
+		if row.Rule == "no-div-regex" && (row.Source == "var a = /;" ||
+			row.Source == "var a = /" ||
+			row.Source == "var a = [/];" ||
+			row.Source == "if (/) {}" ||
+			row.Source == "var a = /=") {
 			mode = "recovery"
 		}
-		rows = append(rows, fmt.Sprintf("%s\t%s\t%s\t%s\t%t\t%s\t%s", path, row.Rule, legacy.Mode, legacy.Null, legacy.AllowEmptyCatch, string(row.Options), mode))
+		rows = append(rows, fmt.Sprintf(
+			"%s\t%s\t%s\t%s\t%t\t%s\t%s",
+			path,
+			row.Rule,
+			legacy.Mode,
+			legacy.Null,
+			legacy.AllowEmptyCatch,
+			string(row.Options),
+			mode,
+		))
 	}
 	if len(rows) < 150 {
 		return nil, fmt.Errorf("capture unexpectedly small: %d cases", len(rows))
@@ -885,17 +1118,17 @@ type jsxProductInputs struct {
 
 // jsxInputFiles names every input relative to the repository root, as an untraced build's key requires; the parent's
 // jsxProduct does the same conversion for its own products.
-func jsxInputFiles(t *testing.T, roots ...string) []string {
-	t.Helper()
-	repositoryRoot, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func jsxInputFiles(test *testing.T, roots ...string) []string {
+	test.Helper()
+	repositoryRoot, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	files := map[string]bool{}
 	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil {
-				return err
+		walkError := filepath.WalkDir(root, func(path string, entry fs.DirEntry, entryError error) error {
+			if entryError != nil {
+				return entryError
 			}
 			if entry.IsDir() {
 				if entry.Name() == ".git" || entry.Name() == "node_modules" || lintRuleSubdirectory(path) {
@@ -908,13 +1141,13 @@ func jsxInputFiles(t *testing.T, roots ...string) []string {
 				if strings.HasSuffix(path, "_test.go") {
 					return nil
 				}
-				absolute, err := filepath.Abs(path)
-				if err != nil {
-					return err
+				absolute, absolutePathError := filepath.Abs(path)
+				if absolutePathError != nil {
+					return absolutePathError
 				}
-				relative, err := filepath.Rel(repositoryRoot, absolute)
-				if err != nil {
-					return err
+				relative, relativePathError := filepath.Rel(repositoryRoot, absolute)
+				if relativePathError != nil {
+					return relativePathError
 				}
 				if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 					return fmt.Errorf("jsx input %s is outside the repository", absolute)
@@ -923,8 +1156,8 @@ func jsxInputFiles(t *testing.T, roots ...string) []string {
 			}
 			return nil
 		})
-		if err != nil {
-			t.Fatal(err)
+		if walkError != nil {
+			test.Fatal(walkError)
 		}
 	}
 	result := make([]string, 0, len(files))
@@ -935,50 +1168,62 @@ func jsxInputFiles(t *testing.T, roots ...string) []string {
 	return result
 }
 
-func jsxParserOracle(t *testing.T) string {
-	t.Helper()
-	root, _ := filepath.Abs(filepath.Join(repository, "cohere/TypeScript/tsc"))
-	side, _ := filepath.Abs(filepath.Join(repository, "stage1/typescript/parser/testdata/oracle.go"))
-	return jsxGoOracle(t, "jsx-parser", root, side, "adamic_jsx_oracle.go")
+func jsxParserOracle(test *testing.T) string {
+	test.Helper()
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere/libraries/typescript/tsc"))
+	if rootPathError != nil {
+		test.Fatal(rootPathError)
+	}
+	side, sidePathError := filepath.Abs(filepath.Join(repository, "stage1/typescript/parser/testdata/oracle.go"))
+	if sidePathError != nil {
+		test.Fatal(sidePathError)
+	}
+	return jsxGoOracle(test, "jsx-parser", root, side, "adamic_jsx_oracle.go")
 }
 
-func jsxMembershipOracle(t *testing.T) string {
-	t.Helper()
-	root, _ := filepath.Abs(filepath.Join(repository, "cohere"))
-	side, _ := filepath.Abs("testdata/jsx_inventory.go")
-	return jsxGoOracle(t, "jsx-membership", root, side, "adamic_jsx_inventory.go")
+func jsxMembershipOracle(test *testing.T) string {
+	test.Helper()
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if rootPathError != nil {
+		test.Fatal(rootPathError)
+	}
+	side, sidePathError := filepath.Abs("testdata/jsx_inventory.go")
+	if sidePathError != nil {
+		test.Fatal(sidePathError)
+	}
+	return jsxGoOracle(test, "jsx-membership", root, side, "adamic_jsx_inventory.go")
 }
 
-const repository = "../../.."
-
-const compilerCommit = "050880ce59e30b356b686bd3144efe24f875ebc8"
-
-func prepareRegistry(t *testing.T, directory string) []registry.Descriptor {
-	t.Helper()
-	descriptors, err := registry.Generate(directory)
-	if err != nil {
-		t.Fatal(err)
+func prepareRegistry(test *testing.T, directory string) []registry.Descriptor {
+	test.Helper()
+	descriptors, generateError := registry.Generate(directory)
+	if generateError != nil {
+		test.Fatal(generateError)
 	}
 	return descriptors
 }
 
-func portFiles(t *testing.T) []string {
-	t.Helper()
+func portFiles(test *testing.T) []string {
+	test.Helper()
 	var files []string
-	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(".", func(path string, entry fs.DirEntry, entryError error) error {
+		if entryError != nil {
+			return entryError
 		}
 		if entry.IsDir() && (path == "gaps" || strings.HasSuffix(path, "testdata") || lintRuleSubdirectory(path)) {
 			return filepath.SkipDir
 		}
-		if !entry.IsDir() && (strings.HasSuffix(path, ".ts") || strings.HasSuffix(path, ".a") || strings.HasSuffix(path, "rule.json") || strings.HasSuffix(path, "mutant.json") || strings.HasSuffix(path, "oracle.go")) {
+		if !entry.IsDir() && (strings.HasSuffix(path, ".ts") ||
+			strings.HasSuffix(path, ".a") ||
+			strings.HasSuffix(path, "rule.json") ||
+			strings.HasSuffix(path, "mutant.json") ||
+			strings.HasSuffix(path, "oracle.go")) {
 			files = append(files, path)
 		}
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	return files
 }
@@ -1006,24 +1251,24 @@ func commandDiagnostics(name string, stderr []byte) []byte {
 	return stderr
 }
 
-func manifest(t *testing.T, rows []string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "manifest.txt")
-	if err := os.WriteFile(path, []byte(strings.Join(rows, "\n")+"\n"), 0644); err != nil {
-		t.Fatal(err)
+func manifest(test *testing.T, rows []string) string {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), "manifest.txt")
+	if writeError := os.WriteFile(path, []byte(strings.Join(rows, "\n")+"\n"), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
 
-func recoveryRows(t *testing.T, oracle string, rows []string) []string {
-	t.Helper()
+func recoveryRows(test *testing.T, oracle string, rows []string) []string {
+	test.Helper()
 	if len(rows) == 0 {
 		return rows
 	}
-	answer := execute(t, "", oracle, "--manifest", manifest(t, rows), "--diagnostics")
+	answer := execute(test, "", oracle, "--manifest", manifest(test, rows), "--diagnostics")
 	flags := strings.Fields(string(answer.output))
 	if len(flags) != len(rows) {
-		t.Fatalf("diagnostics answered %d rows of %d", len(flags), len(rows))
+		test.Fatalf("diagnostics answered %d rows of %d", len(flags), len(rows))
 	}
 	result := make([]string, len(rows))
 	for index, row := range rows {
@@ -1043,7 +1288,7 @@ func recoveryRows(t *testing.T, oracle string, rows []string) []string {
 	return result
 }
 
-func generated(t *testing.T) []string {
+func generated(test *testing.T) []string {
 	sources := []string{
 		"debugger; if(x) debugger; while(x) debugger; label: debugger; function f(){ debugger; } function noop(){} switch(x){case 1: debugger;}",
 		"if(x){} else { /* intent */ } try{}catch(e){}finally{}; switch('/*'){}; switch(x){/* intent */}; class C{static{}}",
@@ -1061,20 +1306,33 @@ func generated(t *testing.T) []string {
 		"async function f(){for await([, x] of values){await work();} for([,y] of values){} for([,z] in values){}}",
 	}
 	var rows []string
-	for i, source := range sources {
-		path := filepath.Join(t.TempDir(), fmt.Sprintf("generated-%d.ts", i))
-		if err := os.WriteFile(path, []byte(source), 0644); err != nil {
-			t.Fatal(err)
+	for index, source := range sources {
+		path := filepath.Join(test.TempDir(), fmt.Sprintf("generated-%d.ts", index))
+		if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
-		for _, options := range []string{"all\tAlways\tAlways\tfalse", "all\tSmart\t\ttrue", "all\tAlways\tNever\tfalse", "all\tAlways\tIgnore\ttrue", "all\tAlways\tAlways\tfalse\t{\"allowLoop\":true,\"allowSwitch\":true,\"int32Hint\":true,\"allow\":[\"~\"],\"allowInParentheses\":false,\"defaultAssignment\":false,\"terms\":[\"todo\",\"fixme\",\"xxx\"],\"location\":\"anywhere\",\"decoration\":[\"*\"]}", "all\tAlways\tAlways\tfalse\t{\"Require\":\"always\",\"terms\":[]}", "no-warning-comments\t\t\tfalse\t{\"terms\":[\"s\",\"k\",\"σ\",\"todo\"],\"location\":\"anywhere\"}", "no-warning-comments\t\t\tfalse\t{\"decoration\":[\"a\",\"-\",\"z\"]}", "no-warning-comments\t\t\tfalse\t{\"decoration\":[\"z\",\"-\",\"a\"]}", "no-warning-comments\t\t\tfalse\t{\"decoration\":[\"-\",\"/\"]}"} {
+		for _, options := range []string{
+			"all\tAlways\tAlways\tfalse",
+			"all\tSmart\t\ttrue",
+			"all\tAlways\tNever\tfalse",
+			"all\tAlways\tIgnore\ttrue",
+			"all\tAlways\tAlways\tfalse\t{\"allowLoop\":true,\"allowSwitch\":true,\"int32Hint\":true,\"allow\":[\"~\"],\"allowInParentheses\":false,\"defaultAssignment\":false,\"terms\":[\"todo\",\"fixme\",\"xxx\"],\"location\":\"anywhere\",\"decoration\":[\"*\"]}",
+			"all\tAlways\tAlways\tfalse\t{\"Require\":\"always\",\"terms\":[]}",
+			"no-warning-comments\t\t\tfalse\t{\"terms\":[\"s\",\"k\",\"σ\",\"todo\"],\"location\":\"anywhere\"}",
+			"no-warning-comments\t\t\tfalse\t{\"decoration\":[\"a\",\"-\",\"z\"]}",
+			"no-warning-comments\t\t\tfalse\t{\"decoration\":[\"z\",\"-\",\"a\"]}",
+			"no-warning-comments\t\t\tfalse\t{\"decoration\":[\"-\",\"/\"]}",
+		} {
 			rows = append(rows, path+"\t"+options)
 		}
 	}
-	// One source exercising the ten rules that came from the frequency-ranked slice (VOLUME.md), by default
+	// One source exercising the ten rules that came from the frequency-ranked slice (`VOLUME.md`), by default
 	// and under the options each takes.
-	path := filepath.Join(t.TempDir(), "options.ts")
-	if err := os.WriteFile(path, []byte("interface Bare { n: number }; interface WrongType { value: number }; type Alias = string; const Choice={Yes:'Yes'} as const; function guard(x: unknown): x is string { return true; } console.log('one'); console['warn']('two'); let count=0; count++; for(let i=0;i<3;i++){count++;} interface CallableType { method(value: string): number; readonly property: (value: string) => number; } enum Direction { Left=1, Right=Left|2, Other=compute() } let boxed: Number; class Thing implements Boolean {} if(!flag){doOne();}else{doTwo();} const chosen=!flag?left:right; const assigning=()=>left=right; const wrapped=()=>(left=right); function returning(){return left=right;}\n"), 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "options.ts")
+	if writeError := os.WriteFile(path, []byte(
+		"interface Bare { n: number }; interface WrongType { value: number }; type Alias = string; const Choice={Yes:'Yes'} as const; function guard(x: unknown): x is string { return true; } console.log('one'); console['warn']('two'); let count=0; count++; for(let i=0;i<3;i++){count++;} interface CallableType { method(value: string): number; readonly property: (value: string) => number; } enum Direction { Left=1, Right=Left|2, Other=compute() } let boxed: Number; class Thing implements Boolean {} if(!flag){doOne();}else{doTwo();} const chosen=!flag?left:right; const assigning=()=>left=right; const wrapped=()=>(left=right); function returning(){return left=right;}\n",
+	), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return append(rows, path,
 		path+"\tno-plusplus\t\t\t\t{\"AllowForLoopAfterthoughts\":true}",
@@ -1084,63 +1342,70 @@ func generated(t *testing.T) []string {
 	)
 }
 
-func copyPort(t *testing.T, directory, from, to string, targets ...string) string {
-	return copyPortImporting(t, directory, rewritePortImports, from, to, targets...)
+func copyPort(test *testing.T, directory, from, to string, targets ...string) string {
+	return copyPortImporting(test, directory, rewritePortImports, from, to, targets...)
 }
 
-func copyPortImporting(t *testing.T, directory string, imports func(t *testing.T, file, source string) string, from, to string, targets ...string) string {
+func copyPortImporting(
+	test *testing.T,
+	directory string,
+	imports func(test *testing.T, file, source string) string,
+	from, to string,
+	targets ...string,
+) string {
+	selectedTargets := targets
 	if len(targets) == 0 && from != "" {
-		targets = []string{"lint.ts"}
+		selectedTargets = []string{"lint.ts"}
 	}
 	changed := 0
-	prepareRegistry(t, ".")
-	for _, file := range portFiles(t) {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
+	prepareRegistry(test, ".")
+	for _, file := range portFiles(test) {
+		data, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source := string(data)
-		selected := len(targets) == 0 || filepath.Clean(file) == filepath.Clean(targets[0])
+		selected := len(selectedTargets) == 0 || filepath.Clean(file) == filepath.Clean(selectedTargets[0])
 		if from != "" && selected && !strings.HasSuffix(file, "mutant.json") && strings.Contains(source, from) {
 			if strings.Count(source, from) != 1 {
-				t.Fatalf("mutant anchor repeated in %s", file)
+				test.Fatalf("mutant anchor repeated in %s", file)
 			}
 			source = strings.Replace(source, from, to, 1)
 			changed++
 		}
 		if strings.HasSuffix(file, ".ts") || strings.HasSuffix(file, ".a") {
-			source = imports(t, file, source)
+			source = imports(test, file, source)
 		}
 		destination := filepath.Join(directory, file)
-		if err := os.MkdirAll(filepath.Dir(destination), 0755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.MkdirAll(filepath.Dir(destination), 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
-		if err := os.WriteFile(destination, []byte(source), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(destination, []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	// Validation requires each rule's owned witnesses too.
-	for _, d := range prepareRegistry(t, ".") {
-		paths, err := registry.Witnesses(filepath.Join("rules", d.Slug))
-		if err != nil {
-			t.Fatal(err)
+	for _, descriptor := range prepareRegistry(test, ".") {
+		paths, witnessesError := registry.Witnesses(filepath.Join("rules", descriptor.Slug))
+		if witnessesError != nil {
+			test.Fatal(witnessesError)
 		}
 		for _, path := range paths {
-			data, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
+			data, readError := os.ReadFile(path)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			target := filepath.Join(directory, path)
-			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-				t.Fatal(err)
+			if createDirectoryError := os.MkdirAll(filepath.Dir(target), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
-			if err := os.WriteFile(target, data, 0644); err != nil {
-				t.Fatal(err)
+			if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+				test.Fatal(writeError)
 			}
 		}
 	}
 	if from != "" && changed != 1 {
-		t.Fatalf("mutant anchor count: %d for %q", changed, from)
+		test.Fatalf("mutant anchor count: %d for %q", changed, from)
 	}
 	return directory
 }
@@ -1149,11 +1414,11 @@ const nativeCanaryRule = "react/jsx-no-comment-textnodes"
 
 var portImport = regexp.MustCompile(`(?m)(^import\s+[^;]*?\s+from\s+)(['"])([^'"]+)(['"])`)
 
-func rewritePortImports(t *testing.T, file, source string) string {
-	t.Helper()
-	root, err := filepath.Abs(".")
-	if err != nil {
-		t.Fatal(err)
+func rewritePortImports(test *testing.T, file, source string) string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(".")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	return portImport.ReplaceAllStringFunc(source, func(declaration string) string {
 		parts := portImport.FindStringSubmatch(declaration)
@@ -1161,9 +1426,9 @@ func rewritePortImports(t *testing.T, file, source string) string {
 			return declaration
 		}
 		absolute := filepath.Clean(filepath.Join(root, filepath.Dir(file), parts[3]))
-		relative, err := filepath.Rel(root, absolute)
-		if err != nil {
-			t.Fatal(err)
+		relative, relativePathError := filepath.Rel(root, absolute)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
 		if relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			return declaration
@@ -1172,129 +1437,134 @@ func rewritePortImports(t *testing.T, file, source string) string {
 	})
 }
 
-var lintOracleOnce sync.Once
-
-var lintOraclePath string
-
-func compilationCase(t *testing.T) string {
-	t.Helper()
-	paths, err := registry.Witnesses("rules/no-var")
-	if err != nil {
-		t.Fatal(err)
+func compilationCase(test *testing.T) string {
+	test.Helper()
+	paths, witnessesError := registry.Witnesses("rules/no-var")
+	if witnessesError != nil {
+		test.Fatal(witnessesError)
 	}
 	if len(paths) == 0 {
-		t.Fatal("profile witness corpus is empty")
+		test.Fatal("profile witness corpus is empty")
 	}
 	return filepath.ToSlash(filepath.Join("stage1/cohere/lint", paths[0])) + "\tno-var"
 }
 
-func ownedWitnesses(t *testing.T, directory, slug string) []string {
-	t.Helper()
-	paths, err := registry.Witnesses(filepath.Join(directory, "rules", slug))
-	if err != nil {
-		t.Fatal(err)
+func ownedWitnesses(test *testing.T, directory, slug string) []string {
+	test.Helper()
+	paths, witnessesError := registry.Witnesses(filepath.Join(directory, "rules", slug))
+	if witnessesError != nil {
+		test.Fatal(witnessesError)
 	}
 	var sources []string
 	for index, path := range paths {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		target := filepath.Join(t.TempDir(), fmt.Sprintf("%s-%d%s", slug, index, filepath.Ext(strings.TrimSuffix(path, ".txt"))))
+		target := filepath.Join(
+			test.TempDir(),
+			fmt.Sprintf("%s-%d%s", slug, index, filepath.Ext(strings.TrimSuffix(path, ".txt"))),
+		)
 		// A witness in a directory under testdata is linted at that relative path, for a rule that judges it.
-		relative, err := filepath.Rel(filepath.Join(directory, "rules", slug, "testdata"), path)
-		if err != nil {
-			t.Fatal(err)
+		relative, relativePathError := filepath.Rel(filepath.Join(directory, "rules", slug, "testdata"), path)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
 		if filepath.Dir(relative) != "." {
-			target = filepath.Join(t.TempDir(), strings.TrimSuffix(relative, ".txt"))
-			if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
-				t.Fatal(err)
+			target = filepath.Join(test.TempDir(), strings.TrimSuffix(relative, ".txt"))
+			if createDirectoryError := os.MkdirAll(filepath.Dir(target), 0o755); createDirectoryError != nil {
+				test.Fatal(createDirectoryError)
 			}
 		}
-		if err := os.WriteFile(target, data, 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 		sources = append(sources, target)
 	}
 	if len(sources) == 0 {
-		t.Fatalf("%s has no witnesses", slug)
+		test.Fatalf("%s has no witnesses", slug)
 	}
 	return sources
 }
 
-func ownedWitnessRows(t *testing.T, directory string, d registry.Descriptor) []string {
-	t.Helper()
-	paths, err := registry.Witnesses(filepath.Join(directory, "rules", d.Slug))
-	if err != nil {
-		t.Fatal(err)
+func ownedWitnessRows(test *testing.T, directory string, descriptor registry.Descriptor) []string {
+	test.Helper()
+	paths, witnessesError := registry.Witnesses(filepath.Join(directory, "rules", descriptor.Slug))
+	if witnessesError != nil {
+		test.Fatal(witnessesError)
 	}
-	sources := ownedWitnesses(t, directory, d.Slug)
+	sources := ownedWitnesses(test, directory, descriptor.Slug)
 	var rows []string
 	for index, path := range paths {
-		row := sources[index] + "\t" + d.Name
-		sidecar := strings.TrimSuffix(strings.TrimSuffix(path, ".txt"), filepath.Ext(strings.TrimSuffix(path, ".txt"))) +
+		row := sources[index] + "\t" + descriptor.Name
+		sidecar := strings.TrimSuffix(
+			strings.TrimSuffix(path, ".txt"),
+			filepath.Ext(strings.TrimSuffix(path, ".txt")),
+		) +
 			".options.json"
-		data, err := os.ReadFile(sidecar)
-		if err == nil {
-			var options any
-			if err := json.Unmarshal(data, &options); err != nil {
-				t.Fatalf("%s: %v", sidecar, err)
+		data, readError := os.ReadFile(sidecar)
+		if readError == nil {
+			// The options keep the sidecar's bytes: Unmarshal checks they are JSON, and Marshal compacts them
+			// onto the row's one line.
+			var options json.RawMessage
+			if decodeError := json.Unmarshal(data, &options); decodeError != nil {
+				test.Fatalf("%s: %v", sidecar, decodeError)
 			}
-			compact, err := json.Marshal(options)
-			if err != nil {
-				t.Fatal(err)
+			compact, encodeError := json.Marshal(options)
+			if encodeError != nil {
+				test.Fatal(encodeError)
 			}
 			row += "\t\t\tfalse\t" + string(compact)
-		} else if !os.IsNotExist(err) {
-			t.Fatal(err)
+		} else if !os.IsNotExist(readError) {
+			test.Fatal(readError)
 		}
 		rows = append(rows, row)
 	}
 	return rows
 }
 
-const goOraclePackage = "adamic_lint_oracle"
-
 func goOracleOverlay(sourceRoot, directory string) (string, error) {
-	root, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		return "", err
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere"))
+	if rootPathError != nil {
+		return "", rootPathError
 	}
-	side, err := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
-	if err != nil {
-		return "", err
+	side, sidePathError := filepath.Abs(filepath.Join(packageDirectory, "testdata/oracle.go"))
+	if sidePathError != nil {
+		return "", sidePathError
 	}
-	descriptors, err := registry.Generate(sourceRoot)
-	if err != nil {
-		return "", err
+	descriptors, generateError := registry.Generate(sourceRoot)
+	if generateError != nil {
+		return "", generateError
 	}
 	replacements := map[string]string{}
 	var failure error
 	add := func(name, source string) {
 		virtual := filepath.Join(root, goOraclePackage, "adamic_lint_"+name+".go")
-		absolute, err := filepath.Abs(source)
-		if err != nil {
-			failure = err
+		absolute, absolutePathError := filepath.Abs(source)
+		if absolutePathError != nil {
+			failure = absolutePathError
 			return
 		}
 		replacements[virtual] = absolute
 	}
 	add("oracle", side)
 	add("registry", filepath.Join(sourceRoot, ".generated/registry.go"))
-	for _, d := range descriptors {
-		add(strings.ReplaceAll(d.Slug, "-", "_"), filepath.Join(sourceRoot, "rules", d.Slug, "oracle.go"))
+	for _, descriptor := range descriptors {
+		add(
+			strings.ReplaceAll(descriptor.Slug, "-", "_"),
+			filepath.Join(sourceRoot, "rules", descriptor.Slug, "oracle.go"),
+		)
 	}
 	if failure != nil {
 		return "", failure
 	}
-	overlay, err := json.Marshal(map[string]any{"Replace": replacements})
-	if err != nil {
-		return "", err
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": replacements})
+	if encodeError != nil {
+		return "", encodeError
 	}
 	path := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(path, overlay, 0644); err != nil {
-		return "", err
+	if writeError := os.WriteFile(path, overlay, 0o644); writeError != nil {
+		return "", writeError
 	}
 	return path, nil
 }
@@ -1303,35 +1573,50 @@ func lintGoSettings() string {
 	return buildcache.Tool("go", append([]string{"env"}, toolchain.GoSettings...)...)
 }
 
-func jsxTextnodesDescriptor(t *testing.T) registry.Descriptor {
-	t.Helper()
-	for _, d := range prepareRegistry(t, ".") {
-		if d.Name == nativeCanaryRule {
-			return d
+func jsxTextnodesDescriptor(test *testing.T) registry.Descriptor {
+	test.Helper()
+	for _, descriptor := range prepareRegistry(test, ".") {
+		if descriptor.Name == nativeCanaryRule {
+			return descriptor
 		}
 	}
-	t.Fatal("missing JSX textnode canary")
+	test.Fatal("missing JSX textnode canary")
 	return registry.Descriptor{}
 }
 
-func jsxTextnodesRows(t *testing.T, oracle string) []string {
-	t.Helper()
-	d := jsxTextnodesDescriptor(t)
+func jsxTextnodesRows(test *testing.T, oracle string) []string {
+	test.Helper()
+	descriptor := jsxTextnodesDescriptor(test)
 	var rows []string
-	for _, row := range generated(t) {
+	for _, row := range generated(test) {
 		selected := "all"
 		fields := strings.Split(row, "\t")
 		if len(fields) > 1 && fields[1] != "" {
 			selected = fields[1]
 		}
-		if selected == "all" || selected == d.Name {
+		if selected == "all" || selected == descriptor.Name {
 			rows = append(rows, row)
 		}
 	}
-	return append(rows, recoveryRows(t, oracle, ownedWitnessRows(t, ".", d))...)
+	return append(rows, recoveryRows(test, oracle, ownedWitnessRows(test, ".", descriptor))...)
 }
 
 type yepestaBundle struct {
 	Oracle          string
 	Rows, Witnesses []string
+}
+
+// InstallSerializationDescriptor writes testdata/serialization's rule.json over no-debugger's in the port copy at
+// directory, beside the fixture's rule.a: the fixture's visit takes the index alone, where no-debugger's descriptor
+// also hands it the parent, which the fixture never reads.
+func InstallSerializationDescriptor(test *testing.T, directory string) {
+	test.Helper()
+	data, readError := os.ReadFile(filepath.Join("testdata/serialization", "rule.json"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	target := filepath.Join(directory, "rules/no-debugger/rule.json")
+	if writeError := os.WriteFile(target, data, 0o644); writeError != nil {
+		test.Fatal(writeError)
+	}
 }

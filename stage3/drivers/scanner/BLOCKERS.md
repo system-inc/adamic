@@ -1,3 +1,5 @@
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/drivers/scanner/evidence/.
+
 ## Main 87ad5a4f, October 14
 
 Follow-up: the literal one-command rerun now prepares its own gate inputs and
@@ -149,7 +151,6 @@ Discovery placeholders have the same limits as the preceding native3 run,
 including the Debug-dependent observation 14 and whole createScanner removal.
 No compiler, adaptation or oracle fixture change is on the delivery branch.
 
-
 ## October 8: native unit 3, library merged and front-3 skipped
 
 Scratch compiler b05a9306 includes main efe9f404 and library's 2bf78f6a /
@@ -179,7 +180,6 @@ remain intact; no unseen fifteen-item list is marked closed by inference.
 All hashes, conflicts, raw diagnostics, witnesses and setup timings are in
 [evidence/native3](evidence/native3/REPORT.md). No new oracle fixture was added.
 
-
 ## October 7: developer-tools split compile on and off
 
 Merged area/developer-tools 2adf65c2 without conflicts into scratch 64d47034,
@@ -194,8 +194,8 @@ Therefore no scanner generated-C byte/line count, clang wall time (unsplit,
 split cold or warm), or binary size is available. Zero stdout is a failed
 emission, not a zero-sized generated program; clang is not reached.
 
-Added build-metrics.go, explicitly run inside the integrated compiler checkout
-(`go run stage3/drivers/scanner/build-metrics.go GENERATED_C NEW_OUTPUT 5`).
+Added build_metrics.go, explicitly run inside the integrated compiler checkout
+(`go run ./stage3/drivers/scanner GENERATED_C NEW_OUTPUT 5`).
 It prewarms the release runtime, then times native.Build unsplit, split with
 cold object cache, and split with warm object cache. The new private cache
 keeps cold/warm observations separate from unrelated programs. Its wall scope
@@ -209,7 +209,6 @@ native output is caught (diff exit 1). These control measurements do not stand
 in for scanner measurements. Raw numbers and scope are in
 evidence/split-control-metrics.json. No compiler change or scratch merge was
 pushed. Evidence: split-run.json and split-*.log/.diff.
-
 
 ## October 7: records closes MapLike, next real gate is Error's any cast
 
@@ -249,7 +248,6 @@ scanner binary, token diff, timings and size remain unavailable at this refusal;
 perf is not installed. No further stub discovery or full compiler gate was run.
 Evidence: records-run.json and records-*.log/.diff.
 
-
 ## October 7: front-2 plus explicit import-cycles and library loader, real run
 
 **RED, exact first failure:** `corePublic.ts:9:5: Adamic 0.1 refuses an index signature; use a Map, which keeps keys in the order they were added`.
@@ -284,7 +282,6 @@ record. Replacing it with Map changes TypeScript's declaration; silently droppin
 it would violate the slice contract. No further bypass discovery was done.
 Evidence: front2-run.json, front2-*.log/.diff, and front2-conflicts.md.
 
-
 ## October 7: real unstubbed run after library Error and non-null tip
 
 Scratch compiler e034d3d merges library-error-value 6469f37 and non-null-check
@@ -315,7 +312,6 @@ here; no further stub discovery or full compiler gate was run.
 Node over all 81 corpus files emits 509,014 tokens, 27,879,197 bytes, exactly
 matching the full-tree oracle (diff exit 0). Token end+1 mutant is caught
 (diff exit 1); unmodified comparison control exits 0. Evidence: error-real-*.
-
 
 ## October 7: slice evaluation order and reference-chain repair
 
@@ -350,32 +346,32 @@ handling; it does not prove the integration conflict resolutions are sound.
 The scratch driver with explicit undefined arguments emits the same six ASCII
 tokens as Node (diff exit 0); an end+1 mutant is rejected (diff exit 1).
 No production compiler change or tracked source adaptation is proposed here.
-Evidence behind-optional-method-*, behind-required-method-*,
-behind-explicit-undefined-method-*, and behind-capture-ascii-38.diff.
+Evidence `behind-optional-method-*`, `behind-required-method-*`,
+`behind-explicit-undefined-method-*`, and behind-capture-ascii-38.diff.
 
 Further ordered discovery observations after the previous ten:
 
-| Order | Scratch location | Observed diagnostic / behavior | Scratch-only bypass |
-| --- | --- | --- | --- |
-| 11 | scanner.ts:775:79, then 871:25 | stage 0 can't lower a function value taking boolean &#124; undefined yet | required Boolean arguments for five nested helpers; adjust scratch interface and calls |
-| 12 | scanner.ts:699:32, 707:30 | stage 0 can't lower a BinaryExpression with a string and a number yet | five numeric-text concatenations become templates |
-| 13 | scanner.ts:781:15 | stage 0 can't lower destructuring a string yet | read scanIdentifierParts().length directly |
-| 14 | scanner.ts:1094:17 | stage 0 can't lower a declaration directly in a case (wrap the case in a block) yet | wrap eight scanner cases |
-| 15 | scanner.ts:2053:25 | stage 0 can't lower a first-class nested function reference from another nested function yet | omit scanRange callback's regexp-worker call |
-| 16 | scanner.ts:2099:21 | same cross-nested NotYet, charCodeChecked call in scanDisjunction | stub whole regexp worker after retaining its body for this probe |
-| 17 | core.ts:38:59 | stage 0 can't lower a value of type T &#124; undefined yet | omit remaining comment-directive append write |
-| 18 | scanner.ts:3269:138 | stage 0 can't lower a PrefixUnaryExpression on a number yet | ++pos in an expression becomes pos += 1 |
-| 19 | scanner.ts:558:18 | stage 0 can't lower a function returning T yet | remove three generic callback members from scratch Scanner/object |
-| 20 | scanner.ts:565:9 | Adamic 0.1 refuses Object.defineProperty; property descriptors can change the presence, type or access behavior of fields; Adamic fields have a fixed shape and are plain loads and stores | omit inactive debugging registration |
-| 21 | scanner.ts:116:5 | stage 0 can't lower a computed field name yet | direct constructor key with KeywordSyntaxKind cast |
-| 22 | scanner.ts:188:46 | stage 0 can't lower Object.entries on a shape not proven by a plain literal or its const binding yet | empty keyword Map |
-| 23 | scanner.ts:3513:67 | stage 0 can't lower String as a value outside equality or typeof (overloaded calls and static properties need their own representation) yet | select existing utf16EncodeAsStringFallback |
-| 24 | scanner.ts:3523:59 | same Object.entries NotYet on inline Unicode alias literal | empty alias Map |
-| 25 | scanner.ts:476:5 | Refused onError, captured variable can be reached from what it holds (adamic/cycle-capable) | empty setOnError body |
-| 26 | generated native C | clang rejects 11 Boolean-to-adamic_object* diag argument conversions | private optional metadata parameters become Boolean |
-| 27 | scanner.ts:3547, isolated property probe | native exit 70: non-null assertion failed: undefined! is null or undefined; Node property control prints 0 | replace scratch Script_Extensions initializer with empty Set |
-| 28 | scanner.ts:3475 resetTokenState | same loud undefined! panic after property bypass | omit absent tokenValue reset assignment |
-| 29 | driver setText call | silent bounds miscompile described above | explicit undefined method arguments: ASCII control matches Node |
+| Order | Scratch location                         | Observed diagnostic / behavior                                                                                                                                                             | Scratch-only bypass                                                                    |
+| ----- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| 11    | scanner.ts:775:79, then 871:25           | stage 0 can't lower a function value taking boolean &#124; undefined yet                                                                                                                   | required Boolean arguments for five nested helpers; adjust scratch interface and calls |
+| 12    | scanner.ts:699:32, 707:30                | stage 0 can't lower a BinaryExpression with a string and a number yet                                                                                                                      | five numeric-text concatenations become templates                                      |
+| 13    | scanner.ts:781:15                        | stage 0 can't lower destructuring a string yet                                                                                                                                             | read scanIdentifierParts().length directly                                             |
+| 14    | scanner.ts:1094:17                       | stage 0 can't lower a declaration directly in a case (wrap the case in a block) yet                                                                                                        | wrap eight scanner cases                                                               |
+| 15    | scanner.ts:2053:25                       | stage 0 can't lower a first-class nested function reference from another nested function yet                                                                                               | omit scanRange callback's regexp-worker call                                           |
+| 16    | scanner.ts:2099:21                       | same cross-nested NotYet, charCodeChecked call in scanDisjunction                                                                                                                          | stub whole regexp worker after retaining its body for this probe                       |
+| 17    | core.ts:38:59                            | stage 0 can't lower a value of type T &#124; undefined yet                                                                                                                                 | omit remaining comment-directive append write                                          |
+| 18    | scanner.ts:3269:138                      | stage 0 can't lower a PrefixUnaryExpression on a number yet                                                                                                                                | ++pos in an expression becomes pos += 1                                                |
+| 19    | scanner.ts:558:18                        | stage 0 can't lower a function returning T yet                                                                                                                                             | remove three generic callback members from scratch Scanner/object                      |
+| 20    | scanner.ts:565:9                         | Adamic 0.1 refuses Object.defineProperty; property descriptors can change the presence, type or access behavior of fields; Adamic fields have a fixed shape and are plain loads and stores | omit inactive debugging registration                                                   |
+| 21    | scanner.ts:116:5                         | stage 0 can't lower a computed field name yet                                                                                                                                              | direct constructor key with KeywordSyntaxKind cast                                     |
+| 22    | scanner.ts:188:46                        | stage 0 can't lower Object.entries on a shape not proven by a plain literal or its const binding yet                                                                                       | empty keyword Map                                                                      |
+| 23    | scanner.ts:3513:67                       | stage 0 can't lower String as a value outside equality or typeof (overloaded calls and static properties need their own representation) yet                                                | select existing utf16EncodeAsStringFallback                                            |
+| 24    | scanner.ts:3523:59                       | same Object.entries NotYet on inline Unicode alias literal                                                                                                                                 | empty alias Map                                                                        |
+| 25    | scanner.ts:476:5                         | Refused onError, captured variable can be reached from what it holds (adamic/cycle-capable)                                                                                                | empty setOnError body                                                                  |
+| 26    | generated native C                       | clang rejects 11 Boolean-to-adamic_object* diag argument conversions                                                                                                                       | private optional metadata parameters become Boolean                                    |
+| 27    | scanner.ts:3547, isolated property probe | native exit 70: non-null assertion failed: undefined! is null or undefined; Node property control prints 0                                                                                 | replace scratch Script_Extensions initializer with empty Set                           |
+| 28    | scanner.ts:3475 resetTokenState          | same loud undefined! panic after property bypass                                                                                                                                           | omit absent tokenValue reset assignment                                                |
+| 29    | driver setText call                      | silent bounds miscompile described above                                                                                                                                                   | explicit undefined method arguments: ASCII control matches Node                        |
 
 These are new lowering/runtime observations, not original checker census
 counts. Owner candidates: closure/first-class generic cases nested-functions
@@ -400,7 +396,6 @@ argument in the PrivateIdentifier path, so even Node lost progress. This is
 a discovery-stub artifact, excluded from the compiler blocker list. Retained
 a bounded log; no full-corpus stub comparison or native proof is claimed.
 
-
 ## October 7: discovery behind an untracked capture stub
 
 **Found behind a stub. These are not validated adaptations or native proof.**
@@ -415,18 +410,18 @@ work. Capture is removed only in scratch, never as a tracked adaptation.
 Observed first diagnostics, in discovery order; all locations refer to scratch
 slice files under src/compiler, not original upstream line numbers:
 
-| Order | Location | Exact diagnostic after stage 0 can't lower | Scratch bypass used to reach the next | Owner / census relation |
-| --- | --- | --- | --- | --- |
-| 1 | debug.ts:13:15 | throwing an Error that isn't made where it's thrown or caught by the catch around it yet | inline new Error at throw; remove local e | Error lowering; library / error-classes candidate, not verified |
-| 2 | diagnosticInformationMap.generated.ts:6:64 | a field from a boolean &#124; undefined variable yet | omit optional diagnostic metadata fields | optional representation; census TS2375-related contract, new lowering finding |
-| 3 | utilities.ts:13:17 | a function returning U &#124; undefined yet | remove forEachEntry and return undefined from getNameOfScriptTarget | generic optional return; generic-maybe-undefined 86ad3eec candidate, not verified |
-| 4 | utilities.ts:51:13 | a declaration directly in a case (wrap the case in a block) yet | wrap the default case in braces | switch lexical declarations; no closing branch demonstrated |
-| 5 | utilities.ts:65:22 | new an Identifier yet | stub parsePseudoBigInt to return its input | Uint16Array construction; library owner, no closure demonstrated |
-| 6 | core.ts:106:20 | new an Identifier yet | stub levenshteinWithMax to return undefined | Array(length) construction; library-array candidate, not verified |
-| 7 | scanner.ts:261:17 | ?? whose sides have different types yet | four dense-index ?? Debug.fail guards become ! | nullish coalescing / never representation; taste / non-null candidate, integrated tips do not close this occurrence |
-| 8 | scanner.ts:609:5 | a function without a body yet | blank two nested error overload declarations, keep implementation | overload declarations; nested-functions tip does not close this occurrence |
-| 9 | scanner.ts:611:48 | a function value with an optional parameter yet | remove error implementation/reporting calls, suppress conflict callbacks | closure optional/default parameters; census a function inside a function (a closure), nested-functions tip does not close it |
-| 10 | scanner.ts:775:79 | a function value with an optional parameter yet | not yet bypassed | checkForIdentifierStartAfterNumericLiteral isScientific?; same closure representation |
+| Order | Location                                   | Exact diagnostic after stage 0 can't lower                                               | Scratch bypass used to reach the next                                    | Owner / census relation                                                                                                      |
+| ----- | ------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1     | debug.ts:13:15                             | throwing an Error that isn't made where it's thrown or caught by the catch around it yet | inline new Error at throw; remove local e                                | Error lowering; library / error-classes candidate, not verified                                                              |
+| 2     | diagnosticInformationMap.generated.ts:6:64 | a field from a boolean &#124; undefined variable yet                                     | omit optional diagnostic metadata fields                                 | optional representation; census TS2375-related contract, new lowering finding                                                |
+| 3     | utilities.ts:13:17                         | a function returning U &#124; undefined yet                                              | remove forEachEntry and return undefined from getNameOfScriptTarget      | generic optional return; generic-maybe-undefined 86ad3eec candidate, not verified                                            |
+| 4     | utilities.ts:51:13                         | a declaration directly in a case (wrap the case in a block) yet                          | wrap the default case in braces                                          | switch lexical declarations; no closing branch demonstrated                                                                  |
+| 5     | utilities.ts:65:22                         | new an Identifier yet                                                                    | stub parsePseudoBigInt to return its input                               | Uint16Array construction; library owner, no closure demonstrated                                                             |
+| 6     | core.ts:106:20                             | new an Identifier yet                                                                    | stub levenshteinWithMax to return undefined                              | Array(length) construction; library-array candidate, not verified                                                            |
+| 7     | scanner.ts:261:17                          | ?? whose sides have different types yet                                                  | four dense-index ?? Debug.fail guards become !                           | nullish coalescing / never representation; taste / non-null candidate, integrated tips do not close this occurrence          |
+| 8     | scanner.ts:609:5                           | a function without a body yet                                                            | blank two nested error overload declarations, keep implementation        | overload declarations; nested-functions tip does not close this occurrence                                                   |
+| 9     | scanner.ts:611:48                          | a function value with an optional parameter yet                                          | remove error implementation/reporting calls, suppress conflict callbacks | closure optional/default parameters; census a function inside a function (a closure), nested-functions tip does not close it |
+| 10    | scanner.ts:775:79                          | a function value with an optional parameter yet                                          | not yet bypassed                                                         | checkForIdentifierStartAfterNumericLiteral isScientific?; same closure representation                                        |
 
 The overload-removal stub additionally induced a method-signature-style Refused
 at scanner.ts:1635:67: error taking number seen as number | undefined. Widening
@@ -442,7 +437,6 @@ exit 1 before native emission. Logs are evidence/behind-capture-01 through
 behind-capture-13. No executable, ownership check, token equality, baseline
 validation or adaptation approval is claimed for this stub tree. Live branch
 names were inspected; candidate owners above are inferences, not green probes.
-
 
 ## October 7: live feature refresh; native compiler blocker
 
@@ -478,8 +472,8 @@ c1a9f239790e158cc4471aa6c9273ff678cb32e5890b3d4c95e077ee90c61b0f.
 Full baseline 106,367 passing, zero failures/pending/differences, 246.014s.
 The end+1 mutant is rejected (diff exit 1); comparison control exit 0.
 State mutants (callback start, JSX default, regexp key) all exit normally and
-differ from Node controls. Evidence native-current-*, native-state-mutants.json,
-native-lazy-text-* and native-captured-marker-*.
+differ from Node controls. Evidence `native-current-*`, native-state-mutants.json,
+`native-lazy-text-*` and `native-captured-marker-*`.
 
 ## October 7: adaptation 85 guards function-body lexical locals
 
@@ -991,12 +985,12 @@ Started from origin/main `ef3d907ecdc4c771b016f7d9c52372def057a340` on
 codex/stage3-scanner-proof. Feature changes were merged only into
 `scratch/scanner-proof`, never pushed. The four fetched feature tips were:
 
-| Feature | Fetched commit |
-|---|---|
+| Feature                   | Fetched commit                             |
+| ------------------------- | ------------------------------------------ |
 | codex/taste-not-soundness | `aa896b5d5ccc82210184fd01b8fe4d0ce0730a50` |
-| codex/flag-enums | `f7d62772fa8e52fcfae754e047ceb66dba88b782` |
-| codex/namespaces-tsc | `ce8a2acf14e420a9c82345236845a377cd4c7a50` |
-| codex/nested-functions | `b15216dabf65ffaa7152f6e64709b7b062ea01a9` |
+| codex/flag-enums          | `f7d62772fa8e52fcfae754e047ceb66dba88b782` |
+| codex/namespaces-tsc      | `ce8a2acf14e420a9c82345236845a377cd4c7a50` |
+| codex/nested-functions    | `b15216dabf65ffaa7152f6e64709b7b062ea01a9` |
 
 Scratch merged them in that order. Enum conflicts retained main's nominal and
 accessor checks plus enum checks. Namespace conflicts retained flag-enum
@@ -1014,33 +1008,33 @@ The locations remain in stage3/census/data/sites.json, read in full and filtered
 by the resolved closure. The feature column identifies the intended owner,
 not proof that every real usage already compiles:
 
-| Census reason | Closure sites | Intended closing feature |
-|---|---:|---|
-| an ExportDeclaration | 77 | codex/taste-not-soundness; export-star barrels still need module integration |
-| enum | 164 | codex/flag-enums; individual enum shapes may still block |
-| non-boolean control condition | 6697 | codex/taste-not-soundness |
-| type assertion sites | 6231 | No closing feature established in this run |
-| a function inside a function (a closure) | 5574 | codex/nested-functions; capture/generic cases remain to be encountered |
-| the non-null assertion ! | 1123 | No closing feature established in this run |
-| ||= | 110 | codex/taste-not-soundness |
-| a type predicate | 651 | No closing feature established in this run |
-| explicit any | 210 | No closing feature established in this run |
-| a namespace | 11 | codex/namespaces-tsc; its documented unsupported shapes remain |
-| in | 10 | No closing feature established in this run |
-| the void operator | 15 | codex/taste-not-soundness |
-| the comma operator | 47 | codex/taste-not-soundness |
-| yield (generators) | 16 | No closing feature established in this run |
-| a label | 10 | codex/taste-not-soundness |
-| an index signature | 11 | records feature, not one of the four merged branches |
-| a spread after the first field | 17 | No closing feature established in this run |
-| Record<string, T> | 5 | records feature, not one of the four merged branches |
-| delete | 2 | No closing feature established in this run |
-| debugger | 1 | No closing feature established in this run |
-| a definite assignment assertion ! | 12 | No closing feature established in this run |
-| &&= | 1 | codex/taste-not-soundness |
+| Census reason                            | Closure sites | Intended closing feature                                                     |
+| ---------------------------------------- | ------------: | ---------------------------------------------------------------------------- |
+| an ExportDeclaration                     |            77 | codex/taste-not-soundness; export-star barrels still need module integration |
+| enum                                     |           164 | codex/flag-enums; individual enum shapes may still block                     |
+| non-boolean control condition            |          6697 | codex/taste-not-soundness                                                    |
+| type assertion sites                     |          6231 | No closing feature established in this run                                   |
+| a function inside a function (a closure) |          5574 | codex/nested-functions; capture/generic cases remain to be encountered       |
+| the non-null assertion !                 |          1123 | No closing feature established in this run                                   |
+| `\|\|=`                                  |           110 | codex/taste-not-soundness                                                    |
+| a type predicate                         |           651 | No closing feature established in this run                                   |
+| explicit any                             |           210 | No closing feature established in this run                                   |
+| a namespace                              |            11 | codex/namespaces-tsc; its documented unsupported shapes remain               |
+| in                                       |            10 | No closing feature established in this run                                   |
+| the void operator                        |            15 | codex/taste-not-soundness                                                    |
+| the comma operator                       |            47 | codex/taste-not-soundness                                                    |
+| yield (generators)                       |            16 | No closing feature established in this run                                   |
+| a label                                  |            10 | codex/taste-not-soundness                                                    |
+| an index signature                       |            11 | records feature, not one of the four merged branches                         |
+| a spread after the first field           |            17 | No closing feature established in this run                                   |
+| Record<string, T>                        |             5 | records feature, not one of the four merged branches                         |
+| delete                                   |             2 | No closing feature established in this run                                   |
+| debugger                                 |             1 | No closing feature established in this run                                   |
+| a definite assignment assertion !        |            12 | No closing feature established in this run                                   |
+| &&=                                      |             1 | codex/taste-not-soundness                                                    |
 
 Module cycles are a separate unresolved integration requirement. The merged
-`internal/lower/modules.go` still returns Refused "an import cycle" at its DFS
+`internal/lower/lowering_modules.go` still returns Refused "an import cycle" at its DFS
 back edge. That is an inspected implementation fact, not an observed scanner
 lowering result. None of the four fetched branches closes it. The Node direct
 scanner-root experiment also observed a real ESM load-time value read in
@@ -1055,23 +1049,23 @@ After it there are 250 and 83. Intended closing feature for both:
 feature merges. NoImplicitReturns and NoFallthroughCasesInSwitch remained true.
 The scanner-local observations before edits, in returned diagnostic order:
 
-| Location | Census reason | Temporary plan |
-|---|---|---|
-| src/compiler/scanner.ts:1553:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:1563:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:1686:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:2133:17 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:2425:14 | TS7030 | 50, implemented |
-| src/compiler/scanner.ts:2765:21 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:2838:21 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:2907:17 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:3300:17 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:3480:17 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:3861:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:444:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:651:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:845:13 | TS7029 | 51, deferred |
-| src/compiler/scanner.ts:966:43 | TS7030 | 50, implemented |
+| Location                        | Census reason | Temporary plan  |
+| ------------------------------- | ------------- | --------------- |
+| src/compiler/scanner.ts:1553:13 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:1563:13 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:1686:13 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:2133:17 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:2425:14 | TS7030        | 50, implemented |
+| src/compiler/scanner.ts:2765:21 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:2838:21 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:2907:17 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:3300:17 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:3480:17 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:3861:13 | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:444:13  | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:651:13  | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:845:13  | TS7029        | 51, deferred    |
+| src/compiler/scanner.ts:966:43  | TS7030        | 50, implemented |
 
 Every remaining location across the closure is retained in the ordered checker
 JSON, including all full chains and the closing-feature field. Optional-property

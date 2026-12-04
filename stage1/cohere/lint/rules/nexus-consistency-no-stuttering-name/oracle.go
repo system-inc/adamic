@@ -3,9 +3,8 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	"github.com/system-inc/cohere/internal/lint/rules/nexus"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/rules/nexus"
 )
 
 func oracleNexusNoStutteringName(options any) rule.Bound {
@@ -14,9 +13,7 @@ func oracleNexusNoStutteringName(options any) rule.Bound {
 func oracleNexusNoStutteringNameOptions(fields []string) any {
 	var options nexus.ConsistencyNoStutteringNameOptions
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(nexus.ConsistencyNoStutteringName.Name, fields, &options)
 	}
 	return options
 }

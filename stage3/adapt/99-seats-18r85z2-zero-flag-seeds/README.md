@@ -3,15 +3,15 @@
 Family 37's five sites come from the #18r85z2 count. The remaining two
 come from #yt4k145's zero-enum-sentinel count. All seven are in checker.ts.
 
-| Site | Owner | Original enum | Count |
-| --- | --- | --- | --- |
-| 11200:21 | formatUnionTypes | TypeFlags | #18r85z2 |
-| 17893:29 | createTupleTargetType | ElementFlags | #yt4k145 |
-| 18349:51 | getUnionTypeWorker | TypeFlags | #18r85z2 |
-| 18673:68 | getIntersectionType | TypeFlags | #18r85z2 |
-| 25499:142 | getCombinedTypeFlags | TypeFlags | #18r85z2 |
-| 27318:118 | inferToTemplateLiteralType | TypeFlags | #18r85z2 |
-| 51724:60 | checkExternalEmitHelpers | ExternalEmitHelpers | #yt4k145 |
+| Site      | Owner                      | Original enum       | Count    |
+| --------- | -------------------------- | ------------------- | -------- |
+| 11200:21  | formatUnionTypes           | TypeFlags           | #18r85z2 |
+| 17893:29  | createTupleTargetType      | ElementFlags        | #yt4k145 |
+| 18349:51  | getUnionTypeWorker         | TypeFlags           | #18r85z2 |
+| 18673:68  | getIntersectionType        | TypeFlags           | #18r85z2 |
+| 25499:142 | getCombinedTypeFlags       | TypeFlags           | #18r85z2 |
+| 27318:118 | inferToTemplateLiteralType | TypeFlags           | #18r85z2 |
+| 51724:60  | checkExternalEmitHelpers   | ExternalEmitHelpers | #yt4k145 |
 
 Literal zero has no member in these enums. The asserted enum target
 holds a primitive for which the runtime cannot make a checked view.

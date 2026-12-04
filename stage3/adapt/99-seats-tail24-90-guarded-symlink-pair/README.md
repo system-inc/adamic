@@ -3,21 +3,22 @@ Adamic accepts this JavaScript-changing adaptation after its review and census (
 Temporary under row 410. The original owner at the adapter base is below. The file-cache write precedes tuple selection, and the truthiness conditional is the final statement. The function has a void return and the new early return is reached only when the helper yields undefined. The local name `pair` is unused in this scope.
 
 ```ts
-function processResolution(cache: SymlinkCache, resolution: ResolvedModuleFull | ResolvedTypeReferenceDirective | undefined) {
-        if (!resolution || !resolution.originalPath || !resolution.resolvedFileName) return;
-        const { resolvedFileName, originalPath } = resolution;
-        cache.setSymlinkedFile(toPath(originalPath, cwd, getCanonicalFileName), resolvedFileName);
-        const [commonResolved, commonOriginal] = guessDirectorySymlink(resolvedFileName, originalPath, cwd, getCanonicalFileName) || emptyArray;
-        if (commonResolved && commonOriginal) {
-            cache.setSymlinkedDirectory(
-                commonOriginal,
-                {
-                    real: ensureTrailingDirectorySeparator(commonResolved),
-                    realPath: ensureTrailingDirectorySeparator(toPath(commonResolved, cwd, getCanonicalFileName)),
-                },
-            );
-        }
+function processResolution(
+    cache: SymlinkCache,
+    resolution: ResolvedModuleFull | ResolvedTypeReferenceDirective | undefined,
+) {
+    if(!resolution || !resolution.originalPath || !resolution.resolvedFileName) return;
+    const { resolvedFileName, originalPath } = resolution;
+    cache.setSymlinkedFile(toPath(originalPath, cwd, getCanonicalFileName), resolvedFileName);
+    const [commonResolved, commonOriginal] =
+        guessDirectorySymlink(resolvedFileName, originalPath, cwd, getCanonicalFileName) || emptyArray;
+    if(commonResolved && commonOriginal) {
+        cache.setSymlinkedDirectory(commonOriginal, {
+            real: ensureTrailingDirectorySeparator(commonResolved),
+            realPath: ensureTrailingDirectorySeparator(toPath(commonResolved, cwd, getCanonicalFileName)),
+        });
     }
+}
 ```
 
 The whole before and after function spellings pin the sole nested function named `processResolution` in `createSymlinkCache`. The adapter locates it through its syntax node and preserves line endings. Replay uses its own before and after snapshots. The witness compares calls, their arguments, and the return for an absent pair, a nonempty pair and every empty-string combination.

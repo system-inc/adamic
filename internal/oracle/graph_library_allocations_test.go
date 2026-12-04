@@ -27,8 +27,8 @@ const b: Node = { name: 'b' + '', next: [a] };
 a.next.push(b);
 `
 
-func TestGraphLibraryAllocations(t *testing.T) {
-	t.Parallel()
+func TestGraphLibraryAllocations(test *testing.T) {
+	test.Parallel()
 	cases := []struct{ name, source string }{
 		{"toSorted", graphLibraryNode + `a.next = a.next.toSorted((x, y) => (x.name < y.name ? -1 : 1));
 console.log(` + "`${a.name} ${a.next.length}`" + `);
@@ -63,32 +63,44 @@ const grouped = Map.groupBy(counts, (n) => (n > 1 ? 'big' : 'small'));
 console.log(` + "`${a.name} ${sorted.join()} ${reversed.join()} ${grouped.size}`" + `);
 `},
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "main.a")
-			if err := os.WriteFile(path, []byte(c.source), 0600); err != nil {
-				t.Fatal(err)
+	for _, testCase := range cases {
+		test.Run(testCase.name, func(test *testing.T) {
+			test.Parallel()
+			path := filepath.Join(test.TempDir(), "main.a")
+			if writeError := os.WriteFile(path, []byte(testCase.source), 0o600); writeError != nil {
+				test.Fatal(writeError)
 			}
-			program, err := lowered(t, path)
-			if err != nil {
-				t.Fatal(err)
+			program, loweredError := lowered(test, path)
+			if loweredError != nil {
+				test.Fatal(loweredError)
 			}
-			truth := onNode(t, path)
-			got, _ := natively(t, program)
+			truth := onNode(test, path)
+			got, _ := natively(test, program)
 			if difference := disagreement(truth, got); difference != "" {
-				t.Fatalf("native: %s; Node %q; native %q; stderr %q", difference, truth.stdout, got.stdout, got.stderr)
+				test.Fatalf(
+					"native: %s; Node %q; native %q; stderr %q",
+					difference,
+					truth.stdout,
+					got.stdout,
+					got.stderr,
+				)
 			}
-			counted := filepath.Join(t.TempDir(), "counted")
-			if err := native.Build(native.C(program), counted, native_runtime.Options{Count: true}); err != nil {
-				t.Fatal(err)
+			counted := filepath.Join(test.TempDir(), "counted")
+			if buildError := native.Build(
+				native.C(program),
+				counted,
+				native_runtime.Options{Count: true},
+			); buildError != nil {
+				test.Fatal(buildError)
 			}
-			ran := execute(t, counted)
+			ran := execute(test, counted)
 			if ran.exitCode != truth.exitCode || string(ran.stdout) != string(truth.stdout) {
-				t.Fatalf("counted disagrees with Node: %d %s %s", ran.exitCode, ran.stdout, ran.stderr)
+				test.Fatalf("counted disagrees with Node: %d %s %s", ran.exitCode, ran.stdout, ran.stderr)
 			}
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode}); report != "" {
-				t.Fatal(report)
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: ran.stdout, Stderr: ran.stderr, ExitCode: ran.exitCode},
+			); report != "" {
+				test.Fatal(report)
 			}
 		})
 	}

@@ -50,7 +50,7 @@ def compare(label,paths):
    raise RuntimeError('byte difference '+side+' '+label)
  log.write(f'PASS {label}: {len(paths)} file rows, {len(answers["Go"])} identical bytes\n');log.flush()
  return manifest,answers['Go']
-test=root/'cohere/internal/lint/rules/typescript'/'no_this_alias_test.go'
+test=root/'cohere/internal/typescript_language/rules/typescript'/'no_this_alias_test.go'
 # Include each source literal and repaired-expression literal from the complete upstream test file.
 sources=set()
 for literal in re.findall(r'"(?:[^"\\]|\\.)*"',test.read_text()):

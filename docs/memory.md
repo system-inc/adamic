@@ -73,13 +73,13 @@ a release call to this counter. A finished program satisfies allocations = frees
 in regions. Generated C is deliberately not quoted here: the tests measure what
 the current compiler emits.
 
-| Fixture | Allocations | Frees | Retains | Releases | Peak live | In regions |
-|---|---:|---:|---:|---:|---:|---:|
-| internal/oracle/testdata/memory_examples/list.a | 7 | 7 | 6 | 16 | 5 | 0 |
-| internal/oracle/testdata/memory_examples/tree.a | 12 | 12 | 28 | 31 | 12 | 0 |
-| internal/oracle/testdata/memory_examples/closures.a | 9 | 9 | 2 | 9 | 7 | 0 |
-| internal/oracle/testdata/memory_examples/regions.a | 14 | 8 | 0 | 5 | 2 | 6 |
-| internal/oracle/testdata/memory_examples/strings.a | 14 | 14 | 2 | 17 | 5 | 0 |
+| Fixture                                             | Allocations | Frees | Retains | Releases | Peak live | In regions |
+| --------------------------------------------------- | ----------: | ----: | ------: | -------: | --------: | ---------: |
+| internal/oracle/testdata/memory_examples/list.a     |           7 |     7 |       6 |       16 |         5 |          0 |
+| internal/oracle/testdata/memory_examples/tree.a     |          12 |    12 |      28 |       31 |        12 |          0 |
+| internal/oracle/testdata/memory_examples/closures.a |           9 |     9 |       2 |        9 |         7 |          0 |
+| internal/oracle/testdata/memory_examples/regions.a  |          14 |     8 |       0 |        5 |         2 |          6 |
+| internal/oracle/testdata/memory_examples/strings.a  |          14 |    14 |       2 |       17 |         5 |          0 |
 
 ## Counting
 
@@ -87,13 +87,13 @@ Every heap value starts at 1. `adamic_retain` adds one, and `adamic_release` sub
 
 The conventions stage 0 uses today, chosen for being obviously right rather than fast:
 
-| Where a reference is | Who owns it |
-|---|---|
-| A value made mid-statement | the statement; released when it ends |
-| A variable | the variable; released when reassigned or when its scope ends, by `break`, `continue` or `return` included |
-| A parameter | the callee, which retains on entry and releases on every way out |
-| A return value | the caller, which receives it owned |
-| A field or element | the object or array that holds it; released when that's freed |
+| Where a reference is          | Who owns it                                                                                                                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A value made mid-statement    | the statement; released when it ends                                                                                                                                                                  |
+| A variable                    | the variable; released when reassigned or when its scope ends, by `break`, `continue` or `return` included                                                                                            |
+| A parameter                   | the callee, which retains on entry and releases on every way out                                                                                                                                      |
+| A return value                | the caller, which receives it owned                                                                                                                                                                   |
+| A field or element            | the object or array that holds it; released when that's freed                                                                                                                                         |
 | A module's top-level variable | the program; released when main finishes, the last declared first (modules in reverse of their evaluation order), so the leak check sees what it reached. Not on a panic, which stops where it stands |
 
 Counts are plain `size_t`, not atomic, because 0.1 is single-threaded. When concurrency lands (#p286ycm), a value shared across threads is one of the shareable, immutable kinds, and its count becomes atomic at the moment it's shared (Lean 4 does exactly this), so single-threaded code never pays for atomics.
@@ -145,11 +145,11 @@ Liveness is held the way the graph's edges are. `TestLivenessHoldsOnEveryPath` w
 
 Each has a mutant that puts the old behavior back:
 
-| Mutant | Caught by |
-|---|---|
-| A borrowed parameter moved | ASan, in `reuse_forward.a` |
+| Mutant                                         | Caught by                                           |
+| ---------------------------------------------- | --------------------------------------------------- |
+| A borrowed parameter moved                     | ASan, in `reuse_forward.a`                          |
 | Only the callee checked before moving a global | UBSan null dereference, in `reuse_global_sibling.a` |
-| Weak handles ignored | stdout differs, in both `Weak` fixtures |
+| Weak handles ignored                           | stdout differs, in both `Weak` fixtures             |
 
 **Found on the way:** the spread itself was miscompiled. Native copied the source's object after evaluating the fields' values, so `{ ...point, x: moveY(point) }` showed a write `moveY` made to `point.y`. Node prints `1 0 99`, native printed `1 99 99`. It's fixed, and `spread_snapshot.a` holds it.
 
@@ -297,13 +297,13 @@ That recommendation came from reading, not from measuring. What would settle it 
 
 cohere's `ssa.go`, `ssa_eliminate.go`, `ssa_verify.go` and `graph.go` (at 715ba94) were copied in and then edited only where Adamic's graph differs. Counted line by line against the originals (`difflib`, comments and blank lines apart):
 
-| File | Code lines kept | Removed or changed | New | Comments kept |
-|---|---:|---:|---:|---:|
-| `ssa.go` (`Construct`) | 182 of 226 | 44 | 3 | 123 of 235 |
-| `ssa_eliminate.go` | 81 of 82 | 1 | 0 | 36 of 37 |
-| `ssa_verify.go` | 222 of 229 | 7 | 2 | 70 of 91 |
-| `graph.go` | 108 of 188 | 80 | 2 | 34 of 62 |
-| **All four** | **593 of 725 (82%)** | **132** | **7** | **263 of 425 (62%)** |
+| File                   |      Code lines kept | Removed or changed |   New |        Comments kept |
+| ---------------------- | -------------------: | -----------------: | ----: | -------------------: |
+| `ssa.go` (`Construct`) |           182 of 226 |                 44 |     3 |           123 of 235 |
+| `ssa_eliminate.go`     |             81 of 82 |                  1 |     0 |             36 of 37 |
+| `ssa_verify.go`        |           222 of 229 |                  7 |     2 |             70 of 91 |
+| `graph.go`             |           108 of 188 |                 80 |     2 |             34 of 62 |
+| **All four**           | **593 of 725 (82%)** |            **132** | **7** | **263 of 425 (62%)** |
 
 What the 132 were:
 
@@ -341,12 +341,12 @@ A switch case falling through into the next case's body is not a mutant at all. 
 
 The second lift brings over cohere's alias graph and mutable ranges, React's `InferMutationAliasingRanges`, with evaluation order back to number them. Counted the same way against cohere's files at 715ba94 (code lines; the first three rows are this lift):
 
-| File | Kept | Removed or changed | New |
-|---|---:|---:|---:|
-| `ranges.go` (alias graph, `mutate`, both halves) | 682 of 809 (84%) | 127 | 0 |
-| `graph.go` (with evaluation order back) | 132 of 188 (70%) | 56 | 2 |
-| `effects.go` (the effect types) | 120 of 944 (13%) | 824 | 0 |
-| `ssa.go`, `ssa_eliminate.go`, `ssa_verify.go` (the first lift) | 485 of 537 | 52 | 5 |
+| File                                                           |             Kept | Removed or changed | New |
+| -------------------------------------------------------------- | ---------------: | -----------------: | --: |
+| `ranges.go` (alias graph, `mutate`, both halves)               | 682 of 809 (84%) |                127 |   0 |
+| `graph.go` (with evaluation order back)                        | 132 of 188 (70%) |                 56 |   2 |
+| `effects.go` (the effect types)                                | 120 of 944 (13%) |                824 |   0 |
+| `ssa.go`, `ssa_eliminate.go`, `ssa_verify.go` (the first lift) |       485 of 537 |                 52 |   5 |
 
 - **`ranges.go`:** the 127 are 79 for `MutationSites`, which counts HIR instruction shapes, 10 for nested functions, 9 for `StoreContext`, 14 for React's frozen parameters plus the context and `Returns` places, 11 for React's frozen closures, and 5 for the return terminal. The alias graph, the `mutate` worklist and both halves of the pass came over unchanged.
 - **Evaluation order:** 23 of the 57 lines came back unchanged. The other 34 are two lines for each of the 17 terminal kinds Adamic doesn't have.
@@ -360,14 +360,14 @@ The second lift brings over cohere's alias graph and mutable ranges, React's `In
 
 Six mutants, each caught:
 
-| Mutant | Mutations outside a range |
-|---|---:|
-| A write into a container doesn't mutate it | 29,249, in 10 programs |
-| A read of a variable isn't the same object | 29,277, in 11 |
-| A call doesn't mutate escaped values | 20, in 3 |
-| `mutate` doesn't travel back to what a value was created from | 7, in `mutations.a` |
-| A for...of element isn't part of what the loop iterates | 3 |
-| The mixed read above goes back to an `Alias` | 3 |
+| Mutant                                                        | Mutations outside a range |
+| ------------------------------------------------------------- | ------------------------: |
+| A write into a container doesn't mutate it                    |    29,249, in 10 programs |
+| A read of a variable isn't the same object                    |             29,277, in 11 |
+| A call doesn't mutate escaped values                          |                  20, in 3 |
+| `mutate` doesn't travel back to what a value was created from |       7, in `mutations.a` |
+| A for...of element isn't part of what the loop iterates       |                         3 |
+| The mixed read above goes back to an `Alias`                  |                         3 |
 
 The last three were caught only once `mutations.a` existed. Before it, no program mutated through those paths in a function whose values nothing else reached.
 
@@ -379,9 +379,9 @@ Reference counting can't free a cycle, and a garbage collector is refused (no cy
 
 - **Immutable data is acyclic.** A value built from `readonly` parts can only point at values that already existed when it was made, so no `readonly` structure can ever reach itself. Immutable by default is the first answer.
 - **A cycle needs a write.** It forms only when an existing object's mutable slot (a mutable field, an array or map element, a closure's captured variable) is set to something that can reach that object back.
-- **That's visible in the types.** A mutable slot of type `T` inside type `S` can close a cycle only if `T` can reach `S` through the type graph. The checker holds that graph, so every *cycle-capable* slot can be found at compile time.
+- **That's visible in the types.** A mutable slot of type `T` inside type `S` can close a cycle only if `T` can reach `S` through the type graph. The checker holds that graph, so every _cycle-capable_ slot can be found at compile time.
 
-What stage 0 does (`internal/lower/cycles.go`):
+What stage 0 does (`internal/lower/cycle_finder.go`):
 
 1. **The finder** walks the whole program's type graph after lowering and refuses every cycle-capable slot that isn't declared `Weak`, with the fix (`adamic/cycle-capable`). A slot is a field (a `readonly` one too, since its constructor writes it: below), an element of an array that isn't `readonly`, a `Map`'s value, or a variable a function value captures (`let` or `const`: the cell is written after the closure captured it). Reaching follows an object's fields and the fields of every object type in the program that can be seen as it (a `Dog` seen as an `Animal` brings its `owner` along), an array's elements, a map's keys and values, and, through a function type, the variables captured by every function value in the program that can be seen as it, since a type doesn't say what a function captured. A `Weak` is not followed. A value just made (a literal, a call's result, `new`) is examined only where it's kept, since nothing writes through it before.
 2. **What that means in practice.** A parent pointer must be `Weak`. A mutable child array of the same type (`children: TreeNode[]`) is cycle-capable too (`node.children.push(root)`), so a tree's children are `readonly`, or `Weak`, or written only with what the relaxation below proves can't close a cycle. Either link of a doubly linked list alone can close a cycle (`a.next = a`), and the types can't tell `next` from `prev`, so both are `Weak` and something else (an array) owns the nodes. A closure kept in a variable it captures (`let countdown = ...; countdown = (n) => countdown(n - 1)`) is a cycle; the fix is a function declaration, which captures nothing. A callback field is refused only when some function value in the program captures a variable that can reach the object holding it.
@@ -399,18 +399,18 @@ The type rule is sound and, for builders of trees, costly: every parser pushes f
 
 **The two proofs.** Within the function that makes the write, over the whole function at once (flow-insensitively, so a capture on a later loop iteration counts), either suffices:
 
-1. *A fresh value.* Everything the written value can reach was made in this function (a literal, `new`, or a call to a function summarized as returning fresh values, below), nothing in it has escaped (been handed to a call, stored in a global or a cell, or into an escaped value) anywhere in the function, and the holder is never captured into any of it. Then the value reaches only things this function made and saw everything done to, and the holder isn't among them.
-2. *A fresh holder.* The holder was made in this function and hasn't escaped before the write, and nothing in the function ever captures the holder into the value or anything it reaches. Whatever the value reaches that was made elsewhere can't reach the holder, since nothing made elsewhere has had a chance to hold it. This is the parser's case: `const node = { kind, children: [] }; node.children.push(parseChild());` is proven without knowing anything about `parseChild`.
+1. _A fresh value._ Everything the written value can reach was made in this function (a literal, `new`, or a call to a function summarized as returning fresh values, below), nothing in it has escaped (been handed to a call, stored in a global or a cell, or into an escaped value) anywhere in the function, and the holder is never captured into any of it. Then the value reaches only things this function made and saw everything done to, and the holder isn't among them.
+2. _A fresh holder._ The holder was made in this function and hasn't escaped before the write, and nothing in the function ever captures the holder into the value or anything it reaches. Whatever the value reaches that was made elsewhere can't reach the holder, since nothing made elsewhere has had a chance to hold it. This is the parser's case: `const node = { kind, children: [] }; node.children.push(parseChild());` is proven without knowing anything about `parseChild`.
 
-A function is *summarized as returning fresh values* when its result, by proof 1 inside it, reaches only what it made, its parameters' strong contents excepted, and then a call's result is fresh at a call site whose arguments in those parameters are themselves fresh there. A Weak edge is no capture at all (it keeps nothing), so a parent pointer declared `Weak` doesn't spoil either proof.
+A function is _summarized as returning fresh values_ when its result, by proof 1 inside it, reaches only what it made, its parameters' strong contents excepted, and then a call's result is fresh at a call site whose arguments in those parameters are themselves fresh there. A Weak edge is no capture at all (it keeps nothing), so a parent pointer declared `Weak` doesn't spoil either proof.
 
 **Where it falls back to the refusal.** Any write neither proof covers: a holder that is a parameter (a helper `addChild(parent, child)`; extending proof 2 across calls, by checking every call site, is the next step if the ports need it), a holder that escaped before the write, a value read from a global, a cell or a call not summarized, a value or holder handed to a call that could tie them together, values a runtime callback produces (`map`, `forEach`, a `sort` comparator, whose writes the graph can't see into), and anything inside a generic class judged per instantiation where the flow graph has none.
 
 **How it's held honest.** Every way to sneak a cycle past a proof is a probe that must stay refused: the holder captured into the value before the write; the same on the loop's next iteration; the value and the holder handed to one call; the holder stored in a global, then reached from the value through a function; a function summarized as fresh that really returns its argument, or something read from a global; a write through another view of the holder; a fresh-looking value that spreads an old one (`{ ...old }`); and each runtime write (`splice`, `fill`, `concat`, spread, `Array.from`). Every program it accepts runs under the leak check, which is the ground truth: a hole that lets a cycle through leaks, and LeakSanitizer reports it (with globals cleared at exit, so a cycle behind one shows). Each mutant drops one condition of a proof (ignore captures after the write, take every call's result as fresh, ignore escapes into globals, skip the views) and must turn at least one of those probes from refused into accepted and leaking.
 
-**Built (stream B3).** `internal/fresh` is the proof, `internal/lower/fresh.go` ties it to the finder. Where it departs from the design above, it's on the side of refusing:
+**Built (stream B3).** `internal/fresh` is the proof, `internal/lower/lowering_fresh.go` ties it to the finder. Where it departs from the design above, it's on the side of refusing:
 
-- **One interpretation, both proofs.** Each function is interpreted over its graph (`internal/flow`, exception edges included), flow-sensitively to a fixed point, so a capture on a later pass of a loop reaches the write through the back edge. The abstract objects are allocation sites (a literal, `new Map()`, `split`'s array, an object a summarized call makes), each split by recency into its newest instance and its older ones, plus *outside*: anything the function didn't make, or made and let escape. The state is what each variable and each object's fields, elements and entries may hold (weak updates only), and which objects have escaped: handed to a call or a callback, stored in a global or a captured variable, thrown, or stored into anything outside or escaped, with everything they reach, through a `Weak` too, since whoever holds the `Weak` can read it. A write is proven when no object the value reaches strongly may be the holder: the confined objects it reaches aren't the holder, and if it reaches anything outside or escaped, the holder is confined. A fresh value and a fresh holder are the two ways that holds.
+- **One interpretation, both proofs.** Each function is interpreted over its graph (`internal/flow`, exception edges included), flow-sensitively to a fixed point, so a capture on a later pass of a loop reaches the write through the back edge. The abstract objects are allocation sites (a literal, `new Map()`, `split`'s array, an object a summarized call makes), each split by recency into its newest instance and its older ones, plus _outside_: anything the function didn't make, or made and let escape. The state is what each variable and each object's fields, elements and entries may hold (weak updates only), and which objects have escaped: handed to a call or a callback, stored in a global or a captured variable, thrown, or stored into anything outside or escaped, with everything they reach, through a `Weak` too, since whoever holds the `Weak` can read it. A write is proven when no object the value reaches strongly may be the holder: the confined objects it reaches aren't the holder, and if it reaches anything outside or escaped, the holder is confined. A fresh value and a fresh holder are the two ways that holds.
 - **The holder is the object written into.** In `node.children.push(child)` that's the array `node.children` holds, found through the field, so a node whose `children` was replaced by an outside array isn't taken as fresh.
 - **Recency.** A site's newest instance is fresh when it's made, whatever its older ones did: a loop that fills a node and then lets it escape into a list proves the next pass's node. The older instances keep every escape.
 - **Summaries take their parameters as outside.** A function's summary is the confined objects its result reaches at its exit (after any `finally`), by where each was first made; a call makes them anew. A parameter's contents are outside in it, not "fresh at a call site whose arguments are fresh"; arguments always escape. A call through a function value or a runtime callback (`map`, `forEach`, `Array.from`, a `sort` comparator) is outside, with everything handed to it escaped. The fixed point over the call graph starts at "returns nothing" and falls back to "returns something outside" after 32 rounds.
@@ -419,19 +419,19 @@ A function is *summarized as returning fresh values* when its result, by proof 1
 
 **How it's held.** 24 probes in `internal/oracle/testdata/fresh_refused`, each a program Node runs whose line marked `// closes the cycle` really closes one: the design's list, plus an index write, `map`'s callback, a closure that captures the holder, a constructor that adds itself to its parent, a holder that escapes on the way to a `catch`, a node an earlier pass of a loop let escape, a summarized function whose result escapes in a `finally` after its `return`, and, since Sets hold objects and Maps take them as keys, a set given itself and a map keyed by its holder. `TestFreshWriteProbesStayRefused` requires each refused, naming that write; one accepted is built, run, and leak-checked, and the failure says what LeakSanitizer found. `fresh_parser.a` (a recursive descent parser pushing each child into the node it's parsing, gap 4's and gap 5's shapes from stage 1, and a helper given the parent with a `Weak` parent pointer) and `fresh_writes.a` (every kind of write, a loop, a constructor, a write after a catch) run three ways and leak nothing. `TestEveryWriteIsRecordedAndKnown` holds that every write in every oracle program is one lowering recorded and the proof knows: 314 writes in 148 programs, 295 proven. Mutants, each against the probes, and each caught by LeakSanitizer reporting the cycle (Node and native print the same and exit 0, so only the leak check sees it):
 
-| Mutant | Probes accepted, and leaking |
-|---|---|
-| Every value taken as fresh (reaching outside ignored) | `one_call`, `wraps_argument`, `returns_argument` |
-| Escapes before the write ignored (an escaped holder taken as confined) | the same three |
-| A call through a function value or callback taken as fresh | `map_callback`, `array_from`, `closure_captures` |
-| A summary's outside taken as fresh | `one_call`, `wraps_argument`, `returns_argument`, `returns_global`, `global_then_function`, `caught`, `older_instance`, `escapes_after_return` |
-| Escapes into globals ignored | `older_instance`, `global_then_function`, `returns_global`, `escapes_after_return` |
-| Views skipped (a write matched only to its own holder type) | `another_view` |
-| Loops not iterated to a fixed point | `next_iteration`, `older_instance` |
-| Recency forgetting an older instance's escape | `older_instance` |
-| A summary ignoring what escaped by the function's exit | `escapes_after_return` |
-| `set.add` stored without being judged | `set_add` |
-| A write lowering didn't record (`TestEveryWriteIsRecordedAndKnown`) | 15 writes reported |
+| Mutant                                                                 | Probes accepted, and leaking                                                                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every value taken as fresh (reaching outside ignored)                  | `one_call`, `wraps_argument`, `returns_argument`                                                                                               |
+| Escapes before the write ignored (an escaped holder taken as confined) | the same three                                                                                                                                 |
+| A call through a function value or callback taken as fresh             | `map_callback`, `array_from`, `closure_captures`                                                                                               |
+| A summary's outside taken as fresh                                     | `one_call`, `wraps_argument`, `returns_argument`, `returns_global`, `global_then_function`, `caught`, `older_instance`, `escapes_after_return` |
+| Escapes into globals ignored                                           | `older_instance`, `global_then_function`, `returns_global`, `escapes_after_return`                                                             |
+| Views skipped (a write matched only to its own holder type)            | `another_view`                                                                                                                                 |
+| Loops not iterated to a fixed point                                    | `next_iteration`, `older_instance`                                                                                                             |
+| Recency forgetting an older instance's escape                          | `older_instance`                                                                                                                               |
+| A summary ignoring what escaped by the function's exit                 | `escapes_after_return`                                                                                                                         |
+| `set.add` stored without being judged                                  | `set_add`                                                                                                                                      |
+| A write lowering didn't record (`TestEveryWriteIsRecordedAndKnown`)    | 15 writes reported                                                                                                                             |
 
 A weaker form of the recency mutant, which drops the escape but still re-closes escapes after the rename, isn't caught: the array a node holds is renamed first, while the node is still escaped, and re-closing puts the array's escape back. That mutant is masked rather than caught, and no probe reaches the difference.
 
@@ -447,10 +447,10 @@ A weaker form of the recency mutant, which drops the escape but still re-closes 
 
 **The summary becomes a transfer.** Besides what the function returns, it records, in terms of placeholders, the function's own fresh objects by origin (now including those it stored only into placeholders, which the caller makes anew and stores where the edges say), and outside:
 
-1. *Edges:* what the function stored into a placeholder's fields, elements or entries.
-2. *Leaks:* which placeholders it let escape for real: handed to a call that isn't summarized, stored in a global or a captured variable, thrown, or stored into outside or into something leaked. A placeholder that starts escaped is not a leak; only what the function does is.
-3. *Clobbers:* whether it called anything not summarized, which may write anything it can reach into the caller's arguments.
-4. *Deferred writes:* each write the function couldn't prove, with its holder and value.
+1. _Edges:_ what the function stored into a placeholder's fields, elements or entries.
+2. _Leaks:_ which placeholders it let escape for real: handed to a call that isn't summarized, stored in a global or a captured variable, thrown, or stored into outside or into something leaked. A placeholder that starts escaped is not a leak; only what the function does is.
+3. _Clobbers:_ whether it called anything not summarized, which may write anything it can reach into the caller's arguments.
+4. _Deferred writes:_ each write the function couldn't prove, with its holder and value.
 
 Its result may now name a placeholder too: `same(node)` returns the argument, precisely, rather than outside.
 
@@ -458,11 +458,11 @@ Its result may now name a placeholder too: `same(node)` returns the argument, pr
 
 **Why it's sound.**
 
-- *Placeholders are outside for everything the function decides alone.* A placeholder is escaped, its fields read as `D` and, after any call that clobbers, as outside too. So a write the function proves without its callers is one it would prove with every parameter outside, which is what's proven today. Aliasing between parameters (`addChild(node, node)`) can't fool it: no judgment rests on two placeholders being different objects.
-- *The caller sees no less than happened.* Every effect the callee had on what the caller can reach goes through its arguments (edges, leaks) or through what's already escaped in the caller (a global, a captured variable), which the caller already reads as outside. A clobber can only reach the caller's arguments or escaped objects, and only the caller's own placeholders are read more precisely than outside, so those are what it marks.
-- *Judging after the call is conservative.* The abstract heap and the escaped set only grow, so if the value could reach the holder when the callee wrote, it still can in the state after the call. `D(i, f)` is translated as everything the argument reaches through `f` after the replay, which covers what it reached when the call began and whatever the callee added, through any parameter.
-- *Every way a function runs is a call site that judges it.* Writes are deferred only out of functions called by `ir.Call` alone. A function used as a sort comparator, or a closure, keeps its parameters outside and defers nothing. A function nobody calls never runs its writes.
-- *Summaries are found to a fixed point as before, deferred writes included.* Each is keyed by the write it came from, and its holder and value range over finite sets (origins, a placeholder per parameter and per field read from one, outside), so the fixed point exists. When it's given up on, every function goes back to outside parameters and nothing is deferred.
+- _Placeholders are outside for everything the function decides alone._ A placeholder is escaped, its fields read as `D` and, after any call that clobbers, as outside too. So a write the function proves without its callers is one it would prove with every parameter outside, which is what's proven today. Aliasing between parameters (`addChild(node, node)`) can't fool it: no judgment rests on two placeholders being different objects.
+- _The caller sees no less than happened._ Every effect the callee had on what the caller can reach goes through its arguments (edges, leaks) or through what's already escaped in the caller (a global, a captured variable), which the caller already reads as outside. A clobber can only reach the caller's arguments or escaped objects, and only the caller's own placeholders are read more precisely than outside, so those are what it marks.
+- _Judging after the call is conservative._ The abstract heap and the escaped set only grow, so if the value could reach the holder when the callee wrote, it still can in the state after the call. `D(i, f)` is translated as everything the argument reaches through `f` after the replay, which covers what it reached when the call began and whatever the callee added, through any parameter.
+- _Every way a function runs is a call site that judges it._ Writes are deferred only out of functions called by `ir.Call` alone. A function used as a sort comparator, or a closure, keeps its parameters outside and defers nothing. A function nobody calls never runs its writes.
+- _Summaries are found to a fixed point as before, deferred writes included._ Each is keyed by the write it came from, and its holder and value range over finite sets (origins, a placeholder per parameter and per field read from one, outside), so the fixed point exists. When it's given up on, every function goes back to outside parameters and nothing is deferred.
 
 **What it should prove:** `addChild(node, parseItem())` from a function that made `node`; the same through a helper that calls `addChild` in turn (deferred twice); `addChild(root, new Node())` at the top level, where the value is fresh; and a helper that makes the child, adds it, and returns it.
 
@@ -470,21 +470,21 @@ Its result may now name a placeholder too: `same(node)` returns the argument, pr
 
 **Built (stream B3), and where it departs from the above.**
 
-- *A field and what's below it are two placeholders.* Reading field `f` of `P(i)` gives `F(i, f)`, which a caller translates as exactly what its argument holds there; reading anything of `F(i, f)` gives `S(i, f)`, everything below, which a caller translates as everything that reaches, strongly or weakly. A holder `parent.nodes` is then the array itself at the call site, not the whole subtree, which after the push would include the child just pushed. A write two fields deep (`parent.nodes[0].nodes.push(...)`) has the whole subtree as its holder, so it's proven only for a value that reaches nothing outside and nothing in it.
-- *What a deferred write's value reaches outside is judged by what had escaped before the call.* Replaying a push into a global holder lets the pushed value escape, and that escape is the write's own effect, not a way the value could have reached the holder. While the callee runs, only code it can't see into could tie its arguments to anything, so before the call is what counts, unless the callee clobbers, and then everything escaped after the replay counts. Whether the holder is exposed is judged after the replay: the callee may have stored it into something escaped itself.
-- *A function's exits are its returns and its throws,* so a write before a throw is in its summary. One that never leaves keeps its deferred writes refused.
+- _A field and what's below it are two placeholders._ Reading field `f` of `P(i)` gives `F(i, f)`, which a caller translates as exactly what its argument holds there; reading anything of `F(i, f)` gives `S(i, f)`, everything below, which a caller translates as everything that reaches, strongly or weakly. A holder `parent.nodes` is then the array itself at the call site, not the whole subtree, which after the push would include the child just pushed. A write two fields deep (`parent.nodes[0].nodes.push(...)`) has the whole subtree as its holder, so it's proven only for a value that reaches nothing outside and nothing in it.
+- _What a deferred write's value reaches outside is judged by what had escaped before the call._ Replaying a push into a global holder lets the pushed value escape, and that escape is the write's own effect, not a way the value could have reached the holder. While the callee runs, only code it can't see into could tie its arguments to anything, so before the call is what counts, unless the callee clobbers, and then everything escaped after the replay counts. Whether the holder is exposed is judged after the replay: the callee may have stored it into something escaped itself.
+- _A function's exits are its returns and its throws,_ so a write before a throw is in its summary. One that never leaves keeps its deferred writes refused.
 
 **How it's held.** 12 more probes in `internal/oracle/testdata/fresh_refused/call_*.a`, the list above (with the child holding its parent written into the child's literal, so the probe is about the push and not about a second cycle-capable field). Each stays refused naming its marked write. `fresh_calls.a` runs three ways leak-clean: a parser built on `addChild`, `addPair` deferring through `addChild`, a helper that makes a child with a `Weak` parent pointer and returns it, and pushes at the top level into a global holder of fresh values. `TestEveryWriteIsRecordedAndKnown`: 314 writes in 148 programs, 295 proven. Mutants, against all 36 probes:
 
-| Mutant | Probes accepted, and leaking |
-|---|---|
-| A placeholder that starts confined | 11, among them `call_same`, `call_wrapper`, `call_owner`, `call_twice_deferred`, `call_grandchild` (10 leak reports; the 11th was refused at another write) |
-| Replay without the edges | `call_grandchild` |
-| Leaks not replayed | `call_leaks_parent`, `caught` |
-| A comparator treated as a direct call | `call_comparator` |
-| A deferred write dropped instead of judged by callers | 35, every probe but one (34 leak reports; the 35th was refused at another write) |
-| Clobbers ignored | none: masked |
-| What had escaped before the call ignored | none: masked |
+| Mutant                                                | Probes accepted, and leaking                                                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A placeholder that starts confined                    | 11, among them `call_same`, `call_wrapper`, `call_owner`, `call_twice_deferred`, `call_grandchild` (10 leak reports; the 11th was refused at another write) |
+| Replay without the edges                              | `call_grandchild`                                                                                                                                           |
+| Leaks not replayed                                    | `call_leaks_parent`, `caught`                                                                                                                               |
+| A comparator treated as a direct call                 | `call_comparator`                                                                                                                                           |
+| A deferred write dropped instead of judged by callers | 35, every probe but one (34 leak reports; the 35th was refused at another write)                                                                            |
+| Clobbers ignored                                      | none: masked                                                                                                                                                |
+| What had escaped before the call ignored              | none: masked                                                                                                                                                |
 
 The two masked mutants drop conditions that keep the abstract reach sound when code the callee can't see adds links. Every link such code could add is itself a write into a cycle-capable slot (every edge on a cycle is one), judged in that code with its parameters outside, and refused there; so no whole program is accepted by those mutants that the proof refuses. They're kept because the proof's argument rests on them, not because a probe needs them.
 
@@ -597,12 +597,13 @@ Measured, on a shared 4-vCPU cloud container (Intel Xeon @ 2.80GHz, load about 1
 
 - **In the mechanisms alone** (`bench/unwinding/unwinding.c`, plain C, every frame able to be thrown through, 4,000 rounds of a recursion 14 deep):
 
-  | Workload | no exceptions | cleanup paths | `setjmp` and a cleanup stack |
-  |---|---|---|---|
-  | trees, allocating (as `trees.ts`) | 2.492 s | 2.520 s (+1%) | 2.668 s (+7%) |
-  | calls, no allocation, tiny frames | 0.258 s | 0.302 s (+17%) | 0.289 s (+12%) |
+    | Workload                          | no exceptions | cleanup paths  | `setjmp` and a cleanup stack |
+    | --------------------------------- | ------------- | -------------- | ---------------------------- |
+    | trees, allocating (as `trees.ts`) | 2.492 s       | 2.520 s (+1%)  | 2.668 s (+7%)                |
+    | calls, no allocation, tiny frames | 0.258 s       | 0.302 s (+17%) | 0.289 s (+12%)               |
 
-  Throwing from the deepest frame every 64th round costs neither anything measurable. On tiny frames the cleanup stack's push and pop is cheaper than a test after each of two calls; once a frame does real work, both vanish into it, the cleanup paths more completely.
+    Throwing from the deepest frame every 64th round costs neither anything measurable. On tiny frames the cleanup stack's push and pop is cheaper than a test after each of two calls; once a frame does real work, both vanish into it, the cleanup paths more completely.
+
 - **In what Adamic emits**, with every function marked as one a throw can leave, so every call is followed by its test (a local build, not committed): `trees` 4.211 s against 3.966 s with the tests, `nbody` 1.083 against 1.074, `spectral_norm` 0.462 against 0.469, `sort` 0.464 against 0.483, `word_count` 0.233 against 0.226. Every difference is inside the noise, either way.
 
 **Decided: cleanup paths.** In real code their cost didn't show at all, and only a function a throw can leave pays it; a program with no `throw` is the code it was. They keep the C structured, so clang optimizes it and the sanitizers see every release, where a `longjmp` skips past frames the count then has to be told about, and past the runtime's own loops (`sort`, a map's iteration) holding references of their own. The cleanup stack won one microbenchmark, on frames that do nothing but call; if real code ever shows the test, the call graph is the place to shave it (a callee that can't throw needs none).
@@ -640,7 +641,7 @@ Some work allocates a lot and frees it all at once: one request, one file checke
 
 ### The design (#272q6cv, on paper)
 
-Status: **built** (`internal/native/region.go`, `runtime/region.c`), as designed below. What building it measured is at the end of this section. The benchmark it answers is `bench/trees.ts`. It makes 68,332,244 objects, each its own `malloc` and `free`. Node and Bun bump-allocate them in a young generation and drop each dead tree at once. Reuse in place can't help: nothing there is consumed to build its own shape.
+Status: **built** (`internal/native/region_plan.go`, `runtime/region.c`), as designed below. What building it measured is at the end of this section. The benchmark it answers is `bench/trees.ts`. It makes 68,332,244 objects, each its own `malloc` and `free`. Node and Bun bump-allocate them in a young generation and drop each dead tree at once. Reuse in place can't help: nothing there is consumed to build its own shape.
 
 **What lives in a region.** A region is scoped to one statement, alive while it runs and freed when it ends. It holds the values the statement creates, directly or through calls, that are dead when it ends. In `total += check(build(depth))`, every node `build` makes is read by `check`, which keeps none of them, and nothing holds the tree after the statement. All of them can be allocated in the statement's region and freed with it: no `free` per node, no count reaching zero node by node.
 
@@ -679,10 +680,10 @@ Each needs a fixture that builds its strings and objects at runtime. Each must f
 
 **What building it measured.** The design held, with one correction to its prediction. On `bench/trees.ts`, counted:
 
-| | allocations | frees | in regions | retains | releases | peak live |
-|---|---:|---:|---:|---:|---:|---:|
-| Before | 68,332,244 | 68,332,244 | 0 | 272,979,306 | 204,647,140 | 2,097,149 |
-| After | 68,332,244 | 1,572,900 | 66,759,344 | 272,979,306 | 204,647,140 | 2,097,149 |
+|        | allocations |      frees | in regions |     retains |    releases | peak live |
+| ------ | ----------: | ---------: | ---------: | ----------: | ----------: | --------: |
+| Before |  68,332,244 | 68,332,244 |          0 | 272,979,306 | 204,647,140 | 2,097,149 |
+| After  |  68,332,244 |  1,572,900 | 66,759,344 | 272,979,306 | 204,647,140 | 2,097,149 |
 
 - **In regions:** 66,759,344 is exactly the nodes of every `check(build(depth))`. It's the sum of the counts the program prints for its eight depths.
 - **The correction:** the prediction above (66,759,382 in regions and 1,572,862 frees) took every allocation besides the two long-lived trees for a node. It forgot the 38 strings the program builds to print, which are freed one at a time.
@@ -690,10 +691,10 @@ Each needs a fixture that builds its strings and objects at runtime. Each must f
 
 **Time barely moved.** `go run ./bench -only trees -rounds 5`, best of 5, in the noisy cloud container (load about 4):
 
-| | native | Node | native vs Node |
-|---|---:|---:|---:|
-| Before | 2.727 s | 1.602 s | 1.70x |
-| After | 2.519 s | 1.464 s | 1.72x |
+|        |  native |    Node | native vs Node |
+| ------ | ------: | ------: | -------------: |
+| Before | 2.727 s | 1.602 s |          1.70x |
+| After  | 2.519 s | 1.464 s |          1.72x |
 
 Native's 8% is the same as Node's own run-to-run swing. Native's memory stayed at 97.9 MB, because the two long-lived trees are on the heap.
 
@@ -708,14 +709,14 @@ So 66.8 million `malloc`s and `free`s were cheap here: glibc's small-object cach
 
 Each kept value is read after its statement. Mutants, against the whole oracle:
 
-| Mutant | Caught by |
-|---|---|
-| No parameter escapes | ASan heap-use-after-free |
-| A fresh function hands its region to calls that don't feed its return | ASan heap-use-after-free |
-| Every fresh call in a statement that has a region gets it | ASan heap-use-after-free, on the one-statement-two-values line |
-| Every statement with a fresh call gets a region | ASan, in `regions.a` and the existing `weak_parent.a` and `08_results.ts` |
-| A region's end doesn't release what its values hold | the leak check |
-| A region's end doesn't free its blocks | the leak check |
+| Mutant                                                                | Caught by                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| No parameter escapes                                                  | ASan heap-use-after-free                                                  |
+| A fresh function hands its region to calls that don't feed its return | ASan heap-use-after-free                                                  |
+| Every fresh call in a statement that has a region gets it             | ASan heap-use-after-free, on the one-statement-two-values line            |
+| Every statement with a fresh call gets a region                       | ASan, in `regions.a` and the existing `weak_parent.a` and `08_results.ts` |
+| A region's end doesn't release what its values hold                   | the leak check                                                            |
+| A region's end doesn't free its blocks                                | the leak check                                                            |
 
 Freeing the blocks at the region's end is what poisons them: the blocks are ordinary `malloc` blocks, so ASan sees any later read as a use after free.
 
@@ -734,10 +735,10 @@ A value in a region needs no count, but a fresh function can't know whether its 
 
 Measured on `bench/trees.ts`, counted:
 
-| | allocations | frees | in regions | retains | releases | peak live |
-|---|---:|---:|---:|---:|---:|---:|
-| Before | 68,332,244 | 1,572,900 | 66,759,344 | 272,979,306 | 204,647,140 | 2,097,149 |
-| After | 68,332,244 | 1,572,900 | 66,759,344 | 139,810,138 | 71,128,452 | 2,097,149 |
+|        | allocations |     frees | in regions |     retains |    releases | peak live |
+| ------ | ----------: | --------: | ---------: | ----------: | ----------: | --------: |
+| Before |  68,332,244 | 1,572,900 | 66,759,344 | 272,979,306 | 204,647,140 | 2,097,149 |
+| After  |  68,332,244 | 1,572,900 | 66,759,344 | 139,810,138 |  71,128,452 | 2,097,149 |
 
 Retains and releases each fell by about 133 million. That's three of each per inner node (two fields and the return, against the two call results and the literal) and one per leaf (the return, against the literal), over the 66.8 million region nodes. Nothing else moved. What's left of the retains is mostly `retain(NULL)` for a leaf's two `undefined` fields, plus the long-lived trees, which are on the heap.
 
@@ -747,9 +748,9 @@ In the oracle's table, only `regions.a` moved: retains 624 to 517, releases 708 
 
 Two mutants, each run against `regions.a` and each caught:
 
-| Mutant | Caught by |
-|---|---|
-| A heap call to a fresh function is taken as in a region (its result uncounted) | the leak check |
+| Mutant                                                                         | Caught by                                                              |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| A heap call to a fresh function is taken as in a region (its result uncounted) | the leak check                                                         |
 | A region literal holds every field without a retain, its heap strings included | ASan heap-use-after-free, on a label string the region's end let go of |
 
 ### No retain of the constant undefined
@@ -758,10 +759,10 @@ Retain passes over the null pointer, but each `adamic_retain(NULL)` was still a 
 
 Measured on `bench/trees.ts`, counted, against 926feae:
 
-| | retains | releases |
-|---|---:|---:|
+|        |    retains |  releases |
+| ------ | ---------: | --------: |
 | Before | 71,827,454 | 3,145,768 |
-| After | 3,145,726 | 3,145,768 |
+| After  |  3,145,726 | 3,145,768 |
 
 That's 68,681,728 fewer retains: the two `undefined` children of every leaf. Nothing else moved. The merge of main had already taken `trees` from 139,810,138 retains and 71,128,452 releases to the "before" row: lent reads now see through `ir.Defined`, so `check` reads its tree's children without a count.
 
@@ -769,9 +770,9 @@ That's 68,681,728 fewer retains: the two `undefined` children of every leaf. Not
 
 Two mutants:
 
-| Mutant | Result |
-|---|---|
-| Any C containing `NULL` taken for the constant | changes no fixture's C: no value that reaches `retained` contains `NULL` but the constant, so it proves nothing |
+| Mutant                                                    | Result                                                                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Any C containing `NULL` taken for the constant            | changes no fixture's C: no value that reaches `retained` contains `NULL` but the constant, so it proves nothing |
 | Any cast pointer, `((T *)(name))`, taken for the constant | changes only `unions.a`, where a string or object boxed into a union loses its retain: ASan heap-use-after-free |
 
 ### Moving a statement's temporary into what keeps it
@@ -791,9 +792,9 @@ Time, `go run ./bench -only trees -rounds 5`, best of 5 at load about 3: native 
 
 Two mutants, each run against the whole oracle and each caught by ASan alone:
 
-| Mutant | Caught by |
-|---|---|
-| A value the statement doesn't own is moved too, so nothing retains it | heap-use-after-free, in 28 fixtures |
+| Mutant                                                                 | Caught by                           |
+| ---------------------------------------------------------------------- | ----------------------------------- |
+| A value the statement doesn't own is moved too, so nothing retains it  | heap-use-after-free, in 28 fixtures |
 | An owned temporary is moved but still let go of at the statement's end | heap-use-after-free, in 63 fixtures |
 
 ### Declarations, assignments and `??` take what the statement owns
@@ -808,12 +809,12 @@ Three moves, each where nothing can run between the move and the end of what own
 
 Counted:
 
-| | retains | releases |
-|---|---:|---:|
-| `nbody` before | 52,000,118 | 52,000,122 |
-| `nbody` after | 22,000,050 | 22,000,054 |
-| `word_count` | 7,140,552 to 6,100,372 | 6,140,609 to 5,100,429 |
-| `tokenizer` | 2,407,586 to 2,405,063 | 2,402,543 to 2,400,020 |
+|                |                retains |               releases |
+| -------------- | ---------------------: | ---------------------: |
+| `nbody` before |             52,000,118 |             52,000,122 |
+| `nbody` after  |             22,000,050 |             22,000,054 |
+| `word_count`   | 7,140,552 to 6,100,372 | 6,140,609 to 5,100,429 |
+| `tokenizer`    | 2,407,586 to 2,405,063 | 2,402,543 to 2,400,020 |
 
 `trees` lost its last 2 of each, and `sort` 2 of each. In the oracle's table 114 rows moved, 1,025,184 retains and 1,025,233 releases in all. Allocations, frees and peak moved on none.
 
@@ -823,11 +824,11 @@ Time, best of 5 at load about 3: `nbody` 0.393 s to 0.242 s interleaved against 
 
 Three mutants, each run against the whole oracle and each caught by ASan alone:
 
-| Mutant | Caught by |
-|---|---|
-| An assignment takes a value the statement doesn't own, so nothing retains it | heap-use-after-free, in 3 fixtures |
-| `??` passes its left operand on, and the statement still lets go of it | heap-use-after-free, in 19 fixtures |
-| `??` passes its fallback on, and still lets go of it | heap-use-after-free, in 3 fixtures |
+| Mutant                                                                       | Caught by                           |
+| ---------------------------------------------------------------------------- | ----------------------------------- |
+| An assignment takes a value the statement doesn't own, so nothing retains it | heap-use-after-free, in 3 fixtures  |
+| `??` passes its left operand on, and the statement still lets go of it       | heap-use-after-free, in 19 fixtures |
+| `??` passes its fallback on, and still lets go of it                         | heap-use-after-free, in 3 fixtures  |
 
 ### A variable borrowed from an array (designed)
 
@@ -842,6 +843,7 @@ What's left on `nbody` is one retain and one release per element a variable is g
 - **A throw.** A throw out of the live range ends `v` without a release. A borrowed `v` has none to give, so a throw path needs nothing. A call that can throw is judged by what it does, like any other.
 
 **What else must know.** A borrowed `v` holds no count, so nothing may treat it as owned:
+
 - reuse in place must not take it over (its object's count is the array's, so it looks unique);
 - a call must not move it into a consumed parameter;
 - its scope must not release it.
@@ -868,17 +870,17 @@ Each probe must keep its count (be refused borrowing). A mutant that drops each 
 
 In `borrow_element.a`, probes 1 to 6 are refused. Probes 7 and 8 borrow, and are held by reuse and moves refusing a `Borrowed` variable. Probe 9 and `total`'s loop borrow. One mutant per rule, each caught on that fixture:
 
-| Mutant | Caught by |
-|---|---|
-| A store into an element isn't a change (probe 1) | ASan heap-use-after-free |
-| `splice` and `pop` aren't changes (probe 2) | ASan heap-use-after-free |
-| A call is never a change, whatever its callee does (probe 3) | ASan heap-use-after-free |
-| A call through a function value isn't a change (probe 4) | ASan heap-use-after-free |
-| The array's variable may be assigned (probe 5) | ASan heap-use-after-free |
-| `map` isn't a change (probe 6) | ASan heap-use-after-free |
-| Reuse takes over a borrowed variable (probe 7) | stdout: `7 item0* item0*`, the array's object written over |
-| A borrowed variable is moved into a consumed parameter (probe 8) | ASan heap-use-after-free |
-| The fallback's owner isn't let go of (probe 9) | the leak check |
+| Mutant                                                           | Caught by                                                  |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| A store into an element isn't a change (probe 1)                 | ASan heap-use-after-free                                   |
+| `splice` and `pop` aren't changes (probe 2)                      | ASan heap-use-after-free                                   |
+| A call is never a change, whatever its callee does (probe 3)     | ASan heap-use-after-free                                   |
+| A call through a function value isn't a change (probe 4)         | ASan heap-use-after-free                                   |
+| The array's variable may be assigned (probe 5)                   | ASan heap-use-after-free                                   |
+| `map` isn't a change (probe 6)                                   | ASan heap-use-after-free                                   |
+| Reuse takes over a borrowed variable (probe 7)                   | stdout: `7 item0* item0*`, the array's object written over |
+| A borrowed variable is moved into a consumed parameter (probe 8) | ASan heap-use-after-free                                   |
+| The fallback's owner isn't let go of (probe 9)                   | the leak check                                             |
 
 On `nbody`, counted: retains 22,000,050 to 7,000,019. Releases stayed at 22,000,054: the fallback's owner is let go of once per declaration, NULL every time here. No other row of the oracle's table moved, and the other benchmarks didn't either. Time, best of 5 interleaved against 4636a33 at load about 2.5: 0.235 s to 0.222 s, small enough that the noise could hide it. The release of an owner that is NULL is the next thing to take out of `nbody`'s loop.
 
@@ -957,17 +959,17 @@ restored after every run. Oracle mutants ran uncached, against Node, release C a
 each test invocation wrote its complete output to a separate log. No mutant was killed by
 clang's warnings or by a lowering refusal.
 
-| Mutant | Check that caught it |
-|---|---|
-| Drop the `SetIndex` change | ASan heap-use-after-free, `borrow_element.a`, `probe1` |
-| Drop the array-variable assignment exclusion | ASan heap-use-after-free, `borrow_element.a`, `probe5` |
-| Allow `ArrayPop` and `ArraySplice` | ASan heap-use-after-free, `borrow_element.a`, `probe2` |
-| Ignore the direct callee's changing summary | ASan heap-use-after-free, `borrow_element.a`, `probe3`, and `borrow_element_throw.a`, `messageInvalidates` |
-| Allow `CallClosure` | ASan heap-use-after-free, `borrow_element.a`, `probe4` |
-| Drop `Call.Virtual == 0` | ASan heap-use-after-free, `borrow_element_virtual_store.a`, `inspect` |
-| Schedule the borrowed item in `leavesBorrowScope` for scope cleanup | ASan heap-use-after-free, `borrow_element_throw.a`, after its throw and catch |
-| Remove the harmless Error allocation allowance | `TestThrowElementBorrowPlan`: both positive borrows missing |
-| Disable declaration borrowing | `TestNbodyIndexedElementsBorrow`: 0 declarations instead of 5 |
+| Mutant                                                              | Check that caught it                                                                                       |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Drop the `SetIndex` change                                          | ASan heap-use-after-free, `borrow_element.a`, `probe1`                                                     |
+| Drop the array-variable assignment exclusion                        | ASan heap-use-after-free, `borrow_element.a`, `probe5`                                                     |
+| Allow `ArrayPop` and `ArraySplice`                                  | ASan heap-use-after-free, `borrow_element.a`, `probe2`                                                     |
+| Ignore the direct callee's changing summary                         | ASan heap-use-after-free, `borrow_element.a`, `probe3`, and `borrow_element_throw.a`, `messageInvalidates` |
+| Allow `CallClosure`                                                 | ASan heap-use-after-free, `borrow_element.a`, `probe4`                                                     |
+| Drop `Call.Virtual == 0`                                            | ASan heap-use-after-free, `borrow_element_virtual_store.a`, `inspect`                                      |
+| Schedule the borrowed item in `leavesBorrowScope` for scope cleanup | ASan heap-use-after-free, `borrow_element_throw.a`, after its throw and catch                              |
+| Remove the harmless Error allocation allowance                      | `TestThrowElementBorrowPlan`: both positive borrows missing                                                |
+| Disable declaration borrowing                                       | `TestNbodyIndexedElementsBorrow`: 0 declarations instead of 5                                              |
 
 All nine tests exited 1 under their mutant. The first seven reported ASan heap-use-after-free;
 the last two failed their intended assertions. The throw cleanup mutant is deliberately
@@ -996,12 +998,12 @@ is an observation of run noise, not an optimization result.
 The whole oracle counts table was regenerated, not just the borrowing fixtures. Every row
 that differs from `ef3d907` is below, including new rows. All other rows are unchanged.
 
-| Fixture | Allocations | Frees | Retains | Releases | Peak | Regions |
-|---|---:|---:|---:|---:|---:|---:|
-| `borrow_element_virtual_move.a` before | 26 | 24 | 10 | 22 | 12 | 2 |
-| `borrow_element_virtual_move.a` after | 25 | 23 | 11 | 26 | 11 | 2 |
-| `borrow_element_throw.a` new | 38 | 38 | 34 | 54 | 8 | 0 |
-| `borrow_element_virtual_store.a` new | 13 | 11 | 9 | 15 | 7 | 2 |
+| Fixture                                | Allocations | Frees | Retains | Releases | Peak | Regions |
+| -------------------------------------- | ----------: | ----: | ------: | -------: | ---: | ------: |
+| `borrow_element_virtual_move.a` before |          26 |    24 |      10 |       22 |   12 |       2 |
+| `borrow_element_virtual_move.a` after  |          25 |    23 |      11 |       26 |   11 |       2 |
+| `borrow_element_throw.a` new           |          38 |    38 |      34 |       54 |    8 |       0 |
+| `borrow_element_virtual_store.a` new   |          13 |    11 |       9 |       15 |    7 |       2 |
 
 Why the existing row moves: both invocations of `go` now retain and release `first`, adding
 2 pairs. Its array no longer lends, so both virtual calls move the array into their consumed
@@ -1053,16 +1055,17 @@ Not covered by this unit: borrowing `for...of` bindings, avoiding the iterator's
 borrowing global call arguments, or resolving virtual override effects. Those need different
 emission or call-effect proofs. The borrowed declaration rule stays conservative on array
 stores, reassignment, removal, closure calls, callbacks and operations it cannot prove.
+
 ### Borrowed loop bindings and global call arguments (built, October 7, 2026)
 
 Starting at `ef3d907`, nbody's indexed declarations already borrow. Its remaining
 7,000,019 retains come from three emission paths:
 
-| Source | Repeated retains | Why the baseline counts it |
-|---|---:|---|
-| `advance`'s five `for...of` bindings | 5,000,000 | `forOf` always calls `declareLocal(..., false)`, which retains every reference binding and schedules its release |
-| `advance`'s iterator array | 1,000,000 | `forOf` holds the array for the loop, including reassignment and unwinding |
-| The global `bodies` argument to `advance` | 1,000,000 | `arguments` calls `value`; a call is not a pure consumer, so `read` snapshots the global with a retain |
+| Source                                    | Repeated retains | Why the baseline counts it                                                                                       |
+| ----------------------------------------- | ---------------: | ---------------------------------------------------------------------------------------------------------------- |
+| `advance`'s five `for...of` bindings      |        5,000,000 | `forOf` always calls `declareLocal(..., false)`, which retains every reference binding and schedules its release |
+| `advance`'s iterator array                |        1,000,000 | `forOf` holds the array for the loop, including reassignment and unwinding                                       |
+| The global `bodies` argument to `advance` |        1,000,000 | `arguments` calls `value`; a call is not a pure consumer, so `read` snapshots the global with a retain           |
 
 The other 19 retains are ten constructor/array-insertion counts, six for
 `offsetMomentum`'s iterator and bindings, and three more global arguments.
@@ -1134,12 +1137,12 @@ one-minute load was 0.39 both before and after. Best times were 0.423612s before
 and 0.403722s after, a 4.7% difference small enough for cloud noise to hide.
 All ten runs printed `-0.169075164` and `-0.169086185`.
 
-| nbody | Before | After |
-|---|---:|---:|
-| Allocations / frees | 8 / 8 | 8 / 8 |
-| Retains | 7,000,019 | 1,000,011 |
-| Releases | 7,000,023 | 1,000,015 |
-| Peak live / in regions | 7 / 0 | 7 / 0 |
+| nbody                  |    Before |     After |
+| ---------------------- | --------: | --------: |
+| Allocations / frees    |     8 / 8 |     8 / 8 |
+| Retains                | 7,000,019 | 1,000,011 |
+| Releases               | 7,000,023 | 1,000,015 |
+| Peak live / in regions |     7 / 0 |     7 / 0 |
 
 Exactly 5,000,005 binding pairs and 1,000,003 argument pairs disappeared.
 The 1,000,001 iterator holds remain, plus ten constructor/insertion retains.
@@ -1172,28 +1175,28 @@ failed: thirteen ASan reports and seven compiler behavior assertions. The merged
 also tests the virtual guard on the earlier indexed-element fixture,
 `borrow_element_virtual_store.a`, as `element-virtual-call`.
 
-| Mutant | Catcher |
-|---|---|
-| Ignore `SetIndex` | ASan, `storeBody` |
-| Allow `ArrayPop` | ASan, `popBody` |
-| Allow `ArraySplice` | ASan, `spliceBody` |
-| Ignore changing named callees | ASan, `callBody` |
-| Allow closure calls | ASan, `closureBody` |
-| Allow virtual calls using only the static summary | ASan, `virtualBody` |
-| Allow an assigned array variable | `TestLoopBorrowPlan`, `reassignBody` |
-| Allow an assigned binding | `TestLoopBorrowPlan`, `assignedBinding` |
-| Allow a captured binding | `TestLoopBorrowPlan`, `capturedBinding` |
-| Do not mark the binding borrowed | ASan, `bindingReuse` |
-| Do not mark the array lending | `TestLoopBorrowPlan`, missing lending fact |
-| Disable loop borrowing | `TestLoopBorrowPlan` and `TestNbodyBorrowedLoopC` |
-| Schedule a borrowed binding's release on a throw | ASan, `throwBody` |
-| Omit the iterator retain in `reassignBody` | ASan, `reassignBody` |
-| Leave the transferred iterator count in the statement cleanup | ASan, `freshBody` |
-| Ignore global `touches` | ASan, `replace` |
-| Ignore later-argument purity | ASan, `read` |
-| Check only the static global callee | ASan, `Replacer.read` |
-| Refuse safe error construction | `TestLoopBorrowPlan`, `throwBody` |
-| Disable global lending | `TestGlobalArgumentLending` |
+| Mutant                                                        | Catcher                                           |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| Ignore `SetIndex`                                             | ASan, `storeBody`                                 |
+| Allow `ArrayPop`                                              | ASan, `popBody`                                   |
+| Allow `ArraySplice`                                           | ASan, `spliceBody`                                |
+| Ignore changing named callees                                 | ASan, `callBody`                                  |
+| Allow closure calls                                           | ASan, `closureBody`                               |
+| Allow virtual calls using only the static summary             | ASan, `virtualBody`                               |
+| Allow an assigned array variable                              | `TestLoopBorrowPlan`, `reassignBody`              |
+| Allow an assigned binding                                     | `TestLoopBorrowPlan`, `assignedBinding`           |
+| Allow a captured binding                                      | `TestLoopBorrowPlan`, `capturedBinding`           |
+| Do not mark the binding borrowed                              | ASan, `bindingReuse`                              |
+| Do not mark the array lending                                 | `TestLoopBorrowPlan`, missing lending fact        |
+| Disable loop borrowing                                        | `TestLoopBorrowPlan` and `TestNbodyBorrowedLoopC` |
+| Schedule a borrowed binding's release on a throw              | ASan, `throwBody`                                 |
+| Omit the iterator retain in `reassignBody`                    | ASan, `reassignBody`                              |
+| Leave the transferred iterator count in the statement cleanup | ASan, `freshBody`                                 |
+| Ignore global `touches`                                       | ASan, `replace`                                   |
+| Ignore later-argument purity                                  | ASan, `read`                                      |
+| Check only the static global callee                           | ASan, `Replacer.read`                             |
+| Refuse safe error construction                                | `TestLoopBorrowPlan`, `throwBody`                 |
+| Disable global lending                                        | `TestGlobalArgumentLending`                       |
 
 **Every moved counts row.** Across 136 existing rows, allocations and frees fell
 by one each, retains by 17,238, releases by 17,234, and the sum of peaks by one;
@@ -1211,146 +1214,146 @@ That row's +1 retain/+4 releases and one fewer allocation/free/peak are the same
 shared-guard effects measured in the preceding unit. `return_panic_fires.a` stops
 before its statement releases temporaries, so its retain and release deltas differ.
 
-| Fixture | Before A/F/R/L/P/G | After A/F/R/L/P/G | Measured cause |
-|---|---|---|---|
-| `library_object_keys.a` | 88/88/35/75/24/0 | 88/88/32/72/24/0 | iterator transfer (-3 R, -3 L) |
-| `library_object_is.a` | 163/163/29/198/7/0 | 163/163/21/190/7/0 | iterator transfer (-8 R, -8 L) |
-| `library_object_order.a` | 84/84/31/71/44/0 | 84/84/30/70/44/0 | iterator transfer (-1 R, -1 L) |
-| `class_oct6_deep.a` | 43/43/23/55/20/0 | 43/43/22/54/20/0 | iterator transfer (-1 R, -1 L) |
-| `class_oct6_parameters.a` | 43/43/16/44/10/0 | 43/43/15/43/10/0 | iterator transfer (-1 R, -1 L) |
-| `class_oct6_release.a` | 372/372/180/441/26/0 | 372/372/177/438/26/0 | iterator transfer (-3 R, -3 L) |
-| `class_oct6_subclass_holder.a` | 76/76/55/116/12/0 | 76/76/54/115/12/0 | iterator transfer (-1 R, -1 L) |
-| `library_array_with.a` | 68/68/57/123/10/0 | 68/68/43/109/10/0 | global arguments (-13 R, -13 L), iterator transfer (-1 R, -1 L) |
-| `library_array_flat_map.a` | 50/50/66/115/17/0 | 50/50/62/111/17/0 | bindings (-4 R, -4 L) |
-| `library_array_flat.a` | 33/33/84/100/19/0 | 33/33/55/71/19/0 | bindings (-24 R, -24 L), global arguments (-5 R, -5 L) |
-| `library_array_spliced.a` | 72/72/59/133/12/0 | 72/72/40/114/12/0 | global arguments (-18 R, -18 L), iterator transfer (-1 R, -1 L) |
-| `library_array_copy_within.a` | 615/615/141/754/7/0 | 615/615/126/739/7/0 | global arguments (-4 R, -4 L), iterator transfer (-11 R, -11 L) |
-| `library_array_search.a` | 87/87/11/98/11/0 | 87/87/10/97/11/0 | iterator transfer (-1 R, -1 L) |
-| `json_stringify_scalars.a` | 100/100/38/170/5/0 | 100/100/37/169/5/0 | iterator transfer (-1 R, -1 L) |
-| `json_stringify_options.a` | 74/74/30/83/6/0 | 74/74/29/82/6/0 | iterator transfer (-1 R, -1 L) |
-| `json_stringify_numbers.a` | 66/66/2/108/3/0 | 66/66/1/107/3/0 | iterator transfer (-1 R, -1 L) |
-| `library_fnexpr_loops.a` | 182/182/197/269/82/0 | 182/182/194/266/82/0 | iterator transfer (-3 R, -3 L) |
-| `library_for_in.a` | 79/79/135/123/65/0 | 79/79/130/118/65/0 | iterator transfer (-5 R, -5 L) |
-| `library_for_in_keys.a` | 38/38/110/79/34/0 | 38/38/108/77/34/0 | iterator transfer (-2 R, -2 L) |
-| `library_for_in_live.a` | 39/39/63/80/21/0 | 39/39/59/76/21/0 | iterator transfer (-4 R, -4 L) |
-| `internal/load/testdata/0.1/compile/03_shapes.ts` | 13/13/17/25/7/0 | 13/13/16/24/7/0 | iterator transfer (-1 R, -1 L) |
-| `internal/load/testdata/0.1/compile/05_wordcount.ts` | 49/49/73/78/26/0 | 49/49/71/76/26/0 | iterator transfer (-2 R, -2 L) |
-| `internal/load/testdata/0.1/compile/06_stack.ts` | 39/39/61/87/7/0 | 39/39/60/86/7/0 | iterator transfer (-1 R, -1 L) |
-| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/14/26/10/0 | 14/14/9/21/10/0 | bindings (-4 R, -4 L), global arguments (-1 R, -1 L) |
-| `internal/load/testdata/0.1/compile/08_results.ts` | 26/25/37/49/4/0 | 26/25/36/48/4/0 | iterator transfer (-1 R, -1 L) |
-| `internal/load/testdata/0.1/compile/09_tree.ts` | 19/19/85/126/16/0 | 19/19/82/123/16/0 | global arguments (-2 R, -2 L), iterator transfer (-1 R, -1 L) |
-| `bitwise_sweep.a` | 4152674/4152674/2076/4154757/9/0 | 4152674/4152674/1260/4153941/9/0 | iterator transfer (-816 R, -816 L) |
-| `objects.a` | 58/58/59/110/18/0 | 58/58/47/98/18/0 | bindings (-5 R, -5 L), global arguments (-5 R, -5 L), iterator transfer (-2 R, -2 L) |
-| `maps_and_text.a` | 59/59/41/94/10/0 | 59/59/39/92/10/0 | iterator transfer (-2 R, -2 L) |
-| `sorting.a` | 61/61/57/75/38/0 | 61/61/55/73/38/0 | iterator transfer (-2 R, -2 L) |
-| `classes.a` | 16/16/24/42/10/0 | 16/16/16/34/10/0 | global arguments (-8 R, -8 L) |
-| `indexing.a` | 33/33/13/46/6/0 | 33/33/12/45/6/0 | iterator transfer (-1 R, -1 L) |
-| `casts.a` | 9/9/17/25/6/0 | 9/9/16/24/6/0 | iterator transfer (-1 R, -1 L) |
-| `cast_fails.a` | 2/0/5/3/2/0 | 2/0/4/2/2/0 | iterator transfer (-1 R, -1 L) |
-| `updates.a` | 27/27/27/57/9/0 | 27/27/23/53/9/0 | global arguments (-4 R, -4 L) |
-| `string_index.a` | 89/89/29/126/7/0 | 89/89/28/125/7/0 | iterator transfer (-1 R, -1 L) |
-| `visits.a` | 95/95/125/209/23/0 | 95/95/124/208/23/0 | iterator transfer (-1 R, -1 L) |
-| `searches.a` | 106/106/82/174/19/0 | 106/106/81/173/19/0 | iterator transfer (-1 R, -1 L) |
-| `defaults.a` | 38/36/17/52/6/2 | 38/36/15/50/6/2 | global arguments (-2 R, -2 L) |
-| `strings_more.a` | 128/128/30/164/11/0 | 128/128/29/163/11/0 | iterator transfer (-1 R, -1 L) |
-| `library_math_number_math.a` | 1280/1280/50/1331/8/0 | 1280/1280/25/1306/8/0 | iterator transfer (-25 R, -25 L) |
-| `library_math_number_convert.a` | 199/199/197/365/7/0 | 199/199/196/364/7/0 | iterator transfer (-1 R, -1 L) |
-| `library_math_number_prototype.a` | 71/71/2/74/8/0 | 71/71/1/73/8/0 | iterator transfer (-1 R, -1 L) |
-| `navigation.a` | 162/162/40/189/16/0 | 162/162/36/185/16/0 | iterator transfer (-4 R, -4 L) |
-| `number_formats.a` | 235/235/46/263/18/0 | 235/235/45/262/18/0 | iterator transfer (-1 R, -1 L) |
-| `precision_range.a` | 4/3/2/5/2/0 | 4/3/1/4/2/0 | iterator transfer (-1 R, -1 L) |
-| `radixes.a` | 696/696/97/332/25/0 | 696/696/95/330/25/0 | iterator transfer (-2 R, -2 L) |
-| `timsort.a` | 2769/2769/3779/6232/308/0 | 2769/2769/3778/6231/308/0 | iterator transfer (-1 R, -1 L) |
-| `sort_top_level.a` | 33/33/80/97/19/0 | 33/33/79/96/19/0 | iterator transfer (-1 R, -1 L) |
-| `splices.a` | 74/74/41/108/12/0 | 74/74/29/96/12/0 | global arguments (-12 R, -12 L) |
-| `array_from.a` | 94/94/57/132/25/0 | 94/94/56/131/25/0 | iterator transfer (-1 R, -1 L) |
-| `weak_parent.a` | 86/86/264/313/41/0 | 86/86/253/302/41/0 | global arguments (-8 R, -8 L), iterator transfer (-3 R, -3 L) |
-| `doubly_linked.a` | 90/90/545/578/49/0 | 90/90/525/558/49/0 | global arguments (-20 R, -20 L) |
-| `fresh_parser.a` | 294/294/338/508/34/0 | 294/294/292/462/34/0 | global arguments (-4 R, -4 L), iterator transfer (-42 R, -42 L) |
-| `fresh_writes.a` | 330/330/409/525/132/0 | 330/330/369/485/132/0 | global arguments (-4 R, -4 L), iterator transfer (-36 R, -36 L) |
-| `fresh_calls.a` | 147/147/268/323/39/0 | 147/147/239/294/39/0 | global arguments (-2 R, -2 L), iterator transfer (-27 R, -27 L) |
-| `exceptions.a` | 133/133/171/246/20/0 | 133/133/159/234/20/0 | bindings (-5 R, -5 L), global arguments (-3 R, -3 L), iterator transfer (-4 R, -4 L), shared safety (-5 R, -5 L) |
-| `param_assigned_in_try.a` | 46/46/32/67/12/0 | 46/46/31/66/12/0 | global arguments (-1 R, -1 L) |
-| `invariance_readonly.a` | 30/30/39/52/16/0 | 30/30/38/51/16/0 | iterator transfer (-1 R, -1 L) |
-| `tuples_kept.a` | 31/31/54/74/13/0 | 31/31/52/72/13/0 | iterator transfer (-2 R, -2 L) |
-| `undefined_strings.a` | 15/15/21/43/6/0 | 15/15/19/41/6/0 | global arguments (-2 R, -2 L) |
-| `maybe_booleans.a` | 48/48/51/101/11/0 | 48/48/47/97/11/0 | global arguments (-3 R, -3 L), iterator transfer (-1 R, -1 L) |
-| `unions.a` | 1449/1449/1111/2573/16/0 | 1449/1449/1107/2569/16/0 | bindings (-3 R, -3 L), iterator transfer (-1 R, -1 L) |
-| `maybe_number_slots.a` | 484/484/305/798/16/0 | 484/484/304/797/16/0 | iterator transfer (-1 R, -1 L) |
-| `case_mapping.a` | 203/203/20/217/16/0 | 203/203/19/216/16/0 | iterator transfer (-1 R, -1 L) |
-| `undefined_elements.a` | 20/20/46/43/9/0 | 20/20/45/42/9/0 | iterator transfer (-1 R, -1 L) |
-| `map_zero_keys.a` | 29/29/24/49/8/0 | 29/29/23/48/8/0 | iterator transfer (-1 R, -1 L) |
-| `adversarial_exits.a` | 120/120/80/175/25/0 | 120/120/63/158/25/0 | bindings (-13 R, -13 L), global arguments (-3 R, -3 L), iterator transfer (-1 R, -1 L) |
-| `adversarial_iteration.a` | 59/59/120/152/21/0 | 59/59/118/150/21/0 | iterator transfer (-2 R, -2 L) |
-| `string_positions.a` | 436/436/301/607/134/0 | 436/436/300/606/134/0 | iterator transfer (-1 R, -1 L) |
-| `class_layouts.a` | 70/70/112/159/27/0 | 70/70/103/150/27/0 | global arguments (-8 R, -8 L), iterator transfer (-1 R, -1 L) |
-| `size_class_churn.a` | 675173/675173/270039/675213/8005/0 | 675173/675173/270038/675212/8005/0 | iterator transfer (-1 R, -1 L) |
-| `class_as_interface.a` | 372/372/360/525/60/0 | 372/372/356/521/60/0 | global arguments (-1 R, -1 L), iterator transfer (-3 R, -3 L) |
-| `optional_class_method.a` | 40/40/47/74/9/0 | 40/40/44/71/9/0 | iterator transfer (-3 R, -3 L) |
-| `spread_snapshot.a` | 22/22/4/25/11/0 | 22/22/3/24/11/0 | global arguments (-1 R, -1 L) |
-| `reuse.a` | 76/76/57/122/16/0 | 76/76/55/120/16/0 | global arguments (-2 R, -2 L) |
-| `regions.a` | 316/260/219/409/50/56 | 316/260/213/403/50/56 | global arguments (-6 R, -6 L) |
-| `borrow_loop.a` | new | 88/86/94/142/7/2 | new fixture |
-| `borrow_global_call.a` | new | 18/16/10/23/6/2 | new fixture |
-| `borrow_element_virtual_move.a` | 26/24/10/22/12/2 | 25/23/11/26/11/2 | shared safety (1 R, 4 L) |
-| `spread_undefined.a` | 45/45/27/65/10/0 | 45/45/26/64/10/0 | iterator transfer (-1 R, -1 L) |
-| `trig_reduction.a` | 133/133/14/148/7/0 | 133/133/1/135/7/0 | iterator transfer (-13 R, -13 L) |
-| `sets.a` | 224/224/13016/13113/65/0 | 224/224/13011/13108/65/0 | bindings (-4 R, -4 L), iterator transfer (-1 R, -1 L) |
-| `library_map_set.a` | 170/170/219/320/24/0 | 170/170/135/236/24/0 | global arguments (-84 R, -84 L) |
-| `library_map_set_keys.a` | 76/76/70/135/15/0 | 76/76/64/129/15/0 | global arguments (-6 R, -6 L) |
-| `library_map_set_construct.a` | 180/180/229/275/52/0 | 180/180/228/274/52/0 | iterator transfer (-1 R, -1 L) |
-| `maybe_collections.a` | 64/64/166/225/20/0 | 64/64/165/224/20/0 | iterator transfer (-1 R, -1 L) |
-| `collections.a` | 363/363/395/565/101/0 | 363/363/391/561/101/0 | iterator transfer (-4 R, -4 L) |
-| `power_of_two_string.a` | 19/19/2/22/4/0 | 19/19/1/21/4/0 | iterator transfer (-1 R, -1 L) |
-| `declared_later.a` | 56/56/76/128/15/0 | 56/56/75/127/15/0 | iterator transfer (-1 R, -1 L) |
-| `return_panic.a` | 13/13/14/27/9/0 | 13/13/13/26/9/0 | bindings (-1 R, -1 L) |
-| `return_panic_fires.a` | 5/0/8/7/5/0 | 5/0/6/6/5/0 | global arguments (-2 R, -1 L) |
-| `from_codes.a` | 408/408/56/416/12/0 | 408/408/53/413/12/0 | global arguments (-1 R, -1 L), iterator transfer (-2 R, -2 L) |
-| `bitwise.a` | 9304/9304/1406/9379/45/0 | 9304/9304/1369/9342/45/0 | iterator transfer (-37 R, -37 L) |
-| `tuple_values.a` | 119/119/126/207/37/0 | 119/119/122/203/37/0 | global arguments (-2 R, -2 L), iterator transfer (-2 R, -2 L) |
-| `generic_values.a` | 22/22/39/52/10/0 | 22/22/33/46/10/0 | global arguments (-6 R, -6 L) |
-| `undefined_references.a` | 17/17/37/52/11/0 | 17/17/34/49/11/0 | bindings (-3 R, -3 L) |
-| `utf8_view.a` | 59/59/34/80/7/0 | 59/59/33/79/7/0 | iterator transfer (-1 R, -1 L) |
-| `search_from.a` | 292/292/168/329/22/0 | 292/292/159/320/22/0 | iterator transfer (-9 R, -9 L) |
-| `shared_slices.a` | 12675/12675/5999/12774/87/0 | 12675/12675/5992/12767/87/0 | global arguments (-5 R, -5 L), iterator transfer (-2 R, -2 L) |
-| `string_append.a` | 249/249/95/285/49/0 | 249/249/89/279/49/0 | bindings (-6 R, -6 L) |
-| `search_from_sweep.a` | 133/133/34/155/10/0 | 133/133/33/154/10/0 | iterator transfer (-1 R, -1 L) |
-| `integer_format.a` | 106826/106826/58737/146871/20/0 | 106826/106826/48056/136190/20/0 | iterator transfer (-10681 R, -10681 L) |
-| `reuse_spread_method_alias.a` | 8/8/8/15/6/0 | 8/8/7/14/6/0 | iterator transfer (-1 R, -1 L) |
-| `try_assignments.a` | 37/37/9/42/6/0 | 37/37/8/41/6/0 | iterator transfer (-1 R, -1 L) |
-| `library_string_conversion.a` | 15/15/4/21/3/0 | 15/15/3/20/3/0 | iterator transfer (-1 R, -1 L) |
-| `library_string_indices.a` | 639/639/200/845/8/0 | 639/639/56/701/8/0 | global arguments (-129 R, -129 L), iterator transfer (-15 R, -15 L) |
-| `library_string_raw.a` | 45/45/61/95/11/0 | 45/45/58/92/11/0 | global arguments (-3 R, -3 L) |
-| `library_map_set_setops.a` | 590/590/347/666/17/0 | 590/590/336/655/17/0 | global arguments (-11 R, -11 L) |
-| `regexp.a` | 455/455/369/422/62/0 | 455/455/364/417/62/0 | iterator transfer (-5 R, -5 L) |
-| `sweeps/regexp_methods.a` | 448046/448046/131098/340026/68/0 | 448046/448046/126442/335370/68/0 | iterator transfer (-4656 R, -4656 L) |
-| `regexp_exec.a` | 179/179/82/160/18/0 | 179/179/77/155/18/0 | global arguments (-5 R, -5 L) |
-| `regexp_match.a` | 83/83/85/103/18/0 | 83/83/84/102/18/0 | iterator transfer (-1 R, -1 L) |
-| `class_features_static.a` | 110/110/84/191/28/0 | 110/110/59/166/28/0 | global arguments (-25 R, -25 L) |
-| `class_features_static_private.a` | 42/42/71/112/12/0 | 42/42/53/94/12/0 | global arguments (-18 R, -18 L) |
-| `class_features_private.a` | 47/47/37/65/15/0 | 47/47/29/57/15/0 | global arguments (-8 R, -8 L) |
-| `class_features_accessors.a` | 67/67/53/110/21/0 | 67/67/47/104/21/0 | global arguments (-6 R, -6 L) |
-| `class_features_twice.a` | 26/26/6/35/6/0 | 26/26/4/33/6/0 | global arguments (-2 R, -2 L) |
-| `class_features_retained.a` | 48/48/57/88/18/0 | 48/48/42/73/18/0 | global arguments (-15 R, -15 L) |
-| `class_features_distinct.a` | 48/48/50/81/14/0 | 48/48/48/79/14/0 | global arguments (-2 R, -2 L) |
-| `class_inheritance.a` | 150/150/29/170/23/0 | 150/150/24/165/23/0 | global arguments (-4 R, -4 L), iterator transfer (-1 R, -1 L) |
-| `class_inheritance_exceptions.a` | 29/29/22/42/8/0 | 29/29/19/39/8/0 | iterator transfer (-3 R, -3 L) |
-| `class_inheritance_memory.a` | 48/42/22/60/11/6 | 48/42/20/58/11/6 | global arguments (-2 R, -2 L) |
-| `class_inheritance_generic.a` | 89/89/104/167/39/0 | 89/89/85/148/39/0 | global arguments (-18 R, -18 L), iterator transfer (-1 R, -1 L) |
-| `class_inheritance_interface.a` | 37/37/45/71/13/0 | 37/37/44/70/13/0 | iterator transfer (-1 R, -1 L) |
-| `class_inheritance_conditional.a` | 164/164/148/251/35/0 | 164/164/146/249/35/0 | global arguments (-2 R, -2 L) |
-| `user_iterators.a` | 669/669/466/915/67/0 | 669/669/465/914/67/0 | iterator transfer (-1 R, -1 L) |
-| `literal_optional_shapes.a` | 36/36/40/68/9/0 | 36/36/39/67/9/0 | iterator transfer (-1 R, -1 L) |
-| `e4eec87_u03_discriminated_undefined.a` | 10/10/14/20/6/0 | 10/10/12/18/6/0 | global arguments (-1 R, -1 L), iterator transfer (-1 R, -1 L) |
-| `e4eec87_f1_field_narrowed.a` | 1/0/2/3/1/0 | 1/0/1/2/1/0 | global arguments (-1 R, -1 L) |
-| `e4eec87_f1_field_present.a` | 6/6/2/9/3/0 | 6/6/1/8/3/0 | global arguments (-1 R, -1 L) |
-| `object_prototype.a` | 142/142/317/440/22/0 | 142/142/165/288/22/0 | global arguments (-150 R, -150 L), iterator transfer (-2 R, -2 L) |
-| `regexp_cycle_fields.a` | 61/61/134/132/44/0 | 61/61/132/130/44/0 | global arguments (-2 R, -2 L) |
-| `regexp_cycle_collections.a` | 31/31/86/90/23/0 | 31/31/85/89/23/0 | iterator transfer (-1 R, -1 L) |
-| `utf8_sweep.a` | 38498/38498/7702/38502/7706/0 | 38498/38498/7701/38501/7706/0 | iterator transfer (-1 R, -1 L) |
-| `arguments.a` | 77/77/15/69/27/0 | 77/77/14/68/27/0 | iterator transfer (-1 R, -1 L) |
-| `read_arguments.a` | 15/15/12/19/9/0 | 15/15/11/18/9/0 | iterator transfer (-1 R, -1 L) |
-| `walk.a` | 222/222/123/294/36/0 | 222/222/117/288/36/0 | iterator transfer (-6 R, -6 L) |
+| Fixture                                                 | Before A/F/R/L/P/G                 | After A/F/R/L/P/G                  | Measured cause                                                                                                   |
+| ------------------------------------------------------- | ---------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `library_object_keys.a`                                 | 88/88/35/75/24/0                   | 88/88/32/72/24/0                   | iterator transfer (-3 R, -3 L)                                                                                   |
+| `library_object_is.a`                                   | 163/163/29/198/7/0                 | 163/163/21/190/7/0                 | iterator transfer (-8 R, -8 L)                                                                                   |
+| `library_object_order.a`                                | 84/84/31/71/44/0                   | 84/84/30/70/44/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_oct6_deep.a`                                     | 43/43/23/55/20/0                   | 43/43/22/54/20/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_oct6_parameters.a`                               | 43/43/16/44/10/0                   | 43/43/15/43/10/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_oct6_release.a`                                  | 372/372/180/441/26/0               | 372/372/177/438/26/0               | iterator transfer (-3 R, -3 L)                                                                                   |
+| `class_oct6_subclass_holder.a`                          | 76/76/55/116/12/0                  | 76/76/54/115/12/0                  | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_array_with.a`                                  | 68/68/57/123/10/0                  | 68/68/43/109/10/0                  | global arguments (-13 R, -13 L), iterator transfer (-1 R, -1 L)                                                  |
+| `library_array_flat_map.a`                              | 50/50/66/115/17/0                  | 50/50/62/111/17/0                  | bindings (-4 R, -4 L)                                                                                            |
+| `library_array_flat.a`                                  | 33/33/84/100/19/0                  | 33/33/55/71/19/0                   | bindings (-24 R, -24 L), global arguments (-5 R, -5 L)                                                           |
+| `library_array_spliced.a`                               | 72/72/59/133/12/0                  | 72/72/40/114/12/0                  | global arguments (-18 R, -18 L), iterator transfer (-1 R, -1 L)                                                  |
+| `library_array_copy_within.a`                           | 615/615/141/754/7/0                | 615/615/126/739/7/0                | global arguments (-4 R, -4 L), iterator transfer (-11 R, -11 L)                                                  |
+| `library_array_search.a`                                | 87/87/11/98/11/0                   | 87/87/10/97/11/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `json_stringify_scalars.a`                              | 100/100/38/170/5/0                 | 100/100/37/169/5/0                 | iterator transfer (-1 R, -1 L)                                                                                   |
+| `json_stringify_options.a`                              | 74/74/30/83/6/0                    | 74/74/29/82/6/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `json_stringify_numbers.a`                              | 66/66/2/108/3/0                    | 66/66/1/107/3/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_fnexpr_loops.a`                                | 182/182/197/269/82/0               | 182/182/194/266/82/0               | iterator transfer (-3 R, -3 L)                                                                                   |
+| `library_for_in.a`                                      | 79/79/135/123/65/0                 | 79/79/130/118/65/0                 | iterator transfer (-5 R, -5 L)                                                                                   |
+| `library_for_in_keys.a`                                 | 38/38/110/79/34/0                  | 38/38/108/77/34/0                  | iterator transfer (-2 R, -2 L)                                                                                   |
+| `library_for_in_live.a`                                 | 39/39/63/80/21/0                   | 39/39/59/76/21/0                   | iterator transfer (-4 R, -4 L)                                                                                   |
+| `internal/load/testdata/0.1/compile/03_shapes.ts`       | 13/13/17/25/7/0                    | 13/13/16/24/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `internal/load/testdata/0.1/compile/05_wordcount.ts`    | 49/49/73/78/26/0                   | 49/49/71/76/26/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
+| `internal/load/testdata/0.1/compile/06_stack.ts`        | 39/39/61/87/7/0                    | 39/39/60/86/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/14/26/10/0                   | 14/14/9/21/10/0                    | bindings (-4 R, -4 L), global arguments (-1 R, -1 L)                                                             |
+| `internal/load/testdata/0.1/compile/08_results.ts`      | 26/25/37/49/4/0                    | 26/25/36/48/4/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `internal/load/testdata/0.1/compile/09_tree.ts`         | 19/19/85/126/16/0                  | 19/19/82/123/16/0                  | global arguments (-2 R, -2 L), iterator transfer (-1 R, -1 L)                                                    |
+| `bitwise_sweep.a`                                       | 4152674/4152674/2076/4154757/9/0   | 4152674/4152674/1260/4153941/9/0   | iterator transfer (-816 R, -816 L)                                                                               |
+| `objects.a`                                             | 58/58/59/110/18/0                  | 58/58/47/98/18/0                   | bindings (-5 R, -5 L), global arguments (-5 R, -5 L), iterator transfer (-2 R, -2 L)                             |
+| `maps_and_text.a`                                       | 59/59/41/94/10/0                   | 59/59/39/92/10/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
+| `sorting.a`                                             | 61/61/57/75/38/0                   | 61/61/55/73/38/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
+| `classes.a`                                             | 16/16/24/42/10/0                   | 16/16/16/34/10/0                   | global arguments (-8 R, -8 L)                                                                                    |
+| `indexing.a`                                            | 33/33/13/46/6/0                    | 33/33/12/45/6/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `casts.a`                                               | 9/9/17/25/6/0                      | 9/9/16/24/6/0                      | iterator transfer (-1 R, -1 L)                                                                                   |
+| `cast_fails.a`                                          | 2/0/5/3/2/0                        | 2/0/4/2/2/0                        | iterator transfer (-1 R, -1 L)                                                                                   |
+| `updates.a`                                             | 27/27/27/57/9/0                    | 27/27/23/53/9/0                    | global arguments (-4 R, -4 L)                                                                                    |
+| `string_index.a`                                        | 89/89/29/126/7/0                   | 89/89/28/125/7/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `visits.a`                                              | 95/95/125/209/23/0                 | 95/95/124/208/23/0                 | iterator transfer (-1 R, -1 L)                                                                                   |
+| `searches.a`                                            | 106/106/82/174/19/0                | 106/106/81/173/19/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `defaults.a`                                            | 38/36/17/52/6/2                    | 38/36/15/50/6/2                    | global arguments (-2 R, -2 L)                                                                                    |
+| `strings_more.a`                                        | 128/128/30/164/11/0                | 128/128/29/163/11/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_math_number_math.a`                            | 1280/1280/50/1331/8/0              | 1280/1280/25/1306/8/0              | iterator transfer (-25 R, -25 L)                                                                                 |
+| `library_math_number_convert.a`                         | 199/199/197/365/7/0                | 199/199/196/364/7/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_math_number_prototype.a`                       | 71/71/2/74/8/0                     | 71/71/1/73/8/0                     | iterator transfer (-1 R, -1 L)                                                                                   |
+| `navigation.a`                                          | 162/162/40/189/16/0                | 162/162/36/185/16/0                | iterator transfer (-4 R, -4 L)                                                                                   |
+| `number_formats.a`                                      | 235/235/46/263/18/0                | 235/235/45/262/18/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `precision_range.a`                                     | 4/3/2/5/2/0                        | 4/3/1/4/2/0                        | iterator transfer (-1 R, -1 L)                                                                                   |
+| `radixes.a`                                             | 696/696/97/332/25/0                | 696/696/95/330/25/0                | iterator transfer (-2 R, -2 L)                                                                                   |
+| `timsort.a`                                             | 2769/2769/3779/6232/308/0          | 2769/2769/3778/6231/308/0          | iterator transfer (-1 R, -1 L)                                                                                   |
+| `sort_top_level.a`                                      | 33/33/80/97/19/0                   | 33/33/79/96/19/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `splices.a`                                             | 74/74/41/108/12/0                  | 74/74/29/96/12/0                   | global arguments (-12 R, -12 L)                                                                                  |
+| `array_from.a`                                          | 94/94/57/132/25/0                  | 94/94/56/131/25/0                  | iterator transfer (-1 R, -1 L)                                                                                   |
+| `weak_parent.a`                                         | 86/86/264/313/41/0                 | 86/86/253/302/41/0                 | global arguments (-8 R, -8 L), iterator transfer (-3 R, -3 L)                                                    |
+| `doubly_linked.a`                                       | 90/90/545/578/49/0                 | 90/90/525/558/49/0                 | global arguments (-20 R, -20 L)                                                                                  |
+| `fresh_parser.a`                                        | 294/294/338/508/34/0               | 294/294/292/462/34/0               | global arguments (-4 R, -4 L), iterator transfer (-42 R, -42 L)                                                  |
+| `fresh_writes.a`                                        | 330/330/409/525/132/0              | 330/330/369/485/132/0              | global arguments (-4 R, -4 L), iterator transfer (-36 R, -36 L)                                                  |
+| `fresh_calls.a`                                         | 147/147/268/323/39/0               | 147/147/239/294/39/0               | global arguments (-2 R, -2 L), iterator transfer (-27 R, -27 L)                                                  |
+| `exceptions.a`                                          | 133/133/171/246/20/0               | 133/133/159/234/20/0               | bindings (-5 R, -5 L), global arguments (-3 R, -3 L), iterator transfer (-4 R, -4 L), shared safety (-5 R, -5 L) |
+| `param_assigned_in_try.a`                               | 46/46/32/67/12/0                   | 46/46/31/66/12/0                   | global arguments (-1 R, -1 L)                                                                                    |
+| `invariance_readonly.a`                                 | 30/30/39/52/16/0                   | 30/30/38/51/16/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `tuples_kept.a`                                         | 31/31/54/74/13/0                   | 31/31/52/72/13/0                   | iterator transfer (-2 R, -2 L)                                                                                   |
+| `undefined_strings.a`                                   | 15/15/21/43/6/0                    | 15/15/19/41/6/0                    | global arguments (-2 R, -2 L)                                                                                    |
+| `maybe_booleans.a`                                      | 48/48/51/101/11/0                  | 48/48/47/97/11/0                   | global arguments (-3 R, -3 L), iterator transfer (-1 R, -1 L)                                                    |
+| `unions.a`                                              | 1449/1449/1111/2573/16/0           | 1449/1449/1107/2569/16/0           | bindings (-3 R, -3 L), iterator transfer (-1 R, -1 L)                                                            |
+| `maybe_number_slots.a`                                  | 484/484/305/798/16/0               | 484/484/304/797/16/0               | iterator transfer (-1 R, -1 L)                                                                                   |
+| `case_mapping.a`                                        | 203/203/20/217/16/0                | 203/203/19/216/16/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `undefined_elements.a`                                  | 20/20/46/43/9/0                    | 20/20/45/42/9/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `map_zero_keys.a`                                       | 29/29/24/49/8/0                    | 29/29/23/48/8/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `adversarial_exits.a`                                   | 120/120/80/175/25/0                | 120/120/63/158/25/0                | bindings (-13 R, -13 L), global arguments (-3 R, -3 L), iterator transfer (-1 R, -1 L)                           |
+| `adversarial_iteration.a`                               | 59/59/120/152/21/0                 | 59/59/118/150/21/0                 | iterator transfer (-2 R, -2 L)                                                                                   |
+| `string_positions.a`                                    | 436/436/301/607/134/0              | 436/436/300/606/134/0              | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_layouts.a`                                       | 70/70/112/159/27/0                 | 70/70/103/150/27/0                 | global arguments (-8 R, -8 L), iterator transfer (-1 R, -1 L)                                                    |
+| `size_class_churn.a`                                    | 675173/675173/270039/675213/8005/0 | 675173/675173/270038/675212/8005/0 | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_as_interface.a`                                  | 372/372/360/525/60/0               | 372/372/356/521/60/0               | global arguments (-1 R, -1 L), iterator transfer (-3 R, -3 L)                                                    |
+| `optional_class_method.a`                               | 40/40/47/74/9/0                    | 40/40/44/71/9/0                    | iterator transfer (-3 R, -3 L)                                                                                   |
+| `spread_snapshot.a`                                     | 22/22/4/25/11/0                    | 22/22/3/24/11/0                    | global arguments (-1 R, -1 L)                                                                                    |
+| `reuse.a`                                               | 76/76/57/122/16/0                  | 76/76/55/120/16/0                  | global arguments (-2 R, -2 L)                                                                                    |
+| `regions.a`                                             | 316/260/219/409/50/56              | 316/260/213/403/50/56              | global arguments (-6 R, -6 L)                                                                                    |
+| `borrow_loop.a`                                         | new                                | 88/86/94/142/7/2                   | new fixture                                                                                                      |
+| `borrow_global_call.a`                                  | new                                | 18/16/10/23/6/2                    | new fixture                                                                                                      |
+| `borrow_element_virtual_move.a`                         | 26/24/10/22/12/2                   | 25/23/11/26/11/2                   | shared safety (1 R, 4 L)                                                                                         |
+| `spread_undefined.a`                                    | 45/45/27/65/10/0                   | 45/45/26/64/10/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `trig_reduction.a`                                      | 133/133/14/148/7/0                 | 133/133/1/135/7/0                  | iterator transfer (-13 R, -13 L)                                                                                 |
+| `sets.a`                                                | 224/224/13016/13113/65/0           | 224/224/13011/13108/65/0           | bindings (-4 R, -4 L), iterator transfer (-1 R, -1 L)                                                            |
+| `library_map_set.a`                                     | 170/170/219/320/24/0               | 170/170/135/236/24/0               | global arguments (-84 R, -84 L)                                                                                  |
+| `library_map_set_keys.a`                                | 76/76/70/135/15/0                  | 76/76/64/129/15/0                  | global arguments (-6 R, -6 L)                                                                                    |
+| `library_map_set_construct.a`                           | 180/180/229/275/52/0               | 180/180/228/274/52/0               | iterator transfer (-1 R, -1 L)                                                                                   |
+| `maybe_collections.a`                                   | 64/64/166/225/20/0                 | 64/64/165/224/20/0                 | iterator transfer (-1 R, -1 L)                                                                                   |
+| `collections.a`                                         | 363/363/395/565/101/0              | 363/363/391/561/101/0              | iterator transfer (-4 R, -4 L)                                                                                   |
+| `power_of_two_string.a`                                 | 19/19/2/22/4/0                     | 19/19/1/21/4/0                     | iterator transfer (-1 R, -1 L)                                                                                   |
+| `declared_later.a`                                      | 56/56/76/128/15/0                  | 56/56/75/127/15/0                  | iterator transfer (-1 R, -1 L)                                                                                   |
+| `return_panic.a`                                        | 13/13/14/27/9/0                    | 13/13/13/26/9/0                    | bindings (-1 R, -1 L)                                                                                            |
+| `return_panic_fires.a`                                  | 5/0/8/7/5/0                        | 5/0/6/6/5/0                        | global arguments (-2 R, -1 L)                                                                                    |
+| `from_codes.a`                                          | 408/408/56/416/12/0                | 408/408/53/413/12/0                | global arguments (-1 R, -1 L), iterator transfer (-2 R, -2 L)                                                    |
+| `bitwise.a`                                             | 9304/9304/1406/9379/45/0           | 9304/9304/1369/9342/45/0           | iterator transfer (-37 R, -37 L)                                                                                 |
+| `tuple_values.a`                                        | 119/119/126/207/37/0               | 119/119/122/203/37/0               | global arguments (-2 R, -2 L), iterator transfer (-2 R, -2 L)                                                    |
+| `generic_values.a`                                      | 22/22/39/52/10/0                   | 22/22/33/46/10/0                   | global arguments (-6 R, -6 L)                                                                                    |
+| `undefined_references.a`                                | 17/17/37/52/11/0                   | 17/17/34/49/11/0                   | bindings (-3 R, -3 L)                                                                                            |
+| `utf8_view.a`                                           | 59/59/34/80/7/0                    | 59/59/33/79/7/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `search_from.a`                                         | 292/292/168/329/22/0               | 292/292/159/320/22/0               | iterator transfer (-9 R, -9 L)                                                                                   |
+| `shared_slices.a`                                       | 12675/12675/5999/12774/87/0        | 12675/12675/5992/12767/87/0        | global arguments (-5 R, -5 L), iterator transfer (-2 R, -2 L)                                                    |
+| `string_append.a`                                       | 249/249/95/285/49/0                | 249/249/89/279/49/0                | bindings (-6 R, -6 L)                                                                                            |
+| `search_from_sweep.a`                                   | 133/133/34/155/10/0                | 133/133/33/154/10/0                | iterator transfer (-1 R, -1 L)                                                                                   |
+| `integer_format.a`                                      | 106826/106826/58737/146871/20/0    | 106826/106826/48056/136190/20/0    | iterator transfer (-10681 R, -10681 L)                                                                           |
+| `reuse_spread_method_alias.a`                           | 8/8/8/15/6/0                       | 8/8/7/14/6/0                       | iterator transfer (-1 R, -1 L)                                                                                   |
+| `try_assignments.a`                                     | 37/37/9/42/6/0                     | 37/37/8/41/6/0                     | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_string_conversion.a`                           | 15/15/4/21/3/0                     | 15/15/3/20/3/0                     | iterator transfer (-1 R, -1 L)                                                                                   |
+| `library_string_indices.a`                              | 639/639/200/845/8/0                | 639/639/56/701/8/0                 | global arguments (-129 R, -129 L), iterator transfer (-15 R, -15 L)                                              |
+| `library_string_raw.a`                                  | 45/45/61/95/11/0                   | 45/45/58/92/11/0                   | global arguments (-3 R, -3 L)                                                                                    |
+| `library_map_set_setops.a`                              | 590/590/347/666/17/0               | 590/590/336/655/17/0               | global arguments (-11 R, -11 L)                                                                                  |
+| `regexp.a`                                              | 455/455/369/422/62/0               | 455/455/364/417/62/0               | iterator transfer (-5 R, -5 L)                                                                                   |
+| `sweeps/regexp_methods.a`                               | 448046/448046/131098/340026/68/0   | 448046/448046/126442/335370/68/0   | iterator transfer (-4656 R, -4656 L)                                                                             |
+| `regexp_exec.a`                                         | 179/179/82/160/18/0                | 179/179/77/155/18/0                | global arguments (-5 R, -5 L)                                                                                    |
+| `regexp_match.a`                                        | 83/83/85/103/18/0                  | 83/83/84/102/18/0                  | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_features_static.a`                               | 110/110/84/191/28/0                | 110/110/59/166/28/0                | global arguments (-25 R, -25 L)                                                                                  |
+| `class_features_static_private.a`                       | 42/42/71/112/12/0                  | 42/42/53/94/12/0                   | global arguments (-18 R, -18 L)                                                                                  |
+| `class_features_private.a`                              | 47/47/37/65/15/0                   | 47/47/29/57/15/0                   | global arguments (-8 R, -8 L)                                                                                    |
+| `class_features_accessors.a`                            | 67/67/53/110/21/0                  | 67/67/47/104/21/0                  | global arguments (-6 R, -6 L)                                                                                    |
+| `class_features_twice.a`                                | 26/26/6/35/6/0                     | 26/26/4/33/6/0                     | global arguments (-2 R, -2 L)                                                                                    |
+| `class_features_retained.a`                             | 48/48/57/88/18/0                   | 48/48/42/73/18/0                   | global arguments (-15 R, -15 L)                                                                                  |
+| `class_features_distinct.a`                             | 48/48/50/81/14/0                   | 48/48/48/79/14/0                   | global arguments (-2 R, -2 L)                                                                                    |
+| `class_inheritance.a`                                   | 150/150/29/170/23/0                | 150/150/24/165/23/0                | global arguments (-4 R, -4 L), iterator transfer (-1 R, -1 L)                                                    |
+| `class_inheritance_exceptions.a`                        | 29/29/22/42/8/0                    | 29/29/19/39/8/0                    | iterator transfer (-3 R, -3 L)                                                                                   |
+| `class_inheritance_memory.a`                            | 48/42/22/60/11/6                   | 48/42/20/58/11/6                   | global arguments (-2 R, -2 L)                                                                                    |
+| `class_inheritance_generic.a`                           | 89/89/104/167/39/0                 | 89/89/85/148/39/0                  | global arguments (-18 R, -18 L), iterator transfer (-1 R, -1 L)                                                  |
+| `class_inheritance_interface.a`                         | 37/37/45/71/13/0                   | 37/37/44/70/13/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `class_inheritance_conditional.a`                       | 164/164/148/251/35/0               | 164/164/146/249/35/0               | global arguments (-2 R, -2 L)                                                                                    |
+| `user_iterators.a`                                      | 669/669/466/915/67/0               | 669/669/465/914/67/0               | iterator transfer (-1 R, -1 L)                                                                                   |
+| `literal_optional_shapes.a`                             | 36/36/40/68/9/0                    | 36/36/39/67/9/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `e4eec87_u03_discriminated_undefined.a`                 | 10/10/14/20/6/0                    | 10/10/12/18/6/0                    | global arguments (-1 R, -1 L), iterator transfer (-1 R, -1 L)                                                    |
+| `e4eec87_f1_field_narrowed.a`                           | 1/0/2/3/1/0                        | 1/0/1/2/1/0                        | global arguments (-1 R, -1 L)                                                                                    |
+| `e4eec87_f1_field_present.a`                            | 6/6/2/9/3/0                        | 6/6/1/8/3/0                        | global arguments (-1 R, -1 L)                                                                                    |
+| `object_prototype.a`                                    | 142/142/317/440/22/0               | 142/142/165/288/22/0               | global arguments (-150 R, -150 L), iterator transfer (-2 R, -2 L)                                                |
+| `regexp_cycle_fields.a`                                 | 61/61/134/132/44/0                 | 61/61/132/130/44/0                 | global arguments (-2 R, -2 L)                                                                                    |
+| `regexp_cycle_collections.a`                            | 31/31/86/90/23/0                   | 31/31/85/89/23/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `utf8_sweep.a`                                          | 38498/38498/7702/38502/7706/0      | 38498/38498/7701/38501/7706/0      | iterator transfer (-1 R, -1 L)                                                                                   |
+| `arguments.a`                                           | 77/77/15/69/27/0                   | 77/77/14/68/27/0                   | iterator transfer (-1 R, -1 L)                                                                                   |
+| `read_arguments.a`                                      | 15/15/12/19/9/0                    | 15/15/11/18/9/0                    | iterator transfer (-1 R, -1 L)                                                                                   |
+| `walk.a`                                                | 222/222/123/294/36/0               | 222/222/117/288/36/0               | iterator transfer (-6 R, -6 L)                                                                                   |
 
 **Validation run.** Test output went to files, never through a pipe. The final
 unmutated commands and results were:
@@ -1477,15 +1480,15 @@ setup environment sourced. Every mutation is restored even on failure; complete
 outputs are in `/tmp/adamic-loop-array-hold-mutants/<mutant>.log`.
 All seven mutants were caught, independently:
 
-| Mutant | Catcher |
-|---|---|
-| Remove the entire iterator hold in `reassignBody` | ASan heap-use-after-free, next loop length read |
-| Remove the entire iterator hold in `closureReassignBody` | ASan heap-use-after-free, next loop length read |
-| Remove the entire iterator hold in `globalReassignBody` | ASan heap-use-after-free, next loop length read |
-| Remove the entire iterator hold in `freshBody` | ASan heap-use-after-free, first loop length read after statement cleanup |
-| Omit the retain, keep unwind cleanup in `throwHeldBody` | ASan heap-use-after-free, unwind release |
-| Schedule iterator cleanup for borrowed `throwBody` | ASan heap-use-after-free, array read after its catch |
-| Disable hold elision, preserving binding borrows | `TestLoopArrayHoldC`, redundant owned iterators |
+| Mutant                                                   | Catcher                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Remove the entire iterator hold in `reassignBody`        | ASan heap-use-after-free, next loop length read                          |
+| Remove the entire iterator hold in `closureReassignBody` | ASan heap-use-after-free, next loop length read                          |
+| Remove the entire iterator hold in `globalReassignBody`  | ASan heap-use-after-free, next loop length read                          |
+| Remove the entire iterator hold in `freshBody`           | ASan heap-use-after-free, first loop length read after statement cleanup |
+| Omit the retain, keep unwind cleanup in `throwHeldBody`  | ASan heap-use-after-free, unwind release                                 |
+| Schedule iterator cleanup for borrowed `throwBody`       | ASan heap-use-after-free, array read after its catch                     |
+| Disable hold elision, preserving binding borrows         | `TestLoopArrayHoldC`, redundant owned iterators                          |
 
 **Nbody, observed.** The only C changes are the array retain and release in
 `offsetMomentum` and in `advance`. The latter runs one million times and the
@@ -1494,12 +1497,12 @@ five constructor returns and five array insertions. The fourteen releases also
 include the two formatted energy strings, final global cleanup, and the initial
 NULL global replacement.
 
-| nbody | Before | After |
-|---|---:|---:|
-| Allocations / frees | 8 / 8 | 8 / 8 |
-| Retains | 1,000,011 | 10 |
-| Releases | 1,000,015 | 14 |
-| Peak live / in regions | 7 / 0 | 7 / 0 |
+| nbody                  |    Before | After |
+| ---------------------- | --------: | ----: |
+| Allocations / frees    |     8 / 8 | 8 / 8 |
+| Retains                | 1,000,011 |    10 |
+| Releases               | 1,000,015 |    14 |
+| Peak live / in regions |     7 / 0 | 7 / 0 |
 
 clang 20.1.8, Go 1.27.1, Node 24.19.0, Linux 6.18.44, AMD EPYC 9V74.
 `nproc` reports 5, cgroup quota 4 CPUs. `bash cloud/setup.sh` completed:
@@ -1526,20 +1529,20 @@ for each row to identify the loops listed, including the lowered library helpers
 Every optimizer-only change is an equal reduction of retains and releases,
 38 of each in total; no allocation, free, peak, or region changes.
 
-| Fixture | Before A/F/R/L/P/G | After A/F/R/L/P/G | Cause of removed hold pairs |
-|---|---|---|---|
-| `library_array_flat_map.a` | 50/50/62/111/17/0 | 50/50/60/109/17/0 | 2 loop entries in the generated string-array `array_flat_map` helper |
-| `library_array_flat.a` | 33/33/55/71/19/0 | 33/33/41/57/19/0 | 14 loop entries in generated `array_flat` helpers, including nested arrays |
-| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/9/21/10/0 | 14/14/8/20/10/0 | 1 call to `pathLength` in `07_modules/geometry.ts` |
-| `objects.a` | 58/58/47/98/18/0 | 58/58/45/96/18/0 | 2 calls to `firstNamed` |
-| `exceptions.a` | 133/133/159/234/20/0 | 133/133/156/231/20/0 | 3 calls to `find`, including its throw paths |
-| `unions.a` | 1449/1449/1107/2569/16/0 | 1449/1449/1106/2568/16/0 | 1 entry to `lookups` |
-| `adversarial_exits.a` | 120/120/63/158/25/0 | 120/120/60/155/25/0 | 3 calls to `find`, including continue and return paths |
-| `borrow_loop.a` | 88/86/94/142/7/2 | 128/126/125/196/14/2 | 5 entries: `pushBody`, `throwBody`, `caughtBody`, `bindingReuse`, `parameterBody`; new fixture work measured separately |
-| `sets.a` | 224/224/13011/13108/65/0 | 224/224/13010/13107/65/0 | 1 call to `count` over its array parameter; Set iterator holds are unchanged |
-| `return_panic.a` | 13/13/13/26/9/0 | 13/13/12/25/9/0 | 1 call to `firstWord`; the separate panic-firing fixture is unchanged |
-| `undefined_references.a` | 17/17/34/49/11/0 | 17/17/30/45/11/0 | 4 calls to `find`, including early returns |
-| `string_append.a` | 249/249/89/279/49/0 | 249/249/88/278/49/0 | 1 entry to `seams` over local `pieces` |
+| Fixture                                                 | Before A/F/R/L/P/G       | After A/F/R/L/P/G        | Cause of removed hold pairs                                                                                             |
+| ------------------------------------------------------- | ------------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `library_array_flat_map.a`                              | 50/50/62/111/17/0        | 50/50/60/109/17/0        | 2 loop entries in the generated string-array `array_flat_map` helper                                                    |
+| `library_array_flat.a`                                  | 33/33/55/71/19/0         | 33/33/41/57/19/0         | 14 loop entries in generated `array_flat` helpers, including nested arrays                                              |
+| `internal/load/testdata/0.1/compile/07_modules/main.ts` | 14/14/9/21/10/0          | 14/14/8/20/10/0          | 1 call to `pathLength` in `07_modules/geometry.ts`                                                                      |
+| `objects.a`                                             | 58/58/47/98/18/0         | 58/58/45/96/18/0         | 2 calls to `firstNamed`                                                                                                 |
+| `exceptions.a`                                          | 133/133/159/234/20/0     | 133/133/156/231/20/0     | 3 calls to `find`, including its throw paths                                                                            |
+| `unions.a`                                              | 1449/1449/1107/2569/16/0 | 1449/1449/1106/2568/16/0 | 1 entry to `lookups`                                                                                                    |
+| `adversarial_exits.a`                                   | 120/120/63/158/25/0      | 120/120/60/155/25/0      | 3 calls to `find`, including continue and return paths                                                                  |
+| `borrow_loop.a`                                         | 88/86/94/142/7/2         | 128/126/125/196/14/2     | 5 entries: `pushBody`, `throwBody`, `caughtBody`, `bindingReuse`, `parameterBody`; new fixture work measured separately |
+| `sets.a`                                                | 224/224/13011/13108/65/0 | 224/224/13010/13107/65/0 | 1 call to `count` over its array parameter; Set iterator holds are unchanged                                            |
+| `return_panic.a`                                        | 13/13/13/26/9/0          | 13/13/12/25/9/0          | 1 call to `firstWord`; the separate panic-firing fixture is unchanged                                                   |
+| `undefined_references.a`                                | 17/17/34/49/11/0         | 17/17/30/45/11/0         | 4 calls to `find`, including early returns                                                                              |
+| `string_append.a`                                       | 249/249/89/279/49/0      | 249/249/88/278/49/0      | 1 entry to `seams` over local `pieces`                                                                                  |
 
 With elision disabled but the expanded fixture present, `borrow_loop.a` is
 128/126/130/201/14/2. Its four added probes and the global initializer therefore
@@ -1558,11 +1561,11 @@ one of its 21 independent mutants on the final compiler. Each exits 1, with
 Together with the new runner, all 28 mutants were caught (20 ASan, 8 assertions).
 The runner's exact names and observed catchers in this run are:
 
-| Mutants | Catcher |
-|---|---|
-| `set-index`, `pop`, `splice`, `named-call`, `closure-call`, `binding-owned`, `throw-owned`, `iterator-hold`, `global-touches`, `later-argument`, `virtual-call`, `global-virtual-targets`, `iterator-transfer`, `element-virtual-call` | ASan heap-use-after-free in the borrowing oracle fixtures |
-| `array-assigned`, `binding-assigned`, `binding-captured`, `lending-fact`, `borrow-disabled`, `error-construction` | `TestLoopBorrowPlan` (also emitted-C assertions for disabled borrowing) |
-| `global-disabled` | `TestGlobalArgumentLending` |
+| Mutants                                                                                                                                                                                                                                | Catcher                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `set-index`, `pop`, `splice`, `named-call`, `closure-call`, `binding-owned`, `throw-owned`, `iterator-hold`, `global-touches`, `later-argument`, `virtual-call`, `global-virtual-targets`, `iterator-transfer`, `element-virtual-call` | ASan heap-use-after-free in the borrowing oracle fixtures               |
+| `array-assigned`, `binding-assigned`, `binding-captured`, `lending-fact`, `borrow-disabled`, `error-construction`                                                                                                                      | `TestLoopBorrowPlan` (also emitted-C assertions for disabled borrowing) |
+| `global-disabled`                                                                                                                                                                                                                      | `TestGlobalArgumentLending`                                             |
 
 **Validation and limits.** The final unmutated commands wrote their full output
 to log files and passed:
@@ -1631,9 +1634,9 @@ then 0. A field copied into a local survives a call that replaces the field.
 Iterating the field expression directly does not borrow; the iterator holds
 that read.
 
-| Mutant | Catcher |
-|---|---|
-| A direct call counts as unchanging | ASan heap-use-after-free in `popLocal`, the element `remove` freed |
+| Mutant                                 | Catcher                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| A direct call counts as unchanging     | ASan heap-use-after-free in `popLocal`, the element `remove` freed            |
 | Global lending does not follow callees | ASan heap-use-after-free in `scanLent`, after `resetLent` releases the global |
 
 Run `source /opt/adamic-tools/env.sh` and

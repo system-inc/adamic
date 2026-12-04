@@ -32,18 +32,26 @@ func jsonSanitizedMemory() (*jsonMemoryBudget, error) {
 			units = int(limit / jsonMemoryUnitBytes)
 		}
 		if value, set := os.LookupEnv("ADAMIC_JSON_MEMORY_UNITS"); set {
-			var err error
-			units, err = strconv.Atoi(value)
-			if err != nil || units < jsonMemoryParentWeight+jsonMemorySanitizedWeight {
-				jsonMemoryError = fmt.Errorf("ADAMIC_JSON_MEMORY_UNITS=%q: need at least %d (512 MiB units, including parent reserve)", value, jsonMemoryParentWeight+jsonMemorySanitizedWeight)
+			var parseError error
+			units, parseError = strconv.Atoi(value)
+			if parseError != nil || units < jsonMemoryParentWeight+jsonMemorySanitizedWeight {
+				jsonMemoryError = fmt.Errorf(
+					"ADAMIC_JSON_MEMORY_UNITS=%q: need at least %d (512 MiB units, including parent reserve)",
+					value,
+					jsonMemoryParentWeight+jsonMemorySanitizedWeight,
+				)
 				return
 			}
 		}
 		if units < jsonMemoryParentWeight+jsonMemorySanitizedWeight {
-			jsonMemoryError = fmt.Errorf("the unit's memory is %d units of 512 MiB: need at least %d, including parent reserve", units, jsonMemoryParentWeight+jsonMemorySanitizedWeight)
+			jsonMemoryError = fmt.Errorf(
+				"the unit's memory is %d units of 512 MiB: need at least %d, including parent reserve",
+				units,
+				jsonMemoryParentWeight+jsonMemorySanitizedWeight,
+			)
 			return
 		}
-		jsonMemory = newJSONMemoryBudget(units - jsonMemoryParentWeight)
+		jsonMemory = newJsonMemoryBudget(units - jsonMemoryParentWeight)
 	})
 	return jsonMemory, jsonMemoryError
 }
@@ -53,7 +61,7 @@ func jsonSanitizedMemory() (*jsonMemoryBudget, error) {
 // shard's sanitizer run until its 90 s deadline passed (#q2qjes8: _0760, from 2.1 s to 92.1 s). Here a caller that
 // finds anyone queued queues behind them, and release hands room to the head of the queue only.
 type jsonMemoryBudget struct {
-	mu       sync.Mutex
+	mutex    sync.Mutex
 	capacity int
 	used     int
 	waiting  []jsonMemoryWaiter
@@ -64,29 +72,29 @@ type jsonMemoryWaiter struct {
 	admitted chan struct{}
 }
 
-func newJSONMemoryBudget(capacity int) *jsonMemoryBudget {
+func newJsonMemoryBudget(capacity int) *jsonMemoryBudget {
 	return &jsonMemoryBudget{capacity: capacity}
 }
 
 // acquire returns once weight is admitted, and how long the caller waited for it.
 func (budget *jsonMemoryBudget) acquire(weight int) time.Duration {
 	began := time.Now()
-	budget.mu.Lock()
+	budget.mutex.Lock()
 	if len(budget.waiting) == 0 && budget.used+weight <= budget.capacity {
 		budget.used += weight
-		budget.mu.Unlock()
+		budget.mutex.Unlock()
 		return time.Since(began)
 	}
 	waiter := jsonMemoryWaiter{weight, make(chan struct{})}
 	budget.waiting = append(budget.waiting, waiter)
-	budget.mu.Unlock()
+	budget.mutex.Unlock()
 	<-waiter.admitted
 	return time.Since(began)
 }
 
 func (budget *jsonMemoryBudget) release(weight int) {
-	budget.mu.Lock()
-	defer budget.mu.Unlock()
+	budget.mutex.Lock()
+	defer budget.mutex.Unlock()
 	budget.used -= weight
 	for len(budget.waiting) > 0 && budget.used+budget.waiting[0].weight <= budget.capacity {
 		budget.used += budget.waiting[0].weight
@@ -98,9 +106,9 @@ func (budget *jsonMemoryBudget) release(weight int) {
 // A shard waiting for the budget is admitted before any caller that arrives after it, even one that arrives the
 // instant room frees: the broadcast it replaces let that caller in first, and under load the waiter lost every time.
 // Capacity admits as many weights at once as fit.
-func TestJSONMemoryBudgetAdmitsInArrivalOrder(t *testing.T) {
-	t.Parallel()
-	budget := newJSONMemoryBudget(jsonMemorySanitizedWeight)
+func TestJsonMemoryBudgetAdmitsInArrivalOrder(test *testing.T) {
+	test.Parallel()
+	budget := newJsonMemoryBudget(jsonMemorySanitizedWeight)
 	budget.acquire(jsonMemorySanitizedWeight)
 	admitted := make(chan string, 2)
 	go func() {
@@ -109,9 +117,9 @@ func TestJSONMemoryBudgetAdmitsInArrivalOrder(t *testing.T) {
 		budget.release(jsonMemorySanitizedWeight)
 	}()
 	for queued := false; !queued; {
-		budget.mu.Lock()
+		budget.mutex.Lock()
 		queued = len(budget.waiting) == 1
-		budget.mu.Unlock()
+		budget.mutex.Unlock()
 		if !queued {
 			time.Sleep(time.Millisecond)
 		}
@@ -121,16 +129,21 @@ func TestJSONMemoryBudgetAdmitsInArrivalOrder(t *testing.T) {
 	admitted <- "arriving"
 	budget.release(jsonMemorySanitizedWeight)
 	if first := <-admitted; first != "waiting" {
-		t.Errorf("admitted %q first, want the caller that was waiting", first)
+		test.Errorf("admitted %q first, want the caller that was waiting", first)
 	}
 
-	two := newJSONMemoryBudget(2 * jsonMemorySanitizedWeight)
+	two := newJsonMemoryBudget(2 * jsonMemorySanitizedWeight)
 	for range 2 {
 		if wait := two.acquire(jsonMemorySanitizedWeight); wait > time.Second {
-			t.Errorf("capacity for two: an acquire waited %s with room free", wait)
+			test.Errorf("capacity for two: an acquire waited %s with room free", wait)
 		}
 	}
 	if len(two.waiting) != 0 || two.used != 2*jsonMemorySanitizedWeight {
-		t.Errorf("capacity for two: used %d with %d waiting, want %d with none", two.used, len(two.waiting), 2*jsonMemorySanitizedWeight)
+		test.Errorf(
+			"capacity for two: used %d with %d waiting, want %d with none",
+			two.used,
+			len(two.waiting),
+			2*jsonMemorySanitizedWeight,
+		)
 	}
 }

@@ -9,38 +9,38 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/tsprinter/oracles"
 )
 
-func mutatedPort(t *testing.T, change oracles.Mutation) string {
-	t.Helper()
-	directory := t.TempDir()
-	parser, err := filepath.Abs("../../typescript/parser")
-	if err != nil {
-		t.Fatal(err)
+func mutatedPort(test *testing.T, change oracles.Mutation) string {
+	test.Helper()
+	directory := test.TempDir()
+	parser, absolutePathError := filepath.Abs("../../typescript/parser")
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	files, err := filepath.Glob("*.ts")
-	if err != nil {
-		t.Fatal(err)
+	files, globError := filepath.Glob("*.ts")
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	applied := false
 	for _, file := range files {
-		data, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(file)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source := string(data)
 		if file == change.File {
 			if strings.Count(source, change.From) != 1 {
-				t.Fatalf("mutant %q must change one place", change.Name)
+				test.Fatalf("mutant %q must change one place", change.Name)
 			}
 			source = strings.Replace(source, change.From, change.To, 1)
 			applied = true
 		}
 		source = strings.ReplaceAll(source, "../../typescript/parser/", parser+"/")
-		if err = os.WriteFile(filepath.Join(directory, file), []byte(source), 0644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(directory, file), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	if !applied {
-		t.Fatal("mutant not applied")
+		test.Fatal("mutant not applied")
 	}
 	return filepath.Join(directory, change.Entry)
 }

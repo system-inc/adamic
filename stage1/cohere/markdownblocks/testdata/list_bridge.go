@@ -349,14 +349,14 @@ func AdamicListFixture(input string) (native, canonical, formatted string, err e
 	leaves := []adamicLeaf{}
 	whitespaces := []adamicWhitespace{}
 	printer := *mdastPrinter
-	printer.PrintPrettierIgnored = func(path *astPath, options *options, print printing.PrintFunc[printing.NoArguments], args *printing.NoArguments) doc.Doc {
+	printer.PrintPrettierIgnored = func(path *astPath, options *options, print printing.PrintFunction[printing.NoArguments], args *printing.NoArguments) doc.Doc {
 		node := currentNode(path)
 		frame := adamicLeaf{kind: "ignored", value: node.NodeType, source: options.OriginalText[node.Position.Start.Offset:node.Position.End.Offset], sibling: -1, flags: adamicFlag(path.HasAncestor(func(n *Node) bool { return n.NodeType == "blockquote" }))}
 		id := len(leaves)
 		leaves = append(leaves, frame)
 		return doc.NewLabel(fmt.Sprintf("adamic-leaf:%d", id), printPrettierIgnored(path, options, print, args))
 	}
-	printer.Print = func(path *astPath, options *options, print printing.PrintFunc[printing.NoArguments], args *printing.NoArguments) doc.Doc {
+	printer.Print = func(path *astPath, options *options, print printing.PrintFunction[printing.NoArguments], args *printing.NoArguments) doc.Doc {
 		original := printMdast(path, options, print, args)
 		node := currentNode(path)
 		if shouldRemainTheSameContent(path) {

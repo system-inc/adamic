@@ -35,93 +35,157 @@ var cssExecutables [5]cssExecutable
 
 // variant -1 is the regular sanitized printer; 0..2 are its mutants;
 // variant 3 is the unsanitized printer used by macOS's leaks tool.
-func cssPrinterProduct(t *testing.T, variant int) cssExecutable {
-	t.Helper()
+func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
+	test.Helper()
 	index := variant + 1
 	cssExecutableOnce[index].Do(func() {
 		sanitize := variant != 3
 		inputs := buildcache.Inputs{
-			Name:      "css-printer-executable-" + strconv.Itoa(variant),
-			Files:     []string{"stage1/cohere/css", "stage1/cohere/selector", "stage1/cohere/values", "stage1/cohere/mediaquery", "stage1/cohere/cssstrings", "stage1/cohere/cssnumbers", "internal", "bridge/tsgo", "cohere/policy", "cohere/internal", "cohere/rule_runner", "cohere/go.mod", "cohere/go.sum", "cohere/TypeScript/tsc", "cohere/TypeScript-shim", "go.mod", "go.work"},
-			Flags:     append(native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}), "variant="+strconv.Itoa(variant), "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT")),
+			Name: "css-printer-executable-" + strconv.Itoa(variant),
+			Files: []string{
+				"stage1/cohere/css",
+				"stage1/cohere/selector",
+				"stage1/cohere/values",
+				"stage1/cohere/mediaquery",
+				"stage1/cohere/cssstrings",
+				"stage1/cohere/cssnumbers",
+				"internal",
+				"bridge/tsgo",
+				"cohere/policy",
+				"cohere/internal",
+				"cohere/rule_runner",
+				"cohere/go.mod",
+				"cohere/go.sum",
+				"cohere/libraries/typescript/tsc",
+				"cohere/libraries/typescript_shim",
+				"go.mod",
+				"go.work",
+			},
+			Flags: append(
+				native_runtime.Flags(native_runtime.Options{Sanitize: sanitize}),
+				"variant="+strconv.Itoa(variant),
+				"ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"),
+			),
 			Toolchain: []string{runtime.Version(), buildcache.CompilerReport("clang"), runtime.GOOS, runtime.GOARCH},
 		}
-		directory := buildcache.Product(t, inputs, func(dir string) error {
+		directory := buildcache.Product(test, inputs, func(dir string) error {
 			var mutation *mutant
 			if variant >= 0 && variant < len(printerMutants) {
 				mutation = &printerMutants[variant]
 			}
-			original := portDirectory(t, mutation)
-			if err := moveTree(filepath.Dir(original), filepath.Join(dir, "sources")); err != nil {
-				return err
+			original := portDirectory(test, mutation)
+			if moveTreeError := moveTree(filepath.Dir(original), filepath.Join(dir, "sources")); moveTreeError != nil {
+				return moveTreeError
 			}
 			source := filepath.Join(dir, "sources/css/print_main.ts")
-			checked, err := load.Load([]string{source})
-			if err != nil {
-				return err
+			checked, loadError := load.Load([]string{source})
+			if loadError != nil {
+				return loadError
 			}
-			program, err := lower.Lower(t.Context(), checked)
-			if err != nil {
-				return err
+			program, lowerError := lower.Lower(test.Context(), checked)
+			if lowerError != nil {
+				return lowerError
 			}
 			code := native.C(program)
-			if err := os.WriteFile(filepath.Join(dir, "main.c"), []byte(code), 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(filepath.Join(dir, "main.c"), []byte(code), 0o644); writeError != nil {
+				return writeError
 			}
-			if err := os.WriteFile(filepath.Join(dir, "main.mjs"), []byte(javascript.JavaScript(program)), 0644); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(dir, "main.mjs"),
+				[]byte(javascript.JavaScript(program)),
+				0o644,
+			); writeError != nil {
+				return writeError
 			}
 			return native.Build(code, filepath.Join(dir, "native"), native_runtime.Options{Sanitize: sanitize})
 		})
-		cssExecutables[index] = cssExecutable{filepath.Join(directory, "native"), filepath.Join(directory, "main.mjs"), filepath.Join(directory, "sources/css/print_main.ts")}
+		cssExecutables[index] = cssExecutable{
+			filepath.Join(directory, "native"),
+			filepath.Join(directory, "main.mjs"),
+			filepath.Join(directory, "sources/css/print_main.ts"),
+		}
 	})
 	if cssExecutables[index].binary == "" {
-		t.Fatalf("css printer product %d unavailable: its build failed earlier in this process (see that test's log)", variant)
+		test.Fatalf(
+			"css printer product %d unavailable: its build failed earlier in this process (see that test's log)",
+			variant,
+		)
 	}
 	return cssExecutables[index]
 }
 
-func cssOracleRun(t *testing.T, binary, test string, request any) {
-	t.Helper()
-	data, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(t.TempDir(), "request.json")
-	if err := os.WriteFile(path, data, 0644); err != nil {
-		t.Fatal(err)
-	}
-	cmd := bounded(t, binary, "-test.run=^"+test+"$", "-test.timeout=0", "-test.v")
-	repo, _ := filepath.Abs(repository)
-	cmd.Dir = filepath.Join(repo, "cohere", "internal", "format", "css")
-	if test == "TestAdamicPortCases" {
-		cmd.Dir = filepath.Join(cmd.Dir, "postcss")
-	}
-	cmd.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+path)
-	output, err := childguard.CombinedOutput(cmd, childguard.Options{Stall: oracles.ChildStallLimit})
-	if err != nil {
-		t.Fatalf("oracle: %v %s", err, output)
-	}
-	t.Logf("%s", output)
+// cssOracleRequest is what a Go oracle reads from ADAMIC_PORT_REQUEST: the cases it answers and where it writes the
+// answers, with the port's corpus enumeration reading Repository, Roots and Fixtures and the printer reading Mode.
+type cssOracleRequest struct {
+	Answers    string
+	Cases      string
+	Fixtures   string   `json:",omitempty"`
+	Mode       string   `json:",omitempty"`
+	Repository string   `json:",omitempty"`
+	Roots      []string `json:",omitempty"`
 }
 
-func cssPrinterCases(t *testing.T, oracle string) string {
-	t.Helper()
-	directory := t.TempDir()
+func cssOracleRun(caller *testing.T, binary, test string, request cssOracleRequest) {
+	caller.Helper()
+	data, encodeError := json.Marshal(request)
+	if encodeError != nil {
+		caller.Fatal(encodeError)
+	}
+	path := filepath.Join(caller.TempDir(), "request.json")
+	if writeError := os.WriteFile(path, data, 0o644); writeError != nil {
+		caller.Fatal(writeError)
+	}
+	command := bounded(caller, binary, "-test.run=^"+test+"$", "-test.timeout=0", "-test.v")
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		caller.Fatal(absolutePathError)
+	}
+	command.Dir = filepath.Join(repo, "cohere", "internal", "format", "css")
+	if test == "TestAdamicPortCases" {
+		command.Dir = filepath.Join(command.Dir, "postcss")
+	}
+	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+path)
+	output, combinedOutputError := childguard.CombinedOutput(
+		command,
+		childguard.Options{Stall: oracles.ChildStallLimit},
+	)
+	if combinedOutputError != nil {
+		caller.Fatalf("oracle: %v %s", combinedOutputError, output)
+	}
+	caller.Logf("%s", output)
+}
+
+func cssPrinterCases(test *testing.T, oracle string) string {
+	test.Helper()
+	directory := test.TempDir()
 	cases := filepath.Join(directory, "cases.txt")
 	answers := filepath.Join(directory, "answers.txt")
-	repo, _ := filepath.Abs(repository)
-	cssOracleRun(t, oracle, "TestAdamicPortCases", map[string]any{"Cases": cases, "Answers": answers, "Repository": repo, "Roots": oracles.CorpusRoots(), "Fixtures": os.Getenv("ADAMIC_CSS_FIXTURES")})
+	repo, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
+	}
+	cssOracleRun(test, oracle, "TestAdamicPortCases", cssOracleRequest{
+		Cases:      cases,
+		Answers:    answers,
+		Repository: repo,
+		Roots:      oracles.CorpusRoots(),
+		Fixtures:   os.Getenv("ADAMIC_CSS_FIXTURES"),
+	})
 	return cases
 }
 
-func cssPrinterAnswers(t *testing.T, oracle, cases, mode string) string {
-	t.Helper()
-	answers := filepath.Join(t.TempDir(), "answers.txt")
-	cssOracleRun(t, oracle, "TestAdamicPrinterCases", map[string]string{"Cases": cases, "Answers": answers, "Mode": mode})
-	data, err := os.ReadFile(answers)
-	if err != nil {
-		t.Fatal(err)
+func cssPrinterAnswers(test *testing.T, oracle, cases, mode string) string {
+	test.Helper()
+	answers := filepath.Join(test.TempDir(), "answers.txt")
+	cssOracleRun(
+		test,
+		oracle,
+		"TestAdamicPrinterCases",
+		cssOracleRequest{Cases: cases, Answers: answers, Mode: mode},
+	)
+	data, readError := os.ReadFile(answers)
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return string(data)
 }
@@ -153,14 +217,14 @@ func cssUnion(lines []string, shards [][]cssCase, count int) error {
 	seen := make([]bool, len(lines))
 	total := 0
 	for _, shard := range shards {
-		for _, c := range shard {
-			if c.id < 0 || c.id >= len(lines) || seen[c.id] {
-				return fmt.Errorf("missing or repeated case id %d", c.id)
+		for _, cssCase := range shard {
+			if cssCase.id < 0 || cssCase.id >= len(lines) || seen[cssCase.id] {
+				return fmt.Errorf("missing or repeated case id %d", cssCase.id)
 			}
-			if c.line != lines[c.id] {
-				return fmt.Errorf("case id %d differs from unsplit enumeration", c.id)
+			if cssCase.line != lines[cssCase.id] {
+				return fmt.Errorf("case id %d differs from unsplit enumeration", cssCase.id)
 			}
-			seen[c.id] = true
+			seen[cssCase.id] = true
 			total++
 		}
 	}
@@ -175,36 +239,16 @@ func cssUnion(lines []string, shards [][]cssCase, count int) error {
 	return nil
 }
 
-func cssShards(t *testing.T, cases string, count int) [][]cssCase {
-	t.Helper()
-	data, err := os.ReadFile(cases)
-	if err != nil {
-		t.Fatal(err)
+func cssShardFile(test *testing.T, cases []cssCase) string {
+	test.Helper()
+	var builder strings.Builder
+	for _, cssCase := range cases {
+		builder.WriteString(cssCase.line)
+		builder.WriteByte('\n')
 	}
-	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	for id, line := range lines {
-		if len(line) < 2 || line[0] != '>' || (line[1] != 'C' && line[1] != 'S') {
-			t.Fatalf("invalid corpus case %d", id)
-		}
-	}
-	shards := cssPartition(lines, count)
-	if err := cssUnion(lines, shards, count); err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("union: %d unique case ids, %d shards, unsplit SHA256=%x", len(lines), count, sha256.Sum256(data))
-	return shards
-}
-
-func cssShardFile(t *testing.T, cases []cssCase) string {
-	t.Helper()
-	var b strings.Builder
-	for _, c := range cases {
-		b.WriteString(c.line)
-		b.WriteByte('\n')
-	}
-	path := filepath.Join(t.TempDir(), "cases.txt")
-	if err := os.WriteFile(path, []byte(b.String()), 0644); err != nil {
-		t.Fatal(err)
+	path := filepath.Join(test.TempDir(), "cases.txt")
+	if writeError := os.WriteFile(path, []byte(builder.String()), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	return path
 }
@@ -245,8 +289,8 @@ func cssPrinterUnmutatedPlan(lines []string) []cssModeShard {
 	for modeIndex, mode := range cssPrinterModes {
 		for _, part := range cssPartition(lines, cssPrinterPartitions) {
 			unit := cssModeShard{mode: mode, mutant: -1}
-			for _, c := range part {
-				unit.cases = append(unit.cases, cssCase{modeIndex*len(lines) + c.id, c.line})
+			for _, entry := range part {
+				unit.cases = append(unit.cases, cssCase{modeIndex*len(lines) + entry.id, entry.line})
 			}
 			plan = append(plan, unit)
 		}
@@ -269,7 +313,12 @@ func cssPrinterChosenWitnesses(lines []string, ids []int) []int {
 			chosen = append(chosen, id)
 		}
 	}
-	slices.SortFunc(chosen, func(a, b int) int { return cmp.Or(cmp.Compare(len(lines[a]), len(lines[b])), cmp.Compare(a, b)) })
+	slices.SortFunc(
+		chosen,
+		func(left, right int) int {
+			return cmp.Or(cmp.Compare(len(lines[left]), len(lines[right])), cmp.Compare(left, right))
+		},
+	)
 	chosen = chosen[:min(len(chosen), cssPrinterWitnessesRun)]
 	slices.Sort(chosen)
 	return chosen
@@ -291,8 +340,8 @@ func cssModeUnion(lines []string, plan []cssModeShard, witnesses [][][]int) erro
 	if len(witnesses) != len(printerMutants) {
 		return fmt.Errorf("witnesses for %d printer mutants, want %d", len(witnesses), len(printerMutants))
 	}
-	if len(plan) != testCSSPrinterAgreesWithGoShards {
-		return fmt.Errorf("enumerated %d printer shards, declared %d", len(plan), testCSSPrinterAgreesWithGoShards)
+	if len(plan) != testCssPrinterAgreesWithGoShards {
+		return fmt.Errorf("enumerated %d printer shards, declared %d", len(plan), testCssPrinterAgreesWithGoShards)
 	}
 	var units [][]cssCase
 	for index, unit := range plan[:2*cssPrinterPartitions] {
@@ -300,15 +349,20 @@ func cssModeUnion(lines []string, plan []cssModeShard, witnesses [][][]int) erro
 		if unit.mutant != -1 || unit.mode != cssPrinterModes[group] {
 			return fmt.Errorf("incorrect mode/check group in shard %d", index)
 		}
-		for _, c := range unit.cases {
-			if c.id/len(lines) != group || cssPrinterOwner(c.line, cssPrinterPartitions) != index%cssPrinterPartitions {
+		for _, cssCase := range unit.cases {
+			if cssCase.id/len(lines) != group ||
+				cssPrinterOwner(cssCase.line, cssPrinterPartitions) != index%cssPrinterPartitions {
 				return fmt.Errorf("incorrect case owner in shard %d", index)
 			}
 		}
 		units = append(units, unit.cases)
 	}
-	if err := cssUnion(append(append([]string{}, lines...), lines...), units, 2*cssPrinterPartitions); err != nil {
-		return err
+	if cssUnionError := cssUnion(
+		append(append([]string{}, lines...), lines...),
+		units,
+		2*cssPrinterPartitions,
+	); cssUnionError != nil {
+		return cssUnionError
 	}
 	for offset, unit := range plan[2*cssPrinterPartitions:] {
 		index := 2*cssPrinterPartitions + offset
@@ -317,21 +371,27 @@ func cssModeUnion(lines []string, plan []cssModeShard, witnesses [][][]int) erro
 			return fmt.Errorf("incorrect mutant/mode in shard %d", index)
 		}
 		ids := witnesses[variant][modeIndex]
-		if err := cssPrinterWitnessError(printerMutants[variant].name, unit.mode, ids); err != nil {
-			return err
+		if witnessError := cssPrinterWitnessError(printerMutants[variant].name, unit.mode, ids); witnessError != nil {
+			return witnessError
 		}
 		for _, id := range ids {
 			if id < 0 || id >= len(lines) {
-				return fmt.Errorf("mutant %d's %s witness %d is not in the corpus of %d", variant, unit.mode, id, len(lines))
+				return fmt.Errorf(
+					"mutant %d's %s witness %d is not in the corpus of %d",
+					variant,
+					unit.mode,
+					id,
+					len(lines),
+				)
 			}
 		}
 		ids = cssPrinterChosenWitnesses(lines, ids)
 		group := (variant+1)*2 + modeIndex
 		seen := map[int]bool{}
-		for _, c := range unit.cases {
-			id := c.id - group*len(lines)
-			if c.id < 0 || c.id/len(lines) != group || seen[id] || lines[id] != c.line {
-				return fmt.Errorf("incorrect, repeated or foreign case %d in mutant shard %d", c.id, index)
+		for _, cssCase := range unit.cases {
+			id := cssCase.id - group*len(lines)
+			if cssCase.id < 0 || cssCase.id/len(lines) != group || seen[id] || lines[id] != cssCase.line {
+				return fmt.Errorf("incorrect, repeated or foreign case %d in mutant shard %d", cssCase.id, index)
 			}
 			seen[id] = true
 		}
@@ -348,43 +408,44 @@ func cssModeUnion(lines []string, plan []cssModeShard, witnesses [][][]int) erro
 }
 
 // cssPrinterAllWitnesses reads every mutant's witness product.
-func cssPrinterAllWitnesses(t *testing.T) [][][]int {
-	t.Helper()
+func cssPrinterAllWitnesses(test *testing.T) [][][]int {
+	test.Helper()
 	var witnesses [][][]int
 	for variant := range printerMutants {
-		witnesses = append(witnesses, cssPrinterWitnesses(t, variant))
+		witnesses = append(witnesses, cssPrinterWitnesses(test, variant))
 	}
 	return witnesses
 }
 
-func TestCSSPrinterShardingCatchesDisagreement(t *testing.T) {
-	t.Parallel()
-	lines := cssPrinterCorpusLines(t)
-	witnesses := cssPrinterAllWitnesses(t)
+func TestCssPrinterShardingCatchesDisagreement(test *testing.T) {
+	test.Parallel()
+	lines := cssPrinterCorpusLines(test)
+	witnesses := cssPrinterAllWitnesses(test)
 	plan := cssModePlan(lines, witnesses)
-	if err := cssModeUnion(lines, plan, witnesses); err != nil {
-		t.Fatal(err)
+	if cssModeUnionError := cssModeUnion(lines, plan, witnesses); cssModeUnionError != nil {
+		test.Fatal(cssModeUnionError)
 	}
 	planted := 0
 	var caught []string
 	for id, unit := range plan {
-		var want, got strings.Builder
-		for _, c := range unit.cases {
-			fmt.Fprintf(&want, "case %d\n%s\n", c.id, c.line)
-			line := c.line
-			if c.id == planted {
+		var want strings.Builder
+		var got strings.Builder
+		for _, cssCase := range unit.cases {
+			fmt.Fprintf(&want, "case %d\n%s\n", cssCase.id, cssCase.line)
+			line := cssCase.line
+			if cssCase.id == planted {
 				line = "planted disagreement"
 			}
-			fmt.Fprintf(&got, "case %d\n%s\n", c.id, line)
+			fmt.Fprintf(&got, "case %d\n%s\n", cssCase.id, line)
 		}
 		if cssAgreement(run{stdout: []byte(got.String())}, want.String()) != nil {
 			caught = append(caught, fmt.Sprintf("shard-%03d", id))
 		}
 	}
 	if len(caught) != 1 || caught[0] != fmt.Sprintf("shard-%03d", cssPrinterOwner(lines[0], cssPrinterPartitions)) {
-		t.Fatalf("planted mode/case %d caught by %v, want exactly its hash owner", planted, caught)
+		test.Fatalf("planted mode/case %d caught by %v, want exactly its hash owner", planted, caught)
 	}
-	t.Logf("planted disagreement mode/case %d caught exactly by %s", planted, caught[0])
+	test.Logf("planted disagreement mode/case %d caught exactly by %s", planted, caught[0])
 	owner := cssPrinterOwner(lines[0], cssPrinterPartitions)
 	mutantShard := 2 * cssPrinterPartitions
 	foreign := 0
@@ -407,12 +468,16 @@ func TestCSSPrinterShardingCatchesDisagreement(t *testing.T) {
 		plan := cssModePlan(lines, witnesses)
 		plan[broken.shard].cases = broken.edit(plan[broken.shard].cases)
 		if cssModeUnion(lines, plan, witnesses) == nil {
-			t.Fatalf("%s accepted", broken.name)
+			test.Fatalf("%s accepted", broken.name)
 		}
 	}
 	empty := [][][]int{witnesses[0], witnesses[1], {{}, witnesses[2][1]}}
-	if err := cssModeUnion(lines, cssModePlan(lines, empty), empty); err == nil || !strings.Contains(err.Error(), "differs from Go nowhere") {
-		t.Fatalf("an empty witness set read as %v", err)
+	if cssModeUnionError := cssModeUnion(
+		lines,
+		cssModePlan(lines, empty),
+		empty,
+	); cssModeUnionError == nil || !strings.Contains(cssModeUnionError.Error(), "differs from Go nowhere") {
+		test.Fatalf("an empty witness set read as %v", cssModeUnionError)
 	}
 }
 
@@ -421,35 +486,35 @@ func TestCSSPrinterShardingCatchesDisagreement(t *testing.T) {
 // with "invalid cross-device link". There it copies the tree instead, files, directories and symbolic
 // links alike.
 func moveTree(source, destination string) error {
-	if err := os.Rename(source, destination); err == nil {
+	if renameError := os.Rename(source, destination); renameError == nil {
 		return nil
 	}
-	return filepath.WalkDir(source, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
+	return filepath.WalkDir(source, func(path string, entry fs.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
-		relative, err := filepath.Rel(source, path)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(source, path)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		target := filepath.Join(destination, relative)
-		info, err := entry.Info()
-		if err != nil {
-			return err
+		info, infoError := entry.Info()
+		if infoError != nil {
+			return infoError
 		}
 		switch {
 		case entry.IsDir():
 			return os.MkdirAll(target, info.Mode().Perm())
 		case entry.Type()&fs.ModeSymlink != 0:
-			link, err := os.Readlink(path)
-			if err != nil {
-				return err
+			link, readLinkError := os.Readlink(path)
+			if readLinkError != nil {
+				return readLinkError
 			}
 			return os.Symlink(link, target)
 		default:
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return err
+			data, readError := os.ReadFile(path)
+			if readError != nil {
+				return readError
 			}
 			return os.WriteFile(target, data, info.Mode().Perm())
 		}

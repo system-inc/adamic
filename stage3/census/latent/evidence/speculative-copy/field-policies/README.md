@@ -1,5 +1,7 @@
 # Build-checked speculative field policies
 
+Some records this page links were removed Dec 3 as dead evidence; they are in git history at stage3/census/latent/evidence/speculative-copy/field-policies/gate-proof.json, stage3/census/latent/evidence/speculative-copy/field-policies/piece-01.json.
+
 This follow-up completes the private-field rule for every exported IR struct field. The canonical field-by-field actions and reasons are in statecopy/ir_fields.go and statecopy/POLICY.md. The overlay build checks names, declared types and scalar immutability before generating either the Function fast copier or the general IR mutable-field indexes. There is no runtime Function field allowlist.
 
 The complete latent Go test tree passes. One guard requires an unnamed exported field to be refused as Function.AddedLater; the existing private-table guard requires Program.addedLater; the populated methodTables case still passes. The once-measured audit probe verified deep copying and preservation of aliases inside the cloned schema graph; it is historical behavioral evidence, not a current gate test.

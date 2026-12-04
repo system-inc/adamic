@@ -18,28 +18,57 @@ import (
 
 // Every translation unit is a separate product and test, including optional
 // runtime features. The inventory test makes adding a C file require an owner.
-func gccRuntimeUnit(t *testing.T, name string) string {
-	return gccRuntimeProduct(t, name, "")
+func gccRuntimeUnit(test *testing.T, name string) string {
+	return gccRuntimeProduct(test, name, "")
 }
 
-func gccRuntimeProduct(t *testing.T, name, mutant string) string {
-	t.Helper()
-	compiler := gccAuditCompiler(t)
-	files, flags, _, _, err := gccAuditRuntimeInputs(native_runtime.Options{Count: true, ProgramRegion: true})
-	if err != nil {
-		t.Fatal(err)
+func gccRuntimeProduct(test *testing.T, name, mutant string) string {
+	test.Helper()
+	compiler := gccAuditCompiler(test)
+	files, flags, _, _, gccAuditRuntimeInputsError := gccAuditRuntimeInputs(
+		native_runtime.Options{Count: true, ProgramRegion: true},
+	)
+	if gccAuditRuntimeInputsError != nil {
+		test.Fatal(gccAuditRuntimeInputsError)
 	}
 	// --target= is clang's, and gcc refuses it: a gcc portability build is the host's, so it names no triple.
-	flags = slices.DeleteFunc(flags, func(s string) bool {
-		return s == "-Wcast-function-type-strict" || s == "-Wno-self-assign" || s == "-Werror" || strings.HasPrefix(s, "-Werror=") || strings.HasPrefix(s, "--target=")
+	flags = slices.DeleteFunc(flags, func(flag string) bool {
+		return flag == "-Wcast-function-type-strict" ||
+			flag == "-Wno-self-assign" ||
+			flag == "-Werror" ||
+			strings.HasPrefix(flag, "-Werror=") ||
+			strings.HasPrefix(flag, "--target=")
 	})
-	flags = append(flags, "-Werror=array-bounds", "-Werror=maybe-uninitialized", "-Werror=stringop-overflow", "-Werror=infinite-recursion")
-	headers, err := native_runtime.HeadersRead(files, flags, compiler)
-	if err != nil {
-		t.Fatal(err)
+	flags = append(
+		flags,
+		"-Werror=array-bounds",
+		"-Werror=maybe-uninitialized",
+		"-Werror=stringop-overflow",
+		"-Werror=infinite-recursion",
+	)
+	headers, headersReadError := native_runtime.HeadersRead(files, flags, compiler)
+	if headersReadError != nil {
+		test.Fatal(headersReadError)
 	}
-	inputs := buildcache.Inputs{Name: "gcc-runtime-" + name + mutant, Files: []string{"go.mod", "internal/native_runtime/c", "bridge/tsgo/tsgo.h", "internal/native/gcc_runtime_test.go", "internal/native/gcc_units_test.go", "internal/native/gcc_invariants_test.go", "internal/native/native.go", "internal/native_runtime/options.go", "internal/native_runtime/library.go", "internal/native_runtime/target.go"}, Flags: native_runtime.PortableKeyParts(files, flags, compiler, headers), Toolchain: []string{buildcache.Tool(compiler, "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
+	inputs := buildcache.Inputs{
+		Name: "gcc-runtime-" + name + mutant,
+		Files: []string{
+			"go.mod",
+			"internal/native_runtime/c",
+			"bridge/tsgo/tsgo.h",
+			"internal/native/gcc_runtime_test.go",
+			"internal/native/gcc_units_test.go",
+			"internal/native/gcc_invariants_test.go",
+			"internal/native/native.go",
+			"internal/native_runtime/options.go",
+			"internal/native_runtime/library.go",
+			"internal/native_runtime/runtime_request.go",
+			"internal/native_runtime/target.go",
+		},
+		Flags:     native_runtime.PortableKeyParts(files, flags, compiler, headers),
+		Toolchain: []string{buildcache.Tool(compiler, "--version")},
+	}
+	return buildcache.Product(test, inputs, func(directory string) error {
 		found := false
 		for _, file := range files {
 			if file.Name == name {
@@ -62,49 +91,62 @@ func gccRuntimeProduct(t *testing.T, name, mutant string) string {
 				}
 			}
 			if strings.HasSuffix(file.Name, ".h") || file.Name == name {
-				if err := os.WriteFile(filepath.Join(directory, file.Name), file.Contents, 0600); err != nil {
-					return err
+				if writeError := os.WriteFile(
+					filepath.Join(directory, file.Name),
+					file.Contents,
+					0o600,
+				); writeError != nil {
+					return writeError
 				}
 			}
 		}
 		if !found {
 			return fmt.Errorf("runtime unit disappeared: %s", name)
 		}
-		args := append(append(slices.Clone(flags), native_runtime.PrefixMaps(directory, "/adamic-runtime")...), "-c", name, "-o", "unit.o")
-		command, release := boundedrun.Command(45*time.Second, compiler, args...)
+		arguments := append(
+			append(slices.Clone(flags), native_runtime.PrefixMaps(directory, "/adamic-runtime")...),
+			"-c",
+			name,
+			"-o",
+			"unit.o",
+		)
+		command, release := boundedrun.Command(45*time.Second, compiler, arguments...)
 		defer release()
 		command.Dir = directory
-		output, err := command.CombinedOutput()
+		output, combinedOutputError := command.CombinedOutput()
 		if mutant == "" {
-			if err != nil {
-				return fmt.Errorf("GCC %s: %w\n%s", name, err, output)
+			if combinedOutputError != nil {
+				return fmt.Errorf("GCC %s: %w\n%s", name, combinedOutputError, output)
 			}
 		} else {
 			diagnostic := gccMutantDiagnostic(mutant)
-			if err == nil || !strings.Contains(string(output), diagnostic) {
-				return fmt.Errorf("GCC mutant %s survived: %v\n%s", mutant, err, output)
+			if combinedOutputError == nil {
+				return fmt.Errorf("GCC mutant %s survived: it compiled\n%s", mutant, output)
+			}
+			if !strings.Contains(string(output), diagnostic) {
+				return fmt.Errorf("GCC mutant %s survived: %w\n%s", mutant, combinedOutputError, output)
 			}
 		}
-		return os.WriteFile(filepath.Join(directory, "diagnostics"), output, 0600)
+		return os.WriteFile(filepath.Join(directory, "diagnostics"), output, 0o600)
 	})
 }
 
-func checkGCCRuntimeUnit(t *testing.T, name string) {
-	t.Helper()
-	directory := gccRuntimeUnit(t, name)
-	diagnostics, err := os.ReadFile(filepath.Join(directory, "diagnostics"))
-	if err != nil {
-		t.Fatal(err)
+func checkGccRuntimeUnit(test *testing.T, name string) {
+	test.Helper()
+	directory := gccRuntimeUnit(test, name)
+	diagnostics, readError := os.ReadFile(filepath.Join(directory, "diagnostics"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if len(diagnostics) != 0 {
-		t.Logf("GCC advisory warnings for %s:\n%s", name, diagnostics)
+		test.Logf("GCC advisory warnings for %s:\n%s", name, diagnostics)
 	}
 }
-func TestGCCRuntimeInventory(t *testing.T) {
-	t.Parallel()
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		t.Fatal(err)
+func TestGccRuntimeInventory(test *testing.T) {
+	test.Parallel()
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	var names []string
 	for _, file := range files {
@@ -113,7 +155,11 @@ func TestGCCRuntimeInventory(t *testing.T) {
 		}
 	}
 	if !slices.Equal(names, gccRuntimeUnits) {
-		t.Fatalf("give each runtime C file its own audit product and test: got %v; pinned %v", names, gccRuntimeUnits)
+		test.Fatalf(
+			"give each runtime C file its own audit product and test: got %v; pinned %v",
+			names,
+			gccRuntimeUnits,
+		)
 	}
 }
 
@@ -130,85 +176,87 @@ func gccMutantDiagnostic(mutant string) string {
 	}
 	panic(mutant)
 }
-func checkGCCDiagnosticMutant(t *testing.T, name, mutant string) {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join(gccRuntimeProduct(t, name, mutant), "diagnostics"))
-	if err != nil {
-		t.Fatal(err)
+func checkGccDiagnosticMutant(test *testing.T, name, mutant string) {
+	test.Helper()
+	data, readError := os.ReadFile(filepath.Join(gccRuntimeProduct(test, name, mutant), "diagnostics"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	if !strings.Contains(string(data), gccMutantDiagnostic(mutant)) {
-		t.Fatalf("mutant not caught: %s", data)
+		test.Fatalf("mutant not caught: %s", data)
 	}
-	t.Logf("%s rejected: %s", mutant, gccMutantDiagnostic(mutant))
+	test.Logf("%s rejected: %s", mutant, gccMutantDiagnostic(mutant))
 }
-func TestProduct_GCCDiagnosticDTOAMutant(t *testing.T) {
-	t.Parallel()
-	gccRuntimeProduct(t, "dtoa.c", "DTOA")
+func TestProduct_GccDiagnosticDtoaMutant(test *testing.T) {
+	test.Parallel()
+	gccRuntimeProduct(test, "dtoa.c", "DTOA")
 }
-func TestProduct_GCCDiagnosticReductionMutant(t *testing.T) {
-	t.Parallel()
-	gccRuntimeProduct(t, "ieee754.c", "Reduction")
+func TestProduct_GccDiagnosticReductionMutant(test *testing.T) {
+	test.Parallel()
+	gccRuntimeProduct(test, "ieee754.c", "Reduction")
 }
-func TestProduct_GCCDiagnosticMapMutant(t *testing.T) {
-	t.Parallel()
-	gccRuntimeProduct(t, "map.c", "Map")
+func TestProduct_GccDiagnosticMapMutant(test *testing.T) {
+	test.Parallel()
+	gccRuntimeProduct(test, "map.c", "Map")
 }
-func TestProduct_GCCDiagnosticRecursionMutant(t *testing.T) {
-	t.Parallel()
-	gccRuntimeProduct(t, "ieee754.c", "recursion")
+func TestProduct_GccDiagnosticRecursionMutant(test *testing.T) {
+	test.Parallel()
+	gccRuntimeProduct(test, "ieee754.c", "recursion")
 }
-func TestGCCDiagnosticDTOAMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCDiagnosticMutant(t, "dtoa.c", "DTOA")
+func TestGccDiagnosticDtoaMutant(test *testing.T) {
+	test.Parallel()
+	checkGccDiagnosticMutant(test, "dtoa.c", "DTOA")
 }
-func TestGCCDiagnosticReductionMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCDiagnosticMutant(t, "ieee754.c", "Reduction")
+func TestGccDiagnosticReductionMutant(test *testing.T) {
+	test.Parallel()
+	checkGccDiagnosticMutant(test, "ieee754.c", "Reduction")
 }
-func TestGCCDiagnosticMapMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCDiagnosticMutant(t, "map.c", "Map")
+func TestGccDiagnosticMapMutant(test *testing.T) {
+	test.Parallel()
+	checkGccDiagnosticMutant(test, "map.c", "Map")
 }
-func TestGCCDiagnosticRecursionMutant(t *testing.T) {
-	t.Parallel()
-	checkGCCDiagnosticMutant(t, "ieee754.c", "recursion")
+func TestGccDiagnosticRecursionMutant(test *testing.T) {
+	test.Parallel()
+	checkGccDiagnosticMutant(test, "ieee754.c", "recursion")
 }
 
 // Match the existing portability tests' executable lookup and version query,
-// and require GNU GCC: clang under the gcc name is not this audit.
-func gccAuditCompiler(t *testing.T) string {
-	t.Helper()
+// and require `GNU` GCC: clang under the gcc name is not this audit.
+func gccAuditCompiler(test *testing.T) string {
+	test.Helper()
 	if goruntime.GOOS != "linux" {
-		t.Skip("GNU gcc audits run on Linux; macOS gcc is clang")
+		test.Skip("GNU gcc audits run on Linux; macOS gcc is clang")
 	}
-	compiler, err := exec.LookPath("gcc")
-	if err != nil {
-		t.Fatal(err)
+	compiler, lookPathError := exec.LookPath("gcc")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
 	command, release := boundedrun.Command(5*time.Second, compiler, "--version")
 	defer release()
-	version, err := command.CombinedOutput()
-	if err != nil || !strings.Contains(string(version), "Free Software Foundation") {
-		t.Fatalf("GNU GCC required: %v\n%s", err, version)
+	version, combinedOutputError := command.CombinedOutput()
+	if combinedOutputError != nil || !strings.Contains(string(version), "Free Software Foundation") {
+		test.Fatalf("GNU GCC required: %v\n%s", combinedOutputError, version)
 	}
 	return compiler
 }
 
 // Cover compiler-only regex and checker bridge bodies as well as emitter features.
-// The bridge ABI header is keyed and copied with the runtime, just as BuildTSGo does.
-func gccAuditRuntimeInputs(options native_runtime.Options) ([]native_runtime.RuntimeFile, []string, string, string, error) {
+// The bridge `ABI` header is keyed and copied with the runtime, just as BuildTsGo does.
+func gccAuditRuntimeInputs(
+	options native_runtime.Options,
+) ([]native_runtime.RuntimeFile, []string, string, string, error) {
 	var features []string
 	for _, feature := range native_runtime.RuntimeFeatures() {
 		features = append(features, "-D"+feature+"=1")
 	}
 	features = append(features, "-DADAMIC_REGEXP_RUNTIME_COMPILER=1", "-DADAMIC_TSGO=1")
-	files, flags, compiler, version, err := native_runtime.RuntimeInputs("", options, features)
-	if err != nil {
-		return nil, nil, "", "", err
+	files, flags, compiler, version, runtimeInputsError := native_runtime.RuntimeInputs("", options, features)
+	if runtimeInputsError != nil {
+		return nil, nil, "", "", runtimeInputsError
 	}
-	header, err := os.ReadFile("../../bridge/tsgo/tsgo.h")
-	if err != nil {
-		return nil, nil, "", "", err
+	header, readError := os.ReadFile("../../bridge/tsgo/tsgo.h")
+	if readError != nil {
+		return nil, nil, "", "", readError
 	}
 	files = append(files, native_runtime.RuntimeFile{Name: "tsgo.h", Contents: header})
 	return files, flags, compiler, version, nil

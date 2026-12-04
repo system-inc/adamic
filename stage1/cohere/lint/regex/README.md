@@ -20,17 +20,17 @@ all compile sites and source expressions, including each runtime option family;
 it cannot enumerate every possible user string. See [gaps.md](gaps.md) for the
 measured constructor and dialect blockers and the incomplete rule migrations.
 
-| Feature class | Table rows |
-| --- | ---: |
-| plain | 78 |
-| `(?i)` | 2 |
-| `(?s)` | 1 |
-| `(?m)` | 1 |
-| `\p{...}` | 0 fixed sites |
-| `\z` | 0 fixed sites |
-| `(?P<name>)` | 0 fixed sites |
-| dynamic expressions/options | 7 |
-| total | 89 |
+| Feature class               |    Table rows |
+| --------------------------- | ------------: |
+| plain                       |            78 |
+| `(?i)`                      |             2 |
+| `(?s)`                      |             1 |
+| `(?m)`                      |             1 |
+| `\p{...}`                   | 0 fixed sites |
+| `\z`                        | 0 fixed sites |
+| `(?P<name>)`                | 0 fixed sites |
+| dynamic expressions/options |             7 |
+| total                       |            89 |
 
 Go's ASCII whitespace becomes explicit classes, dot excludes only LF unless
 `(?s)` is active, end anchors use an absolute-end assertion, LF multiline anchors

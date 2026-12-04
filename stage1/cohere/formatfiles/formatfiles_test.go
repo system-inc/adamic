@@ -5,21 +5,14 @@
 package formatfiles
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/system-inc/adamic/internal/childguard"
 	"github.com/system-inc/adamic/internal/ir"
-	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/load"
 	"github.com/system-inc/adamic/internal/lower"
 )
@@ -31,7 +24,17 @@ const repository = "../../.."
 var portFiles = []string{"golang.ts", "disk.ts", "enumerate.ts", "main.ts"}
 
 // gitignoreFiles are the gitignore slice's files the port imports, copied beside it as ../gitignore.
-var gitignoreFiles = []string{"path.ts", "glob.ts", "gitignore.ts"}
+var gitignoreFiles = []string{
+	"path.ts",
+	"position_set.ts",
+	"glob.ts",
+	"strings.ts",
+	"source.ts",
+	"rule.ts",
+	"gitignore.ts",
+	"matcher.ts",
+	"patterns.ts",
+}
 
 // generatedSeed fixes the generated trees, so a failure names trees anyone can make again. Setting
 // COHERE_FORMATFILES_SEED asks for others, and COHERE_FORMATFILES_GENERATED for more or fewer of them.
@@ -53,20 +56,20 @@ var mutants = []mutant{
 	{
 		name: "Adamic files declined instead of held back",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.endsWith('.a') && base(path) !== '.a' && false) {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.endsWith('.a') && base(path) !== '.a' && false) {",
 	},
 	{
 		name: "a bare .a name held back as Adamic",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.endsWith('.a')) {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.endsWith('.a')) {",
 	},
 	{
 		name: "uppercase .A held back as Adamic",
 		file: "enumerate.ts",
-		from: "if (path.endsWith('.a') && base(path) !== '.a') {",
-		to:   "if (path.toLowerCase().endsWith('.a') && base(path) !== '.a') {",
+		from: "if(path.endsWith('.a') && base(path) !== '.a') {",
+		to:   "if(path.toLowerCase().endsWith('.a') && base(path) !== '.a') {",
 	},
 	// JavaScript's lowercasing for Go's: U+0130 becomes two characters, and Σ ending a word ς.
 	{
@@ -88,35 +91,35 @@ var mutants = []mutant{
 	{
 		name: "a link round a loop taken for nothing",
 		file: "disk.ts",
-		from: "if (!status.message.endsWith(': permission denied')) {",
-		to:   "if (status.message.endsWith(': no such file')) {",
+		from: "if(!status.message.endsWith(': permission denied')) {",
+		to:   "if(status.message.endsWith(': no such file')) {",
 	},
 	// The quoting's fast path missing DEL, or a quote, which a file's name can hold.
 	{
 		name: "DEL passed by the quoting's fast path",
 		file: "main.ts",
-		from: "if (unit < 0x20 || unit === 0x7f || unit === 0x22 || unit === 0x5c) {",
-		to:   "if (unit < 0x20 || unit === 0x22 || unit === 0x5c) {",
+		from: "if(unit < 0x20 || unit === 0x7f || unit === 0x22 || unit === 0x5c) {",
+		to:   "if(unit < 0x20 || unit === 0x22 || unit === 0x5c) {",
 	},
 	{
 		name: "a quote passed by the quoting's fast path",
 		file: "main.ts",
-		from: "if (unit < 0x20 || unit === 0x7f || unit === 0x22 || unit === 0x5c) {",
-		to:   "if (unit < 0x20 || unit === 0x7f || unit === 0x5c) {",
+		from: "if(unit < 0x20 || unit === 0x7f || unit === 0x22 || unit === 0x5c) {",
+		to:   "if(unit < 0x20 || unit === 0x7f || unit === 0x5c) {",
 	},
 	// A symbolic link to nothing taken for nothing, as fileStatus says, where Lstat finds the link.
 	{
 		name: "a link to nothing taken for nothing",
 		file: "disk.ts",
-		from: "if (listing.kind === 'Ok' && listing.names.includes(base(path))) {",
-		to:   "if (listing.kind === 'Ok' && listing.names.includes(base(path)) && listing.names.length < 0) {",
+		from: "if(listing.kind === 'Ok' && listing.names.includes(base(path))) {",
+		to:   "if(listing.kind === 'Ok' && listing.names.includes(base(path)) && listing.names.length < 0) {",
 	},
 	// filepath.Ext of a name ending in a dot is the dot; dropping it declines o. as (none).
 	{
 		name: "a trailing dot no extension",
 		file: "golang.ts",
-		from: "\t\t\treturn path.slice(index);",
-		to:   "\t\t\treturn index === path.length - 1 ? '' : path.slice(index);",
+		from: "            return path.slice(index);",
+		to:   "            return index === path.length - 1 ? '' : path.slice(index);",
 	},
 	// HasOwnRepository follows a .git link, as os.Stat does; a link to nothing is no repository.
 	{
@@ -129,129 +132,46 @@ var mutants = []mutant{
 	{
 		name: "a .prettierignore link to nothing let through",
 		file: "enumerate.ts",
-		from: "if (lstat(leftover).exists) {",
-		to:   "if (statExists(leftover)) {",
+		from: "if(lstat(leftover).exists) {",
+		to:   "if(statExists(leftover)) {",
 	},
-}
-
-// askedCases has cohere's side write every case, and Go cohere's answer to each, returning the cases
-// file's path and the answers.
-func askedCases(t *testing.T) (string, string) {
-	t.Helper()
-	seed := int64(generatedSeed)
-	var err error
-	if value := os.Getenv("COHERE_FORMATFILES_SEED"); value != "" {
-		if seed, err = strconv.ParseInt(value, 10, 64); err != nil {
-			t.Fatal(err)
-		}
-	}
-	generated := 400
-	if value := os.Getenv("COHERE_FORMATFILES_GENERATED"); value != "" {
-		if generated, err = strconv.Atoi(value); err != nil {
-			t.Fatal(err)
-		}
-	}
-	directory := t.TempDir()
-	casesPath := filepath.Join(directory, "cases.txt")
-	answersPath := filepath.Join(directory, "answers.txt")
-	// The trees live here, where the port walks them after cohere's side has laid them out; the
-	// directory is the test's own, so it outlives cohere's side and goes when the test ends.
-	scratch := filepath.Join(directory, "trees")
-	if err := os.Mkdir(scratch, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	cohereSide(t, map[string]any{"scratch": scratch, "seed": seed, "generated": generated, "cases": casesPath, "answers": answersPath})
-	answers, err := os.ReadFile(answersPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if keep := os.Getenv("ADAMIC_FORMATFILES_KEEP"); keep != "" {
-		cases, err := os.ReadFile(casesPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(keep, cases, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	t.Logf("seed %d, %d generated trees", seed, generated)
-	return casesPath, string(answers)
-}
-
-// cohereSide runs testdata/cohere_side_test.go inside cohere's formatfiles package, by overlay, with a
-// request.
-func cohereSide(t *testing.T, request map[string]any) {
-	t.Helper()
-	directory := t.TempDir()
-	requestPath := filepath.Join(directory, "request.json")
-	encoded, err := json.Marshal(request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(requestPath, encoded, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cohere, err := filepath.Abs(filepath.Join(repository, "cohere"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	side, err := filepath.Abs(filepath.Join("testdata", "cohere_side_test.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	packageDirectory := filepath.Join(cohere, "internal", "format", "format_files")
-	replace := map[string]string{filepath.Join(packageDirectory, "adamic_port_side_test.go"): side}
-	overlay, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	overlayPath := filepath.Join(directory, "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	command := bounded(t, "go", "test", "-count=1", "-overlay="+overlayPath, "-run=^TestAdamicPortCases$", "./internal/format/format_files")
-	command.Dir = cohere
-	command.Env = append(os.Environ(), "ADAMIC_PORT_REQUEST="+requestPath)
-	if output, err := combinedOutput(command); err != nil {
-		t.Fatalf("cohere's side: %v\n%s", err, output)
-	}
 }
 
 // portDirectory copies the port into a directory of its own, with a mutant applied when there is one,
 // and the gitignore slice it imports beside it, as it sits in the repository.
-func portDirectory(t *testing.T, applied *mutant) string {
-	t.Helper()
-	directory := t.TempDir()
+func portDirectory(test *testing.T, applied *mutant) string {
+	test.Helper()
+	directory := test.TempDir()
 	port := filepath.Join(directory, "formatfiles")
 	gitignore := filepath.Join(directory, "gitignore")
 	for _, made := range []string{port, gitignore} {
-		if err := os.Mkdir(made, 0o755); err != nil {
-			t.Fatal(err)
+		if createDirectoryError := os.Mkdir(made, 0o755); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
 		}
 	}
 	for _, name := range gitignoreFiles {
-		contents, err := os.ReadFile(filepath.Join("..", "gitignore", name))
-		if err != nil {
-			t.Fatal(err)
+		contents, readError := os.ReadFile(filepath.Join("..", "gitignore", name))
+		if readError != nil {
+			test.Fatal(readError)
 		}
-		if err := os.WriteFile(filepath.Join(gitignore, name), contents, 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(gitignore, name), contents, 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	for _, name := range portFiles {
-		contents, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
+		contents, readError := os.ReadFile(name)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		source := string(contents)
 		if applied != nil && applied.file == name {
 			if strings.Count(source, applied.from) != 1 {
-				t.Fatalf("the mutant %q must change exactly one place in %s", applied.name, name)
+				test.Fatalf("the mutant %q must change exactly one place in %s", applied.name, name)
 			}
 			source = strings.Replace(source, applied.from, applied.to, 1)
 		}
-		if err := os.WriteFile(filepath.Join(port, name), []byte(source), 0o644); err != nil {
-			t.Fatal(err)
+		if writeError := os.WriteFile(filepath.Join(port, name), []byte(source), 0o644); writeError != nil {
+			test.Fatal(writeError)
 		}
 	}
 	return port
@@ -264,7 +184,8 @@ func firstDifference(got string, want string) string {
 	}
 	gotLines, wantLines := strings.Split(got, "\n"), strings.Split(want, "\n")
 	for index := 0; index < len(gotLines) || index < len(wantLines); index++ {
-		var gotLine, wantLine string
+		var gotLine string
+		var wantLine string
 		if index < len(gotLines) {
 			gotLine = gotLines[index]
 		}
@@ -279,66 +200,15 @@ func firstDifference(got string, want string) string {
 }
 
 // lowered checks and lowers a program, failing the test with stage 0's refusal if it can't.
-func lowered(t *testing.T, path string) *ir.Program {
-	t.Helper()
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
+func lowered(test *testing.T, path string) *ir.Program {
+	test.Helper()
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatalf("Load: %v", loadError)
 	}
-	result, err := lower.Lower(context.Background(), program)
-	if err != nil {
-		t.Fatalf("Lower: %v", err)
+	result, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
+		test.Fatalf("Lower: %v", lowerError)
 	}
 	return result
-}
-
-// bounded prepares a child; execute and combinedOutput run it with progress-based guards.
-func bounded(t *testing.T, name string, arguments ...string) *exec.Cmd {
-	t.Helper()
-	// The child guard owns hang detection, including for Go test children.
-	if name == "go" && len(arguments) > 0 && arguments[0] == "test" {
-		arguments = append([]string{"test", "-timeout=0"}, arguments[1:]...)
-	}
-	return exec.Command(name, arguments...)
-}
-
-func combinedOutput(command *exec.Cmd) ([]byte, error) {
-	return childguard.CombinedOutput(command, childguard.Options{})
-}
-
-func execute(t *testing.T, environment []string, name string, arguments ...string) run {
-	t.Helper()
-	command := bounded(t, name, arguments...)
-	if environment != nil {
-		command.Env = append(os.Environ(), environment...)
-	}
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
-	command.Stderr = &stderr
-	err := childguard.Run(command, childguard.Options{})
-	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
-	}
-	return run{stdout: stdout.Bytes(), stderr: stderr.Bytes(), exitCode: command.ProcessState.ExitCode()}
-}
-
-// onNode runs a program's source on Node, through the oracle's runner, with its arguments.
-func onNode(t *testing.T, path string, arguments ...string) run {
-	t.Helper()
-	runner, err := filepath.Abs(filepath.Join(repository, "oracle", "node.mjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return execute(t, nil, "node", append([]string{"--disable-warning=ExperimentalWarning", runner, path}, arguments...)...)
-}
-
-// onJavaScriptBackend runs the lowered port through the JavaScript backend, on Node.
-func onJavaScriptBackend(t *testing.T, program *ir.Program, arguments ...string) run {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "program.mjs")
-	if err := os.WriteFile(path, []byte(javascript.JavaScript(program)), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return onNode(t, path, arguments...)
 }

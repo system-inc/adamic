@@ -10,8 +10,8 @@ import (
 )
 
 // The runtime reports its own bound so this test follows changes to the formatter's buffer.
-func TestNumberStringBound(t *testing.T) {
-	t.Parallel()
+func TestNumberStringBound(test *testing.T) {
+	test.Parallel()
 	values := []string{
 		"-1.2345678901234567e-308", "-2.2250738585072014e-308", "-5e-324",
 		"-1.7976931348623157e+308", "-0.0000012345678901234567", "-123456789012345680000",
@@ -38,39 +38,45 @@ int main(void) {
 	return 0;
 }
 `
-	binary := filepath.Join(t.TempDir(), "harness")
-	if err := Build(harness, binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(test.TempDir(), "harness")
+	if buildError := Build(harness, binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	input := strings.Join(values, "\n") + "\n"
-	native := strings.Split(strings.TrimSuffix(runWithInput(t, input, binary), "\n"), "\n")
-	oracle := strings.Split(strings.TrimSuffix(runWithInput(t, input, "node", "--eval", `for (const value of require('node:fs').readFileSync(0, 'utf8').trim().split('\n')) console.log(String(Number(value)));`), "\n"), "\n")
+	native := strings.Split(strings.TrimSuffix(runWithInput(test, input, binary), "\n"), "\n")
+	oracle := strings.Split(strings.TrimSuffix(runWithInput(
+		test,
+		input,
+		"node",
+		"--eval",
+		`for (const value of require('node:fs').readFileSync(0, 'utf8').trim().split('\n')) console.log(String(Number(value)));`,
+	), "\n"), "\n")
 	if len(native) != len(values)+1 || len(oracle) != len(values) {
-		t.Fatalf("got %d native and %d Node lines for %d values", len(native), len(oracle), len(values))
+		test.Fatalf("got %d native and %d Node lines for %d values", len(native), len(oracle), len(values))
 	}
-	bound, err := strconv.Atoi(native[0])
-	if err != nil {
-		t.Fatal(err)
+	bound, parseError := strconv.Atoi(native[0])
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	longest := 0
 	for index, value := range values {
 		text := native[index+1]
-		t.Logf("%s: native %q, Node %q, length %d", value, text, oracle[index], len(text))
+		test.Logf("%s: native %q, Node %q, length %d", value, text, oracle[index], len(text))
 		if text != oracle[index] {
-			t.Errorf("%s: native %q, Node %q", value, text, oracle[index])
+			test.Errorf("%s: native %q, Node %q", value, text, oracle[index])
 		}
 		// Number text is ascii, so each byte is one code unit.
 		for _, character := range text {
 			if character > 127 {
-				t.Fatalf("non-ascii number text %q", text)
+				test.Fatalf("non-ascii number text %q", text)
 			}
 		}
 		if len(text) > bound {
-			t.Errorf("%s: length %d exceeds bound %d", value, len(text), bound)
+			test.Errorf("%s: length %d exceeds bound %d", value, len(text), bound)
 		}
 		longest = max(longest, len(text))
 	}
 	if longest != bound {
-		t.Errorf("maximum length %d differs from bound %d", longest, bound)
+		test.Errorf("maximum length %d differs from bound %d", longest, bound)
 	}
 }

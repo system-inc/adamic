@@ -1,7 +1,8 @@
 // Package leakcheck is the one leak check every test of a native program runs: the oracle's fixtures,
 // its input fixtures, and each stage-1 port. No garbage collector means every reference the compiler
 // hands out has to come back, and this is where a missing release shows. Only a program that finished
-// is asked; one that panicked stopped holding what it held. Explicit process.exit is intentional teardown: the runtime reports it and releases nothing.
+// is asked; one that panicked stopped holding what it held. Explicit process.exit is intentional teardown: the runtime
+// reports it and releases nothing.
 //
 // It's a package of its own, not a _test.go file, because tests in one package can't import another
 // package's tests, and every caller has to run the same check, so a fix to it lands once.
@@ -38,18 +39,27 @@ import (
 )
 
 // CountsLine is the line a counted build writes last to stderr (runtime/count.c).
-var CountsLine = regexp.MustCompile(`(?m)^adamic: counts: allocations (\d+) frees (\d+) retains (\d+) releases (\d+) peak (\d+) regions (\d+)\n\z`)
+var CountsLine = regexp.MustCompile(
+	`(?m)^adamic: counts: allocations (\d+) frees (\d+) retains (\d+) releases (\d+) peak (\d+) regions (\d+)\n\z`,
+)
 
 // IntentionalExitLine is emitted only by the runtime exit primitive in counted/leak-check runs.
 var IntentionalExitLine = regexp.MustCompile(`(?m)^adamic: intentional exit: status (\d+)\n`)
+
+// runtimeRecords are the fixed records the runtime may write between an intentional exit's marker and its counts:
+// graph counters, the heap's released chunks (#vea9pph) and the weak collections' entries, never arbitrary
+// diagnostics.
+var runtimeRecords = regexp.MustCompile(
+	`^(adamic: graph counts: regions \d+ merges \d+\n)?(adamic: heap counts: released \d+\n)?(adamic: weak entries: live \d+ peak \d+\n)?`,
+)
 
 func intentionalExit(run Run) bool {
 	match := IntentionalExitLine.FindSubmatch(run.Stderr)
 	if match == nil {
 		return false
 	}
-	status, err := strconv.Atoi(string(match[1]))
-	if err != nil || status != run.ExitCode {
+	status, parseError := strconv.Atoi(string(match[1]))
+	if parseError != nil || status != run.ExitCode {
 		return false
 	}
 	// Only a terminal marker, optionally followed by the runtime's complete counts, is accepted.
@@ -57,10 +67,7 @@ func intentionalExit(run Run) bool {
 	if len(tail) == 0 {
 		return true
 	}
-	// Graph counters, the heap's released chunks (#vea9pph) and the weak collections' entries are fixed
-	// runtime records, never arbitrary diagnostics.
-	records := regexp.MustCompile(`^(adamic: graph counts: regions \d+ merges \d+\n)?(adamic: heap counts: released \d+\n)?(adamic: weak entries: live \d+ peak \d+\n)?`)
-	tail = records.ReplaceAll(tail, nil)
+	tail = runtimeRecords.ReplaceAll(tail, nil)
 	location := CountsLine.FindIndex(tail)
 	return location != nil && location[0] == 0 && location[1] == len(tail)
 }
@@ -114,8 +121,8 @@ func Check(program Program) (string, error) {
 				return native.Build(code, output, native_runtime.Options{Count: true})
 			}
 		}
-		if err := build(program.C, program.Counted); err != nil {
-			return "", err
+		if buildError := build(program.C, program.Counted); buildError != nil {
+			return "", buildError
 		}
 		counted := program.Execute(nil, program.Counted, arguments()...)
 		if report := Unbalanced(counted); report != "" {
@@ -130,13 +137,20 @@ func Check(program Program) (string, error) {
 		}
 		return string(report.Stdout), nil
 	case "linux":
-		report := program.Execute([]string{"ASAN_OPTIONS=detect_leaks=1", "ADAMIC_LEAK_CHECK=1"}, program.Sanitized, arguments()...)
+		report := program.Execute(
+			[]string{"ASAN_OPTIONS=detect_leaks=1", "ADAMIC_LEAK_CHECK=1"},
+			program.Sanitized,
+			arguments()...,
+		)
 		if intentionalExit(report) || report.ExitCode == 0 {
 			return "", nil
 		}
 		return fmt.Sprintf("exit %d\n%s", report.ExitCode, report.Stderr), nil
 	}
-	return "", fmt.Errorf("leakcheck: no leak check for %s: there's macOS's counted build and Linux's LeakSanitizer", runtime.GOOS)
+	return "", fmt.Errorf(
+		"leakcheck: no leak check for %s: there's macOS's counted build and Linux's LeakSanitizer",
+		runtime.GOOS,
+	)
 }
 
 // Unbalanced reads a counted run's counts and returns a report when the program finished holding heap
@@ -147,15 +161,19 @@ func Unbalanced(counted Run) string {
 		return ""
 	}
 	if counted.ExitCode != 0 || match == nil {
-		return fmt.Sprintf("the counted build didn't finish with its counts: exit %d, stderr %q", counted.ExitCode, counted.Stderr)
+		return fmt.Sprintf(
+			"the counted build didn't finish with its counts: exit %d, stderr %q",
+			counted.ExitCode,
+			counted.Stderr,
+		)
 	}
 	// Signed, so frees past allocations read as a negative leak. The digits matched \d+, so only a
 	// count past int64 fails to parse, and that is reported as what it is.
 	var counts [3]int64
 	for index, group := range []int{1, 2, 6} {
-		count, err := strconv.ParseInt(string(match[group]), 10, 64)
-		if err != nil {
-			return fmt.Sprintf("unreadable counts: %v", err)
+		count, parseError := strconv.ParseInt(string(match[group]), 10, 64)
+		if parseError != nil {
+			return fmt.Sprintf("unreadable counts: %v", parseError)
 		}
 		counts[index] = count
 	}
@@ -163,47 +181,54 @@ func Unbalanced(counted Run) string {
 	if allocations == frees+regions {
 		return ""
 	}
-	return fmt.Sprintf("heap values leaked: %d (allocations %d, frees %d, in regions %d)", allocations-frees-regions, allocations, frees, regions)
+	return fmt.Sprintf(
+		"heap values leaked: %d (allocations %d, frees %d, in regions %d)",
+		allocations-frees-regions,
+		allocations,
+		frees,
+		regions,
+	)
 }
 
 // Report is Check for a test that runs its program plainly from its own directory: every command
 // bounded by ten minutes, in a process group of its own that's killed when the deadline passes or the
 // test ends, and the counted build in the test's temporary directory. A check that can't run fails the
 // test.
-func Report(t testing.TB, code string, sanitized string, arguments ...string) string {
-	t.Helper()
-	report, err := Check(Program{
+func Report(test testing.TB, code string, sanitized string, arguments ...string) string {
+	test.Helper()
+	report, checkError := Check(Program{
 		C:         code,
 		Sanitized: sanitized,
-		Counted:   filepath.Join(t.TempDir(), "counted"),
+		Counted:   filepath.Join(test.TempDir(), "counted"),
 		Arguments: func() []string { return arguments },
 		Execute: func(environment []string, name string, arguments ...string) Run {
-			return bounded(t, environment, name, arguments...)
+			return bounded(test, environment, name, arguments...)
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
+	if checkError != nil {
+		test.Fatal(checkError)
 	}
 	return report
 }
 
 // bounded runs a command that can't outlive its test.
-func bounded(t testing.TB, environment []string, name string, arguments ...string) Run {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+func bounded(test testing.TB, environment []string, name string, arguments ...string) Run {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	command := exec.CommandContext(ctx, name, arguments...)
+	command := exec.CommandContext(timeoutContext, name, arguments...)
 	command.Cancel = func() error {
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	if environment != nil {
 		command.Env = append(os.Environ(), environment...)
 	}
-	var stdout, stderr bytes.Buffer
-	err := childguard.CaptureTo(ctx, command, &stdout, &stderr)
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	captureToError := childguard.CaptureTo(timeoutContext, command, &stdout, &stderr)
 	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
-		t.Fatalf("running %s: %v", name, err)
+	if captureToError != nil && !errors.As(captureToError, &exitError) {
+		test.Fatalf("running %s: %v", name, captureToError)
 	}
 	return Run{Stdout: stdout.Bytes(), Stderr: stderr.Bytes(), ExitCode: command.ProcessState.ExitCode()}
 }

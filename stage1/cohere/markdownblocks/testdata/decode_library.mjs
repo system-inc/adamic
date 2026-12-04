@@ -1,4 +1,5 @@
-// Expose and run the exact private decodeString function from the pinned fork in memory.
+// Expose and run the exact private decodeString function from the fork's markdown bundle in memory, given the bundles'
+// directory and the escaped inputs, to record its answers (grain30_decode_test.go, ADAMIC_RECORD_FORK).
 // Its implementation, constants and regex literals remain the original bundle's.
 import fs from 'node:fs';
 import vm from 'node:vm';

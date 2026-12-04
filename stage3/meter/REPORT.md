@@ -54,12 +54,12 @@ The audit command is `python3 /tmp/stage3-runner-audit.py`, with its summary in
 /tmp/stage3-runner-audit-gcalu7y1. Each Go test invocation ran to completion with
 stdout/stderr redirected to its own log, not piped.
 
-| Mutant | Named check and observed catch |
-| --- | --- |
-| Recorded Node stdout true\n changed by one byte to truf\n | TestFixtures/runner/03_return_true.a/node: recorded Node byte comparison failed; exit 1 |
-| Recorded Compiles changed to NotYet, diagnostic unchanged | TestFixtures/runner/03_return_true.a/stage0: gap changed: update status.json and check the native output; exit 1 |
+| Mutant                                                                                     | Named check and observed catch                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Recorded Node stdout true\n changed by one byte to truf\n                                  | TestFixtures/runner/03_return_true.a/node: recorded Node byte comparison failed; exit 1                                                              |
+| Recorded Compiles changed to NotYet, diagnostic unchanged                                  | TestFixtures/runner/03_return_true.a/stage0: gap changed: update status.json and check the native output; exit 1                                     |
 | Scratch runtime/string_build_impl.h changes ADAMIC_STRING("true") to ADAMIC_STRING("truf") | TestFixtures/runner/03_return_true.a/native: native versus Node byte comparison failed, native stdout truf\n, Node true\n; both exit 0, empty stderr |
-| Refused fixture's diagnostic appended with !, outcome unchanged | TestFixtures/runner/02_is_string.a/stage0: gap changed; exit 1 |
+| Refused fixture's diagnostic appended with !, outcome unchanged                            | TestFixtures/runner/02_is_string.a/stage0: gap changed; exit 1                                                                                       |
 
 The native mutant ran through a Go -overlay file used to rebuild the oracle hook.
 The live runtime was not edited. Node remained true\n, the stage0 outcome and
@@ -99,13 +99,13 @@ and filtered oracle gate passed (fixtures 2.115s, oracle 0.671s), log
 and functions.a, generic_functions.a and library_object_order.a. No full gate
 was attempted for this harness-only change.
 
-
 ## Landing runner follow-up
 
 The all-bucket Linux gate on origin/land/stage3 d9fc3df passes 173 fixtures
 in the supplied 11 status buckets: 0 fail, 0 skip, six native checks, 41.717s.
 The per-bucket table and complete commands are in ../fixtures/README.md;
-JSON counts are in runs/20261007T025701Z.runner-landing/fixtures.json.
+the JSON counts were removed Dec 3, in git history at
+stage3/meter/runs/20261007T025701Z.runner-landing/fixtures.json.
 Setup completed in 271s: Go ready 0s, clang/Node ready 0s, submodules ready 19s,
 build cache warm 271s; nproc 5, cgroup quota 400000/100000, 17.6 GB.
 Setup log: /tmp/stage3-landing-setup.log. Vet passes in
@@ -122,7 +122,6 @@ used -count=1 and redirected test output to files. Ordinary fixtures still use
 the unmodified oracle/node.mjs; the temporary transform runner follows the
 mode used by codex/flag-enums and codex/namespaces-tsc.
 
-
 ## Two-line meter follow-up
 
 Branched from origin/area/stage3 ce83c6a56b1b820a0fa77e440d98ccfacfcd192c.
@@ -132,7 +131,8 @@ one ordinary census binary. The compiler and both tree commits are recorded.
 Existing JSON fields remain the area observation; trees.main and trees.area
 contain both complete observations with the new checker measures.
 
-Completed fresh run: runs/20261007T053859Z.fVzNrN/report.md and report.json.
+Completed fresh run: 20261007T053859Z.fVzNrN, removed Dec 3, in git history at
+stage3/meter/runs/20261007T053859Z.fVzNrN/ (report.md and report.json).
 Main c01907a7036a22c2ea7ee686ed5fe4c6cd4bbc06: whole program 0/78,
 own file 22/78. Area 2a622d263fc4f1e8cad2f8498367c98f1e2f3712:
 whole program 1/79, own file 25/79. Area includes hostErrors.ts, absent from
@@ -164,11 +164,11 @@ but only dependency.a changes its own-file result, leaving main.a passing.
 
 Scratch report.py mutants were run independently without editing live code:
 
-| Mutant | Check that caught it |
-| --- | --- |
+| Mutant                                                  | Check that caught it                                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Own-file result copied from root's whole-program result | test_planted_diagnostic_changes_only_its_own_file and test_type_error_in_dependency_changes_only_dependency_own_file fail their attribution assertions |
-| Area census reused for main | test_pair_preserves_area_fields_and_prints_four_numbers_first fails the four-number comparison |
-| Malformed diagnostic format silently ignored | test_malformed_diagnostic_is_rejected fails because no ValueError is raised |
+| Area census reused for main                             | test_pair_preserves_area_fields_and_prints_four_numbers_first fails the four-number comparison                                                         |
+| Malformed diagnostic format silently ignored            | test_malformed_diagnostic_is_rejected fails because no ValueError is raised                                                                            |
 
 Every mutant returned nonzero solely from the expected assertion, without a
 setup error. Complete assertion traces are in mutants.log. Raw census JSONL
@@ -176,7 +176,6 @@ is retained locally compressed in main/area, excluded from Git as before.
 No compiler, runner, bucket fixture or adaptation was edited. The complete
 integration gate, native compiler execution and cron installation were not
 part of this meter-only change.
-
 
 ## Latent lowering meter follow-up
 
@@ -186,7 +185,8 @@ census with its scratch Go overlay, then runs it after each tree's ordinary
 checker census with LATENT_ASSERT_NO_OUTPUT=1. No production compiler files
 or latent tool files were edited, and no backend is invoked.
 
-Fresh run: runs/20261007T062959Z.tb10Z0/report.md and report.json.
+Fresh run: 20261007T062959Z.tb10Z0, removed Dec 3, in git history at
+stage3/meter/runs/20261007T062959Z.tb10Z0/ (report.md and report.json).
 Main b8fb957aa839a9e8cb0b54279dd9864fa317bd30: checker whole 0/78,
 own 22/78; latent NotYet 2059, Refused 2140.
 Area e39a299323cad76aea44ec71ca7b740130323d4c: checker whole 1/79,
@@ -239,7 +239,6 @@ passes remain outside this measurement. The full integration gate and native
 execution were not run for this meter-only change. No cron or messaging was
 installed, and only the named meter branch is pushed.
 
-
 Ownership addition: owners.json contains the supplied worker/branch assignments.
 Exact reason text wins over the longest prefix; the explicit "seen as" entry
 matches the phrase inside variance reasons. Unmatched rows print OWNER BLANK
@@ -252,7 +251,6 @@ a separate paired-report assertion checks Unowned precedes the latent tables.
 An independent scratch mutant claims an unmatched owner, and that test catches
 it only through the owner assertion. Prefix, variance and cross-kind grouping
 checks also pass. The ownership-aware suite passes all nineteen tests, no skips.
-
 
 Unowned refinement: the Markdown table now shows only reasons with at least
 10 unique sites on either tree, ordered by the larger per-tree total. The final
@@ -274,10 +272,10 @@ All twenty existing/new tests pass with both real census binaries enabled,
 log refinement-tests.log. The threshold test covers 9 sites on each tree
 (still omitted), 10 on either tree, a 6 NotYet plus 4 Refused total, sorting,
 and the exact tail summary; the full JSON list remains intact. A scratch
->=9 threshold mutant fails only that test's row-exclusion assertion, with
-trace in threshold-mutant.log. No census rerun or compiler change was needed
-for this presentation and ownership refinement.
 
+> =9 threshold mutant fails only that test's row-exclusion assertion, with
+> trace in threshold-mutant.log. No census rerun or compiler change was needed
+> for this presentation and ownership refinement.
 
 Final owner-family addition: enum reads now map to compiler/stage3-front using
 the enum declarations in both pinned measured compiler trees, including

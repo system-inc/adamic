@@ -111,11 +111,11 @@ fork outputs are [identifier_case_fork.txt](gaps/identifier_case_fork.txt).
 The test asserts both complete files and holds native construction to Go on all
 three, with source/backend/sanitizers/leaks. Identifier values differ as follows:
 
-| Label | Go identifier | Fork identifier |
-| --- | --- | --- |
-| straße | straße | strasse |
-| İ | i (U+0069) | i + U+0307 |
-| ΟΣ | οσ (U+03BF U+03C3) | ος (U+03BF U+03C2) |
+| Label  | Go identifier      | Fork identifier    |
+| ------ | ------------------ | ------------------ |
+| straße | straße             | strasse            |
+| İ      | i (U+0069)         | i + U+0307         |
+| ΟΣ     | οσ (U+03BF U+03C3) | ος (U+03BF U+03C2) |
 
 These witnesses use identical definition/reference labels, so both grammars
 resolve their references; the identifier fields still differ. They do not claim
@@ -131,26 +131,37 @@ compiler is invoked by `testdata/mdast_library.mjs <bundles> --error <name>`.
 Each complete Go/fork output pair is retained and asserted:
 
 Unclosed, Go:
+
 ```text
 Cannot close document, a token (`paragraph`) is still open
 ```
+
 Unclosed, fork:
+
 ```text
 Cannot close document, a token (`paragraph`, 1:1-1:1) is still open
 ```
+
 Not open, Go:
+
 ```text
 Cannot close `paragraph`: it’s not open
 ```
+
 Not open, fork:
+
 ```text
 Cannot close `paragraph` (1:1-1:1): it’s not open
 ```
+
 Mismatch, Go:
+
 ```text
 Cannot close `strong`: a different token (`paragraph`) is open
 ```
+
 Mismatch, fork:
+
 ```text
 Cannot close `strong` (1:1-1:1): a different token (`paragraph`, 1:1-1:1) is open
 ```
@@ -170,11 +181,12 @@ message mutants retain exit70/empty stdout and are caught only by stderr bytes.
 - `gaps/16_array_shift.ts`: Node prints `1` and `2`. Its direct receiver call
   now receives this exact Refused diagnostic (relative path shown):
 
-  ```text
-  gaps/16_array_shift.ts:2:16: Adamic 0.1 refuses inherited library member shift read as an own field; prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)
-  ```
+    ```text
+    gaps/16_array_shift.ts:2:16: Adamic 0.1 refuses inherited library member shift read as an own field; prototype members are not stored in an object's shape; call the method on its receiver, or wrap that call in an arrow (unbound-method)
+    ```
 
-  Production task-list removal keeps discarded splice(0,1).
+    Production task-list removal keeps discarded splice(0,1).
+
 - `gaps/17_long_optional_chain.ts`: Node prints `1`; lowering was NotYet,
   `an optional chain longer than one step`. Production checks the chunk then
   reads its text length. All three exact diagnostics and Node outputs are held.
@@ -226,8 +238,7 @@ backend, sanitized native and leaks pass the unchanged implementation.
 ### Missing-property key witness
 
 The two actual AstPath oracles differ outside normal Markdown child traversal.
-Starting at an empty root, call through `absent`, `children`, then numeric index
-0. The complete Go output is:
+Starting at an empty root, call through `absent`, `children`, then numeric index 0. The complete Go output is:
 
 ```text
 key="" present=false
@@ -554,7 +565,11 @@ that assertion so the report cannot silently become stale.
 `gaps/embedded_jsonc.md` is a minimal proving document. Go preserves the contents
 because `native/json.go` registers only `.json`, while embedded `jsonc` maps to
 `embedded.jsonc`. The fork formats it and inserts a trailing comma. One output
-cannot equal both. `gaps/embedded_flow.md` proves the Flow embedding difference:
+cannot equal both. Closed by cohere 7b2fc08a (December 1, 2026): `native/json.go`
+registers `.jsonc` for files and for embedding, so Go formats the fence as the
+fork does, trailing comma and all. Adamic's cohere pin holds it from aba50ec7 on,
+and since December 4, 2026 the preflight's named auto gaps leave out both jsonc
+documents. `gaps/embedded_flow.md` proves the Flow embedding difference:
 the native JavaScript path does not format that Flow program as the Babel/Flow
 printer in the fork does. These dependencies are outside this unit's territory.
 These auto-mode differences are historical witnesses, outside the agreed

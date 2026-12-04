@@ -42,19 +42,19 @@ process.stdout.write(out.join('\n') + '\n');
 
 // runWithInput runs a command on input and returns its stdout. Like the oracle's, the command can't
 // outlive its test: a deadline, its own process group, and the group killed when either ends.
-func runWithInput(t *testing.T, input string, name string, arguments ...string) string {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	t.Cleanup(cancel)
-	command := programCommand(ctx, "", name, arguments...)
+func runWithInput(test *testing.T, input string, name string, arguments ...string) string {
+	test.Helper()
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	test.Cleanup(cancel)
+	command := programCommand(timeoutContext, "", name, arguments...)
 	command.Cancel = func() error {
 		return syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
 	}
 	command.Stdin = strings.NewReader(input)
 	// Each stream read to its end, with no timer deciding when (childguard.Capture, #n3gk22h).
-	stdout, stderr, err := childguard.Capture(ctx, command)
-	if err != nil {
-		t.Fatalf("%s: %v\n%s", name, err, stderr)
+	stdout, stderr, captureError := childguard.Capture(timeoutContext, command)
+	if captureError != nil {
+		test.Fatalf("%s: %v\n%s", name, captureError, stderr)
 	}
 	return string(stdout)
 }

@@ -34,9 +34,9 @@ func GoModReplacements(content []byte) ([]Replacement, error) {
 	var replacements []Replacement
 	block := ""
 	for number, line := range strings.Split(string(content), "\n") {
-		tokens, err := goModTokens(line)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: %v", number+1, err)
+		tokens, goModTokensError := goModTokens(line)
+		if goModTokensError != nil {
+			return nil, fmt.Errorf("line %d: %w", number+1, goModTokensError)
 		}
 		var arguments []goModToken
 		switch {
@@ -88,13 +88,13 @@ func GoModReplacements(content []byte) ([]Replacement, error) {
 
 // ReadGoModReplacements is GoModReplacements of the go.mod at name.
 func ReadGoModReplacements(name string) ([]Replacement, error) {
-	content, err := os.ReadFile(name)
-	if err != nil {
-		return nil, err
+	content, readError := os.ReadFile(name)
+	if readError != nil {
+		return nil, readError
 	}
-	replacements, err := GoModReplacements(content)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %v", name, err)
+	replacements, goModReplacementsError := GoModReplacements(content)
+	if goModReplacementsError != nil {
+		return nil, fmt.Errorf("%s: %w", name, goModReplacementsError)
 	}
 	return replacements, nil
 }
@@ -123,44 +123,47 @@ func ReplacementDirectory(replacements []Replacement, module string) (string, er
 	case len(matches) > 1:
 		var found []string
 		for _, replacement := range matches {
-			found = append(found, fmt.Sprintf("%s %s => %s %s", replacement.ModulePath, replacement.ModuleVersion, replacement.ReplacementPath, replacement.ReplacementVersion))
+			found = append(found, fmt.Sprintf(
+				"%s %s => %s %s",
+				replacement.ModulePath,
+				replacement.ModuleVersion,
+				replacement.ReplacementPath,
+				replacement.ReplacementVersion,
+			))
 		}
-		return "", fmt.Errorf("%s is replaced %d times, by version: %s", module, len(matches), strings.Join(found, "; "))
+		return "", fmt.Errorf(
+			"%s is replaced %d times, by version: %s",
+			module,
+			len(matches),
+			strings.Join(found, "; "),
+		)
 	case matches[0].ReplacementVersion != "":
-		return "", fmt.Errorf("%s is replaced by the module %s %s, not a directory", module, matches[0].ReplacementPath, matches[0].ReplacementVersion)
+		return "", fmt.Errorf(
+			"%s is replaced by the module %s %s, not a directory",
+			module,
+			matches[0].ReplacementPath,
+			matches[0].ReplacementVersion,
+		)
 	}
 	return matches[0].ReplacementPath, nil
-}
-
-// A goModToken is one token of a go.mod line: its text, unquoted when it was a string, and whether it was one, since a
-// quoted ( or => is a path, never the punctuation or the arrow.
-type goModToken struct {
-	text        string
-	quoted      bool
-	punctuation bool
-}
-
-// is says whether the token is the punctuation mark mark.
-func (token goModToken) is(mark string) bool {
-	return token.punctuation && token.text == mark
 }
 
 // goModTokens is one go.mod line's tokens.
 func goModTokens(line string) ([]goModToken, error) {
 	var tokens []goModToken
 	for index := 0; index < len(line); {
-		switch c := line[index]; {
-		case c == ' ' || c == '\t' || c == '\r':
+		switch character := line[index]; {
+		case character == ' ' || character == '\t' || character == '\r':
 			index++
 		case strings.HasPrefix(line[index:], "//"):
 			return tokens, nil
-		case strings.ContainsRune("()[]{},", rune(c)):
-			tokens = append(tokens, goModToken{text: string(c), punctuation: true})
+		case strings.ContainsRune("()[]{},", rune(character)):
+			tokens = append(tokens, goModToken{text: string(character), punctuation: true})
 			index++
-		case c == '"' || c == '`':
+		case character == '"' || character == '`':
 			end := index + 1
-			for end < len(line) && line[end] != c {
-				if c == '"' && line[end] == '\\' {
+			for end < len(line) && line[end] != character {
+				if character == '"' && line[end] == '\\' {
 					end++
 				}
 				end++
@@ -168,15 +171,17 @@ func goModTokens(line string) ([]goModToken, error) {
 			if end >= len(line) {
 				return nil, fmt.Errorf("a string that doesn't end on its line")
 			}
-			unquoted, err := strconv.Unquote(line[index : end+1])
-			if err != nil {
-				return nil, err
+			unquoted, unquoteError := strconv.Unquote(line[index : end+1])
+			if unquoteError != nil {
+				return nil, unquoteError
 			}
 			tokens = append(tokens, goModToken{text: unquoted, quoted: true})
 			index = end + 1
 		default:
 			end := index
-			for end < len(line) && !strings.ContainsRune(" \t\r()[]{},", rune(line[end])) && !strings.HasPrefix(line[end:], "//") {
+			for end < len(line) &&
+				!strings.ContainsRune(" \t\r()[]{},", rune(line[end])) &&
+				!strings.HasPrefix(line[end:], "//") {
 				end++
 			}
 			tokens = append(tokens, goModToken{text: line[index:end]})

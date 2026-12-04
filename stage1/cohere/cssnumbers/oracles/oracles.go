@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/system-inc/adamic/internal/buildcache"
 	"github.com/system-inc/adamic/internal/childguard"
@@ -16,7 +17,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -25,11 +25,16 @@ const repository = "../../.."
 
 var oracleProducer bool
 
+var numbersEncode = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
+
 func EnableProductProduction() { oracleProducer = true }
 
 type Corpus struct{ Texts, Paths, Raw []string }
 
-func Enumerate(t *testing.T) Corpus { c := enumerateNumbers(t); return Corpus{c.texts, c.paths, c.raw} }
+func Enumerate(test *testing.T) Corpus {
+	corpus := enumerateNumbers(test)
+	return Corpus{corpus.texts, corpus.paths, corpus.raw}
+}
 
 type AnswerCase struct {
 	File  string
@@ -45,179 +50,187 @@ func BatchRanges(count int) [][2]int {
 }
 func BatchCases(corpus Corpus) []AnswerCase {
 	var cases []AnswerCase
-	for _, r := range BatchRanges(len(corpus.Texts)) {
-		cases = append(cases, AnswerCase{fmt.Sprintf("batch-%06d-%06d.txt", r[0], r[1]-1), Input(corpus.Texts[r[0]:r[1]])})
+	for _, batchRange := range BatchRanges(len(corpus.Texts)) {
+		cases = append(
+			cases,
+			AnswerCase{
+				fmt.Sprintf("batch-%06d-%06d.txt", batchRange[0], batchRange[1]-1),
+				Input(corpus.Texts[batchRange[0]:batchRange[1]]),
+			},
+		)
 	}
 	return cases
 }
 func RawCases(corpus Corpus) []AnswerCase {
 	var cases []AnswerCase
-	for i, text := range corpus.Raw {
-		for _, p := range []string{"d", "s"} {
-			cases = append(cases, AnswerCase{fmt.Sprintf("raw-%06d-%s.txt", i, p), []byte(p + numbersEncode.Replace(text) + "\n")})
+	for index, text := range corpus.Raw {
+		for _, prefix := range []string{"d", "s"} {
+			cases = append(
+				cases,
+				AnswerCase{
+					fmt.Sprintf("raw-%06d-%s.txt", index, prefix),
+					[]byte(prefix + numbersEncode.Replace(text) + "\n"),
+				},
+			)
 		}
 	}
 	return cases
 }
 func AnswerProductInputs(name, identity, tool string, files []string, cases []AnswerCase) Inputs {
 	hash := sha256.New()
-	for _, c := range cases {
-		fmt.Fprintf(hash, "%s %d\n", c.File, len(c.Input))
-		hash.Write(c.Input)
+	for _, answerCase := range cases {
+		fmt.Fprintf(hash, "%s %d\n", answerCase.File, len(answerCase.Input))
+		hash.Write(answerCase.Input)
 	}
+	productName := name
+	productFiles := files
 	if name == "Go batch oracle answers" || name == "Go raw oracle answers" {
-		name += " oracle-owner-v1"
-		files = append(append([]string{}, files...), "oracles/oracles.go")
+		productName = name + " oracle-owner-v1"
+		productFiles = append(append([]string{}, files...), "oracles/oracles.go", "oracles/answer_product.go")
 	}
-	return Inputs{Name: name, Files: append([]string{"setup_products_test.go"}, files...), Flags: []string{identity, fmt.Sprintf("cases-sha256=%x", hash.Sum(nil))}, Toolchain: tool}
+	return Inputs{
+		Name:      productName,
+		Files:     append([]string{"setup_products_test.go"}, productFiles...),
+		Flags:     []string{identity, fmt.Sprintf("cases-sha256=%x", hash.Sum(nil))},
+		Toolchain: tool,
+	}
 }
-func runOracle(t *testing.T, binary string, args []string, input []byte, path string, bounded bool) ([]byte, error) {
-	if err := os.WriteFile(path, input, 0644); err != nil {
-		return nil, err
+func runOracle(
+	test *testing.T,
+	binary string,
+	arguments []string,
+	input []byte,
+	path string,
+	bounded bool,
+) (answers []byte, runError error) {
+	if writeError := os.WriteFile(path, input, 0o644); writeError != nil {
+		return nil, writeError
 	}
-	defer os.Remove(path)
-	var ctx context.Context
+	// The input is written inside the product directory being built, so one left behind would be kept in the product.
+	defer func() {
+		if removeError := os.Remove(path); removeError != nil {
+			answers = nil
+			removal := fmt.Errorf("removing oracle input %s: %w", filepath.Base(path), removeError)
+			runError = errors.Join(runError, removal)
+		}
+	}()
+	var oracleContext context.Context
 	var cancel context.CancelFunc
 	if bounded {
-		ctx, cancel = context.WithTimeout(context.Background(), 90*time.Second)
+		oracleContext, cancel = context.WithTimeout(context.Background(), 90*time.Second)
 	} else {
-		ctx, cancel = context.WithCancel(context.Background())
+		oracleContext, cancel = context.WithCancel(context.Background())
 	}
 	defer cancel()
-	command := toolchain.CommandContextIn(ctx, "", binary, append(append([]string{}, args...), path)...)
+	command := toolchain.CommandContextIn(oracleContext, "", binary, append(append([]string{}, arguments...), path)...)
 	command.Env = nil
-	var stdout, stderr []byte
-	var err error
+	var stdout []byte
+	var stderr []byte
+	var oracleError error
 	if bounded {
 		// One case reads through childguard.Capture, to its end with no timer deciding when: exec's copying under
 		// a one-second WaitDelay reported exec.ErrWaitDelay whenever the reads hadn't reached EOF a second after the
 		// oracle exited, so a case that had finished could fail its product under load (#n3gk22h's shape). Its 90 s
 		// deadline ends a hung case before childguard.Run's windows (two minutes of silence, thirty before the first
 		// byte) could.
-		stdout, stderr, err = childguard.Capture(ctx, command)
+		stdout, stderr, oracleError = childguard.Capture(oracleContext, command)
 	} else {
 		// The whole corpus keeps childguard.Run's two-minute stall guard, shorter than the 600 s Loom gives a
 		// product unit, since the oracle prints a line per case. With no WaitDelay exec reads both streams to their
 		// end, and the oracle starts no process that could hold them open after it exits.
-		var output, diagnostics bytes.Buffer
+		var output bytes.Buffer
+		var diagnostics bytes.Buffer
 		command.Stdout, command.Stderr = &output, &diagnostics
-		err = childguard.Run(command, childguard.Options{})
+		oracleError = childguard.Run(command, childguard.Options{})
 		stdout, stderr = output.Bytes(), diagnostics.Bytes()
 	}
-	if err != nil || len(stderr) != 0 {
-		return nil, fmt.Errorf("oracle on %s: %v; %s", filepath.Base(path), err, stderr)
+	if oracleError != nil {
+		return nil, fmt.Errorf("oracle on %s: %w; %s", filepath.Base(path), oracleError, stderr)
+	}
+	if len(stderr) != 0 {
+		return nil, fmt.Errorf("oracle on %s: %s", filepath.Base(path), stderr)
 	}
 	return stdout, nil
 }
-func FullAnswers(t *testing.T, binary string, args []string, data []byte, identity string) []byte {
-	t.Helper()
-	in := CacheInputs(t, Inputs{Name: "Go oracle answers oracle-owner-v1", Files: []string{"testdata/library.mjs", "oracles/oracles.go"}, Flags: []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))}, Toolchain: buildcache.Tool("node", "--version")})
-	dir := buildcache.Product(t, in, func(dir string) error {
+func FullAnswers(test *testing.T, binary string, arguments []string, data []byte, identity string) []byte {
+	test.Helper()
+	in := CacheInputs(test, Inputs{
+		Name:      "Go oracle answers oracle-owner-v1",
+		Files:     []string{"testdata/library.mjs", "oracles/oracles.go", "oracles/answer_product.go"},
+		Flags:     []string{identity, fmt.Sprintf("input-sha256=%x", sha256.Sum256(data))},
+		Toolchain: buildcache.Tool("node", "--version"),
+	})
+	dir := buildcache.Product(test, in, func(dir string) error {
 		if !oracleProducer {
 			return fmt.Errorf("settle the Go full-answer owner first")
 		}
-		out, err := runOracle(t, binary, args, data, filepath.Join(dir, "input.txt"), false)
-		if err != nil {
-			return err
+		out, runOracleError := runOracle(test, binary, arguments, data, filepath.Join(dir, "input.txt"), false)
+		if runOracleError != nil {
+			return runOracleError
 		}
-		return os.WriteFile(filepath.Join(dir, "answers.txt"), out, 0644)
+		return os.WriteFile(filepath.Join(dir, "answers.txt"), out, 0o644)
 	})
-	out, err := os.ReadFile(filepath.Join(dir, "answers.txt"))
-	if err != nil {
-		t.Fatal(err)
+	out, readError := os.ReadFile(filepath.Join(dir, "answers.txt"))
+	if readError != nil {
+		test.Fatal(readError)
 	}
 	return out
 }
 
-type answerProduct struct {
-	once      sync.Once
-	directory string
-	err       error
-}
-
 var batchAnswers, rawAnswers answerProduct
 
-func answersDirectory(t *testing.T, state *answerProduct, name, binary, identity string, cases []AnswerCase) string {
-	t.Helper()
-	state.once.Do(func() {
-		state.err = fmt.Errorf("answer product: %s stopped before its lookup; its log has the failure", t.Name())
-		in := CacheInputs(t, AnswerProductInputs(name, identity, runtime.Version(), nil, cases))
-		state.directory, state.err = buildcache.Get(in, func(dir string) error {
-			if !oracleProducer {
-				return fmt.Errorf("settle the Go answer owner first")
-			}
-			pending := make(chan AnswerCase)
-			failures := make(chan error, len(cases))
-			var workers sync.WaitGroup
-			for range runtime.GOMAXPROCS(0) {
-				workers.Add(1)
-				go func() {
-					defer workers.Done()
-					for c := range pending {
-						out, err := runOracle(t, binary, nil, c.Input, filepath.Join(dir, c.File+".input"), true)
-						if err == nil {
-							err = os.WriteFile(filepath.Join(dir, c.File), out, 0644)
-						}
-						if err != nil {
-							failures <- err
-						}
-					}
-				}()
-			}
-			for _, c := range cases {
-				pending <- c
-			}
-			close(pending)
-			workers.Wait()
-			close(failures)
-			return <-failures
-		})
-		if state.err != nil {
-			state.err = fmt.Errorf("%s: %w", in.Name, state.err)
-		}
-	})
-	if state.err != nil {
-		t.Fatal(state.err)
-	}
-	return state.directory
+func BatchAnswers(test *testing.T, binary, identity string, cases []AnswerCase) string {
+	return batchAnswers.answersDirectory(test, "Go batch oracle answers", binary, identity, cases)
 }
-func BatchAnswers(t *testing.T, binary, identity string, cases []AnswerCase) string {
-	return answersDirectory(t, &batchAnswers, "Go batch oracle answers", binary, identity, cases)
-}
-func RawAnswers(t *testing.T, binary, identity string, cases []AnswerCase) string {
-	return answersDirectory(t, &rawAnswers, "Go raw oracle answers", binary, identity, cases)
+func RawAnswers(test *testing.T, binary, identity string, cases []AnswerCase) string {
+	return rawAnswers.answersDirectory(test, "Go raw oracle answers", binary, identity, cases)
 }
 
 type numbersCorpus struct{ texts, paths, raw []string }
 
-func enumerateNumbers(t *testing.T) numbersCorpus {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+var cssAuditNumberInputs = []string{"\u00801.000px"}
+
+func enumerateNumbers(test *testing.T) numbersCorpus {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
 	var texts []string
-	paths := corpusfiles.Upstream(t, filepath.Join(root, "cohere"), corpusfiles.CohereCommit, []string{"internal/format/css/testdata/prettier", "internal/lint/rules/tailwind"}, []string{"*.css", "*.scss", "*.less"})
+	paths := corpusfiles.Upstream(
+		test,
+		filepath.Join(root, "cohere"),
+		corpusfiles.CohereCommit,
+		[]string{"internal/format/css/testdata/prettier", "internal/typescript_language/rules/tailwind"},
+		[]string{"*.css", "*.scss", "*.less"},
+	)
 	for _, path := range paths {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
+		data, readError := os.ReadFile(path)
+		if readError != nil {
+			test.Fatal(readError)
 		}
 		texts = append(texts, string(data))
 	}
 	files := len(texts)
 	alphabet := []string{"a", "0", "1", ".", "e", "-", "\"", "\\"}
 	var generate func(string, int)
-	generate = func(s string, n int) {
-		texts = append(texts, s)
-		if n > 0 {
-			for _, c := range alphabet {
-				generate(s+c, n-1)
+	generate = func(text string, depth int) {
+		texts = append(texts, text)
+		if depth > 0 {
+			for _, letter := range alphabet {
+				generate(text+letter, depth-1)
 			}
 		}
 	}
 	generate("", 5)
-	texts = append(texts, "\r\t\u2028\u2029", strings.Repeat("'😀\\\"x' ", 10000), "'never closed\\", `"\'"`, "\x00'null'")
+	texts = append(
+		texts,
+		"\r\t\u2028\u2029",
+		strings.Repeat("'😀\\\"x' ", 10000),
+		"'never closed\\",
+		`"\'"`,
+		"\x00'null'",
+	)
 	for _, mantissa := range []string{"0", "01", ".0", ".00100", "1.", "1.000", "12.34000"} {
 		for _, exponent := range []string{"", "e0", "E+000", "e-000", "e+001", "e-002", "E00020", "e+", "e-"} {
 			for _, unit := range strings.Split("|n|EM|Q|HZ|kHZ|px|cQmAX|unknown|foo|é|Σ|İ", "|") {
@@ -227,49 +240,69 @@ func enumerateNumbers(t *testing.T) numbersCorpus {
 			}
 		}
 	}
-	for _, unit := range strings.Split("em|rem|ex|rex|cap|rcap|ch|rch|ic|ric|lh|rlh|vw|svw|lvw|dvw|vh|svh|lvh|dvh|vi|svi|lvi|dvi|vb|svb|lvb|dvb|vmin|svmin|lvmin|dvmin|vmax|svmax|lvmax|dvmax|cm|mm|Q|in|pt|pc|px|deg|grad|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx|x|cqw|cqh|cqi|cqb|cqmin|cqmax|fr", "|") {
+	for _, unit := range strings.Split(
+		"em|rem|ex|rex|cap|rcap|ch|rch|ic|ric|lh|rlh|vw|svw|lvw|dvw|vh|svh|lvh|dvh|vi|svi|lvi|dvi|vb|svb|lvb|dvb|vmin|svmin|lvmin|dvmin|vmax|svmax|lvmax|dvmax|cm|mm|Q|in|pt|pc|px|deg|grad|rad|turn|s|ms|Hz|kHz|dpi|dpcm|dppx|x|cqw|cqh|cqi|cqb|cqmin|cqmax|fr",
+		"|",
+	) {
 		texts = append(texts, ".1000E+002"+strings.ToUpper(unit))
 	}
 	texts = append(texts, cssAuditNumberInputs...)
-	texts = append(texts, "'1.000px'", "1.000unknown", "a1.000px", "😀1.000px", strings.Repeat(".000100E-002KHZ ", 10000))
+	texts = append(
+		texts,
+		"'1.000px'",
+		"1.000unknown",
+		"a1.000px",
+		"😀1.000px",
+		strings.Repeat(".000100E-002KHZ ", 10000),
+	)
 	raw := append(append([]string{}, texts[:files]...), "", "a", "a\n", "a\r\n\n", "'😀'", "\"\\'\"")
 	return numbersCorpus{texts: texts, paths: paths, raw: raw}
 }
 
-var cssAuditNumberInputs = []string{"\u00801.000px"}
-
-func Printer(t *testing.T) string {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func Printer(test *testing.T) string {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	bridge, _ := filepath.Abs("testdata/bridge.go")
-	driver, _ := filepath.Abs("testdata/go_driver.go")
+	bridge, bridgePathError := filepath.Abs("testdata/bridge.go")
+	if bridgePathError != nil {
+		test.Fatal(bridgePathError)
+	}
+	driver, driverPathError := filepath.Abs("testdata/go_driver.go")
+	if driverPathError != nil {
+		test.Fatal(driverPathError)
+	}
 	cohere := filepath.Join(root, "cohere")
 	mainPath := filepath.Join(cohere, "cmd/adamic_stage_one/main.go")
-	overlay, err := json.Marshal(map[string]any{"Replace": map[string]string{
+	overlay, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{
 		filepath.Join(cohere, "internal/format/css/adamic_stage_one.go"): bridge,
 		mainPath: driver,
 	}})
-	if err != nil {
-		t.Fatal(err)
+	if encodeError != nil {
+		test.Fatal(encodeError)
 	}
 	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	overlayPath := filepath.Join(t.TempDir(), "overlay.json")
-	if err := os.WriteFile(overlayPath, overlay, 0644); err != nil {
-		t.Fatal(err)
+	overlayPath := filepath.Join(test.TempDir(), "overlay.json")
+	if writeError := os.WriteFile(overlayPath, overlay, 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
 	const output = "go-printer-oracle-owner-v1"
-	args := []string{"-overlay=" + overlayPath}
+	arguments := []string{"-overlay=" + overlayPath}
 	if oracleProducer {
-		return buildcache.GoBuildIn(t, "cohere", output, mainPath, args)
+		return buildcache.GoBuildIn(test, "cohere", output, mainPath, arguments)
 	}
-	inputs, err := buildcache.GoBuildInInputs("cohere", output, mainPath, args, nil)
-	if err != nil {
-		t.Fatal(err)
+	inputs, goBuildInInputsError := buildcache.GoBuildInInputs("cohere", output, mainPath, arguments, nil)
+	if goBuildInInputsError != nil {
+		test.Fatal(goBuildInInputsError)
 	}
-	directory := buildcache.BuiltElsewhere(t, output, inputs, "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle", func(string) error { return fmt.Errorf("settle the printer owner first") })
+	directory := buildcache.BuiltElsewhere(
+		test,
+		output,
+		inputs,
+		"stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle",
+		func(string) error { return fmt.Errorf("settle the printer owner first") },
+	)
 	return filepath.Join(directory, output)
 }
 
@@ -283,31 +316,37 @@ func Input(texts []string) []byte {
 	return []byte(input.String())
 }
 
-var numbersEncode = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
-
-func CacheInputs(t *testing.T, inputs Inputs) buildcache.Inputs {
-	t.Helper()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func CacheInputs(test *testing.T, inputs Inputs) buildcache.Inputs {
+	test.Helper()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	keyed := buildcache.Inputs{Name: "cssnumbers " + inputs.Name, Flags: append([]string{}, inputs.Flags...), Toolchain: []string{inputs.Toolchain, buildcache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH}}
-	keyed.Files = append(keyed.Files, "stage1/cohere/cssnumbers/shards_test.go", "stage1/cohere/cssnumbers/port_test.go")
+	keyed := buildcache.Inputs{
+		Name:      "cssnumbers " + inputs.Name,
+		Flags:     append([]string{}, inputs.Flags...),
+		Toolchain: []string{inputs.Toolchain, buildcache.Tool("go", "version"), runtime.GOOS + "/" + runtime.GOARCH},
+	}
+	keyed.Files = append(
+		keyed.Files,
+		"stage1/cohere/cssnumbers/shards_test.go",
+		"stage1/cohere/cssnumbers/port_test.go",
+	)
 	keyed.Flags = append(keyed.Flags, "ADAMIC_NATIVE_SPLIT="+os.Getenv("ADAMIC_NATIVE_SPLIT"))
 
 	for _, name := range inputs.Files {
-		absolute, err := filepath.Abs(name)
-		if err != nil {
-			t.Fatal(err)
+		absolute, absolutePathError := filepath.Abs(name)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		relative, err := filepath.Rel(root, absolute)
-		if err != nil {
-			t.Fatal(err)
+		relative, relativePathError := filepath.Rel(root, absolute)
+		if relativePathError != nil {
+			test.Fatal(relativePathError)
 		}
 		if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			content, err := os.ReadFile(name)
-			if err != nil {
-				t.Fatal(err)
+			content, readError := os.ReadFile(name)
+			if readError != nil {
+				test.Fatal(readError)
 			}
 			logical := filepath.Base(name)
 			if filepath.Ext(name) == ".ts" {
@@ -332,12 +371,12 @@ type Inputs struct {
 	Toolchain string
 }
 
-func Identity(t *testing.T, path string) string {
-	t.Helper()
+func Identity(test *testing.T, path string) string {
+	test.Helper()
 	hash := sha256.New()
-	err := filepath.WalkDir(path, func(name string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
+	walkError := filepath.WalkDir(path, func(name string, entry os.DirEntry, pathError error) error {
+		if pathError != nil {
+			return pathError
 		}
 		if entry.IsDir() {
 			if entry.Name() == ".git" {
@@ -345,19 +384,19 @@ func Identity(t *testing.T, path string) string {
 			}
 			return nil
 		}
-		content, err := os.ReadFile(name)
-		if err != nil {
-			return err
+		content, readError := os.ReadFile(name)
+		if readError != nil {
+			return readError
 		}
-		relative, err := filepath.Rel(path, name)
-		if err != nil {
-			return err
+		relative, relativePathError := filepath.Rel(path, name)
+		if relativePathError != nil {
+			return relativePathError
 		}
 		fmt.Fprintf(hash, "%s\x00%x\n", filepath.ToSlash(relative), sha256.Sum256(content))
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if walkError != nil {
+		test.Fatal(walkError)
 	}
 	return fmt.Sprintf("oracle-content-sha256=%x", hash.Sum(nil))
 }

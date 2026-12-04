@@ -21,44 +21,51 @@ import (
 // 10,485,750 regions and 0.83 times.
 
 // suspensionProgram lowers source as main.a.
-func suspensionProgram(t *testing.T, source string) *ir.Program {
-	t.Helper()
-	return suspensionProgramAs(t, source, "main.a")
+func suspensionProgram(test *testing.T, source string) *ir.Program {
+	test.Helper()
+	return suspensionProgramAs(test, source, "main.a")
 }
 
 // suspensionProgramAs lowers source as the file named.
-func suspensionProgramAs(t *testing.T, source, name string) *ir.Program {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
-		t.Fatal(err)
+func suspensionProgramAs(test *testing.T, source, name string) *ir.Program {
+	test.Helper()
+	path := filepath.Join(test.TempDir(), name)
+	if writeError := os.WriteFile(path, []byte(source), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(context.Background(), loaded)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	return program
 }
 
 // suspensionRun builds program sanitized and runs it, failing unless it prints want and exits 0
 // with nothing on stderr: ASan's report of a read of a freed region is that stderr.
-func suspensionRun(t *testing.T, program *ir.Program, want string) {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "native")
-	if err := Build(C(program), binary, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+func suspensionRun(test *testing.T, program *ir.Program, want string) {
+	test.Helper()
+	binary := filepath.Join(test.TempDir(), "native")
+	if buildError := Build(C(program), binary, native_runtime.Options{Sanitize: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
 	command := exec.Command(binary)
 	command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1", "UBSAN_OPTIONS=halt_on_error=1")
-	var out, errs bytes.Buffer
+	var out bytes.Buffer
+	var errs bytes.Buffer
 	command.Stdout, command.Stderr = &out, &errs
-	err := command.Run()
-	if err != nil || out.String() != want || errs.Len() != 0 {
-		t.Fatalf("native: %v, stdout %q, stderr %q; want exit 0 and %q, as Node prints", err, out.String(), errs.String(), want)
+	runError := command.Run()
+	if runError != nil || out.String() != want || errs.Len() != 0 {
+		test.Fatalf(
+			"native: %v, stdout %q, stderr %q; want exit 0 and %q, as Node prints",
+			runError,
+			out.String(),
+			errs.String(),
+			want,
+		)
 	}
 }
 
@@ -69,21 +76,23 @@ func statementsOf(body []ir.Statement) map[*ir.Statement]bool {
 	visit = func(list []ir.Statement) {
 		for index := range list {
 			set[&list[index]] = true
-			walkStatement(list[index], func(ir.Expression) {}, visit)
+			walkStatement(list[index], func(ir.Expression) {
+				// Only a statement is keyed here, so an expression on the way adds nothing to the set.
+			}, visit)
 		}
 	}
 	visit(body)
 	return set
 }
 
-func functionNamed(t *testing.T, program *ir.Program, name string) int {
-	t.Helper()
+func functionNamed(test *testing.T, program *ir.Program, name string) int {
+	test.Helper()
 	for index, function := range program.Functions {
 		if function.Name == name {
 			return index
 		}
 	}
-	t.Fatalf("no function %s", name)
+	test.Fatalf("no function %s", name)
 	return -1
 }
 
@@ -92,11 +101,11 @@ func functionNamed(t *testing.T, program *ir.Program, name string) int {
 // its await, and relay hands its own p on to countLater, so its p escapes only through the fixed
 // point. weigh doesn't suspend, and measure's statement handing it make(5) keeps its region in a program
 // that holds promises. The top-level awaits make Main a suspending module function, so the controls
-// live in functions that don't suspend. Mutant: the Suspends() clause dropped from the escape seed, and countLater's and
-// relay's p flow nowhere, start's and startRelay's statements take regions, and ASan reports the read.
-func TestSuspendingCalleeParametersEscape(t *testing.T) {
-	t.Parallel()
-	program := suspensionProgram(t, `interface P {
+// live in functions that don't suspend. Mutant: the Suspends() clause dropped from the escape seed, and countLater's
+// and relay's p flow nowhere, start's and startRelay's statements take regions, and ASan reports the read.
+func TestSuspendingCalleeParametersEscape(test *testing.T) {
+	test.Parallel()
+	program := suspensionProgram(test, `interface P {
     readonly x: number;
 }
 function make(n: number): P {
@@ -137,18 +146,18 @@ await startRelay();
 `)
 	plan := planRegions(program)
 	for _, name := range []string{"countLater", "relay"} {
-		if !plan.escapes[functionNamed(t, program, name)][0] {
-			t.Errorf("%s's p flows nowhere, though a suspending body reads it after the call returns", name)
+		if !plan.escapes[functionNamed(test, program, name)][0] {
+			test.Errorf("%s's p flows nowhere, though a suspending body reads it after the call returns", name)
 		}
 	}
 	for _, name := range []string{"start", "startRelay"} {
-		for statement := range statementsOf(program.Functions[functionNamed(t, program, name)].Body) {
+		for statement := range statementsOf(program.Functions[functionNamed(test, program, name)].Body) {
 			if plan.statements[statement] {
-				t.Errorf("%s's statement takes a region handed to a suspending parameter", name)
+				test.Errorf("%s's statement takes a region handed to a suspending parameter", name)
 			}
 		}
 	}
-	measured := statementsOf(program.Functions[functionNamed(t, program, "measure")].Body)
+	measured := statementsOf(program.Functions[functionNamed(test, program, "measure")].Body)
 	regions := 0
 	for statement := range plan.statements {
 		if measured[statement] {
@@ -156,9 +165,9 @@ await startRelay();
 		}
 	}
 	if regions == 0 {
-		t.Error("measure's weigh(make(5)) took no region in a program holding promises")
+		test.Error("measure's weigh(make(5)) took no region in a program holding promises")
 	}
-	suspensionRun(t, program, "sync 6\nlater 8\nlater 10\n")
+	suspensionRun(test, program, "sync 6\nlater 8\nlater 10\n")
 }
 
 // A suspending body keeps its locals in frame cells, which reuse's entries and a borrowed element's
@@ -167,11 +176,11 @@ await startRelay();
 // element that would be borrowed. grow and summary don't suspend and keep theirs: a spread reused in
 // grow, and a region in summary (its own maker, since make's literals also go into the global boxes,
 // which keeps them out of a region), which also consumes the generator, since a consumer can't sit in the
-// suspending module function the top-level await makes Main. Mutant: the Suspends() skips dropped from planRegions' statements, planReuse
-// and planElementBorrows, and the plans reach into work and steps.
-func TestSuspendingBodiesPlanNothing(t *testing.T) {
-	t.Parallel()
-	program := suspensionProgram(t, `interface Box {
+// suspending module function the top-level await makes Main. Mutant: the Suspends() skips dropped from planRegions'
+// statements, planReuse and planElementBorrows, and the plans reach into work and steps.
+func TestSuspendingBodiesPlanNothing(test *testing.T) {
+	test.Parallel()
+	program := suspensionProgram(test, `interface Box {
     readonly n: number;
     readonly tag: string;
 }
@@ -239,42 +248,46 @@ await report(boxes);
 	reuse := planReuse(program, lending)
 	regions := planRegions(program)
 	for _, name := range []string{"work", "steps", "report"} {
-		index := functionNamed(t, program, name)
+		index := functionNamed(test, program, name)
 		if !program.Functions[index].Suspends() {
-			t.Fatalf("%s doesn't suspend", name)
+			test.Fatalf("%s doesn't suspend", name)
 		}
 		for statement := range statementsOf(program.Functions[index].Body) {
-			if regions.statements[statement] || borrows[statement] || reuse.spreads[statement] != nil || reuse.arrays[statement] != nil || reuse.moves[statement] != nil {
-				t.Errorf("a plan reaches into %s's body", name)
+			if regions.statements[statement] ||
+				borrows[statement] ||
+				reuse.spreads[statement] != nil ||
+				reuse.arrays[statement] != nil ||
+				reuse.moves[statement] != nil {
+				test.Errorf("a plan reaches into %s's body", name)
 			}
 		}
 	}
-	grown := statementsOf(program.Functions[functionNamed(t, program, "grow")].Body)
+	grown := statementsOf(program.Functions[functionNamed(test, program, "grow")].Body)
 	reused := false
 	for statement := range reuse.spreads {
 		reused = reused || grown[statement]
 	}
 	if !reused {
-		t.Error("grow's spread isn't reused in a program holding promises and a generator")
+		test.Error("grow's spread isn't reused in a program holding promises and a generator")
 	}
-	summarized := statementsOf(program.Functions[functionNamed(t, program, "summary")].Body)
+	summarized := statementsOf(program.Functions[functionNamed(test, program, "summary")].Body)
 	region := false
 	for statement := range regions.statements {
 		region = region || summarized[statement]
 	}
 	if !region {
-		t.Error("summary's weighP(makeP(6)) took no region in a program holding promises and a generator")
+		test.Error("summary's weighP(makeP(6)) took no region in a program holding promises and a generator")
 	}
-	suspensionRun(t, program, "seen 17 grown 3 weight 7\ntotal 26\n")
+	suspensionRun(test, program, "seen 17 grown 3 weight 7\ntotal 26\n")
 }
 
 // Runtime Performance's graph.ts (#ahnc64w), made small: a graph built fresh and summed in one
 // statement, ten rounds of it in the original, and one trailing setTimeout. The timer used to cost the
 // program every region; graph's statement now takes its region, and the emitted C opens and ends one.
 // Mutant: the program-wide gate put back in cProgram, and the C holds no region.
-func TestTimerProgramKeepsItsRegions(t *testing.T) {
-	t.Parallel()
-	program := suspensionProgramAs(t, `import 'node:timers';
+func TestTimerProgramKeepsItsRegions(test *testing.T) {
+	test.Parallel()
+	program := suspensionProgramAs(test, `import 'node:timers';
 interface Node {
 	readonly value: number;
 	readonly next: Node | undefined;
@@ -310,20 +323,20 @@ setTimeout(() => {
 }, 1);
 `, "main.ts")
 	if !program.HasPromises() {
-		t.Fatal("the timer no longer makes HasPromises true, so this pin no longer holds the gate")
+		test.Fatal("the timer no longer makes HasPromises true, so this pin no longer holds the gate")
 	}
-	graph := statementsOf(program.Functions[functionNamed(t, program, "graph")].Body)
+	graph := statementsOf(program.Functions[functionNamed(test, program, "graph")].Body)
 	planned := false
 	for statement := range planRegions(program).statements {
 		planned = planned || graph[statement]
 	}
 	if !planned {
-		t.Error("graph's statement took no region in a program holding a timer")
+		test.Error("graph's statement took no region in a program holding a timer")
 	}
 	if !strings.Contains(C(program), "adamic_region_end(") {
-		t.Error("the emitted C ends no region in a program holding a timer")
+		test.Error("the emitted C ends no region in a program holding a timer")
 	}
-	suspensionRun(t, program, "graph checksum 243\nquiet\n")
+	suspensionRun(test, program, "graph checksum 243\nquiet\n")
 }
 
 // A fresh function emitted just before an async one: emitting the fresh one's region version left the
@@ -331,9 +344,9 @@ setTimeout(() => {
 // defined the one its callers call (async_methods.a's split link, where Worker.allocate precedes
 // Worker.work). Every program that holds promises could reach it once the plans run there.
 // Mutant: cProgram's reset before a suspending function dropped, and clang finds later never defined.
-func TestAsyncAfterAFreshFunction(t *testing.T) {
-	t.Parallel()
-	program := suspensionProgram(t, `interface P {
+func TestAsyncAfterAFreshFunction(test *testing.T) {
+	test.Parallel()
+	program := suspensionProgram(test, `interface P {
     readonly x: number;
 }
 function make(n: number): P {
@@ -355,13 +368,17 @@ function measure(): number {
 console.log(String(measure()));
 console.log(String(await later(1)));
 `)
-	if !planRegions(program).fresh[functionNamed(t, program, "make")] {
-		t.Fatal("make isn't fresh, so this pin no longer puts a region version before an async function")
+	if !planRegions(program).fresh[functionNamed(test, program, "make")] {
+		test.Fatal("make isn't fresh, so this pin no longer puts a region version before an async function")
 	}
-	if make, later := functionNamed(t, program, "make"), functionNamed(t, program, "later"); later != make+1 {
-		t.Fatalf("later (%d) doesn't follow make (%d), so this pin no longer emits it right after a region version", later, make)
+	if make, later := functionNamed(test, program, "make"), functionNamed(test, program, "later"); later != make+1 {
+		test.Fatalf(
+			"later (%d) doesn't follow make (%d), so this pin no longer emits it right after a region version",
+			later,
+			make,
+		)
 	}
-	suspensionRun(t, program, "3\n2\n")
+	suspensionRun(test, program, "3\n2\n")
 }
 
 // A fresh function's region version can't hand one of its allocations to a suspending callee today
@@ -369,10 +386,10 @@ console.log(String(await later(1)));
 // function returns an object literal, so it can neither await nor return it. Lowering stops it there,
 // before any plan. If this road ever lowers, the pin goes red, and the fresh function's escape has to be
 // pinned under ASan with the Suspends() seed dropped as its mutant.
-func TestFreshFunctionCannotHandItsAllocationToASuspendingCallee(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "main.a")
-	if err := os.WriteFile(path, []byte(`interface P {
+func TestFreshFunctionCannotHandItsAllocationToASuspendingCallee(test *testing.T) {
+	test.Parallel()
+	path := filepath.Join(test.TempDir(), "main.a")
+	if writeError := os.WriteFile(path, []byte(`interface P {
     readonly x: number;
 }
 interface Box {
@@ -395,15 +412,15 @@ function weighBox(b: Box): number {
     return weight;
 }
 console.log(String(weighBox(holder(4))));
-`), 0o644); err != nil {
-		t.Fatal(err)
+`), 0o644); writeError != nil {
+		test.Fatal(writeError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	_, err = lower.Lower(context.Background(), loaded)
-	if err == nil || !strings.Contains(err.Error(), "a promise not awaited in the same function") {
-		t.Fatalf("want lowering's stop for a promise holder neither awaits nor returns, got %v", err)
+	_, lowerError := lower.Lower(context.Background(), loaded)
+	if lowerError == nil || !strings.Contains(lowerError.Error(), "a promise not awaited in the same function") {
+		test.Fatalf("want lowering's stop for a promise holder neither awaits nor returns, got %v", lowerError)
 	}
 }

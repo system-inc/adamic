@@ -72,8 +72,8 @@ Adamic on #z4a9p9e, Nov 13 2026). That's Node's answer on Linux. On macOS it's N
 Windows'. The `code` string is the portable answer and agrees on every host. A program that reports `errno` reads
 Linux's number, and one that branches on it should branch on `code`.
 
-Held by: `TestWASIErrnoIsNodesOnLinux`, which holds every mapped number to Node's own `os.constants.errno` and
-`util.getSystemErrorName` on Linux and fails anywhere else, and `TestWASIEmptySymlinkAgreesWithNode`, which prints the
+Held by: `TestWasiErrnoIsNodesOnLinux`, which holds every mapped number to Node's own `os.constants.errno` and
+`util.getSystemErrorName` on Linux and fails anywhere else, and `TestWasiEmptySymlinkAgreesWithNode`, which prints the
 runtime's mapped number rather than one of its own.
 
 ## The engine's own stack
@@ -98,7 +98,7 @@ native check.
 Linear memory has no guard page. wasm-ld's default puts the linear stack above the program's static data, and
 the stack grows down, so a frame that ran past its end used to write over that data, malloc's state among it,
 and the program went on with memory it couldn't trust. Every module now links with `-Wl,--stack-first`
-(`WASILinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
+(`WasiLinkFlags` in `internal/native_runtime/target.go`), which puts the stack at the bottom of linear memory
 and the data above it. Running past the stack now reaches address 0 and the next store falls outside linear
 memory, so the engine stops the module with an out-of-bounds trap and the data is never touched.
 
@@ -109,8 +109,8 @@ memory, so the engine stops the module with an out-of-bounds trap and the data i
   rather than going on wrong.
 - The stack stays 128 KiB (`-Wl,-z,stack-size=131072`), so recursion depths are unchanged.
 
-Held by: `TestWASIStackOverflowTraps`, which links a C program whose unchecked recursion needs twice the
-stack, beside a 512 KiB static array, with the flags `WASILinkFlags` gives a command. It must trap out of bounds
+Held by: `TestWasiStackOverflowTraps`, which links a C program whose unchecked recursion needs twice the
+stack, beside a 512 KiB static array, with the flags `WasiLinkFlags` gives a command. It must trap out of bounds
 and never print the array's checksum. Without `--stack-first` it prints a wrong checksum instead
 (`internal/native/wasm_stack.mutants.md`).
 

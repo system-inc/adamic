@@ -353,24 +353,33 @@ int main(int count, char **arguments) {
 
 var graphRegionOfOnePeak = regexp.MustCompile(`peak (\d+)`)
 
-func TestGraphRegionOfOne(t *testing.T) {
-	t.Parallel()
-	sanitized := filepath.Join(t.TempDir(), "sanitized")
-	if err := native.Build(graphRegionOfOneHarness, sanitized, native_runtime.Options{Sanitize: true}); err != nil {
-		t.Fatal(err)
+func TestGraphRegionOfOne(test *testing.T) {
+	test.Parallel()
+	sanitized := filepath.Join(test.TempDir(), "sanitized")
+	if buildError := native.Build(
+		graphRegionOfOneHarness,
+		sanitized,
+		native_runtime.Options{Sanitize: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
-	counted := filepath.Join(t.TempDir(), "counted")
-	if err := native.Build(graphRegionOfOneHarness, counted, native_runtime.Options{Sanitize: true, Count: true}); err != nil {
-		t.Fatal(err)
+	counted := filepath.Join(test.TempDir(), "counted")
+	if buildError := native.Build(
+		graphRegionOfOneHarness,
+		counted,
+		native_runtime.Options{Sanitize: true, Count: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	run := func(binary, mode, loops string) leakcheck.Run {
 		command := exec.Command(binary, mode, loops)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		exit := 0
-		if err != nil {
+		if runError != nil {
 			exit = -1
 			if command.ProcessState != nil {
 				exit = command.ProcessState.ExitCode()
@@ -378,17 +387,43 @@ func TestGraphRegionOfOne(t *testing.T) {
 		}
 		return leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String()), ExitCode: exit}
 	}
-	for _, mode := range []string{"dropped", "stored", "closed", "escape", "overwrite", "teardown", "sorted", "third", "diamond", "taken", "chain", "unrelated", "member", "open", "beyond", "moving order", "late", "program", "program chain"} {
-		t.Run(mode, func(t *testing.T) {
-			t.Parallel()
+	for _, mode := range []string{
+		"dropped",
+		"stored",
+		"closed",
+		"escape",
+		"overwrite",
+		"teardown",
+		"sorted",
+		"third",
+		"diamond",
+		"taken",
+		"chain",
+		"unrelated",
+		"member",
+		"open",
+		"beyond",
+		"moving order",
+		"late",
+		"program",
+		"program chain",
+	} {
+		test.Run(mode, func(test *testing.T) {
+			test.Parallel()
 			for _, binary := range []string{sanitized, counted} {
 				result := run(binary, mode, "10")
 				if result.ExitCode != 0 {
-					t.Fatalf("%s exit %d\n%s%s", filepath.Base(binary), result.ExitCode, result.Stdout, result.Stderr)
+					test.Fatalf(
+						"%s exit %d\n%s%s",
+						filepath.Base(binary),
+						result.ExitCode,
+						result.Stdout,
+						result.Stderr,
+					)
 				}
 			}
 			if report := leakcheck.Unbalanced(run(counted, mode, "10")); report != "" {
-				t.Fatal(report)
+				test.Fatal(report)
 			}
 		})
 	}
@@ -401,81 +436,81 @@ func TestGraphRegionOfOne(t *testing.T) {
 	// topological order (#fhcjc66), a store searches only from the earlier of its two regions, through
 	// regions ordered before the later: "open" and "beyond" read a constant, and "late", whose chain is
 	// ordered between the two, reads the chain, the stated limit.
-	t.Run("search cost", func(t *testing.T) {
-		t.Parallel()
+	test.Run("search cost", func(test *testing.T) {
+		test.Parallel()
 		searched := regexp.MustCompile(`searched (\d+)`)
 		visits := func(mode string, loops int) int {
 			result := run(counted, mode, strconv.Itoa(loops))
 			match := searched.FindSubmatch(result.Stdout)
 			if result.ExitCode != 0 || match == nil {
-				t.Fatalf("%s %d: exit %d\n%s%s", mode, loops, result.ExitCode, result.Stdout, result.Stderr)
+				test.Fatalf("%s %d: exit %d\n%s%s", mode, loops, result.ExitCode, result.Stdout, result.Stderr)
 			}
-			value, err := strconv.Atoi(string(match[1]))
-			if err != nil {
-				t.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[1]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}
 		for _, loops := range []int{10, 1000} {
 			if got := visits("chain", loops); got > 3*loops+4 {
-				t.Errorf("chain of %d: %d edges read, want at most %d", loops, got, 3*loops+4)
+				test.Errorf("chain of %d: %d edges read, want at most %d", loops, got, 3*loops+4)
 			} else {
-				t.Logf("chain of %d closed by one store: %d edges read", loops, got)
+				test.Logf("chain of %d closed by one store: %d edges read", loops, got)
 			}
 			if got := visits("unrelated", loops); got != 0 {
-				t.Errorf("chain of %d stored into %d fresh nodes: %d edges read, want 0", loops, loops, got)
+				test.Errorf("chain of %d stored into %d fresh nodes: %d edges read, want 0", loops, loops, got)
 			}
 			// The value's region comes after the holder's in the order and nothing points into it, so no
 			// search runs at all.
 			if got := visits("open", loops); got > 4 {
-				t.Errorf("open bound, chain of %d: %d edges read, want at most 4", loops, got)
+				test.Errorf("open bound, chain of %d: %d edges read, want at most 4", loops, got)
 			}
 			// The chain is ordered after the holder: the search never enters it. Without the label test at
 			// search_out (the mutant) it reads the chain, 3N.
 			if got := visits("beyond", loops); got > 4 {
-				t.Errorf("beyond, chain of %d: %d edges read, want at most 4", loops, got)
+				test.Errorf("beyond, chain of %d: %d edges read, want at most 4", loops, got)
 			}
 			// The limit, pinned both ways: the chain is ordered between, so it's read, and nothing past it.
 			if got := visits("late", loops); got > 3*loops+4 || got < loops {
-				t.Errorf("late, chain of %d: %d edges read, want between %d and %d", loops, got, loops, 3*loops+4)
+				test.Errorf("late, chain of %d: %d edges read, want between %d and %d", loops, got, loops, 3*loops+4)
 			} else {
-				t.Logf("late, chain of %d: %d edges read", loops, got)
+				test.Logf("late, chain of %d: %d edges read", loops, got)
 			}
 			// tsc's shape, with the long-lived graph one region: N stores read a constant each, 5 on
 			// Codex 01a1c4e0 at both counts (the copy's edge, the long-lived region's, and the pass).
 			if got := visits("program", loops); got > 6*loops+4 {
-				t.Errorf("program, %d stores: %d edges read, want at most %d", loops, got, 6*loops+4)
+				test.Errorf("program, %d stores: %d edges read, want at most %d", loops, got, 6*loops+4)
 			} else {
-				t.Logf("program, %d stores: %d edges read", loops, got)
+				test.Logf("program, %d stores: %d edges read", loops, got)
 			}
 			// The same with the long-lived graph a chain of N regions no store joined: each store's window
 			// holds the chain, about 3N a store (3,006,000 for 1000 stores of a chain of 1000). Held under N
 			// stores of 3N + 8 so it can't grow unseen.
 			if got := visits("program chain", loops); got > loops*(3*loops+8) {
-				t.Errorf("program chain, %d stores: %d edges read, want at most %d", loops, got, loops*(3*loops+8))
+				test.Errorf("program chain, %d stores: %d edges read, want at most %d", loops, got, loops*(3*loops+8))
 			} else {
-				t.Logf("program chain, %d stores: %d edges read", loops, got)
+				test.Logf("program chain, %d stores: %d edges read", loops, got)
 			}
 		}
 	})
-	t.Run("dropped peak", func(t *testing.T) {
-		t.Parallel()
+	test.Run("dropped peak", func(test *testing.T) {
+		test.Parallel()
 		peak := func(loops string) int {
 			result := run(counted, "dropped", loops)
 			match := graphRegionOfOnePeak.FindSubmatch(result.Stderr)
 			if result.ExitCode != 0 || match == nil {
-				t.Fatalf("loops %s: exit %d\n%s", loops, result.ExitCode, result.Stderr)
+				test.Fatalf("loops %s: exit %d\n%s", loops, result.ExitCode, result.Stderr)
 			}
-			value, err := strconv.Atoi(string(match[1]))
-			if err != nil {
-				t.Fatal(err)
+			value, parseError := strconv.Atoi(string(match[1]))
+			if parseError != nil {
+				test.Fatal(parseError)
 			}
 			return value
 		}
 		// One copy's worth at most, whatever the loop count. Merged at adoption, each dropped copy
 		// was held until the graph died, and the peak grew by one copy a turn (#5nrs3q2).
 		if few, many := peak("10"), peak("1000"); many != few {
-			t.Fatalf("peak %d at 10 loops, %d at 1000: a dropped copy outlives its loop", few, many)
+			test.Fatalf("peak %d at 10 loops, %d at 1000: a dropped copy outlives its loop", few, many)
 		}
 	})
 }
@@ -519,30 +554,41 @@ int main(int count, char **arguments) {
 }
 `
 
-func TestGraphRegionProgramEdge(t *testing.T) {
-	t.Parallel()
-	binary := filepath.Join(t.TempDir(), "program")
-	if err := native.Build(graphRegionProgramHarness, binary, native_runtime.Options{Sanitize: true, Count: true, ProgramRegion: true}); err != nil {
-		t.Fatal(err)
+func TestGraphRegionProgramEdge(test *testing.T) {
+	test.Parallel()
+	binary := filepath.Join(test.TempDir(), "program")
+	if buildError := native.Build(
+		graphRegionProgramHarness,
+		binary,
+		native_runtime.Options{Sanitize: true, Count: true, ProgramRegion: true},
+	); buildError != nil {
+		test.Fatal(buildError)
 	}
 	for _, mode := range []string{"cycle", "late"} {
 		command := exec.Command(binary, mode)
 		command.Env = append(os.Environ(), "ASAN_OPTIONS=detect_leaks=1", "UBSAN_OPTIONS=halt_on_error=1")
-		var stdout, stderr strings.Builder
+		var stdout strings.Builder
+		var stderr strings.Builder
 		command.Stdout, command.Stderr = &stdout, &stderr
-		err := command.Run()
+		runError := command.Run()
 		switch mode {
 		case "cycle":
-			if err != nil {
-				t.Fatalf("cycle: %v\n%s%s", err, stdout.String(), stderr.String())
+			if runError != nil {
+				test.Fatalf("cycle: %v\n%s%s", runError, stdout.String(), stderr.String())
 			}
 			// The counts line is stderr's last; stdout is read apart from it.
-			if report := leakcheck.Unbalanced(leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String())}); report != "" {
-				t.Fatalf("cycle: %s\n%s", report, stderr.String())
+			if report := leakcheck.Unbalanced(
+				leakcheck.Run{Stdout: []byte(stdout.String()), Stderr: []byte(stderr.String())},
+			); report != "" {
+				test.Fatalf("cycle: %s\n%s", report, stderr.String())
 			}
 		case "late":
-			if err == nil || !strings.Contains(stderr.String(), "heap-use-after-free") {
-				t.Fatalf("a copy released after the Program region's end isn't reported: %v\n%s", err, stderr.String())
+			if runError == nil || !strings.Contains(stderr.String(), "heap-use-after-free") {
+				test.Fatalf(
+					"a copy released after the Program region's end isn't reported: %v\n%s",
+					runError,
+					stderr.String(),
+				)
 			}
 		}
 	}

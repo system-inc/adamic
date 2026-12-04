@@ -14,21 +14,21 @@ These are the same conditional dependency counts as the previous unit. They assu
 
 Every shell sourced `/workspace/adamic-tools/env.sh`. Test output went to files, not pipes. The final successful logs are committed under `evidence/`.
 
-| Command | Observed output |
-|---|---|
-| `git fetch origin` | exit 0 |
-| `bash cloud/setup.sh` | Go ready 0s; clang ready 1s; Node ready 1s; submodules ready 1s; build cache warm 31s; done in 31s |
-| `nproc` | 5; setup reports cgroup `cpu.max: 400000 100000`, 17.6 GB |
-| `python3 stage1/cohere/lint/helpers/comments/testdata/capture.py` | 4,513 unique inputs from all 24 consumers; four original Go family test commands passed |
-| `go test -count=1 -timeout 15m -v ./stage1/cohere/lint/helpers/comments` | PASS, 191.104s; 47 independent-parser boundaries, 4,513 consumer sources, five helper mutants, four explicit TSX refusals, and the compiling adapter-guard mutant |
-| `go test -count=1 -timeout 10m -v ./stage1/cohere/lint/helpers/comments -run 'TestJsxParserGapIsExplicit|TestJsxAdapterGuardMutant'` | PASS, 35.857s after factoring the shared refusal predicate; four valid Go JSX sources refuse identically on Node and native; the guard mutant is rejected by that same predicate |
-| `go test -count=1 -timeout 10m -v ./stage1/cohere/lint/helpers/comments -run TestConsumerCommentHelpers` | PASS, 52.363s after matching the original harness's TS/TSX/JS/JSX mode selection exactly; 32,770 lines agree byte-for-byte on Go, Node and sanitized native |
-| `ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 10m -v ./internal/oracle -run '^TestInputAgreesWithNode$'` | PASS, 1.671s; all six input fixtures; probe hits 0, misses 6 |
-| `go vet ./stage1/cohere/lint/helpers/...` | exit 0, no output |
-| From `cohere`: `go test -count=1 -v ./internal/lint/ecmascript/comments` | PASS, 0.016s; private real-tree guard corpus test skipped because its `/Users/kirkouimet/...` corpus is unavailable |
-| Go cohere `--no-fix --no-format stage1/cohere/lint/helpers/comments/*.ts` | exit 0; 276 rules, 7 owned files checked; no findings |
-| Go cohere `--no-fix --format-only stage1/cohere/lint/helpers/comments/*.ts` | exit 0; no formatting changes required |
-| `git diff --check`; owned Go files formatted with `gofmt` | exit 0, no output |
+| Command                                                                                                                               | Observed output                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `git fetch origin`                                                                                                                    | exit 0                                                                                                                                                                           |
+| `bash cloud/setup.sh`                                                                                                                 | Go ready 0s; clang ready 1s; Node ready 1s; submodules ready 1s; build cache warm 31s; done in 31s                                                                               |
+| `nproc`                                                                                                                               | 5; setup reports cgroup `cpu.max: 400000 100000`, 17.6 GB                                                                                                                        |
+| `python3 stage1/cohere/lint/helpers/comments/testdata/capture.py`                                                                     | 4,513 unique inputs from all 24 consumers; four original Go family test commands passed                                                                                          |
+| `go test -count=1 -timeout 15m -v ./stage1/cohere/lint/helpers/comments`                                                              | PASS, 191.104s; 47 independent-parser boundaries, 4,513 consumer sources, five helper mutants, four explicit TSX refusals, and the compiling adapter-guard mutant                |
+| `go test -count=1 -timeout 10m -v ./stage1/cohere/lint/helpers/comments -run 'TestJsxParserGapIsExplicit\|TestJsxAdapterGuardMutant'` | PASS, 35.857s after factoring the shared refusal predicate; four valid Go JSX sources refuse identically on Node and native; the guard mutant is rejected by that same predicate |
+| `go test -count=1 -timeout 10m -v ./stage1/cohere/lint/helpers/comments -run TestConsumerCommentHelpers`                              | PASS, 52.363s after matching the original harness's TS/TSX/JS/JSX mode selection exactly; 32,770 lines agree byte-for-byte on Go, Node and sanitized native                      |
+| `ADAMIC_GATE_UNCACHED=1 go test -count=1 -timeout 10m -v ./internal/oracle -run '^TestInputAgreesWithNode$'`                          | PASS, 1.671s; all six input fixtures; probe hits 0, misses 6                                                                                                                     |
+| `go vet ./stage1/cohere/lint/helpers/...`                                                                                             | exit 0, no output                                                                                                                                                                |
+| From `cohere`: `go test -count=1 -v ./internal/lint/ecmascript/comments`                                                              | PASS, 0.016s; private real-tree guard corpus test skipped because its `/Users/kirkouimet/...` corpus is unavailable                                                              |
+| Go cohere `--no-fix --no-format stage1/cohere/lint/helpers/comments/*.ts`                                                             | exit 0; 276 rules, 7 owned files checked; no findings                                                                                                                            |
+| Go cohere `--no-fix --format-only stage1/cohere/lint/helpers/comments/*.ts`                                                           | exit 0; no formatting changes required                                                                                                                                           |
+| `git diff --check`; owned Go files formatted with `gofmt`                                                                             | exit 0, no output                                                                                                                                                                |
 
 The initial external-oracle filter selected no fixtures; it was replaced by the successful six-fixture command above and is not counted as evidence. An intermediate source import cycle and unsupported `startsWith` offset form were removed before native validation. Cohere's caller-mutation findings were resolved by returning owned interior anchors. The stable sort deliberately keeps Go's in-place contract and explains its two intentional caller writes with lint directives. Final lint is clean.
 
@@ -38,14 +38,14 @@ The consumer comparison uses Go's actual AST traversal geometry as the common ad
 
 Every mutant built successfully and ran its witness. No compile failure, `-Werror` rejection, crash or sanitizer failure is counted as a caught semantic mutant.
 
-| Source | Mutation | What caught it in the final full-suite log |
-|---|---|---|
-| `can_begin_at.ts` | Remove the shebang exception | output line 251: cached comment count 0 versus Go 1 |
-| `collect_list_interiors.ts` | Stop offering the first opening delimiter's interior | output line 3: cached comment count 0 versus Go 1 |
-| `sort_by_position.ts` | Reverse the insertion-sort comparison | output line 60: `/* f */` at byte 47 before `/* t */` at byte 6; Go requires source order |
-| `all.ts` | Remove node-end anchors | output line 201: cached comment count 0 versus Go 1 |
-| `for_file.ts` | Recompute on every `get` | output line 2: `cache 0 0 0` versus Go `cache 1 0 0`; the returned arrays no longer share identity |
-| Adapter `main.ts` | Remove the explicit TSX refusal | the known unsupported JSX source finishes with exit 0, whereas the actual shared refusal predicate requires exit 70 and the exact NotYet marker |
+| Source                      | Mutation                                             | What caught it in the final full-suite log                                                                                                      |
+| --------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `can_begin_at.ts`           | Remove the shebang exception                         | output line 251: cached comment count 0 versus Go 1                                                                                             |
+| `collect_list_interiors.ts` | Stop offering the first opening delimiter's interior | output line 3: cached comment count 0 versus Go 1                                                                                               |
+| `sort_by_position.ts`       | Reverse the insertion-sort comparison                | output line 60: `/* f */` at byte 47 before `/* t */` at byte 6; Go requires source order                                                       |
+| `all.ts`                    | Remove node-end anchors                              | output line 201: cached comment count 0 versus Go 1                                                                                             |
+| `for_file.ts`               | Recompute on every `get`                             | output line 2: `cache 0 0 0` versus Go `cache 1 0 0`; the returned arrays no longer share identity                                              |
+| Adapter `main.ts`           | Remove the explicit TSX refusal                      | the known unsupported JSX source finishes with exit 0, whereas the actual shared refusal predicate requires exit 70 and the exact NotYet marker |
 
 The five helper mutants took 88.54s together in the full successful run. The adapter mutant took 18.00s there and was subsequently rechecked through the shared predicate in the focused test.
 

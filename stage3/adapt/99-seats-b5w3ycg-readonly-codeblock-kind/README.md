@@ -13,15 +13,15 @@ appears in the published TypeScript 6.0.3 `typescript.d.ts`.
 All seven sites use the readonly union. The positions below are in
 `generators.ts` in the fully applied base at 6929ed40.
 
-| Family | Position | Function | Expression |
-| --- | --- | --- | --- |
-| 38 | 2200:23 | endWithBlock | `endBlock() as WithBlock` |
-| 38 | 2287:27 | endExceptionBlock | `endBlock() as ExceptionBlock` |
-| 38 | 2341:23 | endLoopBlock | `endBlock() as LoopBlock` |
-| 38 | 2380:23 | endSwitchBlock | `endBlock() as SwitchBlock` |
-| 38 | 2408:23 | endLabeledBlock | `endBlock() as LabeledBlock` |
-| 104 | 2248:27 | beginCatchBlock | `peekBlock() as ExceptionBlock` |
-| 104 | 2270:27 | beginFinallyBlock | `peekBlock() as ExceptionBlock` |
+| Family | Position | Function          | Expression                      |
+| ------ | -------- | ----------------- | ------------------------------- |
+| 38     | 2200:23  | endWithBlock      | `endBlock() as WithBlock`       |
+| 38     | 2287:27  | endExceptionBlock | `endBlock() as ExceptionBlock`  |
+| 38     | 2341:23  | endLoopBlock      | `endBlock() as LoopBlock`       |
+| 38     | 2380:23  | endSwitchBlock    | `endBlock() as SwitchBlock`     |
+| 38     | 2408:23  | endLabeledBlock   | `endBlock() as LabeledBlock`    |
+| 104    | 2248:27  | beginCatchBlock   | `peekBlock() as ExceptionBlock` |
+| 104    | 2270:27  | beginFinallyBlock | `peekBlock() as ExceptionBlock` |
 
 In upstream `generators.ts:2341`, `endLoopBlock` asserts
 `Debug.assert(peekBlockKind() === CodeBlockKind.Loop);`. Its cast at

@@ -8,36 +8,45 @@ import (
 	"testing"
 )
 
-func TestProgramDiscoveryAllocationIdentities(t *testing.T) {
-	t.Parallel()
-	loaded, err := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
-	if err != nil {
-		t.Fatal(err)
+func TestProgramDiscoveryAllocationIdentities(test *testing.T) {
+	test.Parallel()
+	loaded, loadError := load.Load([]string{filepath.Join("..", "oracle", "testdata", "arguments_length_extended.a")})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
 	entry := loaded.Files()[0]
 	check, release := loaded.Checker(context.Background(), entry)
 	defer release()
-	first, err := lowerChecked(loaded, check, entry, nil, true, false)
-	if err != nil {
-		t.Fatal(err)
+	first, lowerCheckedError := lowerChecked(loaded, check, entry, nil, true, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
-	second, err := lowerChecked(loaded, check, entry, nil, true, false)
-	if err != nil {
-		t.Fatal(err)
+	second, lowerCheckedError := lowerChecked(loaded, check, entry, nil, true, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
-	a, b := first.programPlan, second.programPlan
-	if !reflect.DeepEqual(a.types, b.types) || !reflect.DeepEqual(a.cells, b.cells) || !reflect.DeepEqual(a.functions, b.functions) || !reflect.DeepEqual(a.classes, b.classes) {
-		t.Fatal("repeated discovery changed membership")
+	firstPlan, secondPlan := first.programPlan, second.programPlan
+	if !reflect.DeepEqual(firstPlan.types, secondPlan.types) ||
+		!reflect.DeepEqual(firstPlan.cells, secondPlan.cells) ||
+		!reflect.DeepEqual(firstPlan.functions, secondPlan.functions) ||
+		!reflect.DeepEqual(firstPlan.classes, secondPlan.classes) {
+		test.Fatal("repeated discovery changed membership")
 	}
-	t.Logf("same-input discovery membership stable: types=%d locals=%d functions=%d classes=%d", len(a.types), len(a.cells), len(a.functions), len(a.classes))
-	if !reflect.DeepEqual(a.identities, b.identities) {
-		t.Fatal("repeated discovery changed allocation identities")
+	test.Logf(
+		"same-input discovery membership stable: types=%d locals=%d functions=%d classes=%d",
+		len(firstPlan.types),
+		len(firstPlan.cells),
+		len(firstPlan.functions),
+		len(firstPlan.classes),
+	)
+	if !reflect.DeepEqual(firstPlan.identities, secondPlan.identities) {
+		test.Fatal("repeated discovery changed allocation identities")
 	}
-	built, err := lowerChecked(loaded, check, entry, a, false, false)
-	if err != nil {
-		t.Fatal(err)
+	built, lowerCheckedError := lowerChecked(loaded, check, entry, firstPlan, false, false)
+	if lowerCheckedError != nil {
+		test.Fatal(lowerCheckedError)
 	}
-	if !reflect.DeepEqual(programAllocationIdentities(built.result), a.identities) {
-		t.Fatal("final lowering changed allocation identities")
+	if !reflect.DeepEqual(programAllocationIdentities(built.result), firstPlan.identities) {
+		test.Fatal("final lowering changed allocation identities")
 	}
 }

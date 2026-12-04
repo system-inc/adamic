@@ -22,7 +22,7 @@ After
 
 ```ts
 const fileIds: IncrementalBuildInfoFileId[] = [];
-for (const path of set.keys()) {
+for(const path of set.keys()) {
     fileIds.push(toFileId(path));
 }
 fileIds.sort(compareValues);
@@ -44,18 +44,25 @@ This edit applies rulings rows 133, 135, 136 and 50.
 Before
 
 ```ts
-return diagnostics && arrayToMap(diagnostics, value => toFilePath(value[0]), value => value[1]);
+return (
+    diagnostics &&
+    arrayToMap(
+        diagnostics,
+        (value) => toFilePath(value[0]),
+        (value) => value[1],
+    )
+);
 ```
 
 After
 
 ```ts
-if (!diagnostics) return diagnostics;
+if(!diagnostics) return diagnostics;
 const result = new Map<Path, readonly ReusableDiagnostic[]>();
-for (let i = 0; i < diagnostics.length; i++) {
+for(let i = 0; i < diagnostics.length; i++) {
     const value = diagnostics[i]!;
     const path: Path | undefined = toFilePath(value[0]);
-    if (path !== undefined) result.set(path, value[1]);
+    if(path !== undefined) result.set(path, value[1]);
 }
 return result;
 ```

@@ -14,16 +14,18 @@ const text = fs.readFileSync(file, 'utf8');
 const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 assert.equal(source.parseDiagnostics.length, 0, 'commandLineParser.ts parse drift');
 
-const aliases = source.statements.filter(node =>
-    ts.isTypeAliasDeclaration(node) && node.name.text === 'CanonicalKey');
+const aliases = source.statements.filter(
+    (node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'CanonicalKey',
+);
 assert.equal(aliases.length, 1, 'expected one top-level CanonicalKey alias');
 const [alias] = aliases;
 const before = 'type CanonicalKey = string & { __canonicalKey: never; };';
 const after = 'type CanonicalKey = string & { __canonicalKey: undefined; };';
 const snapshot = alias.getText(source);
-if (snapshot === after) {
+if(snapshot === after) {
     console.log('CanonicalKey.__canonicalKey: already adapted');
-} else {
+}
+else {
     assert.equal(snapshot, before, 'CanonicalKey snapshot drift');
     assert(ts.isIntersectionTypeNode(alias.type));
     const brand = alias.type.types[1];
@@ -32,7 +34,6 @@ if (snapshot === after) {
     assert(ts.isPropertySignature(member) && member.name.getText(source) === '__canonicalKey');
     assert.equal(member.type.kind, ts.SyntaxKind.NeverKeyword);
     assert.equal(member.type.getText(source), 'never');
-    fs.writeFileSync(file, text.slice(0, member.type.getStart(source)) +
-        'undefined' + text.slice(member.type.end));
+    fs.writeFileSync(file, text.slice(0, member.type.getStart(source)) + 'undefined' + text.slice(member.type.end));
     console.log('CanonicalKey.__canonicalKey: never -> undefined');
 }

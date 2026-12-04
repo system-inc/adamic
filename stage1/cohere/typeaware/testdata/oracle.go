@@ -21,9 +21,9 @@ import (
 	"github.com/microsoft/TypeScript/tsc/shim/tsoptions"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs"
-	type_checking "github.com/system-inc/cohere/internal/lint/checking"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/typescript"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/typescript"
+	type_checking "github.com/system-inc/cohere/internal/typescript_language/type_checking"
 )
 
 func written(text string) string {
@@ -62,7 +62,7 @@ func main() {
 	started := time.Now()
 	fs := bundled.WrapFS(osvfs.FS())
 	host := compiler.NewCachedFSCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
-	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, fs, nil)
+	config, diagnostics := tsoptions.GetParsedCommandLineOfConfigFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configPath)), nil, nil, tsoptions.NewDefaultParseConfigHost(fs), nil)
 	if config == nil || len(diagnostics) > 0 || len(config.Errors) > 0 {
 		panic("invalid tsconfig")
 	}
@@ -73,7 +73,11 @@ func main() {
 		}
 		roots[i] = tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path))
 	}
-	program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue})
+	options := compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue}
+	program, programError := compiler.NewProgram(context.Background(), options)
+	if programError != nil {
+		panic(programError)
+	}
 	loadTime := time.Since(started)
 	if len(args) > 2 && args[2] == "--query-cost" {
 		count, err := strconv.Atoi(args[3])

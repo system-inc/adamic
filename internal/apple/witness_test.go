@@ -9,13 +9,13 @@ package apple
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -43,11 +43,11 @@ var served = map[string]string{
 // object leaked on purpose (an NSString retained twice and dropped, in Objective-C as in Adamic),
 // though it finds the same leak in a program that only uses Foundation. A check that can't fail
 // proves nothing, so the counts hold the line instead.
-func TestProgramsAgreeWithTheirWitnesses(t *testing.T) {
-	t.Parallel()
-	platform, err := native_runtime.ResolveTarget(native_runtime.Options{})
-	if err != nil {
-		t.Fatal(err)
+func TestProgramsAgreeWithTheirWitnesses(test *testing.T) {
+	test.Parallel()
+	platform, resolveError := native_runtime.ResolveTarget(native_runtime.Options{})
+	if resolveError != nil {
+		test.Fatal(resolveError)
 	}
 	// Every program and witness is given the address of a server of the test's own as its first
 	// argument; those that don't fetch ignore it.
@@ -58,91 +58,114 @@ func TestProgramsAgreeWithTheirWitnesses(t *testing.T) {
 			return
 		}
 		writer.Header().Set("Content-Type", "application/json")
-		_, _ = writer.Write([]byte(body))
+		// Ignored: a body that doesn't land reaches the program cut short, and its output then disagrees with
+		// its witness's, which the test already holds it to.
+		writer.Write([]byte(body))
 	}))
-	t.Cleanup(server.Close)
+	test.Cleanup(server.Close)
 	address := server.URL
-	programs, err := filepath.Glob(filepath.Join("testdata", "*.a"))
-	if err != nil {
-		t.Fatal(err)
+	programs, globError := filepath.Glob(filepath.Join("testdata", "*.a"))
+	if globError != nil {
+		test.Fatal(globError)
 	}
 	if len(programs) == 0 {
-		t.Fatal("no programs in testdata: the test would pass without checking anything")
+		test.Fatal("no programs in testdata: the test would pass without checking anything")
 	}
 	for _, program := range programs {
 		name := strings.TrimSuffix(filepath.Base(program), ".a")
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
 			// The witness is Objective-C, or Swift where the API is Swift's only (SwiftUI).
 			witnessSource := strings.TrimSuffix(program, ".a") + ".m"
-			if _, err := os.Stat(witnessSource); err != nil {
+			if _, statError := os.Stat(witnessSource); statError != nil {
 				witnessSource = strings.TrimSuffix(program, ".a") + ".swift"
 			}
-			if _, err := os.Stat(witnessSource); err != nil {
-				t.Fatalf("%s has no witness: write %s.m or .swift, the same calls in Objective-C or Swift", program, strings.TrimSuffix(program, ".a"))
+			if _, statError := os.Stat(witnessSource); statError != nil {
+				test.Fatalf(
+					"%s has no witness: write %s.m or .swift, the same calls in Objective-C or Swift",
+					program,
+					strings.TrimSuffix(program, ".a"),
+				)
 			}
-			directory := t.TempDir()
+			directory := test.TempDir()
 
 			witness := filepath.Join(directory, "witness")
 			if strings.HasSuffix(witnessSource, ".swift") {
-				compile(t, "xcrun", "swiftc", "-O", "-sanitize=address", witnessSource, "-o", witness)
+				compile(test, "xcrun", "swiftc", "-O", "-sanitize=address", witnessSource, "-o", witness)
 			} else {
-				compile(t, "clang", "--target="+platform.Target, "-fobjc-arc", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g", "-Wall", "-Werror", witnessSource, "-framework", "AppKit", "-o", witness)
+				compile(
+					test,
+					"clang",
+					"--target="+platform.Target,
+					"-fobjc-arc",
+					"-fsanitize=address,undefined",
+					"-fno-sanitize-recover=all",
+					"-g",
+					"-Wall",
+					"-Werror",
+					witnessSource,
+					"-framework",
+					"AppKit",
+					"-o",
+					witness,
+				)
 			}
-			expected := run(t, witness, address)
+			expected := run(test, witness, address)
 
 			sanitized := filepath.Join(directory, "sanitized")
-			build(t, program, sanitized, native_runtime.Options{Sanitize: true})
-			if observed := run(t, sanitized, address); !bytes.Equal(observed, expected) {
-				t.Fatalf("%s disagrees with its witness\nwitness:\n%s\nadamic:\n%s", program, expected, observed)
+			build(test, program, sanitized, native_runtime.Options{Sanitize: true})
+			if observed := run(test, sanitized, address); !bytes.Equal(observed, expected) {
+				test.Fatalf("%s disagrees with its witness\nwitness:\n%s\nadamic:\n%s", program, expected, observed)
 			}
 
 			counted := filepath.Join(directory, "counted")
-			build(t, program, counted, native_runtime.Options{Count: true})
-			allocations, frees, owed := counts(t, counted, address)
+			build(test, program, counted, native_runtime.Options{Count: true})
+			allocations, frees, owed := counts(test, counted, address)
 			if allocations != frees {
-				t.Errorf("%s allocated %d values and freed %d", program, allocations, frees)
+				test.Errorf("%s allocated %d values and freed %d", program, allocations, frees)
 			}
 			if owed != 0 {
-				t.Errorf("%s's conversions owe %d Objective-C references they never let go of", program, owed)
+				test.Errorf("%s's conversions owe %d Objective-C references they never let go of", program, owed)
 			}
 		})
 	}
 }
 
-func build(t *testing.T, path string, output string, options native_runtime.Options) {
-	t.Helper()
-	program, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+func build(test *testing.T, path string, output string, options native_runtime.Options) {
+	test.Helper()
+	program, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	lowered, err := lower.Lower(context.Background(), program)
-	if err != nil {
-		t.Fatal(err)
+	lowered, lowerError := lower.Lower(context.Background(), program)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	if !native.UsesApple(lowered) {
-		t.Fatalf("%s makes no Apple call: it's in the wrong place", path)
+		test.Fatalf("%s makes no Apple call: it's in the wrong place", path)
 	}
-	if err := native.BuildApple(native.C(lowered), output, options); err != nil {
-		t.Fatal(err)
+	if buildAppleError := native.BuildApple(native.C(lowered), output, options); buildAppleError != nil {
+		test.Fatal(buildAppleError)
 	}
 }
 
-func compile(t *testing.T, command string, arguments ...string) {
-	t.Helper()
-	if combined, err := exec.Command(command, arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("%s: %v\n%s", command, err, combined)
+func compile(test *testing.T, command string, arguments ...string) {
+	test.Helper()
+	combined, combinedOutputError := exec.Command(command, arguments...).CombinedOutput()
+	if combinedOutputError != nil {
+		test.Fatalf("%s: %v\n%s", command, combinedOutputError, combined)
 	}
 }
 
 // run runs a binary and returns its stdout, failing on any exit but 0 or anything on stderr.
-func run(t *testing.T, binary string, arguments ...string) []byte {
-	t.Helper()
-	var stdout, stderr bytes.Buffer
+func run(test *testing.T, binary string, arguments ...string) []byte {
+	test.Helper()
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command := exec.Command(binary, arguments...)
 	command.Stdout, command.Stderr = &stdout, &stderr
-	if err := command.Run(); err != nil || stderr.Len() > 0 {
-		t.Fatalf("%s: %v\nstderr:\n%s", filepath.Base(binary), err, stderr.Bytes())
+	if runError := command.Run(); runError != nil || stderr.Len() > 0 {
+		test.Fatalf("%s: %v\nstderr:\n%s", filepath.Base(binary), runError, stderr.Bytes())
 	}
 	return stdout.Bytes()
 }
@@ -154,27 +177,30 @@ var (
 
 // counts runs a counted build and reads what it allocated and freed, and what Objective-C references
 // its conversions still owe.
-func counts(t *testing.T, binary string, arguments ...string) (int, int, int) {
-	t.Helper()
+func counts(test *testing.T, binary string, arguments ...string) (int, int, int) {
+	test.Helper()
 	var stderr bytes.Buffer
 	command := exec.Command(binary, arguments...)
 	command.Stderr = &stderr
-	if err := command.Run(); err != nil {
-		t.Fatalf("%s: %v\n%s", filepath.Base(binary), err, stderr.Bytes())
+	if runError := command.Run(); runError != nil {
+		test.Fatalf("%s: %v\n%s", filepath.Base(binary), runError, stderr.Bytes())
 	}
 	match := countsLine.FindSubmatch(stderr.Bytes())
 	if match == nil {
-		t.Fatalf("a counted build wrote no counts:\n%s", stderr.Bytes())
+		test.Fatalf("a counted build wrote no counts:\n%s", stderr.Bytes())
 	}
 	owedMatch := owedLine.FindSubmatch(stderr.Bytes())
 	if owedMatch == nil {
-		t.Fatalf("a counted build wrote nothing about what its conversions owe:\n%s", stderr.Bytes())
+		test.Fatalf("a counted build wrote nothing about what its conversions owe:\n%s", stderr.Bytes())
 	}
-	var allocations, frees, owed int
-	fmt.Sscan(string(match[1]), &allocations)
-	fmt.Sscan(string(match[2]), &frees)
-	fmt.Sscan(string(owedMatch[1]), &owed)
-	return allocations, frees, owed
+	number := func(text []byte) int {
+		value, atoiError := strconv.Atoi(string(text))
+		if atoiError != nil {
+			test.Fatalf("a counted build wrote a count that isn't a number, %q: %v", text, atoiError)
+		}
+		return value
+	}
+	return number(match[1]), number(match[2]), number(owedMatch[1])
 }
 
 // leakedType is a leaked block in leaks' tree: <NSArray 0x7965044840>, or <malloc in f 0x...>.

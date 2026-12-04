@@ -27,11 +27,11 @@ func planted() keying {
 }
 
 // keyOf is the key of the shard keyed, as an untraced build keys it (buildcache.Key of its inputs), never built.
-func keyOf(t *testing.T, keyed keying) string {
-	t.Helper()
-	key, err := buildcache.Key(repositoryRoot(t), keyed.inputs())
-	if err != nil {
-		t.Fatal(err)
+func keyOf(test *testing.T, keyed keying) string {
+	test.Helper()
+	key, keyError := buildcache.Key(repositoryRoot(test), keyed.inputs())
+	if keyError != nil {
+		test.Fatal(keyError)
 	}
 	return key
 }
@@ -39,9 +39,9 @@ func keyOf(t *testing.T, keyed keying) string {
 // A shard's key names each thing a count reads besides its code: the rows file, the harness, the runtime's sources, the
 // counted build's flags and the target they name, clang's report and the build's platform. Each moved alone moves it.
 // Mutant: any one of them left out of inputs (the rows file's digest dropped from its Flags).
-func TestAShardsKeyNamesEachInput(t *testing.T) {
-	t.Parallel()
-	base := keyOf(t, planted())
+func TestAShardsKeyNamesEachInput(test *testing.T) {
+	test.Parallel()
+	base := keyOf(test, planted())
 	for _, input := range []struct {
 		name  string
 		plant func(keyed *keying)
@@ -50,14 +50,17 @@ func TestAShardsKeyNamesEachInput(t *testing.T) {
 		{"the harness", func(keyed *keying) { keyed.harness += "!" }},
 		{"the runtime's sources", func(keyed *keying) { keyed.runtime += "!" }},
 		{"the counted flags", func(keyed *keying) { keyed.flags = append(slices.Clone(keyed.flags), "-O3") }},
-		{"the target", func(keyed *keying) { keyed.flags = []string{"--target=aarch64-unknown-linux-gnu", "-DADAMIC_COUNT=1"} }},
+		{
+			"the target",
+			func(keyed *keying) { keyed.flags = []string{"--target=aarch64-unknown-linux-gnu", "-DADAMIC_COUNT=1"} },
+		},
 		{"clang's report", func(keyed *keying) { keyed.compiler += "!" }},
 		{"the platform", func(keyed *keying) { keyed.platform = []string{"darwin", "arm64"} }},
 	} {
 		keyed := planted()
 		input.plant(&keyed)
-		if key := keyOf(t, keyed); key == base {
-			t.Errorf("%s moved, and the shard's key stayed %s", input.name, base[:12])
+		if key := keyOf(test, keyed); key == base {
+			test.Errorf("%s moved, and the shard's key stayed %s", input.name, base[:12])
 		}
 	}
 }
@@ -66,24 +69,24 @@ func TestAShardsKeyNamesEachInput(t *testing.T) {
 // the runtime's sources, the counted build's flags, clang's report under their target, and the platform native's builds
 // read. It recomputes them by the same calls, so it holds only which options keyingOf asks with: its mutant is
 // keyingOf keying the uncounted build's flags, and an input dropped from the key is TestAShardsKeyNamesEachInput's.
-func TestAShardsKeyingIsWhatItsCountsRead(t *testing.T) {
-	t.Parallel()
-	compiler, err := toolchain.Path(native_runtime.CompilerName(options()))
-	if err != nil {
-		t.Fatal(err)
+func TestAShardsKeyingIsWhatItsCountsRead(test *testing.T) {
+	test.Parallel()
+	compiler, pathError := toolchain.Path(native_runtime.CompilerName(options()))
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
 	rows := []byte("rows\n")
-	keyed, err := keyingOf(rows, compiler)
-	if err != nil {
-		t.Fatal(err)
+	keyed, keyingOfError := keyingOf(rows, compiler)
+	if keyingOfError != nil {
+		test.Fatal(keyingOfError)
 	}
-	sources, err := native_runtime.RuntimeSourceDigest()
-	if err != nil {
-		t.Fatal(err)
+	sources, runtimeSourceDigestError := native_runtime.RuntimeSourceDigest()
+	if runtimeSourceDigestError != nil {
+		test.Fatal(runtimeSourceDigestError)
 	}
-	resolved, err := native_runtime.ResolveTarget(native_runtime.Options{Count: true})
-	if err != nil {
-		t.Fatal(err)
+	resolved, resolveTargetError := native_runtime.ResolveTarget(native_runtime.Options{Count: true})
+	if resolveTargetError != nil {
+		test.Fatal(resolveTargetError)
 	}
 	goos, goarch := toolchain.Platform(os.Environ())
 	want := keying{
@@ -94,35 +97,44 @@ func TestAShardsKeyingIsWhatItsCountsRead(t *testing.T) {
 		compiler: buildcache.Tool(compiler, "--target="+resolved.Target, "--version"),
 		platform: []string{goos, goarch},
 	}
-	if keyed.rows != want.rows || keyed.harness != want.harness || keyed.runtime != want.runtime || !slices.Equal(keyed.flags, want.flags) ||
-		keyed.compiler != want.compiler || !slices.Equal(keyed.platform, want.platform) {
-		t.Errorf("a shard keyed %+v, want %+v", keyed, want)
+	if keyed.rows != want.rows ||
+		keyed.harness != want.harness ||
+		keyed.runtime != want.runtime ||
+		!slices.Equal(keyed.flags, want.flags) ||
+		keyed.compiler != want.compiler ||
+		!slices.Equal(keyed.platform, want.platform) {
+		test.Errorf("a shard keyed %+v, want %+v", keyed, want)
 	}
 }
 
 // Each shard is keyed by its own rows: a byte added to one row's C moves that row's shard's key and no other of the 16,
 // and a change to the runtime's sources, which every counted archive is built from, moves all 16 though no row's C
-// moved. Mutants: Rows dropping a row's C; a shard keyed by every shard's rows; the runtime's digest left out of inputs.
-func TestAOneByteOfOneRowsCMovesOnlyItsShard(t *testing.T) {
-	t.Parallel()
-	root := repositoryRoot(t)
+// moved. Mutants: Rows dropping a row's C; a shard keyed by every shard's rows; the runtime's digest left out of
+// inputs.
+func TestAOneByteOfOneRowsCMovesOnlyItsShard(test *testing.T) {
+	test.Parallel()
+	root := repositoryRoot(test)
 	const shards = 16
 	const changed = 3
 	table := make([][]Row, shards)
 	for shard := range shards {
-		table[shard] = []Row{{Key: fmt.Sprintf("internal/oracle/testdata/shard_%02d.a", shard), C: "int main(void) { return 0; }\n", Run: Plain}}
+		table[shard] = []Row{{
+			Key: fmt.Sprintf("internal/oracle/testdata/shard_%02d.a", shard),
+			C:   "int main(void) { return 0; }\n",
+			Run: Plain,
+		}}
 	}
 	keysOf := func(runtime string, table [][]Row) []string {
-		t.Helper()
+		test.Helper()
 		var keys []string
 		for _, rows := range table {
-			encoded, _, err := Rows(rows, root)
-			if err != nil {
-				t.Fatal(err)
+			encoded, _, rowsError := Rows(rows, root)
+			if rowsError != nil {
+				test.Fatal(rowsError)
 			}
 			keyed := planted()
 			keyed.rows, keyed.runtime = fmt.Sprintf("%x", sha256.Sum256(encoded)), runtime
-			keys = append(keys, keyOf(t, keyed))
+			keys = append(keys, keyOf(test, keyed))
 		}
 		return keys
 	}
@@ -133,12 +145,12 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(t *testing.T) {
 	after := keysOf("runtime", edited)
 	for shard := range shards {
 		if moved := before[shard] != after[shard]; moved != (shard == changed) {
-			t.Errorf("a byte added to shard %d's C: shard %d's key moved %v", changed, shard, moved)
+			test.Errorf("a byte added to shard %d's C: shard %d's key moved %v", changed, shard, moved)
 		}
 	}
 	for shard, key := range keysOf("runtime!", table) {
 		if key == before[shard] {
-			t.Errorf("the runtime's sources moved, and shard %d's key stayed %s", shard, key[:12])
+			test.Errorf("the runtime's sources moved, and shard %d's key stayed %s", shard, key[:12])
 		}
 	}
 }
@@ -146,10 +158,14 @@ func TestAOneByteOfOneRowsCMovesOnlyItsShard(t *testing.T) {
 // A count keys as files the native files native.BuildLean reaches, the list runtimeproducts' census holds BuildLean to
 // (agreementproducts.NativeFiles), spelled here so a count's recipe needn't import agreementproducts. Mutant: a file
 // added to agreementproducts.NativeFiles and not to nativeFiles.
-func TestTheNativeFilesAreAgreementProductsOwn(t *testing.T) {
-	t.Parallel()
+func TestTheNativeFilesAreAgreementProductsOwn(test *testing.T) {
+	test.Parallel()
 	if !slices.Equal(nativeFiles(), agreementproducts.NativeFiles) {
-		t.Errorf("a count keys the native files %q, and BuildLean reaches %q", nativeFiles(), agreementproducts.NativeFiles)
+		test.Errorf(
+			"a count keys the native files %q, and BuildLean reaches %q",
+			nativeFiles(),
+			agreementproducts.NativeFiles,
+		)
 	}
 }
 
@@ -157,17 +173,17 @@ func TestTheNativeFilesAreAgreementProductsOwn(t *testing.T) {
 // moves the key on a harness edit as a traced one does, and every non-test file of this package is among them.
 // Mutants: either list dropped from inputs' Files, and a harness edit reuses old counts; a new file of the package left
 // out of declaredFiles.
-func TestAShardsKeyHoldsItsOwnFiles(t *testing.T) {
-	t.Parallel()
+func TestAShardsKeyHoldsItsOwnFiles(test *testing.T) {
+	test.Parallel()
 	files := keying{}.inputs().Files
 	for _, want := range append(nativeFiles(), declaredFiles()...) {
 		if !slices.Contains(files, want) {
-			t.Errorf("a shard's key doesn't read %s as a file", want)
+			test.Errorf("a shard's key doesn't read %s as a file", want)
 		}
 	}
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
+	entries, readDirectoryError := os.ReadDir(".")
+	if readDirectoryError != nil {
+		test.Fatal(readDirectoryError)
 	}
 	for _, entry := range entries {
 		name := entry.Name()
@@ -175,7 +191,7 @@ func TestAShardsKeyHoldsItsOwnFiles(t *testing.T) {
 			continue
 		}
 		if path := "internal/oracle/countproducts/" + name; !slices.Contains(declaredFiles(), path) {
-			t.Errorf("%s is this package's and isn't among its declared files", path)
+			test.Errorf("%s is this package's and isn't among its declared files", path)
 		}
 	}
 }

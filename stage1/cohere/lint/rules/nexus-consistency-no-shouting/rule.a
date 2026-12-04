@@ -1,12 +1,14 @@
 import { utf8Length } from 'adamic';
 import type { RuleContext } from '../../context.ts';
 import type { ParseNode } from '../../../../typescript/parser/nodes.ts';
-import { fileComments, CommentRange } from './comments.a';
+import type { CommentRange } from './comments.a';
+import { fileComments } from './comments.a';
 import { maskCodeAndCommands, accepts } from './masking.a';
 import { digitOrUnderscore, vowel, uppercaseToken, generatedMarker } from './patterns.a';
 import { allowedUppercaseTokens, shoutedTwoLetterWords } from './policy_data.a';
 import { shoutingMessage } from './messages.a';
 import { sourceOffset, byteSlice } from './offsets.a';
+import { CommentBodySpan } from './comment_body_span.a';
 
 // Reads: cohere internal/shouting/shouting.go, isShoutedToken.
 function isShoutedToken(token: string): boolean {
@@ -22,8 +24,7 @@ function isShoutedToken(token: string): boolean {
 // Reads: shouting.HasAdjacentUppercaseLetters, a superset gate before masking.
 function hasAdjacentUppercaseLetters(text: string): boolean {
     let previousWasUppercase = false;
-    for(let index = 0; index < text.length; index++) {
-        const character = text[index] ?? '';
+    for(const character of text) {
         const isUppercase = character >= 'A' && character <= 'Z';
         if(isUppercase && previousWasUppercase) {
             return true;
@@ -33,42 +34,15 @@ function hasAdjacentUppercaseLetters(text: string): boolean {
     return false;
 }
 
-// Reads: consistency_no_shouting.go, commentBodySpan and commentBody.
-class CommentBodySpan {
-    readonly comment: CommentRange;
-    readonly joinedStart: number;
-    readonly joinedEnd: number;
-    readonly bodyStart: number;
-    readonly bodyText: string;
-    constructor(comment: CommentRange, joinedStart: number) {
-        this.comment = comment;
-        let body = comment.text;
-        if(body.startsWith('//')) {
-            body = body.slice(2);
-            if(body.startsWith(' ')) {
-                body = body.slice(1);
-            }
-            this.bodyStart = comment.text.length - body.length;
-        }
-        else {
-            body = body.startsWith('/*') ? body.slice(2) : body;
-            this.bodyStart = comment.text.length - body.length;
-            body = body.endsWith('*/') ? body.slice(0, -2) : body;
-        }
-        this.joinedStart = joinedStart;
-        this.joinedEnd = joinedStart + utf8Length(body);
-        this.bodyText = body;
-    }
-    body(): string {
-        return this.bodyText;
-    }
-}
-
 // Reads: consistency_no_shouting.go, continuesLineCommentRun.
 function continuesLineCommentRun(source: string, run: readonly CommentRange[], comment: CommentRange): boolean {
     const previous = run[run.length - 1];
-    if(previous === undefined || comment.text.startsWith('/*') || previous.text.startsWith('/*') ||
-        previous.endLine + 1 !== comment.line) {
+    if(
+        previous === undefined ||
+        comment.text.startsWith('/*') ||
+        previous.text.startsWith('/*') ||
+        previous.endLine + 1 !== comment.line
+    ) {
         return false;
     }
     return source.slice(previous.end, comment.start).trim() === '';
@@ -111,8 +85,13 @@ function reportShoutedWords(context: RuleContext, run: readonly CommentRange[]):
             }
             const byteOffset = utf8Length(body.slice(0, match.index));
             const start = span.comment.start + span.bodyStart + sourceOffset(span.body(), byteOffset);
-            context.reportRange(start, start + token.length, 'nexus/consistency-no-shouting',
-                'shoutingInComment', shoutingMessage([token]));
+            context.reportRange(
+                start,
+                start + token.length,
+                'nexus/consistency-no-shouting',
+                'shoutingInComment',
+                shoutingMessage([token]),
+            );
         }
     }
 }
@@ -122,23 +101,22 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, index: number): void {
-        const context = this.context;
+    visit(node: ParseNode): void {
         // Reads: commentRuns. scanAt(0) skips trivia to the first token, as scanner.SkipTrivia does.
-        context.scanAt(0);
-        const firstToken = context.scanStart();
+        this.context.scanAt(0);
+        const firstToken = this.context.scanStart();
         let run: CommentRange[] = [];
-        for(const comment of fileComments(context, node)) {
+        for(const comment of fileComments(this.context, node)) {
             if(comment.end <= firstToken && accepts(generatedMarker, comment.text)) {
                 continue;
             }
-            if(run.length > 0 && !continuesLineCommentRun(context.source, run, comment)) {
-                reportShoutedWords(context, run);
+            if(run.length > 0 && !continuesLineCommentRun(this.context.source, run, comment)) {
+                reportShoutedWords(this.context, run);
                 run = [];
             }
             run.push(comment);
         }
-        reportShoutedWords(context, run);
+        reportShoutedWords(this.context, run);
     }
 }
 

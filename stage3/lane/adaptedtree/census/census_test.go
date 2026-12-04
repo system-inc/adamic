@@ -27,14 +27,14 @@ var buildcacheSlice = []string{
 
 // censusExports is the export data of stage3/lane/adaptedtree and every package it and its tests import, built ahead
 // (TestProduct_AdaptedTreeCensusExports), so the build's census type-checks with real types and runs no go.
-func censusExports(t testing.TB) string {
-	t.Helper()
-	return buildcache.GoExports(t, "./stage3/lane/adaptedtree")
+func censusExports(test testing.TB) string {
+	test.Helper()
+	return buildcache.GoExports(test, "./stage3/lane/adaptedtree")
 }
 
-func TestProduct_AdaptedTreeCensusExports(t *testing.T) {
-	t.Parallel()
-	censusExports(t)
+func TestProduct_AdaptedTreeCensusExports(test *testing.T) {
+	test.Parallel()
+	censusExports(test)
 }
 
 // The adapted tree's build, a LeanProductOf build of what it's handed, reaches nothing but adaptedtree.go, which its
@@ -43,35 +43,39 @@ func TestProduct_AdaptedTreeCensusExports(t *testing.T) {
 // window's, keyed under the trace (buildcache's TestAHandedBuildsUndeclaredReadIsKeyedByItsWindow). It lives here, in
 // a package of its own, so adaptedtree's key holds neither the compiler's closures it builds export data for nor every
 // Go file its walk reads (#4ps0v4x). Mutant that fails it: a package variable the build reads, written by Product.
-func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(t *testing.T) {
-	t.Parallel()
+func TestTheAdaptedTreeBuildReachesOnlyItsDeclaredFile(test *testing.T) {
+	test.Parallel()
 	// go test runs the package's tests from stage3/lane/adaptedtree/census, four directories below the checkout.
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
+	root, absolutePathError := filepath.Abs(filepath.Join("..", "..", "..", ".."))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	exports, tree, _, err := leancensus.Imports(censusExports(t))
-	if err != nil {
-		t.Fatal(err)
+	exports, tree, _, importsError := leancensus.Imports(censusExports(test))
+	if importsError != nil {
+		test.Fatal(importsError)
 	}
 	// A slice package that isn't listed is one buildcache no longer links, or renamed: the slice is out of date.
-	for _, pkg := range buildcacheSlice {
-		if !slices.Contains(tree, pkg) {
-			t.Fatalf("buildcache's slice names %s, which adaptedtree's listing doesn't hold: %v", pkg, tree)
+	for _, packagePath := range buildcacheSlice {
+		if !slices.Contains(tree, packagePath) {
+			test.Fatalf("buildcache's slice names %s, which adaptedtree's listing doesn't hold: %v", packagePath, tree)
 		}
 	}
 	census := leancensus.Census{
-		Root: root, Directory: filepath.Join(root, "stage3", "lane", "adaptedtree"), ImportPath: leancensus.ModulePath + "/stage3/lane/adaptedtree",
-		Entries:  []string{"build"},
-		Declared: []string{"stage3/lane/adaptedtree/adaptedtree.go"},
-		Slice:    buildcacheSlice,
-		Exports:  exports, Tree: tree, TestsBuildLean: true,
+		Root:           root,
+		Directory:      filepath.Join(root, "stage3", "lane", "adaptedtree"),
+		ImportPath:     leancensus.ModulePath + "/stage3/lane/adaptedtree",
+		Entries:        []string{"build"},
+		Declared:       []string{"stage3/lane/adaptedtree/adaptedtree.go"},
+		Slice:          buildcacheSlice,
+		Exports:        exports,
+		Tree:           tree,
+		TestsBuildLean: true,
 	}
-	findings, err := census.Findings()
-	if err != nil {
-		t.Fatal(err)
+	findings, findingsError := census.Findings()
+	if findingsError != nil {
+		test.Fatal(findingsError)
 	}
 	if len(findings) > 0 {
-		t.Fatalf("the adapted tree's build reaches past what its key holds:\n%s", strings.Join(findings, "\n"))
+		test.Fatalf("the adapted tree's build reaches past what its key holds:\n%s", strings.Join(findings, "\n"))
 	}
 }

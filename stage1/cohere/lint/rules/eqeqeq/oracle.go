@@ -4,18 +4,16 @@
 package main
 
 import (
-	"encoding/json"
-	"github.com/system-inc/cohere/internal/lint/rule"
-	rules "github.com/system-inc/cohere/internal/lint/rules/core"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
+	rules "github.com/system-inc/cohere/internal/typescript_language/rules/core"
 )
 
 func oracleEqeqeq(options any) rule.Bound { return bindOracle(rules.Eqeqeq, options) }
 func oracleEqeqeqOptions(fields []string) any {
 	if len(fields) > 5 && fields[5] != "" && fields[5] != "null" {
+		// Fields 2 and 3 seed Mode and Null, and any of the cell's own keys decode over them.
 		options := rules.EqeqeqOptions{Mode: rules.EqeqeqMode(fields[2]), Null: rules.EqeqeqNullPolicy(fields[3])}
-		if err := json.Unmarshal([]byte(fields[5]), &options); err != nil {
-			panic(err)
-		}
+		decodeOptionsCell(rules.Eqeqeq.Name, fields, &options)
 		return options
 	}
 

@@ -16,7 +16,16 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-var asyncCountCases = []string{"stable", "reassigned", "captured", "expression_write", "parameter", "thrown", "root_error", "payload"}
+var asyncCountCases = []string{
+	"stable",
+	"reassigned",
+	"captured",
+	"expression_write",
+	"parameter",
+	"thrown",
+	"root_error",
+	"payload",
+}
 
 func asyncCountPath(name string) string {
 	return "internal/oracle/testdata/async_counts/async_counts_" + name + ".a"
@@ -52,8 +61,8 @@ func asyncCountDropRetain(source, needle string) string {
 	}
 	panic("unclosed retain")
 }
-func asyncCountMutant(t *testing.T, name, source string, p *ir.Program) string {
-	t.Helper()
+func asyncCountMutant(test *testing.T, name, source string, program *ir.Program) string {
+	test.Helper()
 	slot := -1
 	binding := "held"
 	if name == "reassigned" {
@@ -62,10 +71,10 @@ func asyncCountMutant(t *testing.T, name, source string, p *ir.Program) string {
 	if name == "stable" || name == "parameter" || name == "payload" {
 		binding = "seed"
 	}
-	for _, fn := range p.Functions {
-		if fn.Name == "keep" {
-			for position, index := range fn.FrameEnvironment {
-				if p.Locals[index].Name == binding {
+	for _, function := range program.Functions {
+		if function.Name == "keep" {
+			for position, index := range function.FrameEnvironment {
+				if program.Locals[index].Name == binding {
 					slot = position
 				}
 			}
@@ -73,19 +82,23 @@ func asyncCountMutant(t *testing.T, name, source string, p *ir.Program) string {
 	}
 	switch name {
 	case "stable", "parameter", "payload":
-		return asyncCountDropRetain(source, fmt.Sprintf("frame->cells[%d].value.reference = adamic_retain(%s)", slot, emittedLocalSymbol(t, source, "adamic_local_", "seed")))
+		return asyncCountDropRetain(source, fmt.Sprintf(
+			"frame->cells[%d].value.reference = adamic_retain(%s)",
+			slot,
+			emittedLocalSymbol(test, source, "adamic_local_", "seed"),
+		))
 	case "reassigned":
 		return asyncCountDropRetain(source, fmt.Sprintf("(&frame->cells[%d])->value.reference = adamic_retain(", slot))
 	case "captured", "expression_write":
 		needle := fmt.Sprintf("adamic_retain((adamic_string *)(&frame->cells[%d])->value.reference)", slot)
 		at := strings.Index(source, needle)
 		if at < 0 {
-			t.Fatal("no owned mutable read")
+			test.Fatal("no owned mutable read")
 		}
 		line := source[strings.LastIndex(source[:at], "\n")+1 : at]
 		match := regexp.MustCompile(`(adamic_temporary_[A-Za-z0-9_]+) = $`).FindStringSubmatch(line)
 		if match == nil {
-			t.Fatal("missing read temporary:", line)
+			test.Fatal("missing read temporary:", line)
 		}
 		changed := asyncCountDropRetain(source, needle)
 		// A borrowed read has no statement cleanup of its own. Let the later write
@@ -97,334 +110,388 @@ func asyncCountMutant(t *testing.T, name, source string, p *ir.Program) string {
 		needle := "frame->base.output = adamic_retain(output);"
 		at := strings.LastIndex(source, needle)
 		if at < 0 {
-			t.Fatal("missing entry frame output owner")
+			test.Fatal("missing entry frame output owner")
 		}
 		return source[:at] + asyncCountDropRetain(source[at:], needle)
 
 	}
-	t.Fatal("unknown async count witness", name)
+	test.Fatal("unknown async count witness", name)
 	return ""
 }
 
-func asyncCountProgramProduct(t *testing.T, name string, original bool) string {
-	t.Helper()
+func asyncCountProgramProduct(test *testing.T, name string, original bool) string {
+	test.Helper()
 	key := asyncCountPath(name)
 	if original {
 		key = "internal/oracle/testdata/" + name + ".a"
 	}
-	path, err := filepath.Abs(filepath.Join(repository, key))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, key))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	p, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	code := native.C(p)
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{Sanitize: !original, Count: original}, native_runtime.Features(code)...)
-	if err != nil {
-		t.Fatal(err)
+	code := native.C(program)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
+		native_runtime.Options{Sanitize: !original, Count: original},
+		native_runtime.Features(code)...,
+	)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
-	inputs := buildcache.Inputs{Name: fmt.Sprintf("async-count-%t-%s", original, name), Files: append(compilerinputs.Lowering(), key, "internal/oracle/async_counts_test.go"), Flags: request.Portable, Toolchain: []string{buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version"), buildcache.Tool("node", "--version")}}
-	return buildcache.Product(t, inputs, func(directory string) error {
+	inputs := buildcache.Inputs{
+		Name:  fmt.Sprintf("async-count-%t-%s", original, name),
+		Files: append(compilerinputs.Lowering(), key, "internal/oracle/async_counts_test.go"),
+		Flags: request.Portable,
+		Toolchain: []string{
+			buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+			buildcache.Tool(request.Archiver, "--version"),
+			buildcache.Tool("node", "--version"),
+		},
+	}
+	return buildcache.Product(test, inputs, func(directory string) error {
 		if original {
 			return native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true})
 		}
-		if err := native.Build(code, filepath.Join(directory, "control"), native_runtime.Options{Sanitize: true}); err != nil {
-			return err
+		if buildError := native.Build(
+			code,
+			filepath.Join(directory, "control"),
+			native_runtime.Options{Sanitize: true},
+		); buildError != nil {
+			return buildError
 		}
-		if err := native.Build(code, filepath.Join(directory, "counted"), native_runtime.Options{Count: true}); err != nil {
-			return err
+		if buildError := native.Build(
+			code,
+			filepath.Join(directory, "counted"),
+			native_runtime.Options{Count: true},
+		); buildError != nil {
+			return buildError
 		}
-		return native.Build(asyncCountMutant(t, name, code, p), filepath.Join(directory, "mutant"), native_runtime.Options{Sanitize: true})
+		return native.Build(
+			asyncCountMutant(test, name, code, program),
+			filepath.Join(directory, "mutant"),
+			native_runtime.Options{Sanitize: true},
+		)
 	})
 }
-func checkAsyncCountRow(t *testing.T, key string, got run, budget int) int {
-	t.Helper()
+func checkAsyncCountRow(test *testing.T, key string, got run, budget int) int {
+	test.Helper()
 	matches := leakcheck.CountsLine.FindSubmatch(got.stderr)
 	if len(matches) != 7 {
-		t.Fatalf("missing counts: %s", got.stderr)
+		test.Fatalf("missing counts: %s", got.stderr)
 	}
-	retains, err := strconv.Atoi(string(matches[3]))
-	if err != nil {
-		t.Fatal(err)
+	retains, parseError := strconv.Atoi(string(matches[3]))
+	if parseError != nil {
+		test.Fatal(parseError)
 	}
 	if budget > 0 && retains > budget {
-		t.Fatalf("unit 1 retain budget %d exceeded: %d", budget, retains)
+		test.Fatalf("unit 1 retain budget %d exceeded: %d", budget, retains)
 	}
 	row := "| " + key
 	for _, match := range matches[1:] {
 		row += " | " + string(match)
 	}
 	row += " |"
-	recorded, err := recordedCounts()
-	if err != nil {
-		t.Fatal(err)
+	recorded, recordedCountsError := recordedCounts()
+	if recordedCountsError != nil {
+		test.Fatal(recordedCountsError)
 	}
 	if recorded[key] != row {
-		t.Fatalf("counts changed: got %s; recorded %s", row, recorded[key])
+		test.Fatalf("counts changed: got %s; recorded %s", row, recorded[key])
 	}
 	if got.exitCode == 0 {
 		if leaked := leakcheck.Unbalanced(leakRun(got)); leaked != "" {
-			t.Fatal(leaked)
+			test.Fatal(leaked)
 		}
 	}
-	t.Log(row)
+	test.Log(row)
 	return retains
 }
-func checkAsyncCountWitness(t *testing.T, name string, mutant bool) {
-	t.Helper()
-	directory := asyncCountProgramProduct(t, name, false)
+func checkAsyncCountWitness(test *testing.T, name string, mutant bool) {
+	test.Helper()
+	directory := asyncCountProgramProduct(test, name, false)
 	if mutant {
-		got := executeWith(t, []string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"}, filepath.Join(directory, "mutant"))
+		got := executeWith(
+			test,
+			[]string{"ASAN_OPTIONS=detect_leaks=0:halt_on_error=1"},
+			filepath.Join(directory, "mutant"),
+		)
 		if got.exitCode == 0 || !strings.Contains(string(got.stderr), "AddressSanitizer: heap-use-after-free") {
-			t.Fatalf("necessary owner mutant survived: exit %d stdout %q stderr %s", got.exitCode, got.stdout, got.stderr)
+			test.Fatalf(
+				"necessary owner mutant survived: exit %d stdout %q stderr %s",
+				got.exitCode,
+				got.stdout,
+				got.stderr,
+			)
 		}
-		t.Log("necessary owner dropped: ASan heap-use-after-free")
+		test.Log("necessary owner dropped: ASan heap-use-after-free")
 		return
 	}
-	path, err := filepath.Abs(filepath.Join(repository, asyncCountPath(name)))
-	if err != nil {
-		t.Fatal(err)
+	path, absolutePathError := filepath.Abs(filepath.Join(repository, asyncCountPath(name)))
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	truth := onNode(t, path)
-	got := executeWith(t, []string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1"}, filepath.Join(directory, "control"))
+	truth := onNode(test, path)
+	got := executeWith(
+		test,
+		[]string{"ASAN_OPTIONS=detect_leaks=1:halt_on_error=1"},
+		filepath.Join(directory, "control"),
+	)
 	if difference := disagreement(truth, got); difference != "" {
-		t.Fatalf("ASan %s: %+v", difference, got)
+		test.Fatalf("ASan %s: %+v", difference, got)
 	}
-	p, err := lowered(t, path)
-	if err != nil {
-		t.Fatal(err)
+	program, loweredError := lowered(test, path)
+	if loweredError != nil {
+		test.Fatal(loweredError)
 	}
-	if difference := disagreement(truth, onJavaScriptBackend(t, p)); difference != "" {
-		t.Fatal("JavaScript: " + difference)
+	if difference := disagreement(truth, onJavaScriptBackend(test, program)); difference != "" {
+		test.Fatal("JavaScript: " + difference)
 	}
-	counted := execute(t, filepath.Join(directory, "counted"))
-	checkAsyncCountRow(t, asyncCountPath(name), counted, 0)
+	counted := execute(test, filepath.Join(directory, "counted"))
+	checkAsyncCountRow(test, asyncCountPath(name), counted, 0)
 	counted.stderr = leakcheck.CountsLine.ReplaceAll(counted.stderr, nil)
 	if difference := disagreement(truth, counted); difference != "" {
-		t.Fatal("counted: " + difference)
+		test.Fatal("counted: " + difference)
 	}
-	t.Logf("Node, ASan, JavaScript and counted: stdout %q stderr %q exit %d", truth.stdout, truth.stderr, truth.exitCode)
+	test.Logf(
+		"Node, ASan, JavaScript and counted: stdout %q stderr %q exit %d",
+		truth.stdout,
+		truth.stderr,
+		truth.exitCode,
+	)
 }
 
-func TestProduct_AsyncCountStable(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "stable", false)
+func TestProduct_AsyncCountStable(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "stable", false)
 }
-func TestAsyncCountStable(t *testing.T) { t.Parallel(); checkAsyncCountWitness(t, "stable", false) }
-func TestAsyncCountStableMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "stable", true)
+func TestAsyncCountStable(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "stable", false)
 }
-
-func TestProduct_AsyncCountReassigned(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "reassigned", false)
-}
-func TestAsyncCountReassigned(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "reassigned", false)
-}
-func TestAsyncCountReassignedMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "reassigned", true)
+func TestAsyncCountStableMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "stable", true)
 }
 
-func TestProduct_AsyncCountCaptured(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "captured", false)
+func TestProduct_AsyncCountReassigned(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "reassigned", false)
 }
-func TestAsyncCountCaptured(t *testing.T) { t.Parallel(); checkAsyncCountWitness(t, "captured", false) }
-func TestAsyncCountCapturedMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "captured", true)
+func TestAsyncCountReassigned(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "reassigned", false)
 }
-
-func TestProduct_AsyncCountExpressionWrite(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "expression_write", false)
-}
-func TestAsyncCountExpressionWrite(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "expression_write", false)
-}
-func TestAsyncCountExpressionWriteMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "expression_write", true)
+func TestAsyncCountReassignedMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "reassigned", true)
 }
 
-func TestProduct_AsyncCountParameter(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "parameter", false)
+func TestProduct_AsyncCountCaptured(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "captured", false)
 }
-func TestAsyncCountParameter(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "parameter", false)
+func TestAsyncCountCaptured(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "captured", false)
 }
-func TestAsyncCountParameterMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "parameter", true)
-}
-
-func TestProduct_AsyncCountThrown(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "thrown", false)
-}
-func TestAsyncCountThrown(t *testing.T) { t.Parallel(); checkAsyncCountWitness(t, "thrown", false) }
-func TestAsyncCountThrownMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "thrown", true)
+func TestAsyncCountCapturedMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "captured", true)
 }
 
-func TestProduct_AsyncCountRootError(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "root_error", false)
+func TestProduct_AsyncCountExpressionWrite(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "expression_write", false)
 }
-func TestAsyncCountRootError(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "root_error", false)
+func TestAsyncCountExpressionWrite(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "expression_write", false)
 }
-func TestAsyncCountRootErrorMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "root_error", true)
-}
-
-func TestProduct_AsyncOriginalCoverageDiscard(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_discard", true)
-}
-func TestAsyncOriginalCoverageDiscardRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_discard", 42)
+func TestAsyncCountExpressionWriteMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "expression_write", true)
 }
 
-func TestProduct_AsyncOriginalCoverageParameters(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_parameters", true)
+func TestProduct_AsyncCountParameter(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "parameter", false)
 }
-func TestAsyncOriginalCoverageParametersRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_parameters", 18)
+func TestAsyncCountParameter(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "parameter", false)
+}
+func TestAsyncCountParameterMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "parameter", true)
 }
 
-func TestProduct_AsyncOriginalCoverageRejectEager(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_reject_eager", true)
+func TestProduct_AsyncCountThrown(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "thrown", false)
 }
-func TestAsyncOriginalCoverageRejectEagerRetainBudget(t *testing.T) {
-	t.Parallel()
+func TestAsyncCountThrown(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "thrown", false)
+}
+func TestAsyncCountThrownMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "thrown", true)
+}
+
+func TestProduct_AsyncCountRootError(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "root_error", false)
+}
+func TestAsyncCountRootError(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "root_error", false)
+}
+func TestAsyncCountRootErrorMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "root_error", true)
+}
+
+func TestProduct_AsyncOriginalCoverageDiscard(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_discard", true)
+}
+func TestAsyncOriginalCoverageDiscardRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_discard", 42)
+}
+
+func TestProduct_AsyncOriginalCoverageParameters(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_parameters", true)
+}
+func TestAsyncOriginalCoverageParametersRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_parameters", 18)
+}
+
+func TestProduct_AsyncOriginalCoverageRejectEager(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_reject_eager", true)
+}
+func TestAsyncOriginalCoverageRejectEagerRetainBudget(test *testing.T) {
+	test.Parallel()
 	// The pending rejection list owns one retain until the drain checks it.
-	checkAsyncOriginalBudget(t, "async_coverage_reject_eager", 19)
+	checkAsyncOriginalBudget(test, "async_coverage_reject_eager", 19)
 }
 
-func TestProduct_AsyncOriginalCoverageRejectEmpty(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_reject_empty", true)
+func TestProduct_AsyncOriginalCoverageRejectEmpty(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_reject_empty", true)
 }
-func TestAsyncOriginalCoverageRejectEmptyRetainBudget(t *testing.T) {
-	t.Parallel()
+func TestAsyncOriginalCoverageRejectEmptyRetainBudget(test *testing.T) {
+	test.Parallel()
 	// The pending rejection list owns one retain until the drain checks it.
-	checkAsyncOriginalBudget(t, "async_coverage_reject_empty", 10)
+	checkAsyncOriginalBudget(test, "async_coverage_reject_empty", 10)
 }
 
-func TestProduct_AsyncOriginalCoverageRejectNested(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_reject_nested", true)
+func TestProduct_AsyncOriginalCoverageRejectNested(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_reject_nested", true)
 }
-func TestAsyncOriginalCoverageRejectNestedRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_reject_nested", 31)
-}
-
-func TestProduct_AsyncOriginalCoverageTypeof(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_typeof", true)
-}
-func TestAsyncOriginalCoverageTypeofRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_typeof", 24)
+func TestAsyncOriginalCoverageRejectNestedRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_reject_nested", 31)
 }
 
-func TestProduct_AsyncOriginalCoverageUnions(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_unions", true)
+func TestProduct_AsyncOriginalCoverageTypeof(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_typeof", true)
 }
-func TestAsyncOriginalCoverageUnionsRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_unions", 60)
-}
-
-func TestProduct_AsyncOriginalCoverageValues(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_coverage_values", true)
-}
-func TestAsyncOriginalCoverageValuesRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_coverage_values", 126)
+func TestAsyncOriginalCoverageTypeofRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_typeof", 24)
 }
 
-func TestProduct_AsyncOriginalNested(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_nested", true)
+func TestProduct_AsyncOriginalCoverageUnions(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_unions", true)
 }
-func TestAsyncOriginalNestedRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_nested", 38)
-}
-
-func TestProduct_AsyncOriginalPlain(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_plain", true)
-}
-func TestAsyncOriginalPlainRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_plain", 32)
+func TestAsyncOriginalCoverageUnionsRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_unions", 60)
 }
 
-func TestProduct_AsyncOriginalThree(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_three", true)
+func TestProduct_AsyncOriginalCoverageValues(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_coverage_values", true)
 }
-func TestAsyncOriginalThreeRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_three", 25)
-}
-
-func TestProduct_AsyncOriginalThrow(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_throw", true)
-}
-func TestAsyncOriginalThrowRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_throw", 16)
+func TestAsyncOriginalCoverageValuesRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_coverage_values", 126)
 }
 
-func TestProduct_AsyncOriginalTypeof(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "async_typeof", true)
+func TestProduct_AsyncOriginalNested(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_nested", true)
 }
-func TestAsyncOriginalTypeofRetainBudget(t *testing.T) {
-	t.Parallel()
-	checkAsyncOriginalBudget(t, "async_typeof", 24)
+func TestAsyncOriginalNestedRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_nested", 38)
 }
 
-func checkAsyncOriginalBudget(t *testing.T, name string, limit int) {
-	t.Helper()
-	directory := asyncCountProgramProduct(t, name, true)
-	got := execute(t, filepath.Join(directory, "counted"))
-	retains := checkAsyncCountRow(t, "internal/oracle/testdata/"+name+".a", got, limit)
+func TestProduct_AsyncOriginalPlain(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_plain", true)
+}
+func TestAsyncOriginalPlainRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_plain", 32)
+}
+
+func TestProduct_AsyncOriginalThree(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_three", true)
+}
+func TestAsyncOriginalThreeRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_three", 25)
+}
+
+func TestProduct_AsyncOriginalThrow(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_throw", true)
+}
+func TestAsyncOriginalThrowRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_throw", 16)
+}
+
+func TestProduct_AsyncOriginalTypeof(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "async_typeof", true)
+}
+func TestAsyncOriginalTypeofRetainBudget(test *testing.T) {
+	test.Parallel()
+	checkAsyncOriginalBudget(test, "async_typeof", 24)
+}
+
+func checkAsyncOriginalBudget(test *testing.T, name string, limit int) {
+	test.Helper()
+	directory := asyncCountProgramProduct(test, name, true)
+	got := execute(test, filepath.Join(directory, "counted"))
+	retains := checkAsyncCountRow(test, "internal/oracle/testdata/"+name+".a", got, limit)
 	if retains > limit {
-		t.Fatalf("unit 1 retain budget %d exceeded: %d", limit, retains)
+		test.Fatalf("unit 1 retain budget %d exceeded: %d", limit, retains)
 	}
 }
 
-func TestProduct_AsyncCountPayload(t *testing.T) {
-	t.Parallel()
-	asyncCountProgramProduct(t, "payload", false)
+func TestProduct_AsyncCountPayload(test *testing.T) {
+	test.Parallel()
+	asyncCountProgramProduct(test, "payload", false)
 }
-func TestAsyncCountPayload(t *testing.T) { t.Parallel(); checkAsyncCountWitness(t, "payload", false) }
-func TestAsyncCountPayloadFixtureMutant(t *testing.T) {
-	t.Parallel()
-	checkAsyncCountWitness(t, "payload", true)
+func TestAsyncCountPayload(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "payload", false)
+}
+func TestAsyncCountPayloadFixtureMutant(test *testing.T) {
+	test.Parallel()
+	checkAsyncCountWitness(test, "payload", true)
 }

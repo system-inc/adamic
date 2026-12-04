@@ -1,7 +1,6 @@
 # Assert token kind case labels
 
-Assert-token-kind (#yt4k145) covers eleven sites in families 96 and 189 to
-197. This adapter takes the five checker labels at checker.ts:20470:18,
+Assert-token-kind (#yt4k145) covers eleven sites in families 96 and 189 to 197. This adapter takes the five checker labels at checker.ts:20470:18,
 :20480:18, :20540:18, :20541:18 and :20542:18. The parser adapter takes
 P1, P2, P3 and P5 as its own head, landing apart from this one. P4 stops
 on Adamic's narrowed modifier value and P6 stops on the recovery token's

@@ -13,39 +13,39 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestJSONReplacerDuplicatesRecordMutant(t *testing.T) {
-	t.Parallel()
-	jsonReplacerDedupMutant(t, "records_json_replacer_duplicates")
+func TestJsonReplacerDuplicatesRecordMutant(test *testing.T) {
+	test.Parallel()
+	jsonReplacerDedupMutant(test, "records_json_replacer_duplicates")
 }
 
-func TestJSONReplacerDuplicatesObjectMutant(t *testing.T) {
-	t.Parallel()
-	jsonReplacerDedupMutant(t, "json_replacer_duplicates_object")
+func TestJsonReplacerDuplicatesObjectMutant(test *testing.T) {
+	test.Parallel()
+	jsonReplacerDedupMutant(test, "json_replacer_duplicates_object")
 }
 
-func jsonReplacerDedupMutant(t *testing.T, fixture string) {
-	t.Helper()
-	path, err := filepath.Abs("../oracle/testdata/" + fixture + ".a")
-	if err != nil {
-		t.Fatal(err)
+func jsonReplacerDedupMutant(test *testing.T, fixture string) {
+	test.Helper()
+	path, fixturePathError := filepath.Abs("../oracle/testdata/" + fixture + ".a")
+	if fixturePathError != nil {
+		test.Fatal(fixturePathError)
 	}
-	loaded, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	loaded, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.Lower(t.Context(), loaded)
-	if err != nil {
-		t.Fatal(err)
+	program, lowerError := lower.Lower(test.Context(), loaded)
+	if lowerError != nil {
+		test.Fatal(lowerError)
 	}
 	source := C(program)
-	runner, err := filepath.Abs("../../oracle/node.mjs")
-	if err != nil {
-		t.Fatal(err)
+	runner, runnerPathError := filepath.Abs("../../oracle/node.mjs")
+	if runnerPathError != nil {
+		test.Fatal(runnerPathError)
 	}
-	want := jsonReplacerRun(t, "node", "--disable-warning=ExperimentalWarning", runner, path)
-	files, err := native_runtime.ReadRuntime(native_runtime.Sources, "c")
-	if err != nil {
-		t.Fatal(err)
+	want := jsonReplacerRun(test, "node", "--disable-warning=ExperimentalWarning", runner, path)
+	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
+	if readRuntimeError != nil {
+		test.Fatal(readRuntimeError)
 	}
 	before := "if (adamic_string_equal(key, w->keys[previous]))"
 	changed := false
@@ -60,62 +60,75 @@ func jsonReplacerDedupMutant(t *testing.T, fixture string) {
 		if file.Name == "json_stringify.c" {
 			content := string(file.Contents)
 			if strings.Count(content, before) != 1 {
-				t.Fatal("dedup mutant needs exactly one site")
+				test.Fatal("dedup mutant needs exactly one site")
 			}
-			file.Contents = []byte(strings.Replace(content, before, "if (false && adamic_string_equal(key, w->keys[previous]))", 1))
+			file.Contents = []byte(
+				strings.Replace(content, before, "if (false && adamic_string_equal(key, w->keys[previous]))", 1),
+			)
 			changed = true
 		}
 		kept = append(kept, file)
 	}
 	if !changed {
-		t.Fatal("mutant did not change runtime")
+		test.Fatal("mutant did not change runtime")
 	}
-	compiler, err := exec.LookPath("clang")
-	if err != nil {
-		t.Fatal(err)
+	compiler, lookPathError := exec.LookPath("clang")
+	if lookPathError != nil {
+		test.Fatal(lookPathError)
 	}
-	version, err := exec.CommandContext(t.Context(), compiler, "--version").CombinedOutput()
-	if err != nil {
-		t.Fatal(err)
+	version, versionError := exec.CommandContext(test.Context(), compiler, "--version").CombinedOutput()
+	if versionError != nil {
+		test.Fatal(versionError)
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		t.Fatal(err)
+	cache, cacheDirectoryError := os.UserCacheDir()
+	if cacheDirectoryError != nil {
+		test.Fatal(cacheDirectoryError)
 	}
 	flags := native_runtime.SourceFlags(source, native_runtime.Options{Sanitize: true})
-	library, err := native_runtime.CachedRuntime(kept, flags, compiler, string(version), filepath.Join(cache, "adamic", "json-replacer-mutants"))
-	if err != nil {
-		t.Fatal(err)
+	library, cachedRuntimeError := native_runtime.CachedRuntime(
+		kept,
+		flags,
+		compiler,
+		string(version),
+		filepath.Join(cache, "adamic", "json-replacer-mutants"),
+		os.Stderr,
+	)
+	if cachedRuntimeError != nil {
+		test.Fatal(cachedRuntimeError)
 	}
-	directory := t.TempDir()
+	directory := test.TempDir()
 	main := filepath.Join(directory, "main.c")
 	binary := filepath.Join(directory, "mutant")
-	if err := os.WriteFile(main, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(main, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
 	arguments := append(append([]string{}, flags...), "-I", filepath.Dir(library), main, "-o", binary)
 	arguments = append(arguments, native_runtime.RuntimeLinkFlags(library)...)
 	arguments = append(arguments, "-lm")
-	if output, err := exec.CommandContext(t.Context(), compiler, arguments...).CombinedOutput(); err != nil {
-		t.Fatalf("mutant compile: %v\n%s", err, output)
+	if output, combinedOutputError := exec.CommandContext(
+		test.Context(),
+		compiler,
+		arguments...,
+	).CombinedOutput(); combinedOutputError != nil {
+		test.Fatalf("mutant compile: %v\n%s", combinedOutputError, output)
 	}
-	got := jsonReplacerRun(t, binary)
+	got := jsonReplacerRun(test, binary)
 	if bytes.Equal(got, want) {
-		t.Fatalf("dedup mutant survived: %q", got)
+		test.Fatalf("dedup mutant survived: %q", got)
 	}
 	if !bytes.Contains(got, []byte(`"a":"oneone","a":"oneone"`)) {
-		t.Fatalf("unexpected mutant output: %q", got)
+		test.Fatalf("unexpected mutant output: %q", got)
 	}
-	t.Logf("skipped dedup caught by Node stdout; clean ASan/UBSan/leaks; mutant %q; Node %q", got, want)
+	test.Logf("skipped dedup caught by Node stdout; clean ASan/UBSan/leaks; mutant %q; Node %q", got, want)
 }
 
 // Use the existing record harness observation path, avoiding a dependency on
 // c-portability's test-only portabilityRun helper.
-func jsonReplacerRun(t *testing.T, name string, arguments ...string) []byte {
-	t.Helper()
-	stdout, stderr, err := recordRun(name, arguments...)
-	if err != nil || stderr != "" {
-		t.Fatalf("%s: %v\n%s", name, err, stderr)
+func jsonReplacerRun(test *testing.T, name string, arguments ...string) []byte {
+	test.Helper()
+	stdout, stderr, recordRunError := recordRun(name, arguments...)
+	if recordRunError != nil || stderr != "" {
+		test.Fatalf("%s: %v\n%s", name, recordRunError, stderr)
 	}
 	return []byte(stdout)
 }

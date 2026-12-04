@@ -28,82 +28,96 @@ func init() {
 }
 
 // Every variant's archives, built ahead a third of the sets at a time (runtimeproducts.Build).
-func TestProduct_NativeRuntimesSanitized0(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "sanitized", 0)
+func TestProduct_NativeRuntimesSanitized0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "sanitized", 0)
 }
-func TestProduct_NativeRuntimesSanitized1(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "sanitized", 1)
+func TestProduct_NativeRuntimesSanitized1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "sanitized", 1)
 }
-func TestProduct_NativeRuntimesSanitized2(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "sanitized", 2)
+func TestProduct_NativeRuntimesSanitized2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "sanitized", 2)
 }
-func TestProduct_NativeRuntimesRelease0(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "release", 0)
+func TestProduct_NativeRuntimesRelease0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "release", 0)
 }
-func TestProduct_NativeRuntimesRelease1(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "release", 1)
+func TestProduct_NativeRuntimesRelease1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "release", 1)
 }
-func TestProduct_NativeRuntimesRelease2(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "release", 2)
+func TestProduct_NativeRuntimesRelease2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "release", 2)
 }
-func TestProduct_NativeRuntimesCounted0(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "counted", 0)
+func TestProduct_NativeRuntimesCounted0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "counted", 0)
 }
-func TestProduct_NativeRuntimesCounted1(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "counted", 1)
+func TestProduct_NativeRuntimesCounted1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "counted", 1)
 }
-func TestProduct_NativeRuntimesCounted2(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "counted", 2)
+func TestProduct_NativeRuntimesCounted2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "counted", 2)
 }
-func TestProduct_NativeRuntimesWASI0(t *testing.T) { t.Parallel(); runtimeproducts.Build(t, "wasm", 0) }
-func TestProduct_NativeRuntimesWASI1(t *testing.T) { t.Parallel(); runtimeproducts.Build(t, "wasm", 1) }
-func TestProduct_NativeRuntimesWASI2(t *testing.T) { t.Parallel(); runtimeproducts.Build(t, "wasm", 2) }
-func TestProduct_NativeRuntimesWASIRequest0(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "wasm-request", 0)
+func TestProduct_NativeRuntimesWasi0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm", 0)
 }
-func TestProduct_NativeRuntimesWASIRequest1(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "wasm-request", 1)
+func TestProduct_NativeRuntimesWasi1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm", 1)
 }
-func TestProduct_NativeRuntimesWASIRequest2(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "wasm-request", 2)
+func TestProduct_NativeRuntimesWasi2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm", 2)
+}
+func TestProduct_NativeRuntimesWasiRequest0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm-request", 0)
+}
+func TestProduct_NativeRuntimesWasiRequest1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm-request", 1)
+}
+func TestProduct_NativeRuntimesWasiRequest2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "wasm-request", 2)
 }
 
 // Each set in the table is one some program needs: its witness turns on exactly its features, so a set no program
 // needs any more fails here rather than staying to be built ahead for nothing. A program needing a set the table lacks
 // fails its own build (runtimeproducts.Declared). Mutants: a set's witness turning on another set; a set removed from
 // the table, which its programs' builds name.
-func TestRuntimeSetsAreEachUsed(t *testing.T) {
-	t.Parallel()
+func TestRuntimeSetsAreEachUsed(test *testing.T) {
+	test.Parallel()
 	seen := map[string]bool{}
 	for _, set := range runtimeproducts.Sets {
 		name := strings.Join(set.Features, "+")
 		if seen[name] {
-			t.Errorf("the set [%s] is in runtimeproducts.Sets twice", name)
+			test.Errorf("the set [%s] is in runtimeproducts.Sets twice", name)
 		}
 		seen[name] = true
-		path, err := filepath.Abs(filepath.Join(repository, set.Witness))
-		if err != nil {
-			t.Fatal(err)
+		path, absolutePathError := filepath.Abs(filepath.Join(repository, set.Witness))
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		program, err := lowered(t, path)
-		if err != nil {
-			t.Errorf("the witness of [%s], %s: %v", name, set.Witness, err)
+		program, loweredError := lowered(test, path)
+		if loweredError != nil {
+			test.Errorf("the witness of [%s], %s: %v", name, set.Witness, loweredError)
 			continue
 		}
 		if got := native_runtime.Features(native.C(program)); !slices.Equal(got, set.Features) {
-			t.Errorf("the witness of [%s], %s, turns on %v: name a program that needs exactly the set, or drop the set", name, set.Witness, got)
+			test.Errorf(
+				"the witness of [%s], %s, turns on %v: name a program that needs exactly the set, or drop the set",
+				name,
+				set.Witness,
+				got,
+			)
 		}
 	}
 }
@@ -113,15 +127,18 @@ func TestRuntimeSetsAreEachUsed(t *testing.T) {
 // keyed by their reports. The features and options it was asked with are a test of their own (the next), since each
 // request runs clang over the runtime to list the headers its compile reads, and the two in one test were 39.9 s alone
 // (#8k8yzn0). Mutant: a part dropped from runtimeInputs.
-func TestRuntimeProductKeyHoldsEveryPart(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func TestRuntimeProductKeyHoldsEveryPart(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	request, err := native_runtime.RuntimeRequestFor(native_runtime.Options{}, "ADAMIC_CLOSURE_CONVENTION")
-	if err != nil {
-		t.Fatal(err)
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(
+		native_runtime.Options{},
+		"ADAMIC_CLOSURE_CONVENTION",
+	)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	key := buildcache.NameKey(root, runtimeproducts.Inputs(request))
 	for index, part := range request.Portable {
@@ -129,16 +146,23 @@ func TestRuntimeProductKeyHoldsEveryPart(t *testing.T) {
 		changed.Portable = slices.Clone(request.Portable)
 		changed.Portable[index] += "!"
 		if buildcache.NameKey(root, runtimeproducts.Inputs(changed)) == key {
-			t.Errorf("changing the part %.60q kept the product key", part)
+			test.Errorf("changing the part %.60q kept the product key", part)
 		}
 	}
 	// The parts the portable ones leave out are keyed by their tools' reports.
 	inputs := runtimeproducts.Inputs(request)
-	if !slices.Equal(inputs.Toolchain, []string{buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"), buildcache.Tool(request.Archiver, "--version")}) {
-		t.Errorf("the product isn't keyed by the compiler's and archiver's reports: %q", inputs.Toolchain)
+	if !slices.Equal(inputs.Toolchain, []string{
+		buildcache.Tool(request.Compiler, "--target="+request.Options.Target, "--version"),
+		buildcache.Tool(request.Archiver, "--version"),
+	}) {
+		test.Errorf("the product isn't keyed by the compiler's and archiver's reports: %q", inputs.Toolchain)
 	}
 	if len(request.Portable) != len(request.Parts)-3 {
-		t.Errorf("the portable parts are %d of the key's %d, want all but the compiler, its version and the archiver", len(request.Portable), len(request.Parts))
+		test.Errorf(
+			"the portable parts are %d of the key's %d, want all but the compiler, its version and the archiver",
+			len(request.Portable),
+			len(request.Parts),
+		)
 	}
 }
 
@@ -149,61 +173,77 @@ func TestRuntimeProductKeyHoldsEveryPart(t *testing.T) {
 // most of 39.9 s (#8k8yzn0). A wasm variant's request needs WASI_SYSROOT: without it the variant is left out and the
 // log says so, and opted in to what it requires without it the test fails (#p3rd3vn). Mutant: a part dropped from
 // runtimeInputs.
-func TestRuntimeProductKeyHoldsEveryFeatureAndOption(t *testing.T) {
-	t.Parallel()
-	root, err := filepath.Abs(repository)
-	if err != nil {
-		t.Fatal(err)
+func TestRuntimeProductKeyHoldsEveryFeatureAndOption(test *testing.T) {
+	test.Parallel()
+	root, absolutePathError := filepath.Abs(repository)
+	if absolutePathError != nil {
+		test.Fatal(absolutePathError)
 	}
-	asks := map[string]func(t *testing.T) native_runtime.RuntimeRequest{
-		"the plain release archive": func(t *testing.T) native_runtime.RuntimeRequest { return plain(t, native_runtime.Options{}) },
+	asks := map[string]func(test *testing.T) native_runtime.RuntimeRequest{
+		"the plain release archive": func(
+			test *testing.T,
+		) native_runtime.RuntimeRequest {
+			return plain(test, native_runtime.Options{})
+		},
 	}
-	for _, feature := range []string{"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_CANONICAL_CLOSURES", "ADAMIC_CLOSURE_RECEIVERS", "ADAMIC_REGEXP_REPLACE_CALLBACK", "ADAMIC_NODE_HOST", "ADAMIC_CLOSURE_DISCARDS"} {
-		asks["the feature "+feature] = func(t *testing.T) native_runtime.RuntimeRequest { return plain(t, native_runtime.Options{}, feature) }
+	for _, feature := range []string{
+		"ADAMIC_CLOSURE_CONVENTION",
+		"ADAMIC_CANONICAL_CLOSURES",
+		"ADAMIC_CLOSURE_RECEIVERS",
+		"ADAMIC_REGEXP_REPLACE_CALLBACK",
+		"ADAMIC_NODE_HOST",
+		"ADAMIC_CLOSURE_DISCARDS",
+	} {
+		asks["the feature "+feature] = func(test *testing.T) native_runtime.RuntimeRequest {
+			return plain(test, native_runtime.Options{}, feature)
+		}
 	}
 	for _, option := range runtimeproducts.Variants {
 		if option.Name == "release" {
 			continue
 		}
 		if option.Requires != "" {
-			if _, runs := wasitest.Sysroot(t, option.Requires, "the "+option.Name+" options' product key"); !runs {
+			if _, runs := wasitest.Sysroot(test, option.Requires, "the "+option.Name+" options' product key"); !runs {
 				continue
 			}
 		}
-		asks["the "+option.Name+" options"] = func(t *testing.T) native_runtime.RuntimeRequest { return plain(t, option.Options) }
+		asks["the "+
+			option.Name+
+			" options"] = func(test *testing.T) native_runtime.RuntimeRequest { return plain(test, option.Options) }
 	}
 	var mutex sync.Mutex
 	keys := map[string]string{}
-	// Serial: a group, which returns only once its parallel requests have ended, so the comparison below reads them all.
-	t.Run("requests", func(t *testing.T) {
+	// Not parallel: a group, which returns only once its parallel requests have ended, so the comparison below reads
+	// them all.
+	test.Run("requests", func(test *testing.T) {
 		for name, ask := range asks {
-			t.Run(name, func(t *testing.T) {
-				t.Parallel()
-				key := buildcache.NameKey(root, runtimeproducts.Inputs(ask(t)))
+			test.Run(name, func(test *testing.T) {
+				test.Parallel()
+				key := buildcache.NameKey(root, runtimeproducts.Inputs(ask(test)))
 				mutex.Lock()
 				defer mutex.Unlock()
 				keys[name] = key
 			})
 		}
 	})
-	if t.Failed() {
+	if test.Failed() {
 		return
 	}
 	names := slices.Sorted(maps.Keys(keys))
 	for index, name := range names {
 		for _, other := range names[index+1:] {
 			if keys[name] == keys[other] {
-				t.Errorf("%s and %s share a product key", name, other)
+				test.Errorf("%s and %s share a product key", name, other)
 			}
 		}
 	}
 }
 
-func plain(t *testing.T, options native_runtime.Options, features ...string) native_runtime.RuntimeRequest {
-	t.Helper()
-	request, err := native_runtime.RuntimeRequestFor(options, features...)
-	if err != nil {
-		t.Fatal(err)
+func plain(test *testing.T, options native_runtime.Options, features ...string) native_runtime.RuntimeRequest {
+	test.Helper()
+	request, runtimeRequestForError := native_runtime.RuntimeRequestFor(options, features...)
+	if runtimeRequestForError != nil {
+		test.Fatal(runtimeRequestForError)
 	}
 	return request
 }
@@ -212,50 +252,57 @@ func plain(t *testing.T, options native_runtime.Options, features ...string) nat
 // and Workshop's ~/.adamic-tools/bin/clang (a link to that directory, found on PATH) key the same, since the tree build
 // keys on one and a runner reads on the other. Each spelling is a child process of its own, as each machine is.
 // Mutant: runtimeInputs keyed by the raw parts, which name where clang was reached.
-func TestARuntimeProductKeyIsTheSameThroughEitherLink(t *testing.T) {
-	t.Parallel()
+func TestARuntimeProductKeyIsTheSameThroughEitherLink(test *testing.T) {
+	test.Parallel()
 	const variable = "ADAMIC_TEST_RUNTIME_PRODUCT_KEY"
 	if os.Getenv(variable) == "1" {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			t.Fatal(err)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
 		for _, features := range [][]string{nil, {"ADAMIC_CLOSURE_CONVENTION", "ADAMIC_REGEXP_REPLACE_CALLBACK"}} {
-			request := plain(t, native_runtime.Options{Sanitize: true}, features...)
-			fmt.Printf("compiler %s\nkey %v %s\n", request.Compiler, features, buildcache.NameKey(root, runtimeproducts.Inputs(request)))
+			request := plain(test, native_runtime.Options{Sanitize: true}, features...)
+			if _, printError := fmt.Printf(
+				"compiler %s\nkey %v %s\n",
+				request.Compiler,
+				features,
+				buildcache.NameKey(root, runtimeproducts.Inputs(request)),
+			); printError != nil {
+				test.Fatal(printError)
+			}
 		}
 		return
 	}
-	compiler, err := toolchain.Path("clang")
-	if err != nil {
-		t.Fatal(err)
+	compiler, pathError := toolchain.Path("clang")
+	if pathError != nil {
+		test.Fatal(pathError)
 	}
-	real, err := filepath.EvalSymlinks(compiler)
-	if err != nil {
-		t.Fatal(err)
+	real, resolveSymlinksError := filepath.EvalSymlinks(compiler)
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
-	home, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
+	home, resolveSymlinksError := filepath.EvalSymlinks(test.TempDir())
+	if resolveSymlinksError != nil {
+		test.Fatal(resolveSymlinksError)
 	}
 	tools := filepath.Join(home, "adamic-tools")
-	if err := os.MkdirAll(filepath.Join(tools, "bin"), 0o755); err != nil {
-		t.Fatal(err)
+	if createDirectoryError := os.MkdirAll(filepath.Join(tools, "bin"), 0o755); createDirectoryError != nil {
+		test.Fatal(createDirectoryError)
 	}
 	links := map[string]string{"clang": real}
 	if archiver := filepath.Join(filepath.Dir(real), "llvm-ar"); fileExists(archiver) {
 		links["llvm-ar"] = archiver
 	}
 	for name, target := range links {
-		if err := os.Symlink(target, filepath.Join(tools, "bin", name)); err != nil {
-			t.Fatal(err)
+		if symlinkError := os.Symlink(target, filepath.Join(tools, "bin", name)); symlinkError != nil {
+			test.Fatal(symlinkError)
 		}
 	}
-	if err := os.Symlink("adamic-tools", filepath.Join(home, ".adamic-tools")); err != nil {
-		t.Fatal(err)
+	if symlinkError := os.Symlink("adamic-tools", filepath.Join(home, ".adamic-tools")); symlinkError != nil {
+		test.Fatal(symlinkError)
 	}
 	keys := func(environment ...string) (string, string) {
-		t.Helper()
+		test.Helper()
 		command := exec.Command(os.Args[0], "-test.run=^TestARuntimeProductKeyIsTheSameThroughEitherLink$")
 		command.Dir = "."
 		for _, variable := range os.Environ() {
@@ -264,11 +311,12 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(t *testing.T) {
 			}
 		}
 		command.Env = append(command.Env, append(environment, variable+"=1")...)
-		output, err := command.CombinedOutput()
-		if err != nil {
-			t.Fatalf("%v\n%s", err, output)
+		output, combinedOutputError := command.CombinedOutput()
+		if combinedOutputError != nil {
+			test.Fatalf("%v\n%s", combinedOutputError, output)
 		}
-		var compilers, keys []string
+		var compilers []string
+		var keys []string
 		for _, line := range strings.Split(string(output), "\n") {
 			if reached, found := strings.CutPrefix(line, "compiler "); found {
 				compilers = append(compilers, reached)
@@ -278,35 +326,42 @@ func TestARuntimeProductKeyIsTheSameThroughEitherLink(t *testing.T) {
 			}
 		}
 		if len(keys) != 2 {
-			t.Fatalf("the child gave %d keys, want 2:\n%s", len(keys), output)
+			test.Fatalf("the child gave %d keys, want 2:\n%s", len(keys), output)
 		}
 		return strings.Join(slices.Compact(compilers), " "), strings.Join(keys, "\n")
 	}
 	path := os.Getenv("PATH")
 	runnerCompiler, runner := keys("ADAMIC_TOOLS="+tools, "PATH="+path)
-	workshopCompiler, workshop := keys("PATH=" + filepath.Join(home, ".adamic-tools/bin") + string(os.PathListSeparator) + path)
-	if runnerCompiler != filepath.Join(tools, "bin/clang") || workshopCompiler != filepath.Join(home, ".adamic-tools/bin/clang") {
-		t.Fatalf("the children didn't reach clang through the two links: %s and %s", runnerCompiler, workshopCompiler)
+	workshopCompiler, workshop := keys(
+		"PATH=" + filepath.Join(home, ".adamic-tools/bin") + string(os.PathListSeparator) + path,
+	)
+	if runnerCompiler != filepath.Join(tools, "bin/clang") ||
+		workshopCompiler != filepath.Join(home, ".adamic-tools/bin/clang") {
+		test.Fatalf(
+			"the children didn't reach clang through the two links: %s and %s",
+			runnerCompiler,
+			workshopCompiler,
+		)
 	}
 	if runner != workshop {
-		t.Fatalf("one archive through two links keyed\n%s\nand\n%s", runner, workshop)
+		test.Fatalf("one archive through two links keyed\n%s\nand\n%s", runner, workshop)
 	}
 }
 
 func fileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
+	info, statError := os.Stat(path)
+	return statError == nil && info.Mode().IsRegular()
 }
 
-func TestProduct_NativeRuntimesShipped0(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "shipped", 0)
+func TestProduct_NativeRuntimesShipped0(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "shipped", 0)
 }
-func TestProduct_NativeRuntimesShipped1(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "shipped", 1)
+func TestProduct_NativeRuntimesShipped1(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "shipped", 1)
 }
-func TestProduct_NativeRuntimesShipped2(t *testing.T) {
-	t.Parallel()
-	runtimeproducts.Build(t, "shipped", 2)
+func TestProduct_NativeRuntimesShipped2(test *testing.T) {
+	test.Parallel()
+	runtimeproducts.Build(test, "shipped", 2)
 }

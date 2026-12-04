@@ -1,13 +1,15 @@
 import { panic, utf8Length } from 'adamic';
-import { Tree } from './tree.ts';
+import type { Tree } from './tree.ts';
 import { ByteView } from './byte_view.ts';
-import type { Input, Position } from './input.ts';
+import type { Input } from './input.ts';
+import type { Position } from './position.ts';
 import type { CssNode } from './nodes.ts';
 import type { SelectorNode } from '../selector/nodes.ts';
 import type { MediaNode } from '../mediaquery/nodes.ts';
-import { keysOf, hasNodes, type ValueTree } from '../values/nodes.ts';
+import { keysOf, hasNodes } from '../values/nodes.ts';
+import type { ValueTree } from '../values/value_tree.ts';
 
-function position(tree: Tree, pos: Position, input: Input): number {
+function position(tree: Tree, pos: Position): number {
     const result = tree.make();
     const node = tree.at(result);
     node.setNumber('column', pos.column);
@@ -27,15 +29,15 @@ export function fromCSS(tree: Tree, nodes: readonly CssNode[], index: number, in
     for(const [key, value] of original.rawBooleans) {
         raws.setBoolean(key, value);
     }
-    for(const [key, value] of original.rawValues) {
-        const index = tree.make();
-        const object = tree.at(index);
-        object.setString('raw', value.raw);
-        object.setString('value', value.value);
-        if(value.scss !== undefined) {
-            object.setString('scss', value.scss);
+    for(const [key, rawValue] of original.rawValues) {
+        const rawValueIndex = tree.make();
+        const object = tree.at(rawValueIndex);
+        object.setString('raw', rawValue.raw);
+        object.setString('value', rawValue.value);
+        if(rawValue.scss !== undefined) {
+            object.setString('scss', rawValue.scss);
         }
-        raws.setObject(key, index);
+        raws.setObject(key, rawValueIndex);
     }
     node.setObject('raws', rawIndex);
     for(const key of original.keys) {
@@ -49,9 +51,9 @@ export function fromCSS(tree: Tree, nodes: readonly CssNode[], index: number, in
         else if(key === 'source') {
             const sourceIndex = tree.make();
             const source = tree.at(sourceIndex);
-            source.setObject('start', position(tree, original.start ?? panic('missing CSS source'), input));
+            source.setObject('start', position(tree, original.start ?? panic('missing CSS source')));
             if(original.end !== undefined) {
-                source.setObject('end', position(tree, original.end, input));
+                source.setObject('end', position(tree, original.end));
             }
             node.setObject(key, sourceIndex);
         }
@@ -153,24 +155,24 @@ export function fromSelector(tree: Tree, nodes: readonly SelectorNode[], index: 
     return result;
 }
 export function fromValue(tree: Tree, original: ValueTree, input: Input): number {
-    const value = original.node;
-    const result = tree.make(value.type);
+    const valueNode = original.node;
+    const result = tree.make(valueNode.type);
     const node = tree.at(result);
-    for(const key of keysOf(value.shape)) {
+    for(const key of keysOf(valueNode.shape)) {
         switch(key) {
             case 'raws': {
                 const index = tree.make();
                 const raws = tree.at(index);
-                raws.setString('before', value.raws.before);
-                raws.setString('after', value.raws.after);
-                if(value.raws.quote !== undefined) {
-                    raws.setString('quote', value.raws.quote);
+                raws.setString('before', valueNode.raws.before);
+                raws.setString('after', valueNode.raws.after);
+                if(valueNode.raws.quote !== undefined) {
+                    raws.setString('quote', valueNode.raws.quote);
                 }
                 node.setObject(key, index);
                 break;
             }
             case 'source': {
-                const source = value.source ?? panic('missing value source');
+                const source = valueNode.source ?? panic('missing value source');
                 const index = tree.make();
                 const object = tree.at(index);
                 object.setObject('start', lineColumn(tree, source.start.line, source.start.column));
@@ -179,37 +181,41 @@ export function fromValue(tree: Tree, original: ValueTree, input: Input): number
                 break;
             }
             case 'sourceIndex': {
-                const index = value.sourceIndex;
+                const index = valueNode.sourceIndex;
                 const low = input.css.charCodeAt(index);
                 const high = input.css.charCodeAt(index - 1);
-                node.setNumber(key, input.byteOffset(index) - (low >= 0xdc00 && low <= 0xdfff && high >= 0xd800 && high <= 0xdbff ? 2 : 0));
+                node.setNumber(
+                    key,
+                    input.byteOffset(index) -
+                        (low >= 0xdc00 && low <= 0xdfff && high >= 0xd800 && high <= 0xdbff ? 2 : 0),
+                );
                 break;
             }
             case 'value':
-                node.setString(key, value.value);
+                node.setString(key, valueNode.value);
                 break;
             case 'unit':
-                node.setString(key, value.unit);
+                node.setString(key, valueNode.unit);
                 break;
             case 'unbalanced':
-                node.setNumber(key, value.unbalanced);
+                node.setNumber(key, valueNode.unbalanced);
                 break;
             case 'isHex':
-                node.setBoolean(key, value.isHex);
+                node.setBoolean(key, valueNode.isHex);
                 break;
             case 'isColor':
-                node.setBoolean(key, value.isColor);
+                node.setBoolean(key, valueNode.isColor);
                 break;
             case 'inline':
             case 'quoted':
-                node.setBoolean(key, value.flag);
+                node.setBoolean(key, valueNode.flag);
                 break;
             case 'parenType':
                 node.setString(key, '');
                 break;
         }
     }
-    if(hasNodes(value.shape)) {
+    if(hasNodes(valueNode.shape)) {
         const children: number[] = [];
         for(const child of original.nodes) {
             children.push(fromValue(tree, child, input));
@@ -219,7 +225,14 @@ export function fromValue(tree: Tree, original: ValueTree, input: Input): number
     return result;
 }
 export function fromMedia(tree: Tree, original: MediaNode, input: Input): number {
-    const result = tree.make(original.type === '' && original.value === '' ? '' : original.type.startsWith('media-') ? original.type : `media-${original.type === '' ? 'unknown' : original.type}`, true);
+    const result = tree.make(
+        original.type === '' && original.value === ''
+            ? ''
+            : original.type.startsWith('media-')
+              ? original.type
+              : `media-${original.type === '' ? 'unknown' : original.type}`,
+        true,
+    );
     const node = tree.at(result);
     node.setString('after', original.after);
     node.setString('before', original.before);
@@ -237,19 +250,19 @@ export function fromMedia(tree: Tree, original: MediaNode, input: Input): number
 }
 // One-off composition/value slices also avoid rebuilding a prefix. The printer
 // retains a ByteView for all slices and index queries on its original document.
-export function byteSlice(text: string, start: number, end: number = utf8Length(text)): string {
+export function byteSlice(text: string, startOffset: number, endOffset: number = utf8Length(text)): string {
     const length = utf8Length(text);
     if(length === text.length) {
-        start = start < 0 ? Math.max(0, length + start) : Math.min(start, length);
-        end = end < 0 ? Math.max(0, length + end) : Math.min(end, length);
+        const start = startOffset < 0 ? Math.max(0, length + startOffset) : Math.min(startOffset, length);
+        const end = endOffset < 0 ? Math.max(0, length + endOffset) : Math.min(endOffset, length);
         return end <= start ? '' : text.slice(start, end);
     }
-    return new ByteView(text).slice(start, end);
+    return new ByteView(text).slice(startOffset, endOffset);
 }
 
 export function repeatText(text: string, count: number): string {
     let result = '';
-    for(let i = 0; i < count; i++) {
+    for(let copy = 0; copy < count; copy++) {
         result += text;
     }
     return result;

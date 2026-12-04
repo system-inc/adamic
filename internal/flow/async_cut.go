@@ -9,35 +9,6 @@ type SuspensionGraph interface {
 	Suspension(BlockId) (BlockId, BlockId, bool)
 }
 
-type suspensionGraph struct{ function *Function }
-
-func (g suspensionGraph) EntryBlock() BlockId { return g.function.Entry }
-func (g suspensionGraph) BlockOrder() []BlockId {
-	result := make([]BlockId, 0, len(g.function.Blocks))
-	for _, block := range g.function.Blocks {
-		result = append(result, block.Id)
-	}
-	return result
-}
-func (g suspensionGraph) Successors(id BlockId, visit func(BlockId)) {
-	block, ok := g.function.Block(id)
-	if !ok {
-		panic("flow: state cutting reached a missing block")
-	}
-	EachSuccessor(block.Terminal, visit)
-}
-func (g suspensionGraph) Suspension(id BlockId) (BlockId, BlockId, bool) {
-	block, _ := g.function.Block(id)
-	switch terminal := block.Terminal.(type) {
-	case *Suspend:
-		return terminal.Fulfilled, terminal.Rejected, true
-	case *Yield:
-		// A generator resumes only by its next step, so its one way back is both roots.
-		return terminal.Next, terminal.Next, true
-	}
-	return 0, 0, false
-}
-
 type AsyncRegions struct {
 	Roots  []BlockId
 	Blocks [][]BlockId
@@ -99,6 +70,7 @@ func CutSuspensionGraph(graph SuspensionGraph) AsyncRegions {
 		for _, id := range order {
 			owner, ok := owners[id]
 			if !ok {
+				// Invariant: Finalize leaves only blocks the entry reaches, so the walk from some root owns each.
 				panic("flow: block has no suspension region")
 			}
 			index := indices[owner]

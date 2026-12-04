@@ -8,7 +8,7 @@ text = (root/'bridge/tsgo/registered_units_test.go').read_text()
 units = re.findall(r'\{"(TestBridge\w+)", "([^"]+)", "([^"]*)",', text)
 assert len(units) == 36
 jobs = [(name, 'corpus' if file and file != 'sample.ts' else 'sample') for name, _, file in units]
-jobs += [('TestBridgeUnitsCoverEveryPiece','sample'), ('TestBridgeUnitsCoverEveryPiece','corpus'), ('TestBridgeProductCacheIsVerified','sample'), ('TestTSGoRequiresLink','sample')]
+jobs += [('TestBridgeUnitsCoverEveryPiece','sample'), ('TestBridgeUnitsCoverEveryPiece','corpus'), ('TestBridgeProductCacheIsVerified','sample'), ('TestTsGoRequiresLink','sample')]
 base = dict(os.environ, GOMAXPROCS='4', ADAMIC_UNIT_BUDGET='1', ADAMIC_BUILD_CACHE_DIR='/workspace/bridge-main-products', ADAMIC_BUILD_LOG='/workspace/bridge-main-builds.log')
 base.pop('ADAMIC_TEST_SHARD', None)
 cold = '--cold' in sys.argv

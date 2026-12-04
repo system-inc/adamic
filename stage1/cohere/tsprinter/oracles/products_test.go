@@ -2,894 +2,984 @@ package oracles
 
 import "testing"
 
-func TestProduct_TSPrinterPinnedCorpus(t *testing.T) {
-	t.Parallel()
-	PinnedCorpusFiles(t)
+func TestProduct_TsPrinterPinnedCorpus(test *testing.T) {
+	test.Parallel()
+	PinnedCorpusFiles(test)
 }
 
 // The Go doc oracle's corpus, an oracle product (#g7a9yd3).
-func TestProduct_TSPrinterDocumentCorpus(t *testing.T) {
-	t.Parallel()
-	DocumentCorpus(t)
+func TestProduct_TsPrinterDocumentCorpus(test *testing.T) {
+	test.Parallel()
+	DocumentCorpus(test)
 }
 
-func TestProduct_TSPrinterDocumentOracle(t *testing.T) {
-	t.Parallel()
-	DocumentOracle(t)
+func TestProduct_TsPrinterDocumentOracle(test *testing.T) {
+	test.Parallel()
+	DocumentOracle(test)
 }
 
-func TestProduct_TSPrinterMutantOracle_000(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 0) }
+func TestProduct_TsPrinterMutantOracle_000(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 0)
+}
 
-func TestProduct_TSPrinterMutantOracle_001(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 1) }
+func TestProduct_TsPrinterMutantOracle_001(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 1)
+}
 
-func TestProduct_TSPrinterMutantOracle_002(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 2) }
+func TestProduct_TsPrinterMutantOracle_002(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 2)
+}
 
-func TestProduct_TSPrinterMutantOracle_003(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 3) }
+func TestProduct_TsPrinterMutantOracle_003(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 3)
+}
 
-func TestProduct_TSPrinterMutantOracle_004(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 4) }
+func TestProduct_TsPrinterMutantOracle_004(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 4)
+}
 
-func TestProduct_TSPrinterMutantOracle_005(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 5) }
+func TestProduct_TsPrinterMutantOracle_005(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 5)
+}
 
-func TestProduct_TSPrinterMutantOracle_006(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 6) }
+func TestProduct_TsPrinterMutantOracle_006(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 6)
+}
 
-func TestProduct_TSPrinterMutantOracle_007(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 7) }
+func TestProduct_TsPrinterMutantOracle_007(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 7)
+}
 
-func TestProduct_TSPrinterMutantOracle_008(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 8) }
+func TestProduct_TsPrinterMutantOracle_008(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 8)
+}
 
-func TestProduct_TSPrinterMutantOracle_009(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 9) }
+func TestProduct_TsPrinterMutantOracle_009(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 9)
+}
 
-func TestProduct_TSPrinterMutantOracle_010(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 10) }
+func TestProduct_TsPrinterMutantOracle_010(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 10)
+}
 
-func TestProduct_TSPrinterMutantOracle_011(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 11) }
+func TestProduct_TsPrinterMutantOracle_011(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 11)
+}
 
-func TestProduct_TSPrinterMutantOracle_012(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 12) }
+func TestProduct_TsPrinterMutantOracle_012(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 12)
+}
 
-func TestProduct_TSPrinterMutantOracle_013(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 13) }
+func TestProduct_TsPrinterMutantOracle_013(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 13)
+}
 
-func TestProduct_TSPrinterMutantOracle_014(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 14) }
+func TestProduct_TsPrinterMutantOracle_014(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 14)
+}
 
-func TestProduct_TSPrinterMutantOracle_015(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 15) }
+func TestProduct_TsPrinterMutantOracle_015(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 15)
+}
 
-func TestProduct_TSPrinterMutantOracle_016(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 16) }
+func TestProduct_TsPrinterMutantOracle_016(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 16)
+}
 
-func TestProduct_TSPrinterMutantOracle_017(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 17) }
+func TestProduct_TsPrinterMutantOracle_017(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 17)
+}
 
-func TestProduct_TSPrinterMutantOracle_018(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 18) }
+func TestProduct_TsPrinterMutantOracle_018(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 18)
+}
 
-func TestProduct_TSPrinterMutantOracle_019(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 19) }
+func TestProduct_TsPrinterMutantOracle_019(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 19)
+}
 
-func TestProduct_TSPrinterMutantOracle_020(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 20) }
+func TestProduct_TsPrinterMutantOracle_020(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 20)
+}
 
-func TestProduct_TSPrinterMutantOracle_021(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 21) }
+func TestProduct_TsPrinterMutantOracle_021(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 21)
+}
 
-func TestProduct_TSPrinterMutantOracle_022(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 22) }
+func TestProduct_TsPrinterMutantOracle_022(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 22)
+}
 
-func TestProduct_TSPrinterMutantOracle_023(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 23) }
+func TestProduct_TsPrinterMutantOracle_023(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 23)
+}
 
-func TestProduct_TSPrinterMutantOracle_024(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 24) }
+func TestProduct_TsPrinterMutantOracle_024(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 24)
+}
 
-func TestProduct_TSPrinterMutantOracle_025(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 25) }
+func TestProduct_TsPrinterMutantOracle_025(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 25)
+}
 
-func TestProduct_TSPrinterMutantOracle_026(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 26) }
+func TestProduct_TsPrinterMutantOracle_026(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 26)
+}
 
-func TestProduct_TSPrinterMutantOracle_027(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 27) }
+func TestProduct_TsPrinterMutantOracle_027(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 27)
+}
 
-func TestProduct_TSPrinterMutantOracle_028(t *testing.T) { t.Parallel(); MutantOracleProduct(t, 28) }
+func TestProduct_TsPrinterMutantOracle_028(test *testing.T) {
+	test.Parallel()
+	MutantOracleProduct(test, 28)
+}
 
-func TestProduct_TSPrinterExpressionsCorpus(t *testing.T) { t.Parallel(); ExpressionCorpus(t, false) }
+func TestProduct_TsPrinterExpressionsCorpus(test *testing.T) {
+	test.Parallel()
+	ExpressionCorpus(test, false)
+}
 
-func TestProduct_TSPrinterStatementsCorpus(t *testing.T) { t.Parallel(); StatementCorpus(t) }
+func TestProduct_TsPrinterStatementsCorpus(test *testing.T) { test.Parallel(); StatementCorpus(test) }
 
-func TestProduct_TSPrinterTSCExpressionsCorpus(t *testing.T) {
-	t.Parallel()
-	printerGateTSCCorpus(t, "expressions")
+func TestProduct_TsPrinterTscExpressionsCorpus(test *testing.T) {
+	test.Parallel()
+	printerGateTscCorpus(test, "expressions")
 }
 
-func TestProduct_TSPrinterTSCStatementsCorpus(t *testing.T) {
-	t.Parallel()
-	printerGateTSCCorpus(t, "statements")
+func TestProduct_TsPrinterTscStatementsCorpus(test *testing.T) {
+	test.Parallel()
+	printerGateTscCorpus(test, "statements")
 }
 
-func TestProduct_TSPrinterTSCManifest(t *testing.T) { t.Parallel(); TSCAgreementPrepare(t) }
+func TestProduct_TsPrinterTscManifest(test *testing.T) { test.Parallel(); TscAgreementPrepare(test) }
 
-func TestProduct_TSPrinterStatementsNPM_000(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 0, 0)
+func TestProduct_TsPrinterStatementsNpm_000(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 0, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_001(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 1, 0)
+func TestProduct_TsPrinterStatementsNpm_001(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 1, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_002(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 2, 0)
+func TestProduct_TsPrinterStatementsNpm_002(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 2, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_003(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 3, 0)
+func TestProduct_TsPrinterStatementsNpm_003(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 3, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_004(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 4, 0)
+func TestProduct_TsPrinterStatementsNpm_004(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 4, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_005(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 5, 0)
+func TestProduct_TsPrinterStatementsNpm_005(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 5, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_006(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 6, 0)
+func TestProduct_TsPrinterStatementsNpm_006(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 6, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_007(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 7, 0)
+func TestProduct_TsPrinterStatementsNpm_007(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 7, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_008(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 8, 0)
+func TestProduct_TsPrinterStatementsNpm_008(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 8, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_009(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 9, 0)
+func TestProduct_TsPrinterStatementsNpm_009(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 9, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_010(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 10, 0)
+func TestProduct_TsPrinterStatementsNpm_010(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 10, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_011(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 11, 0)
+func TestProduct_TsPrinterStatementsNpm_011(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 11, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_012(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 12, 0)
+func TestProduct_TsPrinterStatementsNpm_012(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 12, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_013(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 13, 0)
+func TestProduct_TsPrinterStatementsNpm_013(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 13, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_014(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 14, 0)
+func TestProduct_TsPrinterStatementsNpm_014(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 14, 0)
 }
 
-func TestProduct_TSPrinterStatementsNPM_015(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 15, 0)
+func TestProduct_TsPrinterStatementsNpm_015(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 15, 0)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_000(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 0, 1)
+func TestProduct_TsPrinterStatementsEmbedded_000(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 0, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_001(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 1, 1)
+func TestProduct_TsPrinterStatementsEmbedded_001(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 1, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_002(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 2, 1)
+func TestProduct_TsPrinterStatementsEmbedded_002(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 2, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_003(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 3, 1)
+func TestProduct_TsPrinterStatementsEmbedded_003(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 3, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_004(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 4, 1)
+func TestProduct_TsPrinterStatementsEmbedded_004(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 4, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_005(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 5, 1)
+func TestProduct_TsPrinterStatementsEmbedded_005(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 5, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_006(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 6, 1)
+func TestProduct_TsPrinterStatementsEmbedded_006(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 6, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_007(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 7, 1)
+func TestProduct_TsPrinterStatementsEmbedded_007(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 7, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_008(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 8, 1)
+func TestProduct_TsPrinterStatementsEmbedded_008(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 8, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_009(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 9, 1)
+func TestProduct_TsPrinterStatementsEmbedded_009(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 9, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_010(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 10, 1)
+func TestProduct_TsPrinterStatementsEmbedded_010(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 10, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_011(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 11, 1)
+func TestProduct_TsPrinterStatementsEmbedded_011(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 11, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_012(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 12, 1)
+func TestProduct_TsPrinterStatementsEmbedded_012(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 12, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_013(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 13, 1)
+func TestProduct_TsPrinterStatementsEmbedded_013(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 13, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_014(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 14, 1)
+func TestProduct_TsPrinterStatementsEmbedded_014(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 14, 1)
 }
 
-func TestProduct_TSPrinterStatementsEmbedded_015(t *testing.T) {
-	t.Parallel()
-	StatementDeclaredLibraryOracle(t, 15, 1)
+func TestProduct_TsPrinterStatementsEmbedded_015(test *testing.T) {
+	test.Parallel()
+	StatementDeclaredLibraryOracle(test, 15, 1)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_000(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 0, 0)
+func TestProduct_TsPrinterExpressionsNpm_000(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 0, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_001(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 1, 0)
+func TestProduct_TsPrinterExpressionsNpm_001(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 1, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_002(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 2, 0)
+func TestProduct_TsPrinterExpressionsNpm_002(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 2, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_003(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 3, 0)
+func TestProduct_TsPrinterExpressionsNpm_003(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 3, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_004(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 4, 0)
+func TestProduct_TsPrinterExpressionsNpm_004(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 4, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_005(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 5, 0)
+func TestProduct_TsPrinterExpressionsNpm_005(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 5, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_006(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 6, 0)
+func TestProduct_TsPrinterExpressionsNpm_006(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 6, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_007(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 7, 0)
+func TestProduct_TsPrinterExpressionsNpm_007(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 7, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_008(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 8, 0)
+func TestProduct_TsPrinterExpressionsNpm_008(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 8, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_009(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 9, 0)
+func TestProduct_TsPrinterExpressionsNpm_009(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 9, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_010(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 10, 0)
+func TestProduct_TsPrinterExpressionsNpm_010(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 10, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_011(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 11, 0)
+func TestProduct_TsPrinterExpressionsNpm_011(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 11, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_012(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 12, 0)
+func TestProduct_TsPrinterExpressionsNpm_012(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 12, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_013(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 13, 0)
+func TestProduct_TsPrinterExpressionsNpm_013(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 13, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_014(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 14, 0)
+func TestProduct_TsPrinterExpressionsNpm_014(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 14, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_015(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 15, 0)
+func TestProduct_TsPrinterExpressionsNpm_015(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 15, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_016(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 16, 0)
+func TestProduct_TsPrinterExpressionsNpm_016(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 16, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_017(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 17, 0)
+func TestProduct_TsPrinterExpressionsNpm_017(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 17, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_018(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 18, 0)
+func TestProduct_TsPrinterExpressionsNpm_018(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 18, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_019(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 19, 0)
+func TestProduct_TsPrinterExpressionsNpm_019(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 19, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_020(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 20, 0)
+func TestProduct_TsPrinterExpressionsNpm_020(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 20, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_021(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 21, 0)
+func TestProduct_TsPrinterExpressionsNpm_021(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 21, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_022(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 22, 0)
+func TestProduct_TsPrinterExpressionsNpm_022(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 22, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_023(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 23, 0)
+func TestProduct_TsPrinterExpressionsNpm_023(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 23, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_024(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 24, 0)
+func TestProduct_TsPrinterExpressionsNpm_024(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 24, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_025(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 25, 0)
+func TestProduct_TsPrinterExpressionsNpm_025(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 25, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_026(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 26, 0)
+func TestProduct_TsPrinterExpressionsNpm_026(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 26, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_027(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 27, 0)
+func TestProduct_TsPrinterExpressionsNpm_027(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 27, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_028(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 28, 0)
+func TestProduct_TsPrinterExpressionsNpm_028(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 28, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_029(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 29, 0)
+func TestProduct_TsPrinterExpressionsNpm_029(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 29, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_030(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 30, 0)
+func TestProduct_TsPrinterExpressionsNpm_030(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 30, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_031(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 31, 0)
+func TestProduct_TsPrinterExpressionsNpm_031(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 31, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_032(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 32, 0)
+func TestProduct_TsPrinterExpressionsNpm_032(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 32, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_033(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 33, 0)
+func TestProduct_TsPrinterExpressionsNpm_033(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 33, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_034(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 34, 0)
+func TestProduct_TsPrinterExpressionsNpm_034(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 34, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_035(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 35, 0)
+func TestProduct_TsPrinterExpressionsNpm_035(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 35, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_036(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 36, 0)
+func TestProduct_TsPrinterExpressionsNpm_036(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 36, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_037(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 37, 0)
+func TestProduct_TsPrinterExpressionsNpm_037(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 37, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_038(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 38, 0)
+func TestProduct_TsPrinterExpressionsNpm_038(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 38, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_039(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 39, 0)
+func TestProduct_TsPrinterExpressionsNpm_039(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 39, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_040(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 40, 0)
+func TestProduct_TsPrinterExpressionsNpm_040(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 40, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_041(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 41, 0)
+func TestProduct_TsPrinterExpressionsNpm_041(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 41, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_042(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 42, 0)
+func TestProduct_TsPrinterExpressionsNpm_042(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 42, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_043(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 43, 0)
+func TestProduct_TsPrinterExpressionsNpm_043(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 43, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_044(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 44, 0)
+func TestProduct_TsPrinterExpressionsNpm_044(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 44, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_045(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 45, 0)
+func TestProduct_TsPrinterExpressionsNpm_045(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 45, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_046(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 46, 0)
+func TestProduct_TsPrinterExpressionsNpm_046(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 46, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_047(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 47, 0)
+func TestProduct_TsPrinterExpressionsNpm_047(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 47, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_048(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 48, 0)
+func TestProduct_TsPrinterExpressionsNpm_048(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 48, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_049(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 49, 0)
+func TestProduct_TsPrinterExpressionsNpm_049(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 49, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_050(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 50, 0)
+func TestProduct_TsPrinterExpressionsNpm_050(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 50, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_051(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 51, 0)
+func TestProduct_TsPrinterExpressionsNpm_051(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 51, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_052(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 52, 0)
+func TestProduct_TsPrinterExpressionsNpm_052(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 52, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_053(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 53, 0)
+func TestProduct_TsPrinterExpressionsNpm_053(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 53, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_054(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 54, 0)
+func TestProduct_TsPrinterExpressionsNpm_054(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 54, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_055(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 55, 0)
+func TestProduct_TsPrinterExpressionsNpm_055(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 55, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_056(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 56, 0)
+func TestProduct_TsPrinterExpressionsNpm_056(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 56, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_057(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 57, 0)
+func TestProduct_TsPrinterExpressionsNpm_057(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 57, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_058(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 58, 0)
+func TestProduct_TsPrinterExpressionsNpm_058(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 58, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_059(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 59, 0)
+func TestProduct_TsPrinterExpressionsNpm_059(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 59, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_060(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 60, 0)
+func TestProduct_TsPrinterExpressionsNpm_060(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 60, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_061(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 61, 0)
+func TestProduct_TsPrinterExpressionsNpm_061(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 61, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_062(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 62, 0)
+func TestProduct_TsPrinterExpressionsNpm_062(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 62, 0)
 }
 
-func TestProduct_TSPrinterExpressionsNPM_063(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 63, 0)
+func TestProduct_TsPrinterExpressionsNpm_063(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 63, 0)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_000(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 0, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_000(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 0, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_001(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 1, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_001(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 1, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_002(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 2, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_002(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 2, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_003(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 3, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_003(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 3, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_004(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 4, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_004(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 4, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_005(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 5, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_005(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 5, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_006(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 6, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_006(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 6, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_007(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 7, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_007(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 7, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_008(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 8, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_008(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 8, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_009(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 9, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_009(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 9, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_010(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 10, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_010(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 10, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_011(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 11, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_011(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 11, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_012(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 12, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_012(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 12, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_013(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 13, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_013(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 13, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_014(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 14, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_014(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 14, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_015(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 15, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_015(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 15, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_016(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 16, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_016(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 16, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_017(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 17, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_017(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 17, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_018(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 18, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_018(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 18, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_019(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 19, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_019(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 19, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_020(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 20, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_020(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 20, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_021(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 21, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_021(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 21, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_022(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 22, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_022(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 22, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_023(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 23, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_023(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 23, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_024(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 24, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_024(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 24, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_025(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 25, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_025(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 25, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_026(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 26, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_026(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 26, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_027(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 27, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_027(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 27, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_028(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 28, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_028(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 28, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_029(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 29, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_029(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 29, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_030(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 30, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_030(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 30, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_031(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 31, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_031(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 31, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_032(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 32, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_032(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 32, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_033(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 33, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_033(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 33, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_034(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 34, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_034(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 34, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_035(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 35, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_035(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 35, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_036(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 36, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_036(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 36, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_037(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 37, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_037(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 37, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_038(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 38, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_038(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 38, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_039(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 39, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_039(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 39, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_040(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 40, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_040(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 40, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_041(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 41, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_041(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 41, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_042(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 42, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_042(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 42, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_043(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 43, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_043(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 43, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_044(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 44, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_044(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 44, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_045(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 45, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_045(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 45, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_046(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 46, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_046(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 46, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_047(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 47, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_047(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 47, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_048(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 48, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_048(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 48, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_049(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 49, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_049(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 49, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_050(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 50, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_050(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 50, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_051(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 51, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_051(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 51, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_052(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 52, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_052(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 52, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_053(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 53, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_053(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 53, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_054(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 54, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_054(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 54, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_055(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 55, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_055(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 55, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_056(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 56, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_056(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 56, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_057(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 57, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_057(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 57, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_058(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 58, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_058(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 58, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_059(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 59, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_059(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 59, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_060(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 60, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_060(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 60, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_061(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 61, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_061(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 61, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_062(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 62, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_062(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 62, 1)
 }
 
-func TestProduct_TSPrinterExpressionsEmbedded_063(t *testing.T) {
-	t.Parallel()
-	ExpressionDeclaredLibraryOracle(t, 63, 1)
+func TestProduct_TsPrinterExpressionsEmbedded_063(test *testing.T) {
+	test.Parallel()
+	ExpressionDeclaredLibraryOracle(test, 63, 1)
 }
 
-func TestProduct_TSPrinterGoOracle(t *testing.T) { t.Parallel(); PrinterGateGoOracle(t) }
+func TestProduct_TsPrinterGoOracle(test *testing.T) { test.Parallel(); PrinterGateGoOracle(test) }

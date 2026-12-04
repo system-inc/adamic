@@ -22,20 +22,24 @@ import (
 
 type PrettierPin struct {
 	Version           string `json:"version"`
-	PackageLockSHA256 string `json:"packageLockSha256"`
+	PackageLockSha256 string `json:"packageLockSha256"`
 }
 
 func readPrettierPin(root string) (PrettierPin, error) {
 	var pin PrettierPin
-	encoded, err := os.ReadFile(filepath.Join(root, "stage1/cohere/json/testdata/prettier.pin"))
-	if err != nil {
-		return pin, err
+	encoded, readError := os.ReadFile(filepath.Join(root, "stage1/cohere/json/testdata/prettier.pin"))
+	if readError != nil {
+		return pin, readError
 	}
-	if err := json.Unmarshal(encoded, &pin); err != nil {
-		return pin, fmt.Errorf("testdata/prettier.pin: %w", err)
+	if decodeError := json.Unmarshal(encoded, &pin); decodeError != nil {
+		return pin, fmt.Errorf("testdata/prettier.pin: %w", decodeError)
 	}
-	if pin.Version == "" || len(pin.PackageLockSHA256) != 64 {
-		return pin, fmt.Errorf("testdata/prettier.pin names version %q and package-lock.json sha256 %q", pin.Version, pin.PackageLockSHA256)
+	if pin.Version == "" || len(pin.PackageLockSha256) != 64 {
+		return pin, fmt.Errorf(
+			"testdata/prettier.pin names version %q and package-lock.json sha256 %q",
+			pin.Version,
+			pin.PackageLockSha256,
+		)
 	}
 	return pin, nil
 }
@@ -57,9 +61,9 @@ func UpstreamParityInputFiles() []string { return append([]string(nil), upstream
 
 // UpstreamParityInputs is shared with the parent json tests.
 func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit []byte) (buildcache.Inputs, error) {
-	pin, err := readPrettierPin(root)
-	if err != nil {
-		return buildcache.Inputs{}, err
+	pin, readPrettierPinError := readPrettierPin(root)
+	if readPrettierPinError != nil {
+		return buildcache.Inputs{}, readPrettierPinError
 	}
 	return buildcache.Inputs{
 		Name:  "json upstream parity verdict oracle-owner-v1",
@@ -69,7 +73,7 @@ func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit
 			fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)),
 			fmt.Sprintf("cohere audit binary sha256 %x", sha256.Sum256(audit)),
 			"repository JSON at " + corpusCommit,
-			"Prettier " + pin.Version + " package-lock.json sha256 " + pin.PackageLockSHA256,
+			"Prettier " + pin.Version + " package-lock.json sha256 " + pin.PackageLockSha256,
 		},
 		Toolchain: []string{buildcache.Tool("node", "--version")},
 	}, nil
@@ -80,55 +84,76 @@ type jsonUpstreamReport struct {
 	blocks map[string]string
 }
 
-func readJSONUpstreamReport(path string) (jsonUpstreamReport, error) {
-	encoded, err := os.ReadFile(path)
-	if err != nil {
-		return jsonUpstreamReport{}, err
+func readJsonUpstreamReport(path string) (jsonUpstreamReport, error) {
+	encoded, readError := os.ReadFile(path)
+	if readError != nil {
+		return jsonUpstreamReport{}, readError
 	}
 	lines := strings.Split(strings.TrimSuffix(string(encoded), "\n"), "\n")
 	if len(lines) != 6 {
 		return jsonUpstreamReport{}, fmt.Errorf("known upstream report has %d lines, want 6", len(lines))
 	}
 	report := jsonUpstreamReport{text: string(encoded), blocks: map[string]string{}}
-	for i := 0; i < len(lines); i += 3 {
-		if _, exists := report.blocks[lines[i]]; exists {
-			return jsonUpstreamReport{}, fmt.Errorf("known upstream report repeats %s", lines[i])
+	for index := 0; index < len(lines); index += 3 {
+		if _, exists := report.blocks[lines[index]]; exists {
+			return jsonUpstreamReport{}, fmt.Errorf("known upstream report repeats %s", lines[index])
 		}
-		report.blocks[lines[i]] = strings.Join(lines[i:i+3], "\n") + "\n"
+		report.blocks[lines[index]] = strings.Join(lines[index:index+3], "\n") + "\n"
 	}
 	return report, nil
 }
 
 // ReadUpstreamReport is shared with the parent json tests.
 func ReadUpstreamReport(path string) (string, map[string]string, error) {
-	r, err := readJSONUpstreamReport(path)
-	return r.text, r.blocks, err
+	report, readJsonUpstreamReportError := readJsonUpstreamReport(path)
+	return report.text, report.blocks, readJsonUpstreamReportError
 }
 
 func upstreamBlock(id string, left, right ComparisonAnswer) string {
 	if SameAnswer(left, right) {
 		return ""
 	}
-	return fmt.Sprintf("%s\nGo: %q error=%q\nPrettier: %q error=%q\n", id, left.Output, left.Error, right.Output, right.Error)
+	return fmt.Sprintf(
+		"%s\nGo: %q error=%q\nPrettier: %q error=%q\n",
+		id,
+		left.Output,
+		left.Error,
+		right.Output,
+		right.Error,
+	)
 }
 
-func upstreamVerdict(side string, cases []ComparisonCase, goAnswers, prettierAnswers []ComparisonAnswer, known jsonUpstreamReport) (string, error) {
+func upstreamVerdict(
+	side string,
+	cases []ComparisonCase,
+	goAnswers, prettierAnswers []ComparisonAnswer,
+	known jsonUpstreamReport,
+) (string, error) {
 	if len(goAnswers) != len(cases) || len(prettierAnswers) != len(cases) {
-		return "", fmt.Errorf("%s: %d Go and %d Prettier answers for %d cases", side, len(goAnswers), len(prettierAnswers), len(cases))
+		return "", fmt.Errorf(
+			"%s: %d Go and %d Prettier answers for %d cases",
+			side,
+			len(goAnswers),
+			len(prettierAnswers),
+			len(cases),
+		)
 	}
 	var failures []string
 	ids := map[string]bool{}
 	var report strings.Builder
-	for i, item := range cases {
+	for index, item := range cases {
 		if ids[item.Name] {
 			failures = append(failures, "repeated case "+item.Name)
 		}
 		ids[item.Name] = true
-		block := upstreamBlock(item.Name, goAnswers[i], prettierAnswers[i])
+		block := upstreamBlock(item.Name, goAnswers[index], prettierAnswers[index])
 		if block != "" && !upstreamAllowed(item.Name) {
 			failures = append(failures, "unexpected upstream difference: "+item.Name)
 		} else if block != known.blocks[item.Name] {
-			failures = append(failures, "case "+item.Name+": upstream difference identity or answer changed; update the checked-in report")
+			failures = append(
+				failures,
+				"case "+item.Name+": upstream difference identity or answer changed; update the checked-in report",
+			)
 		}
 		report.WriteString(block)
 	}
@@ -150,7 +175,13 @@ func upstreamVerdict(side string, cases []ComparisonCase, goAnswers, prettierAns
 }
 
 // UpstreamVerdict is shared with the parent json tests.
-func UpstreamVerdict(side string, cases []ComparisonCase, goAnswers, prettierAnswers []ComparisonAnswer, text string, blocks map[string]string) (string, error) {
+func UpstreamVerdict(
+	side string,
+	cases []ComparisonCase,
+	goAnswers, prettierAnswers []ComparisonAnswer,
+	text string,
+	blocks map[string]string,
+) (string, error) {
 	return upstreamVerdict(side, cases, goAnswers, prettierAnswers, jsonUpstreamReport{text, blocks})
 }
 
@@ -158,84 +189,97 @@ func upstreamAllowed(name string) bool {
 	return strings.HasPrefix(name, "generated/16/")
 }
 
-func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library string) func(string) error {
+func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library string) func(string) error {
 	return func(directory string) error {
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			return err
+		root, rootPathError := filepath.Abs(repository)
+		if rootPathError != nil {
+			return rootPathError
 		}
-		pin, err := readPrettierPin(root)
-		if err != nil {
-			return err
+		pin, pinError := readPrettierPin(root)
+		if pinError != nil {
+			return pinError
 		}
-		lock, err := os.ReadFile(filepath.Join(library, "package-lock.json"))
-		if err != nil {
-			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", err)
+		lock, lockReadError := os.ReadFile(filepath.Join(library, "package-lock.json"))
+		if lockReadError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", lockReadError)
 		}
 		var installed struct {
 			Version string `json:"version"`
 		}
-		manifest, err := os.ReadFile(filepath.Join(library, "node_modules/prettier/package.json"))
-		if err == nil {
-			err = json.Unmarshal(manifest, &installed)
+		manifest, manifestReadError := os.ReadFile(filepath.Join(library, "node_modules/prettier/package.json"))
+		if manifestReadError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", manifestReadError)
 		}
-		if err != nil {
-			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", err)
+		if decodeError := json.Unmarshal(manifest, &installed); decodeError != nil {
+			return fmt.Errorf("ADAMIC_JSON_PRETTIER: %w", decodeError)
 		}
-		if digest := fmt.Sprintf("%x", sha256.Sum256(lock)); digest != pin.PackageLockSHA256 || installed.Version != pin.Version {
-			return fmt.Errorf("ADAMIC_JSON_PRETTIER %s installs Prettier %s from a package-lock.json with sha256 %s; testdata/prettier.pin names %s and %s", library, installed.Version, digest, pin.Version, pin.PackageLockSHA256)
+		if digest := fmt.Sprintf(
+			"%x",
+			sha256.Sum256(lock),
+		); digest != pin.PackageLockSha256 || installed.Version != pin.Version {
+			return fmt.Errorf(
+				"ADAMIC_JSON_PRETTIER %s installs Prettier %s from a package-lock.json with sha256 %s; testdata/prettier.pin names %s and %s",
+				library,
+				installed.Version,
+				digest,
+				pin.Version,
+				pin.PackageLockSha256,
+			)
 		}
-		known, err := readJSONUpstreamReport("known-upstream-differences.txt")
-		if err != nil {
-			return err
+		known, reportError := readJsonUpstreamReport("known-upstream-differences.txt")
+		if reportError != nil {
+			return reportError
 		}
-		scratch, err := os.MkdirTemp("", "adamic-json-upstream-")
-		if err != nil {
-			return err
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-json-upstream-")
+		if temporaryDirectoryError != nil {
+			return temporaryDirectoryError
 		}
+		// Ignored: scratch is outside the product, so a failed removal leaves litter and changes no answer.
 		defer os.RemoveAll(scratch)
 		casesPath, protocolPath := filepath.Join(scratch, "cases.json"), filepath.Join(scratch, "cases.txt")
-		encoded, err := json.Marshal(cases)
-		if err != nil {
-			return err
+		encoded, encodeError := json.Marshal(cases)
+		if encodeError != nil {
+			return encodeError
 		}
 		input, _ := Protocol(cases, make([]ComparisonAnswer, len(cases)))
-		if err := os.WriteFile(casesPath, encoded, 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(casesPath, encoded, 0o644); writeError != nil {
+			return writeError
 		}
-		if err := os.WriteFile(protocolPath, []byte(input), 0o644); err != nil {
-			return err
+		if writeError := os.WriteFile(protocolPath, []byte(input), 0o644); writeError != nil {
+			return writeError
 		}
-		cohere, err := filepath.Abs("../../../cohere")
-		if err != nil {
-			return err
+		cohere, cohereRootError := filepath.Abs("../../../cohere")
+		if cohereRootError != nil {
+			return cohereRootError
 		}
 		readAnswers := func(name, path string) ([]ComparisonAnswer, error) {
-			encoded, err := os.ReadFile(path)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
+			encoded, readError := os.ReadFile(path)
+			if readError != nil {
+				return nil, fmt.Errorf("%s: %w", name, readError)
 			}
 			var answers []ComparisonAnswer
-			if err := json.Unmarshal(encoded, &answers); err != nil {
-				return nil, fmt.Errorf("%s: %w", name, err)
+			if decodeError := json.Unmarshal(encoded, &answers); decodeError != nil {
+				return nil, fmt.Errorf("%s: %w", name, decodeError)
 			}
 			return answers, nil
 		}
-		var goAnswers, auditAnswers, prettierAnswers []ComparisonAnswer
+		var goAnswers []ComparisonAnswer
+		var auditAnswers []ComparisonAnswer
+		var prettierAnswers []ComparisonAnswer
 		errs := make([]error, 3)
 		var group sync.WaitGroup
 		group.Add(3)
 		go func() {
 			defer group.Done()
-			result, err := executeResult(nil, oracle, "--cases", protocolPath)
-			if err == nil && (result.exitCode != 0 || len(result.stderr) != 0) {
-				err = fmt.Errorf("exit %d: %s", result.exitCode, result.stderr)
+			result, goOracleError := executeResult(nil, oracle, "--cases", protocolPath)
+			if goOracleError == nil && (result.exitCode != 0 || len(result.stderr) != 0) {
+				goOracleError = fmt.Errorf("exit %d: %s", result.exitCode, result.stderr)
 			}
-			if err == nil {
-				goAnswers, err = ParseAnswers(string(result.stdout), len(cases))
+			if goOracleError == nil {
+				goAnswers, goOracleError = ParseAnswers(string(result.stdout), len(cases))
 			}
-			if err != nil {
-				errs[0] = fmt.Errorf("Go oracle: %w", err)
+			if goOracleError != nil {
+				errs[0] = fmt.Errorf("Go oracle: %w", goOracleError)
 			}
 		}()
 		go func() {
@@ -244,8 +288,11 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			command := toolchain.CommandIn("", audit, "-test.v", "-test.run=^TestAdamicJSONAudit$")
 			command.Dir = filepath.Join(cohere, "internal/format/javascript")
 			command.Env = append(os.Environ(), "ADAMIC_JSON_CASES="+casesPath, "ADAMIC_JSON_ANSWERS="+answersPath)
-			if output, err := childguard.CombinedOutput(command, jsonGuard); err != nil {
-				errs[1] = fmt.Errorf("cohere audit: %v\n%s", err, output)
+			if output, combinedOutputError := childguard.CombinedOutput(
+				command,
+				jsonGuard,
+			); combinedOutputError != nil {
+				errs[1] = fmt.Errorf("cohere audit: %w\n%s", combinedOutputError, output)
 				return
 			}
 			auditAnswers, errs[1] = readAnswers("cohere audit", answersPath)
@@ -254,16 +301,26 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			defer group.Done()
 			answersPath := filepath.Join(scratch, "prettier.json")
 			// The whole corpus in one process, with the stack the deepest nesting needs.
-			command := toolchain.Command("node", "--stack-size=4096", "testdata/library.mjs", library, casesPath, answersPath)
-			if output, err := childguard.CombinedOutput(command, jsonGuard); err != nil {
-				errs[2] = fmt.Errorf("Prettier: %v\n%s", err, output)
+			command := toolchain.Command(
+				"node",
+				"--stack-size=4096",
+				"testdata/library.mjs",
+				library,
+				casesPath,
+				answersPath,
+			)
+			if output, combinedOutputError := childguard.CombinedOutput(
+				command,
+				jsonGuard,
+			); combinedOutputError != nil {
+				errs[2] = fmt.Errorf("Prettier: %w\n%s", combinedOutputError, output)
 				return
 			}
 			prettierAnswers, errs[2] = readAnswers("Prettier", answersPath)
 		}()
 		group.Wait()
-		if err := errors.Join(errs...); err != nil {
-			return err
+		if sidesError := errors.Join(errs...); sidesError != nil {
+			return sidesError
 		}
 		for _, side := range []struct {
 			name, file string
@@ -272,15 +329,24 @@ func buildJSONUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 			{"json's Go oracle", "go-oracle.txt", goAnswers},
 			{"cohere's audit binary", "cohere-audit.txt", auditAnswers},
 		} {
-			report, err := upstreamVerdict(side.name, cases, side.answers, prettierAnswers, known)
-			if err != nil {
-				return err
+			report, upstreamVerdictError := upstreamVerdict(side.name, cases, side.answers, prettierAnswers, known)
+			if upstreamVerdictError != nil {
+				return upstreamVerdictError
 			}
-			if err := os.WriteFile(filepath.Join(directory, side.file), []byte(report), 0o644); err != nil {
-				return err
+			if writeError := os.WriteFile(
+				filepath.Join(directory, side.file),
+				[]byte(report),
+				0o644,
+			); writeError != nil {
+				return writeError
 			}
 		}
-		summary := fmt.Sprintf("%d cases; %d known differences, from both Go oracles; Prettier %s\n", len(cases), len(known.blocks), pin.Version)
+		summary := fmt.Sprintf(
+			"%d cases; %d known differences, from both Go oracles; Prettier %s\n",
+			len(cases),
+			len(known.blocks),
+			pin.Version,
+		)
 		return os.WriteFile(filepath.Join(directory, "summary.txt"), []byte(summary), 0o644)
 	}
 }
@@ -291,37 +357,48 @@ var jsonUpstreamParity struct {
 }
 
 // UpstreamParity is shared with the parent json tests.
-func UpstreamParity(t *testing.T) string {
-	t.Helper()
+func UpstreamParity(test *testing.T) string {
+	test.Helper()
 	library := os.Getenv("ADAMIC_JSON_PRETTIER")
 	if library == "" {
-		t.Skip("set ADAMIC_JSON_PRETTIER for the separate upstream report")
+		test.Skip("set ADAMIC_JSON_PRETTIER for the separate upstream report")
 	}
 	jsonUpstreamParity.once.Do(func() {
-		if err := gatesample.Validate(); err != nil {
-			t.Fatal(err)
+		if validateError := gatesample.Validate(); validateError != nil {
+			test.Fatal(validateError)
 		}
-		root, err := filepath.Abs(repository)
-		if err != nil {
-			t.Fatal(err)
+		root, absolutePathError := filepath.Abs(repository)
+		if absolutePathError != nil {
+			test.Fatal(absolutePathError)
 		}
-		oracle, audit := FormatterOracle(t), AuditOracle(t)
+		oracle, audit := FormatterOracle(test), AuditOracle(test)
 		binaries := make([][]byte, 2)
-		for i, path := range []string{oracle, audit} {
-			if binaries[i], err = os.ReadFile(path); err != nil {
-				t.Fatal(err)
+		for index, path := range []string{oracle, audit} {
+			var readError error
+			if binaries[index], readError = os.ReadFile(path); readError != nil {
+				test.Fatal(readError)
 			}
 		}
-		inputs, err := UpstreamParityInputs(root, corpusfiles.CohereCommit, RepositoryCorpusCommit, binaries[0], binaries[1])
-		if err != nil {
-			t.Fatal(err)
+		inputs, upstreamParityInputsError := UpstreamParityInputs(
+			root,
+			corpusfiles.CohereCommit,
+			RepositoryCorpusCommit,
+			binaries[0],
+			binaries[1],
+		)
+		if upstreamParityInputsError != nil {
+			test.Fatal(upstreamParityInputsError)
 		}
 		// The whole corpus, not a gate sample, read before the build: listing the tracked JSON reads .git, which a
 		// traced build refuses.
-		jsonUpstreamParity.directory = oracleProduct(t, inputs, buildJSONUpstreamParity(CorpusCases(t), oracle, audit, library))
+		jsonUpstreamParity.directory = oracleProduct(
+			test,
+			inputs,
+			buildJsonUpstreamParity(CorpusCases(test), oracle, audit, library),
+		)
 	})
 	if jsonUpstreamParity.directory == "" {
-		t.Fatal("the upstream parity verdict failed earlier in this process")
+		test.Fatal("the upstream parity verdict failed earlier in this process")
 	}
 	return jsonUpstreamParity.directory
 }

@@ -9,12 +9,11 @@ export class Rule {
     constructor(context: RuleContext) {
         this.context = context;
     }
-    visit(node: ParseNode, _index: number): void {
-        const text = node.text;
-        if(text.length < 2 || text[0] !== '/') return;
-        const slash = text.lastIndexOf('/');
-        const pattern = slash === 0 ? text.slice(1) : text.slice(1, slash);
-        const flags = slash === 0 ? '' : text.slice(slash + 1);
+    visit(node: ParseNode): void {
+        if(node.text.length < 2 || node.text[0] !== '/') return;
+        const slash = node.text.lastIndexOf('/');
+        const pattern = slash === 0 ? node.text.slice(1) : node.text.slice(1, slash);
+        const flags = slash === 0 ? '' : node.text.slice(slash + 1);
         const nested = flags.includes('v');
         const unicode = nested || flags.includes('u');
         const stack: number[] = [];
@@ -36,9 +35,14 @@ export class Rule {
                     for(const position of empty) {
                         // node.end and string positions are UTF-16. Go computes the
                         // equivalent byte range; the wire encoder maps this range to bytes.
-                        const start = node.end - text.length + 1 + position;
-                        this.context.reportRange(start, start + 2, 'no-empty-character-class',
-                            'unexpectedEmptyCharacterClass', messageEmptyCharacterClass);
+                        const start = node.end - node.text.length + 1 + position;
+                        this.context.reportRange(
+                            start,
+                            start + 2,
+                            'no-empty-character-class',
+                            'unexpectedEmptyCharacterClass',
+                            messageEmptyCharacterClass,
+                        );
                     }
                     empty = [];
                 }

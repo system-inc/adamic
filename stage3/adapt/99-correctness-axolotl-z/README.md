@@ -52,13 +52,13 @@ All 398 lane shards ran before the initializer edit; every raw call records its
 offset and array length. The whole stage3/lane/run.sh control passed, and its
 exact test multiset and raw baseline diff matched that shard union.
 
-| Class | Calls |
-| --- | ---: |
-| In-range non-negative integer | 414 |
-| In-range negative integer | 1,138 |
-| Out-of-range integer | 217 |
-| Non-integer | 0 |
-| Array undefined | 167 |
+| Class                         | Calls |
+| ----------------------------- | ----: |
+| In-range non-negative integer |   414 |
+| In-range negative integer     | 1,138 |
+| Out-of-range integer          |   217 |
+| Non-integer                   |     0 |
+| Array undefined               |   167 |
 
 Total: 1,936. Observed offsets are only -1, 0 and 1. All exceptional caller sites
 and their counts are in the Step A report and JSON. Seeded calls, diagnostic
@@ -91,14 +91,14 @@ census; completed lane pieces are individually committed and plainly pushed.
 
 ## Ordinary per-file census
 
-| Roots | Before | After |
-| ---: | --- | --- |
-| 73 | Refused `core.ts:1076:100` | Refused `core.ts:1326:26` |
-| 2 | accepted `-` | accepted `-` |
-| 1 | NotYet `debug.ts:243:59` | NotYet `debug.ts:243:59` |
-| 1 | NotYet `semver.ts:71:9` | NotYet `semver.ts:71:9` |
-| 1 | NotYet `commandLineParser.ts:293:35` | NotYet `commandLineParser.ts:293:35` |
-| 1 | NotYet `diagnosticInformationMap.generated.ts:13:45` | NotYet `diagnosticInformationMap.generated.ts:13:45` |
+| Roots | Before                                               | After                                                |
+| ----: | ---------------------------------------------------- | ---------------------------------------------------- |
+|    73 | Refused `core.ts:1076:100`                           | Refused `core.ts:1326:26`                            |
+|     2 | accepted `-`                                         | accepted `-`                                         |
+|     1 | NotYet `debug.ts:243:59`                             | NotYet `debug.ts:243:59`                             |
+|     1 | NotYet `semver.ts:71:9`                              | NotYet `semver.ts:71:9`                              |
+|     1 | NotYet `commandLineParser.ts:293:35`                 | NotYet `commandLineParser.ts:293:35`                 |
+|     1 | NotYet `diagnosticInformationMap.generated.ts:13:45` | NotYet `diagnosticInformationMap.generated.ts:13:45` |
 
 The 73's new source is getOwnValues, core.ts:1326:26:
 
@@ -127,13 +127,13 @@ The whole lane oracle count found 0 non-integer calls, so tsc never gives
 elementAt a non-integer in that run. The following witnesses on [10,20] document
 behavior outside that counted set, rather than a failing check:
 
-| Offset | Original at | Fallback |
-| --- | --- | --- |
-| 0.5 | 10 | undefined |
-| -0.5 | 10 | undefined |
-| NaN | 10 | undefined |
-| +Infinity | undefined | undefined |
-| -Infinity | undefined | undefined |
+| Offset    | Original at | Fallback  |
+| --------- | ----------- | --------- |
+| 0.5       | 10          | undefined |
+| -0.5      | 10          | undefined |
+| NaN       | 10          | undefined |
+| +Infinity | undefined   | undefined |
+| -Infinity | undefined   | undefined |
 
 Native at truncates fractions and treats NaN as zero; the unchanged fallback
 does neither. Both infinities return undefined in both implementations.

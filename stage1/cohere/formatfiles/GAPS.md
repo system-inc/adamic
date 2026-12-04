@@ -26,7 +26,7 @@ What `lstat` and `readlink` in 'adamic' would remove: the extra `readDirectory` 
 
 ## What lowered as written
 
-Everything else, on the first try but one. Stage 0 refused the driver's resolution object, `{ ..., ignorePatterns: [] }`, as an array of never; that was the object having no declared type, so the checker itself typed `[]` as `never[]` (the values slice's gap 5 is the same root), and typing it as a `Resolution` lowers. What went through: two walks written as Go defines them, `filepath.Walk` and `filepath.WalkDir`, recursive, passing a callback (a closure over the enumeration, its maps and its scopes) and a `WalkStep` union back up; a class with mutable counters and lists; `Map<string, number>` counts and a `Map<string, Matcher>` of entered scopes, written as the walk goes; the gitignore slice's `Matcher` and `Patterns` driven over a working tree whose `ReadonlyMap` this slice keeps filling as the walk enters directories; `readDirectory`, `fileStatus` and `readTextFile` on real paths, names with spaces, newlines, tabs, quotes, DEL, accents decomposed and composed, and characters outside the Basic Multilingual Plane included; and a sort with a comparator.
+Everything else, on the first try but one. Stage 0 refused the driver's resolution object, `{ ..., ignorePatterns: [] }`, as an array of never; that was the object having no declared type, so the checker itself typed `[]` as `never[]` (the values slice's gap 5 is the same root), and typing it as a `ResolutionInterface` lowers. What went through: two walks written as Go defines them, `filepath.Walk` and `filepath.WalkDir`, recursive, passing a callback (a closure over the enumeration, its maps and its scopes) and a `WalkStepType` union back up; a class with mutable counters and lists; `Map<string, number>` counts and a `Map<string, Matcher>` of entered scopes, written as the walk goes; the gitignore slice's `Matcher` and `Patterns` driven over a working tree whose `ReadonlyMap` this slice keeps filling as the walk enters directories; `readDirectory`, `fileStatus` and `readTextFile` on real paths, names with spaces, newlines, tabs, quotes, DEL, accents decomposed and composed, and characters outside the Basic Multilingual Plane included; and a sort with a comparator.
 
 The cycle finder had nothing to say: a `DiskTree` holds a map of entries, which hold strings; the scopes map holds matchers, which hold the tree; nothing reaches back.
 
@@ -53,8 +53,8 @@ The suppression slice's GAPS.md has Node 24.21.0 failing a `writev` with EINVAL 
 
 On 3,013 trees (13 of cohere's and 3,000 generated, seed 20261005), every side's output identical to Go cohere's, unsanitized `-O2`, each run three times:
 
-| | Native | Node | Go cohere |
-|---|---|---|---|
+|               | Native         | Node           | Go cohere      |
+| ------------- | -------------- | -------------- | -------------- |
 | the whole run | 2.26 to 2.27 s | 3.56 to 3.65 s | 1.16 to 1.19 s |
 
 Go cohere's time is the same calls, Enumerate and the rest, on the same trees, with every answer formatted into memory, not written out. Native is faster than Node, as in the suppression slice. It was 3.3 s before the driver's `quote` wrote a string with nothing to escape whole (29% of the run under callgrind, visiting every character of every absolute path), and 2.7 s before the gitignore slice's `clean` returned an already-clean path as itself (40% of the run; the gitignore slice's GAPS.md, "Path cleaning", has how, and why Go's own way of writing it was slower here).

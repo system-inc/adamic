@@ -60,8 +60,8 @@ The witness permits the selected list's indexed get and the element's `pos` and 
 
 The exception class and point of the throw stay the same, after one index read and before either field read. Only the quoted name differs. That is within the widened split: "thrown errors" means which error, of which class, at which point, never the engine's message text (Compiler's reading on #g871ww1, Nov 25, applied to this head in her accept on #zfacxbz, Nov 28). The text below is V8's, not tsc's.
 
-| List | Before | After |
-|---|---|---|
-| `referencedFiles` | `Cannot destructure property 'pos' of 'file.referencedFiles[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
+| List                      | Before                                                                                           | After                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `referencedFiles`         | `Cannot destructure property 'pos' of 'file.referencedFiles[index]' as it is undefined.`         | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
 | `typeReferenceDirectives` | `Cannot destructure property 'pos' of 'file.typeReferenceDirectives[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
-| `libReferenceDirectives` | `Cannot destructure property 'pos' of 'file.libReferenceDirectives[index]' as it is undefined.` | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |
+| `libReferenceDirectives`  | `Cannot destructure property 'pos' of 'file.libReferenceDirectives[index]' as it is undefined.`  | `Cannot destructure property 'pos' of 'referencedRange' as it is undefined.` |

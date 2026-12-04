@@ -3,14 +3,15 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"github.com/microsoft/TypeScript/tsc/shim/ast"
 	"github.com/microsoft/TypeScript/tsc/shim/core"
 	"github.com/microsoft/TypeScript/tsc/shim/parser"
 	"github.com/microsoft/TypeScript/tsc/shim/tspath"
 	"github.com/system-inc/cohere/internal/edit"
-	"github.com/system-inc/cohere/internal/lint/report"
-	"github.com/system-inc/cohere/internal/lint/rule"
+	"github.com/system-inc/cohere/internal/typescript_language/report"
+	"github.com/system-inc/cohere/internal/typescript_language/rule"
 	"os"
 	"sort"
 	"strings"
@@ -245,6 +246,17 @@ func main() {
 	}
 	if countOnly {
 		fmt.Fprintln(out, count)
+	}
+}
+
+// decodeOptionsCell decodes a row's options cell, field 5, into into, the rule's own options type or the
+// json.RawMessage a rule with none keeps. A cell that will not decode stops the oracle with the rule, the cell and the
+// error named, so a broken row reads as itself in the parent test's output.
+func decodeOptionsCell(ruleName string, fields []string, into any) {
+	if decodeError := json.Unmarshal([]byte(fields[5]), into); decodeError != nil {
+		// Invariant: field 5 is JSON a test, a capture's json.Marshal of the rule's own options type, or a witness
+		// sidecar wrote for this rule, so it decodes into that type; a cell that does not is a broken test row.
+		panic(fmt.Sprintf("%s: options cell %s does not decode: %v", ruleName, fields[5], decodeError))
 	}
 }
 

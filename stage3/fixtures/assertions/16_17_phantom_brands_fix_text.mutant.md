@@ -8,9 +8,10 @@ Result with the mutant: exit 1, red on exactly 16_unknown_chain.a and 17_brand_u
 
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/assertions/16_unknown_chain.a:5:22: Adamic 0.1 refuses a primitive brand member __watchFileKind whose type is not void; make __watchFileKind void (or optional and typed undefined) so the brand is phantom Stdout:}; recorded {Outcome:Refused What:stage3/fixtures/assertions/16_unknown_chain.a:5:22: Adamic 0.1 refuses a primitive brand member __watchFileKind whose type is not void; make __watchFileKind undefined (or void) so the brand is phantom Stdout:}
     fixtures_test.go:472: gap changed: update status.json and check the native output; got {Outcome:Refused What:stage3/fixtures/assertions/17_brand_upcast.a:5:17: Adamic 0.1 refuses a primitive brand member __escapedIdentifier whose type is not void; make __escapedIdentifier void (or optional and typed undefined) so the brand is phantom Stdout:}; recorded {Outcome:Refused What:stage3/fixtures/assertions/17_brand_upcast.a:5:17: Adamic 0.1 refuses a primitive brand member __escapedIdentifier whose type is not void; make __escapedIdentifier undefined (or void) so the brand is phantom Stdout:}
+
 --- FAIL: TestFixturesAssertions (34.42s)
-    --- FAIL: TestFixturesAssertions/assertions (0.00s)
-        --- FAIL: TestFixturesAssertions/assertions/16_unknown_chain.a (0.52s)
-            --- FAIL: TestFixturesAssertions/assertions/16_unknown_chain.a/stage0 (0.00s)
-        --- FAIL: TestFixturesAssertions/assertions/17_brand_upcast.a (0.66s)
-            --- FAIL: TestFixturesAssertions/assertions/17_brand_upcast.a/stage0 (0.00s)
+--- FAIL: TestFixturesAssertions/assertions (0.00s)
+--- FAIL: TestFixturesAssertions/assertions/16_unknown_chain.a (0.52s)
+--- FAIL: TestFixturesAssertions/assertions/16_unknown_chain.a/stage0 (0.00s)
+--- FAIL: TestFixturesAssertions/assertions/17_brand_upcast.a (0.66s)
+--- FAIL: TestFixturesAssertions/assertions/17_brand_upcast.a/stage0 (0.00s)

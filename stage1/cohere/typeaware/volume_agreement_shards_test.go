@@ -24,20 +24,75 @@ const volumeAgreementShards = 32
 
 func volumeAgreementChanges() []struct{ name, path, from, to string } {
 	return []struct{ name, path, from, to string }{
-		{"assignable-types", "bridge/tsgo/checker/facts.go", "out.yes(checker.Checker_isTypeAssignableTo(c, selected[0], selected[1]))", "out.yes(checker.Checker_isTypeAssignableTo(c, selected[1], selected[0]))"},
-		{"widened-shape", "bridge/tsgo/checker/facts.go", "t = checker.Checker_getWidenedType(c, t)", "// Mutant keeps the fresh type."},
-		{"enum-types", "bridge/tsgo/checker/facts.go", "base = c.GetTypeAtLocation(symbol.ValueDeclaration.Parent)", "base = part"},
+		{
+			"assignable-types",
+			"bridge/tsgo/checker/program.go",
+			"out.yes(checker.CheckerIsTypeAssignableTo(typeChecker, selected[0], selected[1]))",
+			"out.yes(checker.CheckerIsTypeAssignableTo(typeChecker, selected[1], selected[0]))",
+		},
+		{
+			"widened-shape",
+			"bridge/tsgo/checker/program.go",
+			"subjectType = checker.CheckerGetWidenedType(typeChecker, subjectType)",
+			"// Mutant keeps the fresh type.",
+		},
+		{
+			"enum-types",
+			"bridge/tsgo/checker/program.go",
+			"base = typeChecker.GetTypeAtLocation(symbol.ValueDeclaration().Parent)",
+			"base = part",
+		},
 		{"scope-locals", "bridge/tsgo/checker/scopes.go", "out.text(name)", "out.text(name + \"wrong\")"},
-		{"call-returns", "bridge/tsgo/checker/facts.go", "roots = append(roots, g.add(c.GetReturnTypeOfSignature(signature)))", "_ = signature; roots = append(roots, g.add(checker.Checker_numberType(c)))"},
-		{"property-shape", "bridge/tsgo/checker/facts.go", "g.add(c.GetTypeOfSymbolAtLocation(property, node))", "g.add(checker.Checker_numberType(c))"},
-		{"contextual-shape", "bridge/tsgo/checker/facts.go", "t := checker.Checker_getContextualType(c, node, checker.ContextFlagsNone)", "t := c.GetTypeAtLocation(node)"},
-		{"symbol-origin", "bridge/tsgo/checker/facts.go", "file = f.FileName()", "file = source.FileName()"},
-		{"type-origin", "bridge/tsgo/checker/metadata.go", "out.text(symbol.Name)", "out.text(symbol.Name + \"wrong\")"},
-		{"property-info", "bridge/tsgo/checker/metadata.go", "out.text(strings.TrimPrefix(declaration.Kind.String(), \"Kind\"))", "out.text(\"PropertySignature\")"},
-		{"call-count", "bridge/tsgo/checker/facts.go", "out.number(uint64(len(c.GetSignaturesOfType(subject, checker.SignatureKindCall))))", "out.number(0)"},
-		{"call-parameters", "bridge/tsgo/checker/facts.go", "g.add(checker.Checker_getApparentType(c, c.GetTypeOfSymbolAtLocation(params[0], node)))", "g.add(checker.Checker_numberType(c))"},
-		{"apparent-shape", "bridge/tsgo/checker/facts.go", "g.add(checker.Checker_getApparentType(c, subject))", "g.add(checker.Checker_numberType(c))"},
-		{"base-shapes", "bridge/tsgo/checker/facts.go", "roots = append(roots, g.add(base))", "_ = base"},
+		{
+			"call-returns",
+			"bridge/tsgo/checker/program.go",
+			"roots = append(roots, graph.add(typeChecker.GetReturnTypeOfSignature(signature)))",
+			"_ = signature; roots = append(roots, graph.add(checker.NumberTypeOfChecker(typeChecker)))",
+		},
+		{
+			"property-shape",
+			"bridge/tsgo/checker/program.go",
+			"graph.add(typeChecker.GetTypeOfSymbolAtLocation(property, node))",
+			"graph.add(checker.NumberTypeOfChecker(typeChecker))",
+		},
+		{
+			"contextual-shape",
+			"bridge/tsgo/checker/program.go",
+			"subjectType := checker.CheckerGetContextualType(typeChecker, node, checker.ContextFlagsNone)",
+			"subjectType := typeChecker.GetTypeAtLocation(node)",
+		},
+		{"symbol-origin", "bridge/tsgo/checker/program.go", "file = sourceFile.FileName()", "file = source.FileName()"},
+		{
+			"type-origin",
+			"bridge/tsgo/checker/metadata.go",
+			"out.text(symbol.Name())",
+			"out.text(symbol.Name() + \"wrong\")",
+		},
+		{
+			"property-info",
+			"bridge/tsgo/checker/metadata.go",
+			"out.text(strings.TrimPrefix(declaration.Kind.String(), \"Kind\"))",
+			"out.text(\"PropertySignature\")",
+		},
+		{
+			"call-count",
+			"bridge/tsgo/checker/program.go",
+			"out.number(uint64(len(typeChecker.GetSignaturesOfType(subject, checker.SignatureKindCall))))",
+			"out.number(0)",
+		},
+		{
+			"call-parameters",
+			"bridge/tsgo/checker/program.go",
+			"checker.CheckerGetApparentType(\n\t\t\t\t\t\t\t\t\ttypeChecker,\n\t\t\t\t\t\t\t\t\ttypeChecker.GetTypeOfSymbolAtLocation(parameters[0], node),\n\t\t\t\t\t\t\t\t),",
+			"checker.NumberTypeOfChecker(typeChecker),",
+		},
+		{
+			"apparent-shape",
+			"bridge/tsgo/checker/program.go",
+			"graph.add(checker.CheckerGetApparentType(typeChecker, subject))",
+			"graph.add(checker.NumberTypeOfChecker(typeChecker))",
+		},
+		{"base-shapes", "bridge/tsgo/checker/program.go", "roots = append(roots, graph.add(base))", "_ = base"},
 	}
 }
 
@@ -48,8 +103,8 @@ console.log(tsgoInspect(program,path,0,1,'Identifier','call-returns'));
 
 func volumeAgreementKeys() []string {
 	keys := []string{"controls", "controls-asan", "released-handle"}
-	for _, c := range volumeAgreementChanges() {
-		keys = append(keys, c.name)
+	for _, change := range volumeAgreementChanges() {
+		keys = append(keys, change.name)
 	}
 	return keys
 }
@@ -57,7 +112,7 @@ func volumeAgreementOwner(key string) int {
 	sum := sha256.Sum256([]byte(key))
 	return int(sum[0]) % volumeAgreementShards
 }
-func volumeAgreementIDs(shard int) []string {
+func volumeAgreementIds(shard int) []string {
 	var keys []string
 	for _, key := range volumeAgreementKeys() {
 		if volumeAgreementOwner(key) == shard {
@@ -67,43 +122,57 @@ func volumeAgreementIDs(shard int) []string {
 	return keys
 }
 func volumeAgreementSurvived(got, want result) error {
-	if got.err != nil || len(got.stderr) != 0 {
-		return fmt.Errorf("mutant execution: %v %s", got.err, got.stderr)
+	if got.runError != nil {
+		return fmt.Errorf("mutant execution: %w %s", got.runError, got.stderr)
+	}
+	if len(got.stderr) != 0 {
+		return fmt.Errorf("mutant execution: %s", got.stderr)
 	}
 	if bytes.Equal(got.stdout, want.stdout) {
 		return fmt.Errorf("checker question mutant survived")
 	}
 	return nil
 }
-func TestVolumeAgreementAndMutantsUnion(t *testing.T) {
-	t.Parallel()
+func TestVolumeAgreementAndMutantsUnion(test *testing.T) {
+	test.Parallel()
 	seen := map[string]int{}
 	caught := 0
 	for shard := 0; shard < volumeAgreementShards; shard++ {
-		for _, key := range volumeAgreementIDs(shard) {
+		for _, key := range volumeAgreementIds(shard) {
 			seen[key]++
-			if key == "property-shape" && volumeAgreementSurvived(result{stdout: []byte("planted")}, result{stdout: []byte("planted")}) != nil {
+			if key == "property-shape" &&
+				volumeAgreementSurvived(result{stdout: []byte("planted")}, result{stdout: []byte("planted")}) != nil {
 				caught++
-				t.Logf("planted survivor caught exactly by TestVolumeAgreementAndMutants_%03d", shard)
+				test.Logf("planted survivor caught exactly by TestVolumeAgreementAndMutants_%03d", shard)
 			}
 		}
 	}
 	for _, key := range volumeAgreementKeys() {
 		if seen[key] != 1 {
-			t.Fatalf("case %s occurs %d times", key, seen[key])
+			test.Fatalf("case %s occurs %d times", key, seen[key])
 		}
 	}
 	if len(seen) != len(volumeAgreementKeys()) || caught != 1 {
-		t.Fatalf("union=%d planted catches=%d", len(seen), caught)
+		test.Fatalf("union=%d planted catches=%d", len(seen), caught)
 	}
-	t.Logf("counted union: %d cases over %d shards", len(seen), volumeAgreementShards)
+	test.Logf("counted union: %d cases over %d shards", len(seen), volumeAgreementShards)
 }
 
 // Product declarations and selected shards use this same recipe. Preparation
 // has no test-side deadline; the build phase owns cache misses.
 func volumeAgreementInputs(name string, sanitize bool) buildcache.Inputs {
 	inputs := volumeGuardInputs(context.Background(), "agreement-"+name, sanitize)
-	for _, key := range []string{"ADAMIC_NATIVE_SPLIT", "CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "MACOSX_DEPLOYMENT_TARGET", "GOOS", "GOARCH", "CGO_ENABLED"} {
+	for _, key := range []string{
+		"ADAMIC_NATIVE_SPLIT",
+		"CPATH",
+		"C_INCLUDE_PATH",
+		"LIBRARY_PATH",
+		"SDKROOT",
+		"MACOSX_DEPLOYMENT_TARGET",
+		"GOOS",
+		"GOARCH",
+		"CGO_ENABLED",
+	} {
 		inputs.Flags = append(inputs.Flags, key+"="+os.Getenv(key))
 	}
 	return inputs
@@ -113,8 +182,8 @@ func volumeAgreementInputs(name string, sanitize bool) buildcache.Inputs {
 // the shard manifest. Its unchanged production rules still decide the findings.
 // The adapter is a Mutation of oracle_volume.go, so the oracle is a GoBuildIn
 // product as the package's other oracles are (typeAwareOverlayOracle).
-func volumeAgreementOracle(h *volumeGuardHarness) string {
-	from := "program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue})"
+func volumeAgreementOracle(harness *volumeGuardHarness) string {
+	from := "options := compiler.ProgramOptions{Config: config.WithFileNames(roots), Host: host, SingleThreaded: core.TSTrue}"
 	to := `programRoots := roots
  if len(args)>3 {
   all,err:=os.ReadFile(args[3]); if err!=nil { panic(err) }
@@ -122,15 +191,21 @@ func volumeAgreementOracle(h *volumeGuardHarness) string {
   for _,path:=range strings.Split(string(all),"\n") { if path!="" { programRoots=append(programRoots,tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path))) } }
   for _,path:=range config.FileNames() { if strings.HasSuffix(path.AsString(),".d.ts") && !slices.Contains(programRoots,path) { programRoots=append(programRoots,path) } }
  }
- program := compiler.NewProgram(compiler.ProgramOptions{Config: config.WithFileNames(programRoots), Host: host, SingleThreaded: core.TSTrue})`
-	return typeAwareOverlayOracle(h.harness, "oracle", "adamic_volume_shard_oracle.go", "oracle_volume.go", buildcache.Mutation{File: "stage1/cohere/typeaware/testdata/oracle_volume.go", Before: from, After: to})
+ options := compiler.ProgramOptions{Config: config.WithFileNames(programRoots), Host: host, SingleThreaded: core.TSTrue}`
+	return typeAwareOverlayOracle(
+		harness.harness,
+		"oracle",
+		"adamic_volume_shard_oracle.go",
+		"oracle_volume.go",
+		buildcache.Mutation{File: "stage1/cohere/typeaware/testdata/oracle_volume.go", Before: from, After: to},
+	)
 }
-func volumeAgreementSource(h *volumeGuardHarness, name string) string {
-	entry := filepath.Join(h.repository, "stage1/cohere/typeaware/volume_suite.ts")
+func volumeAgreementSource(harness *volumeGuardHarness, name string) string {
+	entry := filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")
 	if name == "volume-source" {
-		data, err := os.ReadFile(entry)
-		if err != nil {
-			h.t.Fatal(err)
+		data, readError := os.ReadFile(entry)
+		if readError != nil {
+			harness.test.Fatal(readError)
 		}
 		text := string(data)
 		from := "const program = tsgoProgram(config, paths);"
@@ -138,7 +213,7 @@ func volumeAgreementSource(h *volumeGuardHarness, name string) string {
 if(rootsManifest.kind === 'Error') { panic(rootsManifest.message); }
 const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path) => path !== ''));`
 		if strings.Count(text, from) != 1 {
-			h.t.Fatal("nonunique volume program-root adapter")
+			harness.test.Fatal("nonunique volume program-root adapter")
 		}
 		text = strings.Replace(text, from, to, 1)
 		for _, line := range strings.Split(text, "\n") {
@@ -150,87 +225,102 @@ const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path)
 			absolute := filepath.ToSlash(filepath.Join(filepath.Dir(entry), path))
 			text = strings.Replace(text, "from '"+path+"'", "from '"+absolute+"'", 1)
 		}
-		entry = h.write("volume-suite-with-program-roots.ts", text)
+		entry = harness.write("volume-suite-with-program-roots.ts", text)
 	}
 
 	if name == "released-source" {
-		entry = h.write("released-inspect.ts", volumeAgreementReleasedSource)
+		entry = harness.write("released-inspect.ts", volumeAgreementReleasedSource)
 	}
 	inputs := volumeAgreementInputs(name, false)
 	inputs.Flags = append(inputs.Flags, name)
-	dir := buildcache.Product(h.t, inputs, func(dir string) error {
-		loaded, err := load.Load([]string{entry})
-		if err != nil {
-			return err
+	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
+		loaded, loadError := load.Load([]string{entry})
+		if loadError != nil {
+			return loadError
 		}
-		loaded.EnableTSGo()
-		program, err := lower.Lower(context.Background(), loaded)
-		if err != nil {
-			return err
+		loaded.EnableTsGo()
+		program, lowerError := lower.Lower(context.Background(), loaded)
+		if lowerError != nil {
+			return lowerError
 		}
-		source, err := native.TSGoC(program)
-		if err != nil {
-			return err
+		source, tsGoCError := native.TsGoC(program)
+		if tsGoCError != nil {
+			return tsGoCError
 		}
-		return os.WriteFile(filepath.Join(dir, "source.c"), []byte(source), 0444)
+		return os.WriteFile(filepath.Join(dir, "source.c"), []byte(source), 0o444)
 	})
 	return filepath.Join(dir, "source.c")
 }
-func volumeAgreementNative(h *volumeGuardHarness, name, archive, source string, sanitize bool) string {
+func volumeAgreementNative(harness *volumeGuardHarness, name, archive, source string, sanitize bool) string {
 	inputs := volumeAgreementInputs(name, sanitize)
 	inputs.Flags = append(inputs.Flags, "BuildSplitTSGo Jobs=4")
 	for _, path := range []string{archive, source} {
-		sum, err := typeSymbolFileHash(path)
-		if err != nil {
-			h.t.Fatal(err)
+		sum, typeSymbolFileHashError := typeSymbolFileHash(path)
+		if typeSymbolFileHashError != nil {
+			harness.test.Fatal(typeSymbolFileHashError)
 		}
 		inputs.Flags = append(inputs.Flags, sum)
 	}
-	dir := buildcache.Product(h.t, inputs, func(dir string) error {
-		data, err := os.ReadFile(source)
-		if err != nil {
-			return err
+	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
+		data, readError := os.ReadFile(source)
+		if readError != nil {
+			return readError
 		}
-		return native.BuildSplitTSGo(string(data), filepath.Join(dir, "native"), archive, native_runtime.Options{Sanitize: sanitize, Split: true, Jobs: 4})
+		return native.BuildSplitTsGo(
+			string(data),
+			filepath.Join(dir, "native"),
+			archive,
+			native_runtime.Options{Sanitize: sanitize, Split: true, Jobs: 4},
+		)
 	})
 	return filepath.Join(dir, "native")
 }
-func volumeAgreementProduct(h *volumeGuardHarness, name string) string {
+func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 	switch name {
 	case "oracle":
-		return volumeAgreementOracle(h)
+		return volumeAgreementOracle(harness)
 	case "archive-checker", "archive-checker-asan":
-		return volumeGuardProduct(h, name)
+		return volumeGuardProduct(harness, name)
 	case "volume-source", "released-source":
-		return volumeAgreementSource(h, name)
+		return volumeAgreementSource(harness, name)
 	case "volume", "volume-asan":
 		archiveName := "archive-checker"
 		if name == "volume-asan" {
 			archiveName += "-asan"
 		}
-		return volumeAgreementNative(h, name, volumeAgreementFetch(h.t, archiveName), volumeAgreementFetch(h.t, "volume-source"), name == "volume-asan")
+		return volumeAgreementNative(
+			harness,
+			name,
+			volumeAgreementFetch(harness.test, archiveName),
+			volumeAgreementFetch(harness.test, "volume-source"),
+			name == "volume-asan",
+		)
 	}
 	archiveName := strings.TrimSuffix(name, "-native")
 	var mutation *buildcache.Mutation
 	if archiveName == "released-registry" {
-		mutation = &buildcache.Mutation{File: checkerArchive, Before: "delete(programs.live, uint64(handle))", After: "// Mutant keeps released program live."}
+		mutation = &buildcache.Mutation{
+			File:   checkerArchive,
+			Before: "delete(programs.live, uint64(handle))",
+			After:  "// Mutant keeps released program live.",
+		}
 	} else if archiveName != "released-handle" {
-		for _, c := range volumeAgreementChanges() {
-			if c.name == archiveName {
-				mutation = &buildcache.Mutation{File: c.path, Before: c.from, After: c.to}
+		for _, change := range volumeAgreementChanges() {
+			if change.name == archiveName {
+				mutation = &buildcache.Mutation{File: change.path, Before: change.from, After: change.to}
 			}
 		}
 		if mutation == nil {
-			h.t.Fatalf("unknown product %s", name)
+			harness.test.Fatalf("unknown product %s", name)
 		}
 	}
 	archive := ""
 	if mutation == nil {
-		archive = volumeAgreementFetch(h.t, "archive-checker")
+		archive = volumeAgreementFetch(harness.test, "archive-checker")
 	} else if strings.HasSuffix(name, "-native") {
-		archive = volumeAgreementFetch(h.t, archiveName)
+		archive = volumeAgreementFetch(harness.test, archiveName)
 	} else {
-		archive = plantedCheckerArchive(h.t, "agreement-"+archiveName+"-checker.a", *mutation)
+		archive = plantedCheckerArchive(harness.test, "agreement-"+archiveName+"-checker.a", *mutation)
 	}
 	if !strings.HasSuffix(name, "-native") {
 		return archive
@@ -239,7 +329,7 @@ func volumeAgreementProduct(h *volumeGuardHarness, name string) string {
 	if archiveName == "released-handle" || archiveName == "released-registry" {
 		sourceName = "released-source"
 	}
-	return volumeAgreementNative(h, name, archive, volumeAgreementFetch(h.t, sourceName), false)
+	return volumeAgreementNative(harness, name, archive, volumeAgreementFetch(harness.test, sourceName), false)
 }
 
 type volumeAgreementSlot struct {
@@ -249,34 +339,39 @@ type volumeAgreementSlot struct {
 
 var volumeAgreementSlots sync.Map
 
-func volumeAgreementFetch(t *testing.T, name string) string {
+func volumeAgreementFetch(test *testing.T, name string) string {
 	value, _ := volumeAgreementSlots.LoadOrStore(name, &volumeAgreementSlot{})
-	slot := value.(*volumeAgreementSlot)
-	slot.once.Do(func() { slot.path = volumeAgreementProduct(volumeGuardPreparationHarness(t), name) })
+	slot, isSlot := value.(*volumeAgreementSlot)
+	if !isSlot {
+		// Invariant: volumeAgreementFetch is the only writer of volumeAgreementSlots, and it stores only
+		// *volumeAgreementSlot.
+		test.Fatalf("preparation of %s: volumeAgreementSlots holds a %T, not a slot", name, value)
+	}
+	slot.once.Do(func() { slot.path = volumeAgreementProduct(volumeGuardPreparationHarness(test), name) })
 	if slot.path == "" {
-		t.Fatalf("preparation failed: %s", name)
+		test.Fatalf("preparation failed: %s", name)
 	}
 	return slot.path
 }
-func volumeAgreementManifest(h *volumeGuardHarness) string {
+func volumeAgreementManifest(harness *volumeGuardHarness) string {
 	var paths []string
 	cases := typeSymbolCases()
-	for i, source := range cases {
-		name := fmt.Sprintf("control-%03d.ts", i)
-		if i == len(cases)-2 {
+	for index, source := range cases {
+		name := fmt.Sprintf("control-%03d.ts", index)
+		if index == len(cases)-2 {
 			name = "native-globals.d.ts"
 		}
-		if i == len(cases)-1 {
+		if index == len(cases)-1 {
 			name = "native-console.ts"
 		}
-		paths = append(paths, h.write(name, source))
+		paths = append(paths, harness.write(name, source))
 	}
-	return h.write("controls.manifest", strings.Join(paths, "\n")+"\n")
+	return harness.write("controls.manifest", strings.Join(paths, "\n")+"\n")
 }
-func runVolumeAgreementShard(t *testing.T, shard int) {
-	keys := volumeAgreementIDs(shard)
+func runVolumeAgreementShard(test *testing.T, shard int) {
+	keys := volumeAgreementIds(shard)
 	if len(keys) == 0 {
-		t.Log("own work=0s (empty hash bucket)")
+		test.Log("own work=0s (empty hash bucket)")
 		return
 	}
 	products := map[string]string{}
@@ -294,23 +389,23 @@ func runVolumeAgreementShard(t *testing.T, shard int) {
 		}
 		for _, name := range needs {
 			if products[name] == "" {
-				products[name] = volumeAgreementFetch(t, name)
+				products[name] = volumeAgreementFetch(test, name)
 			}
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	started := time.Now()
 	defer func() {
-		t.Logf("own work=%.6fs", time.Since(started).Seconds())
-		if ctx.Err() != nil {
-			t.Error("shard own work exceeded 60s")
+		test.Logf("own work=%.6fs", time.Since(started).Seconds())
+		if timeoutContext.Err() != nil {
+			test.Error("shard own work exceeded 60s")
 		}
 	}()
-	h := volumeGuardPreparationHarness(t)
-	h.ctx = ctx
-	config := filepath.Join(h.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
-	manifest := volumeAgreementManifest(h)
+	harness := volumeGuardPreparationHarness(test)
+	harness.deadlineContext = timeoutContext
+	configuration := filepath.Join(harness.repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
+	manifest := volumeAgreementManifest(harness)
 	sort.Strings(keys)
 	for _, key := range keys {
 		switch key {
@@ -319,61 +414,170 @@ func runVolumeAgreementShard(t *testing.T, shard int) {
 			if key == "controls-asan" {
 				name = "volume-asan"
 			}
-			truth := volumeGuardCompare(h, key, products["oracle"], products[name], config, manifest)
+			truth := volumeGuardCompare(harness, key, products["oracle"], products[name], configuration, manifest)
 			if key == "controls" {
 				for _, rule := range volumeRules {
 					if !bytes.Contains(truth.stdout, []byte("@typescript-eslint/"+strings.ReplaceAll(rule, "_", "-"))) {
-						t.Fatalf("rule %s lacks a positive control", rule)
+						test.Fatalf("rule %s lacks a positive control", rule)
 					}
 				}
 			}
 		case "released-handle":
-			probe := h.write("probe.ts", "x;\n")
-			got := volumeGuardRun(h, "released-handle", exec.Command(products["released-handle-native"], config, probe))
-			if exit, ok := got.err.(*exec.ExitError); !ok || exit.ExitCode() != 70 || string(got.stderr) != "adamic: panic: invalid or released checker handle\n" {
-				t.Fatalf("released program escaped: %v %s", got.err, got.stderr)
+			probe := harness.write("probe.ts", "x;\n")
+			got := volumeGuardRun(
+				harness,
+				"released-handle",
+				exec.Command(products["released-handle-native"], configuration, probe),
+			)
+			if exit, ok := got.runError.(*exec.ExitError); !ok ||
+				exit.ExitCode() != 70 ||
+				string(got.stderr) != "adamic: panic: invalid or released checker handle\n" {
+				test.Fatalf("released program escaped: %v %s", got.runError, got.stderr)
 			}
-			volumeGuardMust(h, "released-registry", exec.Command(products["released-registry-native"], config, probe))
+			volumeGuardMust(
+				harness,
+				"released-registry",
+				exec.Command(products["released-registry-native"], configuration, probe),
+			)
 		default:
-			truth := volumeGuardMust(h, key+"-truth", exec.Command(products["oracle"], config, manifest))
-			got := volumeGuardMust(h, key+"-run", exec.Command(products[key+"-native"], config, manifest))
-			if err := volumeAgreementSurvived(got, truth); err != nil {
-				t.Fatalf("%s: %v", key, err)
+			truth := volumeGuardMust(harness, key+"-truth", exec.Command(products["oracle"], configuration, manifest))
+			got := volumeGuardMust(harness, key+"-run", exec.Command(products[key+"-native"], configuration, manifest))
+			if volumeAgreementSurvivedError := volumeAgreementSurvived(
+				got,
+				truth,
+			); volumeAgreementSurvivedError != nil {
+				test.Fatalf("%s: %v", key, volumeAgreementSurvivedError)
 			}
-			t.Logf("%s caught at byte %d", key, firstDifference(got.stdout, truth.stdout))
+			test.Logf("%s caught at byte %d", key, firstDifference(got.stdout, truth.stdout))
 		}
 	}
 }
 
-func TestVolumeAgreementAndMutants_000(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 0) }
-func TestVolumeAgreementAndMutants_001(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 1) }
-func TestVolumeAgreementAndMutants_002(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 2) }
-func TestVolumeAgreementAndMutants_003(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 3) }
-func TestVolumeAgreementAndMutants_004(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 4) }
-func TestVolumeAgreementAndMutants_005(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 5) }
-func TestVolumeAgreementAndMutants_006(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 6) }
-func TestVolumeAgreementAndMutants_007(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 7) }
-func TestVolumeAgreementAndMutants_008(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 8) }
-func TestVolumeAgreementAndMutants_009(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 9) }
-func TestVolumeAgreementAndMutants_010(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 10) }
-func TestVolumeAgreementAndMutants_011(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 11) }
-func TestVolumeAgreementAndMutants_012(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 12) }
-func TestVolumeAgreementAndMutants_013(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 13) }
-func TestVolumeAgreementAndMutants_014(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 14) }
-func TestVolumeAgreementAndMutants_015(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 15) }
-func TestVolumeAgreementAndMutants_016(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 16) }
-func TestVolumeAgreementAndMutants_017(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 17) }
-func TestVolumeAgreementAndMutants_018(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 18) }
-func TestVolumeAgreementAndMutants_019(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 19) }
-func TestVolumeAgreementAndMutants_020(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 20) }
-func TestVolumeAgreementAndMutants_021(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 21) }
-func TestVolumeAgreementAndMutants_022(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 22) }
-func TestVolumeAgreementAndMutants_023(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 23) }
-func TestVolumeAgreementAndMutants_024(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 24) }
-func TestVolumeAgreementAndMutants_025(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 25) }
-func TestVolumeAgreementAndMutants_026(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 26) }
-func TestVolumeAgreementAndMutants_027(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 27) }
-func TestVolumeAgreementAndMutants_028(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 28) }
-func TestVolumeAgreementAndMutants_029(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 29) }
-func TestVolumeAgreementAndMutants_030(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 30) }
-func TestVolumeAgreementAndMutants_031(t *testing.T) { t.Parallel(); runVolumeAgreementShard(t, 31) }
+func TestVolumeAgreementAndMutants_000(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 0)
+}
+func TestVolumeAgreementAndMutants_001(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 1)
+}
+func TestVolumeAgreementAndMutants_002(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 2)
+}
+func TestVolumeAgreementAndMutants_003(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 3)
+}
+func TestVolumeAgreementAndMutants_004(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 4)
+}
+func TestVolumeAgreementAndMutants_005(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 5)
+}
+func TestVolumeAgreementAndMutants_006(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 6)
+}
+func TestVolumeAgreementAndMutants_007(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 7)
+}
+func TestVolumeAgreementAndMutants_008(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 8)
+}
+func TestVolumeAgreementAndMutants_009(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 9)
+}
+func TestVolumeAgreementAndMutants_010(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 10)
+}
+func TestVolumeAgreementAndMutants_011(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 11)
+}
+func TestVolumeAgreementAndMutants_012(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 12)
+}
+func TestVolumeAgreementAndMutants_013(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 13)
+}
+func TestVolumeAgreementAndMutants_014(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 14)
+}
+func TestVolumeAgreementAndMutants_015(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 15)
+}
+func TestVolumeAgreementAndMutants_016(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 16)
+}
+func TestVolumeAgreementAndMutants_017(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 17)
+}
+func TestVolumeAgreementAndMutants_018(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 18)
+}
+func TestVolumeAgreementAndMutants_019(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 19)
+}
+func TestVolumeAgreementAndMutants_020(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 20)
+}
+func TestVolumeAgreementAndMutants_021(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 21)
+}
+func TestVolumeAgreementAndMutants_022(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 22)
+}
+func TestVolumeAgreementAndMutants_023(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 23)
+}
+func TestVolumeAgreementAndMutants_024(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 24)
+}
+func TestVolumeAgreementAndMutants_025(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 25)
+}
+func TestVolumeAgreementAndMutants_026(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 26)
+}
+func TestVolumeAgreementAndMutants_027(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 27)
+}
+func TestVolumeAgreementAndMutants_028(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 28)
+}
+func TestVolumeAgreementAndMutants_029(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 29)
+}
+func TestVolumeAgreementAndMutants_030(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 30)
+}
+func TestVolumeAgreementAndMutants_031(test *testing.T) {
+	test.Parallel()
+	runVolumeAgreementShard(test, 31)
+}

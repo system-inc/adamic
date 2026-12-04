@@ -163,19 +163,34 @@ run(or);
 `,
 }
 
-func TestRestPackOnACycleIsAGraphAllocation(t *testing.T) {
-	t.Parallel()
+func TestRestPackOnACycleIsAGraphAllocation(test *testing.T) {
+	test.Parallel()
 	for name, source := range restPackPaths {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			program := graphCompilerWitness(t, source, nil)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			program := graphCompilerWitness(test, source, nil)
 			if len(program.RestGraphTypes) == 0 || len(program.GraphTypes) == 0 {
-				t.Fatalf("%s: no rest pack plan (rest %v, graph %v)", name, program.RestGraphTypes, program.GraphTypes)
+				test.Fatalf(
+					"%s: no rest pack plan (rest %v, graph %v)",
+					name,
+					program.RestGraphTypes,
+					program.GraphTypes,
+				)
 			}
 			// The witness's own counted check takes a value still in a region at exit as held, so
 			// this asks the stricter question: every allocation freed, no region left.
-			if allocations, frees, regions := restPackCounts(t, source, false); allocations != frees || regions != 0 {
-				t.Fatalf("%s: the region outlived the program (allocations %d, frees %d, in regions %d)", name, allocations, frees, regions)
+			if allocations, frees, regions := restPackCounts(
+				test,
+				source,
+				false,
+			); allocations != frees || regions != 0 {
+				test.Fatalf(
+					"%s: the region outlived the program (allocations %d, frees %d, in regions %d)",
+					name,
+					allocations,
+					frees,
+					regions,
+				)
 			}
 		})
 	}
@@ -185,62 +200,67 @@ func TestRestPackOnACycleIsAGraphAllocation(t *testing.T) {
 // its region from outside. LeakSanitizer scans conservatively and misses a region a stale stack
 // word still points at, so it saw these leaks on some runs and not others; the counted build sees
 // every allocation that isn't freed, so it's the judge here.
-func TestRestPackWithoutItsPlanLeaks(t *testing.T) {
-	t.Parallel()
+func TestRestPackWithoutItsPlanLeaks(test *testing.T) {
+	test.Parallel()
 	for name, source := range restPackPaths {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			allocations, frees, regions := restPackCounts(t, source, true)
+		test.Run(name, func(test *testing.T) {
+			test.Parallel()
+			allocations, frees, regions := restPackCounts(test, source, true)
 			if allocations == frees && regions == 0 {
-				t.Fatalf("%s: the pack without its plan freed everything (allocations %d, frees %d)", name, allocations, frees)
+				test.Fatalf(
+					"%s: the pack without its plan freed everything (allocations %d, frees %d)",
+					name,
+					allocations,
+					frees,
+				)
 			}
-			t.Logf("%s without its plan: allocations %d, frees %d, in regions %d", name, allocations, frees, regions)
+			test.Logf("%s without its plan: allocations %d, frees %d, in regions %d", name, allocations, frees, regions)
 		})
 	}
 }
 
 // restPackCounts lowers source, clears its rest pack plan when asked, builds it counted, runs it,
 // and returns the counted build's allocations, frees and values left in regions.
-func restPackCounts(t *testing.T, source string, withoutPlan bool) (int64, int64, int64) {
-	t.Helper()
-	directory := t.TempDir()
+func restPackCounts(test *testing.T, source string, withoutPlan bool) (int64, int64, int64) {
+	test.Helper()
+	directory := test.TempDir()
 	path := filepath.Join(directory, "main.a")
-	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
-		t.Fatal(err)
+	if writeError := os.WriteFile(path, []byte(source), 0o600); writeError != nil {
+		test.Fatal(writeError)
 	}
-	checked, err := load.Load([]string{path})
-	if err != nil {
-		t.Fatal(err)
+	checked, loadError := load.Load([]string{path})
+	if loadError != nil {
+		test.Fatal(loadError)
 	}
-	program, err := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
-	if err != nil {
-		t.Fatal(err)
+	program, lowerWithOptionsError := lower.LowerWithOptions(context.Background(), checked, lower.Options{})
+	if lowerWithOptionsError != nil {
+		test.Fatal(lowerWithOptionsError)
 	}
 	if withoutPlan {
 		if len(program.RestGraphTypes) == 0 {
-			t.Fatal("no rest pack plan to remove")
+			test.Fatal("no rest pack plan to remove")
 		}
 		program.RestGraphTypes = nil
 	}
 	binary := filepath.Join(directory, "counted")
-	if err := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); err != nil {
-		t.Fatal(err)
+	if buildError := native.Build(native.C(program), binary, native_runtime.Options{Count: true}); buildError != nil {
+		test.Fatal(buildError)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	timeoutContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	_, stderr, err := childguard.Capture(ctx, exec.CommandContext(ctx, binary))
-	if err != nil {
-		t.Fatalf("counted run: %v\n%s", err, stderr)
+	_, stderr, captureError := childguard.Capture(timeoutContext, exec.CommandContext(timeoutContext, binary))
+	if captureError != nil {
+		test.Fatalf("counted run: %v\n%s", captureError, stderr)
 	}
 	match := leakcheck.CountsLine.FindSubmatch(stderr)
 	if match == nil {
-		t.Fatalf("no counts line:\n%s", stderr)
+		test.Fatalf("no counts line:\n%s", stderr)
 	}
 	counts := [3]int64{}
 	for index, group := range []int{1, 2, 6} {
-		count, err := strconv.ParseInt(string(match[group]), 10, 64)
-		if err != nil {
-			t.Fatal(err)
+		count, parseError := strconv.ParseInt(string(match[group]), 10, 64)
+		if parseError != nil {
+			test.Fatal(parseError)
 		}
 		counts[index] = count
 	}
@@ -250,9 +270,9 @@ func restPackCounts(t *testing.T, source string, withoutPlan bool) (int64, int64
 // or's fs cell seeds a graph region by type alone (cycles.go), so an or that closes no cycle is a
 // graph program too, and its packs are planned in. An or of an or, packed into a region and
 // freed with it, still prints what Node prints and leaks nothing.
-func TestRestPackOffACycleLeaksNothing(t *testing.T) {
-	t.Parallel()
-	graphCompilerWitness(t, restPackOr+`function isBig(n: number): boolean {
+func TestRestPackOffACycleLeaksNothing(test *testing.T) {
+	test.Parallel()
+	graphCompilerWitness(test, restPackOr+`function isBig(n: number): boolean {
 	return n > 10;
 }
 const inner = or(isEven, isBig);
