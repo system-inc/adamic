@@ -33,8 +33,8 @@ var recoveryMutations = []struct{ name, file, from, to string }{
 	{
 		"module-await",
 		"pipeline.ts",
-		"&& externalModule(parser.nodes, root)",
-		"&& false && externalModule(parser.nodes, root)",
+		"parser.awaitContext = !babel && !declaration;",
+		"parser.awaitContext = false;",
 	},
 }
 

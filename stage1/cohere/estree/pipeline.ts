@@ -24,37 +24,71 @@ export function answer(path: string, text: string): string {
         return panic('unrecognized ESTree source extension');
     }
     const convertedText = text.startsWith('#!') ? `//${text.slice(2)}` : text;
+    const jsx = babel || file.endsWith('.tsx');
+    const declaration = ['.d.ts', '.d.mts', '.d.cts'].some((suffix) => file.endsWith(suffix));
+    // Prettier reads a .ts or .tsx file as a module first, and as commonjs only when that throws (cohere's
+    // estree.ParseTypeScriptFrom). The module reading parses top-level statements in an await context, so a file with
+    // no import or export still reads `await\nx` as an await of x. A babel file keeps TypeScript's own detection,
+    // reparsed in an await context only when its imports and exports make it a module, and a declaration file is never
+    // reparsed.
     let parser = new Parser(convertedText, path);
-    parser.jsx = babel || file.endsWith('.tsx');
+    parser.jsx = jsx;
+    parser.awaitContext = !babel && !declaration;
     let root = parser.file();
-    if(!['.d.ts', '.d.mts', '.d.cts'].some((suffix) => file.endsWith(suffix)) && externalModule(parser.nodes, root)) {
+    const detectedModule = !declaration && externalModule(parser.nodes, root);
+    if(babel && detectedModule) {
         parser = new Parser(convertedText, path);
-        parser.jsx = babel || file.endsWith('.tsx');
+        parser.jsx = jsx;
         parser.awaitContext = true;
         root = parser.file();
     }
+    const reading = read(text, convertedText, babel, parser, root);
+    // Only a file that is a module because it was read as one, and that names await, reads otherwise as commonjs; any
+    // other refusal would come again the same way. A file refused both ways is refused with the module reading's
+    // refusal, the one Prettier reports.
+    if(reading.refusal === '' || babel || declaration || detectedModule || !text.includes('await')) {
+        return reading.refusal === '' ? reading.answer : panic(reading.refusal);
+    }
+    const commonJs = new Parser(convertedText, path);
+    commonJs.jsx = jsx;
+    const commonJsReading = read(text, convertedText, babel, commonJs, commonJs.file());
+    return commonJsReading.refusal === '' ? commonJsReading.answer : panic(reading.refusal);
+}
+
+// ReadingInterface is one reading of a file: its answer, or the refusal that stopped it, the other empty.
+interface ReadingInterface {
+    refusal: string;
+    answer: string;
+}
+
+function refused(refusal: string): ReadingInterface {
+    return { refusal, answer: '' };
+}
+
+// read converts a parsed file and prints its answer, or says why the file is refused.
+function read(text: string, convertedText: string, babel: boolean, parser: Parser, root: number): ReadingInterface {
     if(parser.diagnostics.length > 0) {
         const diagnostic = parser.diagnostics[0] ?? panic('missing diagnostic');
-        return panic(`ESTree parser diagnostic ${diagnostic.code} at ${diagnostic.start}: ${diagnostic.message}`);
+        return refused(`ESTree parser diagnostic ${diagnostic.code} at ${diagnostic.start}: ${diagnostic.message}`);
     }
     if(parser.scanner.errors.length > 0) {
-        return panic('ESTree scanner diagnostic');
+        return refused('ESTree scanner diagnostic');
     }
     const syntax = syntaxError(parser.nodes);
     if(syntax !== '') {
-        return panic(`ESTree parser: ${syntax}`);
+        return refused(`ESTree parser: ${syntax}`);
     }
     const converter = new Converter(parser, convertedText);
     converter.babel = babel;
     for(let id = 0; id < parser.nodes.length; id++) {
         if(parser.nodes[id]?.kind === 'Decorator' && (converter.parents[id] ?? -1) < 0) {
-            return panic('ESTree unattached decorator');
+            return refused('ESTree unattached decorator');
         }
     }
     const comments = mergeComments(converter.arena, collectComments(converter, root));
     const reference = referenceError(convertedText, converter.arena, comments);
     if(reference !== '') {
-        return panic(`ESTree parser: ${reference}`);
+        return refused(`ESTree parser: ${reference}`);
     }
     if(babel) {
         for(const id of comments) {
@@ -77,8 +111,8 @@ export function answer(path: string, text: string): string {
             const id = stack.pop() ?? -1;
             const node = converter.arena.node(id);
             if(node.type.startsWith('TS')) {
-                return panic(
-                    `${path}: ${node.type} at byte ${node.start} is TypeScript syntax, which the babel parser does not read`,
+                return refused(
+                    `${parser.path}: ${node.type} at byte ${node.start} is TypeScript syntax, which the babel parser does not read`,
                 );
             }
             const children = converter.arena.children(id);
@@ -93,5 +127,5 @@ export function answer(path: string, text: string): string {
         parts.push(dump(converter.arena, comment));
     }
     parts.push(`stripped ${written(processor.stripped.text())}\n`);
-    return parts.join('');
+    return { refusal: '', answer: parts.join('') };
 }
