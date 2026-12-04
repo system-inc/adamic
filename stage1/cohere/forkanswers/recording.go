@@ -165,8 +165,11 @@ func read(directory string) (map[string]Answer, error) {
 			if !keyPattern.MatchString(piece.Key) {
 				return nil, fmt.Errorf("%s holds an answer under %q, which is no key", path, piece.Key)
 			}
-			if validateError := (Answer{Output: piece.Output, Error: piece.Error}).validate(); validateError != nil {
+			if validateError := piece.answer().validate(); validateError != nil {
 				return nil, fmt.Errorf("%s: the answer for key %s %w", path, piece.Key, validateError)
+			}
+			if piece.Fingerprint != nil && piece.Continues {
+				return nil, fmt.Errorf("%s: the fingerprint for key %s continues, and a fingerprint is whole", path, piece.Key)
 			}
 			if pending == nil {
 				if _, repeated := answers[piece.Key]; repeated {
@@ -175,7 +178,7 @@ func read(directory string) (map[string]Answer, error) {
 				started := piece
 				pending = &started
 			} else {
-				if piece.Key != pending.Key || (piece.Error != nil) != (pending.Error != nil) {
+				if piece.Key != pending.Key || piece.answer().kind() != pending.answer().kind() {
 					return nil, fmt.Errorf(
 						"%s: the answer for key %s continues, and the next entry is key %s's",
 						path,
@@ -188,7 +191,7 @@ func read(directory string) (map[string]Answer, error) {
 			if piece.Continues {
 				continue
 			}
-			answers[pending.Key] = Answer{Output: pending.Output, Error: pending.Error}
+			answers[pending.Key] = pending.answer()
 			pending = nil
 		}
 	}

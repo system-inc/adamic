@@ -34,15 +34,26 @@ const partBudget = PartLimit - 2*1024
 // parallel may record into one Recorder.
 type Recorder struct {
 	directory string
+	policy    Policy
 	mutex     sync.Mutex
 	answers   map[string]Answer
 	questions map[string]Question
 }
 
+// Policy says whether the output the fork printed for question is kept as its Fingerprint rather than whole. A call
+// site keeps a fingerprint only of an output its test compares for equality alone, and whole text wherever the text
+// itself decides how a difference is read. A refusal always keeps its words.
+type Policy func(question Question, output string) bool
+
+// OutputsOver is the Policy that keeps each output longer than size bytes as its fingerprint.
+func OutputsOver(size int) Policy {
+	return func(_ Question, output string) bool { return len(output) > size }
+}
+
 // NewRecorder starts a recording into directory, of answers from the fork's bundles in the directory bundles, which
-// must be the ones BundlesDigest names. directory must be new or empty, so no part of an older recording survives
-// beside the new one's.
-func NewRecorder(directory string, bundles string) (*Recorder, error) {
+// must be the ones BundlesDigest names, keeping as fingerprints the outputs policy names (none, when it is nil).
+// directory must be new or empty, so no part of an older recording survives beside the new one's.
+func NewRecorder(directory string, bundles string, policy Policy) (*Recorder, error) {
 	entries, readDirectoryError := os.ReadDir(directory)
 	switch {
 	case readDirectoryError == nil && len(entries) != 0:
@@ -67,12 +78,12 @@ func NewRecorder(directory string, bundles string) (*Recorder, error) {
 			BundlesDigest,
 		)
 	}
-	return newRecorder(directory), nil
+	return newRecorder(directory, policy), nil
 }
 
-// newRecorder is a Recorder into directory, its bundles already held to BundlesDigest.
-func newRecorder(directory string) *Recorder {
-	return &Recorder{directory: directory, answers: map[string]Answer{}, questions: map[string]Question{}}
+// newRecorder is a Recorder into directory under policy, its bundles already held to BundlesDigest.
+func newRecorder(directory string, policy Policy) *Recorder {
+	return &Recorder{directory: directory, policy: policy, answers: map[string]Answer{}, questions: map[string]Question{}}
 }
 
 // DigestBundles is the digest of the fork's bundles in directory, as cohere's prettier.DigestBundles took it: each
@@ -90,11 +101,15 @@ func DigestBundles(directory string) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-// Record keeps the fork's answer to question. A question asked twice must get the same answer, and two questions
-// whose keys meet are refused, since one recorded answer would stand for both.
+// Record keeps the fork's answer to question, an output as its fingerprint where the recorder's policy says so. A
+// question asked twice must get the same answer, and two questions whose keys meet are refused, since one recorded
+// answer would stand for both.
 func (recorder *Recorder) Record(question Question, answer Answer) error {
 	if validateError := answer.validate(); validateError != nil {
 		return fmt.Errorf("the fork's answer to %q %w", question.Input, validateError)
+	}
+	if answer.Output != nil && recorder.policy != nil && recorder.policy(question, *answer.Output) {
+		answer = Fingerprinted(*answer.Output)
 	}
 	key := question.Key()
 	recorder.mutex.Lock()
@@ -103,7 +118,7 @@ func (recorder *Recorder) Record(question Question, answer Answer) error {
 		if earlier != question {
 			return fmt.Errorf("%q and %q share the key %s", earlier.Input, question.Input, key)
 		}
-		if earlierAnswer := recorder.answers[key]; earlierAnswer.IsRefusal() != answer.IsRefusal() ||
+		if earlierAnswer := recorder.answers[key]; earlierAnswer.kind() != answer.kind() ||
 			earlierAnswer.text() != answer.text() {
 			return fmt.Errorf("the fork answered %q twice, as %s and as %s", question.Input, earlierAnswer, answer)
 		}
@@ -134,7 +149,7 @@ func (recorder *Recorder) Write() error {
 		answer := recorder.answers[key]
 		text := answer.text()
 		for {
-			line, rest, fitted, lineError := fitting(key, answer.IsRefusal(), text, partBudget-used)
+			line, rest, fitted, lineError := fitting(key, answer.kind(), text, partBudget-used)
 			if lineError != nil {
 				return lineError
 			}
@@ -184,14 +199,18 @@ func (recorder *Recorder) Write() error {
 	return nil
 }
 
-// fitting is the line that writes the longest beginning of text, the answer for key, in room bytes or fewer, and the
-// text left after it, which the next line continues. fitted is false when not even its first character fits.
-func fitting(key string, refusal bool, text string, room int) (line string, rest string, fitted bool, lineError error) {
+// fitting is the line that writes the longest beginning of text, the answer of kind for key, in room bytes or fewer,
+// and the text left after it, which the next line continues. fitted is false when not even its first character fits,
+// and when a fingerprint, which is never split, doesn't fit whole.
+func fitting(key string, kind string, text string, room int) (line string, rest string, fitted bool, lineError error) {
 	encoded := func(piece string, continues bool) (string, error) {
 		written := entry{Key: key, Continues: continues}
-		if refusal {
+		switch kind {
+		case "error":
 			written.Error = &piece
-		} else {
+		case "fingerprint":
+			written.Fingerprint = &piece
+		default:
 			written.Output = &piece
 		}
 		var buffer bytes.Buffer
@@ -209,6 +228,9 @@ func fitting(key string, refusal bool, text string, room int) (line string, rest
 		if encodeError != nil || len(whole) <= room {
 			return whole, "", encodeError == nil, encodeError
 		}
+	}
+	if kind == "fingerprint" {
+		return "", text, false, nil
 	}
 	// The ends of the characters, where a piece may end, as far as room reaches; a piece ending mid-character would
 	// not be UTF-8.

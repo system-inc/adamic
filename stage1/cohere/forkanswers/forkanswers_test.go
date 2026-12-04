@@ -55,6 +55,7 @@ func questionsAndAnswers() map[Question]Answer {
 		{Options: "defaults", Input: "query{"}:   Refusal("Syntax Error: Expected Name, found <EOF>. (1:7)"),
 		{Options: "defaults", Input: "long"}:     Printed(longText(3 * PartLimit)),
 		{Options: "tabs", Input: "long"}:         Refusal(longText(PartLimit + 1)),
+		{Options: "tight", Input: "long"}:        Fingerprinted(longText(PartLimit)),
 	}
 }
 
@@ -62,7 +63,7 @@ func questionsAndAnswers() map[Question]Answer {
 func written(test *testing.T) string {
 	test.Helper()
 	directory := filepath.Join(test.TempDir(), "recording")
-	recorder := newRecorder(directory)
+	recorder := newRecorder(directory, nil)
 	for question, answer := range questionsAndAnswers() {
 		if recordError := recorder.Record(question, answer); recordError != nil {
 			test.Fatal(recordError)
@@ -134,7 +135,7 @@ func TestARecordingReadsBackEveryAnswer(test *testing.T) {
 	recording := Open(reader, directory)
 	for question, want := range questionsAndAnswers() {
 		got, recorded := recording.Answer(question.Input, question)
-		if !recorded || got.IsRefusal() != want.IsRefusal() || got.text() != want.text() {
+		if !recorded || got.kind() != want.kind() || got.text() != want.text() {
 			test.Errorf("%q under %s read back as %s", question.Input, question.Options, got)
 		}
 	}
@@ -248,7 +249,21 @@ func TestARecordingThatDoesNotAddUpIsRefused(test *testing.T) {
 		{"an answer that is neither kind", func(directory string) {
 			name, line := wholeAnswer(directory)
 			edit(directory, name, line, line+",\n  {\"key\": \""+strings.Repeat("e", 16)+"\"}")
-		}, "neither an output nor an error"},
+		}, "none of an output, an error and a fingerprint"},
+		{"an answer of two kinds", func(directory string) {
+			name, line := wholeAnswer(directory)
+			edit(directory, name, line, line+",\n  {\"key\": \""+strings.Repeat("e", 16)+"\", \"output\": \"x\", "+
+				"\"fingerprint\": \""+Fingerprint("x")+"\"}")
+		}, "more than one of an output, an error and a fingerprint"},
+		{"a fingerprint of another shape", func(directory string) {
+			name, line := wholeAnswer(directory)
+			edit(directory, name, line, line+",\n  {\"key\": \""+strings.Repeat("e", 16)+"\", \"fingerprint\": \"x:1\"}")
+		}, "no SHA-256"},
+		{"a fingerprint that continues", func(directory string) {
+			name, line := wholeAnswer(directory)
+			edit(directory, name, line, line+",\n  {\"key\": \""+strings.Repeat("e", 16)+"\", \"fingerprint\": \""+
+				Fingerprint("x")+"\", \"continues\": true}")
+		}, "a fingerprint is whole"},
 		{"a field no part declares", func(directory string) {
 			edit(directory, "part_1.json", `"part": 1,`, `"part": 1, "about": "",`)
 		}, "unknown field"},
@@ -299,7 +314,7 @@ func TestAQuestionOrAnAnswerLeftOverFails(test *testing.T) {
 // directory, from the fork's own bundles.
 func TestTheRecorderRefusesWhatItCannotKeep(test *testing.T) {
 	test.Parallel()
-	recorder := newRecorder(filepath.Join(test.TempDir(), "recording"))
+	recorder := newRecorder(filepath.Join(test.TempDir(), "recording"), nil)
 	question := Question{Options: "defaults", Input: "query{a}"}
 	if recordError := recorder.Record(question, Printed("query {\n    a\n}\n")); recordError != nil {
 		test.Fatal(recordError)
@@ -315,7 +330,7 @@ func TestTheRecorderRefusesWhatItCannotKeep(test *testing.T) {
 		{"another answer to the same question", Printed("query { a }\n"), "answered"},
 		{"text that isn't UTF-8", Printed("\xff"), "UTF-8"},
 		{"a refusal with no message", Refusal(""), "no message"},
-		{"no answer", Answer{}, "neither"},
+		{"no answer", Answer{}, "none of"},
 	} {
 		if recordError := recorder.Record(question, refused.answer); recordError == nil ||
 			!strings.Contains(recordError.Error(), refused.words) {
@@ -329,12 +344,12 @@ func TestTheRecorderRefusesWhatItCannotKeep(test *testing.T) {
 	if writeError := os.WriteFile(filepath.Join(held, "part_1.json"), nil, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	if _, recorderError := NewRecorder(held, test.TempDir()); recorderError == nil ||
+	if _, recorderError := NewRecorder(held, test.TempDir(), nil); recorderError == nil ||
 		!strings.Contains(recorderError.Error(), "new directory") {
 		test.Errorf("a directory holding a part was recorded into: %v", recorderError)
 	}
 	bundles := test.TempDir()
-	if _, recorderError := NewRecorder(filepath.Join(test.TempDir(), "new"), bundles); recorderError == nil ||
+	if _, recorderError := NewRecorder(filepath.Join(test.TempDir(), "new"), bundles, nil); recorderError == nil ||
 		!strings.Contains(recorderError.Error(), "standalone.js") {
 		test.Errorf("a directory with no bundles was recorded from: %v", recorderError)
 	}
@@ -347,8 +362,77 @@ func TestTheRecorderRefusesWhatItCannotKeep(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	if _, recorderError := NewRecorder(filepath.Join(test.TempDir(), "new"), bundles); recorderError == nil ||
+	if _, recorderError := NewRecorder(filepath.Join(test.TempDir(), "new"), bundles, nil); recorderError == nil ||
 		!strings.Contains(recorderError.Error(), "pinned to") {
 		test.Errorf("bundles other than the fork's were recorded from: %v", recorderError)
+	}
+}
+
+// A fingerprint matches only the text it was taken from: a one-byte change to the text, or a length other than the
+// text's, reads as a mismatch, as an output's does byte for byte, and a refusal matches no text.
+func TestAFingerprintMatchesOnlyItsText(test *testing.T) {
+	test.Parallel()
+	text := longText(PartLimit)
+	changed := strings.Replace(text, "query", "qwery", 1)
+	sum, _, _ := strings.Cut(Fingerprint(text), ":")
+	wrongLength := fmt.Sprintf("%s:%d", sum, len(text)+1)
+	for _, check := range []struct {
+		name   string
+		answer Answer
+		text   string
+		want   bool
+	}{
+		{"a fingerprint against its text", Fingerprinted(text), text, true},
+		{"a fingerprint against its text with one byte changed", Fingerprinted(text), changed, false},
+		{"a fingerprint with the text's hash and another length", Answer{Fingerprint: &wrongLength}, text, false},
+		{"an output against its text", Printed(text), text, true},
+		{"an output against its text with one byte changed", Printed(text), changed, false},
+		{"a refusal against its own words", Refusal(text), text, false},
+	} {
+		if got := check.answer.Matches(check.text); got != check.want {
+			test.Errorf("%s: Matches is %v", check.name, got)
+		}
+	}
+	if validateError := (Answer{Output: &text, Fingerprint: &wrongLength}).validate(); validateError == nil {
+		test.Error("an answer holding an output and a fingerprint is valid")
+	}
+}
+
+// The recorder keeps as fingerprints the outputs its policy names and no others, and a refusal keeps its words
+// whatever the policy says.
+func TestTheRecorderKeepsWhatItsPolicyNames(test *testing.T) {
+	test.Parallel()
+	directory := filepath.Join(test.TempDir(), "recording")
+	recorder := newRecorder(directory, OutputsOver(100))
+	short := Question{Options: "defaults", Input: "short"}
+	long := Question{Options: "defaults", Input: "long"}
+	refused := Question{Options: "defaults", Input: "refused"}
+	longOutput := longText(PartLimit)
+	for question, answer := range map[Question]Answer{
+		short:   Printed("query {\n    a\n}\n"),
+		long:    Printed(longOutput),
+		refused: Refusal(longText(200)),
+	} {
+		if recordError := recorder.Record(question, answer); recordError != nil {
+			test.Fatal(recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	recording := Open(test, directory)
+	if answer, _ := recording.Answer("short", short); answer.Output == nil || !answer.Matches("query {\n    a\n}\n") {
+		test.Errorf("a short output read back as %s", answer)
+	}
+	answer, _ := recording.Answer("long", long)
+	if answer.Fingerprint == nil || !answer.Matches(longOutput) ||
+		answer.Matches(strings.Replace(longOutput, "query", "qwery", 1)) {
+		test.Errorf("a long output read back as %s", answer)
+	}
+	if answer, _ := recording.Answer("refused", refused); !answer.IsRefusal() || *answer.Error != longText(200) {
+		test.Errorf("a long refusal read back as %s", answer)
+	}
+	if partCount(test, directory) != 1 {
+		test.Errorf("a fingerprinted recording took %d parts", partCount(test, directory))
 	}
 }
