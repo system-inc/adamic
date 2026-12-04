@@ -25,12 +25,12 @@ func TestPrivateKeyOwnStops(test *testing.T) {
 		{"literal.a", "'#secret@1'", "an own-property test when the key #secret@1 spells a private slot's native name"},
 		{
 			"computed.a",
-			"`#secret@${suffix}`",
+			"'#secret@' + suffix",
 			"an own-property test when a key that isn't a string literal may spell a private slot's native name",
 		},
 		{
 			"detached.a",
-			"`#secret@${suffix}`",
+			"'#secret@' + suffix",
 			"an own-property test when a key that isn't a string literal may spell a private slot's native name",
 		},
 		{"in_literal.a", "'#secret@1'", "in when the key #secret@1 spells a private slot's native name"},
