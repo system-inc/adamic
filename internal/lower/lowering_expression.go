@@ -302,7 +302,8 @@ func (lowering *lowering) indexSignatureRepresentationReason(proven *checker.Typ
 	if base := lowering.nodeArrayBase(proven, map[*checker.Type]bool{}); base != nil && proven.Symbol() != nil {
 		declared := proven.Symbol().Members()
 		for _, property := range lowering.checker.GetPropertiesOfType(proven) {
-			if declared[property.Name()] != nil && lowering.checker.GetPropertyOfType(base, property.Name()) == nil {
+			if declared.Get(property.Name()) != nil &&
+				lowering.checker.GetPropertyOfType(base, property.Name()) == nil {
 				return "an array type with its own member " + property.Name() +
 					", held as neither an array nor an object"
 			}

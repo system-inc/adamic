@@ -122,6 +122,15 @@ func (cohereGraph) EndsInReturn(block *BasicBlock) bool {
 	panic("flow: cohereGraph.EndsInReturn unused until #5jxpf6r head 2")
 }
 
+// ThrowsAtLastInstruction is yes for a block that ends in MayThrow, the one terminal EachEdge reports an
+// ssa.Exceptional edge from: its last instruction is the one that may throw, and the edge to its handler leaves
+// before that instruction's definitions happen (ssa_builder.go's "A throw's edge", which cohere's construction
+// adopted). No other block has an exceptional edge to ask about.
+func (cohereGraph) ThrowsAtLastInstruction(function *Function, block *BasicBlock) bool {
+	_, endsInMayThrow := block.Terminal.(*MayThrow)
+	return endsInMayThrow
+}
+
 func (cohereGraph) EachInstructionPlace(
 	function *Function, block *BasicBlock, index int, visit func(place *Place, role ssa.Role),
 ) {

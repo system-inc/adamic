@@ -32,7 +32,7 @@ func scopeTables(out *fields, source *ast.Node) {
 		out.number(uint64(table.node.Pos()))
 		out.number(uint64(table.node.End()))
 		var names []string
-		for name, symbol := range table.symbols {
+		for name, symbol := range table.symbols.All() {
 			if symbol != nil {
 				names = append(names, name)
 			}
@@ -40,7 +40,7 @@ func scopeTables(out *fields, source *ast.Node) {
 		sort.Strings(names)
 		out.number(uint64(len(names)))
 		for _, name := range names {
-			symbol := table.symbols[name]
+			symbol := table.symbols.Get(name)
 			out.text(name)
 			out.number(uint64(symbol.Flags()))
 			out.number(uint64(len(symbol.Declarations())))

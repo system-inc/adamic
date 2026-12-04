@@ -239,7 +239,7 @@ func TestHostBindingProcessModel(test *testing.T) {
 				test.Fatal("export= process model not found")
 			}
 			module := checked.TryFindAmbientModule("node:process")
-			if module.Exports()[ast.InternalSymbolNameExportEquals] == nil {
+			if module.Exports().Get(ast.InternalSymbolNameExportEquals) == nil {
 				test.Fatal("node:process has no export=")
 			}
 			if lowering.hostBindingExportEqualsModel(module, "other") != nil {

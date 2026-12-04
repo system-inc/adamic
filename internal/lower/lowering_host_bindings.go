@@ -226,7 +226,7 @@ func (lowering *lowering) nodeModuleExport(module *ast.Symbol, name string) *ast
 // hostBindingExportEqualsModel admits only the export= value's own name, never another row's.
 // node:process exports its process value this way (#zqz01vh, Adamic and Lower, Nov 8 2026).
 func (lowering *lowering) hostBindingExportEqualsModel(module *ast.Symbol, name string) *checker.Type {
-	exported := module.Exports()[ast.InternalSymbolNameExportEquals]
+	exported := module.Exports().Get(ast.InternalSymbolNameExportEquals)
 	if exported == nil {
 		return nil
 	}

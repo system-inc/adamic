@@ -46,7 +46,7 @@ func run() error {
 		tspath.RootedFilePathFromAbsolute(filepath.ToSlash(configurationPath)),
 		nil,
 		nil,
-		fs,
+		tsoptions.NewDefaultParseConfigHost(fs),
 		nil,
 	)
 	if configuration == nil || len(diagnostics) > 0 || len(configuration.Errors) > 0 {

@@ -160,7 +160,7 @@ func (lowering *lowering) mergeIndexKey(member *ast.Node) *checker.Type {
 func firstNamespaceMergeMember(namespace *ast.Node, symbol *ast.Symbol, staticNames map[string]bool) string {
 	var first *ast.Node
 	var name string
-	for key, exported := range symbol.Exports() {
+	for key, exported := range symbol.Exports().All() {
 		if staticNames[key] {
 			continue
 		}

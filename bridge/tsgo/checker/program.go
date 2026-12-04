@@ -56,7 +56,7 @@ func Open(configurationPath string, files []string) (*Program, error) {
 		tspath.RootedFilePathFromAbsolute(absoluteConfigurationPath),
 		nil,
 		nil,
-		fs,
+		tsoptions.NewDefaultParseConfigHost(fs),
 		nil,
 	)
 	if configuration == nil {
