@@ -26,7 +26,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_callbacks.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCallbacksAD8cee65434a8,
+		TestFreshWritesOracleTestdataEnvironmentCallbacksAd8cee65434a8,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_capture.a")
 	freshCorpusTests[0] = append(
@@ -46,7 +46,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_captured_parameters.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCapturedParametersAB780a7b48fd0,
+		TestFreshWritesOracleTestdataEnvironmentCapturedParametersAb780a7b48fd0,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_alias_join.a")
 	freshCorpusTests[0] = append(
@@ -56,7 +56,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_boundary64.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCoverageBoundary64AB57831c8375e,
+		TestFreshWritesOracleTestdataEnvironmentCoverageBoundary64Ab57831c8375e,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_bounded_call.a")
 	freshCorpusTests[0] = append(
@@ -71,7 +71,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_callback_result.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCoverageCallbackResultAE49466ed7914,
+		TestFreshWritesOracleTestdataEnvironmentCoverageCallbackResultAe49466ed7914,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_callbacks_extra.a")
 	freshCorpusTests[0] = append(
@@ -86,7 +86,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_closure_self.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCoverageClosureSelfAC0d80c8b36ca,
+		TestFreshWritesOracleTestdataEnvironmentCoverageClosureSelfAc0d80c8b36ca,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_collections.a")
 	freshCorpusTests[0] = append(
@@ -96,12 +96,12 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_initializer_throw.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCoverageInitializerThrowABde111a8d20b,
+		TestFreshWritesOracleTestdataEnvironmentCoverageInitializerThrowAbde111a8d20b,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_local_containers.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentCoverageLocalContainersADdec1ff9b8e9,
+		TestFreshWritesOracleTestdataEnvironmentCoverageLocalContainersAddec1ff9b8e9,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_coverage_primitives.a")
 	freshCorpusTests[0] = append(
@@ -146,12 +146,12 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_keeping_call.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentKeepingCallACd762895c22a,
+		TestFreshWritesOracleTestdataEnvironmentKeepingCallAcd762895c22a,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_large.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentLargeABa86c267160c,
+		TestFreshWritesOracleTestdataEnvironmentLargeAba86c267160c,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_local_call.a")
 	freshCorpusTests[0] = append(
@@ -161,7 +161,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_loop.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentLoopAA4dc8d957131,
+		TestFreshWritesOracleTestdataEnvironmentLoopAa4dc8d957131,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_map.a")
 	freshCorpusTests[0] = append(freshCorpusTests[0], TestFreshWritesOracleTestdataEnvironmentMapA1ab1662b5b18)
@@ -185,7 +185,7 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_unknown_callback.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataEnvironmentUnknownCallbackAD94a97336fb8,
+		TestFreshWritesOracleTestdataEnvironmentUnknownCallbackAd94a97336fb8,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/environment_virtual_call.a")
 	freshCorpusTests[0] = append(
@@ -209,7 +209,7 @@ func TestFreshWritesOracleTestdataEnvironmentCallbackEscapeA07d564404a0d(test *t
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_callback_escape.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCallbacksAD8cee65434a8(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCallbacksAd8cee65434a8(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_callbacks.a")
@@ -229,7 +229,7 @@ func TestFreshWritesOracleTestdataEnvironmentCapturedParameterReassignA666598e24
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_captured_parameter_reassign.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCapturedParametersAB780a7b48fd0(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCapturedParametersAb780a7b48fd0(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_captured_parameters.a")
@@ -239,7 +239,7 @@ func TestFreshWritesOracleTestdataEnvironmentCoverageAliasJoinA2f8a067d4dd0(test
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_alias_join.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCoverageBoundary64AB57831c8375e(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCoverageBoundary64Ab57831c8375e(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_boundary64.a")
@@ -254,7 +254,7 @@ func TestFreshWritesOracleTestdataEnvironmentCoverageCallbackExitsA1e64cf73c6f4(
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_callback_exits.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCoverageCallbackResultAE49466ed7914(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCoverageCallbackResultAe49466ed7914(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_callback_result.a")
@@ -269,7 +269,7 @@ func TestFreshWritesOracleTestdataEnvironmentCoverageCapturedParameterA49e5705d9
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_captured_parameter.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCoverageClosureSelfAC0d80c8b36ca(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCoverageClosureSelfAc0d80c8b36ca(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_closure_self.a")
@@ -279,12 +279,12 @@ func TestFreshWritesOracleTestdataEnvironmentCoverageCollectionsA4bf77ec89e13(te
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_collections.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCoverageInitializerThrowABde111a8d20b(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCoverageInitializerThrowAbde111a8d20b(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_initializer_throw.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentCoverageLocalContainersADdec1ff9b8e9(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentCoverageLocalContainersAddec1ff9b8e9(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_coverage_local_containers.a")
@@ -329,12 +329,12 @@ func TestFreshWritesOracleTestdataEnvironmentGlobalA0d6039193c6e(test *testing.T
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_global.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentKeepingCallACd762895c22a(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentKeepingCallAcd762895c22a(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_keeping_call.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentLargeABa86c267160c(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentLargeAba86c267160c(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_large.a")
@@ -344,7 +344,7 @@ func TestFreshWritesOracleTestdataEnvironmentLocalCallA7b240654397f(test *testin
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_local_call.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentLoopAA4dc8d957131(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentLoopAa4dc8d957131(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_loop.a")
@@ -374,7 +374,7 @@ func TestFreshWritesOracleTestdataEnvironmentUnknownCallA546fa412192e(test *test
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_unknown_call.a")
 }
-func TestFreshWritesOracleTestdataEnvironmentUnknownCallbackAD94a97336fb8(test *testing.T) {
+func TestFreshWritesOracleTestdataEnvironmentUnknownCallbackAd94a97336fb8(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/environment_unknown_callback.a")

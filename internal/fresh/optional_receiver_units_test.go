@@ -6,17 +6,17 @@ func init() {
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/library_optional_receiver_delete.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataLibraryOptionalReceiverDeleteAF3ecf551fb04,
+		TestFreshWritesOracleTestdataLibraryOptionalReceiverDeleteAf3ecf551fb04,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/library_optional_receiver_foreach.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataLibraryOptionalReceiverForeachADacec7d03e89,
+		TestFreshWritesOracleTestdataLibraryOptionalReceiverForeachAdacec7d03e89,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/library_optional_receiver_effects.a")
 	freshCorpusTests[0] = append(
 		freshCorpusTests[0],
-		TestFreshWritesOracleTestdataLibraryOptionalReceiverEffectsAD4b1b369096a,
+		TestFreshWritesOracleTestdataLibraryOptionalReceiverEffectsAd4b1b369096a,
 	)
 	freshCorpusPaths = append(freshCorpusPaths, "../oracle/testdata/library_optional_receiver_result.a")
 	freshCorpusTests[0] = append(
@@ -25,19 +25,19 @@ func init() {
 	)
 }
 
-func TestFreshWritesOracleTestdataLibraryOptionalReceiverDeleteAF3ecf551fb04(test *testing.T) {
+func TestFreshWritesOracleTestdataLibraryOptionalReceiverDeleteAf3ecf551fb04(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/library_optional_receiver_delete.a")
 }
 
-func TestFreshWritesOracleTestdataLibraryOptionalReceiverForeachADacec7d03e89(test *testing.T) {
+func TestFreshWritesOracleTestdataLibraryOptionalReceiverForeachAdacec7d03e89(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/library_optional_receiver_foreach.a")
 }
 
-func TestFreshWritesOracleTestdataLibraryOptionalReceiverEffectsAD4b1b369096a(test *testing.T) {
+func TestFreshWritesOracleTestdataLibraryOptionalReceiverEffectsAd4b1b369096a(test *testing.T) {
 	test.Parallel()
 	beginFreshUnit(test)
 	checkFreshProgram(test, "../oracle/testdata/library_optional_receiver_effects.a")

@@ -64,11 +64,18 @@ func TestFreshCorpusUnitsCoverEveryProgram(test *testing.T) {
 		want := "TestFreshWrites_" + label.String() + "_" + digest[:12]
 		function := runtime.FuncForPC(reflect.ValueOf(freshCorpusTests[0][index]).Pointer())
 		// The generated corpus_units_test.go keeps the underscores; a unit declared by hand in another file spells
-		// the same name in MixedCaps, each underscore-separated part capitalized and joined.
+		// the same name in MixedCaps, each underscore-separated part capitalized and joined. The digest, the last
+		// part, stays lowercase hex: capitalized, a digest starting with a letter would join the path's one-letter
+		// extension part into a run of capitals (AD8cee65434a8), which reads as an initialism.
 		if file, _ := function.FileLine(function.Entry()); filepath.Base(file) != "corpus_units_test.go" {
+			parts := strings.Split(want, "_")
 			var mixedCaps strings.Builder
-			for _, part := range strings.Split(want, "_") {
-				if part != "" {
+			for index, part := range parts {
+				switch {
+				case part == "":
+				case index == len(parts)-1:
+					mixedCaps.WriteString(part)
+				default:
 					mixedCaps.WriteString(strings.ToUpper(part[:1]) + part[1:])
 				}
 			}
