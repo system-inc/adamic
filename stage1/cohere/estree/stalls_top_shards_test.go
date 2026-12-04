@@ -172,18 +172,18 @@ func estreeScopedProof(test *testing.T, root string, ids []string, indexes []int
 	}
 	for _, index := range indexes {
 		planted := index == len(ids)-1
-		var err error
+		var proofError error
 		if root == "TestPortStallControl" {
-			err = portStallControlResult(!planted, nil)
+			proofError = portStallControlResult(!planted, nil)
 		} else {
 			got := []byte("agree")
 			if planted {
 				got = []byte("disagree")
 			}
-			err = miscCompare([]byte("agree"), got, false)
+			proofError = miscCompare([]byte("agree"), got, false)
 		}
-		if err != nil {
-			test.Fatalf("%s: %v", ids[index], err)
+		if proofError != nil {
+			test.Fatalf("%s: %v", ids[index], proofError)
 		}
 	}
 	return true

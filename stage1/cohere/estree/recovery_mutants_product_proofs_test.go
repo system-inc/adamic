@@ -38,13 +38,13 @@ func TestRecoveryMutantsUnion(test *testing.T) { test.Parallel(); checkRecoveryM
 func TestRecoveryMutantsTopSurvivor(test *testing.T) {
 	test.Parallel()
 	// The planted verdict path uses synthetic bytes; it requires no build products.
-	executable, err := os.Executable()
-	if err != nil {
-		test.Fatal(err)
+	executable, executableError := os.Executable()
+	if executableError != nil {
+		test.Fatal(executableError)
 	}
 	planted := recoveryMutantLiveSlices(test, recoveredGrammar())[recoveryMutantOwner(recoveryMutations[0].name)][0].id
 	var output []byte
-	err = nil
+	var shardError error
 	for shard := 0; shard < testRecoveryMutantsShards; shard++ {
 		timeoutContext, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 		defer cancel()
@@ -76,7 +76,7 @@ func TestRecoveryMutantsTopSurvivor(test *testing.T) {
 		stdout, stderr, childError := childguard.Capture(timeoutContext, command)
 		output = append(append(output, stdout...), stderr...)
 		if childError != nil {
-			err = childError
+			shardError = childError
 		}
 		if timeoutContext.Err() != nil {
 			test.Fatalf("planted survivor subprocess cooked: %v", timeoutContext.Err())
@@ -85,11 +85,11 @@ func TestRecoveryMutantsTopSurvivor(test *testing.T) {
 	}
 	owner := fmt.Sprintf("TestRecoveryMutants_%03d", recoveryMutantOwner(strings.SplitN(planted, "/", 2)[0]))
 	prefix := "--- FAIL: TestRecoveryMutants_"
-	if err == nil ||
+	if shardError == nil ||
 		strings.Count(string(output), prefix) != 1 ||
 		!strings.Contains(string(output), "--- FAIL: "+owner+" ") ||
 		!strings.Contains(string(output), "mutant survived") {
-		test.Fatalf("planted survivor must fail only %s: %v\n%s", owner, err, output)
+		test.Fatalf("planted survivor must fail only %s: %v\n%s", owner, shardError, output)
 	}
 	test.Logf("planted surviving mutant %s caught only by %s", planted, owner)
 }

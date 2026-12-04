@@ -168,7 +168,7 @@ const estreeCalibrationSource = "const calibration = 1;\n"
 type estreeRefusalCalibration struct {
 	once          sync.Once
 	fixed, budget time.Duration
-	err           error
+	measureError  error
 }
 
 var estreeRefusalCalibrations sync.Map
@@ -190,7 +190,7 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 	calibration.once.Do(func() {
 		directory, temporaryDirectoryError := os.MkdirTemp("", "estree-calibration-")
 		if temporaryDirectoryError != nil {
-			calibration.err = temporaryDirectoryError
+			calibration.measureError = temporaryDirectoryError
 			return
 		}
 		// A test leaves nothing behind it, so a directory that outlives the calibration fails the test that made it.
@@ -201,7 +201,7 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 		}()
 		input := filepath.Join(directory, "accepted.ts")
 		if writeError := os.WriteFile(input, []byte(estreeCalibrationSource), 0o644); writeError != nil {
-			calibration.err = writeError
+			calibration.measureError = writeError
 			return
 		}
 		var stdout bytes.Buffer
@@ -215,14 +215,14 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 		)
 		switch {
 		case exceeded:
-			calibration.err = fmt.Errorf(
+			calibration.measureError = fmt.Errorf(
 				"%v: calibration used %s of CPU on a one-line input, over the %s ceiling",
 				program,
 				cpu,
 				estreeCalibrationCeiling,
 			)
 		case runWithCpuBudgetError != nil:
-			calibration.err = fmt.Errorf(
+			calibration.measureError = fmt.Errorf(
 				"%v: calibration input was not accepted: %w stdout=%d stderr=%s",
 				program,
 				runWithCpuBudgetError,
@@ -230,7 +230,7 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 				&stderr,
 			)
 		case stderr.Len() != 0 || stdout.Len() == 0:
-			calibration.err = fmt.Errorf(
+			calibration.measureError = fmt.Errorf(
 				"%v: calibration input was not accepted: stdout=%d stderr=%s",
 				program,
 				stdout.Len(),
@@ -240,8 +240,8 @@ func estreeRefusalBudget(test *testing.T, argv []string) time.Duration {
 			calibration.fixed, calibration.budget = cpu, cpu+estreeParserBudget
 		}
 	})
-	if calibration.err != nil {
-		test.Fatal(calibration.err)
+	if calibration.measureError != nil {
+		test.Fatal(calibration.measureError)
 	}
 	test.Logf("%v: fixed cost %s, refusal budget %s", program, calibration.fixed, calibration.budget)
 	return calibration.budget

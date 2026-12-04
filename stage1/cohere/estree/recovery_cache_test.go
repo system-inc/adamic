@@ -132,7 +132,7 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 	for {
 		var listedPackage struct {
 			Standard                                                                   bool
-			Dir                                                                        string
+			Directory                                                                  string `json:"Dir"`
 			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 			Module                                                                     *struct{ GoMod string }
 		}
@@ -155,7 +155,7 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 			listedPackage.EmbedFiles,
 		} {
 			for _, name := range group {
-				add(filepath.Join(listedPackage.Dir, name))
+				add(filepath.Join(listedPackage.Directory, name))
 			}
 		}
 		if listedPackage.Module != nil && listedPackage.Module.GoMod != "" {

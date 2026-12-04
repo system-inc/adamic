@@ -371,9 +371,9 @@ func TestThreePortMutants_Setup(test *testing.T) {
 
 func TestThreePortMutants_SetupDeadlineProof(test *testing.T) {
 	test.Parallel()
-	ctx, cancel := threePortSetupContext()
+	setupContext, cancel := threePortSetupContext()
 	defer cancel()
-	if _, ok := ctx.Deadline(); ok {
+	if _, ok := setupContext.Deadline(); ok {
 		test.Fatal("shared setup has a deadline")
 	}
 	own, stop := threePortOwnWorkContext(100 * time.Millisecond)
@@ -385,8 +385,8 @@ func TestThreePortMutants_SetupDeadlineProof(test *testing.T) {
 	if own.Err() != context.DeadlineExceeded {
 		test.Fatalf("own work deadline did not fire: %v", own.Err())
 	}
-	if ctx.Err() != nil {
-		test.Fatalf("own work deadline cancelled setup: %v", ctx.Err())
+	if setupContext.Err() != nil {
+		test.Fatalf("own work deadline cancelled setup: %v", setupContext.Err())
 	}
 }
 
@@ -453,7 +453,7 @@ func runThreePortShard(test *testing.T, index int) {
 	}
 	// Prepare shared products before starting this shard's own-work deadline.
 	prepared := threePortReady(test)
-	ctx, cancel := threePortOwnWorkContext(90 * time.Second)
+	ownWorkContext, cancel := threePortOwnWorkContext(90 * time.Second)
 	defer cancel()
 	mutant := shard.cases[0].mutant
 	mutation := threePortMutations()[mutant]
@@ -464,10 +464,14 @@ func runThreePortShard(test *testing.T, index int) {
 		texts[index] = generated()[pair.index]
 	}
 	list := manifest(test, texts)
-	want := threePortCanonicalRecords(test, threePortExecute(test, ctx, oracle, "--manifest", list), len(texts))
+	want := threePortCanonicalRecords(
+		test,
+		threePortExecute(test, ownWorkContext, oracle, "--manifest", list),
+		len(texts),
+	)
 	source := threePortCanonicalRecords(test, threePortExecute(
 		test,
-		ctx,
+		ownWorkContext,
 		"node",
 		"--disable-warning=ExperimentalWarning",
 		filepath.Join(root(test), "oracle/node.mjs"),
@@ -475,7 +479,11 @@ func runThreePortShard(test *testing.T, index int) {
 		"--manifest",
 		list,
 	), len(texts))
-	native := threePortCanonicalRecords(test, threePortExecute(test, ctx, binary, "--manifest", list), len(texts))
+	native := threePortCanonicalRecords(
+		test,
+		threePortExecute(test, ownWorkContext, binary, "--manifest", list),
+		len(texts),
+	)
 	for index, pair := range shard.cases {
 		if checkThreePortCaseError := checkThreePortCase(
 			pair,

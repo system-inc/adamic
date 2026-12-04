@@ -146,10 +146,10 @@ func TestProduct_DeepMutantsIr2(test *testing.T) {
 // Hash actual Go dependencies (including embeds and local modules), rather than
 // unrelated upstream test corpora. This caches metadata only, never a build.
 var estreeFamilyDependencies struct {
-	once     sync.Once
-	files    []string
-	external []string
-	err      error
+	once      sync.Once
+	files     []string
+	external  []string
+	listError error
 }
 
 func estreeFamilyDependencyFiles(test *testing.T) []string {
@@ -170,7 +170,7 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 		)
 		output, outputError := command.Output()
 		if outputError != nil {
-			estreeFamilyDependencies.err = fmt.Errorf("Go dependencies: %w", outputError)
+			estreeFamilyDependencies.listError = fmt.Errorf("Go dependencies: %w", outputError)
 			return
 		}
 		decoder := json.NewDecoder(bytes.NewReader(output))
@@ -195,8 +195,8 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 					return readError
 				}
 				name := path
-				if module != nil && module.Dir != "" {
-					inside, relativePathError := filepath.Rel(module.Dir, path)
+				if module != nil && module.Directory != "" {
+					inside, relativePathError := filepath.Rel(module.Directory, path)
 					if relativePathError != nil {
 						return relativePathError
 					}
@@ -214,19 +214,21 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 		for {
 			var item struct {
 				Standard                                                                   bool
-				Dir                                                                        string
+				Directory                                                                  string `json:"Dir"`
 				GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
 				Module                                                                     *estreeModule
-				Error                                                                      *struct{ Err string }
+				Error                                                                      *struct {
+					Message string `json:"Err"`
+				}
 			}
 			if decodeError := decoder.Decode(&item); decodeError == io.EOF {
 				break
 			} else if decodeError != nil {
-				estreeFamilyDependencies.err = decodeError
+				estreeFamilyDependencies.listError = decodeError
 				return
 			}
 			if item.Error != nil {
-				estreeFamilyDependencies.err = fmt.Errorf("Go dependency: %s", item.Error.Err)
+				estreeFamilyDependencies.listError = fmt.Errorf("Go dependency: %s", item.Error.Message)
 				return
 			}
 			if item.Standard {
@@ -243,21 +245,21 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 				item.EmbedFiles,
 			} {
 				for _, name := range group {
-					if addError := add(filepath.Join(item.Dir, name), item.Module); addError != nil {
-						estreeFamilyDependencies.err = addError
+					if addError := add(filepath.Join(item.Directory, name), item.Module); addError != nil {
+						estreeFamilyDependencies.listError = addError
 						return
 					}
 				}
 			}
 			if item.Module != nil && item.Module.GoMod != "" {
 				if addError := add(item.Module.GoMod, item.Module); addError != nil {
-					estreeFamilyDependencies.err = addError
+					estreeFamilyDependencies.listError = addError
 					return
 				}
 				sum := filepath.Join(filepath.Dir(item.Module.GoMod), "go.sum")
 				if _, statError := os.Stat(sum); statError == nil {
 					if addError := add(sum, item.Module); addError != nil {
-						estreeFamilyDependencies.err = addError
+						estreeFamilyDependencies.listError = addError
 						return
 					}
 				}
@@ -269,8 +271,8 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 		sort.Strings(estreeFamilyDependencies.files)
 		sort.Strings(estreeFamilyDependencies.external)
 	})
-	if estreeFamilyDependencies.err != nil {
-		test.Fatal(estreeFamilyDependencies.err)
+	if estreeFamilyDependencies.listError != nil {
+		test.Fatal(estreeFamilyDependencies.listError)
 	}
 	return estreeFamilyDependencies.files
 }
@@ -289,7 +291,10 @@ func TestProduct_SyntaxMutantIr_002(test *testing.T) {
 }
 
 // estreeModule is the module go list reports a dependency in.
-type estreeModule struct{ Path, Version, GoMod, Dir string }
+type estreeModule struct {
+	Path, Version, GoMod string
+	Directory            string `json:"Dir"`
+}
 
 func estreeFamilyDependencyFlags(test *testing.T) []string {
 	test.Helper()
