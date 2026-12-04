@@ -122,6 +122,14 @@ var mutants = []mutant{
 		from: "if(!this.graph.endsInReturn(block)) {",
 		to:   "if(!this.graph.endsInReturn(block) && false) {",
 	},
+	// construct's sealing: a block counted once per edge to a successor, not once, so a terminal naming a
+	// loop header twice seals it before its latch is walked.
+	{
+		name: "a successor sealed once per edge",
+		file: "construct.ts",
+		from: "if(edge.edge !== 'Fallthrough' && edge.successor === successor) {",
+		to:   "if(edge.edge !== 'Fallthrough' && edge.successor === -1) {",
+	},
 	// eliminateRedundantPhis: a phi's own result counted as an operand, so a loop that never writes
 	// keeps its header's phi.
 	{
