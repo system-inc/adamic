@@ -175,16 +175,18 @@ interface DirectiveReasonInterface {
     readonly reason: string;
 }
 
-// directives.go: splitReason separates a comment's directive from the ` -- reason` that may follow it, each
-// trimmed; the scan is the Go's reasonSeparator.
-//
-// The separator is ESLint's, `/\s-{2,}\s/u` in ConfigCommentParser: whitespace, two or more dashes, whitespace,
-// and the first match wins. Dashes touching either neighbor are text, so `a--b` is one rule name and
-// `no-debugger --why` names a rule of that whole spelling, each matching nothing, as in ESLint. The search runs
-// on the comment before it is trimmed, because the whitespace that closes the separator may be the comment's
-// last character: `/* eslint-disable foo -- */` has a separator and `// eslint-disable-next-line foo --` does
-// not. Every whitespace character and the dash are one UTF-16 unit, so a scan over units is the Go's scan over
-// runes.
+/*
+ * directives.go: splitReason separates a comment's directive from the ` -- reason` that may follow it,
+ * each trimmed; the scan is the Go's reasonSeparator.
+ *
+ * The separator is ESLint's, `/\s-{2,}\s/u` in ConfigCommentParser: whitespace, two or more dashes,
+ * whitespace, and the first match wins. Dashes touching either neighbor are text, so `a--b` is one rule
+ * name and `no-debugger --why` names a rule of that whole spelling, each matching nothing, as in ESLint.
+ * The search runs on the comment before it is trimmed, because the whitespace that closes the separator
+ * may be the comment's last character: a block comment whose text is `eslint-disable foo -- ` has a
+ * separator and `// eslint-disable-next-line foo --` does not. Every whitespace character and the dash
+ * are one UTF-16 unit, so a scan over units is the Go's scan over runes.
+ */
 function splitReason(value: string): DirectiveReasonInterface {
     for(let index = 0; index < value.length; index++) {
         if(!isJavaScriptSpace(value.charCodeAt(index))) {
@@ -204,6 +206,16 @@ function splitReason(value: string): DirectiveReasonInterface {
     return { directive: trimWhitespace(value), reason: '' };
 }
 
+// directives.go: unquoteRuleName removes one pair of matching quotes, `"` or `'`, from around a trimmed name.
+// Mismatched quotes, or a quote at one end alone, leave the name as written.
+function unquoteRuleName(name: string): string {
+    const quote = name.charCodeAt(0);
+    if(name.length >= 2 && (quote === 0x22 || quote === 0x27) && name.charCodeAt(name.length - 1) === quote) {
+        return name.slice(1, name.length - 1);
+    }
+    return name;
+}
+
 // directives.go: parseRuleNames splits a comma-separated rule list, dropping empties. Each name is trimmed and
 // then loses one pair of matching quotes, ESLint's parseListConfig, so `"no-debugger"` names `no-debugger`. The
 // Go returns nil for an empty list; the port, an empty one.
@@ -219,16 +231,6 @@ function parseRuleNames(list: string): readonly string[] {
         }
     }
     return names;
-}
-
-// directives.go: unquoteRuleName removes one pair of matching quotes, `"` or `'`, from around a trimmed name.
-// Mismatched quotes, or a quote at one end alone, leave the name as written.
-function unquoteRuleName(name: string): string {
-    const quote = name.charCodeAt(0);
-    if(name.length >= 2 && (quote === 0x22 || quote === 0x27) && name.charCodeAt(name.length - 1) === quote) {
-        return name.slice(1, name.length - 1);
-    }
-    return name;
 }
 
 /*
