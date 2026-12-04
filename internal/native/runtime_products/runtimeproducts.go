@@ -182,8 +182,8 @@ func Declared(request native_runtime.RuntimeRequest) error {
 		return nil
 	}
 	return fmt.Errorf(
-		"runtime_products: no runtime product for features %v with options %+v: add the set to Sets, or the options to "+
-			"Variants (internal/native/runtime_products), so the tree build builds it ahead",
+		"runtime_products: no runtime product for features %v with options %+v: add the set to Sets, or the options "+
+			"to Variants (internal/native/runtime_products), so the tree build builds it ahead",
 		request.Features,
 		request.Options,
 	)

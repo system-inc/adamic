@@ -142,7 +142,11 @@ func runServiceHost(repository, host, module, directory, counted, regions string
 // The compiler's own files are declared too, as a lowered product's are: a traced key reads the compiler as the product
 // its build ran, but this machine's untraced key reads only declared files, and without them it would keep a product a
 // changed compiler made.
-func serviceCompiledInputs(test *testing.T, repository, name string, options native_runtime.Options) build_cache.Inputs {
+func serviceCompiledInputs(
+	test *testing.T,
+	repository, name string,
+	options native_runtime.Options,
+) build_cache.Inputs {
 	test.Helper()
 	resolved, resolveTargetError := native_runtime.ResolveTarget(options)
 	if resolveTargetError != nil {

@@ -47,7 +47,8 @@ func TestLeafTableIsTheSdks(test *testing.T) {
 		"leaves-macos.txt": output.Leaves,
 		"deprecated-macos.txt": []byte(
 			"# Declarations the bindings leave out because they're deprecated on macOS: Apple's \"don't use\"\n" +
-				"# (documentation/apple.md). Generated with the leaf table; TestLeafTableIsTheSdks holds it to the SDK.\n" +
+				"# (documentation/apple.md). Generated with the leaf table; " +
+				"TestLeafTableIsTheSdks holds it to the SDK.\n" +
 				strings.Join(deprecated, "\n") +
 				"\n",
 		),

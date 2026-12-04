@@ -966,7 +966,8 @@ func TestTheReportNamesWhatTheRunFound(test *testing.T) {
 // void: typescript_printer's mutant corpora were found whole, their Go oracle was never named, so no tree shipped it).
 // Here port reads header, which reads base. Found in the cache or fetched from the store, the same. Mutants: the
 // upstreams valued and never journaled; only a set's own upstreams named, never theirs; a fetch journaling its key's
-// upstreams as none. Not parallel: newRig.
+// upstreams as none.
+// Not parallel: newRig.
 func TestARunThatFindsAProductNamesWhatItsSetReads(test *testing.T) {
 	rig := newRig(test)
 	base := Inputs{Name: "base", Files: []string{"source"}}

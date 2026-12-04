@@ -37,7 +37,11 @@ func TestDocumentedGoCitationsResolve(test *testing.T) {
 			continue
 		}
 		if anchor[0] >= '0' && anchor[0] <= '9' {
-			test.Errorf("documentation/cli.md cites %s:%s by line; cite Go by the symbol, as path.go:Name", path, anchor)
+			test.Errorf(
+				"documentation/cli.md cites %s:%s by line; cite Go by the symbol, as path.go:Name",
+				path,
+				anchor,
+			)
 			continue
 		}
 		names, ok := declared[path]

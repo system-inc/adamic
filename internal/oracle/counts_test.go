@@ -246,7 +246,12 @@ func countedRow(
 ) count_products.Row {
 	test.Helper()
 	if !input {
-		return count_products.Row{Key: path, C: source, Run: count_products.Plain, ParallelMap: emitsParallelMap(source)}
+		return count_products.Row{
+			Key:         path,
+			C:           source,
+			Run:         count_products.Plain,
+			ParallelMap: emitsParallelMap(source),
+		}
 	}
 	inputs, countInputsError := countInputs()
 	if countInputsError != nil {

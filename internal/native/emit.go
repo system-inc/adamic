@@ -339,7 +339,8 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 	for index := range program.Functions {
 		for _, inRegion := range emitter.regionVariants(index) {
 			emitter.inRegion = inRegion
-			var name, prototype string
+			var name string
+			var prototype string
 			if program.Functions[index].Closure {
 				shape := "adamic_code_function"
 				if program.PackedCountNeeded(index) {
@@ -356,6 +357,10 @@ func cProgram(program *ir.Program, handler, lines int, options ...EmitOptions) s
 			}
 			if previous, found := prototypes[name]; found {
 				if previous != prototype {
+					// Invariant: a prototype says only what its signature says (a closure's shape follows
+					// PackedCountNeeded, as its signature's count does). The bodies loop above has already held
+					// every definition, signature included, to one per stable symbol, except an async or generator
+					// function's, whose symbol names one source declaration and so one signature.
 					panic("native: conflicting prototypes for stable symbol " + name)
 				}
 				continue

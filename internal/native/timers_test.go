@@ -31,7 +31,12 @@ func timerRun(environment []string, name string, arguments ...string) leak_check
 	run, _ := timerRunWithin(15*time.Second, environment, name, arguments...)
 	return run
 }
-func timerRunWithin(limit time.Duration, environment []string, name string, arguments ...string) (leak_check.Run, bool) {
+func timerRunWithin(
+	limit time.Duration,
+	environment []string,
+	name string,
+	arguments ...string,
+) (leak_check.Run, bool) {
 	timeoutContext, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	command := exec.CommandContext(timeoutContext, name, arguments...)

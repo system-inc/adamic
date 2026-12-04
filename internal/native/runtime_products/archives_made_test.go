@@ -86,7 +86,8 @@ func TestOracleMakesNoArchiveOfItsOwn(test *testing.T) {
 		"\t\"github.com/system-inc/adamic/internal/native_runtime\"\n)\n\n" +
 		"func programRegionRuntime(t *testing.T, options native_runtime.Options, features []string) string {\n" +
 		"\trequest, err := native_runtime.RuntimeRequestFor(options, features...)\n\tif err != nil {\n" +
-		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := compiler_job_server.Process()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
+		"\t\tt.Fatal(err)\n\t}\n\tjobserver, err := compiler_job_server.Process()\n" +
+		"\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n" +
 		"\treturn build_cache.Product(t, runtime_products.Inputs(request), func(directory string) error { return request.Build(directory, 1, jobserver) })\n}\n"
 	if writeError := os.WriteFile(
 		filepath.Join(fixture, "program_region_products_test.go"),

@@ -567,13 +567,13 @@ func TestALeanBuildsDeclaredPathItCantReadWholeRefusesIt(test *testing.T) {
 
 // A windowed lean build of build_cache's own, or of a lean caller naming its census (runtime_products, #gr5y0yf
 // item 1), is keyed by the code that makes it (leanRecipeFor, #earlycut, Node's approved design), never by the recipe
-// of the binary that settled it. A build that isn't lean, a lean build whose window opened late, and the windowed build of a
-// lean caller naming no census (agreement_products) keep the binary's whole recipe: a caller's code is keyed lean only
-// once its census holds, failing closed (Node's reading 1). Two lean builds one process settles, build_cache's own and
-// runtime_products', are each keyed by its own caller's recipe. Mutants that each fail it: a windowed lean build given
-// the whole recipe; a late window given the lean recipe; a caller naming no census given the lean recipe; a caller
-// naming one given the whole recipe; the lean recipes held by the binary alone, not the caller; Report.Lean set for the
-// whole recipe.
+// of the binary that settled it. A build that isn't lean, a lean build whose window opened late, and the windowed build
+// of a lean caller naming no census (agreement_products) keep the binary's whole recipe: a caller's code is keyed lean
+// only once its census holds, failing closed (Node's reading 1). Two lean builds one process settles, build_cache's own
+// and runtime_products', are each keyed by its own caller's recipe. Mutants that each fail it: a windowed lean build
+// given the whole recipe; a late window given the lean recipe; a caller naming no census given the lean recipe; a
+// caller naming one given the whole recipe; the lean recipes held by the binary alone, not the caller; Report.Lean set
+// for the whole recipe.
 // Not parallel: newRig, and it replaces recipeFor and leanRecipeFor.
 func TestALeanBuildIsKeyedByTheCodeThatMakesIt(test *testing.T) {
 	runtimeCaller, agreementCaller := modulePath+
