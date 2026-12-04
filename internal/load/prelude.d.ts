@@ -20,6 +20,7 @@ declare module 'adamic' {
 	export function encodeJson<T>(value: T): string;
 	export function decodeJson<T>(text: string): { readonly kind: 'Ok'; readonly value: T } | { readonly kind: 'Error'; readonly message: string };
 	export function readTextFile(path: string): { readonly kind: 'Ok'; readonly text: string } | { readonly kind: 'Error'; readonly message: string };
+	export function readBinaryFile(path: string): { readonly kind: 'Ok'; readonly bytes: Uint8Array } | { readonly kind: 'Error'; readonly message: string };
 	export function programArguments(): readonly string[];
 	export function writeTextFile(path: string, text: string): { readonly kind: 'Ok' } | { readonly kind: 'Error'; readonly message: string };
 	// The file system a walk needs: a directory's names in Node's order, and what a path names.

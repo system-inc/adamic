@@ -1,0 +1,62 @@
+// readBinaryFile, each way it can end: a file's bytes handed over untouched, every value 0 to 255 and bytes
+// that are not `UTF-8` among them, and each failure in readTextFile's own words. Paths are relative to this
+// file's directory, where the oracle runs all three.
+import { readBinaryFile, readTextFile } from 'adamic';
+
+function show(path: string, list: boolean): void {
+	const result = readBinaryFile(path);
+	switch (result.kind) {
+		case 'Ok': {
+			const values: number[] = [];
+			let checksum = 0;
+			for (const byte of result.bytes) {
+				values.push(byte);
+				checksum = (checksum * 31 + byte) % 1000000007;
+			}
+			console.log(`ok ${result.bytes.length}`);
+			if (list) {
+				console.log(values.join(' '));
+			}
+			console.log(`checksum ${checksum}`);
+			break;
+		}
+		case 'Error':
+			console.log(`error: ${result.message}`);
+			break;
+	}
+}
+
+// What readTextFile makes of the same file: the length in `UTF-16` units beside the length in bytes.
+function compare(path: string): void {
+	const text = readTextFile(path);
+	const binary = readBinaryFile(path);
+	if (text.kind === 'Ok' && binary.kind === 'Ok') {
+		console.log(`${path}: ${binary.bytes.length} bytes, ${text.text.length} units`);
+	}
+}
+
+show('reading_bytes/all_bytes.bin', true);
+show('reading_bytes/empty.bin', true);
+// Past the 4096 bytes the native read starts with, and past Node's pool for small files: only the length and the
+// checksum print.
+show('reading_bytes/large.bin', false);
+// None of these bytes is `UTF-8`, and all five come back as they are.
+show('reading_bytes/invalid.bin', true);
+show('reading_bytes/missing.bin', true);
+show('reading_bytes', true);
+show('reading_bytes/all_bytes.bin/inside', true);
+show('', true);
+// A `NUL` can't be in a file's name, and Node refuses the path before asking.
+show('reading_bytes/all_bytes.bin\u0000ignored', true);
+
+compare('reading_bytes/ascii.txt');
+compare('reading_bytes/invalid.bin');
+compare('reading_bytes/empty.bin');
+
+// Each read makes an array of its own: a write into one is nowhere else.
+const first = readBinaryFile('reading_bytes/all_bytes.bin');
+const second = readBinaryFile('reading_bytes/all_bytes.bin');
+if (first.kind === 'Ok' && second.kind === 'Ok') {
+	first.bytes[0] = 99;
+	console.log(`written ${first.bytes[0]}, other ${second.bytes[0]}`);
+}

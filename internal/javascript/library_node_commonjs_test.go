@@ -21,7 +21,7 @@ func TestCommonJSBundleValuesAreTheModulesPath(t *testing.T) {
 		ir.WriteLine{Stream: ir.Stdout, Value: ir.ProcessCall{Operation: "filename", Of: ir.String}},
 		ir.WriteLine{Stream: ir.Stdout, Value: ir.ProcessCall{Operation: "dirname", Of: ir.String}},
 	}}
-	runtime := "export const decodeJson=()=>{},encodeJson=()=>{},fileStatus=()=>{},panic=()=>{},programArguments=()=>{},readDirectory=()=>{},readTextFile=()=>{},utf8At=()=>{},utf8Length=()=>{},writeTextFile=()=>{};"
+	runtime := "export const decodeJson=()=>{},encodeJson=()=>{},fileStatus=()=>{},panic=()=>{},programArguments=()=>{},readBinaryFile=()=>{},readDirectory=()=>{},readTextFile=()=>{},utf8At=()=>{},utf8Length=()=>{},writeTextFile=()=>{};"
 	output := strings.Replace(JavaScript(program), "from 'adamic'", "from "+quote("data:text/javascript,"+runtime), 1)
 	for _, imported := range []string{"import * as adamicNodeURL from 'node:url';\n", "import * as adamicNodePath from 'node:path';\n"} {
 		if !strings.Contains(output, imported) {

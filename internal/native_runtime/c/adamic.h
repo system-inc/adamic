@@ -1932,6 +1932,9 @@ adamic_string *adamic_number_to_fixed(double value, double digits);
 void adamic_arguments_save(int count, char **values);
 adamic_array *adamic_program_arguments(void);
 adamic_object *adamic_read_text_file(const adamic_string *path);
+// adamic_read_binary_file is readBinaryFile(path), { kind: 'Ok', bytes } with the file's bytes untouched in
+// a Uint8Array, or { kind: 'Error', message } in readTextFile's words. It returns a reference the caller owns.
+adamic_object *adamic_read_binary_file(const adamic_string *path);
 
 // adamic_decode_utf8 makes a string of bytes decoded as Node decodes them, WHATWG UTF-8 with U+FFFD
 // for each invalid sequence, and adamic_path_bytes is a path as the terminated bytes Node names a file
