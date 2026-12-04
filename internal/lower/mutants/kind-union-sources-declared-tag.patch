@@ -1,6 +1,7 @@
---- a/internal/lower/cast_kind_union.go
-+++ b/internal/lower/cast_kind_union.go
-@@ -87,8 +87,8 @@ func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.
+diff --git a/internal/lower/lowering_cast_kind_union.go b/internal/lower/lowering_cast_kind_union.go
+--- a/internal/lower/lowering_cast_kind_union.go
++++ b/internal/lower/lowering_cast_kind_union.go
+@@ -87,8 +87,8 @@
  					valid = false
  					break
  				}

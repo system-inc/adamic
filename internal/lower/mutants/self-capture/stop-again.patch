@@ -1,6 +1,7 @@
---- a/internal/lower/locals.go
-+++ b/internal/lower/locals.go
-@@ -348,13 +348,7 @@ func (lowering *lowering) touch(local int) {
+diff --git a/internal/lower/lowering_locals.go b/internal/lower/lowering_locals.go
+--- a/internal/lower/lowering_locals.go
++++ b/internal/lower/lowering_locals.go
+@@ -349,13 +349,7 @@
  		// lexical binding does (switchBindings), and variables declares both ahead of it. A read through
  		// the capture is checked, so a call made during the initializer throws Node's ReferenceError,
  		// and the declaration readies it once the initializer is done (#dv99xzy).

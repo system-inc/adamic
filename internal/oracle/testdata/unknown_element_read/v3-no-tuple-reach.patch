@@ -1,6 +1,7 @@
---- a/internal/lower/unknown.go
-+++ b/internal/lower/unknown.go
-@@ -295,12 +295,6 @@ func (lowering *lowering) unknownElementView(node *ast.Node, slot *checker.Type)
+diff --git a/internal/lower/lowering_unknown.go b/internal/lower/lowering_unknown.go
+--- a/internal/lower/lowering_unknown.go
++++ b/internal/lower/lowering_unknown.go
+@@ -295,12 +295,6 @@
  			continue
  		}
  		element := lowering.elementTypeOfArray(member)

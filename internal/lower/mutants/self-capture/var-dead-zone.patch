@@ -1,6 +1,7 @@
---- a/internal/lower/locals.go
-+++ b/internal/lower/locals.go
-@@ -332,9 +332,7 @@ func (lowering *lowering) touch(local int) {
+diff --git a/internal/lower/lowering_locals.go b/internal/lower/lowering_locals.go
+--- a/internal/lower/lowering_locals.go
++++ b/internal/lower/lowering_locals.go
+@@ -333,9 +333,7 @@
  		return
  	}
  	lowering.result.Locals[local].Captured = true

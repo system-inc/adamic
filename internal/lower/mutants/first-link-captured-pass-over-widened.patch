@@ -1,6 +1,7 @@
---- a/internal/lower/loose_slots.go
-+++ b/internal/lower/loose_slots.go
-@@ -1065,7 +1065,7 @@ func (finder *cycleFinder) looseEntryStop(inits []looseInit) error {
+diff --git a/internal/lower/cycle_finder_loose_slots.go b/internal/lower/cycle_finder_loose_slots.go
+--- a/internal/lower/cycle_finder_loose_slots.go
++++ b/internal/lower/cycle_finder_loose_slots.go
+@@ -692,7 +692,7 @@
  		// The table holds a trapped unit's locals too, whose cells its stub never makes, so a first-link lowering
  		// passes over a variable declared inside one (isJsonEqual's b on tsc, an Echo, #nxb3xh1). A live unit's
  		// variable is judged whatever a trapped unit's code did with it.

@@ -1,6 +1,7 @@
---- a/internal/lower/range_unions.go
-+++ b/internal/lower/range_unions.go
-@@ -180,7 +180,7 @@ func (lowering *lowering) checkRangeUnionReads() error {
+diff --git a/internal/lower/lowering_range_unions.go b/internal/lower/lowering_range_unions.go
+--- a/internal/lower/lowering_range_unions.go
++++ b/internal/lower/lowering_range_unions.go
+@@ -43,7 +43,7 @@
  						" in " +
  						where +
  						", whose operand may be a range type's value held as a union, where a NodeArray may stand for it"}

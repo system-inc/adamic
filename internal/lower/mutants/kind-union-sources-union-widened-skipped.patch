@@ -1,6 +1,7 @@
---- a/internal/lower/cast_kind_union.go
-+++ b/internal/lower/cast_kind_union.go
-@@ -67,11 +67,7 @@ func (lowering *lowering) kindUnionCast(node *ast.Node, source, target *checker.
+diff --git a/internal/lower/lowering_cast_kind_union.go b/internal/lower/lowering_cast_kind_union.go
+--- a/internal/lower/lowering_cast_kind_union.go
++++ b/internal/lower/lowering_cast_kind_union.go
+@@ -67,11 +67,7 @@
  		if !lowering.checker.IsTypeAssignableTo(member, source) {
  			return nil, nil
  		}

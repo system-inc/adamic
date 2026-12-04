@@ -1,6 +1,7 @@
---- a/internal/lower/predicates_checked.go
-+++ b/internal/lower/predicates_checked.go
-@@ -316,7 +316,7 @@ func (lowering *lowering) checkedPredicateUnclassifiedUse(call *ast.CallExpressi
+diff --git a/internal/lower/lowering_predicates_checked.go b/internal/lower/lowering_predicates_checked.go
+--- a/internal/lower/lowering_predicates_checked.go
++++ b/internal/lower/lowering_predicates_checked.go
+@@ -316,7 +316,7 @@
  	// conditional stands. A narrowing by the call inside its branch, as under an && there, is a flow
  	// condition, which the direction walk reads (#tpym95j: tsc's nodeCanBeDecorated and
  	// isValidESSymbolDeclaration, each a branch's call in a conditional that is an && or || operand).

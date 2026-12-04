@@ -1,8 +1,7 @@
-diff --git a/internal/lower/class_accessors.go b/internal/lower/class_accessors.go
-index 0bd573b..4ce4e78 100644
---- a/internal/lower/class_accessors.go
-+++ b/internal/lower/class_accessors.go
-@@ -509,7 +509,7 @@ func (lowering *lowering) finishAccessors() error {
+diff --git a/internal/lower/lowering_class_accessors.go b/internal/lower/lowering_class_accessors.go
+--- a/internal/lower/lowering_class_accessors.go
++++ b/internal/lower/lowering_class_accessors.go
+@@ -486,7 +486,7 @@
  					// getter is a SpreadWith one, so the write is appended as an own key where the source class's data
  					// shape has no slot for it (spreadWritesPassedGetter, #vjvcnnj's write half). Like objectLiteral's
  					// spreadWith, it reserves no Empty layout: the primitive makes an undefined source an empty one.

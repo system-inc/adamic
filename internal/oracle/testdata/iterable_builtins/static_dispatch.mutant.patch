@@ -1,8 +1,7 @@
-diff --git a/internal/lower/iterable_views.go b/internal/lower/iterable_views.go
-index f6eb83d..248cc32 100644
---- a/internal/lower/iterable_views.go
-+++ b/internal/lower/iterable_views.go
-@@ -877,7 +877,7 @@ func (lowering *lowering) dispatchView(view iterableView, functions []int, built
+diff --git a/internal/lower/lowering_iterable_views.go b/internal/lower/lowering_iterable_views.go
+--- a/internal/lower/lowering_iterable_views.go
++++ b/internal/lower/lowering_iterable_views.go
+@@ -860,7 +860,7 @@
  		dispatch := []ir.Statement{ir.Panic{Message: ir.StringConstant{Index: lowering.constant(message)}}}
  		if builtin.arrays {
  			dispatch = []ir.Statement{ir.If{

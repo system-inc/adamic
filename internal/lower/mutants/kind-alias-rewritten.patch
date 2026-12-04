@@ -1,8 +1,7 @@
-diff --git a/internal/lower/enum_tag_kind_alias.go b/internal/lower/enum_tag_kind_alias.go
-index c8a75cac9f..30b3f9c6b2 100644
---- a/internal/lower/enum_tag_kind_alias.go
-+++ b/internal/lower/enum_tag_kind_alias.go
-@@ -64,7 +64,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
+diff --git a/internal/lower/enum_tag_walk_kind_alias.go b/internal/lower/enum_tag_walk_kind_alias.go
+--- a/internal/lower/enum_tag_walk_kind_alias.go
++++ b/internal/lower/enum_tag_walk_kind_alias.go
+@@ -55,7 +55,7 @@
  		!kindAliasRunsFirst(list.Parent, statement) {
  		return ""
  	}

@@ -1,6 +1,7 @@
---- a/internal/lower/library_node_fs_directory.go
-+++ b/internal/lower/library_node_fs_directory.go
-@@ -388,7 +388,7 @@ func (lowering *lowering) nodeFSDirectoryClosureABI() error {
+diff --git a/internal/lower/lowering_library_node_fs_directory.go b/internal/lower/lowering_library_node_fs_directory.go
+--- a/internal/lower/lowering_library_node_fs_directory.go
++++ b/internal/lower/lowering_library_node_fs_directory.go
+@@ -364,7 +364,7 @@
  				// type, has no row, so any host may be what it calls, in function order (#wavembw, J-b15tndj).
  				row, resolved := lowering.result.FunctionTypeTargets[call.FunctionType]
  				targets = row

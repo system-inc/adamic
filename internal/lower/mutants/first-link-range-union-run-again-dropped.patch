@@ -1,12 +1,13 @@
---- a/internal/lower/range_unions.go
-+++ b/internal/lower/range_unions.go
-@@ -197,9 +197,6 @@
+diff --git a/internal/lower/lowering_range_unions.go b/internal/lower/lowering_range_unions.go
+--- a/internal/lower/lowering_range_unions.go
++++ b/internal/lower/lowering_range_unions.go
+@@ -62,9 +62,6 @@
+ 	}
  	if refused != nil {
  		return refused
- 	}
+-	}
 -	if len(gathered.stops) != 0 {
 -		gathered.rerun = true
--	}
+ 	}
  	return gathered.err()
  }
- 

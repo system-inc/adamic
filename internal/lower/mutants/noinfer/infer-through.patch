@@ -1,5 +1,6 @@
---- a/internal/lower/generic.go
-+++ b/internal/lower/generic.go
+diff --git a/internal/lower/lowering_generic.go b/internal/lower/lowering_generic.go
+--- a/internal/lower/lowering_generic.go
++++ b/internal/lower/lowering_generic.go
 @@ -522,7 +522,7 @@
  	}
  	// A NoInfer<T> stands where its T does (withoutNoInfer): the binders inside a parameter declared

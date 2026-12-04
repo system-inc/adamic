@@ -1,8 +1,7 @@
-diff --git a/internal/lower/enum_tag_kind_alias.go b/internal/lower/enum_tag_kind_alias.go
-index c8a75cac9f..f3473d9738 100644
---- a/internal/lower/enum_tag_kind_alias.go
-+++ b/internal/lower/enum_tag_kind_alias.go
-@@ -67,7 +67,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
+diff --git a/internal/lower/enum_tag_walk_kind_alias.go b/internal/lower/enum_tag_walk_kind_alias.go
+--- a/internal/lower/enum_tag_walk_kind_alias.go
++++ b/internal/lower/enum_tag_walk_kind_alias.go
+@@ -58,7 +58,7 @@
  	if walk.kindAliasRewritten(list.Parent.Parent, declaration.End(), statement.Pos()) {
  		return ""
  	}
@@ -10,4 +9,4 @@ index c8a75cac9f..f3473d9738 100644
 +	return ast.SkipParentheses(variable.Initializer).Name().Text()
  }
  
- // kindAliasRunsFirst is whether alias, a variable statement, is an earlier statement of a list on the
+ // kindAliasRewritten is whether the reference's binding may be written in container from from to to.

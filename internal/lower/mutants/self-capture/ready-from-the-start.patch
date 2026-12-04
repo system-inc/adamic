@@ -1,6 +1,7 @@
---- a/internal/lower/locals.go
-+++ b/internal/lower/locals.go
-@@ -120,11 +120,7 @@ func (lowering *lowering) variables(list *ast.Node) ([]ir.Statement, error) {
+diff --git a/internal/lower/lowering_locals.go b/internal/lower/lowering_locals.go
+--- a/internal/lower/lowering_locals.go
++++ b/internal/lower/lowering_locals.go
+@@ -121,11 +121,7 @@
  				// before the initializer runs, and initializeLocal readies it after. The storage is declared
  				// uninitialized, a cell made before its declaration runs, so a reach reads its value from the
  				// Assign that makes it ready (view_flow.go's road 7), as it does preallocateNestedBindings'.

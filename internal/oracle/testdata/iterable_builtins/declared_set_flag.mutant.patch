@@ -1,8 +1,7 @@
-diff --git a/internal/lower/collection_views.go b/internal/lower/collection_views.go
-index 09565d3..a69857d 100644
---- a/internal/lower/collection_views.go
-+++ b/internal/lower/collection_views.go
-@@ -577,7 +577,7 @@ func (lowering *lowering) rewriteCollectionView(view *collectionView) error {
+diff --git a/internal/lower/lowering_collection_views.go b/internal/lower/lowering_collection_views.go
+--- a/internal/lower/lowering_collection_views.go
++++ b/internal/lower/lowering_collection_views.go
+@@ -579,7 +579,7 @@
  			Callback:     call.Arguments[0],
  			Key:          view.key,
  			Value:        view.value,

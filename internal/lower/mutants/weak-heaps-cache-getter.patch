@@ -1,9 +1,7 @@
-diff --git a/internal/lower/weak_field_heaps.go b/internal/lower/weak_field_heaps.go
-index 70adfd2894..5702921f52 100644
---- a/internal/lower/weak_field_heaps.go
-+++ b/internal/lower/weak_field_heaps.go
-@@ -101,7 +101,28 @@ func (lowering *lowering) finishWeakHeapReads() error {
- 			classes[reach.graph.projectionIndex().records[site].Class] = true
+diff --git a/internal/lower/lowering_weak_field_heaps.go b/internal/lower/lowering_weak_field_heaps.go
+--- a/internal/lower/lowering_weak_field_heaps.go
++++ b/internal/lower/lowering_weak_field_heaps.go
+@@ -102,6 +102,27 @@
  		}
  		var instances []ir.Statement
  		var branches []ir.Statement
@@ -31,7 +29,7 @@ index 70adfd2894..5702921f52 100644
  		for index, class := range lowering.result.Classes {
  			id := index + 1
  			// An incompatible layout can only reach this typed receiver through
-@@ -113,7 +134,7 @@ func (lowering *lowering) finishWeakHeapReads() error {
+@@ -113,7 +134,7 @@
  				!lowering.checker.IsTypeAssignableTo(lowering.relatedShape(holder), view) {
  				continue
  			}
@@ -40,7 +38,7 @@ index 70adfd2894..5702921f52 100644
  			if weakInstanceReadError != nil {
  				return weakInstanceReadError
  			}
-@@ -202,13 +223,7 @@ func (lowering *lowering) finishWeakHeapReads() error {
+@@ -202,13 +223,7 @@
  	return nil
  }
  
@@ -55,13 +53,13 @@ index 70adfd2894..5702921f52 100644
  	var body []ir.Statement
  	class := lowering.result.Classes[id-1]
  	for _, field := range class.Fields {
-@@ -300,6 +315,9 @@ func (lowering *lowering) weakInstanceRead(
+@@ -299,6 +314,9 @@
+ 	)
  	if weakHeapReturnError != nil {
  		return nil, weakHeapReturnError
- 	}
++	}
 +	if _, getter := value.(ir.Call); getter {
 +		return append(body, cacheGetter(result)...), nil
-+	}
+ 	}
  	return append(body, result), nil
  }
- 

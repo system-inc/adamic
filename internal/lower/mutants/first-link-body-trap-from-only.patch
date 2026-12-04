@@ -1,6 +1,7 @@
---- a/internal/lower/first_link_traps.go
-+++ b/internal/lower/first_link_traps.go
-@@ -43,7 +43,11 @@ func (lowering *lowering) firstLinkBody(index int, declaration *ast.Node, pendin
+diff --git a/internal/lower/lowering_first_link_traps.go b/internal/lower/lowering_first_link_traps.go
+--- a/internal/lower/lowering_first_link_traps.go
++++ b/internal/lower/lowering_first_link_traps.go
+@@ -43,7 +43,11 @@
  	})
  	lowering.firstLinkNoteHelpers(from, declaration)
  	if trapped {

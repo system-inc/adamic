@@ -1,8 +1,7 @@
-diff --git a/internal/lower/object.go b/internal/lower/object.go
-index 8d41a45..464fafb 100644
---- a/internal/lower/object.go
-+++ b/internal/lower/object.go
-@@ -1401,7 +1401,7 @@ func (lowering *lowering) builtin(node *ast.Node) (ir.Expression, bool, error) {
+diff --git a/internal/lower/lowering_object.go b/internal/lower/lowering_object.go
+--- a/internal/lower/lowering_object.go
++++ b/internal/lower/lowering_object.go
+@@ -1390,7 +1390,7 @@
  	// program hands them one: lib types their parameter number, and a value typed any is refused when
  	// it's read (refuseAnyValue). numberCall's stop of a non-number argument stands guard all the same.
  	if lowering.isLibraryGlobal(callee, "isNaN") || lowering.isLibraryGlobal(callee, "isFinite") {

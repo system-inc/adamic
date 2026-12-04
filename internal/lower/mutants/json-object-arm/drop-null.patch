@@ -1,6 +1,7 @@
---- a/internal/lower/json_object_arm_cast.go
-+++ b/internal/lower/json_object_arm_cast.go
-@@ -68,7 +68,6 @@ func (lowering *lowering) jsonObjectArmTest(value ir.Expression) ir.Expression {
+diff --git a/internal/lower/lowering_json_object_arm_cast.go b/internal/lower/lowering_json_object_arm_cast.go
+--- a/internal/lower/lowering_json_object_arm_cast.go
++++ b/internal/lower/lowering_json_object_arm_cast.go
+@@ -68,7 +68,6 @@
  		Left:     ir.TypeOf{Value: value},
  		Right:    ir.StringConstant{Index: lowering.constant("object")},
  	}

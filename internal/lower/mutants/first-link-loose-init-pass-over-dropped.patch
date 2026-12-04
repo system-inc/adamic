@@ -1,6 +1,7 @@
---- a/internal/lower/loose_slots.go
-+++ b/internal/lower/loose_slots.go
-@@ -1089,7 +1089,7 @@ func (finder *cycleFinder) looseEntryStop(inits []looseInit) error {
+diff --git a/internal/lower/cycle_finder_loose_slots.go b/internal/lower/cycle_finder_loose_slots.go
+--- a/internal/lower/cycle_finder_loose_slots.go
++++ b/internal/lower/cycle_finder_loose_slots.go
+@@ -716,7 +716,7 @@
  		// (executeCommandLine.ts:730:19), and this loop met the same spread, an Echo that abandoned the judgment
  		// (#nxb3xh1). Its value still entered H (looseSlotStop), left wide on purpose: more of H only refuses more,
  		// so it fails closed. A live unit's literal is judged whatever a trapped unit hands it.

@@ -1,6 +1,7 @@
---- a/internal/lower/cast_kind_union.go
-+++ b/internal/lower/cast_kind_union.go
-@@ -163,7 +163,7 @@ func (lowering *lowering) unionSourceWidened(member, source *checker.Type) bool
+diff --git a/internal/lower/lowering_cast_kind_union.go b/internal/lower/lowering_cast_kind_union.go
+--- a/internal/lower/lowering_cast_kind_union.go
++++ b/internal/lower/lowering_cast_kind_union.go
+@@ -163,7 +163,7 @@
  			continue
  		}
  		taken = true

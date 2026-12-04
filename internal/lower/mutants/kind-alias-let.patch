@@ -1,8 +1,7 @@
-diff --git a/internal/lower/enum_tag_kind_alias.go b/internal/lower/enum_tag_kind_alias.go
-index c8a75cac9f..cd10759954 100644
---- a/internal/lower/enum_tag_kind_alias.go
-+++ b/internal/lower/enum_tag_kind_alias.go
-@@ -47,9 +47,7 @@ func (walk *enumTagWalk) kindAliasField(statement *ast.Node) string {
+diff --git a/internal/lower/enum_tag_walk_kind_alias.go b/internal/lower/enum_tag_walk_kind_alias.go
+--- a/internal/lower/enum_tag_walk_kind_alias.go
++++ b/internal/lower/enum_tag_walk_kind_alias.go
+@@ -38,9 +38,7 @@
  	}
  	declaration := symbol.Declarations[0]
  	list := declaration.Parent

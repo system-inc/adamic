@@ -1,8 +1,7 @@
-diff --git a/internal/lower/spread_copy_reads.go b/internal/lower/spread_copy_reads.go
-index 06e987a..8ef111b 100644
---- a/internal/lower/spread_copy_reads.go
-+++ b/internal/lower/spread_copy_reads.go
-@@ -3,6 +3,7 @@ package lower
+diff --git a/internal/lower/lowering_spread_copy_reads.go b/internal/lower/lowering_spread_copy_reads.go
+--- a/internal/lower/lowering_spread_copy_reads.go
++++ b/internal/lower/lowering_spread_copy_reads.go
+@@ -3,6 +3,7 @@
  import (
  	"slices"
  
@@ -10,7 +9,7 @@ index 06e987a..8ef111b 100644
  	"github.com/system-inc/adamic/internal/ir"
  )
  
-@@ -39,9 +40,10 @@ func (lowering *lowering) spreadCopiedGetters() (map[string]string, error) {
+@@ -39,9 +40,10 @@
  	check := func(node any) bool {
  		if literal, ok := node.(ir.ObjectLiteral); ok && literal.Spread != nil && failure == nil {
  			for name, class := range lowering.spreadCopyGetters(literal) {

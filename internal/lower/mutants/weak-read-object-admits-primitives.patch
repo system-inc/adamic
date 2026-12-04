@@ -1,8 +1,7 @@
-diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.go
-index 6f45502aa1..51ce1c9cc6 100644
---- a/internal/lower/entries_records.go
-+++ b/internal/lower/entries_records.go
-@@ -910,9 +910,7 @@ func (lowering *lowering) weakUnionRecordRead(node *ast.Node, stored ir.Expressi
+diff --git a/internal/lower/lowering_entries_records.go b/internal/lower/lowering_entries_records.go
+--- a/internal/lower/lowering_entries_records.go
++++ b/internal/lower/lowering_entries_records.go
+@@ -911,9 +911,7 @@
  			}
  			test = ir.IsUndefined{Value: value}
  		case "object":

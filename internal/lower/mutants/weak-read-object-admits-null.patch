@@ -1,7 +1,7 @@
-diff --git a/internal/lower/entries_records.go b/internal/lower/entries_records.go
---- a/internal/lower/entries_records.go
-+++ b/internal/lower/entries_records.go
-@@ -782,7 +782,7 @@
+diff --git a/internal/lower/lowering_entries_records.go b/internal/lower/lowering_entries_records.go
+--- a/internal/lower/lowering_entries_records.go
++++ b/internal/lower/lowering_entries_records.go
+@@ -911,7 +911,7 @@
  			}
  			test = ir.IsUndefined{Value: value}
  		case "object":

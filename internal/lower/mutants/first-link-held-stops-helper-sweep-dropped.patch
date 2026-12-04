@@ -1,6 +1,7 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -417,7 +417,6 @@ func (lowering *lowering) firstLinkHeldStops() {
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -377,7 +377,6 @@
  	if !lowering.firstLinkTraps {
  		return
  	}

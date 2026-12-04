@@ -1,6 +1,7 @@
---- a/internal/lower/cast_kind_union_writes.go
-+++ b/internal/lower/cast_kind_union_writes.go
-@@ -332,9 +332,7 @@ func (lowering *lowering) kindUnionWriteLiterals(part *ast.Node, proof *kindUnio
+diff --git a/internal/lower/lowering_cast_kind_union_writes.go b/internal/lower/lowering_cast_kind_union_writes.go
+--- a/internal/lower/lowering_cast_kind_union_writes.go
++++ b/internal/lower/lowering_cast_kind_union_writes.go
+@@ -332,9 +332,7 @@
  			return proof.literals
  		}
  		assignment := target.Parent.AsBinaryExpression()

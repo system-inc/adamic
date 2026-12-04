@@ -1,6 +1,7 @@
---- a/internal/lower/cast_proof.go
-+++ b/internal/lower/cast_proof.go
-@@ -655,14 +655,8 @@ func (lowering *lowering) castRoad(
+diff --git a/internal/lower/lowering.go b/internal/lower/lowering.go
+--- a/internal/lower/lowering.go
++++ b/internal/lower/lowering.go
+@@ -1536,14 +1536,8 @@
  		}
  		return castProof{}, stop(cause, detail)
  	}

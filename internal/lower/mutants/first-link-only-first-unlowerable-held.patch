@@ -1,6 +1,7 @@
---- a/internal/lower/first_link_passes.go
-+++ b/internal/lower/first_link_passes.go
-@@ -400,7 +400,7 @@ func (lowering *lowering) holdUnlowerable(stop error) {
+diff --git a/internal/lower/lowering_first_link_passes.go b/internal/lower/lowering_first_link_passes.go
+--- a/internal/lower/lowering_first_link_passes.go
++++ b/internal/lower/lowering_first_link_passes.go
+@@ -360,7 +360,7 @@
  	if lowering.unlowerable == nil {
  		lowering.unlowerable = stop
  	}
