@@ -35,13 +35,14 @@ var wholeMutantsPrepareOnce sync.Once
 // Children receive the parent's ready products, never a setup-test prerequisite.
 func TestMain(suite *testing.M) {
 	if descriptor := os.Getenv(wholeMutantsInputsEnvironment); descriptor != "" {
-		data, err := os.ReadFile(descriptor)
-		if err == nil {
-			err = json.Unmarshal(data, &wholeMutantsPrepared)
+		data, readError := os.ReadFile(descriptor)
+		setupError := readError
+		if readError == nil {
+			setupError = json.Unmarshal(data, &wholeMutantsPrepared)
 		}
-		if err != nil {
+		if setupError != nil {
 			// Ignored: exit 1 reports the failed setup, and stderr is the only place left to say why.
-			fmt.Fprintln(os.Stderr, err)
+			fmt.Fprintln(os.Stderr, setupError)
 			os.Exit(1)
 		}
 	}
