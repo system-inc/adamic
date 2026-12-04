@@ -85,25 +85,25 @@ func main() {
 
 	directory := *data
 	if directory == "" {
-		scratch, err := os.MkdirTemp("", "adamic-ucd-")
-		if err != nil {
-			log.Fatal(err)
+		scratch, temporaryDirectoryError := os.MkdirTemp("", "adamic-ucd-")
+		if temporaryDirectoryError != nil {
+			log.Fatal(temporaryDirectoryError)
 		}
 		defer os.RemoveAll(scratch)
 		directory = scratch
 		log.Printf("downloading Unicode %s into %s", unicodeVersion, directory)
 		for name, url := range sourceURL {
-			if err := download(url, filepath.Join(directory, name)); err != nil {
-				log.Fatal(err)
+			if downloadError := download(url, filepath.Join(directory, name)); downloadError != nil {
+				log.Fatal(downloadError)
 			}
 		}
 	}
 
 	files := map[string][]byte{}
 	for name, sum := range pinned {
-		contents, err := os.ReadFile(filepath.Join(directory, name))
-		if err != nil {
-			log.Fatal(err)
+		contents, readError := os.ReadFile(filepath.Join(directory, name))
+		if readError != nil {
+			log.Fatal(readError)
 		}
 		hash := sha256.Sum256(contents)
 		if got := hex.EncodeToString(hash[:]); got != sum {
@@ -121,12 +121,12 @@ func main() {
 
 	var out bytes.Buffer
 	writeTables(&out, sequences)
-	formatted, err := format.Source(out.Bytes())
-	if err != nil {
-		log.Fatalf("tables.go does not format: %v", err)
+	formatted, formatError := format.Source(out.Bytes())
+	if formatError != nil {
+		log.Fatalf("tables.go does not format: %v", formatError)
 	}
-	if err := os.WriteFile(*output, formatted, 0o644); err != nil {
-		log.Fatal(err)
+	if writeError := os.WriteFile(*output, formatted, 0o644); writeError != nil {
+		log.Fatal(writeError)
 	}
 	writeCanonicalize(
 		filepath.Join(filepath.Dir(*output), "canonicalize_tables.go"),
@@ -138,29 +138,29 @@ func main() {
 
 func download(url string, path string) error {
 	client := &http.Client{Timeout: 120 * time.Second}
-	request, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return err
+	request, newRequestError := http.NewRequest(http.MethodGet, url, nil)
+	if newRequestError != nil {
+		return newRequestError
 	}
 	request.Header.Set("User-Agent", "adamic-unicodeproperties-generate")
-	response, err := client.Do(request)
-	if err != nil {
-		return err
+	response, requestError := client.Do(request)
+	if requestError != nil {
+		return requestError
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", url, response.Status)
 	}
-	contents, err := io.ReadAll(response.Body)
-	if err != nil {
-		return err
+	contents, readError := io.ReadAll(response.Body)
+	if readError != nil {
+		return readError
 	}
 	return os.WriteFile(path, contents, 0o644)
 }
 
 func point(field string) uint32 {
-	value, err := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
-	if err != nil || value > 0x10FFFF {
+	value, parseError := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
+	if parseError != nil || value > 0x10FFFF {
 		log.Fatalf("not a code point: %q", field)
 	}
 	return uint32(value)
@@ -204,8 +204,8 @@ func dataLines(contents []byte) [][]string {
 		}
 		lines = append(lines, fields)
 	}
-	if err := scanner.Err(); err != nil {
-		log.Fatal(err)
+	if scanError := scanner.Err(); scanError != nil {
+		log.Fatal(scanError)
 	}
 	return lines
 }
@@ -482,12 +482,12 @@ func writeCanonicalize(path string, caseFolding, specialCasing, unicodeData []by
 	}
 	fmt.Fprintf(&out, "}\n")
 
-	formatted, err := format.Source(out.Bytes())
-	if err != nil {
-		log.Fatalf("canonicalize_tables.go does not format: %v", err)
+	formatted, formatError := format.Source(out.Bytes())
+	if formatError != nil {
+		log.Fatalf("canonicalize_tables.go does not format: %v", formatError)
 	}
-	if err := os.WriteFile(path, formatted, 0o644); err != nil {
-		log.Fatal(err)
+	if writeError := os.WriteFile(path, formatted, 0o644); writeError != nil {
+		log.Fatal(writeError)
 	}
 	fmt.Fprintf(os.Stderr, "simple case folds %d, unicode classes %d\n", len(unicodePairs), len(unicodeClasses))
 	fmt.Fprintf(

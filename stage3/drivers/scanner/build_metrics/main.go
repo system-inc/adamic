@@ -21,24 +21,24 @@ func main() {
 		os.Exit(2)
 	}
 	var jobs int
-	if _, err := fmt.Sscan(os.Args[3], &jobs); err != nil || jobs < 1 {
+	if _, scanError := fmt.Sscan(os.Args[3], &jobs); scanError != nil || jobs < 1 {
 		fmt.Fprintln(os.Stderr, "jobs must be positive")
 		os.Exit(2)
 	}
-	source, err := os.ReadFile(os.Args[1])
-	if err != nil || len(source) == 0 {
-		fmt.Fprintln(os.Stderr, "generated C must exist and be nonempty:", err)
+	source, readError := os.ReadFile(os.Args[1])
+	if readError != nil || len(source) == 0 {
+		fmt.Fprintln(os.Stderr, "generated C must exist and be nonempty:", readError)
 		os.Exit(1)
 	}
-	out, err := filepath.Abs(os.Args[2])
-	if err != nil {
-		panic(err)
+	out, absolutePathError := filepath.Abs(os.Args[2])
+	if absolutePathError != nil {
+		panic(absolutePathError)
 	}
-	if err := os.Mkdir(out, 0o755); err != nil {
-		panic(err) // Never replace earlier measurements or their cache.
+	if createDirectoryError := os.Mkdir(out, 0o755); createDirectoryError != nil {
+		panic(createDirectoryError) // Never replace earlier measurements or their cache.
 	}
-	if err := os.Setenv("XDG_CACHE_HOME", filepath.Join(out, "cache")); err != nil {
-		panic(err)
+	if setenvError := os.Setenv("XDG_CACHE_HOME", filepath.Join(out, "cache")); setenvError != nil {
+		panic(setenvError)
 	}
 	os.Unsetenv("ADAMIC_NATIVE_SPLIT")
 	os.Unsetenv("ADAMIC_GATE_UNCACHED")
@@ -48,8 +48,8 @@ func main() {
 		"timing_scope": "native.Build wall time, runtime prewarmed; includes splitting, preprocessing, cache checks, compilation and linking; excludes C emission and Go startup",
 	}
 	start := time.Now()
-	if _, err := native_runtime.RuntimeLibrary("", native_runtime.Options{}); err != nil {
-		panic(err)
+	if _, runtimeLibraryError := native_runtime.RuntimeLibrary("", native_runtime.Options{}); runtimeLibraryError != nil {
+		panic(runtimeLibraryError)
 	}
 	report["runtime_preparation_seconds"] = time.Since(start).Seconds()
 	failed := false
@@ -57,12 +57,12 @@ func main() {
 		binary := filepath.Join(out, mode)
 		options := native_runtime.Options{Split: mode != "unsplit", Jobs: jobs}
 		start := time.Now()
-		err := native.Build(string(source), binary, options)
+		buildError := native.Build(string(source), binary, options)
 		row := map[string]any{"build_wall_seconds": time.Since(start).Seconds(), "binary": binary}
-		if err != nil {
-			row["error"] = err.Error()
+		if buildError != nil {
+			row["error"] = buildError.Error()
 			failed = true
-		} else if info, err := os.Stat(binary); err == nil {
+		} else if info, statError := os.Stat(binary); statError == nil {
 			row["binary_bytes"] = info.Size()
 		}
 		report[mode] = row
@@ -70,13 +70,13 @@ func main() {
 			break // A failed cold compile has no warm-cache measurement.
 		}
 	}
-	data, err := json.MarshalIndent(report, "", "  ")
-	if err != nil {
-		panic(err)
+	data, encodeError := json.MarshalIndent(report, "", "  ")
+	if encodeError != nil {
+		panic(encodeError)
 	}
 	data = append(data, '\n')
-	if err := os.WriteFile(filepath.Join(out, "report.json"), data, 0o644); err != nil {
-		panic(err)
+	if writeError := os.WriteFile(filepath.Join(out, "report.json"), data, 0o644); writeError != nil {
+		panic(writeError)
 	}
 	fmt.Print(string(data))
 	if failed {

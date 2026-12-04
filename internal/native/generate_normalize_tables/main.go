@@ -53,9 +53,9 @@ func main() {
 
 	files := map[string][]byte{}
 	for name, sum := range pinned {
-		contents, err := read(*data, name)
-		if err != nil {
-			log.Fatal(err)
+		contents, readError := read(*data, name)
+		if readError != nil {
+			log.Fatal(readError)
 		}
 		hash := sha256.Sum256(contents)
 		if got := hex.EncodeToString(hash[:]); got != sum {
@@ -114,8 +114,8 @@ func main() {
 		fmt.Fprintf(&out, "\t{0x%04x, 0x%04x, 0x%04x},\n", pair[0], pair[1], pair[2])
 	}
 	fmt.Fprintf(&out, "};\n")
-	if err := os.WriteFile(*output, out.Bytes(), 0o644); err != nil {
-		log.Fatal(err)
+	if writeError := os.WriteFile(*output, out.Bytes(), 0o644); writeError != nil {
+		log.Fatal(writeError)
 	}
 }
 
@@ -123,9 +123,9 @@ func read(directory string, name string) ([]byte, error) {
 	if directory != "" {
 		return os.ReadFile(filepath.Join(directory, name))
 	}
-	response, err := http.Get(source + name)
-	if err != nil {
-		return nil, err
+	response, getError := http.Get(source + name)
+	if getError != nil {
+		return nil, getError
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
@@ -135,8 +135,8 @@ func read(directory string, name string) ([]byte, error) {
 }
 
 func point(field string) rune {
-	value, err := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
-	if err != nil || value > 0x10ffff {
+	value, parseError := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
+	if parseError != nil || value > 0x10ffff {
 		log.Fatalf("not a code point: %q", field)
 	}
 	return rune(value)
@@ -179,8 +179,8 @@ func unicodeData(contents []byte) (map[rune]int, map[rune]decomposition) {
 			log.Fatalf("UnicodeData.txt: %d fields in %q", len(fields), fields)
 		}
 		code := point(fields[0])
-		class, err := strconv.Atoi(fields[3])
-		if err != nil || class < 0 || class > 254 {
+		class, parseError := strconv.Atoi(fields[3])
+		if parseError != nil || class < 0 || class > 254 {
 			log.Fatalf("UnicodeData.txt: combining class %q", fields[3])
 		}
 		inRange := strings.HasSuffix(fields[1], ", First>") || strings.HasSuffix(fields[1], ", Last>")

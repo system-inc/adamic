@@ -52,9 +52,9 @@ func main() {
 
 	files := map[string][]byte{}
 	for name, sum := range pinned {
-		contents, err := read(*data, name)
-		if err != nil {
-			log.Fatal(err)
+		contents, readError := read(*data, name)
+		if readError != nil {
+			log.Fatal(readError)
 		}
 		hash := sha256.Sum256(contents)
 		if got := hex.EncodeToString(hash[:]); got != sum {
@@ -89,8 +89,8 @@ func main() {
 	writeFull(&out, "case_full_lower", fullLower)
 	writeSpans(&out, "case_cased", cased)
 	writeSpans(&out, "case_ignorable", ignorable)
-	if err := os.WriteFile(*output, out.Bytes(), 0o644); err != nil {
-		log.Fatal(err)
+	if writeError := os.WriteFile(*output, out.Bytes(), 0o644); writeError != nil {
+		log.Fatal(writeError)
 	}
 }
 
@@ -98,9 +98,9 @@ func read(directory string, name string) ([]byte, error) {
 	if directory != "" {
 		return os.ReadFile(filepath.Join(directory, name))
 	}
-	response, err := http.Get(source + name)
-	if err != nil {
-		return nil, err
+	response, getError := http.Get(source + name)
+	if getError != nil {
+		return nil, getError
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
@@ -110,8 +110,8 @@ func read(directory string, name string) ([]byte, error) {
 }
 
 func point(field string) rune {
-	value, err := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
-	if err != nil || value > 0x10ffff {
+	value, parseError := strconv.ParseUint(strings.TrimSpace(field), 16, 32)
+	if parseError != nil || value > 0x10ffff {
 		log.Fatalf("not a code point: %q", field)
 	}
 	return rune(value)
