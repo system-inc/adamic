@@ -28,7 +28,7 @@ func ownedWitnessInputs(test *testing.T) ([]string, []string) {
 		"cohere/schema",
 		"cohere/internal",
 		"cohere/libraries/typescript_shim",
-		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_go/tsc",
 	} {
 		// Reads: cohere
 		// Reads: stage1/*.a

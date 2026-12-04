@@ -333,7 +333,7 @@ const countTypeDiscriminantFlags = ast.CheckFlagsIsDiscriminant | ast.CheckFlags
 // every type nested in this one by its checker id, and holds every fact the relater reads off a type itself, so equal
 // keys leave assignability nothing to tell apart (the argument heads this file). A split of two types assignability
 // answers alike costs one more question; a merge of two it answers differently gives one of them the other's row. The
-// facts, each beside what reads it in cohere/libraries/typescript's tsc/internal/checker/relater.go (#mh5kdde):
+// facts, each beside what reads it in cohere/libraries/typescript_go's tsc/internal/checker/relater.go (#mh5kdde):
 //   - the type flags and object flags, past the checker's caches: the relater's paths branch on them throughout.
 //   - the symbol's flags: isObjectTypeWithInferableIndex reads object literal, type literal, enum, module and class
 //     to give a type literal an implicit index signature an interface lacks.

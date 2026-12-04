@@ -66,7 +66,7 @@ func LeafCompositionGoProduct(test *testing.T, root, name, driverName string) st
 	inputs := build_cache.Inputs{Name: "markdown-leaf-go-" + name, Files: []string{
 		"stage1/cohere/markdownblocks/testdata/" + driverName,
 		"stage1/cohere/markdownblocks/testdata/list_bridge.go",
-		"cohere/internal", "cohere/libraries/typescript/tsc", "cohere/libraries/typescript_shim",
+		"cohere/internal", "cohere/libraries/typescript_go/tsc", "cohere/libraries/typescript_shim",
 		"cohere/go.mod", "cohere/go.sum", "cohere/go.work", "cohere/go.work.sum", "go.mod", "go.work",
 	}, Flags: []string{
 		"overlay=" + driverName,
@@ -222,7 +222,7 @@ func StructureLayoutGoProducts(test *testing.T, root, target string) LayoutGoPro
 			"cohere/go.sum",
 			"cohere/go.work",
 			"cohere/go.work.sum",
-			"cohere/libraries/typescript/tsc",
+			"cohere/libraries/typescript_go/tsc",
 			"cohere/libraries/typescript_shim",
 			"cohere/modules/mutation_aliasing",
 			"cohere/modules/static_single_assignment",

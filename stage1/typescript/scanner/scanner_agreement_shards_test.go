@@ -206,7 +206,7 @@ func askedCorpus(test *testing.T) corpus {
 		fmt.Fprintf(&edges, "%s\t%s\n", mode, path)
 	}
 	tokens, readError := os.ReadFile(
-		filepath.Join(repository, "cohere/libraries/typescript/tsc/internal/scanner/scanner.go"),
+		filepath.Join(repository, "cohere/libraries/typescript_go/tsc/internal/scanner/scanner.go"),
 	)
 	if readError != nil {
 		test.Fatal(readError)
@@ -372,7 +372,7 @@ func askedCorpus(test *testing.T) corpus {
 	}
 	// Every Unicode identifier range's two ends, one before and one after, and one stride.
 	table, readError := os.ReadFile(
-		filepath.Join(repository, "cohere/libraries/typescript/tsc/internal/stringutil/identifier_parts_generated.go"),
+		filepath.Join(repository, "cohere/libraries/typescript_go/tsc/internal/stringutil/identifier_parts_generated.go"),
 	)
 	if readError != nil {
 		test.Fatal(readError)

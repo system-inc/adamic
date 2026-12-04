@@ -229,7 +229,7 @@ func witnessScriptKindInputs() build_cache.Inputs {
 			"internal",
 			"stage1",
 			"cohere/internal",
-			"cohere/libraries/typescript/tsc",
+			"cohere/libraries/typescript_go/tsc",
 			"cohere/libraries/typescript_shim",
 			"cohere/modules/static_single_assignment",
 			"cohere/modules/mutation_aliasing",

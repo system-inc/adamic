@@ -480,7 +480,7 @@ func auditCorpusCensusFiles(test *testing.T, root string, frozen map[string]bool
 	)
 	paths = append(paths, corpus_files.Upstream(
 		test,
-		filepath.Join(root, "cohere/libraries/typescript"),
+		filepath.Join(root, "cohere/libraries/typescript_go"),
 		corpus_files.TypeScriptGoCommit,
 		[]string{
 			".github",

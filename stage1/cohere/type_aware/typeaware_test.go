@@ -397,8 +397,9 @@ func typeAwareArchiveDigest(archive string) (string, error) {
 //
 // A declared key is the name key's inputs plus the declared files' contents, so equal name keys over equal Files, in
 // one repository, are equal declared keys. The test compares those, never build_cache.Key itself: Key hashed every file
-// under typeAwareSharedInputs' Files (internal, stage1/typescript, cohere/libraries/typescript/tsc) four times: 69.5 s
-// on typeaware#2/7 for chg_rcdxaf56 against a two-day p90 of 43.8 s (Oct 19), a red on a change that never touched it.
+// under typeAwareSharedInputs' Files (internal, stage1/typescript, cohere/libraries/typescript_go/tsc) four times:
+// 69.5 s on typeaware#2/7 for chg_rcdxaf56 against a two-day p90 of 43.8 s (Oct 19), a red on a change that never
+// touched it.
 func TestTypeAwareKeysCarryNoMachinePath(test *testing.T) {
 	test.Parallel()
 	repository, absolutePathError := filepath.Abs("../../..")

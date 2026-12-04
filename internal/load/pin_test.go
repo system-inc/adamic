@@ -19,7 +19,7 @@ const typeScriptCommit = "4c947079567871c49398ee901979f411e59f1ab6"
 func TestTypeScriptIsThePinnedCommit(test *testing.T) {
 	test.Parallel()
 	// The path is read from the .gitmodules files by the submodule's name, never spelled here, since cohere moves
-	// TypeScript to libraries/typescript and keeps its name. A refusal stops the test in the reader's words: a
+	// TypeScript to libraries/typescript_go and keeps its name. A refusal stops the test in the reader's words: a
 	// guessed path would answer for a checkout that isn't the one cohere declares.
 	path, pathError := submodules.Path("../..", "TypeScript")
 	if pathError != nil {

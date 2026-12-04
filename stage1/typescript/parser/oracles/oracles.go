@@ -46,10 +46,10 @@ func oracleInputs() build_cache.Inputs {
 	inputs := build_cache.Inputs{
 		Name: "typescript-parser-oracle",
 		Files: []string{
-			"cohere/libraries/typescript/tsc",
-			"cohere/libraries/typescript/go.work",
-			"cohere/libraries/typescript/tools/go.mod",
-			"cohere/libraries/typescript/tools/go.sum",
+			"cohere/libraries/typescript_go/tsc",
+			"cohere/libraries/typescript_go/go.work",
+			"cohere/libraries/typescript_go/tools/go.mod",
+			"cohere/libraries/typescript_go/tools/go.sum",
 			"go.mod",
 			"go.work",
 			"stage1/typescript/parser/testdata/oracle.go",
@@ -71,7 +71,7 @@ func oracleInputs() build_cache.Inputs {
 }
 
 func buildOracle(test *testing.T, directory string) (buildError error) {
-	root, absolutePathError := filepath.Abs("../../../cohere/libraries/typescript/tsc")
+	root, absolutePathError := filepath.Abs("../../../cohere/libraries/typescript_go/tsc")
 	if absolutePathError != nil {
 		return absolutePathError
 	}

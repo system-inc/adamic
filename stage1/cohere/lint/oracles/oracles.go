@@ -822,7 +822,7 @@ func compilerAgreementCheckerAllInputs(oracle []byte, owned []compilerAgreementC
 // agreement corpus. Its bytes key the same answer; the live-oracle test checks
 // both that equality and the normalized answer against the supplied checkout.
 func prepareCheckerAnswer(test *testing.T) {
-	path := filepath.Join(repository, "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/checker.ts")
+	path := filepath.Join(repository, "cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler/checker.ts")
 	compilerAgreementCheckerAllAnswer(
 		test,
 		[]compilerAgreementCase{{path: path, key: compilerAgreementCheckerKey, rule: "all"}},
@@ -1170,7 +1170,7 @@ func jsxInputFiles(test *testing.T, roots ...string) []string {
 
 func jsxParserOracle(test *testing.T) string {
 	test.Helper()
-	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere/libraries/typescript/tsc"))
+	root, rootPathError := filepath.Abs(filepath.Join(repository, "cohere/libraries/typescript_go/tsc"))
 	if rootPathError != nil {
 		test.Fatal(rootPathError)
 	}

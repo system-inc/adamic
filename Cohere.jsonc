@@ -3,7 +3,7 @@
     "ignorePatterns": [
         {
             "pattern": "cohere/**",
-            "reason": "The cohere submodule at its pin: cohere and its typescript-go fork, forked or vendored code adamic doesn't maintain, judged by cohere's own gate in its own repository (Kirk's ruling, Dec 3, #h2c34ad). adamic's go.work uses ./cohere/libraries/typescript/tsc so stage 0 can read the checker, which put its Go in this run's workspace.",
+            "reason": "The cohere submodule at its pin: cohere and its typescript-go fork, forked or vendored code adamic doesn't maintain, judged by cohere's own gate in its own repository (Kirk's ruling, Dec 3, #h2c34ad). adamic's go.work uses ./cohere/libraries/typescript_go/tsc so stage 0 can read the checker, which put its Go in this run's workspace.",
             "kind": "ThirdParty",
         },
         {

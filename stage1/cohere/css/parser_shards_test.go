@@ -207,7 +207,7 @@ func buildCssParserProgram(test *testing.T, name, directory string) cssParserPro
 		files,
 		repository+"/internal",
 		repository+"/go.mod",
-		repository+"/cohere/libraries/typescript",
+		repository+"/cohere/libraries/typescript_go",
 		repository+"/cohere/libraries/typescript_shim",
 	)
 	dir := oracles.ParserProduct(test, oracles.ParserProductInputs{

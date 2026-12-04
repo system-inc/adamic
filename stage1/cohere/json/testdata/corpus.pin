@@ -1,10 +1,10 @@
 {
   "count": 1689,
-  "sha256": "ff2871f5388545a555677109a260d715cfafb46641acbcc06256b516ed8f37ba",
+  "sha256": "4c5258298b413ad0cc6003e1c4a47b6d97d7447daffaac3dea43d4cfb3667f77",
   "groups": {
     "TypeScript": {
       "count": 217,
-      "sha256": "91ad7dda1d7449a7ffe5045dda6845ba770e66615f8e158e35ae0dd5f930d79b"
+      "sha256": "43f91d02d379f8ea67ff38180be6923c962e68ff0dcc0bf71b6b4e6aaf4842ac"
     },
     "cohere": {
       "count": 1420,
@@ -4965,871 +4965,871 @@
       "sha256": "91bc0ecbcbffcb824bd4a0f3efad20510e5274bfea94a416dfa5904d0e673ffa"
     },
     {
-      "path": "cohere/libraries/typescript/.devcontainer/devcontainer.json",
+      "path": "cohere/libraries/typescript_go/.devcontainer/devcontainer.json",
       "sha256": "8d96aac755a5244b8fc9183ebe1ea0c0b2f1daa1eb12092cc2ef2518e41440af"
     },
     {
-      "path": "cohere/libraries/typescript/.vscode/extensions.json",
+      "path": "cohere/libraries/typescript_go/.vscode/extensions.json",
       "sha256": "24854dea723bdde26d4df9029d1b94ab0cb9b8c6e9ba585d393b61f55549d71b"
     },
     {
-      "path": "cohere/libraries/typescript/.vscode/launch.template.json",
+      "path": "cohere/libraries/typescript_go/.vscode/launch.template.json",
       "sha256": "fcd6972ed4d03c78a9a57b1bff5389f28a50b0f83e568de674b89f6b46b05fae"
     },
     {
-      "path": "cohere/libraries/typescript/.vscode/settings.template.json",
+      "path": "cohere/libraries/typescript_go/.vscode/settings.template.json",
       "sha256": "103886bc5f2c97f303039c10e0f2d4555787bd73d23233c15b6529fb2dbead09"
     },
     {
-      "path": "cohere/libraries/typescript/.vscode/tasks.json",
+      "path": "cohere/libraries/typescript_go/.vscode/tasks.json",
       "sha256": "aa0f1db3395ad196e2e769dc903f4ebb67c2890d097e25b2a5d1871703b67b61"
     },
     {
-      "path": "cohere/libraries/typescript/package-lock.json",
+      "path": "cohere/libraries/typescript_go/package-lock.json",
       "sha256": "0a6c3e2ec178bd03c8a5bba4e308cb9c0aded3ec896a143ae1e1bde9b56bbad2"
     },
     {
-      "path": "cohere/libraries/typescript/package.json",
+      "path": "cohere/libraries/typescript_go/package.json",
       "sha256": "7408f3bef0f19a948e4a664f1651753333ed4151ec0251ed12e9e5f93c592463"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript-wasip1-wasm/package.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript-wasip1-wasm/package.json",
       "sha256": "1700ba4c6583ddcacdab05a25c40889eb20b63482231a47f0d9791a530160b5e"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript-wasip1-wasm/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript-wasip1-wasm/tsconfig.json",
       "sha256": "04d0027975650c91ca4f079d52e4ac292358cedb1c6268827025e4ea0c77113b"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/package.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/package.json",
       "sha256": "6316187de911a49822438f1ead39045c21b698e3535d4ccc93a6b2e1a720d4ca"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/schemas/contentmapper.schema.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/schemas/contentmapper.schema.json",
       "sha256": "7ff835f4676088bb6e954d7a27d941e48cd9300b96fb7fc283a0351a258f7f12"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/schemas/jsconfig.schema.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/schemas/jsconfig.schema.json",
       "sha256": "06ba1db9a83aec469b8d50965f2ae19172c352075fb3a3b20f20da5768007f57"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/schemas/tsconfig.schema.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/schemas/tsconfig.schema.json",
       "sha256": "81f9510d8a9893141b3e08a1f20bff3bfe213f9f6aeb8c6d2cbb288f99fbf394"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/scripts/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/scripts/tsconfig.json",
       "sha256": "b7226d670e5c4cd9108dfbc4e806bf44a70b5837e387c0f1ed887e3e481b61cb"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/test/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/test/tsconfig.json",
       "sha256": "6cc0395fa6f8ea13b6fac3ac4385869d72b6f78f83a2a7581a2c9173745a0391"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/tsconfig.base.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/tsconfig.base.json",
       "sha256": "9d65e76293439b958a216269e7af2a2ef1db2ae360d97c778c825ccddca83ce9"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/tsconfig.dev.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/tsconfig.dev.json",
       "sha256": "b53e329baf5cae2bfb89a822f34db4d9f0bf4768aea8afb213a949341b1c09d9"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/tsconfig.dist.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/tsconfig.dist.json",
       "sha256": "feb795e4e27e3943a24b1a060d35c6a56e0fe3c0eb7185f8da83c2583869f379"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/tsconfig.json",
       "sha256": "5feb99935fd6ad91f37b6751d5e73762f179f2eee6d7f179a9df9caad82c144a"
     },
     {
-      "path": "cohere/libraries/typescript/packages/typescript/vendor/vscode-jsonrpc/package.json",
+      "path": "cohere/libraries/typescript_go/packages/typescript/vendor/vscode-jsonrpc/package.json",
       "sha256": "7cf265657311ba5fe2fef41e631353251cb7802f52766edb031c18a9ee6b9c81"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript-nightly/package.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript-nightly/package.json",
       "sha256": "18953f8e9f88a5b4a72265f51d6a27d485b3ddf6b3429446a94f8079aa41e914"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript-nightly/package.nls.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript-nightly/package.nls.json",
       "sha256": "f8a762696ac42bef610af8b44859e48e22bf839c849dd5795c8d44c2bc5275f5"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript/l10n/bundle.l10n.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript/l10n/bundle.l10n.json",
       "sha256": "619cfb85f9f6b6666f751f91cb5135caa480af1cc50932c4794e4ea6023d7296"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript/package.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript/package.json",
       "sha256": "d00be4cba03ae3fd3d6855bb03c0d895de7a128197c4522b678ff7698fe429be"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript/package.nls.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript/package.nls.json",
       "sha256": "539056fdcb03e0b15a0f7b35f0f3fea8f6a016516e82b77f446f8abfb3e68f5f"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript/test/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript/test/tsconfig.json",
       "sha256": "6e41242c6e94aced590d046a0a5231441e4529b77a69ac43c1dfc10cae9249b7"
     },
     {
-      "path": "cohere/libraries/typescript/packages/vscode-typescript/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/packages/vscode-typescript/tsconfig.json",
       "sha256": "48fd4f82e9f225d51cda4107d50a0828a4797785ab1113aa510c0ba97d6fc9fd"
     },
     {
-      "path": "cohere/libraries/typescript/tools/LocProject.json",
+      "path": "cohere/libraries/typescript_go/tools/LocProject.json",
       "sha256": "cf32e1616e8aa6813e7b30bc539a8698059cee720e1bec846075cf3d22548461"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/gen/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/gen/tsconfig.json",
       "sha256": "6494e2c2ef474e5caeeeddc62fa8f99b1788a8f5b4065293e957f5f4c8d55f64"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/lsp/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/lsp/tsconfig.json",
       "sha256": "c058b0b8fe14f0d5f0fa7d23405504055a0938c027b466e31f34ec4fcb98a0a5"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/tsc/ast.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/tsc/ast.json",
       "sha256": "073c96acf708431c03680aa977769794502015edce68ecd5078ee2f694cc4628"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/tsc/ast.schema.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/tsc/ast.schema.json",
       "sha256": "c614df46892e8623fcb4ba9d2cbdc4da2537af140674776f3dbb78e96cdf16d2"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/tsc/package.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/tsc/package.json",
       "sha256": "5a065fe7d8eab2a582f428e11c2ea63aaf70607a54f69cfd5c711b5c53d91b32"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/tsc/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/tsc/tsconfig.json",
       "sha256": "001d025f6425c5364226332568f5a86f5b06e36ae986910859555096bb15c3a6"
     },
     {
-      "path": "cohere/libraries/typescript/tools/scripts/wasm/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/tools/scripts/wasm/tsconfig.json",
       "sha256": "12827fc9036bbfa4cd56de737957c2af3cc1c6138ea7b04afaf18f2f403d4ec7"
     },
     {
-      "path": "cohere/libraries/typescript/tools/userPreferences.schema.json",
+      "path": "cohere/libraries/typescript_go/tools/userPreferences.schema.json",
       "sha256": "083ca599945572d7482171752babd269933ef287278fc73f1a0cfbf63b10cdbd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/diagnosticMessages.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/diagnosticMessages.generated.json",
       "sha256": "2cff60dc10bc83733e69f2963fa0b2f523017a0eba1eb87e574fd5bedc5db6c3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/diagnosticMessages.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/diagnosticMessages.json",
       "sha256": "8f754bcaa0cf6513206749a881e960063caa85dfea0f2e42b5c99d24a1019f67"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/cs-CZ.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/cs-CZ.generated.json",
       "sha256": "4714b93b20fee2fad5c171db2e5391da963240fa462cae83bdc55f25adb5736a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/de-DE.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/de-DE.generated.json",
       "sha256": "af01a9b54a3881d45f226caf6716a057157f1bc58f732cc1f129cf1892242e14"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/es-ES.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/es-ES.generated.json",
       "sha256": "332d215ed01cac97ae3b0e9987f590c40c90bc9827291df23392dec287fa31fd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/fr-FR.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/fr-FR.generated.json",
       "sha256": "6fbfe000175ca4a39e0c9b1a728a23a7dda7e262e209d6660a4c92060f48f136"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/it-IT.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/it-IT.generated.json",
       "sha256": "91c03cd804e8439a367294e3e527907c769ff08fea34749b12d3f67f18bff3fe"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/ja-JP.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/ja-JP.generated.json",
       "sha256": "a236dfbbc6cf10ba172a09ed426795bace44dbdc7e94ef1276e37d41ae65fa64"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/ko-KR.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/ko-KR.generated.json",
       "sha256": "cf1ab0fa1c7fdc501405f3c0d33024554ea913fb5f518ad4ed12f195b2e9e9b3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/pl-PL.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/pl-PL.generated.json",
       "sha256": "1603577400d2676d6da9e3c8795568f68eab4dfc8640a1559ac503d4ee4fccbd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/pt-BR.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/pt-BR.generated.json",
       "sha256": "dfee7e66741edc957ba5ac0454d1ca0375c0d8b96239c2fed123521106660e21"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/ru-RU.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/ru-RU.generated.json",
       "sha256": "1599d46699f9949a153b256888be3d3f20ca1584cf2cf2b3d0288579b02c5a71"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/tr-TR.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/tr-TR.generated.json",
       "sha256": "9f05cfe723beb04c28087bc06b873d5158942aa66ac19b02177ea3ed29d7657d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/zh-CN.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/zh-CN.generated.json",
       "sha256": "b8f0050f71b4f7458ec1709b0fabfcf5be2f933cc7bbf0a11c070945bc25366d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/diagnostics/loc/zh-TW.generated.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/diagnostics/loc/zh-TW.generated.json",
       "sha256": "2602d8e95775b9f58ed8c1264d376e908ba0589b7655b3f320f7ec7873ada2ce"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/internal/fswatch/cgmanifest.json",
+      "path": "cohere/libraries/typescript_go/tsc/internal/fswatch/cgmanifest.json",
       "sha256": "6a77f7f44fd0c4e090a988fd7ed77848802909b43cc177809fd4a5d8d7119447"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/astnav/FindNextToken.mapCode.ts.baseline.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/astnav/FindNextToken.mapCode.ts.baseline.json",
       "sha256": "8ea833ec32eeedad646fde2b187fad38d29746370dc2392082026439b2376c28"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/astnav/FindPrecedingToken.mapCode.ts.baseline.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/astnav/FindPrecedingToken.mapCode.ts.baseline.json",
       "sha256": "840585233c52973fc811478b1952ece80f81d3131d0a669fe773f76f00fa87ed"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/astnav/GetTokenAtPosition.mapCode.ts.baseline.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/astnav/GetTokenAtPosition.mapCode.ts.baseline.json",
       "sha256": "0c3eb35f774e2c9251089790ae1d50396fa5be6efb6c3fddc9fd79431f3c938f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/astnav/GetTouchingPropertyName.mapCode.ts.baseline.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/astnav/GetTouchingPropertyName.mapCode.ts.baseline.json",
       "sha256": "8580376e2261382c87cc700231b63d76e0d5e35b398f750fc2f72b8aece45eac"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/allowJsCrossMonorepoPackage.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/allowJsCrossMonorepoPackage.trace.json",
       "sha256": "7f160246efc92f9fec9abaa351b472a973ac9480cfb6da4b9fc2fcae3d1d1d19"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/ambientModuleImportingItselfNotResolved.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/ambientModuleImportingItselfNotResolved.trace.json",
       "sha256": "5f9ee1883b89a157cf7e0a3bfb39fe61e806123e9ba9fc1fcaaac0e24c8ba564"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/automaticTypeDirectiveResolutionBundler.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/automaticTypeDirectiveResolutionBundler.trace.json",
       "sha256": "245233e5941c1c498c045238c581c0ad1fbf90f7bebd2ea41c1aadbcfc2019d9"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cacheResolutions.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cacheResolutions.trace.json",
       "sha256": "97592d14b1701541e4848e98368131faf7fff8f7659c8e37ef6f2ce3e0088dc3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cachedModuleResolution1.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cachedModuleResolution1.trace.json",
       "sha256": "2db61b1be6fde75db152b5c23cb0e064c097103138c68853a69114da84aa48cc"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cachedModuleResolution2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cachedModuleResolution2.trace.json",
       "sha256": "b3ec2a2e57755d33caa4d9d5f1c13b002bb01018bed1ccfaf88164e475e112a2"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cachedModuleResolution5.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cachedModuleResolution5.trace.json",
       "sha256": "724155d24736b93164e4a687b208ba4c7da158a240d07dfc68a2e0406038f6b2"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cachedModuleResolution6.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cachedModuleResolution6.trace.json",
       "sha256": "a4a3bea4d69b7a41c277e6a3e6e381841151e330914facf76596f2766ff257f5"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/cachedModuleResolution7.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/cachedModuleResolution7.trace.json",
       "sha256": "d53a7760a6a99f797ccb42532bd846a3a8950a6e2827fcfdb919b930e93d6fbb"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/conditionalExportsNodeTypesFallback.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/conditionalExportsNodeTypesFallback.trace.json",
       "sha256": "b205d34f42a5958c581b5ec2a8ee7b2295c06d865d644992f7d056aff7d5a0cb"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/conditionalExportsRequireTypesFallback.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/conditionalExportsRequireTypesFallback.trace.json",
       "sha256": "8c840afbed7c6bb616c08ff6741fa87dbdd52bb8129817af6d10463e2b57deff"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/conditionalExportsTypesImportFallback.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/conditionalExportsTypesImportFallback.trace.json",
       "sha256": "ec5ab24b2812867cc6202b6dbb84b905638153f0b66688b90d839b2f78b654dc"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/contentMapperModuleSuffixes.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/contentMapperModuleSuffixes.trace.json",
       "sha256": "d285c44e955c2e8cdd0a0750496ff7dede10d0d24cf107e2852e62063c9f0a19"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/duplicatePackage_peerDependencies.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/duplicatePackage_peerDependencies.trace.json",
       "sha256": "c3d3485300dbb8f12b3bc782eb108c43d3686ba2889724c3bb20ca9cf938b499"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/duplicatePackage_relativeImportWithinPackage.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/duplicatePackage_relativeImportWithinPackage.trace.json",
       "sha256": "e061a5f66e5f6f388c327061d0851d994b13d96047056c811c93a4edeff4d45f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/duplicatePackage_relativeImportWithinPackage_scoped.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/duplicatePackage_relativeImportWithinPackage_scoped.trace.json",
       "sha256": "db1afb03a1062b77cc1e5d151a31c8119a703d2487aae027dd48d26f6b77989a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/importUrl.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/importUrl.trace.json",
       "sha256": "d2f8a94176a526c3b1afaecc13e62d467ed44e6af72d303c651194c7b3e07767"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/importUrlNodeModulesExist.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/importUrlNodeModulesExist.trace.json",
       "sha256": "d2f8a94176a526c3b1afaecc13e62d467ed44e6af72d303c651194c7b3e07767"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/importWithTrailingSlash.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/importWithTrailingSlash.trace.json",
       "sha256": "729ad8a81bb83caad384d6d81cbcdc23afbea90402f3b573a681f9964da66d8a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/importWithTrailingSlash_noResolve.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/importWithTrailingSlash_noResolve.trace.json",
       "sha256": "b9c277577762a58b750c4715c05c452caa5dff877bb0f76a896c4d9b211ac00a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/libReplacement(libreplacement=true).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/libReplacement(libreplacement=true).trace.json",
       "sha256": "4dd1927a00704382f5ae5662a2275c3e17de8311dec98a08568eb51033bb2001"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/libTypeScriptOverrideSimple.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/libTypeScriptOverrideSimple.trace.json",
       "sha256": "6c6fbecf1056cbc841ac9250268df2cc8fbbaf74ad8edfbaf0e8202038197517"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/libTypeScriptOverrideSimpleConfig.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/libTypeScriptOverrideSimpleConfig.trace.json",
       "sha256": "99442e63728e19f6e1fb6cf480834107ddc441a646d7eff19821bcb172723381"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/libTypeScriptSubfileResolving.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/libTypeScriptSubfileResolving.trace.json",
       "sha256": "98b44267cd6d570b982effbbe5b2aa1d53cce2792c9934b421a924291f73a1be"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/libTypeScriptSubfileResolvingConfig.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/libTypeScriptSubfileResolvingConfig.trace.json",
       "sha256": "a575a9fde90f773e8ea0137f3d2da2de36069f74f34a59e81ccc123f518ce291"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/maxNodeModuleJsDepthDefaultsToZero.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/maxNodeModuleJsDepthDefaultsToZero.trace.json",
       "sha256": "2eeb20590c23714597faeb056250e85a085e53522814fe8b834f25e72eeafbd3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/missingTypesConditionDefaultSidecar.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/missingTypesConditionDefaultSidecar.trace.json",
       "sha256": "386614fa12188af6bf33fa162ea867bf8dee85c970575b41878f8c8a2a787fea"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/modulePreserve2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/modulePreserve2.trace.json",
       "sha256": "d579885c8a57174e678e2710b78f5745bcc8ce6e7a587a7ddc1de00937deb200"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/modulePreserve3.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/modulePreserve3.trace.json",
       "sha256": "8ddd0e745dd3972d272597987deb64155c2e5ef903e4fc107f84c58abb2ecc86"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirective.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirective.trace.json",
       "sha256": "2d9eb6f4b4c5a7cf6089b97d63997c15d87e13bb52d217fb13b8b8ec6064bad2"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirectiveAmbient.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirectiveAmbient.trace.json",
       "sha256": "2d9eb6f4b4c5a7cf6089b97d63997c15d87e13bb52d217fb13b8b8ec6064bad2"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirectiveScoped.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionAsTypeReferenceDirectiveScoped.trace.json",
       "sha256": "50d276c7173921a8aab5a42eae47d64d7e6ad3d13134f2409d484bf5efdf3553"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported.trace.json",
       "sha256": "da4e8ed247e84947e11c5dddc0475674169896693fdc5bfae502b3add71827ce"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported2.trace.json",
       "sha256": "9286ac83dfd2e091b1d2461f3da509af45386378c85954007c8bd5b8ac7e1e7a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported3.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_notSupported3.trace.json",
       "sha256": "9286ac83dfd2e091b1d2461f3da509af45386378c85954007c8bd5b8ac7e1e7a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_unexpected.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_unexpected.trace.json",
       "sha256": "7966078606ff53c73cefbb4db2b1671eaa5006f510a4c0384434859e82dad50d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_unexpected2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_unexpected2.trace.json",
       "sha256": "44d35d9568571150dbaf602c7f2ed747cf36e6c261212f91b7a0eb9ce22b63d5"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_withAmbientPresent.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithExtensions_withAmbientPresent.trace.json",
       "sha256": "faf35aee9545e8ed47b3c79c0dbd61a36a7620dfe4fc8bc35d1d5ae045a1657b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithRequireAndImport.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithRequireAndImport.trace.json",
       "sha256": "2a56f3936154267ef5701a608d52de739baa44bd4787f0eed1d02835f49d7d1d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks.trace.json",
       "sha256": "30e986d6f3630ce47ee2c1017494985d56a0ca7b47aa7d162aa4fbb8a8a2ec16"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_notInNodeModules.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_notInNodeModules.trace.json",
       "sha256": "312a54dfc16e7b0c7a45647621d0fdd016d0a5efe06f4d4658ef8a61819e21c5"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_preserveSymlinks.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_preserveSymlinks.trace.json",
       "sha256": "0bf000b182bdcca9ea4e7b0fd7391d14baec3d2e875edaa3ad43c114878b919a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_referenceTypes.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_referenceTypes.trace.json",
       "sha256": "9fb22b6500902081e5dbaa754f7810b99c5b2a086ed25ef60b1d5b94c48d979b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_withOutDir.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolutionWithSymlinks_withOutDir.trace.json",
       "sha256": "30e986d6f3630ce47ee2c1017494985d56a0ca7b47aa7d162aa4fbb8a8a2ec16"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_notAtPackageRoot.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_notAtPackageRoot.trace.json",
       "sha256": "2e0c2de777c6aa6425ce6dd487564ad05e3b2f31c7a4353e22b34c067e8ae2fa"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_notAtPackageRoot_fakeScopedPackage.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_notAtPackageRoot_fakeScopedPackage.trace.json",
       "sha256": "1d948c652aa722418f126f726154cf5fe7439ee6f2c3fe5148fa5316126518f6"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_scopedPackage.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_scopedPackage.trace.json",
       "sha256": "a75e77d2ca6723fb12e28ced57f602980480727facdda86ab02fdcb7fa534026"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot.trace.json",
       "sha256": "0c6525475ad2e4ac6acb90a4c4ad4f2875d3c1c77d74134d3af238c77082c583"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot_fakeScopedPackage.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot_fakeScopedPackage.trace.json",
       "sha256": "fbb52470b402bdd3ab72acd2e9fda601d93a44611f71836be01f1283382a5dda"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot_mainFieldInSubDirectory.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/moduleResolution_packageJson_yesAtPackageRoot_mainFieldInSubDirectory.trace.json",
       "sha256": "13c59846e71e2eb03ac61cdafc1a41f73a395512b768bd8adb314e2d040b95a8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeColonModuleResolution.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeColonModuleResolution.trace.json",
       "sha256": "7e96b0a9e42a829532d4f331065f873ed47a40e610a72bf3ac67cb4ed519ff2a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeColonModuleResolution2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeColonModuleResolution2.trace.json",
       "sha256": "4dfd4fcdaaccbb34db6ef1fec48604f4ed01e33fdbdd0c514956bc791a3066b3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeModulesPackageImportsRootWildcard.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeModulesPackageImportsRootWildcard.trace.json",
       "sha256": "d5bde8cb84318c73031b39ef985d396ef13fbc4e3430d53b57c0f4cb09be8e38"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeModulesPackageImportsRootWildcardNode16.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeModulesPackageImportsRootWildcardNode16.trace.json",
       "sha256": "2f09178208fe09ac1855453bb453763249e723f2a3f303624c673a6fa5af4c3c"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeNextModuleResolution1.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeNextModuleResolution1.trace.json",
       "sha256": "33462d88ec66b9b1a734efeb9b7bb786be3476ffc4e668d3771fde3dada6140d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/nodeNextModuleResolution2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/nodeNextModuleResolution2.trace.json",
       "sha256": "112c3a9b0b1a2e7f89849231155f4336fd12aabb7f8e4f4e680ed15ea8339561"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/pathMappingBasedModuleResolution6_classic.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/pathMappingBasedModuleResolution6_classic.trace.json",
       "sha256": "7cb3a6cf97a23c8161c80e3c1bf813c1db8d15c7780b0f22aa45f6e6253925d7"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/pathMappingBasedModuleResolution6_node.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/pathMappingBasedModuleResolution6_node.trace.json",
       "sha256": "8affafa24de67e93a7cd06a172727e8c1de448a79817d0a8b50e9da231edabbc"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/pathsAliasTrailingSlashConflictWithAtTypes.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/pathsAliasTrailingSlashConflictWithAtTypes.trace.json",
       "sha256": "b143d621fc400561f68e564b322fe0890831ff9c9e3f77d281e62abba66b6c95"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/pathsValidation5.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/pathsValidation5.trace.json",
       "sha256": "86316e46f2d58fa416d53b5ddfe9e9b884d290cbe05611c4e31b158a7f631b79"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/reactJsxReactResolvedNodeNext.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/reactJsxReactResolvedNodeNext.trace.json",
       "sha256": "cbae7ff4f2dfd53857a682c21237aba74cc7d59111c085d761258819856b5208"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/reactJsxReactResolvedNodeNextEsm.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/reactJsxReactResolvedNodeNextEsm.trace.json",
       "sha256": "ad6b6a1d301a5b238ba87341b9db0ae0a7e9e775f170ca96191d94613226850d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveScopedPackageCustomTypeRoot.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveScopedPackageCustomTypeRoot.trace.json",
       "sha256": "4c85fd11c8d00b404bb45c13ae4ec92cde8bc8c7b22f253c50302fbc81a71902"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveTrailingSlashName.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveTrailingSlashName.trace.json",
       "sha256": "917199bd90acf1f1ebdd45846572f296a7e52ae5ecc17e6ccc614093df5ffafa"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveWithFailedFromTypeRoot.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveWithFailedFromTypeRoot.trace.json",
       "sha256": "0955fdb27e1224d4fd1126559ebf161eb2b29e5dd08a6b79b1cfc0d3bd3e67ba"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveWithTypeAsFile.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectiveWithTypeAsFile.trace.json",
       "sha256": "4c5d54947b23cf6d240b3add363255f9cf11f8a117e3d5ef2b51d315077d476d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives1.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives1.trace.json",
       "sha256": "0decea6800c6eaabe90851dd0370de3710b5cfd4e025a929543d45847247cbe9"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives10.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives10.trace.json",
       "sha256": "4b5165300ea1c23b9d4469b56d122da5e3d39b0001e963fcb523ec7a78886794"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives13.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives13.trace.json",
       "sha256": "79d44fa4ae100528e6ece22bb12b3e512dc4a489feee6819e8643a733d809a7d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives2.trace.json",
       "sha256": "6ad6087fb1b809710d7b14983b00cf78fedc1337b056b6777dfeec66066da656"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives3.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives3.trace.json",
       "sha256": "0decea6800c6eaabe90851dd0370de3710b5cfd4e025a929543d45847247cbe9"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives4.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives4.trace.json",
       "sha256": "0decea6800c6eaabe90851dd0370de3710b5cfd4e025a929543d45847247cbe9"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives5.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives5.trace.json",
       "sha256": "79d44fa4ae100528e6ece22bb12b3e512dc4a489feee6819e8643a733d809a7d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives6.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives6.trace.json",
       "sha256": "c09ad33ea84adbf8ed0c60a50d2b9a5fd70730471c0046d46c95da01df0b4a34"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives7.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives7.trace.json",
       "sha256": "0decea6800c6eaabe90851dd0370de3710b5cfd4e025a929543d45847247cbe9"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives8.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives8.trace.json",
       "sha256": "1da344c4a5695034792b2811895258138a58a5ae727930108cbb73e5db455479"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives9.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeReferenceDirectives9.trace.json",
       "sha256": "3feab089a937ff4aa58976b25fe6643a866b6af3c3a44314c7b2c5abe49cbd99"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeRootsFromMultipleNodeModulesDirectories.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeRootsFromMultipleNodeModulesDirectories.trace.json",
       "sha256": "00bfd6b1062aa07680066878e956c4f4d447f6175490aa5d0ffa211a0e093dac"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/compiler/typeRootsFromNodeModulesInParentDirectory.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/compiler/typeRootsFromNodeModulesInParentDirectory.trace.json",
       "sha256": "d01aa97d47497363f826a44b6164f072a9e7b253ae3d7ca36f41a91d3e5e1748"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerCommonJS.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerCommonJS.trace.json",
       "sha256": "b5003ef4fae8f7142d4e4ee292e7c95fb2dc3f44515f1ea295feb88e3cf2cccd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerConditionsExcludesNode(module=esnext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerConditionsExcludesNode(module=esnext).trace.json",
       "sha256": "19f4e0bb0f9279bb290ea63fb6570564fee92308a0f57117b1563dcc51082ed7"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerConditionsExcludesNode(module=preserve).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerConditionsExcludesNode(module=preserve).trace.json",
       "sha256": "19f4e0bb0f9279bb290ea63fb6570564fee92308a0f57117b1563dcc51082ed7"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node18,moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node18,moduleresolution=bundler).trace.json",
       "sha256": "c6cd557ce320fea780f166cb26f3eb676cb05f8b025c2d2b413fb4869b0a790d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node18,moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node18,moduleresolution=nodenext).trace.json",
       "sha256": "ddccb92ab403dded02c0c2d66d6ff149dac5029cc73e6c1d14c9a16497d6c5e3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node20,moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node20,moduleresolution=bundler).trace.json",
       "sha256": "c6cd557ce320fea780f166cb26f3eb676cb05f8b025c2d2b413fb4869b0a790d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node20,moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=node20,moduleresolution=nodenext).trace.json",
       "sha256": "90dc6fa1cab9a9030bf99136429df4e6954deefecc3f78836f903e2a235144a5"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=nodenext,moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=nodenext,moduleresolution=bundler).trace.json",
       "sha256": "c6cd557ce320fea780f166cb26f3eb676cb05f8b025c2d2b413fb4869b0a790d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=nodenext,moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerDirectoryModule(module=nodenext,moduleresolution=nodenext).trace.json",
       "sha256": "90dc6fa1cab9a9030bf99136429df4e6954deefecc3f78836f903e2a235144a5"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=false,noemit=false).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=false,noemit=false).trace.json",
       "sha256": "1b303e27942c841bd0f84f0c95d13b854e8d55a96d1bde6c7e35f9da22cb7ca8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=false,noemit=true).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=false,noemit=true).trace.json",
       "sha256": "1b303e27942c841bd0f84f0c95d13b854e8d55a96d1bde6c7e35f9da22cb7ca8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=true,noemit=false).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=true,noemit=false).trace.json",
       "sha256": "1b303e27942c841bd0f84f0c95d13b854e8d55a96d1bde6c7e35f9da22cb7ca8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=true,noemit=true).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerImportTsExtensions(allowimportingtsextensions=true,noemit=true).trace.json",
       "sha256": "1b303e27942c841bd0f84f0c95d13b854e8d55a96d1bde6c7e35f9da22cb7ca8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerNodeModules1(module=esnext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerNodeModules1(module=esnext).trace.json",
       "sha256": "dc08874f9b00ba700c5b16983bdde70cc4c738d71c548cc182a3ed1d1ab90045"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerNodeModules1(module=preserve).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerNodeModules1(module=preserve).trace.json",
       "sha256": "dc08874f9b00ba700c5b16983bdde70cc4c738d71c548cc182a3ed1d1ab90045"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerRelative1(module=esnext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerRelative1(module=esnext).trace.json",
       "sha256": "d762e8a261a61d3620fb38d484f51633a644419748a25e0a98c798a993bcd5a8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/bundlerRelative1(module=preserve).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/bundlerRelative1(module=preserve).trace.json",
       "sha256": "d762e8a261a61d3620fb38d484f51633a644419748a25e0a98c798a993bcd5a8"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsRequireDefaultFallback.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsRequireDefaultFallback.trace.json",
       "sha256": "553176e8f369361279fdc739bc725c307c82e2543f6ae4a0c061f76506319815"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=bundler).trace.json",
       "sha256": "2f40933a7ca3313c31cee2fc1d6a7418279334ee8bd33efcfb8e9b99074de307"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=node16).trace.json",
       "sha256": "b5b1f49a79465464c480066cf6d5d544bf0ca35efe157fe1f6c7de3a60f77416"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallback(moduleresolution=nodenext).trace.json",
       "sha256": "63bb6b59620cd894fe3e96785c91687c18511dc4a5b999ae916bea69a3b0b0ba"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNodeNext.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNodeNext.trace.json",
       "sha256": "258ae10af0c580d96fe7717b69ab2d6824a4048bb62e19751589c9725b1ef2d1"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=bundler).trace.json",
       "sha256": "dca4f21c848b9c5b9da6d155d7d9b267eb0c68c66e552d9047e85dc6a52ed783"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=node16).trace.json",
       "sha256": "1f9d62acd11f9daa8489ec9e81e4b9738f97628496f62030c0d5890871063c1d"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/conditionalExportsResolutionFallbackNull(moduleresolution=nodenext).trace.json",
       "sha256": "9ab27a27036de7279d6becdd71acf555a669e5f73cfd6a2c930314f4d4d516c7"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/customConditions(resolvepackagejsonexports=false).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/customConditions(resolvepackagejsonexports=false).trace.json",
       "sha256": "7a5bdffb0a4f37d4fd796f508e39f83be97ca05a27c5547113af4d277c606708"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/customConditions(resolvepackagejsonexports=true).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/customConditions(resolvepackagejsonexports=true).trace.json",
       "sha256": "07fbc9a0b7cf80a4448fc445a615b661ecaba6efbbcd7805e1efa7b3db531c16"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-1.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-1.trace.json",
       "sha256": "56adb99186ec2e0809ca2c987ce9746383b3586b899e17c78c84ba531ae19113"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-10.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-10.trace.json",
       "sha256": "57822e6a635a2aef3f3453b7f06ed9d4bdd972feaa1b38ea35a68c491d2f5026"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-11.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-11.trace.json",
       "sha256": "04616202752650ae32f014d1cb6d1b4c965ea5c8a69fcbd93de709dbee84b548"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-12.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-12.trace.json",
       "sha256": "30d3771a0fbbcfb52155880cde45a1dd13713deb1d89b11269938bb0d05bc39c"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-13.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-13.trace.json",
       "sha256": "b22a11b6a1a4f8ff95493e363718fe525dc383f8c606bea46fdfeda668196e88"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-14.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-14.trace.json",
       "sha256": "b22a11b6a1a4f8ff95493e363718fe525dc383f8c606bea46fdfeda668196e88"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-15.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-15.trace.json",
       "sha256": "5c3f8dc74349cacac67882892307f9f1cb42d60660b9e8bf99a53cef418053bf"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-2.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-2.trace.json",
       "sha256": "0a0826d4f01109efbe125ac0051abcb750b2267c6a9d584990501e98375e2b16"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-3.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-3.trace.json",
       "sha256": "90b04285490be609694b7c0a7becaaf6e4390032b76c2060b0fbfe8dde60a3b4"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-4.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-4.trace.json",
       "sha256": "77f5edf7fa48aa0290ddf97b824f6415ad8625c3908440c035ee37dd7f1d1218"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-5.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-5.trace.json",
       "sha256": "515b9170795a70b5580f80c5876666f2f6e16efedb8e402a104104d53bf50cbd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-6.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-6.trace.json",
       "sha256": "6e767fe4dd29c9d9c917fa10c1e1ffacdef98e8bb8948c13b40bd8d3422c4c94"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-7.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-7.trace.json",
       "sha256": "43482020760a39dba5c77792ce8c6e506129b5ec966fa92c6c316c2387d33360"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-8.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-8.trace.json",
       "sha256": "1fcf0a6b570384c618f013ac1b7938886614ab8aadf2440d63eb18c9c41ab1dd"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/library-reference-scoped-packages.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/library-reference-scoped-packages.trace.json",
       "sha256": "0ec882b0ff6b97fc52bee3ee43ba91c59589d1f59a110e86b5f33327953467be"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/moduleResolutionWithExtensions.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/moduleResolutionWithExtensions.trace.json",
       "sha256": "979cc948eb44445f1e3941d0f341e5437f5b140c63f98f73755e72b42af36473"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=bundler).trace.json",
       "sha256": "c4c4bbcc86f4a704360fabe9d2c4b30b15784b853d36bcd38d073c0194a9d7a3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=node16).trace.json",
       "sha256": "016afc11f3ffb664065dcbcc265be2f28ad421897a3b94994f216c964c58deb2"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nestedPackageJsonRedirect(moduleresolution=nodenext).trace.json",
       "sha256": "19342c1e380682171035abe351f98aff9717e7c9fef591b0a1f01a34c870040f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/node10IsNode_node10.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/node10IsNode_node10.trace.json",
       "sha256": "f851f7b57f93a22729ab6fa44e5b4caeff03cf5c7220e3de85c9e3eee4494011"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesAtTypesPriority.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesAtTypesPriority.trace.json",
       "sha256": "09ce9e0972e27c47755c55de7d13ce05c93275decf0d5c1fbec57b1f013a28ee"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node16).trace.json",
       "sha256": "52d91712843771691ad0aeaa2752bea52fbcc1208fbe092009be05cc2de38b6a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node18).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node18).trace.json",
       "sha256": "52d91712843771691ad0aeaa2752bea52fbcc1208fbe092009be05cc2de38b6a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node20).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=node20).trace.json",
       "sha256": "98ab91495a2d11f449555d91b9cad9faf28bc6b1c33a2da0f31d0dafcbc66f6a"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesExportsBlocksTypesVersions(module=nodenext).trace.json",
       "sha256": "14e244c616810a308b1a8531f9082ce67338204c14ecb1c64ba7df27b360df8f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node16).trace.json",
       "sha256": "de77a1772dd3ee855762c1550dcff2339f112224121ea3293e9433837cbc4a0b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node18).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node18).trace.json",
       "sha256": "de77a1772dd3ee855762c1550dcff2339f112224121ea3293e9433837cbc4a0b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node20).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=node20).trace.json",
       "sha256": "de77a1772dd3ee855762c1550dcff2339f112224121ea3293e9433837cbc4a0b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImports(module=nodenext).trace.json",
       "sha256": "bcc390de3dcae93afdddaf0260d9d362980420322c17c4e3346a1a5f559e2933"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImportsRootWildcardNode16_promoted.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImportsRootWildcardNode16_promoted.trace.json",
       "sha256": "2f09178208fe09ac1855453bb453763249e723f2a3f303624c673a6fa5af4c3c"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImportsRootWildcard_promoted.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackageImportsRootWildcard_promoted.trace.json",
       "sha256": "d5bde8cb84318c73031b39ef985d396ef13fbc4e3430d53b57c0f4cb09be8e38"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node16).trace.json",
       "sha256": "306aa37595e0f4fecc9224b954fb34663fb95578b012b096ed4b9fe1243f65c0"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node18).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node18).trace.json",
       "sha256": "306aa37595e0f4fecc9224b954fb34663fb95578b012b096ed4b9fe1243f65c0"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node20).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=node20).trace.json",
       "sha256": "8ed2fd7db7cf39a75e37eaffc6c76b6fe6705e19b86cac832f37607e88ff9577"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=nodenext).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/nodeModulesPackagePatternExportsTrailers(module=nodenext).trace.json",
       "sha256": "897864e1e86f0f444cc148539f5070acf16912e1f3f7d33f80f952161eca577f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/packageJsonMain.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/packageJsonMain.trace.json",
       "sha256": "8893aa28017c30d7890aa73cc9c497ef5b77c72a820451e9799067a515f33a7e"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/packageJsonMain_isNonRecursive.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/packageJsonMain_isNonRecursive.trace.json",
       "sha256": "ec1fde9a922d777f24c8a236b26f6faec54f95ae87c304db164379327ea2a966"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/resolutionModeCache.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/resolutionModeCache.trace.json",
       "sha256": "4933c6e311fac670a83cef4820b3729bfef0c091af0afce273220f58a21aaf17"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/resolvesWithoutExportsDiagnostic1(moduleresolution=bundler).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/resolvesWithoutExportsDiagnostic1(moduleresolution=bundler).trace.json",
       "sha256": "f3563270cd46342ee548e1bbac92562cda5dfcd7599c71843d6ac9896d217cea"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/resolvesWithoutExportsDiagnostic1(moduleresolution=node16).trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/resolvesWithoutExportsDiagnostic1(moduleresolution=node16).trace.json",
       "sha256": "6ec6eee784a855ea6df004f5f7be4c9b8e2037f099bc1cebfd63f271a5a8f6da"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/scopedPackages.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/scopedPackages.trace.json",
       "sha256": "18bce6155b99ae0d575b904c906e85c572381631023657878a268c94a743a498"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/selfNameModuleAugmentation.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/selfNameModuleAugmentation.trace.json",
       "sha256": "34709cbb4566a363f80133ed7355a2807f06d7047c233f083d3e1af7d64d512b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersions.ambientModules.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersions.ambientModules.trace.json",
       "sha256": "bbc2c6df0de3f05fd20ead6b02e7a7d5024318b501d314bba5641354d0c38cb0"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersions.multiFile.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersions.multiFile.trace.json",
       "sha256": "e615116df4f06f999878ca270cc98a1f76d0e20baef5d6ce8056342f04382095"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.ambient.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.ambient.trace.json",
       "sha256": "bbc2c6df0de3f05fd20ead6b02e7a7d5024318b501d314bba5641354d0c38cb0"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFile.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFile.trace.json",
       "sha256": "e615116df4f06f999878ca270cc98a1f76d0e20baef5d6ce8056342f04382095"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFileBackReferenceToSelf.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFileBackReferenceToSelf.trace.json",
       "sha256": "76cde75ced7d0007db9ae9a4afa6829bb4281b057712e45c088d3a3c09153730"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFileBackReferenceToUnmapped.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typesVersionsDeclarationEmit.multiFileBackReferenceToUnmapped.trace.json",
       "sha256": "f043679cbdc14cdc07886323c4aa3f42e5fa80e8369ea7746bfd0d4e4e57ac5b"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typingsLookup1.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typingsLookup1.trace.json",
       "sha256": "6d67cc991b7464d78d57c108b68d164df1c8c430b4c6602e3b620f2907f4fc5e"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typingsLookup3.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typingsLookup3.trace.json",
       "sha256": "de1b4874c60856fedd3b4f9e8e88a3f8428cb559be0d370950b5a6a051bd44ab"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/baselines/reference/conformance/typingsLookup4.trace.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/baselines/reference/conformance/typingsLookup4.trace.json",
       "sha256": "e9672e832a28c61e4f1310d04d961fa05fdc700e412ff5069805fc8ef2b975ec"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/diagnosticMessages.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler/diagnosticMessages.json",
       "sha256": "21a229f8ce2636dda83a3579e26b8621c8767521dde2e9a67384cca2f4855905"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/tsconfig.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler/tsconfig.json",
       "sha256": "6330d03c8b8cc75a7beb0ba4279d64a71a5e71f0b17b2a2484c12dfc65eee90f"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/fixtures/packagejson/date-fns.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/fixtures/packagejson/date-fns.json",
       "sha256": "5dff84cb05aecd439da25148b4221e748201becd4e3a06b3e863d2c859a043d3"
     },
     {
-      "path": "cohere/libraries/typescript/tsc/testdata/fixtures/tsconfig-base.json",
+      "path": "cohere/libraries/typescript_go/tsc/testdata/fixtures/tsconfig-base.json",
       "sha256": "ac1ad7dfda5fcb3abd48a6eaf0142f754ae8dc6fe5538bb17c68166e85c9af37"
     },
     {

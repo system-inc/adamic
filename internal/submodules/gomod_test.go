@@ -24,11 +24,11 @@ const goModToday = "module github.com/system-inc/adamic\n\ngo 1.25\n\n" +
 	"\tgithub.com/microsoft/TypeScript/tsc/shim/vfs/osvfs => ./cohere/TypeScript-shim/vfs/osvfs\n" +
 	")\n\nrequire (\n\tgithub.com/system-inc/cohere v0.0.0\n\tgithub.com/microsoft/TypeScript/tsc/shim/parser v0.0.0\n)\n"
 
-// goModMoved is the same go.mod after the move: TypeScript under libraries/typescript and the shims under
+// goModMoved is the same go.mod after the move: TypeScript under libraries/typescript_go and the shims under
 // libraries/typescript_shim.
 var goModMoved = strings.NewReplacer(
 	"./cohere/TypeScript/",
-	"./cohere/libraries/typescript/",
+	"./cohere/libraries/typescript_go/",
 	"./cohere/TypeScript-shim/",
 	"./cohere/libraries/typescript_shim/",
 ).Replace(goModToday)
@@ -172,7 +172,7 @@ func TestReplacementDirectoryFindsTheShimInBothLayouts(test *testing.T) {
 			"github.com/system-inc/cohere":                       "./cohere",
 		}},
 		{"after the move", goModMoved, map[string]string{
-			"github.com/microsoft/TypeScript/tsc":                "./cohere/libraries/typescript/tsc",
+			"github.com/microsoft/TypeScript/tsc":                "./cohere/libraries/typescript_go/tsc",
 			"github.com/microsoft/TypeScript/tsc/shim/parser":    "./cohere/libraries/typescript_shim/parser",
 			"github.com/microsoft/TypeScript/tsc/shim/vfs/osvfs": "./cohere/libraries/typescript_shim/vfs/osvfs",
 			"github.com/system-inc/cohere":                       "./cohere",

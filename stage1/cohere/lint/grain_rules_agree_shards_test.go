@@ -132,7 +132,7 @@ func TestRulesAgreeLoweringCacheKey(test *testing.T) {
 		"internal/lower/lower.go",
 		"internal/native_runtime/c/heap.h",
 		"internal/load/prelude.d.ts",
-		"cohere/libraries/typescript/tsc/checker.go",
+		"cohere/libraries/typescript_go/tsc/checker.go",
 	}
 	write := func(name, content string) {
 		path := filepath.Join(root, name)

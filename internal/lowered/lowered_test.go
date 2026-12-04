@@ -229,7 +229,7 @@ func TestTheKeyLeavesOutNativeAndJavaScript(test *testing.T) {
 		"internal/lower/lower.go",
 		"internal/ir/gob.go",
 		"internal/load/prelude.d.ts",
-		"cohere/libraries/typescript/tsc/internal/bundled/libs/lib.es2024.d.ts",
+		"cohere/libraries/typescript_go/tsc/internal/bundled/libs/lib.es2024.d.ts",
 		"internal/lowered/lowered.go",
 	} {
 		if !slices.Contains(inputs.Files, want) {
@@ -580,7 +580,7 @@ func TestTheLibrariesAndThePreludeAreInTheBinary(test *testing.T) {
 		"internal/load/prelude_node.d.ts",
 		"internal/load/host_axioms.json",
 		"internal/load/node_types/node_modules/@types/node/index.d.ts",
-		"cohere/libraries/typescript/tsc/internal/bundled/libs/lib.es2024.d.ts",
+		"cohere/libraries/typescript_go/tsc/internal/bundled/libs/lib.es2024.d.ts",
 	} {
 		if !slices.Contains(lowering.files, embedded) {
 			test.Errorf("%s, embedded in the lowering, isn't among the key's files", embedded)

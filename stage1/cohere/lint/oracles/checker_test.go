@@ -22,7 +22,7 @@ func TestCheckerAnswerMatchesLiveOracle(test *testing.T) {
 		test.Fatal(readError)
 	}
 	fixture, readError := os.ReadFile(
-		filepath.Join(repository, "cohere/libraries/typescript/tsc/testdata/fixtures/compiler/checker.ts"),
+		filepath.Join(repository, "cohere/libraries/typescript_go/tsc/testdata/fixtures/compiler/checker.ts"),
 	)
 	if readError != nil {
 		test.Fatal(readError)

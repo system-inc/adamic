@@ -80,7 +80,7 @@ func parseOracle(test *testing.T) string {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	virtual := filepath.Join(root, "cohere/libraries/typescript/tsc/adamic_stage1_parse_oracle.go")
+	virtual := filepath.Join(root, "cohere/libraries/typescript_go/tsc/adamic_stage1_parse_oracle.go")
 	replacement := filepath.Join(root, "stage1/cohere/parse/testdata/go_parse.go.txt")
 	data, encodeError := json.Marshal(map[string]any{"Replace": map[string]string{virtual: replacement}})
 	if encodeError != nil {
@@ -92,7 +92,7 @@ func parseOracle(test *testing.T) string {
 	}
 	return build_cache.GoBuildIn(
 		test,
-		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_go/tsc",
 		"oracle",
 		"./adamic_stage1_parse_oracle.go",
 		[]string{"-pgo=off", "-overlay=" + overlay},

@@ -151,7 +151,7 @@ func collectInlineCorpus(test *testing.T) inlineCorpusData {
 	}, patterns)
 	typeScriptPaths := corpus_files.Upstream(
 		test,
-		filepath.Join(root, "cohere/libraries/typescript"),
+		filepath.Join(root, "cohere/libraries/typescript_go"),
 		corpus_files.TypeScriptGoCommit,
 		[]string{
 			".github",

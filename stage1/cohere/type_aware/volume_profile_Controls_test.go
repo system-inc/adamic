@@ -74,9 +74,9 @@ var typeAwareCompilerFiles = []string{
 	"cohere/internal",
 	"cohere/policy",
 	"cohere/rule_runner",
-	"cohere/libraries/typescript/tsc/internal",
-	"cohere/libraries/typescript/tsc/go.mod",
-	"cohere/libraries/typescript/tsc/go.sum",
+	"cohere/libraries/typescript_go/tsc/internal",
+	"cohere/libraries/typescript_go/tsc/go.mod",
+	"cohere/libraries/typescript_go/tsc/go.sum",
 	"cohere/libraries/typescript_shim",
 }
 

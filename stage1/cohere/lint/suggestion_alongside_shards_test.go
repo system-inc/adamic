@@ -104,7 +104,7 @@ func suggestionAlongsidePrepare(test *testing.T) {
 	inputs := build_cache.Inputs{Name: "suggestion-alongside-lowered-v2", Files: []string{
 		"stage1/cohere/lint",
 		"internal",
-		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_go/tsc",
 		"cohere/libraries/typescript_shim",
 		"cohere/go.mod",
 		"cohere/go.sum",

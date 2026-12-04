@@ -245,10 +245,10 @@ func emittedMismatchInputs(test *testing.T) []string {
 		"stage1/cohere/lint/registry",
 		"internal",
 		"go.mod",
-		"cohere/libraries/typescript/tsc/internal",
+		"cohere/libraries/typescript_go/tsc/internal",
 		"cohere/libraries/typescript_shim",
-		"cohere/libraries/typescript/tsc/go.mod",
-		"cohere/libraries/typescript/tsc/go.sum",
+		"cohere/libraries/typescript_go/tsc/go.mod",
+		"cohere/libraries/typescript_go/tsc/go.sum",
 		"cohere/modules/static_single_assignment",
 		"cohere/modules/mutation_aliasing",
 	}

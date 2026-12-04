@@ -368,7 +368,7 @@ func cssParserCacheInputs(test *testing.T, inputs ParserProductInputs) build_cac
 		}
 	}
 	// A lowering build runs the compiler linked into this test binary. Its key names the compiler by its sources (the
-	// internal/ and cohere/libraries/typescript directories, go.mod, the Go release) rather than by this binary's
+	// internal/ and cohere/libraries/typescript_go directories, go.mod, the Go release) rather than by this binary's
 	// bytes, which differ wherever the test binary was built, so Workshop's product and a runner's ask are one key
 	// (#nm31pcn).
 
@@ -688,12 +688,12 @@ func ComparisonOracle(test *testing.T, printer bool) string {
 			Files: []string{
 				"stage1/cohere/css/testdata/" + side,
 				"cohere/internal",
-				"cohere/libraries/typescript/tsc",
+				"cohere/libraries/typescript_go/tsc",
 				"cohere/libraries/typescript_shim",
 				"cohere/go.mod",
 				"cohere/go.sum",
-				"cohere/libraries/typescript/tsc/go.mod",
-				"cohere/libraries/typescript/tsc/go.sum",
+				"cohere/libraries/typescript_go/tsc/go.mod",
+				"cohere/libraries/typescript_go/tsc/go.sum",
 			},
 			Flags: []string{
 				"go test -c " + strings.Join(build_cache.ReproducibleGoFlags(), " "),

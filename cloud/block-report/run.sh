@@ -65,8 +65,8 @@ typescriptCommit=$(sed -n 's/^const TypeScriptGoCommit = "\([0-9a-f]\{40\}\)"$/\
 [ "${#typescriptCommit}" = 40 ] || { echo "block-report: internal/corpus_files/files.go names no TypeScriptGoCommit, so nothing ran"; exit 64; }
 echo "block-report: the tree at $sha, as laid: $([ -e .git ] && echo "a checkout" || echo "an archive with no .git")"
 
-# cohere/libraries/typescript: go.mod replaces github.com/microsoft/TypeScript/tsc with
-# ./cohere/libraries/typescript/tsc and go.work uses it, so an empty directory fails every go command at module load.
+# cohere/libraries/typescript_go: go.mod replaces github.com/microsoft/TypeScript/tsc with
+# ./cohere/libraries/typescript_go/tsc and go.work uses it, so an empty directory fails every go command at module load.
 # Lay it from root's mirror, read only, or stop here. Its path is the one cohere's own .gitmodules names, read by the
 # preamble's cohere_typescript_path, so it follows cohere when cohere moves it.
 

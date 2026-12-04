@@ -18,7 +18,7 @@ const cohereTodayGitmodules = "[submodule \"TypeScript\"]\n\tpath = TypeScript\n
 
 // cohereMovedGitmodules is cohere's .gitmodules after the move, as its libraries branch writes it: the section keeps
 // its name while its path moves, and go-types joins it under libraries/go, named by its path.
-const cohereMovedGitmodules = "[submodule \"TypeScript\"]\n\tpath = libraries/typescript\n" +
+const cohereMovedGitmodules = "[submodule \"TypeScript\"]\n\tpath = libraries/typescript_go\n" +
 	"\turl = https://github.com/system-inc/TypeScript.git\n\tbranch = adamic\n" +
 	"[submodule \"libraries/go/go-types\"]\n\tpath = libraries/go/go-types\n\turl = https://github.com/system-inc/go-types.git\n\tbranch = go1.27.4\n"
 
@@ -65,7 +65,7 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 			[]Submodule{{Name: "cohere", Path: "cohere", Url: "https://github.com/system-inc/cohere.git"}},
 		},
 		{"cohere moved", cohereMovedGitmodules, []Submodule{
-			{Name: "TypeScript", Path: "libraries/typescript", Url: "https://github.com/system-inc/TypeScript.git"},
+			{Name: "TypeScript", Path: "libraries/typescript_go", Url: "https://github.com/system-inc/TypeScript.git"},
 			{
 				Name: "libraries/go/go-types",
 				Path: "libraries/go/go-types",
@@ -110,7 +110,7 @@ func TestGitmodulesParseReadsGitsGrammar(test *testing.T) {
 		{
 			"a path cleaned",
 			"[submodule \"a\"]\n\tpath = ./libraries//typescript/\n",
-			[]Submodule{{Name: "a", Path: "libraries/typescript"}},
+			[]Submodule{{Name: "a", Path: "libraries/typescript_go"}},
 		},
 		{
 			"value escapes",
@@ -194,24 +194,24 @@ func TestSubmodulePathFindsTypeScriptBeforeTheMove(test *testing.T) {
 	}
 }
 
-// After the move, the same name finds TypeScript at cohere/libraries/typescript, go-types beside it under
+// After the move, the same name finds TypeScript at cohere/libraries/typescript_go, go-types beside it under
 // libraries/go is found by its own name, and typescript-go's own submodule, a third depth, by its name, each path
 // joined through every enclosing submodule's. Read reports each one's depth and the file that declares it. Mutants:
 // Find matching a submodule's url where it should match its name, red on every lookup; a nested path left unjoined
-// (TypeScript at libraries/typescript); a submodule's own .gitmodules unread (go-types absent).
+// (TypeScript at libraries/typescript_go); a submodule's own .gitmodules unread (go-types absent).
 func TestSubmodulePathFindsTypeScriptAfterTheMove(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	writeTree(test, root, map[string]string{
 		".gitmodules":        adamicGitmodules,
 		"cohere/.gitmodules": cohereMovedGitmodules,
-		"cohere/libraries/typescript/.gitmodules": typeScriptGitmodules,
-		"cohere/libraries/go/go-types/":           "",
+		"cohere/libraries/typescript_go/.gitmodules": typeScriptGitmodules,
+		"cohere/libraries/go/go-types/":              "",
 	})
 	for name, want := range map[string]string{
-		"TypeScript":             "cohere/libraries/typescript",
+		"TypeScript":             "cohere/libraries/typescript_go",
 		"libraries/go/go-types":  "cohere/libraries/go/go-types",
-		"_submodules/TypeScript": "cohere/libraries/typescript/_submodules/TypeScript",
+		"_submodules/TypeScript": "cohere/libraries/typescript_go/_submodules/TypeScript",
 	} {
 		got, pathError := Path(root, name)
 		if pathError != nil {
@@ -235,7 +235,7 @@ func TestSubmodulePathFindsTypeScriptAfterTheMove(test *testing.T) {
 		},
 		{
 			Name:     "TypeScript",
-			Path:     "cohere/libraries/typescript",
+			Path:     "cohere/libraries/typescript_go",
 			Url:      "https://github.com/system-inc/TypeScript.git",
 			Depth:    1,
 			Declared: "cohere/.gitmodules",
@@ -249,10 +249,10 @@ func TestSubmodulePathFindsTypeScriptAfterTheMove(test *testing.T) {
 		},
 		{
 			Name:     "_submodules/TypeScript",
-			Path:     "cohere/libraries/typescript/_submodules/TypeScript",
+			Path:     "cohere/libraries/typescript_go/_submodules/TypeScript",
 			Url:      "https://github.com/microsoft/TypeScript.git",
 			Depth:    2,
-			Declared: "cohere/libraries/typescript/.gitmodules",
+			Declared: "cohere/libraries/typescript_go/.gitmodules",
 		},
 	}
 	if !slices.Equal(submodules, want) {
@@ -300,7 +300,7 @@ func TestSubmodulePathRefusesANameTwiceAtOneDepth(test *testing.T) {
 	writeTree(test, oneFile, map[string]string{
 		".gitmodules": adamicGitmodules,
 		"cohere/.gitmodules": cohereTodayGitmodules +
-			"[submodule \"TypeScript\"]\n\tpath = libraries/typescript\n\turl = https://github.com/system-inc/TypeScript.git\n",
+			"[submodule \"TypeScript\"]\n\tpath = libraries/typescript_go\n\turl = https://github.com/system-inc/TypeScript.git\n",
 	})
 	twoFiles := test.TempDir()
 	writeTree(test, twoFiles, map[string]string{
@@ -318,7 +318,7 @@ func TestSubmodulePathRefusesANameTwiceAtOneDepth(test *testing.T) {
 		{oneFile, "TypeScript", []string{
 			`"TypeScript" appears 2 times`,
 			"at cohere/TypeScript (cohere/.gitmodules, depth 1)",
-			"at cohere/libraries/typescript (cohere/.gitmodules, depth 1)",
+			"at cohere/libraries/typescript_go (cohere/.gitmodules, depth 1)",
 		}},
 		{twoFiles, "shared", []string{
 			`"shared" appears 2 times`,

@@ -87,7 +87,7 @@ var lexCorpus = []struct {
 }{
 	{"cohere", corpus_files.CohereCommit, []string{".github/workflows"}},
 	{
-		"cohere/libraries/typescript",
+		"cohere/libraries/typescript_go",
 		corpus_files.TypeScriptGoCommit,
 		[]string{".custom-gcl.yml", ".github", ".golangci.yml", "tools/pipelines"},
 	},

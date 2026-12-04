@@ -5,5 +5,5 @@ toolchain go1.27.1
 use (
 	.
 	./cohere/modules/static_single_assignment
-	./cohere/libraries/typescript/tsc
+	./cohere/libraries/typescript_go/tsc
 )

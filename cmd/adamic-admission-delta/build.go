@@ -175,7 +175,8 @@ func layRevision(root, scratch, sha, name string) (string, func(), error) {
 		}
 		undo = append(undo, undoCohere)
 		// The TypeScript submodule's path is the one the revision's cohere declares, so a revision from before cohere
-		// moved it (cohere/TypeScript) and one after (cohere/libraries/typescript) each lay their own.
+		// moved it (cohere/TypeScript) and ones after (cohere/libraries/typescript, then
+		// cohere/libraries/typescript_go) each lay their own.
 		typeScriptPath, pathError := submodules.Path(tree, "TypeScript")
 		if pathError != nil {
 			cleanup()

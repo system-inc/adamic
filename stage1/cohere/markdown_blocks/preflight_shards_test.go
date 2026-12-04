@@ -320,7 +320,7 @@ func preflightOffComparison(actual, expected auditOutput) error {
 
 func preflightRequiredGaps() map[string]bool {
 	gaps := map[string]bool{
-		"cohere/libraries/typescript/packages/vscode-typescript/README.md": false,
+		"cohere/libraries/typescript_go/packages/vscode-typescript/README.md": false,
 		"cohere/internal/typescript_language/rules/react/conformance/testdata/fixtures/" +
 			"error.todo-hir_fn_type_mismatch_2.expect.md": false,
 		"cohere/internal/typescript_language/rules/react/conformance/testdata/fixtures/" +

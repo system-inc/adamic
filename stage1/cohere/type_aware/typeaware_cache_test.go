@@ -63,7 +63,7 @@ func typeAwareSharedInputs(key string) build_cache.Inputs {
 			"cohere/go.mod",
 			"cohere/go.sum",
 			"cohere/internal",
-			"cohere/libraries/typescript/tsc",
+			"cohere/libraries/typescript_go/tsc",
 		},
 		Flags: append(
 			typeAwareBuildSettings("CC", "CGO_CFLAGS", "CGO_LDFLAGS", "GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED"),

@@ -1,5 +1,5 @@
 // Package submodules finds where cohere keeps its TypeScript submodule and its TypeScript shims at run time, from the
-// files that declare them, so a reader holds before and after cohere moves TypeScript/ to libraries/typescript/ and
+// files that declare them, so a reader holds before and after cohere moves TypeScript/ to libraries/typescript_go/ and
 // TypeScript-shim/ to libraries/typescript_shim/. A path spelled into a reader breaks on the day of the move; a path
 // read from the declaration moves with it.
 //

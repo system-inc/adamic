@@ -58,7 +58,7 @@ func CaseGroup(path string) string {
 	if strings.HasPrefix(path, "generated/") {
 		return "generated"
 	}
-	if strings.HasPrefix(path, "cohere/libraries/typescript/") {
+	if strings.HasPrefix(path, "cohere/libraries/typescript_go/") {
 		return "TypeScript"
 	}
 	if strings.HasPrefix(path, "cohere/") {

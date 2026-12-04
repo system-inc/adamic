@@ -454,18 +454,18 @@ func TestCssNumbersCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
 		keyed := numbersCacheInputs(test, product)
 		linked, baselines := false, false
 		for _, entry := range keyed.Files {
-			linked = linked || covers(entry, "cohere/libraries/typescript/tsc/internal/checker")
-			baselines = baselines || covers(entry, "cohere/libraries/typescript/tsc/testdata")
+			linked = linked || covers(entry, "cohere/libraries/typescript_go/tsc/internal/checker")
+			baselines = baselines || covers(entry, "cohere/libraries/typescript_go/tsc/testdata")
 		}
 		if !linked {
 			test.Errorf(
-				"%s: no Files entry covers cohere/libraries/typescript/tsc/internal/checker, which the compiler links",
+				"%s: no Files entry covers cohere/libraries/typescript_go/tsc/internal/checker, which the compiler links",
 				keyed.Name,
 			)
 		}
 		if baselines {
 			test.Errorf(
-				"%s: a Files entry covers cohere/libraries/typescript/tsc/testdata, baselines nothing links",
+				"%s: a Files entry covers cohere/libraries/typescript_go/tsc/testdata, baselines nothing links",
 				keyed.Name,
 			)
 		}

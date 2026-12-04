@@ -218,7 +218,7 @@ func structureLayoutBuildProduct(test *testing.T, root, target string) structure
 		"stage1/cohere/markdownblocks/testdata/list_probe.ts",
 		"stage1/cohere/markdowninline",
 		"internal",
-		"cohere/libraries/typescript",
+		"cohere/libraries/typescript_go",
 		"cohere/libraries/typescript_shim",
 		"go.mod",
 	}

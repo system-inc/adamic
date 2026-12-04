@@ -56,7 +56,7 @@ func cssPrinterProduct(test *testing.T, variant int) cssExecutable {
 				"cohere/rule_runner",
 				"cohere/go.mod",
 				"cohere/go.sum",
-				"cohere/libraries/typescript/tsc",
+				"cohere/libraries/typescript_go/tsc",
 				"cohere/libraries/typescript_shim",
 				"go.mod",
 				"go.work",

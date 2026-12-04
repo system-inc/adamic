@@ -276,7 +276,7 @@ func testShardsAgreeInputs(test *testing.T, name string) build_cache.Inputs {
 	files := []string{
 		"internal",
 		"cohere/internal",
-		"cohere/libraries/typescript/tsc",
+		"cohere/libraries/typescript_go/tsc",
 		"cohere/libraries/typescript_shim",
 		"cohere/modules/static_single_assignment",
 		"cohere/modules/mutation_aliasing",

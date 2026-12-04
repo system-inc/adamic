@@ -105,7 +105,7 @@ func TestMutantNativeInputsCoverWhatItReads(test *testing.T) {
 	}
 	// tsc whole can't come back: no declared input may hold the submodule's 48,000 baselines.
 	for _, input := range tsprinterCompilerInputs {
-		if baselines := "cohere/libraries/typescript/tsc/testdata"; baselines == input ||
+		if baselines := "cohere/libraries/typescript_go/tsc/testdata"; baselines == input ||
 			strings.HasPrefix(baselines, input+"/") {
 			test.Fatalf("compiler input %s holds %s, which no compiler links", input, baselines)
 		}
@@ -199,7 +199,7 @@ func TestMutantNativeKeyMovesWithTheScanner(test *testing.T) {
 	if scanner == "" {
 		test.Fatal("mutant natives' key names no scanner source, though the parser imports it")
 	}
-	write("cohere/libraries/typescript/README.md", "submodule")
+	write("cohere/libraries/typescript_go/README.md", "submodule")
 	key := func() string {
 		test.Helper()
 		key, keyError := build_cache.Key(root, build_cache.Inputs{Name: "mutant native probe", Files: declared})
@@ -209,15 +209,15 @@ func TestMutantNativeKeyMovesWithTheScanner(test *testing.T) {
 		return key
 	}
 	before := key()
-	write("cohere/libraries/typescript/README.md", "submodule, edited")
+	write("cohere/libraries/typescript_go/README.md", "submodule, edited")
 	if key() != before {
-		test.Fatal("an edit under cohere/libraries/typescript, which no lowering reads, moved the key")
+		test.Fatal("an edit under cohere/libraries/typescript_go, which no lowering reads, moved the key")
 	}
 	write(scanner, scanner+"!")
 	if key() == before {
 		test.Fatalf("a one-byte edit to %s kept the key", scanner)
 	}
-	test.Logf("%s moves the key; cohere/libraries/typescript doesn't", scanner)
+	test.Logf("%s moves the key; cohere/libraries/typescript_go doesn't", scanner)
 }
 
 // compilerInputGaps returns the needed paths no declared path holds, sorted.

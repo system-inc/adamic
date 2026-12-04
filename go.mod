@@ -8,7 +8,7 @@ toolchain go1.27.1
 // typescript-go's internals. They live in the cohere submodule: one checker for both, pinned
 // to cohere's TypeScript submodule commit (see internal/load/pin_test.go), with nothing copied.
 replace (
-	github.com/microsoft/TypeScript/tsc => ./cohere/libraries/typescript/tsc
+	github.com/microsoft/TypeScript/tsc => ./cohere/libraries/typescript_go/tsc
 	github.com/system-inc/cohere => ./cohere
 	github.com/microsoft/TypeScript/tsc/shim/format => ./cohere/libraries/typescript_shim/format
 	github.com/microsoft/TypeScript/tsc/shim/incremental => ./cohere/libraries/typescript_shim/incremental

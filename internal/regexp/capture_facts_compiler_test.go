@@ -27,7 +27,7 @@ func TestCaptureFactsCompilerTable(test *testing.T) {
 		test.Fatal(decodeError)
 	}
 	// The TypeScript submodule's path is read from the .gitmodules files by its name, never spelled here, since cohere
-	// moves TypeScript to libraries/typescript and keeps its name. A refusal stops the test in the reader's words: a
+	// moves TypeScript to libraries/typescript_go and keeps its name. A refusal stops the test in the reader's words: a
 	// guessed path would walk fixtures that aren't the ones cohere declares.
 	// Reads: .gitmodules
 	typeScript, pathError := submodules.Path("../..", "TypeScript")
