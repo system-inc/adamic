@@ -1,7 +1,9 @@
 # Speculative IR field policies
 
-`ir_fields.go` is the explicit exported-field inventory. Each entry names the IR
-owner and field, exact declared type, action, and reason. It is never regenerated
+`ir_fields.go` and its parts beside it (`ir_fields_views.go`,
+`ir_fields_expressions.go`, `ir_fields_library.go`) are the explicit exported-field
+inventory, merged once into `irSpecFields`; a field named in two parts stops the
+generator. Each entry names the IR owner and field, exact declared type, action, and reason. It is never regenerated
 by `make_overlay.py`. `loadGenerator` compares it with the real IR declarations
 before generating an overlay: unnamed fields and changed types fail with the
 field name and source location. Copied policies are also checked recursively
@@ -31,7 +33,7 @@ Private fields retain the single `irPrivateFields` table in `main.go`:
 | BoundaryStringTable.indexes | Started empty                               | The IR rebuilds it from copied Values.                                                                                                                              |
 | GeneratedType.identity      | Share the owning GeneratedType pointer      | Immutable owner identity is compared by pointer. Copying its facade would change identity.                                                                          |
 
-All other exported IR fields are individually named in `ir_fields.go`, with
+All other exported IR fields are individually named in the `ir_fields` files, with
 copied scalar values or deep copies of mutable graphs. Deep traversal uses the
 same private-cache and shared-pointer policies. No mutable private cache is
 retained by a shallow struct assignment.
