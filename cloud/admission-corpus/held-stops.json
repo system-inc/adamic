@@ -185,37 +185,37 @@
             "path": "internal/oracle/testdata/enums_open_never_field.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 5: const unreachable: never = box.value;",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_field"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedField"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_if.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = value;",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_if"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedIf"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_implicit.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 8: switch (other()) {",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_implicit"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedImplicit"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_index.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: const unreachable: never = values[0];",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_index"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedIndex"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_return.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 6: return value;",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_return"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedReturn"
         },
         {
             "path": "internal/oracle/testdata/enums_open_never_update.a",
             "stderr": "adamic: panic: unreachable value 42 for numeric enum SyntaxKind\n",
             "hatch": "language (docs/rulings.md:251, \"Equality and switch against a numeric enum member\", with docs/rulings.md:76, \"A `never`-typed value in code\"), line 5: value++;",
-            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinned_update"
+            "test": "internal/oracle/enums_open_test.go: TestNumericEnumNeverPathsPinnedUpdate"
         },
         {
             "path": "internal/oracle/testdata/find_index_shrinks.a",

@@ -6,11 +6,11 @@
             "internal/oracle TestProduct_NativeRuntimesRelease0",
             "internal/oracle TestProduct_NativeRuntimesCounted0"
         ],
-        "internal/oracle TestProduct_MovesNative_asan": ["internal/oracle TestProduct_MovesSource"],
-        "internal/oracle TestProduct_MovesNative_release": ["internal/oracle TestProduct_MovesSource"],
-        "internal/oracle TestProduct_MovesNative_asan_slabs": ["internal/oracle TestProduct_MovesSource"],
-        "internal/oracle TestProduct_MovesNative_tsan": ["internal/oracle TestProduct_MovesSource"],
-        "internal/oracle TestProduct_MovesNative_malloc": ["internal/oracle TestProduct_MovesSource"],
+        "internal/oracle TestProduct_MovesNativeAsan": ["internal/oracle TestProduct_MovesSource"],
+        "internal/oracle TestProduct_MovesNativeRelease": ["internal/oracle TestProduct_MovesSource"],
+        "internal/oracle TestProduct_MovesNativeAsanSlabs": ["internal/oracle TestProduct_MovesSource"],
+        "internal/oracle TestProduct_MovesNativeTsan": ["internal/oracle TestProduct_MovesSource"],
+        "internal/oracle TestProduct_MovesNativeMalloc": ["internal/oracle TestProduct_MovesSource"],
         "internal/oracle TestProduct_MovesCounted_Control": [
             "internal/oracle TestProduct_MovesSource",
             "internal/oracle TestProduct_NativeRuntimesCounted0",
@@ -322,7 +322,7 @@
             "stage1/cohere/estree/oracles TestProduct_RecoveryMutantsAnswer"
         ],
         "stage1/cohere/estree TestProduct_EstreeFindsScalarEdgesOracle": [
-            "stage1/cohere/estree/oracles TestProduct_scalar_edges_go_oracle"
+            "stage1/cohere/estree/oracles TestProduct_ScalarEdgesGoOracle"
         ],
         "stage1/cohere/estree TestProduct_EstreeFindsSyntaxMutantsGoOracle": [
             "stage1/cohere/estree/oracles TestProduct_SyntaxMutantsGoOracle"
@@ -364,7 +364,7 @@
             "stage1/cohere/estree/oracles TestProduct_EstreeGoOracle"
         ],
         "stage1/cohere/estree/oracles TestProduct_RecoveryMutantsAnswer": [
-            "stage1/cohere/estree/oracles TestProduct_scalar_edges_go_oracle"
+            "stage1/cohere/estree/oracles TestProduct_ScalarEdgesGoOracle"
         ],
         "stage1/cohere/estree/oracles TestProduct_SyntaxMutantsGoOracle": [
             "stage1/cohere/estree/oracles TestProduct_EstreeGoOracle"
@@ -445,9 +445,9 @@
         ],
         "stage1/cohere/lint TestProduct_LintFindsGoOracle": ["stage1/cohere/lint/oracles TestProduct_LintGoOracle"],
         "stage1/cohere/lint TestProduct_LintFindsJsxMembership": [
-            "stage1/cohere/lint/oracles TestProduct_jsx_membership"
+            "stage1/cohere/lint/oracles TestProduct_JsxMembership"
         ],
-        "stage1/cohere/lint TestProduct_LintFindsJsxParser": ["stage1/cohere/lint/oracles TestProduct_jsx_parser"],
+        "stage1/cohere/lint TestProduct_LintFindsJsxParser": ["stage1/cohere/lint/oracles TestProduct_JsxParser"],
         "stage1/cohere/lint TestProduct_LintFindsProfileOracleOutputs": [
             "stage1/cohere/lint/oracles TestProduct_ProfileCompilationOracleOutputs"
         ],
@@ -481,9 +481,9 @@
         "stage1/cohere/lint TestProduct_SuggestionAlongsideNative": [
             "stage1/cohere/lint/oracles TestProduct_SuggestionAlongsideGoOracle"
         ],
-        "stage1/cohere/lint TestProduct_jsx_tree_setup": [
-            "stage1/cohere/lint/oracles TestProduct_jsx_membership",
-            "stage1/cohere/lint/oracles TestProduct_jsx_parser"
+        "stage1/cohere/lint TestProduct_JsxTreeSetup": [
+            "stage1/cohere/lint/oracles TestProduct_JsxMembership",
+            "stage1/cohere/lint/oracles TestProduct_JsxParser"
         ],
         "stage1/cohere/lint/helpers TestProduct_HelpersFindsGoOracle": [
             "stage1/cohere/lint/helpers/oracles TestProduct_HelperOracle"
@@ -507,109 +507,109 @@
         "stage1/cohere/lint/regex TestProduct_RegexFindsOracle": [
             "stage1/cohere/lint/regex/oracles TestProduct_RegexOracle"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_decode_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownDecodeLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_decode_release": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownDecodeRelease": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_decode_sanitized": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownDecodeSanitized": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_mdast_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownMdastLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_mdast_release": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownMdastRelease": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_mdast_sanitized": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownMdastSanitized": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_path_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownPathLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_path_release": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownPathRelease": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_path_sanitized": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownPathSanitized": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_width_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownWidthLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_width_release": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownWidthRelease": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_GrainMarkdown_width_sanitized": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go",
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_GrainMarkdownWidthSanitized": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo",
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownQuote_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownQuoteLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownQuote_native_false": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownQuoteNativeFalse": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownQuote_native_true": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownQuoteNativeTrue": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownStructure_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_doclayout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownStructureLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownDoclayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownStructure_native": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_doclayout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownStructureNative": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownDoclayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownTable_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_document",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_list"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownTableLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableDocument",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableList"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownTable_native_false": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_document",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_list"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownTableNativeFalse": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableDocument",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableList"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownTable_native_true": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_document",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_list"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownTableNativeTrue": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableDocument",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableList"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownTextLowered": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownTextGo"
@@ -620,29 +620,29 @@
         "stage1/cohere/markdownblocks TestProduct_MarkdownTextNativeSanitized": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownTextGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespaceLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_manifest": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespaceManifest": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_native_false": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespaceNativeFalse": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_native_true": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespaceNativeTrue": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_policy_lowered": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespacePolicyLowered": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespace_policy_native": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout",
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownWhitespacePolicyNative": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout",
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownEntitiesGenerator": [
             "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownEntitiesGenerator"
@@ -656,17 +656,17 @@
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownWidthGenerator": [
             "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGenerator"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdown_decode_go": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_decode_go"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownDecodeGo": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownDecodeGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdown_mdast_go": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_mdast_go"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownMdastGo": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownMdastGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdown_path_go": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_path_go"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownPathGo": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownPathGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdown_width_go": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsGrainMarkdownWidthGo": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsLeafDocLayout": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksLeafDocLayout"
@@ -695,23 +695,23 @@
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsMarkdownTextGo": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownTextGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsQuote_layout": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_layout"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsQuoteLayout": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLayout"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsQuote_lists": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuote_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsQuoteLists": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksQuoteLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsStructure_adamic_markdown_doclayout": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_doclayout"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsStructureAdamicMarkdownDoclayout": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownDoclayout"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsStructure_adamic_markdown_lists": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructure_adamic_markdown_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsStructureAdamicMarkdownLists": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksStructureAdamicMarkdownLists"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTable_document": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_document"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTableDocument": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableDocument"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTable_list": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTable_list"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTableList": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTableList"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTextFormatter": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksTextFormatter"
@@ -725,17 +725,17 @@
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsTokenizerEventsGo": [
             "stage1/cohere/markdownblocks/oracles TestProduct_TokenizerEventsGo"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsWhitespace_layout": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_layout"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsWhitespaceLayout": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLayout"
         ],
-        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsWhitespace_lists": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespace_lists"
+        "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsWhitespaceLists": [
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksWhitespaceLists"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsWholeDocumentPreflightGoProducts": [
             "stage1/cohere/markdownblocks/oracles TestProduct_WholeDocumentPreflightGoProducts"
         ],
         "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthFullAnswers": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdown_width_go"
+            "stage1/cohere/markdownblocks/oracles TestProduct_GrainMarkdownWidthGo"
         ],
         "stage1/cohere/markdownblocks/oracles TestProduct_TokenizerEventsAnswers": [
             "stage1/cohere/markdownblocks/oracles TestProduct_TokenizerEventsGo"

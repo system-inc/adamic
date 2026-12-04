@@ -25,7 +25,7 @@ func init() {
 // hidden.a hides a key with Object.defineProperty, which deletes nothing and adds nothing. Each agrees with
 // Node on both backends with nothing leaked. Mutants (records_for_in_cache.mutants.md): the insert's
 // let-go dropped turns order.a red at its third line, define_hidden's turns hidden.a red at its third,
-// and the shared bypass dropped is TestParallelMutant_for_in_keys_shared's TSan race. The delete's
+// and the shared bypass dropped is TestParallelMutantForInKeysShared's TSan race. The delete's
 // let-go has no witness in output: a stale list still naming a deleted key is what the loop's hasOwn
 // guard already skips, so it frees the list sooner and changes no line. delete.a is held to Node here and
 // counted in TestCountsAreRecorded (the init above), where the let-go dropped is three allocations fewer.

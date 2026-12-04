@@ -28,7 +28,7 @@ const moveObjectsPath = "internal/oracle/testdata/moves/accepted/objects.a"
 
 // objects.a has quadratic lowering and large native builds. Its dedicated products
 // and TestMovesAgreesWithNode variants hold it to source and backend Node, wasm32
-// included (TestMovesAgreesWithNode_wasm32); the determinism product compares two
+// included (TestMovesAgreesWithNodeWasm32); the determinism product compares two
 // independent compiler processes. Keep it out of every generic fixture family,
 // including native, `WASI`, counts and determinism.
 func init() {
