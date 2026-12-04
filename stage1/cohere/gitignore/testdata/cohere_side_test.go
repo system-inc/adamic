@@ -1,7 +1,8 @@
 // This file is not built here. gitignore_test.go lays it into cohere's own package,
 // cohere/internal/gitignore, with `go test -overlay`, so that it can call cohere's matcher and cohere's
-// test helpers (generateTree, buildCheckIgnoreFixture, checkIgnoreExpectations, matchLines) exactly as
-// cohere's tests do, without a byte of the submodule changing.
+// test helper writeTree exactly as cohere's tests do, without a byte of the submodule changing. The
+// generator and git corpus readers cohere's tests held at 5360753e are copied in below, since cohere
+// has since replaced its live differentials with recordings.
 //
 // It has two jobs, chosen by the request ADAMIC_PORT_REQUEST names:
 //
@@ -23,7 +24,9 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -359,11 +362,12 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 	writeTree(t, nested, map[string]string{"nested/.git/HEAD": "ref: refs/heads/main\n", ".gitignore": "*.o\n"})
 	cases.Trees = append(cases.Trees, adamicDescribe(t, "a nested repository", nested, []adamicQuery{{"x.o", false}, {"nested/x.o", false}}, ""))
 
-	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator and a fixed seed.
+	// cohere's TestTheMatcherAgreesWithGitOnGeneratedTrees, with its generator (adamicGenerateTree) and a
+	// fixed seed.
 	random := rand.New(rand.NewSource(request.Seed))
 	for index := 0; index < request.Generated; index++ {
 		root := filepath.Join(scratch, fmt.Sprintf("generated-%d", index))
-		exclude := generateTree(t, random, root)
+		exclude := adamicGenerateTree(t, random, root)
 		adamicGitInit(t, request, root, exclude)
 		cases.Trees = append(cases.Trees, adamicDescribe(t, fmt.Sprintf("generated %d (seed %d)", index, request.Seed), root, adamicWalk(t, root), "run"))
 	}
@@ -444,7 +448,7 @@ func adamicGenerate(t *testing.T, request adamicRequest) adamicCases {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, arguments := range matchLines(t, string(script)) {
+		for _, arguments := range adamicMatchLines(t, string(script)) {
 			text, pattern := arguments[len(arguments)-2], arguments[len(arguments)-1]
 			cases.Globs = append(cases.Globs,
 				adamicGlob{Pattern: pattern, Text: text, Path: true, Expected: arguments[0]},
@@ -621,12 +625,12 @@ func adamicCheckIgnoreCorpus(t *testing.T, source string, root string) adamicTre
 		t.Fatal(err)
 	}
 	script := strings.Split(string(contents), "\n")
-	buildCheckIgnoreFixture(t, root, script)
+	adamicBuildCheckIgnoreFixture(t, root, script)
 
 	var queries []adamicQuery
 	var expected []string
 	seen := map[string]bool{}
-	for _, expectation := range checkIgnoreExpectations(t, script) {
+	for _, expectation := range adamicCheckIgnoreExpectations(t, script) {
 		switch {
 		case strings.Contains(expectation.file, "global_excludes"):
 			continue
@@ -650,4 +654,429 @@ func adamicCheckIgnoreCorpus(t *testing.T, source string, root string) adamicTre
 	tree := adamicDescribe(t, "t0008", root, queries, "script")
 	tree.Expected = expected
 	return tree
+}
+
+// What follows is cohere 5360753e's own, copied byte for byte but for the adamic prefix on each name, so
+// that the cases stay the ones cohere's tests asked: generateTree, writeTreeTolerant, generatePatterns and
+// escapeName from internal/gitignore/differential_test.go; matchLines and shellWords from glob_test.go;
+// and checkIgnoreExpectation, its expressions, checkIgnoreExpectations and buildCheckIgnoreFixture from
+// check_ignore_corpus_test.go. cohere has since replaced the live differentials and git's corpora with
+// recorded trees and cases of its own (a23026e0, 91380dc6): five generated trees at seeds of their own,
+// where 40 are generated here at the request's seed, and none of git's t0008 or t3070.
+
+// adamicGenerateTree writes a random tree with random ignore files under root, and returns patterns for its
+// info/exclude, written once git has made the repository, or "" for none.
+func adamicGenerateTree(test *testing.T, random *rand.Rand, root string) string {
+	test.Helper()
+	names := []string{"a", "b", "ab", "abc", "x.log", "y.tmp", "build", "out", "node_modules", "keep",
+		"#hash", "!bang", "sp ace", "trail ", "star*", "q?", "br[ack]et", "back\\slash", "deep", "Dot.go", ".hidden"}
+	var directories = []string{""}
+	files := map[string]string{}
+	for count := 0; count < 12+random.Intn(20); count++ {
+		parent := directories[random.Intn(len(directories))]
+		name := names[random.Intn(len(names))]
+		if random.Intn(3) == 0 && strings.Count(parent, "/") < 4 {
+			directory := joinRelative(parent, name)
+			files[directory+"/"] = ""
+			directories = append(directories, directory)
+			continue
+		}
+		files[joinRelative(parent, name)] = ""
+	}
+	for _, directory := range directories {
+		if random.Intn(2) == 0 {
+			files[joinRelative(directory, IgnoreFileName)] = adamicGeneratePatterns(random, names)
+		}
+	}
+	adamicWriteTreeTolerant(test, root, files)
+	if random.Intn(2) == 0 {
+		return adamicGeneratePatterns(random, names)
+	}
+	return ""
+}
+
+// adamicWriteTreeTolerant writes a generated tree, skipping a file whose name a directory already took.
+func adamicWriteTreeTolerant(test *testing.T, root string, files map[string]string) {
+	test.Helper()
+	keys := make([]string, 0, len(files))
+	for name := range files {
+		keys = append(keys, name)
+	}
+	sort.Strings(keys)
+	for _, name := range keys {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if strings.HasSuffix(name, "/") {
+			// Ignored: a file that already took this name keeps it, the tolerance this writer exists for.
+			_ = os.MkdirAll(full, 0o755)
+			continue
+		}
+		if createDirectoryError := os.MkdirAll(filepath.Dir(full), 0o755); createDirectoryError != nil {
+			continue
+		}
+		if info, statError := os.Stat(full); statError == nil && info.IsDir() {
+			continue
+		}
+		if writeError := os.WriteFile(full, []byte(files[name]), 0o644); writeError != nil {
+			test.Fatal(writeError)
+		}
+	}
+}
+
+// adamicGeneratePatterns writes an ignore file's worth of lines from every construct: literals, `*`, `?`, sets,
+// `**` in each position, anchoring, trailing slashes, negation, escapes, comments, blank lines and
+// trailing spaces.
+func adamicGeneratePatterns(random *rand.Rand, names []string) string {
+	pieces := []string{"*", "?", "**", "[ab]", "[!a]", "[a-c]", "[[:alpha:]]", "\\*", "\\?", "*.log", "*.tmp"}
+	var lines []string
+	for count := 0; count < 1+random.Intn(8); count++ {
+		var segments []string
+		for segment := 0; segment < 1+random.Intn(3); segment++ {
+			if random.Intn(2) == 0 {
+				segments = append(segments, pieces[random.Intn(len(pieces))])
+			} else {
+				segments = append(segments, adamicEscapeName(names[random.Intn(len(names))]))
+			}
+		}
+		line := strings.Join(segments, "/")
+		switch random.Intn(10) {
+		case 0:
+			line = "/" + line
+		case 1:
+			line += "/"
+		case 2:
+			line = "!" + line
+		case 3:
+			line = "# " + line
+		case 4:
+			line += "   "
+		case 5:
+			line += "\\ "
+		case 6:
+			line = ""
+		case 7:
+			line += "\r"
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+// adamicEscapeName writes a file name as a pattern that matches it literally. Live glob characters come from
+// the pieces adamicGeneratePatterns mixes in.
+func adamicEscapeName(name string) string {
+	var escaped strings.Builder
+	for index := 0; index < len(name); index++ {
+		character := name[index]
+		if strings.IndexByte(`*?[]\!#`, character) >= 0 {
+			escaped.WriteByte('\\')
+		}
+		escaped.WriteByte(character)
+	}
+	return escaped.String()
+}
+
+// adamicMatchLines returns the arguments of every `match` call in t3070 after its function definitions, shell
+// quoting undone and continued lines joined.
+func adamicMatchLines(test *testing.T, script string) [][]string {
+	test.Helper()
+	var calls [][]string
+	lines := strings.Split(script, "\n")
+	for index := 0; index < len(lines); index++ {
+		line := lines[index]
+		if !strings.HasPrefix(line, "match ") {
+			continue
+		}
+		for strings.HasSuffix(line, `\`) && index+1 < len(lines) {
+			index++
+			line = line[:len(line)-1] + " " + lines[index]
+		}
+		words := adamicShellWords(test, strings.TrimPrefix(line, "match "))
+		if len(words) != 6 && len(words) != 10 {
+			test.Fatalf("t3070 line %d has %d arguments: %q", index+1, len(words), line)
+		}
+		calls = append(calls, words)
+	}
+	return calls
+}
+
+// adamicShellWords splits a line the way sh does for the quoting t3070 uses: single quotes, double quotes with
+// backslash escapes, and unquoted backslashes.
+func adamicShellWords(test *testing.T, line string) []string {
+	test.Helper()
+	var words []string
+	var word strings.Builder
+	inWord := false
+	for index := 0; index < len(line); index++ {
+		character := line[index]
+		switch {
+		case character == ' ' || character == '\t':
+			if inWord {
+				words = append(words, word.String())
+				word.Reset()
+				inWord = false
+			}
+		case character == '\'':
+			closing := strings.IndexByte(line[index+1:], '\'')
+			if closing < 0 {
+				test.Fatalf("unclosed single quote in %q", line)
+			}
+			word.WriteString(line[index+1 : index+1+closing])
+			index += closing + 1
+			inWord = true
+		case character == '"':
+			index++
+			for ; index < len(line) && line[index] != '"'; index++ {
+				if line[index] == '\\' && index+1 < len(line) && strings.IndexByte("$`\"\\", line[index+1]) >= 0 {
+					index++
+				}
+				word.WriteByte(line[index])
+			}
+			if index >= len(line) {
+				test.Fatalf("unclosed double quote in %q", line)
+			}
+			inWord = true
+		case character == '\\' && index+1 < len(line):
+			index++
+			word.WriteByte(line[index])
+			inWord = true
+		default:
+			word.WriteByte(character)
+			inWord = true
+		}
+	}
+	if inWord {
+		words = append(words, word.String())
+	}
+	return words
+}
+
+// adamicCheckIgnoreExpectation is one verbose line t0008 expects check-ignore to print.
+type adamicCheckIgnoreExpectation struct {
+	file, line, pattern, path string
+	directory                 string
+	indexMode                 bool
+	scriptLine                int
+}
+
+var (
+	adamicTestStart       = regexp.MustCompile(`^\s*test_expect_success(_multi|_no_index_multi)?\b`)
+	adamicChangeDirectory = regexp.MustCompile(`^\s*\(?\s*cd ([^ &)]+) &&`)
+	adamicTopLevelHeredoc = regexp.MustCompile(`^cat <<-(\\?)EOF >(\S+)$`)
+	adamicReadsFile       = regexp.MustCompile(`<(?:\.\./)?(expected-[a-z]+)\b`)
+	adamicVerboseLine     = regexp.MustCompile(`^(::|([^\s:]+):(\d+):([^\t]*))\t(.+)$`)
+)
+
+// adamicCheckIgnoreExpectations finds every verbose expectation in the script, with the directory its paths are
+// relative to and whether the test runs against the index.
+func adamicCheckIgnoreExpectations(test *testing.T, script []string) []adamicCheckIgnoreExpectation {
+	test.Helper()
+	// Each test's span, the directory it changes into, and whether it reads the index.
+	type testSpan struct {
+		start, end int
+		directory  string
+		indexMode  bool
+	}
+	var tests []testSpan
+	for index, line := range script {
+		if !adamicTestStart.MatchString(line) || strings.Contains(line, "()") {
+			continue
+		}
+		if len(tests) > 0 {
+			tests[len(tests)-1].end = index
+		}
+		tests = append(tests, testSpan{start: index, end: len(script), indexMode: !strings.Contains(line, "no_index")})
+	}
+	for index := range tests {
+		for _, line := range script[tests[index].start:tests[index].end] {
+			if match := adamicChangeDirectory.FindStringSubmatch(line); match != nil {
+				tests[index].directory = match[1]
+				break
+			}
+		}
+	}
+	enclosing := func(line int) *testSpan {
+		for index := range tests {
+			if line >= tests[index].start && line < tests[index].end {
+				return &tests[index]
+			}
+		}
+		return nil
+	}
+
+	// A heredoc written at the top level is read by tests after it, until it is written again; its lines
+	// are relative to the directory those tests run in.
+	heredocDirectory := func(name string, after int) (string, bool, bool) {
+		directories := map[string]bool{}
+		indexMode := false
+		for index := after + 1; index < len(script); index++ {
+			if match := adamicTopLevelHeredoc.FindStringSubmatch(script[index]); match != nil && match[2] == name {
+				break
+			}
+			for _, match := range adamicReadsFile.FindAllStringSubmatch(script[index], -1) {
+				if match[1] == name {
+					if test := enclosing(index); test != nil {
+						directories[test.directory] = true
+						indexMode = indexMode || test.indexMode
+					}
+				}
+			}
+		}
+		if len(directories) != 1 {
+			return "", false, false
+		}
+		for directory := range directories {
+			return directory, indexMode, true
+		}
+		return "", false, false
+	}
+
+	var expectations []adamicCheckIgnoreExpectation
+	heredocEnd, heredocName, heredocUnquoted := -1, "", false
+	for index, raw := range script {
+		if match := adamicTopLevelHeredoc.FindStringSubmatch(raw); match != nil {
+			heredocName, heredocUnquoted = match[2], match[1] == ""
+			heredocEnd = index + 1
+			for heredocEnd < len(script) && strings.TrimLeft(script[heredocEnd], "\t") != "EOF" {
+				heredocEnd++
+			}
+			continue
+		}
+		insideHeredoc := index < heredocEnd
+		line := strings.TrimSpace(raw)
+		if insideHeredoc {
+			// A heredoc line is the output itself, quotes and all; an unquoted heredoc undoes `\\` first.
+			if heredocUnquoted {
+				line = strings.ReplaceAll(line, `\\`, `\`)
+			}
+		} else {
+			// Outside one, an expectation is part of a shell string: drop the quoting around it.
+			line = strings.TrimSuffix(strings.TrimSuffix(line, `\`), " ")
+			line = strings.TrimSuffix(strings.TrimSuffix(line, " '"), " &&")
+			line = strings.TrimPrefix(line, "expect ")
+			line = strings.Trim(line, `"'`)
+		}
+		match := adamicVerboseLine.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+
+		var directory string
+		var indexMode bool
+		if insideHeredoc {
+			var ok bool
+			directory, indexMode, ok = heredocDirectory(heredocName, index)
+			if !ok {
+				continue
+			}
+		} else if test := enclosing(index); test != nil {
+			directory, indexMode = test.directory, test.indexMode
+		} else {
+			continue
+		}
+
+		paths := []string{match[5]}
+		if strings.Contains(match[5], "${subdir}") {
+			paths = []string{
+				strings.ReplaceAll(match[5], "${subdir}", ""),
+				strings.ReplaceAll(match[5], "${subdir}", "a/"),
+			}
+		}
+		for _, expectedPath := range paths {
+			if strings.HasPrefix(expectedPath, `"`) {
+				unquoted, unquoteError := strconv.Unquote(expectedPath)
+				if unquoteError != nil {
+					test.Fatalf("t0008 line %d: path %s does not unquote: %v", index+1, expectedPath, unquoteError)
+				}
+				expectedPath = unquoted
+			}
+			expectation := adamicCheckIgnoreExpectation{
+				path:       expectedPath,
+				directory:  directory,
+				indexMode:  indexMode,
+				scriptLine: index + 1,
+			}
+			if match[1] != "::" {
+				expectation.file, expectation.line, expectation.pattern = match[2], match[3], match[4]
+				if strings.HasPrefix(expectation.file, "$") {
+					expectation.file = "global_excludes"
+				}
+			}
+			expectations = append(expectations, expectation)
+		}
+	}
+	return expectations
+}
+
+// adamicBuildCheckIgnoreFixture rebuilds what t0008's setup test makes: its directories, its link, its nested
+// repository and its ignore files. The files it creates only so they exist are not needed: a path's
+// answer depends on whether it is a directory, not on whether it exists.
+func adamicBuildCheckIgnoreFixture(test *testing.T, root string, script []string) {
+	test.Helper()
+	start, end := -1, -1
+	for index, line := range script {
+		if strings.HasPrefix(line, "test_expect_success 'setup'") {
+			start = index
+		} else if start >= 0 && line == "'" {
+			end = index
+			break
+		}
+	}
+	if start < 0 || end < 0 {
+		test.Fatal("t0008 has no setup test to rebuild the fixture from")
+	}
+
+	mustMkdir := func(relative string) {
+		if createDirectoryError := os.MkdirAll(
+			filepath.Join(root, filepath.FromSlash(relative)),
+			0o755,
+		); createDirectoryError != nil {
+			test.Fatal(createDirectoryError)
+		}
+	}
+	mustMkdir(".git/info")
+	heredoc := regexp.MustCompile(`cat <<-\\EOF >(\S+)`)
+	echo := regexp.MustCompile(`echo "([^"]*)" >(\S+)`)
+	ignoreFiles := 0
+	currentDirectory := ""
+	for index := start; index < end; index++ {
+		line := strings.TrimSpace(script[index])
+		switch {
+		case strings.HasPrefix(line, "mkdir -p "):
+			for _, directory := range strings.Fields(strings.TrimSuffix(strings.TrimPrefix(line, "mkdir -p "), " &&")) {
+				mustMkdir(directory)
+			}
+		case strings.HasPrefix(line, "ln -s "):
+			fields := strings.Fields(line)
+			if symlinkError := os.Symlink(
+				fields[2],
+				filepath.Join(root, filepath.FromSlash(fields[3])),
+			); symlinkError != nil {
+				test.Fatal(symlinkError)
+			}
+		case strings.HasPrefix(line, "cd "):
+			currentDirectory = strings.TrimSuffix(strings.TrimPrefix(line, "cd "), " &&")
+		case strings.HasPrefix(line, "git init"):
+			mustMkdir(path.Join(currentDirectory, ".git"))
+		case strings.HasPrefix(line, ")"):
+			currentDirectory = ""
+		case heredoc.MatchString(line):
+			target := heredoc.FindStringSubmatch(line)[1]
+			var body []string
+			for index++; strings.TrimLeft(script[index], "\t") != "EOF"; index++ {
+				body = append(body, strings.TrimLeft(script[index], "\t"))
+			}
+			if strings.Contains(target, "$") {
+				continue
+			}
+			writeTree(test, root, map[string]string{target: strings.Join(body, "\n") + "\n"})
+			ignoreFiles++
+		case echo.MatchString(line):
+			match := echo.FindStringSubmatch(line)
+			writeTree(test, root, map[string]string{match[2]: match[1] + "\n"})
+			ignoreFiles++
+		}
+	}
+	if ignoreFiles < 4 {
+		test.Fatalf("rebuilt only %d ignore files from t0008's setup", ignoreFiles)
+	}
 }
