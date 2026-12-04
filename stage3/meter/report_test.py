@@ -177,6 +177,22 @@ class ReportTests(unittest.TestCase):
         self.assertIsNone(result['box'])
         self.assertEqual((self.run / 'report.md').read_text().count('no unit times recorded'), 2)
 
+    def test_every_report_table_is_closed_and_its_divider_matches_its_header(self):
+        # Markdown continues a table through any line that follows a row without a blank line between, and a divider
+        # with more cells than its header makes no table at all. Mutants that each fail it: report's report.md written
+        # without its final newline, so the appended entry section runs into the root-order table; the entry table's
+        # divider given a sixth column.
+        self.render_pair()
+        for path in (self.run / 'report.md', self.run / 'main/report.md', self.run / 'area/report.md'):
+            lines = path.read_text().splitlines()
+            for index, line in enumerate(lines):
+                if not line.startswith('|'):
+                    continue
+                following = lines[index + 1] if index + 1 < len(lines) else ''
+                self.assertTrue(following == '' or following.startswith('|'), f'{path}:{index + 2} continues a table')
+                if re.fullmatch(r'\|( :?-+:? \|)+', line):
+                    self.assertEqual(line.count('|'), lines[index - 1].count('|'), f'{path}:{index + 1}')
+
     def test_malformed_diagnostic_is_rejected(self):
         self.records[0]['diagnostics'] = ['unexpected diagnostic encoding']
         with self.assertRaisesRegex(ValueError, 'unrecognized diagnostic format'):
