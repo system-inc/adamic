@@ -15,7 +15,9 @@ type observed struct {
 	reports []string
 }
 
-func (test *observed) Helper() {}
+func (test *observed) Helper() {
+	// Nothing to mark: a report is kept in reports, never printed with the file and line of a caller.
+}
 
 func (test *observed) Errorf(format string, arguments ...any) {
 	test.reports = append(test.reports, fmt.Sprintf(format, arguments...))
@@ -44,9 +46,19 @@ type recordedCaseOf struct {
 func testCases() []recordedCaseOf {
 	return []recordedCaseOf{
 		{"short", "narrow/case-000000", Question{Options: "narrow", Input: "query{a}"}, Printed("query {\n  a\n}\n")},
-		{"short", "defaults/case-000000", Question{Options: "defaults", Input: "query{a}"}, Printed("query {\n    a\n}\n")},
+		{
+			"short",
+			"defaults/case-000000",
+			Question{Options: "defaults", Input: "query{a}"},
+			Printed("query {\n    a\n}\n"),
+		},
 		{"short", "defaults/case-000001", Question{Options: "defaults", Input: ""}, Printed("")},
-		{"short", "defaults/case-000002", Question{Options: "defaults", Input: "query{"}, Refusal("Syntax Error: (1:7)")},
+		{
+			"short",
+			"defaults/case-000002",
+			Question{Options: "defaults", Input: "query{"},
+			Refusal("Syntax Error: (1:7)"),
+		},
 		{"long", "defaults/case-000003", Question{Options: "defaults", Input: "long"}, Printed(longText(200 * 1024))},
 		{"long", "tabs/case-000003", Question{Options: "tabs", Input: "long"}, Refusal(longText(1024))},
 	}
@@ -152,7 +164,8 @@ func TestARecordingThatDoesNotAddUpIsRefused(test *testing.T) {
 		if !strings.Contains(string(data), from) {
 			test.Fatalf("%s holds no %q", name, from)
 		}
-		if writeError := os.WriteFile(path, []byte(strings.Replace(string(data), from, to, 1)), 0o644); writeError != nil {
+		edited := strings.Replace(string(data), from, to, 1)
+		if writeError := os.WriteFile(path, []byte(edited), 0o644); writeError != nil {
 			test.Fatal(writeError)
 		}
 	}

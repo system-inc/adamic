@@ -141,7 +141,11 @@ func read(directory string) (map[string]recorded, error) {
 			)
 		}
 		if !groupName.MatchString(entry.Name()) || !entry.Type().IsRegular() {
-			return nil, fmt.Errorf("%s holds %s, and a recording holds only <group>.json files", directory, entry.Name())
+			return nil, fmt.Errorf(
+				"%s holds %s, and a recording holds only <group>.json files",
+				directory,
+				entry.Name(),
+			)
 		}
 		contents, decodeError := decode(path)
 		if decodeError != nil {
