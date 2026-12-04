@@ -9,8 +9,8 @@ root = Path(__file__).resolve().parents[3]
 logs = Path("/tmp/statements-small-mutants")
 logs.mkdir(exist_ok=True)
 mutants = [
-    ("prefix-write", "internal/lower/expression.go", "l.result.Functions[index].Body = append(body, ir.Return{Value: value})", "l.result.Functions[index].Body = []ir.Statement{ir.Return{Value: value}}; _ = body", "TestNativeAgreesWithNode/internal/oracle/testdata/statements_small_prefix", "stdout"),
-    ("prefix-result", "internal/lower/expression.go", "l.result.Functions[index].Body = append(body, ir.Return{Value: value})", "l.result.Functions[index].Body = append(body, ir.Return{Value: ir.Binary{Operator: ir.Subtract, Left: value, Right: ir.NumberConstant{Value: 1}}})", "TestNativeAgreesWithNode/internal/oracle/testdata/statements_small_prefix", "stdout"),
+    ("prefix-write", "internal/lower/lowering_postfix_value.go", "lowering.result.Functions[index].Body = append(body, ir.Return{Value: value})", "lowering.result.Functions[index].Body = []ir.Statement{ir.Return{Value: value}}; _ = body", "TestNativeAgreesWithNode/internal/oracle/testdata/statements_small_prefix", "stdout"),
+    ("prefix-result", "internal/lower/lowering_postfix_value.go", "lowering.result.Functions[index].Body = append(body, ir.Return{Value: value})", "lowering.result.Functions[index].Body = append(body, ir.Return{Value: ir.Binary{Operator: ir.Subtract, Left: value, Right: ir.NumberConstant{Value: 1}}})", "TestNativeAgreesWithNode/internal/oracle/testdata/statements_small_prefix", "stdout"),
 ]
 mutants.extend([
     ("nonnull-check", "internal/lower/lowering_assignments.go", "current, nonNullValueError := lowering.nonNullValue(assertion, current)", "current, nonNullValueError := lowering.nonNullValue(assertion, current); current = ir.NumberConstant{Value: 0}", "TestStatementsSmallTypeScriptIncrement/missing", "exit codes differ"),
