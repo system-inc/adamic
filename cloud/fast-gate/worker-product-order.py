@@ -16,9 +16,9 @@ compiler = prefix + 'TestProduct_WorkerCompiler'
 checks = prefix + 'TestProduct_WorkerChecks'
 seed = prefix + 'TestProduct_WorkerWasmTransform'
 waits = {compiler: ['internal/native TestProduct_WASICompiler'], checks: [compiler], seed: [compiler]}
-waits[prefix + "TestProduct_WorkerJSONTypes"] = []
-waits[prefix + "TestProduct_WorkerDecodeJSONCorpus"] = []
-waits[prefix + "TestProduct_WorkerEncodeJSONCorpus"] = []
+waits[prefix + "TestProduct_WorkerJsonTypes"] = []
+waits[prefix + "TestProduct_WorkerDecodeJsonCorpus"] = []
+waits[prefix + "TestProduct_WorkerEncodeJsonCorpus"] = []
 waits[prefix + "TestProduct_WorkerComputeCorpus"] = [compiler]
 waits[prefix + "TestProduct_WorkerComputeSieveMutant"] = [compiler]
 waits[prefix + "TestProduct_WorkerdJavaScript"] = [compiler]
@@ -46,8 +46,8 @@ for index in range(products['TestProduct_WorkerMutants']):
     waits[prefix + f'TestProduct_WorkerMutants_{index:03}'] = [compiler, checks]
 for index in range(products['TestProduct_WorkerJSON']):
     waits[prefix + f'TestProduct_WorkerJSON_{index:03}'] = [compiler]
-waits['internal/worker/wasm TestProduct_WorkersWASMInputs'] = [compiler]
-waits['internal/worker/wasm TestProduct_GeneratedCrossingInputs'] = [compiler, 'internal/worker/wasm TestProduct_WorkersWASMInputs']
+waits['internal/worker/wasm TestProduct_WorkersWasmInputs'] = [compiler]
+waits['internal/worker/wasm TestProduct_GeneratedCrossingInputs'] = [compiler, 'internal/worker/wasm TestProduct_WorkersWasmInputs']
 waits['internal/split TestProduct_SplitOracleFixtures'] = ['internal/oracle TestProduct_OracleCompilingFixtures']
 # A Wasm mutant shard builds its own mutated compiler, worker.test and, for two checks, its own mutated transform
 # and counted Workers, each keyed by its mutation and laid in an overlay and a build directory of its own (goplan's

@@ -217,7 +217,7 @@ count=12 commit=64c914495d3ddba632f229400b869348e4eb2909 nproc=5 cpu.max="400000
 | ----: | ----------------: | ------------------------------------------------------------ | -----------: |
 |     0 |           1342.15 | `internal/unicodeproperties::TestCanonicalizeUnicodeNode`    |       742.71 |
 |     1 |           1356.20 | `bridge/tsgo::TestBridge`                                    |       507.44 |
-|     2 |           1345.05 | `stage1/cohere/markdownblocks::TestMarkdownASTPreprocessing` |       473.38 |
+|     2 |           1345.05 | `stage1/cohere/markdownblocks::TestMarkdownAstPreprocessing` |       473.38 |
 |     3 |           1341.73 | `stage1/cohere/json::TestPortMatchesGoCohere`                |       432.18 |
 |     4 |           1356.21 | `stage1/cohere/markdownblocks::TestMarkdownWhitespaceLayout` |       416.56 |
 |     5 |           1345.04 | `stage1/cohere/markdowninline::TestMarkdownInline`           |       394.16 |
@@ -230,7 +230,7 @@ count=12 commit=64c914495d3ddba632f229400b869348e4eb2909 nproc=5 cpu.max="400000
 | ----: | ----------------: | ------------------------------------------------------------ | -----------: |
 |     0 |           1086.28 | `internal/unicodeproperties::TestCanonicalizeUnicodeNode`    |       742.71 |
 |     1 |           1083.38 | `bridge/tsgo::TestBridge`                                    |       507.44 |
-|     2 |           1083.39 | `stage1/cohere/markdownblocks::TestMarkdownASTPreprocessing` |       473.38 |
+|     2 |           1083.39 | `stage1/cohere/markdownblocks::TestMarkdownAstPreprocessing` |       473.38 |
 |     3 |           1086.28 | `stage1/cohere/json::TestPortMatchesGoCohere`                |       432.18 |
 |     4 |           1094.11 | `stage1/cohere/markdownblocks::TestMarkdownWhitespaceLayout` |       416.56 |
 |     5 |           1082.94 | `stage1/cohere/markdowninline::TestMarkdownInline`           |       394.16 |
@@ -245,7 +245,7 @@ count=12 commit=64c914495d3ddba632f229400b869348e4eb2909 nproc=5 cpu.max="400000
 | ----: | ----------------: | ------------------------------------------------------------ | -----------: |
 |     0 |            910.86 | `internal/unicodeproperties::TestCanonicalizeUnicodeNode`    |       742.71 |
 |     1 |            910.86 | `bridge/tsgo::TestBridge`                                    |       507.44 |
-|     2 |            921.59 | `stage1/cohere/markdownblocks::TestMarkdownASTPreprocessing` |       473.38 |
+|     2 |            921.59 | `stage1/cohere/markdownblocks::TestMarkdownAstPreprocessing` |       473.38 |
 |     3 |            910.46 | `stage1/cohere/json::TestPortMatchesGoCohere`                |       432.18 |
 |     4 |            913.78 | `stage1/cohere/markdownblocks::TestMarkdownWhitespaceLayout` |       416.56 |
 |     5 |            910.43 | `stage1/cohere/markdowninline::TestMarkdownInline`           |       394.16 |

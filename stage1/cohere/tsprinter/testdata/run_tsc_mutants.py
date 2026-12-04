@@ -41,7 +41,7 @@ def main():
                 log = options.logs / (name + ".log")
                 with log.open("w") as output:
                     result = subprocess.run(["go", "test", "-v", "-count=1", "-timeout", "0", "-overlay=" + str(overlay),
-                                             "-run", "^TestTSCCorpusUpstreamDifferences$", "./stage1/cohere/tsprinter"],
+                                             "-run", "^TestTscCorpusUpstreamDifferences$", "./stage1/cohere/tsprinter"],
                                             cwd=repository, stdout=output, stderr=subprocess.STDOUT, preexec_fn=limit_cpu)
                 text = log.read_text()
                 if result.returncode != 1 or row["Label"] not in text or "exit 1 stderr" in text:

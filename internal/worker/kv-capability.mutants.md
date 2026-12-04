@@ -1,6 +1,6 @@
 # Workers KV capability, closed runtime ingress (#bxaz0p1 part 1)
 
-`TestWorkerKVCapabilityMutantsAreCaught` uses the existing Worker buildcache
+`TestWorkerKvCapabilityMutantsAreCaught` uses the existing Worker buildcache
 mutation products and runs each unmutated control before its mutated child.
 No KV binding reaches a built Worker in this head.
 

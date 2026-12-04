@@ -30,7 +30,7 @@ const repository = "../../.."
 // repository lists its root and every directory under it, and since a product's read set takes the reads its process
 // made before it, a new file anywhere in the repository moved every corpus-reading product, all 388 PostCSS answers
 // among them (#t128y5x). Sorted, so walking them in order visits the files in the order a whole-repository walk did.
-// TestCSSCorpusRootsHoldEveryCorpusFile keeps them complete.
+// TestCssCorpusRootsHoldEveryCorpusFile keeps them complete.
 var cssCorpusRoots = []string{
 	"cohere/internal/format/css/testdata",
 	"cohere/internal/lint/rules/tailwind",

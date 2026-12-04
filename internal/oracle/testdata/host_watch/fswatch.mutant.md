@@ -6,13 +6,13 @@ in one turn. library_node_watch_test.go holds each to Node on native under ASan 
 explicit environment, and on the JavaScript backend. The same fixtures run in the ordinary native,
 JavaScript, gob and counted families. recursive.a, view_other_event.a and view_after_close.a aren't
 among them: Node goes on in each, watching recursively or keeping the listener, and
-TestFSWatchRecursiveStopsByName, TestFSWatchViewOtherEventStopsByName and
-TestFSWatchViewAfterCloseStopsByName hold native, sanitized and in release, and the JavaScript backend
+TestFileSystemWatchRecursiveStopsByName, TestFSWatchViewOtherEventStopsByName and
+TestFileSystemWatchViewAfterCloseStopsByName hold native, sanitized and in release, and the JavaScript backend
 to one named stop instead. The two views are tsc's FsWatchWorkerWatcher, the road on takes at
 sys.ts:1270, where lowering's literal "error" can't look. two_events.a, whose async listener held each
 listener's microtask between two events in one read, is refused now (an async listener in a void slot,
 #8j8ecw0), so the per-event drain's mutant moves to the fs.watch C harness's drain mode, where
-TestFSWatchDrainsJobsPerEvent holds it and TestFSWatchMutantDrainDropped plants it
+TestFSWatchDrainsJobsPerEvent holds it and TestFileSystemWatchMutantDrainDropped plants it
 (internal/native/testdata/fswatch/harness.mutant.md, #cbj1hpd).
 
 | Mutation in node_fs_watch_impl.h | Fixture | Named pin | Caught by |
@@ -41,7 +41,7 @@ that turn deterministically.
 | node_watch_file_impl.h: the poller's retirement pends no close | unwatch_file_pending.a | TestFSWatchUnwatchFilePendingMatchesNode | stdout against Node: the three event lines vanish |
 
 Real run for the retargeted `close-done-at-once` mutation, Linux and Node v24.19.0:
-`TestFSWatchMutantCloseDoneAtOnce` passed and printed this catch line:
+`TestFileSystemWatchMutantCloseDoneAtOnce` passed and printed this catch line:
 
 ```text
 TestFSWatchClosePendingMatchesNode goes red with close-done-at-once

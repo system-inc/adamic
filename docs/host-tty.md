@@ -27,7 +27,7 @@ under ASan and UBSan, and the JavaScript backend. The existing
 `ADAMIC_ORACLE_WASI=1` oracle lane adds WASI to each comparison. Their fixture
 writes its observation to stderr as well, so `/dev/null` still proves the value.
 
-The pty overlay is `TestStdoutIsTTYMatchesNodeOnPty`, enabled with
+The pty overlay is `TestStdoutIsTtyMatchesNodeOnPty`, enabled with
 `ADAMIC_ORACLE_STDOUT_PTY=1`. Platforms runs this lane by hand. It uses
 `script -qec`, whose presence and a usable `/dev/ptmx` cloud/setup.sh does not
 promise on Loom runners. The switch's named skip needs Loom classification;
@@ -47,8 +47,8 @@ it never patches JS properties. The manual pty lane is Linux-only evidence.
 The three boundary mutants are reproducible with
 `python3 internal/lower/testdata/stdout-istty-mutants.py`, after the oracle's
 sanitized and WASI runtime products have been built ahead. They must turn red
-`TestStdoutIsTTYMatchesNodeOnPipe`, `TestNodeStdoutIsTTYRefusesOtherStreams`,
-and `TestNodeStdoutIsTTYRefusesMutation`, respectively.
+`TestStdoutIsTtyMatchesNodeOnPipe`, `TestNodeStdoutIsTtyRefusesOtherStreams`,
+and `TestNodeStdoutIsTtyRefusesMutation`, respectively.
 
 The columns lifecycle controls and six independent mutants run below that same
 pty guard. `TestProduct_StdoutColumnsProbes` prepares their input-keyed binaries

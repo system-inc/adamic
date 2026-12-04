@@ -54,7 +54,7 @@ balance.
   runtime input validation, not lower.Refused/NotYet; they are excluded from
   the compiler-outcome list. The lint regex dynamic-pattern gap is included.
 - `cmd/adamic-meter`: diagnostic-kind corpus, including refused.ts and notyet.ts;
-  TestFixtureCorpusCountsEveryDiagnosticKind and TestJSONIsMachineReadable.
+  TestFixtureCorpusCountsEveryDiagnosticKind and TestJsonisMachineReadable.
 - `cmd/adamic-test262`: classifier and mini-runner corpus expectations, adapter
   refusals and runtime comparisons. Reports under evidence/ are historical
   measurements, not a checked-in list of expected compiler verdicts.

@@ -10,15 +10,15 @@ cases = [
     ('false-off-tty', 'internal/native/emitter_library_node_fs_file.go',
      'code = "adamic_host_stdout_is_tty()"',
      'code = "(adamic_maybe_boolean){true, false}"',
-     './internal/oracle', 'TestStdoutIsTTYMatchesNodeOnPipe', 'backend 1, pipe: stdout differs'),
+     './internal/oracle', 'TestStdoutIsTtyMatchesNodeOnPipe', 'backend 1, pipe: stdout differs'),
     ('admit-stderr', 'internal/lower/lowering_library_node_host.go',
      'l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stdout"\n}',
      '(l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stdout" || l.nodeLibraryMember(node.AsPropertyAccessExpression().Expression) == "node:process.Process.stderr")\n}',
-     './internal/lower', 'TestNodeStdoutIsTTYRefusesOtherStreams', 'got <nil>'),
+     './internal/lower', 'TestNodeStdoutIsTtyRefusesOtherStreams', 'got <nil>'),
     ('admit-write', 'internal/lower/lowering_library_node_host.go',
      'if ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
      'if false && ast.IsAssignmentTarget(outer) {\n\t\treturn lowering.notYet(\n\t\t\tnode,\n\t\t\tname+" written',
-     './internal/lower', 'TestNodeStdoutIsTTYRefusesMutation', 'got <nil>'),
+     './internal/lower', 'TestNodeStdoutIsTtyRefusesMutation', 'got <nil>'),
 ]
 for name, file, before, after, package, test, reason in cases:
     source = root / file

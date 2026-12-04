@@ -99,7 +99,7 @@ var Sets = []Set{
 
 // A Variant is one way the oracle builds a program: sanitized for the comparison and the leak check, release as a
 // user's build, counted for the counts table and macOS's leak check, wasm for the `WASI` families, and wasm-request for
-// the request reactor's shim (TestWASIShimRequest), counted so it can check each request leaves nothing live; the wasm
+// the request reactor's shim (TestWasiShimRequest), counted so it can check each request leaves nothing live; the wasm
 // variants run only where Requires is set.
 type Variant struct {
 	Name     string
@@ -125,7 +125,7 @@ var Variants = []Variant{
 // ProgramVariants are the ways internal/oracle's program region tests build a program, each with its own archive
 // (ProgramArchive): a program region sanitized for the comparison and the leak check, released as a user's build, and
 // counted for the counts table, and the counted wasm build the host witness compares its default mode with
-// (TestProgramRegionHost14DefaultWASIAgreesWithNode), which a program region can't take
+// (TestProgramRegionHost14DefaultWasiAgreesWithNode), which a program region can't take
 // (native_runtime.ValidateOptions) and which runs only where Requires is set. They're a list apart from Variants, since
 // Declared reads Variants: a program region's options there would have Supply, which refuses any request Declared
 // doesn't declare, build that archive mid-test instead.

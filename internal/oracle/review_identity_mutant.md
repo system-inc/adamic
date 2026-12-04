@@ -25,7 +25,7 @@ separate, newly created empty directories under `/workspace/scratch/review-ident
 No existing cache was cleared. In each variant, run in this order with output redirected to files:
 
 ```sh
-go test -count=1 -run '^TestProduct_JSONTypes$' -v ./internal/oracle/
+go test -count=1 -run '^TestProduct_JsonTypes$' -v ./internal/oracle/
 go test -count=1 -run '^TestReviewProgramsAgreeWithNode_00[67]$' -v ./internal/oracle/
 ```
 

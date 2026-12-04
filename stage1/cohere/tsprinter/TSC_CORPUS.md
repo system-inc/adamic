@@ -63,7 +63,7 @@ this unit did not contact a maintainer.
 these **29 family-labelled outcomes**: source, originating file/offset, Go bytes, both external byte
 strings or both exact parser errors. External scripts emit their actual text or error. The Go test
 compares that output to the separate pin; it never substitutes Go text. Every unpinned outcome must
-match Go, and every pinned case must still be present. `TestTSCCorpusUpstreamDifferences` independently
+match Go, and every pinned case must still be present. `TestTscCorpusUpstreamDifferences` independently
 runs all 29 outcomes against both libraries.
 
 The leading-brace example is another extraction boundary, not a new external disagreement:

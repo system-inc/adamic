@@ -218,7 +218,7 @@ python3 internal/apple/generate/testdata/mutants.py > /tmp/apple-generator-mutan
 | Resolve a declaration's file after its children              | TestDocumentOrderFileDelta                      |
 | Leave module paths in map iteration order                    | TestCanonicalModuleOrder                        |
 | Drop the global type's framework prefix                      | naming.TestGlobalNameBijection                  |
-| Read the entire AST before visiting declarations             | TestStreamVisitsBeforeEOF                       |
+| Read the entire AST before visiting declarations             | TestStreamVisitsBeforeEof                       |
 | Promise an optional protocol method is present               | TestPatterns                                    |
 | Implement a protocol method in a type its header contradicts | TestHeaderWitness                               |
 | Leave two protocol methods one name                          | TestPatterns                                    |

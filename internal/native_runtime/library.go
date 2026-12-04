@@ -349,7 +349,7 @@ func runtimePlatformParts() []string {
 	// them. v7: objects no longer carry where the compiler is installed or the sysroot sits (ClangIn), so a v6 archive
 	// whose debug info named either is never reused (#8wgk65j).
 	// v8: the ir-tags part leaves, since adamic.h's enum adamic_ir_type is one of the hashed files and
-	// internal/native's TestIRTypeTags holds it equal to ir.TypeTags, so the key holds the tags through adamic.h's
+	// internal/native's TestIrTypeTags holds it equal to ir.TypeTags, so the key holds the tags through adamic.h's
 	// bytes, and the runtime's package imports no compiler package (#tb722h2).
 	// The platform is the build's (BuildPlatform), not this process's, so an arm64 archive cross-built on an amd64 box
 	// is never keyed as amd64; its flags name its triple too (--target), which moves every native archive's key without

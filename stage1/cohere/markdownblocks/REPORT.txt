@@ -146,9 +146,9 @@ go build -C cohere -o /tmp/markdown-seat-cohere ./command/cohere
 
 Mutant observations from the width-enabled full package log:
 
-TestMarkdownASTPreprocessing/raw_source: ast_test.go:168: caught by generated/table-layout/| a | b |
-TestMarkdownASTPreprocessing/wiki_risk: ast_test.go:168: caught by stage1/cohere/markdownblocks/GAPS.md at projected AST byte56
-TestMarkdownASTPreprocessing/list_alignment: ast_test.go:168: caught by generated/list-layout/edge/0. a
+TestMarkdownAstPreprocessing/raw_source: ast_test.go:168: caught by generated/table-layout/| a | b |
+TestMarkdownAstPreprocessing/wiki_risk: ast_test.go:168: caught by stage1/cohere/markdownblocks/GAPS.md at projected AST byte56
+TestMarkdownAstPreprocessing/list_alignment: ast_test.go:168: caught by generated/list-layout/edge/0. a
 TestMicromarkInputChunks/initial_BOM: chunks_test.go:163: caught by unit/65278 at chunk byte0
 TestMicromarkInputChunks/tab_stop: chunks_test.go:163: caught by generated/list-layout/-	a *b _c_* `x`
 TestMicromarkInputChunks/CRLF: chunks_test.go:163: caught by sequence/2/9 at chunk byte2
@@ -594,7 +594,7 @@ in CLAUDE.md byte1, list marker byte618, fence length byte3022. These are reruns
 not counted among the6new native mutants. Full-source Go311.1/Node199.1 docs/s;
 no native full-source parser exists, so those are baselines only.
 
- ADAMIC_MARKDOWNBLOCKS_FORK=/tmp/adamic-markdown-blocks-fork go test ./stage1/cohere/markdownblocks -run '^(TestMarkdownASTPreprocessing|TestMarkdownWhitespaceLayout)$/^$' -count=1 -v -timeout 20m
+ ADAMIC_MARKDOWNBLOCKS_FORK=/tmp/adamic-markdown-blocks-fork go test ./stage1/cohere/markdownblocks -run '^(TestMarkdownAstPreprocessing|TestMarkdownWhitespaceLayout)$/^$' -count=1 -v -timeout 20m
 /tmp/markdown-ast-chunks-final-regression.log PASS308.052s:
 AST parent PASS144.66s,5,099contexts, all original/native/source/backend/Go facts
 oracles and leak checks. Final AST rates Go1,330.4/native1,156.6/Node1,619.1 docs/s.
@@ -647,7 +647,7 @@ Node adapter adds Go's markdown prefix. Process exit equivalence is not claimed.
 
 ADAMIC_MARKDOWNBLOCKS_FORK=/tmp/adamic-markdown-blocks-fork
  ADAMIC_MARKDOWNAST_KEEP=/tmp/markdown-ast-final
- go test ./stage1/cohere/markdownblocks -run '^TestMarkdownASTPreprocessing$' -count=1 -v -timeout 20m
+ go test ./stage1/cohere/markdownblocks -run '^TestMarkdownAstPreprocessing$' -count=1 -v -timeout 20m
 /tmp/markdown-ast-green.log: PASS290.759s, 5,099 contexts: all4,943 layout documents
 (876 physical repository/submodule files +4,067 generated),155 generated cases at
 five tab widths,1 synthetic AST. Actual parsed Go, actual Go from AST transport,

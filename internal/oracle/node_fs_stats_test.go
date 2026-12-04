@@ -83,7 +83,7 @@ func TestStatsFieldByKeyStopsOnWasi(test *testing.T) {
 // mode.a's wasm32 refusal is what keeps wasi-libc's mode from a program: built with the read's name
 // pasted together, so the build's token check doesn't see it, the binary runs and prints the file type
 // alone, which only the comparison with Node catches (WebAssembly's pin on #6xfkdwj). The refusal
-// itself is held by wasiRefusedFixtures and TestWASIRefusesStatsFieldsByName.
+// itself is held by wasiRefusedFixtures and TestWasiRefusesStatsFieldsByName.
 func TestWasiStatsModeWithoutItsRefusalIsTypeOnly(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {

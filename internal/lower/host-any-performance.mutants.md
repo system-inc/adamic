@@ -13,11 +13,11 @@ and every repository evidence path exists.
 | Add `toJSON` to library_node_process.go's loop registering the six Performance members | `TestHostAnyModelledPerformanceForms` | `performance Forms do not match registered members: documented=[clearMarks clearMeasures mark measure now timeOrigin] registered=[clearMarks clearMeasures mark measure now timeOrigin toJSON]` |
 | Same seventh-member registration                                                       | `TestHostAnyAudit`                    | `node:perf_hooks.Performance.toJSON: value-carrying any at node:perf_hooks.Performance.toJSON.signature[0:0].return` at `perf_hooks.d.ts:116`                                                   |
 
-`TestHostAnyPerformanceToJSONMutantIsCaught` uses `buildcache.GoTestMutated` to
+`TestHostAnyPerformanceToJsonMutantIsCaught` uses `buildcache.GoTestMutated` to
 build the private mutant, then runs each named pin separately from that binary.
 Each must exit 1 with its catch line; the audit must also name perf_hooks.d.ts:116.
 A build error or a missing fixture cannot substitute for either catch.
-`TestProduct_HostAnyPerformanceToJSONMutant` prepares the same product.
+`TestProduct_HostAnyPerformanceToJsonMutant` prepares the same product.
 
 The fixture performance_provided/performanceCore.ts is already in this head's
 base, origin/main (`b322b6ba`). This pin follows the separate performance-table

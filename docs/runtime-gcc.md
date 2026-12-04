@@ -18,7 +18,7 @@ Clamp decrements only while the count is positive. Its clearing loop therefore
 starts at a nonnegative index. An explicit negative-count stop makes that
 precondition visible locally, including after inlining.
 
-`TestGCCInvariantDTOA` exercises a valid copy before injecting a negative count.
+`TestGccInvariantDtoa` exercises a valid copy before injecting a negative count.
 Its guard-removal mutant reaches the negative array index under UBSan.
 The four `TestToExponentialAndToPrecisionMatchNodeValues*` ranges check valid
 conversions against Node; `TestToExponentialAndToPrecisionValueRangesTile` holds
@@ -36,7 +36,7 @@ Chopping zero terms consequently cannot remove every term. Otherwise `jz`
 stays positive or grows. The conversion and product loops therefore initialize
 `fq[0]`; testing `jz < 0` before them makes the implication explicit to GCC.
 
-`TestGCCInvariantReduction` injects negative `jz` immediately before that stop
+`TestGccInvariantReduction` injects negative `jz` immediately before that stop
 in a private copy. Removing the guard makes this copy return a result instead
 of stopping. Only that fault-injection copy initializes `fq[0]` to a sentinel,
 so the mutant's behavior is deterministic. Production still computes every
@@ -49,7 +49,7 @@ the guard's removal as a maybe-uninitialized error.
 Retaining NULL is defined for undefined values; iterating a NULL Map is not.
 The null guard precedes allocation and the atomic iterator tally update.
 `iterating` remains atomic and its ordering is unchanged. The GCC Map audit
-rejects the removed guard's null-destination write. `TestGCCInvariantMap` first
+rejects the removed guard's null-destination write. `TestGccInvariantMap` first
 creates, exhausts, and releases a real iterator, then exercises the stop; its
 mutant reaches a UBSan null access.
 
@@ -67,7 +67,7 @@ checker bridge and its keyed ABI header, all emitter features, counted paths and
 Program regions are enabled. There are 76 explicitly owned C files.
 GCC's lack of a warning is compiler-version dependent; it is not proof that
 all recursion terminates. No recursion change is justified without a
-reproducing site. `TestGCCDiagnosticRecursionMutant` injects unconditional
+reproducing site. `TestGccDiagnosticRecursionMutant` injects unconditional
 self-recursion into the real sine implementation and requires GCC to reject
 it with `-Winfinite-recursion`.
 
@@ -85,8 +85,8 @@ units. Each profile's archive is built once as a source-aware product.
 `TestRuntimeUnfusedOmissionMutant` checks an actual dtoa compilation with that
 option removed, reusing all other objects, and requires the same audit to
 reject it. `TestArithmeticIsNeverFused` additionally checks observable arithmetic
-on a processor supporting FMA. `TestGCCArithmeticUnfused` holds the same
-arithmetic to Node using GCC itself; `TestGCCArithmeticContractionMutant`
+on a processor supporting FMA. `TestGccArithmeticUnfused` holds the same
+arithmetic to Node using GCC itself; `TestGccArithmeticContractionMutant`
 requires allowing contraction to change the answer. Both use their own small
 ahead-built product, independent of runtime archive construction.
 

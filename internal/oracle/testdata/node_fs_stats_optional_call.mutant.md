@@ -20,7 +20,7 @@ member access within null pointer`. JavaScript also stops after 14 stdout
 lines, exits 70, and reports `TypeError: Cannot read properties of undefined
 (reading 'isFile')`. The control passes after restoring the guard.
 
-`TestNodeFSStatsOptionalCallNullishMutant` permanently removes all eighteen guards
+`TestNodeFileSystemStatsOptionalCallNullishMutant` permanently removes all eighteen guards
 in the lowered fixture, retains their receiver declarations, and requires both
 native and JavaScript to disagree with Node. No mutant is retained in production.
 Counts were generated with `TestCountsAreRecorded` and `-update-counts`.
@@ -30,7 +30,7 @@ Counts were generated with `TestCountsAreRecorded` and `-update-counts`.
 `TestNodeFSStatsOptionalReceiverRequiresGuard` calls `nodeFSFile` directly,
 without `optionalIntrinsic`, and requires the exact StatsBase optional-call stop.
 The catch line is `unguarded nodeFSFile must refuse node:fs.StatsBase.isFile through an optional call`.
-`TestNodeFSStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+`TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the mark check. It requires that direct test to fail at the catch
 line. The ordinary full-Lower pins run in the lower unit; the native, JavaScript
 and WASI fixture controls run in the oracle unit. The catcher builds and runs only
@@ -41,7 +41,7 @@ the mutated lower binary. The shared receiver nullish guard is retained in this 
 `TestNodeFSDirentOptionalReceiverRequiresGuard` calls `nodeFSDirectoryCall`
 directly and requires `node:fs.Dirent.isFile through an optional call`.
 Its catch line is `unguarded nodeFSDirectoryCall must refuse node:fs.Dirent.isFile through an optional call`.
-`TestNodeFSDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
+`TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught` uses `buildcache.GoTestMutated`
 to remove only the Dirent mark check. Both mark mutants retain the shared
 nullish guard. Each catcher requires only its direct-call pin to fail; the full-Lower
 pins and the complete entry fixture run in their own units. Optional function calls

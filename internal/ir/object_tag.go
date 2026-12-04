@@ -15,7 +15,7 @@ func (ObjectTag) Type() Type { return String }
 // library interface that declares it and its [Symbol.toStringTag], as Node answers it (J-e35t6n9). It's the one Go
 // spelling of the tags: lowering asks it which receivers read their tag at run time (prototype.go), the JavaScript
 // backend's iterator wrappers are written from it (library_map_set.go), and adamic_object_tag, the one native spelling,
-// is held to it by TestRuntimeObjectTagsAreIRs. An array iterator, a generator, an Intl object and the rest aren't
+// is held to it by TestRuntimeObjectTagsAreIrs. An array iterator, a generator, an Intl object and the rest aren't
 // values a program holds yet, so they aren't here, and a toString on one stops at compile time.
 var LibraryObjectTags = []struct{ Interface, Tag string }{
 	{"MapIterator", "Map Iterator"},

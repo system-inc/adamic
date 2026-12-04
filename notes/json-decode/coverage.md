@@ -53,8 +53,8 @@ branch before this coverage work. New means coverage_ prefixed fixtures.
 | direct typed call, argument variable, loop, type alias/interface/generic type alias                                                                                | all existing                                                  | calls, layouts, tags                                                                                                   |
 | renamed runtime import, parenthesized callee/argument/result, argument side effects, trailing comma/comment, concrete wrapper, arrow callback                      | only trailing comma in scalars                                | calls                                                                                                                  |
 | local same-name function must not be decoded or instrumented                                                                                                       | none                                                          | calls                                                                                                                  |
-| T containing null anywhere, with visited-set recursion                                                                                                             | compile-time tests, no runnable oracle fixture                | existing TestJSONDecodeRefusals covers null/nullable root, field, tuple, array, object union and recursive nested type |
-| missing explicit type argument, undefined, function, class, Map, Set, ambiguous/overlapping object unions, open generic                                            | compile-time tests, no runnable fixture                       | TestJSONDecodeRefusals; impossible as accepted programs                                                                |
+| T containing null anywhere, with visited-set recursion                                                                                                             | compile-time tests, no runnable oracle fixture                | existing TestJsonDecodeRefusals covers null/nullable root, field, tuple, array, object union and recursive nested type |
+| missing explicit type argument, undefined, function, class, Map, Set, ambiguous/overlapping object unions, open generic                                            | compile-time tests, no runnable fixture                       | TestJsonDecodeRefusals; impossible as accepted programs                                                                |
 | explicit number or optional number union undefined                                                                                                                 | no testdata program; optional explicit union in refusal tests | number_undefined.a, required_undefined.a, optional_undefined.a refused                                                 |
 | optional missing-property type removed rather than declared undefined accepted                                                                                     | objects                                                       | layouts                                                                                                                |
 | mixed primitive field reads and array element representation                                                                                                       | none                                                          | mixed_read.a, mixed_array.a cannot lower                                                                               |
@@ -128,7 +128,7 @@ ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$/json_dec
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$/json_decode_coverage' -count=1 -timeout 15m -v > /tmp/json-decode-corrected.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$/json_decode_coverage' -count=1 -timeout 15m -v > /tmp/json-decode-final-fixtures.log 2>&1
 ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$/json_decode_coverage' -count=1 -timeout 15m -v > /tmp/json-decode-coverage.log 2>&1
-ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$|^TestJSONDecodeRefusals$' -count=1 -timeout 15m -v > /tmp/json-decode-all.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$|^TestJsonDecodeRefusals$' -count=1 -timeout 15m -v > /tmp/json-decode-all.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/json-decode-counts.log 2>&1
 gofmt -l cmd internal > /tmp/json-decode-gofmt.log
 go vet ./... > /tmp/json-decode-vet.log 2>&1
@@ -139,7 +139,7 @@ git diff --check
 The earlier draft runs found unsupported forms and a fixture console API error;
 the final JSON/refusal run passed in 11.313s, and counts passed in 37.664s.
 Formatting and vet produced empty logs. The first overly broad regex also ran
-TestJSONDecodeErrorLeakMutant, which passed. No test output was piped to head/tail.
+TestJsonDecodeErrorLeakMutant, which passed. No test output was piped to head/tail.
 
 Explicit builds/runs, for every new .a fixture and each notes/*.a probe:
 
@@ -238,7 +238,7 @@ ASan/UBSan and leak checks. This separate pass closes the gate snapshot's
 registration timing gap.
 
 ```sh
-ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$|^TestJSONDecodeRefusals$' -count=1 -timeout 15m -v > /tmp/json-decode-all-final.log 2>&1
+ADAMIC_GATE_UNCACHED=1 go test ./internal/oracle -run '^TestJSONDecode$|^TestJsonDecodeRefusals$' -count=1 -timeout 15m -v > /tmp/json-decode-all-final.log 2>&1
 go test ./internal/oracle -run TestCountsAreRecorded -count=1 -timeout 30m -args -update-counts > /tmp/json-decode-counts-final.log 2>&1
 go run ./cmd/adamic build internal/oracle/testdata/json_decode_coverage_shapes.a -o /tmp/json-decode-builds/json_decode_coverage_shapes > /tmp/json-decode-builds/json_decode_coverage_shapes.build 2>&1
 /tmp/json-decode-builds/json_decode_coverage_shapes > /tmp/json-decode-builds/json_decode_coverage_shapes.native 2> /tmp/json-decode-builds/json_decode_coverage_shapes.native.err

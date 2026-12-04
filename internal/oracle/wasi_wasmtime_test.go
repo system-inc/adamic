@@ -522,7 +522,7 @@ func TestWasmtimeWalkLimitCatchesMutants(test *testing.T) {
 	test.Log("walk empty-path and invalid-UTF-8 host assertion mutants caught")
 }
 
-// Mutant: capture_clock_origin leaves monotonic_origin zero; TestWASIReactorPerformanceNow
+// Mutant: capture_clock_origin leaves monotonic_origin zero; TestWasiReactorPerformanceNow
 // reads 1088322.103555 >= 60000 ms under Node v24.19.0.
 // A host fact of wasmtime 38.0.3: its instance-relative monotonic clock returned 1.223906 ms
 // with that mutant, so this host's bound does not detect the missing origin capture.

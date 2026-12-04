@@ -35,7 +35,7 @@ The physical totals below are this checkout's measured totals. Markdown's existi
 | Markdown `TestTokenizerEvents`              |             9 |                               3 |
 | Markdown `TestFrontMatterStage`             |             1 |                               3 |
 | Markdown `TestMarkdownParserPrefixes`       |             1 |                               3 |
-| Markdown `TestMarkdownASTPreprocessing`     |             1 |                               3 |
+| Markdown `TestMarkdownAstPreprocessing`     |             1 |                               3 |
 | Markdown `TestMarkdownAstPath`              |             1 |                               3 |
 | Markdown `TestNativeMdastConstruction`      |             1 |                               3 |
 | Markdown `TestWholeDocumentOraclePreflight` |             1 |                               3 |

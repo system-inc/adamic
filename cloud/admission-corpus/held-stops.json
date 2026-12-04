@@ -1091,37 +1091,37 @@
             "path": "stage3/interface-downcasts/fx7/p09.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of readonly [string, number]; expected readonly [string, number], found array\n",
             "hatch": "cast, line 11: const viewed = base as View;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP09"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextP09"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p32.ts",
             "stderr": "adamic: panic: field read failed: viewed.name is not a string; expected string, found number\n",
             "hatch": "cast, line 11: const viewed = base as View;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP32"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextP32"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p33.ts",
             "stderr": "adamic: panic: field read failed: value.name is not a string; expected string, found number\n",
             "hatch": "cast, line 19: const value = (base as View).value;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP33"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextP33"
         },
         {
             "path": "stage3/interface-downcasts/fx7/p72.ts",
             "stderr": "adamic: panic: field read failed: viewed.value matches no member of readonly [string, number]; expected readonly [string, number], found array\n",
             "hatch": "cast, line 10: const viewed = base as View;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextP72"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextP72"
         },
         {
             "path": "stage3/interface-downcasts/fx7/scalar-static.ts",
             "stderr": "adamic: panic: field read failed: viewed.value is not a boolean; expected boolean, found function\n",
             "hatch": "cast, line 12: const viewed = base as View;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextScalarStatic"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextScalarStatic"
         },
         {
             "path": "stage3/interface-downcasts/fx7/scalar-tuple.ts",
             "stderr": "adamic: panic: field read failed: viewed.value is not a boolean; expected boolean, found array\n",
             "hatch": "cast, line 10: const viewed = base as View;",
-            "test": "internal/oracle/fx7_depth_texts_test.go: TestFX7TextScalarTuple"
+            "test": "internal/oracle/fx7_depth_texts_test.go: TestFx7TextScalarTuple"
         },
         {
             "path": "stage3/interface-downcasts/lane1/flag-downcast-wrong.ts",

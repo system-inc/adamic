@@ -187,7 +187,7 @@ After all other tests and compilation finished, the final source was measured
 alone. Command:
 
 ```sh
-ADAMIC_CSS_LIBRARY=/tmp/adamic-css-library ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier ADAMIC_CSS_BENCH=1 go test -v -count=1 -timeout 30m ./stage1/cohere/css -run '^TestCSSThroughput$' > /tmp/css-bench-final.log 2>&1
+ADAMIC_CSS_LIBRARY=/tmp/adamic-css-library ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier ADAMIC_CSS_BENCH=1 go test -v -count=1 -timeout 30m ./stage1/cohere/css -run '^TestCssThroughput$' > /tmp/css-bench-final.log 2>&1
 ```
 
 Each measurement parses the same 24,076 dialect/input pairs ten times. Every

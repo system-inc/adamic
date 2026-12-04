@@ -31,5 +31,5 @@ with tempfile.TemporaryDirectory(prefix='process-tty-columns-mutant-') as tmp:
   except json.JSONDecodeError:pass
  failures={e['Test'] for e in events if e.get('Action')=='fail' and e.get('Test') and '/' not in e['Test']}
  baseline={'TestProgramRegionCensusMembership','TestProduct_ProgramRegionCensusPairwise','TestProduct_ProgramRegionCensusIndexed','TestCycleFinderCensusEquality','TestProduct_CycleScanningCensus'}
- assert result.returncode==1 and failures-baseline=={'TestNodeProcessTTYRefusals'},(result.returncode,failures)
- print('caught only by TestNodeProcessTTYRefusals; unchanged clean-main census failures:',sorted(failures&baseline))
+ assert result.returncode==1 and failures-baseline=={'TestNodeProcessTtyRefusals'},(result.returncode,failures)
+ print('caught only by TestNodeProcessTtyRefusals; unchanged clean-main census failures:',sorted(failures&baseline))

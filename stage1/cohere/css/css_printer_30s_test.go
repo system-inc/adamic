@@ -31,7 +31,7 @@ const testCssPrinterAgreesWithGoShards = 2*cssPrinterPartitions + 2*3
 var cssPrinterCorpusOnce sync.Once
 var cssPrinterCorpus []string
 
-// cssPrinterCorpusLines reads the printer's corpus from the parser's corpus product (TestProduct_CSSParserCorpus):
+// cssPrinterCorpusLines reads the printer's corpus from the parser's corpus product (TestProduct_CssParserCorpus):
 // the same Go oracle request over the same roots, so the same cases, which TestCssPrinterCorpusIsTheParserCorpus
 // holds byte for byte. Enumerating it live cost every printer shard's process about 3.7 s of its setup (Home).
 func cssPrinterCorpusLines(test *testing.T) []string {

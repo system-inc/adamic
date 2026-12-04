@@ -52,7 +52,7 @@ mutants = [
      'return normalize(framework, true) + name', 'return name', "naming:TestGlobalNameBijection"),
     ("whole-ast-buffered", "internal/apple/generate/ast_stream.go",
      'stream := &astStream{decoder: json.NewDecoder(input)}',
-     'data, readError := io.ReadAll(input); if readError != nil {return readError}; stream := &astStream{decoder: json.NewDecoder(bytes.NewReader(data))}', "TestStreamVisitsBeforeEOF"),
+     'data, readError := io.ReadAll(input); if readError != nil {return readError}; stream := &astStream{decoder: json.NewDecoder(bytes.NewReader(data))}', "TestStreamVisitsBeforeEof"),
 ]
 results = []
 for name, filename, old, new, test in mutants:

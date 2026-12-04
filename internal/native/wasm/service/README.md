@@ -49,16 +49,16 @@ Run:
 ```sh
 bash cloud/setup.sh --wasi-sdk > /tmp/wasm-requests-setup.log 2>&1
 source /workspace/adamic-tools/env.sh
-ADAMIC_TEST_WASI=1 go test ./internal/native -run '^TestWASIService' -count=1 -v -timeout 45m > /tmp/wasm-service-test.log 2>&1
+ADAMIC_TEST_WASI=1 go test ./internal/native -run '^TestWasiService' -count=1 -v -timeout 45m > /tmp/wasm-service-test.log 2>&1
 ```
 
 The oracle runs as separate tests, so the gate can hold each to its 60 s per-test budget, and
 no test builds anything: the tree builds two products ahead, outside any test's budget.
-`TestProduct_WASIServiceModules` builds the release and counted modules, one counted module per
-source mutant, and whether the emitted C uses statement regions; `TestProduct_WASIServiceNative`
+`TestProduct_WasiServiceModules` builds the release and counted modules, one counted module per
+source mutant, and whether the emitted C uses statement regions; `TestProduct_WasiServiceNative`
 builds `command.a`, a native command importing the same service, once with `adamic build --sanitize`.
-`TestWASIService` (release) and `TestWASIServiceCounted` serve the requests through the compiler's
-existing reactor ABI, and `TestWASIServiceNativeAgrees_0` to `_7` each have the host generate
+`TestWasiService` (release) and `TestWasiServiceCounted` serve the requests through the compiler's
+existing reactor ABI, and `TestWasiServiceNativeAgrees_0` to `_7` each have the host generate
 the requests and Node's responses only (module `-`), for its own range alone. Each native part's
 host steps through all 100,000 and writes one eighth, 12,500 lines, whose report must name that
 range and line count, and the command's stdout must match Node's response file line for line,
@@ -66,12 +66,12 @@ with ASan, UBSan and LeakSanitizer enabled. All 100,000 in one sanitized run too
 Linux box (wasm legs 23 to 24 s, mutants 23 s), and a quarter about 14 s, past the 30 s aim on a
 loaded gate box, so every request is checked under ASan in eight instances rather than one; the
 counted wasm leg still holds live 0 over all 100,000 in a single instance.
-`TestWASIServicePartsTile` requires one test per part and refuses parts with a gap, an overlap, a
+`TestWasiServicePartsTile` requires one test per part and refuses parts with a gap, an overlap, a
 short end or an empty range. Each mutant is built from an isolated temporary `.a` source while the
 Node oracle keeps the original source. A mutant must compile successfully and fail its named runtime
-assertion (`TestWASIServiceMutantResponseByte`, `TestWASIServiceMutantRetainedObject` and
-`TestWASIServiceMutantUnicodeEscape`). Every leg refuses a host report of fewer than 100,000 requests,
-and `TestWASIServiceMutantShrunkCount`, a host generating 1,000, proves that refusal fires.
+assertion (`TestWasiServiceMutantResponseByte`, `TestWasiServiceMutantRetainedObject` and
+`TestWasiServiceMutantUnicodeEscape`). Every leg refuses a host report of fewer than 100,000 requests,
+and `TestWasiServiceMutantShrunkCount`, a host generating 1,000, proves that refusal fires.
 
 Machine: shared Linux 6.18.44 container, AMD EPYC 9V74, Node 24.19.0, Go 1.27.1, clang 20.1.8,
 WASI SDK 27. `nproc` = 5; cgroup CPU quota = 400000/100000 (four CPUs); memory limit
@@ -114,7 +114,7 @@ Verification after the main merge:
 
 ```sh
 source /workspace/adamic-tools/env.sh
-ADAMIC_TEST_WASI=1 go test ./internal/native -run '^TestWASIService' -count=1 -v -timeout 45m > /tmp/wasm-service-land-service.log 2>&1
+ADAMIC_TEST_WASI=1 go test ./internal/native -run '^TestWasiService' -count=1 -v -timeout 45m > /tmp/wasm-service-land-service.log 2>&1
 ADAMIC_ORACLE_WASI=1 go test ./internal/oracle -run '^TestWASI' -count=1 -timeout 30m > /tmp/wasm-service-land-oracle.log 2>&1
 go test ./internal/native -count=1 -timeout 30m > /tmp/wasm-service-land-native.log 2>&1
 go vet ./... > /tmp/wasm-service-land-vet.log 2>&1

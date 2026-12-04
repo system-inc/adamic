@@ -6,7 +6,7 @@ WASI and WASI-shim readers. The generated counts use the repository's `-update-c
 The clock-dependent tsc expression has a separate lowering-only pin;
 `new Date(0)` with the same regex replacement is in the byte oracle.
 
-`TestDateISOStringRuntimeMutantsAreCaught` embeds a modified copy of the shipping
+`TestDateIsoStringRuntimeMutantsAreCaught` embeds a modified copy of the shipping
 `runtime/date.c` under a private function name, leaving the shipping archive
 linked. It compares sanitized execution with Node and requires exit 0 and empty
 stderr before judging stdout, so a sanitizer error or panic cannot count as a catch.
@@ -33,7 +33,7 @@ receivers are exercised by both `toISOString` and `getTime`: lines 16-17 print
 `optionalIntrinsic` receiver binding and nullish guard carry these library calls;
 the Date host arm does not add another optional-chain implementation.
 
-`TestDateISOStringMethodMutantIsCaught` uses `buildcache.GoTestMutated` to remove
+`TestDateIsoStringMethodMutantIsCaught` uses `buildcache.GoTestMutated` to remove
 the Date-arm allowlist. Its child must fail
 `TestDateISOStringOtherMethodStopsByName` at `date_iso_string_test.go:19`, with
 `Date method boundary must retain named NotYet`. The child has no oracle/toolchain
@@ -42,8 +42,8 @@ control. The exact `toUTCString` NotYet is unchanged from main.
 Commands (from the source checkout, with its toolchain environment):
 
 ```
-go test ./internal/oracle -run '^TestDateISOStringRuntimeMutantsAreCaught$' -count=1 -v
-go test ./internal/lower -run '^TestDateISOStringMethodMutantIsCaught$' -count=1 -v
+go test ./internal/oracle -run '^TestDateIsoStringRuntimeMutantsAreCaught$' -count=1 -v
+go test ./internal/lower -run '^TestDateIsoStringMethodMutantIsCaught$' -count=1 -v
 ```
 
 Runtime reader audit: `date.c` owns no shapes or static storage and adds no IR or

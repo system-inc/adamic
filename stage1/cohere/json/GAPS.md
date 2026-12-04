@@ -78,7 +78,7 @@ the pins above, not proof that all other possible inputs agree.
 At cohere 0183ccf8 the seven separator disagreements are closed (Go refuses them as
 Prettier does), and `known-upstream-differences.txt` holds only the two empty cases.
 
-`TestAdditionalJSONBoundaries` adds 72 Go-only probes: invalid exponents and
+`TestAdditionalJsonBoundaries` adds 72 Go-only probes: invalid exponents and
 radix forms, legacy octal and bigint refusals, holes, numeric keys, single quotes,
 template escapes and newlines, Unicode identifiers, dangling/leading/trailing
 comments and blank lines, invalid escapes, and display-width boundaries for

@@ -8,7 +8,7 @@ import (
 )
 
 // The IR's type tags reach the runtime's key through adamic.h's bytes, not through the IR: its enum adamic_ir_type is
-// one of the files the key hashes, and internal/native's TestIRTypeTags holds it equal to ir.TypeTags, so a tag whose
+// one of the files the key hashes, and internal/native's TestIrTypeTags holds it equal to ir.TypeTags, so a tag whose
 // number moves in the header moves this machine's key and the portable parts' key alike, with no part of its own
 // (#tb722h2 H2). Mutant (ir_tags.mutant.md): runtimeSourceParts passing over the file named adamic.h.
 func TestAnIrTagEditedInTheHeaderMovesTheKey(test *testing.T) {

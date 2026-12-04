@@ -92,7 +92,7 @@ See `NATIVE_REPORT.md` for observed results and native throughput.
 
 ## Printer boundaries against full Prettier
 
-`TestCSSPrinterAgreesWithGo_000` through `TestCSSPrinterAgreesWithGo_127`,
+`TestCssPrinterAgreesWithGo_000` through `TestCssPrinterAgreesWithGo_127`,
 the unmutated printer's shards, hold four full-API boundaries against npm Prettier and the fork, in default
 and narrow option modes. Their `comparePrinterLibrary` helper reads
 [`testdata/printer_library_gaps.json`](testdata/printer_library_gaps.json)

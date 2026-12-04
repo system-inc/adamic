@@ -14,7 +14,7 @@
 
 #include <math.h>
 
-// ir.Type representation ABI; TestIRTypeTags checks both inventories and numbers.
+// ir.Type representation ABI; TestIrTypeTags checks both inventories and numbers.
 enum adamic_ir_type {
 	adamic_ir_Number = 1,
 	adamic_ir_Boolean = 2,
@@ -1190,7 +1190,7 @@ bool adamic_map_is(const void *value);
 // shape's address, a matchAll iterator's by regexp.c's, a WeakMap's or a WeakSet's by its kind and set flag, and a
 // Promise's by its kind. Any other value, NULL among them, answers NULL, whose tag is Object. map_set.c's
 // object_tags is the one native spelling of a library tag, held to ir.LibraryObjectTags, the Go one, by
-// TestRuntimeObjectTagsAreIRs. The string is an immortal literal.
+// TestRuntimeObjectTagsAreIrs. The string is an immortal literal.
 adamic_string *adamic_object_tag(const void *value);
 // adamic_object_to_string is adamic_object_tag's answer, or "[object Object]" where it's NULL.
 adamic_string *adamic_object_to_string(const void *value);

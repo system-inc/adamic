@@ -11,7 +11,7 @@ Result with the mutant: exit 1. Restored, the same command passes.
 The fs adapter probes expand node_watch_file_impl.h before their existing symbol renaming, in both the API and timestamp probes. This renames the included public functions too; no comparator is changed. All five native controls, five WASI controls with their existing semantic mutants, and the timestamp precision mutant pass (11 tests).
 
 Planted-case mutant: replace the empty-path exists adapter's C operation, puts(adamic_fs_file_exists(&path) ? "true" : "false"), with puts("true"). The wrong control compiles and runs; only its Node comparison rejects it. Dropping that comparison would let this planted control pass the later internal mutant check.
-Command (with the mutant applied): ADAMIC_ORACLE_WASI=1 go test ./internal/oracle -count=1 -run '^TestWASIHostFileAdapter_002$' -v
+Command (with the mutant applied): ADAMIC_ORACLE_WASI=1 go test ./internal/oracle -count=1 -run '^TestWasiHostFileAdapter_002$' -v
 Result with the mutant: exit 1. Restored, the same command passes.
 
     wasi_host_adaptation_test.go:129: stdout differs

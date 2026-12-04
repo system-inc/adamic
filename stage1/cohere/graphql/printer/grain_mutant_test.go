@@ -101,7 +101,7 @@ func TestPrinterMutants_001(test *testing.T) { test.Parallel(); printerMutantUni
 func TestPrinterMutants_002(test *testing.T) { test.Parallel(); printerMutantUnit(test, 2) }
 func TestPrinterMutantUnion(test *testing.T) { test.Parallel(); printerMutantUnit(test, -1) }
 
-// The mutants read the defaults corpus every other test reads (printerCases), which TestProduct_GraphQLPrinterDefaults
+// The mutants read the defaults corpus every other test reads (printerCases), which TestProduct_GraphQlPrinterDefaults
 // declares, from the one Go oracle (printerOracle).
 func TestProduct_GraphQlMutantSource000(test *testing.T) {
 	test.Parallel()
