@@ -1782,6 +1782,16 @@ export class Expressions {
             : result;
     }
 }
+export function formatProgram(parser: Parser, source: string, settings: SettingsOptions): ResultType {
+    const root = parser.file();
+    const docs = new Documents(settings);
+    const printer = new Expressions(parser, source, docs);
+    const reason = printer.statementUnsupported(root);
+    if(reason !== '') return { kind: 'NotYet', reason };
+    const printed = docs.print(printer.statementDoc(printer.normalize(root), -1));
+    return { kind: 'Ok', text: printed === '' ? '' : `${printed}\n` };
+}
+
 export function formatExpression(source: string, settings: SettingsOptions): ResultType {
     if(source.startsWith('#!') || source.startsWith('\ufeff#!') || source.includes('/*') || source.includes('//'))
         return { kind: 'NotYet', reason: 'comment-attachment' };
@@ -1809,14 +1819,4 @@ export function formatExpression(source: string, settings: SettingsOptions): Res
     )
         printed = docs.concat([docs.text('('), printed, docs.text(')')]);
     return { kind: 'Ok', text: docs.print(docs.concat([printed, docs.text(';'), docs.hardline()])) };
-}
-
-export function formatProgram(parser: Parser, source: string, settings: SettingsOptions): ResultType {
-    const root = parser.file();
-    const docs = new Documents(settings);
-    const printer = new Expressions(parser, source, docs);
-    const reason = printer.statementUnsupported(root);
-    if(reason !== '') return { kind: 'NotYet', reason };
-    const printed = docs.print(printer.statementDoc(printer.normalize(root), -1));
-    return { kind: 'Ok', text: printed === '' ? '' : `${printed}\n` };
 }
