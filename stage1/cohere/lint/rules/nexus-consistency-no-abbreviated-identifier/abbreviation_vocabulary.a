@@ -1,4 +1,4 @@
-import { prefixMatches, segmentMatches, replaceSegment } from './patterns.a';
+import { segmentMatches, replaceSegment } from './patterns.a';
 import { allowedSegments } from './policy_data.a';
 import { Abbreviation } from './abbreviation.a';
 import { Policy } from './policy.a';
@@ -17,6 +17,46 @@ function useAdvice(names: readonly string[]): string {
 }
 const policy = new Policy();
 const millisecondWord = /([a-z])Ms((?![\s\S])|[A-Z])/u;
+
+// Reads as internal/text_rules/abbreviation's beginsWithPrefix: the abbreviation, then an ASCII capital.
+function prefixMatches(word: string, text: string): boolean {
+    const next = text.slice(word.length, word.length + 1);
+    return text.startsWith(word) && next !== '' && next >= 'A' && next <= 'Z';
+}
+function asciiUppercase(character: string): boolean {
+    return character >= 'A' && character <= 'Z';
+}
+function asciiLowercase(character: string): boolean {
+    return character >= 'a' && character <= 'z';
+}
+// Reads as abbreviation.opensKeywordTerm: text opens with a spelling that ends at a word boundary, so `VarScoped`
+// opens `VarScopedDeclarations` and not `VarScopedness`.
+function opensKeywordTerm(text: string, spellings: readonly string[]): boolean {
+    for(const spelling of spellings) {
+        if(
+            text.startsWith(spelling) &&
+            (text.length === spelling.length || !asciiLowercase(text.charAt(spelling.length)))
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+// Reads as abbreviation.everySegmentIsKeywordTerm: every place the capitalized word stands as a segment, beginning
+// after anything but a capital and ending at the end, a capital or a digit, opens one of its keyword term's
+// spellings, so `isVarDeclaration` holds nothing to report and `VarDeclarationForThemeVar` still does.
+function everySegmentIsKeywordTerm(text: string, word: string, spellings: readonly string[]): boolean {
+    for(let start = text.indexOf(word); start >= 0; start = text.indexOf(word, start + 1)) {
+        const after = start + word.length;
+        const beginsWord = start === 0 || !asciiUppercase(text.charAt(start - 1));
+        const ending = text.charAt(after);
+        const endsWord = after === text.length || asciiUppercase(ending) || (ending >= '0' && ending <= '9');
+        if(beginsWord && endsWord && !opensKeywordTerm(text.slice(start), spellings)) {
+            return false;
+        }
+    }
+    return true;
+}
 
 // Reads as nexus.findAbbreviation's strict binding guard. These are the reserved and future-reserved
 // words scanner.GetIdentifierToken recognizes, plus arguments and eval; keys keep vocabulary advice.
@@ -157,6 +197,10 @@ export function abbreviation(text: string, binds: boolean): Abbreviation | undef
     }
     for(const item of policy.segment) {
         if(!text.includes(item.capitalizedWord) || !segmentMatches(item.word, text)) {
+            continue;
+        }
+        const spellings = policy.keywordTermSpellings.get(item.word) ?? [];
+        if(spellings.length > 0 && everySegmentIsKeywordTerm(text, item.capitalizedWord, spellings)) {
             continue;
         }
         let advice = item.entry[2] ?? '';

@@ -1,4 +1,5 @@
-import { allowedNames, vocabulary } from './policy_data.a';
+import { panic } from 'adamic';
+import { allowedNames, keywordTerms, vocabulary } from './policy_data.a';
 import { Word } from './word.a';
 
 // The policy is prepared in vocabulary order once, never mutated by a walk.
@@ -9,6 +10,8 @@ export class Policy {
     readonly suffix: Word[] = [];
     readonly late: Word[] = [];
     readonly segment: Word[] = [];
+    // Reads as Load's keyword terms: the spellings in which a segment word means a language's keyword.
+    readonly keywordTermSpellings: Map<string, string[]> = new Map<string, string[]>();
     constructor() {
         for(const text of allowedNames) {
             this.allowed.add(text);
@@ -30,6 +33,14 @@ export class Policy {
             if(entry[10] === 'true') {
                 this.segment.push(item);
             }
+        }
+        for(const term of keywordTerms) {
+            const word = term[0] ?? panic('keyword term');
+            // Load refuses a keyword term on any but an advice-style segment, since a rename would rewrite the keyword.
+            if(!this.segment.some((item) => item.word === word && item.entry[11] === 'advice')) {
+                panic(`keyword term ${word} names no entry whose segment form gives advice`);
+            }
+            this.keywordTermSpellings.set(word, (this.keywordTermSpellings.get(word) ?? []).concat(term.slice(1)));
         }
     }
 }
