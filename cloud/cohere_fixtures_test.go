@@ -916,3 +916,88 @@ func TestCohereCompilerFixturesClassBlocksCheckCanFail(test *testing.T) {
 		}
 	}
 }
+
+// generatedInputReason marks the one override that fences a generated input corpus: a file whose strings are data a
+// test feeds a port, so a rule about how source spells a string has nothing to judge there.
+const generatedInputReason = "is generated input data"
+
+// generatedInputFence is that override's whole shape: one exact path, one rule off, and a reason naming the generator
+// that writes the file and the test that reads it (Adamic's ruling, Dec 4, #h2c34ad).
+var generatedInputFence = struct {
+	file, rule, generator, reader string
+}{
+	file:      "stage1/cohere/lint/regex/testdata/corpus.a",
+	rule:      "no-template-curly-in-string",
+	generator: "stage1/cohere/lint/regex/testdata/generate.py",
+	reader:    "TestProduct_RegexRunner",
+}
+
+// checkGeneratedInputOverride reports a generated input override that names another file or more than one, turns off
+// another rule or more than one, sets its rule to anything but off, or whose reason doesn't name its generator and its
+// reader.
+func checkGeneratedInputOverride(settings []byte) []string {
+	overrides, overridesError := cohereOverrides(settings)
+	if overridesError != nil {
+		return []string{overridesError.Error()}
+	}
+	fence, missing := overrideGiving(overrides, generatedInputReason, "the generated input reason")
+	if missing != "" {
+		return []string{missing}
+	}
+	problems := []string{}
+	if !slices.Equal(fence.Files, []string{generatedInputFence.file}) {
+		problems = append(problems, fmt.Sprintf("the generated input override names %v, where it names %s alone",
+			fence.Files, generatedInputFence.file))
+	}
+	for name, setting := range fence.Rules {
+		if name != generatedInputFence.rule || !bytes.Equal(bytes.TrimSpace(setting), []byte(`"off"`)) {
+			problems = append(problems, fmt.Sprintf("the generated input override sets %s to %s, where it turns off "+
+				"%s alone", name, setting, generatedInputFence.rule))
+		}
+	}
+	if _, named := fence.Rules[generatedInputFence.rule]; !named {
+		problems = append(problems, fmt.Sprintf("the generated input override doesn't name %s",
+			generatedInputFence.rule))
+	}
+	for _, named := range []string{generatedInputFence.generator, generatedInputFence.reader} {
+		if !strings.Contains(fence.Reason, named) {
+			problems = append(problems, fmt.Sprintf("the generated input override's reason doesn't name %s", named))
+		}
+	}
+	return problems
+}
+
+func TestCohereGeneratedInputOverrideIsFenced(test *testing.T) {
+	test.Parallel()
+	settings, readError := os.ReadFile(filepath.Join("..", "Cohere.jsonc"))
+	if readError != nil {
+		test.Fatal(readError)
+	}
+	for _, problem := range checkGeneratedInputOverride(settings) {
+		test.Error(problem)
+	}
+}
+
+// TestCohereGeneratedInputOverrideCheckCanFail plants a second file, a second rule and a reason that names neither
+// the generator nor the reader, and requires each to be reported.
+func TestCohereGeneratedInputOverrideCheckCanFail(test *testing.T) {
+	test.Parallel()
+	settings := `{
+    "overrides": [
+        {"files": ["stage1/cohere/lint/regex/testdata/corpus.a", "stage1/cohere/lint/regex/patterns.a"],
+         "reason": "the corpus ` + generatedInputReason + `",
+         "rules": {"no-template-curly-in-string": "off", "no-control-regex": "off"}},
+    ],
+}`
+	problems := strings.Join(checkGeneratedInputOverride([]byte(settings)), "\n")
+	for _, want := range []string{
+		"names [stage1/cohere/lint/regex/testdata/corpus.a stage1/cohere/lint/regex/patterns.a]",
+		"sets no-control-regex to \"off\", where it turns off no-template-curly-in-string alone",
+		"reason doesn't name stage1/cohere/lint/regex/testdata/generate.py",
+		"reason doesn't name TestProduct_RegexRunner",
+	} {
+		if !strings.Contains(problems, want) {
+			test.Errorf("a broken generated input override went unreported: want %q in:\n%s", want, problems)
+		}
+	}
+}

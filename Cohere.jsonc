@@ -320,6 +320,11 @@
             "reason": "bench/holdout is Adamic's fixed measurement set: Benchmarks Game programs written once in Adamic and timed against their Node runs, held byte for byte so a measurement compares like with like across commits. A style or correctness rewrite would change what is measured, so their lint is Adamic's own rules alone, through rulesFrom, while the type check and format still run (Adamic's ruling, Dec 3, #h2c34ad; cohere #xm60qr6). This project holds fannkuchredux, fasta and regexredux; internal/load/projects/node/Cohere.jsonc says the same for the three the node project holds.",
             "rulesFrom": ["cohere:adamic"],
         },
+        {
+            "files": ["stage1/cohere/lint/regex/testdata/corpus.a"],
+            "reason": "corpus.a is generated input data: stage1/cohere/lint/regex/testdata/generate.py writes it from strings taken from real TypeScript source, and TestProduct_RegexRunner feeds them to the regex ports, so a `${` inside one is the input the ports are judged on, not a template written by mistake. Only no-template-curly-in-string is off, for this one file (Adamic's ruling, Dec 4, #h2c34ad). If the corpus is ever written as data the ports read, such as json beside them, this override goes with it.",
+            "rules": {"no-template-curly-in-string": "off"},
+        },
     ],
     "go": {
         "rules": {},
