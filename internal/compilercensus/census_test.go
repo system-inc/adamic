@@ -53,7 +53,7 @@ var compilerSites = map[string]string{
 	"cmd/adamic-test262/corpus_test.go:TestMiniRunner":                                                        "skips when clang is missing; compiles nothing",
 	"cmd/adamic-test262/engine.go:attempt":                                                                    "test262's runner links each case into its own run directory, never a product",
 	"cmd/adamic-test262/run_test.go:TestProgramCpuDeadline":                                                   "compiles a fixture into a t.TempDir(), never a product",
-	"internal/buildcache/precise_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":                              "a fake system directory's cc link, a path in a trace; nothing runs",
+	"internal/buildcache/precise_machine_test.go:TestWhatABuildReadsOfTheMachineIsKeyed":                      "a fake system directory's cc link, a path in a trace; nothing runs",
 	"internal/buildcache/precise_test.go:TestWhatABuildOnlyLooksForOrRunsThroughALinkIsKeyed":                 "a fake tools directory's clang script, run through a link in a trace; nothing compiles",
 	"internal/toolchain/toolchain_test.go:TestAToolsCompilersAreClangUnlessTheCallerNamesOne":                 "checks Env names clang and clang++ as CC and CXX; compiles nothing",
 	"internal/lower/agree_test.go:TestNativeAgreementLeanBuildIsBuildsBytes":                                  "finds the clang native.Build runs, to hand native.BuildLean that one by its path and prove the lean binary is Build's bytes; compiles through native alone",
