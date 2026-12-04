@@ -855,7 +855,18 @@ func (l *lowering) enumSwitchCovered(node *ast.Node) bool {
 // field, a whole-object copy) stays NotYet in the view's own words. The view is registered narrowing, as a
 // predicate's is. Its value enters it at node, each site's read, so every site over a pair is recorded, the first
 // and each after it, and what each read lowers to is the view's origin (narrowing_view_origins.go, #ga8cxre).
+//
+// A narrowing by a literal tag registers no view (Adamic's ruling on #ga8cxre): where every member observed holds
+// has a literal tag no other member of declared holds (narrowingTagOf), node's value is tested for that tag where it
+// lowers, as a tag cast tests its operand, and stops on a mismatch with exit 70 (narrowingTagCheck). A value that
+// passes is the member its tag names, so its fields are read as that member's, and no contract is made for it.
 func (l *lowering) narrowedCheckedViews(node *ast.Node, declared, observed *checker.Type) error {
+	if tag := l.narrowingTagOf(declared, observed); tag != nil {
+		return l.narrowingSiteTag(node, tag)
+	}
+	if _, tagged := l.narrowingOrigins.tags[narrowingRead(node)]; tagged {
+		return l.notYet(node, narrowingTwoWays)
+	}
 	members := []*checker.Type{observed}
 	if observed.Flags()&checker.TypeFlagsUnion != 0 {
 		members = observed.Types()

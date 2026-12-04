@@ -10,12 +10,14 @@ import (
 
 // enumTagSwingTwoSites refines one declared union to one member at two sites, each with a call between the
 // tag test and the read, so the walk can't prove either and the swing takes both. The member holds a callable
-// field, which a checked view can't read: its view registers, and each read stops on its own.
+// field, which a checked view can't read: its view registers, and each read stops on its own. C holds the whole
+// open enum as its kind, so the refinement has no literal tag to test in place of the views (narrowingTagOf).
 const enumTagSwingTwoSites = `enum K { A = 1, B = 2 }
 enum F { X = 1 }
 interface A { readonly kind: K.A; readonly flag: F; readonly f: () => string }
 interface B { readonly kind: K.B; readonly b: string }
-type N = A | B;
+interface C { readonly kind: K; readonly f: () => string }
+type N = A | B | C;
 interface M { n: N }
 function touch(): void {}
 function one(m: M): string { if (m.n.kind === K.A) { touch(); return m.n.f(); } return 'b'; }
@@ -43,13 +45,13 @@ func TestEnumTagSwingSitesStopInTheirOwnUnits(t *testing.T) {
 	var one, two bool
 	for _, trap := range program.Traps {
 		switch {
-		case strings.HasSuffix(trap.Unit, " one") && strings.Contains(trap.Site, "main.ts:8:"):
+		case strings.HasSuffix(trap.Unit, " one") && strings.Contains(trap.Site, "main.ts:9:"):
 			one = true
-		case strings.HasSuffix(trap.Unit, " two") && strings.Contains(trap.Site, "main.ts:9:"):
+		case strings.HasSuffix(trap.Unit, " two") && strings.Contains(trap.Site, "main.ts:10:"):
 			two = true
 		}
 	}
 	if !one || !two {
-		t.Fatalf("want a stop in one at line 8 and one in two at line 9, got %+v", program.Traps)
+		t.Fatalf("want a stop in one at line 9 and one in two at line 10, got %+v", program.Traps)
 	}
 }

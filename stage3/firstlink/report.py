@@ -44,6 +44,7 @@ WHOLE_PROGRAM_PHASES = {
     "checkInspectorDoomedContracts",
     "checkIterableViews",
     "checkLibrarySpreads",
+    "checkNarrowingTagsTested",
     "checkOptionalMemberPresence",
     "checkOverloadVerdictCalls",
     "checkPromiseConsumption",
