@@ -23,7 +23,7 @@
 import { panic } from 'adamic';
 import { dedentBlockStringLines } from './blockString.ts';
 import { isDigit, isNameContinue, isNameStart } from './characterClasses.ts';
-import { Token, type TokenKind } from './token.ts';
+import { Token, type TokenKindType } from './token.ts';
 
 // The printable ASCII characters, from U+0020 to U+007E, by code point less 0x20: a character from its
 // code, which String.fromCodePoint would give (gap 1).
@@ -64,14 +64,14 @@ export function escaped(text: string): string {
     return result + text.slice(runStart);
 }
 
-interface Location {
+interface LocationInterface {
     readonly line: number;
     readonly column: number;
 }
 
 // getLocation takes a Source and a UTF-16 offset, and returns the corresponding line and column as a
 // SourceLocation. Lines are split by /\r\n|[\n\r]/g, as graphql-js splits them.
-function getLocation(body: string, position: number): Location {
+function getLocation(body: string, position: number): LocationInterface {
     let lastLineStart = 0;
     let line = 1;
     for(let index = 0; index < body.length; index++) {
@@ -98,7 +98,7 @@ export function syntaxError(body: string, position: number, description: string)
     return `Syntax Error: ${description} (${location.line}:${location.column})`;
 }
 
-export function isPunctuatorTokenKind(kind: TokenKind): boolean {
+export function isPunctuatorTokenKind(kind: TokenKindType): boolean {
     return (
         kind === '!' ||
         kind === '$' ||
@@ -212,18 +212,17 @@ function read16BitHexCode(body: string, position: number): number {
 
 // EscapeSequence is the string value and lexed size of an escape sequence; the value is in the output
 // form.
-interface EscapeSequence {
+interface EscapeSequenceInterface {
     readonly value: string;
     readonly size: number;
 }
 
-function readEscapedUnicodeVariableWidth(lexer: Lexer, position: number): EscapeSequence {
-    const body = lexer.body;
+function readEscapedUnicodeVariableWidth(lexer: Lexer, position: number): EscapeSequenceInterface {
     let point = 0;
     let size = 3;
     // Cannot be larger than 12 chars (\u{00000000}).
     while(size < 12) {
-        const code = body.charCodeAt(position + size);
+        const code = lexer.body.charCodeAt(position + size);
         size++;
         // Closing Brace (})
         if(code === 0x007d) {
@@ -246,16 +245,15 @@ function readEscapedUnicodeVariableWidth(lexer: Lexer, position: number): Escape
 
     throw new Error(
         syntaxError(
-            body,
+            lexer.body,
             position,
-            `Invalid Unicode escape sequence: "${escaped(body.slice(position, position + size))}".`,
+            `Invalid Unicode escape sequence: "${escaped(lexer.body.slice(position, position + size))}".`,
         ),
     );
 }
 
-function readEscapedUnicodeFixedWidth(lexer: Lexer, position: number): EscapeSequence {
-    const body = lexer.body;
-    const code = read16BitHexCode(body, position + 2);
+function readEscapedUnicodeFixedWidth(lexer: Lexer, position: number): EscapeSequenceInterface {
+    const code = read16BitHexCode(lexer.body, position + 2);
 
     if(isUnicodeScalarValue(code)) {
         return { value: written(code), size: 6 };
@@ -264,8 +262,8 @@ function readEscapedUnicodeFixedWidth(lexer: Lexer, position: number): EscapeSeq
     // GraphQL allows JSON-style surrogate pair escape sequences, but only when a valid pair is formed.
     if(isLeadingSurrogate(code)) {
         // \u
-        if(body.charCodeAt(position + 6) === 0x005c && body.charCodeAt(position + 7) === 0x0075) {
-            const trailingCode = read16BitHexCode(body, position + 8);
+        if(lexer.body.charCodeAt(position + 6) === 0x005c && lexer.body.charCodeAt(position + 7) === 0x0075) {
+            const trailingCode = read16BitHexCode(lexer.body, position + 8);
             if(isTrailingSurrogate(trailingCode)) {
                 // JavaScript defines strings as a sequence of UTF-16 code units and encodes Unicode code
                 // points above U+FFFF using a surrogate pair of code units. Since this is a surrogate pair
@@ -278,9 +276,9 @@ function readEscapedUnicodeFixedWidth(lexer: Lexer, position: number): EscapeSeq
 
     throw new Error(
         syntaxError(
-            body,
+            lexer.body,
             position,
-            `Invalid Unicode escape sequence: "${escaped(body.slice(position, position + 6))}".`,
+            `Invalid Unicode escape sequence: "${escaped(lexer.body.slice(position, position + 6))}".`,
         ),
     );
 }
@@ -299,9 +297,8 @@ function readEscapedUnicodeFixedWidth(lexer: Lexer, position: number): EscapeSeq
  * | `r`               | U+000D     | carriage return              |
  * | `t`               | U+0009     | horizontal tab               |
  */
-function readEscapedCharacter(lexer: Lexer, position: number): EscapeSequence {
-    const body = lexer.body;
-    const code = body.charCodeAt(position + 1);
+function readEscapedCharacter(lexer: Lexer, position: number): EscapeSequenceInterface {
+    const code = lexer.body.charCodeAt(position + 1);
     switch(code) {
         case 0x0022: // "
             return { value: written(0x0022), size: 2 };
@@ -322,18 +319,17 @@ function readEscapedCharacter(lexer: Lexer, position: number): EscapeSequence {
     }
     throw new Error(
         syntaxError(
-            body,
+            lexer.body,
             position,
-            `Invalid character escape sequence: "${escaped(body.slice(position, position + 2))}".`,
+            `Invalid character escape sequence: "${escaped(lexer.body.slice(position, position + 2))}".`,
         ),
     );
 }
 
 // createToken creates a token with line and column location information.
-function createToken(lexer: Lexer, kind: TokenKind, start: number, end: number, value: string | undefined): Token {
-    const line = lexer.line;
+function createToken(lexer: Lexer, kind: TokenKindType, start: number, end: number, value: string | undefined): Token {
     const column = 1 + start - lexer.lineStart;
-    return new Token(kind, start, end, line, column, value);
+    return new Token(kind, start, end, lexer.line, column, value);
 }
 
 /*
@@ -344,12 +340,11 @@ function createToken(lexer: Lexer, kind: TokenKind, start: number, end: number, 
  * 	CommentChar :: SourceCharacter but not LineTerminator
  */
 function readComment(lexer: Lexer, start: number): Token {
-    const body = lexer.body;
-    const bodyLength = body.length;
+    const bodyLength = lexer.body.length;
     let position = start + 1;
 
     while(position < bodyLength) {
-        const code = body.charCodeAt(position);
+        const code = lexer.body.charCodeAt(position);
 
         // LineTerminator (\n | \r)
         if(code === 0x000a || code === 0x000d) {
@@ -360,7 +355,7 @@ function readComment(lexer: Lexer, start: number): Token {
         if(isUnicodeScalarValue(code)) {
             position++;
         }
-        else if(isSupplementaryCodePoint(body, position)) {
+        else if(isSupplementaryCodePoint(lexer.body, position)) {
             position += 2;
         }
         else {
@@ -368,21 +363,24 @@ function readComment(lexer: Lexer, start: number): Token {
         }
     }
 
-    return createToken(lexer, 'Comment', start, position, escaped(body.slice(start + 1, position)));
+    return createToken(lexer, 'Comment', start, position, escaped(lexer.body.slice(start + 1, position)));
 }
 
 // readDigits returns the new position in the source after reading one or more digits.
 function readDigits(lexer: Lexer, start: number, firstCode: number): number {
-    const body = lexer.body;
     if(!isDigit(firstCode)) {
         throw new Error(
-            syntaxError(body, start, `Invalid number, expected digit but got: ${printCodePointAt(lexer, start)}.`),
+            syntaxError(
+                lexer.body,
+                start,
+                `Invalid number, expected digit but got: ${printCodePointAt(lexer, start)}.`,
+            ),
         );
     }
 
     let position = start + 1; // +1 to skip first firstCode
 
-    while(isDigit(body.charCodeAt(position))) {
+    while(isDigit(lexer.body.charCodeAt(position))) {
         position++;
     }
 
@@ -417,7 +415,6 @@ function readDigits(lexer: Lexer, start: number, firstCode: number): number {
  * 	Sign :: one of + -
  */
 function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
-    const body = lexer.body;
     let position = start;
     let code = firstCode;
     let isFloat = false;
@@ -425,17 +422,17 @@ function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
     // NegativeSign (-)
     if(code === 0x002d) {
         position++;
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
     }
 
     // Zero (0)
     if(code === 0x0030) {
         position++;
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
         if(isDigit(code)) {
             throw new Error(
                 syntaxError(
-                    body,
+                    lexer.body,
                     position,
                     `Invalid number, unexpected digit after 0: ${printCodePointAt(lexer, position)}.`,
                 ),
@@ -444,7 +441,7 @@ function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
     }
     else {
         position = readDigits(lexer, position, code);
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
     }
 
     // Full stop (.)
@@ -452,9 +449,9 @@ function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
         isFloat = true;
 
         position++;
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
         position = readDigits(lexer, position, code);
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
     }
 
     // E e
@@ -462,28 +459,28 @@ function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
         isFloat = true;
 
         position++;
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
         // + -
         if(code === 0x002b || code === 0x002d) {
             position++;
-            code = body.charCodeAt(position);
+            code = lexer.body.charCodeAt(position);
         }
         position = readDigits(lexer, position, code);
-        code = body.charCodeAt(position);
+        code = lexer.body.charCodeAt(position);
     }
 
     // Numbers cannot be followed by . or NameStart
     if(code === 0x002e || isNameStart(code)) {
         throw new Error(
             syntaxError(
-                body,
+                lexer.body,
                 position,
                 `Invalid number, expected digit but got: ${printCodePointAt(lexer, position)}.`,
             ),
         );
     }
 
-    return createToken(lexer, isFloat ? 'Float' : 'Int', start, position, body.slice(start, position));
+    return createToken(lexer, isFloat ? 'Float' : 'Int', start, position, lexer.body.slice(start, position));
 }
 
 /*
@@ -505,27 +502,26 @@ function readNumber(lexer: Lexer, start: number, firstCode: number): Token {
  * 	EscapedCharacter :: one of `"` `\` `/` `b` `f` `n` `r` `t`
  */
 function readString(lexer: Lexer, start: number): Token {
-    const body = lexer.body;
-    const bodyLength = body.length;
+    const bodyLength = lexer.body.length;
     let position = start + 1;
     let chunkStart = position;
     let value = '';
 
     while(position < bodyLength) {
-        const code = body.charCodeAt(position);
+        const code = lexer.body.charCodeAt(position);
 
         // Closing Quote (")
         if(code === 0x0022) {
-            value += escaped(body.slice(chunkStart, position));
+            value += escaped(lexer.body.slice(chunkStart, position));
             return createToken(lexer, 'String', start, position + 1, value);
         }
 
         // Escape Sequence (\)
         if(code === 0x005c) {
-            value += escaped(body.slice(chunkStart, position));
+            value += escaped(lexer.body.slice(chunkStart, position));
             const escape =
-                body.charCodeAt(position + 1) === 0x0075 // u
-                    ? body.charCodeAt(position + 2) === 0x007b // {
+                lexer.body.charCodeAt(position + 1) === 0x0075 // u
+                    ? lexer.body.charCodeAt(position + 2) === 0x007b // {
                         ? readEscapedUnicodeVariableWidth(lexer, position)
                         : readEscapedUnicodeFixedWidth(lexer, position)
                     : readEscapedCharacter(lexer, position);
@@ -544,17 +540,21 @@ function readString(lexer: Lexer, start: number): Token {
         if(isUnicodeScalarValue(code)) {
             position++;
         }
-        else if(isSupplementaryCodePoint(body, position)) {
+        else if(isSupplementaryCodePoint(lexer.body, position)) {
             position += 2;
         }
         else {
             throw new Error(
-                syntaxError(body, position, `Invalid character within String: ${printCodePointAt(lexer, position)}.`),
+                syntaxError(
+                    lexer.body,
+                    position,
+                    `Invalid character within String: ${printCodePointAt(lexer, position)}.`,
+                ),
             );
         }
     }
 
-    throw new Error(syntaxError(body, position, 'Unterminated string.'));
+    throw new Error(syntaxError(lexer.body, position, 'Unterminated string.'));
 }
 
 /*
@@ -568,8 +568,7 @@ function readString(lexer: Lexer, start: number): Token {
  * 	  - `\"""`
  */
 function readBlockString(lexer: Lexer, start: number): Token {
-    const body = lexer.body;
-    const bodyLength = body.length;
+    const bodyLength = lexer.body.length;
     let lineStart = lexer.lineStart;
 
     let position = start + 3;
@@ -578,11 +577,15 @@ function readBlockString(lexer: Lexer, start: number): Token {
 
     const blockLines: string[] = [];
     while(position < bodyLength) {
-        const code = body.charCodeAt(position);
+        const code = lexer.body.charCodeAt(position);
 
         // Closing Triple-Quote (""")
-        if(code === 0x0022 && body.charCodeAt(position + 1) === 0x0022 && body.charCodeAt(position + 2) === 0x0022) {
-            currentLine += body.slice(chunkStart, position);
+        if(
+            code === 0x0022 &&
+            lexer.body.charCodeAt(position + 1) === 0x0022 &&
+            lexer.body.charCodeAt(position + 2) === 0x0022
+        ) {
+            currentLine += lexer.body.slice(chunkStart, position);
             blockLines.push(currentLine);
 
             const token = createToken(
@@ -594,19 +597,18 @@ function readBlockString(lexer: Lexer, start: number): Token {
                 escaped(dedentBlockStringLines(blockLines).join('\n')),
             );
 
-            lexer.line += blockLines.length - 1;
-            lexer.lineStart = lineStart;
+            lexer.advanceLines(blockLines.length - 1, lineStart);
             return token;
         }
 
         // Escaped Triple-Quote (\""")
         if(
             code === 0x005c &&
-            body.charCodeAt(position + 1) === 0x0022 &&
-            body.charCodeAt(position + 2) === 0x0022 &&
-            body.charCodeAt(position + 3) === 0x0022
+            lexer.body.charCodeAt(position + 1) === 0x0022 &&
+            lexer.body.charCodeAt(position + 2) === 0x0022 &&
+            lexer.body.charCodeAt(position + 3) === 0x0022
         ) {
-            currentLine += body.slice(chunkStart, position);
+            currentLine += lexer.body.slice(chunkStart, position);
             chunkStart = position + 1; // skip only slash
             position += 4;
             continue;
@@ -614,10 +616,10 @@ function readBlockString(lexer: Lexer, start: number): Token {
 
         // LineTerminator
         if(code === 0x000a || code === 0x000d) {
-            currentLine += body.slice(chunkStart, position);
+            currentLine += lexer.body.slice(chunkStart, position);
             blockLines.push(currentLine);
 
-            if(code === 0x000d && body.charCodeAt(position + 1) === 0x000a) {
+            if(code === 0x000d && lexer.body.charCodeAt(position + 1) === 0x000a) {
                 position += 2;
             }
             else {
@@ -634,17 +636,21 @@ function readBlockString(lexer: Lexer, start: number): Token {
         if(isUnicodeScalarValue(code)) {
             position++;
         }
-        else if(isSupplementaryCodePoint(body, position)) {
+        else if(isSupplementaryCodePoint(lexer.body, position)) {
             position += 2;
         }
         else {
             throw new Error(
-                syntaxError(body, position, `Invalid character within String: ${printCodePointAt(lexer, position)}.`),
+                syntaxError(
+                    lexer.body,
+                    position,
+                    `Invalid character within String: ${printCodePointAt(lexer, position)}.`,
+                ),
             );
         }
     }
 
-    throw new Error(syntaxError(body, position, 'Unterminated string.'));
+    throw new Error(syntaxError(lexer.body, position, 'Unterminated string.'));
 }
 
 // readName reads an alphanumeric + underscore name from the source.
@@ -652,12 +658,11 @@ function readBlockString(lexer: Lexer, start: number): Token {
 //	Name ::
 //	  - NameStart NameContinue* [lookahead != NameContinue]
 function readName(lexer: Lexer, start: number): Token {
-    const body = lexer.body;
-    const bodyLength = body.length;
+    const bodyLength = lexer.body.length;
     let position = start + 1;
 
     while(position < bodyLength) {
-        const code = body.charCodeAt(position);
+        const code = lexer.body.charCodeAt(position);
         if(isNameContinue(code)) {
             position++;
         }
@@ -666,7 +671,7 @@ function readName(lexer: Lexer, start: number): Token {
         }
     }
 
-    return createToken(lexer, 'Name', start, position, body.slice(start, position));
+    return createToken(lexer, 'Name', start, position, lexer.body.slice(start, position));
 }
 
 // readNextToken gets the next token from the source starting at the given position.
@@ -674,12 +679,11 @@ function readName(lexer: Lexer, start: number): Token {
 // This skips over whitespace until it finds the next lexable token, then lexes punctuators immediately
 // or calls the appropriate helper function for more complicated tokens.
 function readNextToken(lexer: Lexer, start: number): Token {
-    const body = lexer.body;
-    const bodyLength = body.length;
+    const bodyLength = lexer.body.length;
     let position = start;
 
     while(position < bodyLength) {
-        const code = body.charCodeAt(position);
+        const code = lexer.body.charCodeAt(position);
 
         // SourceCharacter
         switch(code) {
@@ -711,18 +715,16 @@ function readNextToken(lexer: Lexer, start: number): Token {
             //   - "Carriage Return (U+000D)" "New Line (U+000A)"
             case 0x000a: // \n
                 position++;
-                lexer.line++;
-                lexer.lineStart = position;
+                lexer.advanceLines(1, position);
                 continue;
             case 0x000d: // \r
-                if(body.charCodeAt(position + 1) === 0x000a) {
+                if(lexer.body.charCodeAt(position + 1) === 0x000a) {
                     position += 2;
                 }
                 else {
                     position++;
                 }
-                lexer.line++;
-                lexer.lineStart = position;
+                lexer.advanceLines(1, position);
                 continue;
             // Comment
             case 0x0023: // #
@@ -749,18 +751,18 @@ function readNextToken(lexer: Lexer, start: number): Token {
                 return createToken(lexer, ')', position, position + 1, undefined);
             case 0x002e: {
                 // .
-                const nextCode = body.charCodeAt(position + 1);
-                if(nextCode === 0x002e && body.charCodeAt(position + 2) === 0x002e) {
+                const nextCode = lexer.body.charCodeAt(position + 1);
+                if(nextCode === 0x002e && lexer.body.charCodeAt(position + 2) === 0x002e) {
                     return createToken(lexer, '...', position, position + 3, undefined);
                 }
                 if(nextCode === 0x002e) {
-                    throw new Error(syntaxError(body, position, 'Unexpected "..", did you mean "..."?'));
+                    throw new Error(syntaxError(lexer.body, position, 'Unexpected "..", did you mean "..."?'));
                 }
                 else if(isDigit(nextCode)) {
-                    const digits = body.slice(position + 1, readDigits(lexer, position + 1, nextCode));
+                    const digits = lexer.body.slice(position + 1, readDigits(lexer, position + 1, nextCode));
                     throw new Error(
                         syntaxError(
-                            body,
+                            lexer.body,
                             position,
                             `Invalid number, expected digit before ".", did you mean "0.${digits}"?`,
                         ),
@@ -786,7 +788,7 @@ function readNextToken(lexer: Lexer, start: number): Token {
                 return createToken(lexer, '}', position, position + 1, undefined);
             // StringValue
             case 0x0022: // "
-                if(body.charCodeAt(position + 1) === 0x0022 && body.charCodeAt(position + 2) === 0x0022) {
+                if(lexer.body.charCodeAt(position + 1) === 0x0022 && lexer.body.charCodeAt(position + 2) === 0x0022) {
                     return readBlockString(lexer, position);
                 }
                 return readString(lexer, position);
@@ -804,11 +806,11 @@ function readNextToken(lexer: Lexer, start: number): Token {
 
         throw new Error(
             syntaxError(
-                body,
+                lexer.body,
                 position,
                 code === 0x0027
                     ? 'Unexpected single quote character (\'), did you mean to use a double quote (")?'
-                    : isUnicodeScalarValue(code) || isSupplementaryCodePoint(body, position)
+                    : isUnicodeScalarValue(code) || isSupplementaryCodePoint(lexer.body, position)
                       ? `Unexpected character: ${printCodePointAt(lexer, position)}.`
                       : `Invalid character: ${printCodePointAt(lexer, position)}.`,
             ),
@@ -873,6 +875,13 @@ export class Lexer {
             } while(token.kind === 'Comment');
         }
         return index;
+    }
+
+    // advanceLines moves the lexer count lines down, to a line starting at lineStart: the line terminators
+    // it reads between tokens, and the ones a block string spans.
+    advanceLines(count: number, lineStart: number): void {
+        this.line += count;
+        this.lineStart = lineStart;
     }
 
     // advance advances the token stream to the next non-ignored token.

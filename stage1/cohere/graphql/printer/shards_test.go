@@ -72,6 +72,7 @@ var printerPortFiles = []string{
 	"graphql/characterClasses.ts",
 	"graphql/blockString.ts",
 	"graphql/lexer.ts",
+	"graphql/graph_node.ts",
 	"graphql/parser.ts",
 	"json/width.ts",
 	"json/widthTables.ts",

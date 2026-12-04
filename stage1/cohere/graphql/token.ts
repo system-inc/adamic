@@ -12,7 +12,7 @@
  */
 
 // TokenKind is the kind of a lexed token; the values are graphql-js's, which its error messages print.
-export type TokenKind =
+export type TokenKindType =
     | '<SOF>'
     | '<EOF>'
     | '!'
@@ -48,7 +48,7 @@ export type TokenKind =
  */
 export class Token {
     // The kind of token.
-    readonly kind: TokenKind;
+    readonly kind: TokenKindType;
     // The character offset at which this Node begins.
     readonly start: number;
     // The character offset at which this Node ends.
@@ -60,7 +60,14 @@ export class Token {
     // For non-punctuation tokens, represents the interpreted value of the token.
     readonly value: string | undefined;
 
-    constructor(kind: TokenKind, start: number, end: number, line: number, column: number, value: string | undefined) {
+    constructor(
+        kind: TokenKindType,
+        start: number,
+        end: number,
+        line: number,
+        column: number,
+        value: string | undefined,
+    ) {
         this.kind = kind;
         this.start = start;
         this.end = end;

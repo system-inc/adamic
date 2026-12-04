@@ -17,7 +17,8 @@
  */
 
 import { panic, programArguments, readTextFile } from 'adamic';
-import { type GraphNode, parse } from './parser.ts';
+import type { GraphNode } from './graph_node.ts';
+import { parse } from './parser.ts';
 
 // unescapeOf is what an escape's letter stands for.
 function unescapeOf(letter: string, line: string): string {
@@ -56,47 +57,47 @@ function unescape(line: string): string {
     return parts.join('');
 }
 
-// outline writes a node in the outline form into parts, and its children with it.
-function outline(nodes: readonly GraphNode[], index: number, parts: string[]): void {
+// outline is a node in the outline form, and its children with it.
+function outline(nodes: readonly GraphNode[], index: number): string {
     const node = nodes[index] ?? panic(`no node ${index}`);
-    parts.push(`${node.kind}[${node.start},${node.end}]`);
+    const head = `${node.kind}[${node.start},${node.end}]`;
     if(node.fields.length === 0) {
-        return;
+        return head;
     }
-    parts.push('{');
+    const parts: string[] = [head, '{'];
     for(let position = 0; position < node.fields.length; position++) {
         const field = node.fields[position] ?? panic(`no field ${position}`);
         if(position > 0) {
             parts.push(' ');
         }
         parts.push(`${field.key}=`);
-        const value = field.value;
-        switch(value.kind) {
+        switch(field.value.kind) {
             case 'Undefined':
                 parts.push('undefined');
                 break;
             case 'Text':
-                parts.push(`"${value.text}"`);
+                parts.push(`"${field.value.text}"`);
                 break;
             case 'Flag':
-                parts.push(value.flag ? 'true' : 'false');
+                parts.push(field.value.flag ? 'true' : 'false');
                 break;
             case 'Node':
-                outline(nodes, value.node, parts);
+                parts.push(outline(nodes, field.value.node));
                 break;
             case 'List':
                 parts.push('(');
-                for(let item = 0; item < value.nodes.length; item++) {
+                for(let item = 0; item < field.value.nodes.length; item++) {
                     if(item > 0) {
                         parts.push(' ');
                     }
-                    outline(nodes, value.nodes[item] ?? panic(`no item ${item}`), parts);
+                    parts.push(outline(nodes, field.value.nodes[item] ?? panic(`no item ${item}`)));
                 }
                 parts.push(')');
                 break;
         }
     }
     parts.push('}');
+    return parts.join('');
 }
 
 const casesPath = programArguments()[0] ?? panic('usage: main.ts <cases file>');
@@ -121,9 +122,7 @@ for(const line of read.text.split('\n')) {
         continue;
     }
     const document = result.document;
-    const parts: string[] = [];
-    outline(document.nodes, document.root, parts);
-    console.log(parts.join(''));
+    console.log(outline(document.nodes, document.root));
     for(const comment of document.comments) {
         console.log(`comment Comment[${comment.start},${comment.end}]{value="${comment.value}"}`);
     }

@@ -55,6 +55,7 @@ func printerAsGoSource(test *testing.T) string {
 			"../characterClasses.ts",
 			"../blockString.ts",
 			"../lexer.ts",
+			"../graph_node.ts",
 			"../parser.ts",
 			"../../json/width.ts",
 			"../../json/widthTables.ts",

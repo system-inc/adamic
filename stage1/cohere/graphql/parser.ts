@@ -33,40 +33,11 @@
 
 import { panic } from 'adamic';
 import { isPunctuatorTokenKind, Lexer, syntaxError } from './lexer.ts';
-import type { Token, TokenKind } from './token.ts';
-
-// Value is what a node's field holds. Text is in the output form (lexer.ts).
-export type Value =
-    | { readonly kind: 'Undefined' }
-    | { readonly kind: 'Text'; readonly text: string }
-    | { readonly kind: 'Flag'; readonly flag: boolean }
-    | { readonly kind: 'Node'; readonly node: number }
-    | { readonly kind: 'List'; readonly nodes: readonly number[] };
-
-// Field is one of a node's properties.
-export interface Field {
-    readonly key: string;
-    readonly value: Value;
-}
-
-// GraphNode is one node of graphql-js's AST: its kind, its loc's start and end, and its other fields in
-// the order graphql-js writes them.
-export class GraphNode {
-    readonly kind: string;
-    readonly start: number;
-    readonly end: number;
-    readonly fields: readonly Field[];
-
-    constructor(kind: string, start: number, end: number, fields: readonly Field[]) {
-        this.kind = kind;
-        this.start = start;
-        this.end = end;
-        this.fields = fields;
-    }
-}
+import { type FieldInterface, GraphNode, type ValueType } from './graph_node.ts';
+import type { Token, TokenKindType } from './token.ts';
 
 // Comment is one of parseComments's comments: a Comment token's location and the text after its "#".
-export interface Comment {
+export interface CommentInterface {
     readonly start: number;
     readonly end: number;
     readonly value: string;
@@ -74,32 +45,32 @@ export interface Comment {
 
 // Document is what parse gives: the table of every node, the Document node's index in it, and the
 // comments.
-export interface Document {
+export interface DocumentInterface {
     readonly nodes: readonly GraphNode[];
     readonly root: number;
-    readonly comments: readonly Comment[];
+    readonly comments: readonly CommentInterface[];
 }
 
-const undefinedValue: Value = { kind: 'Undefined' };
+const undefinedValue: ValueType = { kind: 'Undefined' };
 
-function text(key: string, value: string): Field {
+function text(key: string, value: string): FieldInterface {
     return { key, value: { kind: 'Text', text: value } };
 }
 
-function flag(key: string, value: boolean): Field {
+function flag(key: string, value: boolean): FieldInterface {
     return { key, value: { kind: 'Flag', flag: value } };
 }
 
 // child is a field holding a node, or undefined.
-function child(key: string, node: number | undefined): Field {
+function child(key: string, node: number | undefined): FieldInterface {
     return { key, value: node === undefined ? undefinedValue : { kind: 'Node', node } };
 }
 
-function list(key: string, nodes: readonly number[]): Field {
+function list(key: string, nodes: readonly number[]): FieldInterface {
     return { key, value: { kind: 'List', nodes } };
 }
 
-function field(key: string, value: Value): Field {
+function field(key: string, value: ValueType): FieldInterface {
     return { key, value };
 }
 
@@ -134,14 +105,13 @@ function isDirectiveLocation(name: string): boolean {
 }
 
 // getTokenKindDesc is a helper function to describe a token kind as a string for debugging.
-function getTokenKindDesc(kind: TokenKind): string {
+function getTokenKindDesc(kind: TokenKindType): string {
     return isPunctuatorTokenKind(kind) ? `"${kind}"` : kind;
 }
 
 // getTokenDesc is a helper function to describe a token as a string for debugging.
 function getTokenDesc(token: Token): string {
-    const value = token.value;
-    return getTokenKindDesc(token.kind) + (value !== undefined ? ` "${value}"` : '');
+    return getTokenKindDesc(token.kind) + (token.value !== undefined ? ` "${token.value}"` : '');
 }
 
 // Parser is graphql-js's Parser class.
@@ -160,7 +130,7 @@ class Parser {
     // identify the place in the source that created a given parsed object. graphql-js reads lastToken
     // after the object literal is built, so the end covers every field; here the fields are an argument,
     // made before the call, to the same effect.
-    node(startToken: Token, kind: string, fields: readonly Field[]): number {
+    node(startToken: Token, kind: string, fields: readonly FieldInterface[]): number {
         this.nodes.push(new GraphNode(kind, startToken.start, this.lexer.lastToken.end, fields));
         return this.nodes.length - 1;
     }
@@ -172,33 +142,33 @@ class Parser {
     }
 
     // peek determines if the next token is of a given kind.
-    peek(kind: TokenKind): boolean {
+    peek(kind: TokenKindType): boolean {
         return this.lexer.token.kind === kind;
     }
 
     // expectToken: if the next token is of the given kind, return that token after advancing the lexer.
     // Otherwise, do not change the parser state and throw an error.
-    expectToken(kind: TokenKind): Token {
-        const token = this.lexer.token;
-        if(token.kind === kind) {
+    expectToken(kind: TokenKindType): Token {
+        // found is the token at the cursor before the lexer advances past it, which a match returns.
+        const found = this.lexer.token;
+        if(found.kind === kind) {
             this.advanceLexer();
-            return token;
+            return found;
         }
 
         throw new Error(
             syntaxError(
                 this.lexer.body,
-                token.start,
-                `Expected ${getTokenKindDesc(kind)}, found ${getTokenDesc(token)}.`,
+                found.start,
+                `Expected ${getTokenKindDesc(kind)}, found ${getTokenDesc(found)}.`,
             ),
         );
     }
 
     // expectOptionalToken: if the next token is of the given kind, return "true" after advancing the
     // lexer. Otherwise, do not change the parser state and return "false".
-    expectOptionalToken(kind: TokenKind): boolean {
-        const token = this.lexer.token;
-        if(token.kind === kind) {
+    expectOptionalToken(kind: TokenKindType): boolean {
+        if(this.lexer.token.kind === kind) {
             this.advanceLexer();
             return true;
         }
@@ -208,13 +178,16 @@ class Parser {
     // expectKeyword: if the next token is a given keyword, advance the lexer. Otherwise, do not change the
     // parser state and throw an error.
     expectKeyword(value: string): void {
-        const token = this.lexer.token;
-        if(token.kind === 'Name' && token.value === value) {
+        if(this.lexer.token.kind === 'Name' && this.lexer.token.value === value) {
             this.advanceLexer();
         }
         else {
             throw new Error(
-                syntaxError(this.lexer.body, token.start, `Expected "${value}", found ${getTokenDesc(token)}.`),
+                syntaxError(
+                    this.lexer.body,
+                    this.lexer.token.start,
+                    `Expected "${value}", found ${getTokenDesc(this.lexer.token)}.`,
+                ),
             );
         }
     }
@@ -222,8 +195,7 @@ class Parser {
     // expectOptionalKeyword: if the next token is a given keyword, return "true" after advancing the
     // lexer. Otherwise, do not change the parser state and return "false".
     expectOptionalKeyword(value: string): boolean {
-        const token = this.lexer.token;
-        if(token.kind === 'Name' && token.value === value) {
+        if(this.lexer.token.kind === 'Name' && this.lexer.token.value === value) {
             this.advanceLexer();
             return true;
         }
@@ -281,11 +253,11 @@ class Parser {
     // Implements the parsing rules in the Values section.
 
     parseStringLiteral(): number {
-        const token = this.lexer.token;
+        const stringToken = this.lexer.token;
         this.advanceLexer();
-        return this.node(token, 'StringValue', [
-            text('value', token.value ?? ''),
-            flag('block', token.kind === 'BlockString'),
+        return this.node(stringToken, 'StringValue', [
+            text('value', stringToken.value ?? ''),
+            flag('block', stringToken.kind === 'BlockString'),
         ]);
     }
 
@@ -319,8 +291,8 @@ class Parser {
      * with parseList, parseObject and parseObjectField written in it, where it calls them (gap 3).
      */
     parseValueLiteral(isConst: boolean): number {
-        const token = this.lexer.token;
-        switch(token.kind) {
+        const valueToken = this.lexer.token;
+        switch(valueToken.kind) {
             case '[': {
                 /*
                  * parseList parses
@@ -366,25 +338,25 @@ class Parser {
             }
             case 'Int':
                 this.advanceLexer();
-                return this.node(token, 'IntValue', [text('value', token.value ?? '')]);
+                return this.node(valueToken, 'IntValue', [text('value', valueToken.value ?? '')]);
             case 'Float':
                 this.advanceLexer();
-                return this.node(token, 'FloatValue', [text('value', token.value ?? '')]);
+                return this.node(valueToken, 'FloatValue', [text('value', valueToken.value ?? '')]);
             case 'String':
             case 'BlockString':
                 return this.parseStringLiteral();
             case 'Name':
                 this.advanceLexer();
-                switch(token.value) {
-                    case 'true':
-                        return this.node(token, 'BooleanValue', [flag('value', true)]);
-                    case 'false':
-                        return this.node(token, 'BooleanValue', [flag('value', false)]);
-                    case 'null':
-                        return this.node(token, 'NullValue', []);
-                    default:
-                        return this.node(token, 'EnumValue', [text('value', token.value ?? '')]);
+                if(valueToken.value === 'true') {
+                    return this.node(valueToken, 'BooleanValue', [flag('value', true)]);
                 }
+                if(valueToken.value === 'false') {
+                    return this.node(valueToken, 'BooleanValue', [flag('value', false)]);
+                }
+                if(valueToken.value === 'null') {
+                    return this.node(valueToken, 'NullValue', []);
+                }
+                return this.node(valueToken, 'EnumValue', [text('value', valueToken.value ?? '')]);
             case '$':
                 if(isConst) {
                     this.expectToken('$');
@@ -393,14 +365,29 @@ class Parser {
                         throw new Error(
                             syntaxError(
                                 this.lexer.body,
-                                token.start,
+                                valueToken.start,
                                 `Unexpected variable "$${variableName}" in constant value.`,
                             ),
                         );
                     }
-                    throw new Error(this.unexpected(token));
+                    throw new Error(this.unexpected(valueToken));
                 }
                 return this.parseVariable();
+            case '<SOF>':
+            case '<EOF>':
+            case '!':
+            case '&':
+            case '(':
+            case ')':
+            case '.':
+            case '...':
+            case ':':
+            case '=':
+            case '@':
+            case ']':
+            case '|':
+            case '}':
+            case 'Comment':
             default:
                 throw new Error(this.unexpected(undefined));
         }
@@ -410,7 +397,7 @@ class Parser {
 
     // parseArguments parses Arguments[Const] : ( Argument[?Const]+ ), with parseArgument and
     // parseConstArgument, which parse Argument[Const] : Name : Value[?Const], written in it.
-    parseArguments(isConst: boolean): Value {
+    parseArguments(isConst: boolean): ValueType {
         // optionalMany('(', isConst ? parseConstArgument : parseArgument, ')')
         if(!this.expectOptionalToken('(')) {
             return undefinedValue;
@@ -438,7 +425,7 @@ class Parser {
     }
 
     // parseDirectives parses Directives[Const] : Directive[?Const]+
-    parseDirectives(isConst: boolean): Value {
+    parseDirectives(isConst: boolean): ValueType {
         const directives: number[] = [];
         while(this.peek('@')) {
             directives.push(this.parseDirective(isConst));
@@ -449,7 +436,7 @@ class Parser {
         return undefinedValue;
     }
 
-    parseConstDirectives(): Value {
+    parseConstDirectives(): ValueType {
         return this.parseDirectives(true);
     }
 
@@ -465,7 +452,7 @@ class Parser {
 
     // parseFragmentArguments is optionalMany('(', parseFragmentArgument, ')'), with parseFragmentArgument
     // written in it.
-    parseFragmentArguments(): Value {
+    parseFragmentArguments(): ValueType {
         if(!this.expectOptionalToken('(')) {
             return undefinedValue;
         }
@@ -621,7 +608,7 @@ class Parser {
     }
 
     // parseVariableDefinitions parses VariableDefinitions : ( VariableDefinition+ )
-    parseVariableDefinitions(): Value {
+    parseVariableDefinitions(): ValueType {
         // optionalMany('(', parseVariableDefinition, ')')
         if(!this.expectOptionalToken('(')) {
             return undefinedValue;
@@ -636,7 +623,7 @@ class Parser {
     // parseOperationType parses OperationType : one of query mutation subscription
     parseOperationType(): string {
         const operationToken = this.expectToken('Name');
-        switch(operationToken.value) {
+        switch(operationToken.value ?? '') {
             case 'query':
                 return 'query';
             case 'mutation':
@@ -723,7 +710,7 @@ class Parser {
 
     // parseOperationTypeDefinitions is many('{', parseOperationTypeDefinition, '}') when required, and
     // optionalMany when not.
-    parseOperationTypeDefinitions(required: boolean): Value {
+    parseOperationTypeDefinitions(required: boolean): ValueType {
         if(required) {
             this.expectToken('{');
         }
@@ -770,7 +757,7 @@ class Parser {
     // delimitedNamedTypes is delimitedMany(delimiterKind, parseNamedType): a non-empty list of parse
     // nodes, which may begin with a lex token of delimiterKind followed by items separated by lex tokens
     // of delimiterKind.
-    delimitedNamedTypes(delimiterKind: TokenKind): Value {
+    delimitedNamedTypes(delimiterKind: TokenKindType): ValueType {
         this.expectOptionalToken(delimiterKind);
 
         const nodes: number[] = [];
@@ -787,7 +774,7 @@ class Parser {
      * 	  - implements `&`? NamedType
      * 	  - ImplementsInterfaces & NamedType
      */
-    parseImplementsInterfaces(): Value {
+    parseImplementsInterfaces(): ValueType {
         if(this.expectOptionalKeyword('implements')) {
             return this.delimitedNamedTypes('&');
         }
@@ -818,7 +805,7 @@ class Parser {
     // parseInputValueDefs is optionalMany(openKind, parseInputValueDef, closeKind): parseArgumentDefs,
     // ArgumentsDefinition : ( InputValueDefinition+ ), and parseInputFieldsDefinition,
     // InputFieldsDefinition : { InputValueDefinition+ }.
-    parseInputValueDefs(openKind: TokenKind, closeKind: TokenKind): Value {
+    parseInputValueDefs(openKind: TokenKindType, closeKind: TokenKindType): ValueType {
         if(!this.expectOptionalToken(openKind)) {
             return undefinedValue;
         }
@@ -853,7 +840,7 @@ class Parser {
     // parseFieldsDefinition parses
     //
     //	FieldsDefinition : { FieldDefinition+ }
-    parseFieldsDefinition(): Value {
+    parseFieldsDefinition(): ValueType {
         // optionalMany('{', parseFieldDefinition, '}')
         if(!this.expectOptionalToken('{')) {
             return undefinedValue;
@@ -917,7 +904,7 @@ class Parser {
      * 	  - = `|`? NamedType
      * 	  - UnionMemberTypes | NamedType
      */
-    parseUnionMemberTypes(): Value {
+    parseUnionMemberTypes(): ValueType {
         if(this.expectOptionalToken('=')) {
             return this.delimitedNamedTypes('|');
         }
@@ -945,7 +932,7 @@ class Parser {
 
     // parseEnumValueName parses EnumValue : Name but not `true`, `false` or `null`
     parseEnumValueName(): number {
-        switch(this.lexer.token.value) {
+        switch(this.lexer.token.value ?? '') {
             case 'true':
             case 'false':
             case 'null':
@@ -976,7 +963,7 @@ class Parser {
     // parseEnumValuesDefinition parses
     //
     //	EnumValuesDefinition : { EnumValueDefinition+ }
-    parseEnumValuesDefinition(): Value {
+    parseEnumValuesDefinition(): ValueType {
         // optionalMany('{', parseEnumValueDefinition, '}')
         if(!this.expectOptionalToken('{')) {
             return undefinedValue;
@@ -1275,7 +1262,7 @@ class Parser {
         const keywordToken = this.lexer.lookahead();
 
         if(keywordToken.kind === 'Name') {
-            switch(keywordToken.value) {
+            switch(keywordToken.value ?? '') {
                 case 'schema':
                     return this.parseSchemaExtension();
                 case 'scalar':
@@ -1343,7 +1330,7 @@ class Parser {
         }
 
         if(keywordToken.kind === 'Name') {
-            switch(keywordToken.value) {
+            switch(keywordToken.value ?? '') {
                 case 'schema':
                     return this.parseSchemaDefinition();
                 case 'scalar':
@@ -1362,7 +1349,7 @@ class Parser {
                     return this.parseDirectiveDefinition();
             }
 
-            switch(keywordToken.value) {
+            switch(keywordToken.value ?? '') {
                 case 'query':
                 case 'mutation':
                 case 'subscription':
@@ -1406,8 +1393,8 @@ class Parser {
 
 // parseComments is parser-graphql.js's: the Comment tokens between the document's startToken and
 // endToken (the `<SOF>` and the `<EOF>`), which lookahead read into the token list as it skipped them.
-function parseComments(lexer: Lexer, startIndex: number, endIndex: number): Comment[] {
-    const comments: Comment[] = [];
+function parseComments(lexer: Lexer, startIndex: number, endIndex: number): CommentInterface[] {
+    const comments: CommentInterface[] = [];
     for(let index = startIndex; index < endIndex; index++) {
         const token = lexer.tokens[index] ?? panic(`no token ${index}`);
         if(token.kind === 'Comment') {
@@ -1418,14 +1405,15 @@ function parseComments(lexer: Lexer, startIndex: number, endIndex: number): Comm
 }
 
 // ParseResult is a document, or the message of the syntax error that refused the text.
-export type ParseResult =
-    { readonly kind: 'Parsed'; readonly document: Document } | { readonly kind: 'Refused'; readonly message: string };
+export type ParseResultType =
+    | { readonly kind: 'Parsed'; readonly document: DocumentInterface }
+    | { readonly kind: 'Refused'; readonly message: string };
 
 // parse is Prettier's GraphQL parser: graphql-js's parse(text, { experimentalFragmentArguments: true }),
 // then parseComments, which collects the Comment tokens from the token stream, since graphql-js's AST
 // has no comments. graphql-js throws a GraphQLError where parsing fails, and the Go panics; this catches
 // what the lexer and parser throw, as the Go's Parse recovers it.
-export function parse(source: string): ParseResult {
+export function parse(source: string): ParseResultType {
     try {
         const parser = new Parser(source);
         const startIndex = parser.lexer.tokenIndex;

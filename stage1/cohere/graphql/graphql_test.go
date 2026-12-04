@@ -33,7 +33,15 @@ import (
 const repository = "../../.."
 
 // portFiles are the port and its driver.
-var portFiles = []string{"token.ts", "characterClasses.ts", "blockString.ts", "lexer.ts", "parser.ts", "main.ts"}
+var portFiles = []string{
+	"token.ts",
+	"characterClasses.ts",
+	"blockString.ts",
+	"lexer.ts",
+	"graph_node.ts",
+	"parser.ts",
+	"main.ts",
+}
 
 // generatedSeed fixes the generated documents, so a failure names documents anyone can make again.
 // Setting COHERE_GRAPHQL_SEED asks for others, and COHERE_GRAPHQL_GENERATED for more or fewer of them.
@@ -129,14 +137,14 @@ var mutants = []mutant{
 	{
 		name: "a leading zero's error at the number's start",
 		file: "lexer.ts",
-		from: "throw new Error(\n                syntaxError(\n                    body,\n                    position,\n                    `Invalid number, unexpected digit after 0:",
-		to:   "throw new Error(\n                syntaxError(\n                    body,\n                    start,\n                    `Invalid number, unexpected digit after 0:",
+		from: "throw new Error(\n                syntaxError(\n                    lexer.body,\n                    position,\n                    `Invalid number, unexpected digit after 0:",
+		to:   "throw new Error(\n                syntaxError(\n                    lexer.body,\n                    start,\n                    `Invalid number, unexpected digit after 0:",
 	},
 	// A throw not taken: an escape graphql-js refuses read as nothing, and the parse goes on.
 	{
 		name: "an invalid escape read as nothing",
 		file: "lexer.ts",
-		from: "    throw new Error(\n        syntaxError(\n            body,\n            position,\n            `Invalid character escape sequence: \"${escaped(body.slice(position, position + 2))}\".`,\n        ),\n    );",
+		from: "    throw new Error(\n        syntaxError(\n            lexer.body,\n            position,\n            `Invalid character escape sequence: \"${escaped(lexer.body.slice(position, position + 2))}\".`,\n        ),\n    );",
 		to:   "    return { value: '', size: 2 };",
 	},
 	// unexpected told which token to name, naming the current one instead (`extend thing X` names
