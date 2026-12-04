@@ -15,8 +15,9 @@ import (
 	"github.com/system-inc/adamic/stage1/cohere/typescript_printer/oracles"
 )
 
-// readingCase is a statements file and what the port must answer for it beside Go: "Go", Go's own text; "NotYet
-// <reason>", a statement the port doesn't print yet, though Go reads the file; or "Refused", Go's refusal, word for word.
+// readingCase is a statements file and what the port must answer for it beside Go: "Go", Go's own text;
+// "NotYet <reason>", a statement the port doesn't print yet, though Go reads the file; or "Refused", Go's refusal,
+// word for word.
 type readingCase struct{ source, port string }
 
 // readingCases are the inputs on both sides of Go's module-first reading (cohere 576cea7d54b, #0yhe787), with
@@ -170,7 +171,8 @@ func runReading(test *testing.T, runner string, arguments ...string) oracles.Run
 		append([]string{"--disable-warning=ExperimentalWarning", runner}, arguments...)...,
 	)
 	command.WaitDelay = 5 * time.Second
-	var stdout, stderr bytes.Buffer
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
 	command.Stdout = &stdout
 	command.Stderr = &stderr
 	runError := command.Run()

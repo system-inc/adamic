@@ -191,6 +191,7 @@ func TestStatementUpstreamDifferences(test *testing.T) {
 	}
 	// A subtest, so the npm oracle skips on its own and the fork's answers are still held to every record.
 	test.Run("npm Prettier", func(test *testing.T) {
+		test.Parallel()
 		library := os.Getenv("ADAMIC_TS_PRETTIER")
 		if library == "" {
 			test.Skip(
