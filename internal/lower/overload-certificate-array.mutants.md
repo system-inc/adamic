@@ -43,7 +43,9 @@ Old:
 		if overloadArrayWritten(found.node) {
 			return false // An index, length or whole write puts a value no push proved (array-index-write).
 		}
-		return false // Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias, map-alias, map-wrong-set).
+		// Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias,
+		// map-alias, map-wrong-set).
+		return false
 	}
 ```
 

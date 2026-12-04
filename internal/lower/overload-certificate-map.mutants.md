@@ -62,7 +62,9 @@ File: internal/lower/overload_certificate_array.go
 Old:
 
 ```go
-		return false // Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias, map-alias, map-wrong-set).
+		// Any other read is an alias or a mutator no certificate judged, writing what nothing proved (array-alias,
+		// map-alias, map-wrong-set).
+		return false
 ```
 
 New: the line deleted.
