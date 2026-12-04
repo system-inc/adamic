@@ -78,7 +78,7 @@ func decodeAsciiCorpus(test *testing.T) string {
 }
 
 // decodeAsciiDecoder is the decoder probe for target, native under ASan and UBSan or wasi: the runtime's C with
-// probe.c and baseline.c, a product built ahead by TestProduct_DecodeAsciiNative and TestProduct_DecodeAsciiwasi. Every
+// probe.c and baseline.c, a product built ahead by TestProduct_DecodeAsciiNative and TestProduct_DecodeAsciiWasi. Every
 // unit of a target runs its own range of the corpus through the same binary, which each used to wait on in the same
 // cache as the corpus.
 func decodeAsciiDecoder(test *testing.T, target string) string {
@@ -238,9 +238,9 @@ func TestProduct_DecodeAsciiNative(test *testing.T) {
 	decodeAsciiDecoder(test, "native")
 }
 
-// TestProduct_DecodeAsciiwasi builds the decoder the `WASI` units run, where they run, so the tree build builds it
+// TestProduct_DecodeAsciiWasi builds the decoder the `WASI` units run, where they run, so the tree build builds it
 // ahead.
-func TestProduct_DecodeAsciiwasi(test *testing.T) {
+func TestProduct_DecodeAsciiWasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
