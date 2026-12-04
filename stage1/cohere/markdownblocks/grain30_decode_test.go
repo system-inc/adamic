@@ -20,38 +20,54 @@ func grainDecodeInputs(test *testing.T) (string, []auditInput, int, int, int) {
 		test.Fatal(absolutePathError)
 	}
 	inputs, files := auditCorpus(test, root)
-	source := filepath.Join(root, "cohere/internal/format/markdown/micromark/entities_generated.go")
-	tree, parseFileError := parser.ParseFile(token.NewFileSet(), source, nil, 0)
-	if parseFileError != nil {
-		test.Fatal(parseFileError)
+	// cohere's entity table is a map literal in each of its parts, joined in entities_table.go.
+	parts, globError := filepath.Glob(
+		filepath.Join(root, "cohere/internal/format/markdown/micromark/entities_table_part_*.go"),
+	)
+	if globError != nil {
+		test.Fatal(globError)
+	}
+	if len(parts) == 0 {
+		test.Fatal("cohere's micromark package holds no entities_table_part_*.go, the parts of its entity table")
 	}
 	entities := 0
-	ast.Inspect(tree, func(node ast.Node) bool {
-		pair, ok := node.(*ast.KeyValueExpr)
-		if !ok {
-			return true
+	seen := map[string]bool{}
+	for _, part := range parts {
+		tree, parseFileError := parser.ParseFile(token.NewFileSet(), part, nil, 0)
+		if parseFileError != nil {
+			test.Fatal(parseFileError)
 		}
-		key, isLiteral := pair.Key.(*ast.BasicLit)
-		if !isLiteral {
-			test.Fatalf("an entity key in entities_generated.go isn't a string literal: %T", pair.Key)
-		}
-		name, unquoteError := strconv.Unquote(key.Value)
-		if unquoteError != nil {
-			test.Fatal(unquoteError)
-		}
-		for _, text := range []string{
-			"&" + name + ";",
-			"\\&" + name + ";",
-			"&" + name,
-			"&" + name + "X;",
-			"&&" + name + ";;",
-			"a&" + name + ";中",
-		} {
-			inputs = append(inputs, auditInput{Name: "entity/" + text, Text: text})
-		}
-		entities++
-		return false
-	})
+		ast.Inspect(tree, func(node ast.Node) bool {
+			pair, ok := node.(*ast.KeyValueExpr)
+			if !ok {
+				return true
+			}
+			key, isLiteral := pair.Key.(*ast.BasicLit)
+			if !isLiteral {
+				test.Fatalf("an entity key in %s isn't a string literal: %T", part, pair.Key)
+			}
+			name, unquoteError := strconv.Unquote(key.Value)
+			if unquoteError != nil {
+				test.Fatal(unquoteError)
+			}
+			if seen[name] {
+				test.Fatalf("%s names the entity %s, which another part of the table names too", part, name)
+			}
+			seen[name] = true
+			for _, text := range []string{
+				"&" + name + ";",
+				"\\&" + name + ";",
+				"&" + name,
+				"&" + name + "X;",
+				"&&" + name + ";;",
+				"a&" + name + ";中",
+			} {
+				inputs = append(inputs, auditInput{Name: "entity/" + text, Text: text})
+			}
+			entities++
+			return false
+		})
+	}
 	for _, text := range []string{
 		"",
 		"&#;",

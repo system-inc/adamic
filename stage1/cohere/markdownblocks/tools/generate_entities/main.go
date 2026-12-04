@@ -3,7 +3,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,13 +15,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 func main() {
 	source := flag.String(
 		"source",
-		"cohere/internal/format/markdown/micromark/entities_generated.go",
-		"pinned Go entities",
+		"cohere/internal/format/markdown/micromark",
+		"the pinned Go package holding the entity table's parts, entities_table_part_*.go",
 	)
 	output := flag.String("output", "stage1/cohere/markdownblocks", "native data directory")
 	formatter := flag.String("formatter", "/tmp/cssstrings-cohere", "cohere formatter executable")
@@ -35,20 +35,25 @@ func main() {
 	}
 }
 
-// generate reads the pinned entities from source and writes the four tables under output, or with check compares
-// them to what is there.
+// generate reads the pinned entities from the table's parts in the directory source and writes the four tables under
+// output, or with check compares them to what is there.
 func generate(source, output, formatter string, check bool) error {
-	raw, readError := os.ReadFile(source)
-	if readError != nil {
-		return fmt.Errorf("reading %s: %w", source, readError)
+	parts, globError := filepath.Glob(filepath.Join(source, "entities_table_part_*.go"))
+	if globError != nil {
+		return globError
 	}
-	tree, parseFileError := parser.ParseFile(token.NewFileSet(), source, raw, 0)
-	if parseFileError != nil {
-		return fmt.Errorf("parsing %s: %w", source, parseFileError)
+	if len(parts) == 0 {
+		return fmt.Errorf("%s holds no entities_table_part_*.go, the parts of cohere's entity table", source)
 	}
-	entities, readEntitiesError := readEntities(tree)
-	if readEntitiesError != nil {
-		return fmt.Errorf("%s: %w", source, readEntitiesError)
+	entities := map[string]string{}
+	for _, part := range parts {
+		tree, parseFileError := parser.ParseFile(token.NewFileSet(), part, nil, 0)
+		if parseFileError != nil {
+			return fmt.Errorf("parsing %s: %w", part, parseFileError)
+		}
+		if readEntitiesError := readEntities(tree, entities); readEntitiesError != nil {
+			return fmt.Errorf("%s: %w", part, readEntitiesError)
+		}
 	}
 	if len(entities) != 2125 {
 		return fmt.Errorf("%s: %d entities, expected the pinned 2125", source, len(entities))
@@ -67,10 +72,10 @@ func generate(source, output, formatter string, check bool) error {
 		}
 		for _, kind := range []string{"Names", "Values"} {
 			var buffer bytes.Buffer
-			fmt.Fprintf(
+			fmt.Fprint(
 				&buffer,
-				"// Pinned cohere named entities, source SHA256 %x.\n// Regenerate: go run ./stage1/cohere/markdownblocks/tools/generate_entities\n",
-				sha256.Sum256(raw),
+				"// Pinned cohere named entities, from its micromark package's entities_table_part_*.go.\n"+
+					"// Regenerate: go run ./stage1/cohere/markdownblocks/tools/generate_entities\n",
 			)
 			field := prefix + "Entity" + kind
 			fmt.Fprintf(&buffer, "export const %s: readonly string[] = [\n", field)
@@ -102,9 +107,9 @@ func generate(source, output, formatter string, check bool) error {
 	return nil
 }
 
-// readEntities is each name in tree's characterEntities map literal, with its text.
-func readEntities(tree *ast.File) (map[string]string, error) {
-	entities := map[string]string{}
+// readEntities adds to entities each name in tree's part of cohere's entity table, a characterEntitiesPart map
+// literal, with its text. A name already in entities, from this part or another, is refused.
+func readEntities(tree *ast.File, entities map[string]string) error {
 	var inspectError error
 	ast.Inspect(tree, func(node ast.Node) bool {
 		if inspectError != nil {
@@ -114,19 +119,20 @@ func readEntities(tree *ast.File) (map[string]string, error) {
 		if !ok {
 			return true
 		}
-		if len(spec.Names) != 1 || spec.Names[0].Name != "characterEntities" || len(spec.Values) != 1 {
+		if len(spec.Names) != 1 || !strings.HasPrefix(spec.Names[0].Name, "characterEntitiesPart") ||
+			len(spec.Values) != 1 {
 			inspectError = errors.New("unexpected entity declaration")
 			return false
 		}
 		value, isCompositeLiteral := spec.Values[0].(*ast.CompositeLit)
 		if !isCompositeLiteral {
-			inspectError = errors.New("characterEntities is not a composite literal")
+			inspectError = fmt.Errorf("%s is not a composite literal", spec.Names[0].Name)
 			return false
 		}
 		for _, element := range value.Elts {
 			pair, isKeyValue := element.(*ast.KeyValueExpr)
 			if !isKeyValue {
-				inspectError = errors.New("characterEntities holds an element that is not a key and value")
+				inspectError = fmt.Errorf("%s holds an element that is not a key and value", spec.Names[0].Name)
 				return false
 			}
 			key, keyError := stringLiteral(pair.Key)
@@ -147,7 +153,7 @@ func readEntities(tree *ast.File) (map[string]string, error) {
 		}
 		return false
 	})
-	return entities, inspectError
+	return inspectError
 }
 
 // stringLiteral is the text of expression, a quoted string literal.

@@ -1,4 +1,4 @@
-// Pinned cohere named entities, source SHA256 c66906e0e5045da6f5f83bc88bbf48278fe85f1bfcad6793ac062349b4894ee7.
+// Pinned cohere named entities, from its micromark package's entities_table_part_*.go.
 // Regenerate: go run ./stage1/cohere/markdownblocks/tools/generate_entities
 export const upperEntityValues: readonly string[] = [
     'Æ',
