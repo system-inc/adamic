@@ -155,8 +155,8 @@ func statementAgainstGoAndPrettierShard(test *testing.T, shardNumber int) {
 	if report := statementLeaks(test, binary, release, "--cases", shard.Text, "80"); report != "" {
 		test.Fatal(report)
 	}
-	statementPrinterLibrary(test, "npm Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs, false)
-	statementPrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs, true)
+	comparePrinterLibrary(test, "npm Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs)
+	comparePrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs)
 	compare("release", oracles.StatementExecute(test, nil, release, "--cases", shard.Text, "80"))
 	test.Logf("%d statement/program fragments byte-identical", len(shard.Indices))
 }

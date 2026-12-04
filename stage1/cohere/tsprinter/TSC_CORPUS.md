@@ -39,32 +39,18 @@ field includes the selector's generated cases; the focused test filters to origi
 
 ## Go and external Prettier outcomes
 
-The port's byte comparison to Go has no exceptions. The broader gate exposed external outcomes
-that differ from Go. Both npm Prettier and cohere's embedded Prettier are version **3.9.6**.
-An exhaustive comparison of **169,887 expression cases and 57,799 statement cases** found:
+The port's byte comparison to Go has no exceptions, and neither has Go's to npm Prettier and to
+cohere's embedded Prettier, both version **3.9.6**: every selected case, the tsc corpus's included,
+prints in both exactly as Go prints it.
 
-| Pattern                                                         | Expression cases | Statement cases | Files                                                                                                                                      | Smallest input for routing |
-| --------------------------------------------------------------- | ---------------: | --------------: | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Await operator versus identifier call                           |                2 |               1 | `114_truthinessPromiseCoercion/truthinessPromiseCoercion.ts`, `229_awaitCallExpressionInSyncFunction/awaitCallExpressionInSyncFunction.ts` | `await(x)`                 |
-| Invalid update target accepted by Go, refused by both Prettiers |               13 |              13 | `170_decrementAndIncrementOperators/decrementAndIncrementOperators.ts`                                                                     | `1++`                      |
-
-Observation: Go prints the standalone await text as a call; both Prettiers print an await operator.
-Inference: extracting an expression from its enclosing function loses context, and the standalone
-parsers choose differently. The synchronous-function fixture also deliberately calls an identifier
-named await. No port change makes these cases disagree with Go.
-
-Observation: both Prettiers throw an invalid-left-hand-side parser error for the update targets;
-Go formats them. These inputs are negative TypeScript tests. The port preserves Go's formatting
-rather than rejecting a case Go accepts. [results/tsc-smallest-upstream.json](results/tsc-smallest-upstream.json) verifies the smallest inputs
-against Go and both libraries. These inputs and the exact cases are ready for routing upstream;
-this unit did not contact a maintainer.
-
-[testdata/tsc-upstream-differences.json](testdata/tsc-upstream-differences.json) pins every one of
-these **29 family-labelled outcomes**: source, originating file/offset, Go bytes, both external byte
-strings or both exact parser errors. External scripts emit their actual text or error. The Go test
-compares that output to the separate pin; it never substitutes Go text. Every unpinned outcome must
-match Go, and every pinned case must still be present. `TestTscCorpusUpstreamDifferences` independently
-runs all 29 outcomes against both libraries.
+Two families of tsc inputs are where Go and both Prettiers could part, and cohere 576cea7d54b
+(#0yhe787) follows Prettier on both. `await (x)` in a file with no import or export is an await
+operator, since Prettier parses a module first (`114_truthinessPromiseCoercion`,
+`229_awaitCallExpressionInSyncFunction`, smallest input `await(x)`). An update of something that
+cannot be assigned (`170_decrementAndIncrementOperators`, smallest input `1++`) is a syntax error,
+as typescript-estree refuses it, so the selectors, which keep only fragments Go parses on their
+own, leave its 26 fragments out. cohere's `TestUpdateTargetsAndTopLevelAwaitMatchTheFork` holds
+both families to the fork's answers.
 
 The leading-brace example is another extraction boundary, not a new external disagreement:
 smallest input `{}[0]` is a block followed by an array statement in a standalone program. Go's
@@ -107,9 +93,7 @@ repair fails the focused agreement test on **Node, native and backend**, naming 
 
 All four mutated programs finish normally; the byte assertions catch them. Additional scratch
 controls remove missing/empty-root checks and admit an untracked file; `TestTrackedCorpusRoots`
-catches both. `--upstream-only` changes a text pin and an error pin; the actual external-output
-comparisons fail naming `114_truthinessPromiseCoercion` and `170_decrementAndIncrementOperators`.
-This proves that the external report is checked evidence, not an unchecked allow-list.
+catches both.
 
 ## Validation
 
@@ -126,9 +110,6 @@ Commands and retained log paths:
   `/tmp/tsprinter-tsc-parser.log`: PASS, 41.915s, 1,676 generated cases, 77 compiler files and 17 lookahead cases.
 - Scratch fixes: `python3 stage1/cohere/tsprinter/testdata/run_tsc_mutants.py`;
   `/tmp/tsprinter-tsc-mutants.log` and `/tmp/tsprinter-tsc-root-mutants.log`.
-- External controls: same runner with `--upstream-only`;
-  `/tmp/tsprinter-tsc-upstream-mutants.log`; all individual expected-failure logs under
-  `/tmp/tsprinter-tsc-mutants/`.
 - `go vet ./stage1/cohere/tsprinter ./stage1/typescript/parser`;
   `/tmp/tsprinter-tsc-vet-final.log`: exit 0; Go files are gofmt-clean.
 - Whole package: `go test -json -count=1 -parallel=4 -timeout 30m ./stage1/cohere/tsprinter` with both pins;

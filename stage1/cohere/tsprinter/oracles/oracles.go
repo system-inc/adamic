@@ -612,23 +612,6 @@ func ExpressionUnits(test *testing.T, path, want string, count int) (*CorpusPlan
 	if len(rows) != len(cases) || len(answers) != len(cases) || len(cases) == 0 {
 		test.Fatalf("expression enumeration: %d cases, %d rows, %d answers", len(cases), len(rows), len(answers))
 	}
-	// Every pinned upstream record must occur in the unsplit enumeration. Each
-	// unit then checks the exact independently pinned outcome for its own cases.
-	for _, record := range UpstreamOutcomes(test) {
-		if record.Family != "expressions" {
-			continue
-		}
-		found := false
-		for _, item := range cases {
-			if strings.HasSuffix(item.Label, record.Label) && item.Source == record.Source && item.Want == record.Go {
-				found = true
-				break
-			}
-		}
-		if !found {
-			test.Fatalf("recorded upstream case absent: %s", record.Label)
-		}
-	}
 	plan := &CorpusPlan{Labels: make([]string, len(cases))}
 	for index, item := range cases {
 		plan.Labels[index] = fmt.Sprintf("case-%06d %s", index, item.Label)
@@ -1855,29 +1838,6 @@ func tscCorpus(
 func tscOracle(test *testing.T, root string) string {
 	test.Helper()
 	return PrinterGateGoOracle(test) + "/oracle"
-}
-
-type upstreamOutcome struct {
-	Family, Label, Source, Go, Prettier, Embedded, PrettierError, EmbeddedError string
-}
-
-func UpstreamOutcomes(test *testing.T) []upstreamOutcome {
-	test.Helper()
-	data, readError := os.ReadFile("testdata/tsc-upstream-differences.json")
-	if readError != nil {
-		test.Fatal(readError)
-	}
-	var pinned struct {
-		Version string
-		Records []upstreamOutcome
-	}
-	if decodeError := json.Unmarshal(data, &pinned); decodeError != nil {
-		test.Fatal(decodeError)
-	}
-	if pinned.Version != "3.9.6" {
-		test.Fatalf("upstream outcome version: %s", pinned.Version)
-	}
-	return pinned.Records
 }
 
 // oracleInputs is an oracle product's key: its name with ' oracle-owner-v1', as css's are (#dkzphq7), so recordUnion

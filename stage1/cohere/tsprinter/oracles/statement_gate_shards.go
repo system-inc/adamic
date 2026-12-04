@@ -312,26 +312,6 @@ func StatementShards(test *testing.T, cases, want, specs string) []statementShar
 	if len(rows) != len(items) || len(answers) != len(items) {
 		test.Fatalf("enumeration: %d inputs, %d specifications, %d answers", len(rows), len(items), len(answers))
 	}
-	// The shared comparator's full-corpus upstream-presence check belongs here;
-	// each leaf then checks the exact pinned outcomes for its own cases.
-	for _, record := range UpstreamOutcomes(test) {
-		if record.Family != "statements" {
-			continue
-		}
-		found := false
-		for _, item := range items {
-			if strings.HasSuffix(item.Label, record.Label) && item.Source == record.Source {
-				if item.Want != record.Go {
-					test.Fatalf("%s: recorded Go outcome changed", record.Label)
-				}
-				found = true
-				break
-			}
-		}
-		if !found {
-			test.Fatalf("recorded upstream case absent: %s", record.Label)
-		}
-	}
 	root, absolutePathError := filepath.Abs(Repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -572,7 +552,6 @@ func libraryOracle(
 	test.Helper()
 	name, script, files, oracleFlags := "npm", "testdata/expressions.mjs", []string{
 		"stage1/cohere/tsprinter/testdata/expressions.mjs",
-		"stage1/cohere/tsprinter/testdata/tsc-upstream-differences.json",
 		"stage1/cohere/tsprinter/testdata/prettier-differences.json",
 	}, []string{"npm bytes sha256=" + libraryHash}
 	libraryDirectory := library
@@ -585,7 +564,6 @@ func libraryOracle(
 		libraryDirectory = bundles
 		files = []string{
 			"stage1/cohere/tsprinter/testdata/embedded.mjs",
-			"stage1/cohere/tsprinter/testdata/tsc-upstream-differences.json",
 			"cohere/internal/format/prettier/bundles",
 		}
 		oracleFlags = nil

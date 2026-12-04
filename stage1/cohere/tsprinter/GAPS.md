@@ -336,10 +336,9 @@ binding patterns, modifiers, if-statements and hashbang headers.
 There is a real upstream contract boundary for control-flow statements: the pinned Go printer's
 `print_statements.go` deliberately prints `if(`, `while(`, `for(`, `switch(` and `catch(`, and places
 else/catch/finally on separate lines. npm Prettier 3.9.6 uses spaces and cuddles block boundaries.
-These are cohere customizations, not a compiler gap. Before adding the tsc-driver corpus, the accepted expression and statement
-corpora had no upstream exceptions. The new corpus pins its external outcomes separately in
-[testdata/tsc-upstream-differences.json](testdata/tsc-upstream-differences.json); the port still
-matches Go without exceptions. A future control-flow family must report these exact
+These are cohere customizations, not a compiler gap. The accepted expression and statement corpora,
+the tsc-driver corpus's included, have no upstream exceptions, and the port matches Go without
+exceptions. A future control-flow family must report these exact
 upstream differences while retaining Go cohere as the primary contract, as previously decided.
 
 The five fork/npm pairs are pinned in

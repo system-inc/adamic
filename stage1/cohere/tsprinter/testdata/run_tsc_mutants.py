@@ -16,38 +16,12 @@ def main():
     arguments = argparse.ArgumentParser()
     arguments.add_argument("--logs", type=Path, default=Path("/tmp/tsprinter-tsc-mutants"))
     arguments.add_argument("--roots-only", action="store_true")
-    arguments.add_argument("--upstream-only", action="store_true")
     options = arguments.parse_args()
     options.logs.mkdir(parents=True, exist_ok=True)
     port = Path(__file__).resolve().parents[1]
     repository = port.parents[2]
     parser = repository / "stage1/typescript/parser"
     scanner = repository / "stage1/typescript/scanner"
-    if options.upstream_only:
-        pins = json.loads((port / "testdata/tsc-upstream-differences.json").read_text())
-        helper = (port / "upstream_protocol_test.go").read_text()
-        for name, field in [("upstream-text", "Prettier"), ("upstream-error", "EmbeddedError")]:
-            with tempfile.TemporaryDirectory(prefix="tsprinter-upstream-mutant-") as directory:
-                scratch = Path(directory)
-                data = json.loads(json.dumps(pins))
-                row = next(record for record in data["Records"] if record.get(field))
-                row[field] += " mutant"
-                pin = scratch / "pins.json"
-                pin.write_text(json.dumps(data))
-                side = scratch / "upstream_test.go"
-                side.write_text(helper.replace("testdata/tsc-upstream-differences.json", str(pin)))
-                overlay = scratch / "overlay.json"
-                overlay.write_text(json.dumps({"Replace": {str(port / "upstream_protocol_test.go"): str(side)}}))
-                log = options.logs / (name + ".log")
-                with log.open("w") as output:
-                    result = subprocess.run(["go", "test", "-v", "-count=1", "-timeout", "0", "-overlay=" + str(overlay),
-                                             "-run", "^TestTscCorpusUpstreamDifferences$", "./stage1/cohere/tsprinter"],
-                                            cwd=repository, stdout=output, stderr=subprocess.STDOUT, preexec_fn=limit_cpu)
-                text = log.read_text()
-                if result.returncode != 1 or row["Label"] not in text or "exit 1 stderr" in text:
-                    raise RuntimeError(f"{name}: external outcome mutation escaped; see {log}")
-                print(f"{name}: caught exact external outcome change at {row['Label']}; {log}", flush=True)
-        return
     mutations = [
         ("yield-literal", "parser/parser.ts", "this.yieldContext || this.yieldOperandAhead()",
          "this.yieldContext || this.peek() === 'Identifier'", "expressions", "080_builtinIterator/builtinIterator.ts"),

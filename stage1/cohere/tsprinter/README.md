@@ -78,10 +78,9 @@ The document oracle uses cohere's own spec generator, not docs assembled by this
 docs plus 72 boundary docs, exercising widths 8 through 47, tabs and two/four-space indentation,
 Unicode, shared groups and every document kind. Native with ASan/UBSan and leaks, source on Node,
 and the JavaScript backend must match Go byte for byte. The actual npm Prettier doc engine and
-TypeScript printer are separate comparisons. Port output must always match Go. The tsc-corpus
-repair separately pins 29 external text/error outcomes in `testdata/tsc-upstream-differences.json`;
-all unpinned external outcomes must match Go too. The separate unported proving corpus records
-one anonymous-function spacing difference in `testdata/prettier-differences.json`.
+TypeScript printer are separate comparisons. Port output must always match Go, and so must every
+external outcome on the supported corpus, the tsc corpus's included. The separate unported proving
+corpus records one anonymous-function spacing difference in `testdata/prettier-differences.json`.
 Fifteen unported shapes are checked for `NotYet` on all three executions, while Go and Prettier
 prove that the same source texts are formatable. Native release output is also compared.
 

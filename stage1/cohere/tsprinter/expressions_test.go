@@ -106,24 +106,8 @@ func expressionGateShard(test *testing.T, number int) {
 			test.Fatalf("no leak check for %s", runtime.GOOS)
 		}
 		check("native release", runCommand(nil, products.release, "--cases", shard.Text, "80"))
-		comparePrinterLibraryCases(
-			test,
-			"Prettier",
-			oracles.Run{Stdout: oracleAnswers[0]},
-			shard.Specs,
-			"expressions",
-			false,
-			false,
-		)
-		comparePrinterLibraryCases(
-			test,
-			"embedded Prettier",
-			oracles.Run{Stdout: oracleAnswers[1]},
-			shard.Specs,
-			"expressions",
-			true,
-			false,
-		)
+		comparePrinterLibrary(test, "Prettier", oracles.Run{Stdout: oracleAnswers[0]}, shard.Specs)
+		comparePrinterLibrary(test, "embedded Prettier", oracles.Run{Stdout: oracleAnswers[1]}, shard.Specs)
 		return
 	}
 	for _, side := range []struct {
