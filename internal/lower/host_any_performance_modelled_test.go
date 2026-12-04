@@ -111,12 +111,12 @@ func hostAnyPerformanceToJsonMutant(test *testing.T) string {
 	)
 }
 
-func TestProduct_HostAnyPerformanceToJSONMutant(test *testing.T) {
+func TestProduct_HostAnyPerformanceToJsonMutant(test *testing.T) {
 	test.Parallel()
 	hostAnyPerformanceToJsonMutant(test)
 }
 
-func TestHostAnyPerformanceToJSONMutantIsCaught(test *testing.T) {
+func TestHostAnyPerformanceToJsonMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := hostAnyPerformanceToJsonMutant(test)
 	for _, pin := range []struct{ name, line, location string }{

@@ -124,7 +124,7 @@ int main(void) {
 	test.Logf("adapter %d mutant compiled and ran cleanly; only Node stdout caught it", index)
 }
 
-func TestWASIHostBuildBoundaryNodeMutant(test *testing.T) {
+func TestWasiHostBuildBoundaryNodeMutant(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -164,27 +164,27 @@ func TestWASIHostBuildBoundaryNodeMutant(test *testing.T) {
 	test.Log("fake WASI process id compiled and ran cleanly; only Node stdout caught it")
 }
 
-func TestWASIHostFileAdapter_000(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 0, true) }
+func TestWasiHostFileAdapter_000(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 0, true) }
 
 func TestNativeHostFileAdapter_000(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 0, false) }
 
-func TestWASIHostFileAdapter_001(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 1, true) }
+func TestWasiHostFileAdapter_001(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 1, true) }
 
 func TestNativeHostFileAdapter_001(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 1, false) }
 
-func TestWASIHostFileAdapter_002(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 2, true) }
+func TestWasiHostFileAdapter_002(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 2, true) }
 
 func TestNativeHostFileAdapter_002(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 2, false) }
 
-func TestWASIHostFileAdapter_003(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 3, true) }
+func TestWasiHostFileAdapter_003(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 3, true) }
 
 func TestNativeHostFileAdapter_003(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 3, false) }
 
-func TestWASIHostFileAdapter_004(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 4, true) }
+func TestWasiHostFileAdapter_004(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 4, true) }
 
 func TestNativeHostFileAdapter_004(test *testing.T) { test.Parallel(); wasiFileAdapter(test, 4, false) }
 
-func TestWASIHostTimestampPrecisionNodeMutant(test *testing.T) {
+func TestWasiHostTimestampPrecisionNodeMutant(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

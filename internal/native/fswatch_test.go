@@ -67,7 +67,7 @@ func fileSystemWatchRun(test *testing.T, environment []string, binary, mode stri
 
 // The rename row of Node's measured table: a file renamed in a watched directory is a rename of
 // its old name, then of its new one.
-func TestFSWatchRenameMatchesNode(test *testing.T) {
+func TestFileSystemWatchRenameMatchesNode(test *testing.T) {
 	test.Parallel()
 	node, lookPathError := exec.LookPath("node")
 	if lookPathError != nil {
@@ -147,7 +147,7 @@ func TestFSWatchDrainsJobsPerEvent(test *testing.T) {
 
 // With one checkpoint for the whole read, the loop's own after the source phase, every listener runs
 // before either job.
-func TestFSWatchMutantDrainDropped(test *testing.T) {
+func TestFileSystemWatchMutantDrainDropped(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -164,7 +164,7 @@ func TestFSWatchMutantDrainDropped(test *testing.T) {
 }
 
 // An 'error' nobody listens for is thrown, as EventEmitter's emit throws it, and nothing catches it.
-func TestFSWatchErrorWithoutListenerIsUncaught(test *testing.T) {
+func TestFileSystemWatchErrorWithoutListenerIsUncaught(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -178,7 +178,7 @@ func TestFSWatchErrorWithoutListenerIsUncaught(test *testing.T) {
 }
 
 // Under custom host loop hooks the readiness source's own refusal applies.
-func TestFSWatchCustomHooksRefused(test *testing.T) {
+func TestFileSystemWatchCustomHooksRefused(test *testing.T) {
 	test.Parallel()
 	got, _ := fileSystemWatchRun(
 		test,
@@ -193,7 +193,7 @@ func TestFSWatchCustomHooksRefused(test *testing.T) {
 
 // The error path that calls its listeners but leaves the watcher open: the error bit comes back every
 // turn, and the loop spins past the pin's deadline.
-func TestFSWatchMutantErrorKeepsSource(test *testing.T) {
+func TestFileSystemWatchMutantErrorKeepsSource(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -241,7 +241,7 @@ func TestFSWatchAddErrorCarriesNodeKeys(test *testing.T) {
 
 // The shape with syscall dropped: the keys line loses it, and its read by name stops the run as a
 // field the checker proved is there and isn't.
-func TestFSWatchMutantAddErrorDropsSyscall(test *testing.T) {
+func TestFileSystemWatchMutantAddErrorDropsSyscall(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -452,30 +452,30 @@ func fileSystemWatchProduct(test *testing.T, variant string, options native_runt
 	return filepath.Join(directory, "probe")
 }
 
-func TestProduct_FSWatchHarnessRelease(test *testing.T) {
+func TestProduct_FsWatchHarnessRelease(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "release", native_runtime.Options{Release: true})
 }
-func TestProduct_FSWatchHarnessSanitized(test *testing.T) {
+func TestProduct_FsWatchHarnessSanitized(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "sanitized", native_runtime.Options{Sanitize: true, Count: true})
 }
-func TestProduct_FSWatchHarnessMutantErrorKeepsSource(test *testing.T) {
+func TestProduct_FsWatchHarnessMutantErrorKeepsSource(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "mutant-error-keeps-source", native_runtime.Options{Release: true})
 }
-func TestProduct_FSWatchHarnessMutantAddErrorDropsSyscall(test *testing.T) {
+func TestProduct_FsWatchHarnessMutantAddErrorDropsSyscall(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "mutant-add-error-drops-syscall", native_runtime.Options{Release: true})
 }
-func TestProduct_FSWatchHarnessMutantDrainDropped(test *testing.T) {
+func TestProduct_FsWatchHarnessMutantDrainDropped(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "mutant-drain-dropped", native_runtime.Options{Release: true})
 }
 
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which
 // fswatch-product-order.py writes. A product added without rerunning it reds this test.
-func TestFSWatchHarnessProductOrderIsCurrent(test *testing.T) {
+func TestFileSystemWatchHarnessProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs("../../cloud/fast-gate/fswatch-product-order.py")
 	if absolutePathError != nil {
@@ -558,7 +558,7 @@ func TestFSWatchFailureListenerReplacesWatcher(test *testing.T) {
 		test.Fatal(report)
 	}
 }
-func TestFSWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
+func TestFileSystemWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 	test.Parallel()
 	truth := fileSystemWatchSharedNode(test, "cap-failure")
 	if string(
@@ -590,7 +590,7 @@ func TestFSWatchMutantPerWatcherDescriptorHitsCap(test *testing.T) {
 		strings.TrimSpace(string(got.Stdout)),
 	)
 }
-func TestFSWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
+func TestFileSystemWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -606,7 +606,7 @@ func TestFSWatchMutantRemovesSharedWatchTooSoon(test *testing.T) {
 		got.Stdout,
 	)
 }
-func TestFSWatchMutantFailureUsesFreedRecord(test *testing.T) {
+func TestFileSystemWatchMutantFailureUsesFreedRecord(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -621,19 +621,19 @@ func TestFSWatchMutantFailureUsesFreedRecord(test *testing.T) {
 		"TestFSWatchFailureListenerReplacesWatcher goes red without identity re-lookup: AddressSanitizer: heap-use-after-free",
 	)
 }
-func TestProduct_FSWatchSharedHarness(test *testing.T) {
+func TestProduct_FsWatchSharedHarness(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared", native_runtime.Options{Sanitize: true, Count: true})
 }
-func TestProduct_FSWatchSharedMutantInstances(test *testing.T) {
+func TestProduct_FsWatchSharedMutantInstances(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared-mutant-instances", native_runtime.Options{Sanitize: true, Count: true})
 }
-func TestProduct_FSWatchSharedMutantRemove(test *testing.T) {
+func TestProduct_FsWatchSharedMutantRemove(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared-mutant-remove", native_runtime.Options{Sanitize: true, Count: true})
 }
-func TestProduct_FSWatchSharedMutantIdentity(test *testing.T) {
+func TestProduct_FsWatchSharedMutantIdentity(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared-mutant-identity", native_runtime.Options{Sanitize: true, Count: true})
 }
@@ -654,7 +654,7 @@ func TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose(test *testing.T) {
 		test.Fatal(report)
 	}
 }
-func TestFSWatchMutantRefnessClosesAndReregisters(test *testing.T) {
+func TestFileSystemWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 	test.Parallel()
 	got, expired := fileSystemWatchRun(
 		test,
@@ -679,12 +679,12 @@ func TestFSWatchMutantRefnessClosesAndReregisters(test *testing.T) {
 		"TestFSWatchRefnessFlipKeepsSourceAndNoPendingClose goes red with close/re-register: refness source changed pending=1",
 	)
 }
-func TestProduct_FSWatchSharedMutantRefness(test *testing.T) {
+func TestProduct_FsWatchSharedMutantRefness(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared-mutant-refness", native_runtime.Options{Sanitize: true, Count: true})
 }
 
-func TestFSWatchMutantPersistentCountKeepsSource(test *testing.T) {
+func TestFileSystemWatchMutantPersistentCountKeepsSource(test *testing.T) {
 	test.Parallel()
 	truth := fileSystemWatchSharedNode(test, "unref")
 	if string(truth.Stdout) != "unref exits\n" {
@@ -708,7 +708,7 @@ func TestFSWatchMutantPersistentCountKeepsSource(test *testing.T) {
 		got.Stdout,
 	)
 }
-func TestProduct_FSWatchSharedMutantPersistentCount(test *testing.T) {
+func TestProduct_FsWatchSharedMutantPersistentCount(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "shared-mutant-persistent-count", native_runtime.Options{Sanitize: true, Count: true})
 }

@@ -29,7 +29,7 @@ interface Tree {
 }
 `
 
-func TestJSONDecodeInAGraphProgram(test *testing.T) {
+func TestJsonDecodeInAGraphProgram(test *testing.T) {
 	test.Parallel()
 	cases := []struct {
 		name, source string

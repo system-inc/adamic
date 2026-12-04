@@ -47,7 +47,7 @@ func TestDateLocaleFormIsRefused(test *testing.T) {
 	}
 }
 
-func TestDateISOStringTscShapeLowers(test *testing.T) {
+func TestDateIsoStringTscShapeLowers(test *testing.T) {
 	test.Parallel()
 	if _, lowerSourceAsError := lowerSourceAs(
 		test,
@@ -73,11 +73,11 @@ func dateIsoStringMethodMutant(test *testing.T) string {
 		}},
 	)
 }
-func TestProduct_DateISOStringMethodMutant(test *testing.T) {
+func TestProduct_DateIsoStringMethodMutant(test *testing.T) {
 	test.Parallel()
 	dateIsoStringMethodMutant(test)
 }
-func TestDateISOStringMethodMutantIsCaught(test *testing.T) {
+func TestDateIsoStringMethodMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	binary := dateIsoStringMethodMutant(test)
 	timeoutContext, cancel := context.WithTimeout(test.Context(), 5*time.Minute)

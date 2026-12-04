@@ -15,7 +15,7 @@ import (
 // path and the directory it's in. The imports they need come with them. Mutants: __dirname emitted as
 // process.cwd(), since Node runs here from the package's directory, or node:url's import left out, and Node prints
 // another line or fails to load the module.
-func TestCommonJSBundleValuesAreTheModulesPath(test *testing.T) {
+func TestCommonJsBundleValuesAreTheModulesPath(test *testing.T) {
 	test.Parallel()
 	program := &ir.Program{Source: "commonjs.ts", Main: []ir.Statement{
 		ir.WriteLine{Stream: ir.Stdout, Value: ir.ProcessCall{Operation: "filename", Of: ir.String}},

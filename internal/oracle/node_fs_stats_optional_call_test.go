@@ -8,7 +8,7 @@ import (
 	"github.com/system-inc/adamic/internal/ir"
 )
 
-func TestNodeFSStatsOptionalCallNullishMutant(test *testing.T) {
+func TestNodeFileSystemStatsOptionalCallNullishMutant(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/node_fs_stats_optional_call.a"),

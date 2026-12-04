@@ -135,7 +135,7 @@ func fileSystemFileSnapshot(test *testing.T, root string) map[string]string {
 	return result
 }
 
-func TestNodeFSFileAgreesWithNode(test *testing.T) {
+func TestNodeFileSystemFileAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	for _, fixture := range fileSystemFileFixtures {
 		test.Run(fixture, func(test *testing.T) {
@@ -196,7 +196,7 @@ func TestNodeFSFileAgreesWithNode(test *testing.T) {
 
 // Each mutant compiles, exits 0, and passes the sanitizer and leak checks. Only
 // the comparison with the source's stdout on Node is allowed to catch it.
-func TestNodeFSFileMutants(test *testing.T) {
+func TestNodeFileSystemFileMutants(test *testing.T) {
 	test.Parallel()
 	cases := []struct{ name, fixture, operation, helper string }{
 		{

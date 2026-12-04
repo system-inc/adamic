@@ -51,7 +51,7 @@ type mutant struct {
 	name, file, from, to string
 }
 
-// mutants are the mutants the comparison must catch; TestProduct_GraphQLPortMutantsSanitized builds each ahead.
+// mutants are the mutants the comparison must catch; TestProduct_GraphQlPortMutantsSanitized builds each ahead.
 var mutants = []mutant{
 	// An edge of a class: the byte order mark is ignored between tokens, as graphql-js ignores it.
 	{
@@ -560,7 +560,7 @@ func leaks(test *testing.T, program *ir.Program, sanitized string, arguments ...
 // product (buildcache.GoTest) built ahead, and the directory go test would run it in.
 func cohereSideOracle(test testing.TB) (string, string) { return oracles.Parser(test) }
 
-func TestProduct_GraphQLFindsGoOracle(test *testing.T) {
+func TestProduct_GraphQlFindsGoOracle(test *testing.T) {
 	test.Parallel()
 	cohereSideOracle(test)
 }

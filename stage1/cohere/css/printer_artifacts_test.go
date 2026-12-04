@@ -9,23 +9,23 @@ import (
 	"github.com/system-inc/adamic/internal/buildcache"
 )
 
-func TestProduct_CSSPrinterSanitizedAndLowered(test *testing.T) {
+func TestProduct_CssPrinterSanitizedAndLowered(test *testing.T) {
 	test.Parallel()
 	requireCssPrinter(test, cssPrinterProduct(test, -1))
 }
-func TestProduct_CSSPrinterSemicolonMutant(test *testing.T) {
+func TestProduct_CssPrinterSemicolonMutant(test *testing.T) {
 	test.Parallel()
 	requireCssPrinter(test, cssPrinterProduct(test, 0))
 }
-func TestProduct_CSSPrinterIndentMutant(test *testing.T) {
+func TestProduct_CssPrinterIndentMutant(test *testing.T) {
 	test.Parallel()
 	requireCssPrinter(test, cssPrinterProduct(test, 1))
 }
-func TestProduct_CSSPrinterWidthMutant(test *testing.T) {
+func TestProduct_CssPrinterWidthMutant(test *testing.T) {
 	test.Parallel()
 	requireCssPrinter(test, cssPrinterProduct(test, 2))
 }
-func TestProduct_CSSPrinterDarwinLeaks(test *testing.T) {
+func TestProduct_CssPrinterDarwinLeaks(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "darwin" {
 		test.Skip("macOS leaks requires an unsanitized executable")

@@ -243,14 +243,14 @@ func (nativeEmitter *emitter) iteratorNext(next ir.IteratorNext) string {
 }
 
 // irTypeName is a representation as the C name of its enum adamic_ir_type (adamic.h), which
-// TestIRTypeTags holds to ir.TypeTags.
+// TestIrTypeTags holds to ir.TypeTags.
 func irTypeName(of ir.Type) string {
 	for name, tag := range ir.TypeTags() {
 		if tag == of {
 			return "adamic_ir_" + name
 		}
 	}
-	// Invariant: TestIRTypeTags holds every representation the emitter names to a tag in ir.TypeTags.
+	// Invariant: TestIrTypeTags holds every representation the emitter names to a tag in ir.TypeTags.
 	panic(fmt.Sprintf("native: a representation with no ir type tag (%d)", of))
 }
 

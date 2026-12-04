@@ -16,7 +16,7 @@ import (
 )
 
 // decodeAsciiCorpus is Node's decoder corpus cut into the units' prefix ranges, one file per range, a product built
-// ahead by TestProduct_DecodeASCIICorpus. Node writes all 92014 prefixes in about 20 s, which every unit used to wait
+// ahead by TestProduct_DecodeAsciiCorpus. Node writes all 92014 prefixes in about 20 s, which every unit used to wait
 // on in a cache of its own, under the home directory when ADAMIC_BUILD_CACHE_DIR was unset, the first unit paying
 // for it.
 func decodeAsciiCorpus(test *testing.T) string {
@@ -77,7 +77,7 @@ func decodeAsciiCorpus(test *testing.T) string {
 }
 
 // decodeAsciiDecoder is the decoder probe for target, native under ASan and UBSan or wasi: the runtime's C with
-// probe.c and baseline.c, a product built ahead by TestProduct_DecodeASCIINative and TestProduct_DecodeASCIIWASI. Every
+// probe.c and baseline.c, a product built ahead by TestProduct_DecodeAsciiNative and TestProduct_DecodeAsciiwasi. Every
 // unit of a target runs its own range of the corpus through the same binary, which each used to wait on in the same
 // cache as the corpus.
 func decodeAsciiDecoder(test *testing.T, target string) string {
@@ -223,23 +223,23 @@ func decodeAsciiDecoder(test *testing.T, target string) string {
 	return filepath.Join(directory, "decode-"+target)
 }
 
-// TestProduct_DecodeASCIICorpus builds the corpus every decode unit runs its range of, so the tree build builds it
+// TestProduct_DecodeAsciiCorpus builds the corpus every decode unit runs its range of, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIICorpus(test *testing.T) {
+func TestProduct_DecodeAsciiCorpus(test *testing.T) {
 	test.Parallel()
 	decodeAsciiCorpus(test)
 }
 
-// TestProduct_DecodeASCIINative builds the sanitized native decoder the native units run, so the tree build builds it
+// TestProduct_DecodeAsciiNative builds the sanitized native decoder the native units run, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIINative(test *testing.T) {
+func TestProduct_DecodeAsciiNative(test *testing.T) {
 	test.Parallel()
 	decodeAsciiDecoder(test, "native")
 }
 
-// TestProduct_DecodeASCIIWASI builds the decoder the `WASI` units run, where they run, so the tree build builds it
+// TestProduct_DecodeAsciiwasi builds the decoder the `WASI` units run, where they run, so the tree build builds it
 // ahead.
-func TestProduct_DecodeASCIIWASI(test *testing.T) {
+func TestProduct_DecodeAsciiwasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")

@@ -11,7 +11,7 @@ import (
 )
 
 // Not parallel: PATH is process-wide; no installed Apple tools are used by these controls.
-func TestSDKDiscoveryPlatformMissing(test *testing.T) {
+func TestSdkDiscoveryPlatformMissing(test *testing.T) {
 	dir := test.TempDir()
 	test.Setenv("PATH", dir)
 	for _, installed := range []bool{false, true} {
@@ -37,7 +37,7 @@ func TestSDKDiscoveryPlatformMissing(test *testing.T) {
 }
 
 // Not parallel: PATH is process-wide; xcrun starts clang, whose rejection is not a missing SDK.
-func TestSDKCheckCompilerFailureIsOrdinary(test *testing.T) {
+func TestSdkCheckCompilerFailureIsOrdinary(test *testing.T) {
 	dir := test.TempDir()
 	if writeError := os.WriteFile(
 		filepath.Join(dir, "xcrun"),

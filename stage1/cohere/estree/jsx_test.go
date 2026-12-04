@@ -31,7 +31,7 @@ func jsxManifestCases(test *testing.T, cases []string) string {
 	return path
 }
 
-func TestJSXOriginalLibraries(test *testing.T) {
+func TestJsxOriginalLibraries(test *testing.T) {
 	test.Parallel()
 	library := os.Getenv("ADAMIC_ESTREE_LIBRARY")
 	if library == "" {
@@ -138,7 +138,7 @@ func jsxMutantPath(test *testing.T) string {
 }
 
 // Not parallel: miscBuild writes the shared adamic-build and adamic/runtime cache directories
-func TestJSXMutant(test *testing.T) {
+func TestJsxMutant(test *testing.T) {
 	finishSetup := miscStart(test)
 	cases := jsxCases()
 	ids := miscIds("stage1/cohere/estree/jsx_test.go:jsx-mutant", cases)
@@ -161,7 +161,7 @@ func TestJSXMutant(test *testing.T) {
 	})
 }
 
-func TestJSXMutantPlantedSurvivor(test *testing.T) {
+func TestJsxMutantPlantedSurvivor(test *testing.T) {
 	test.Parallel()
 	miscPlantedProof(test, testJsxMutantShards, miscIds(
 		"stage1/cohere/estree/jsx_test.go:jsx-mutant",

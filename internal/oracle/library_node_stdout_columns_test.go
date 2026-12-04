@@ -334,7 +334,7 @@ func columnsLifecycleRun(test *testing.T, products, node, fixture, mutant string
 	return result
 }
 
-func TestStdoutColumnsRefusesWASI(test *testing.T) {
+func TestStdoutColumnsRefusesWasi(test *testing.T) {
 	test.Parallel()
 	path := filepath.Join(repository, "internal/oracle/testdata/stdout_columns/columns.a")
 	program, loweredError := lowered(test, path)

@@ -43,7 +43,7 @@ var wasiErrnoCodes = []string{
 // another code's number fails here too. Linux's numbers are Node's on Linux alone (docs/wasm-limits.md,
 // "The host's errno numbers"), so the test runs only there and says so anywhere else. Mutant,
 // testdata/wasi/errno.mutants.md: the map dropped, every line differs.
-func TestWASIErrnoIsNodesOnLinux(test *testing.T) {
+func TestWasiErrnoIsNodesOnLinux(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

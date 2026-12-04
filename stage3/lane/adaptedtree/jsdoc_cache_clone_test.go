@@ -12,7 +12,7 @@ import (
 // read the original's cached @deprecated tag. Stock TypeScript 6.0.3 is the reference
 // because the preceding adapters leave its tag worker and parser invalidation intact.
 // Mutant: key the adapted table by the node, and the clone's tag read is empty.
-func TestJSDocTagsAreSharedByClones(test *testing.T) {
+func TestJsDocTagsAreSharedByClones(test *testing.T) {
 	test.Parallel()
 	product := Product(test)
 	tags := func(compiler string) []byte {

@@ -291,7 +291,7 @@ func checkCssParserLeaks(test *testing.T, sanitized, unsanitized string, args ..
 	switch runtime.GOOS {
 	case "linux":
 		// The agreement's sanitized run has leak detection on (cssParserSanitizedAgreement), so one run checks
-		// output, ASan/UBSan and LeakSanitizer, as the printer's does. TestCSSParserSanitizedRunCatchesALeak holds it.
+		// output, ASan/UBSan and LeakSanitizer, as the printer's does. TestCssParserSanitizedRunCatchesALeak holds it.
 	case "darwin":
 		result := cssParserExecute(test, nil, "leaks", append([]string{"--atExit", "--", unsanitized}, args...)...)
 		if result.exitCode != 0 {
@@ -425,7 +425,7 @@ func TestThePortParsesAsGoCohereDoesUnion(test *testing.T) {
 		}
 	}
 }
-func TestCSSParserPlantedDisagreement(test *testing.T) {
+func TestCssParserPlantedDisagreement(test *testing.T) {
 	test.Parallel()
 	corpus := oracles.LoadParserCorpus(test)
 	units := oracles.ParserAgreementShards(corpus.CaseKeys)

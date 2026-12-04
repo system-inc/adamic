@@ -46,7 +46,7 @@ func cssParserReleaseMutant(test *testing.T) string {
 	return filepath.Join(dir, "parser")
 }
 
-func TestProduct_CSSParserReleaseMutant(test *testing.T) {
+func TestProduct_CssParserReleaseMutant(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux runs leak detection inside the sanitized run")
@@ -57,7 +57,7 @@ func TestProduct_CSSParserReleaseMutant(test *testing.T) {
 // The merged run still fails on what the removed leak run caught. A parser that drops its releases prints the parser's
 // answers and passes ASan/UBSan with leak detection off, so only leak detection catches it, and the agreement's one
 // sanitized run fails it as a leak with the output still right. The unmutated parser passes the same run.
-func TestCSSParserSanitizedRunCatchesALeak(test *testing.T) {
+func TestCssParserSanitizedRunCatchesALeak(test *testing.T) {
 	test.Parallel()
 	if runtime.GOOS != "linux" {
 		test.Skip("Linux runs leak detection inside the sanitized run")

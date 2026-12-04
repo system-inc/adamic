@@ -88,7 +88,7 @@ func programHost14Wasm(test *testing.T, counted bool) string {
 	}
 	return binary
 }
-func TestProduct_ProgramHost14WASICounted(test *testing.T) {
+func TestProduct_ProgramHost14WasiCounted(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -99,7 +99,7 @@ func TestProduct_ProgramHost14WASICounted(test *testing.T) {
 		[]string{"ADAMIC_NODE_HOST"},
 	)
 }
-func TestProgramRegionHost14DefaultWASIAgreesWithNode(test *testing.T) {
+func TestProgramRegionHost14DefaultWasiAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	binary := programHost14Wasm(test, false)
 	if binary == "" {
@@ -190,7 +190,7 @@ func programHost14ProgramWasiPending(test *testing.T) {
 	// Program regions are refused off the native CLI, and this proves the refusal holds with its exact reason.
 	test.Log(reason)
 }
-func TestProgramRegionHost14ProgramWASIPending(test *testing.T) {
+func TestProgramRegionHost14ProgramWasiPending(test *testing.T) {
 	test.Parallel()
 	programHost14ProgramWasiPending(test)
 }

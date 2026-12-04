@@ -29,7 +29,7 @@ var workerJsonDecodeMutants = []struct{ name, before, after string }{
 		"const result = {}; if (Object.keys(value).some(name => !fields.some(field => field.name === name))) workerJsonMismatch(expected, path, value);",
 	},
 	{"reword-error", "missing field ${name}", "required field ${name} is missing"},
-	// Failure-path-only mutant; direct pin: TestWorkerDecodeJSONLazyScalarFailurePaths.
+	// Failure-path-only mutant; direct pin: TestWorkerDecodeJsonLazyScalarFailurePaths.
 	{
 		"lazy-scalar-index-plus-one",
 		"index === undefined ? parentPath : `${parentPath}[${index}]`",
@@ -317,7 +317,7 @@ func runWorkerDecodeJSONShard(test *testing.T, shard int) {
 
 // Pin scalar failure locations separately from the corpus, and retain projection
 // and copying while optimizing only successful scalar-array reads.
-func TestWorkerDecodeJSONLazyScalarFailurePaths(test *testing.T) {
+func TestWorkerDecodeJsonLazyScalarFailurePaths(test *testing.T) {
 	test.Parallel()
 	runtime := filepath.Join(test.TempDir(), "decoder.mjs")
 	write(test, runtime, jsonDecodeRuntime+"\nexport { compileWorkerDecode };\n")
@@ -348,7 +348,7 @@ for(const [kind,valid,invalid] of [['number',1,'bad'],['string','ok',7],['boolea
 	}
 }
 
-func TestWorkerDecodeJSONNestedArrayScalarFailurePaths(test *testing.T) {
+func TestWorkerDecodeJsonNestedArrayScalarFailurePaths(test *testing.T) {
 	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"array","expected":"number[][][]","children":[1]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
 	checkWorkerDecodeJsonNestedScalarPath(
@@ -360,7 +360,7 @@ func TestWorkerDecodeJSONNestedArrayScalarFailurePaths(test *testing.T) {
 	)
 }
 
-func TestWorkerDecodeJSONRecordNestedArrayScalarFailurePaths(test *testing.T) {
+func TestWorkerDecodeJsonRecordNestedArrayScalarFailurePaths(test *testing.T) {
 	test.Parallel()
 	schema := `{"root":0,"nodes":[{"kind":"object","expected":"Rows","fields":[{"name":"rows","node":1}]},{"kind":"array","expected":"number[][]","children":[2]},{"kind":"array","expected":"number[]","children":[3]},{"kind":"number","expected":"number"}]}`
 	checkWorkerDecodeJsonNestedScalarPath(

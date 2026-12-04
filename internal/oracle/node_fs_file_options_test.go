@@ -18,7 +18,7 @@ func init() {
 	fileSystemFileFixtures = append(fileSystemFileFixtures, "write_positions")
 }
 
-func TestNodeFSWritePositionsWASI(test *testing.T) {
+func TestNodeFileSystemWritePositionsWasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -72,7 +72,7 @@ func TestNodeFSWritePositionsWASI(test *testing.T) {
 
 // Both mutations remain well-typed, finish normally, and pass sanitizer and
 // leak checks. Only the source's output on Node detects their wrong semantics.
-func TestNodeFSConsumedOptionsMutants(test *testing.T) {
+func TestNodeFileSystemConsumedOptionsMutants(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct {
 		name, path, operation, helper string
@@ -169,7 +169,7 @@ func TestNodeFSConsumedOptionsMutants(test *testing.T) {
 	}
 }
 
-func TestNodeFSRmUndefinedNodeMutant(test *testing.T) {
+func TestNodeFileSystemRmUndefinedNodeMutant(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"recursive", "force", "maxRetries", "retryDelay"} {
 		test.Run(name, func(test *testing.T) {

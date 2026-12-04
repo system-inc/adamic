@@ -106,7 +106,7 @@ func TestErrorOwnPropertyRoadsStop(test *testing.T) {
 }
 
 // Stringifying the same view of an untouched Error follows its shape's enumerable keys.
-func TestErrorJSONViewAgreesWithNode(test *testing.T) {
+func TestErrorJsonViewAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/error_own_keys/json_view.a"),

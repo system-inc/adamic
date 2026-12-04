@@ -383,7 +383,7 @@ int main(void) { return adamic_probe(); }
 // One cached build mixes hits and misses, and its binary is the uncached one: a program of three function units built
 // cached, then one function in its last unit changed and built cached again, so that unit misses and the others hit.
 // The mixed build's binary runs the changed body and is the same bytes as the changed program built uncached. This
-// holds at a few units what TestSplitTSGoAgrees's cached build of the 4 MB checker held at 23 (#dgcy49s). Mutant: a
+// holds at a few units what TestSplitTsGoAgrees's cached build of the 4 MB checker held at 23 (#dgcy49s). Mutant: a
 // unit's key without its own bytes, so the changed unit hits the old object, and the binary prints the old sum.
 // Not parallel: test.Setenv changes ADAMIC_BUILD_LOG and ADAMIC_GATE_UNCACHED for the process.
 func TestSplitMixesHitsAndMisses(test *testing.T) {

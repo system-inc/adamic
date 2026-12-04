@@ -44,7 +44,7 @@ var arrayArmProbes = []struct {
 // A cast arrayArmCast proves lowers in .ts through the arm's helper, the checked cast oracle's
 // cast_array_arm fixtures hold to Node and the lies stop. Behavior can't say which road lowered it, so the
 // helper's name is asserted: a cast that lowered some other way would be a proof nobody pinned here.
-func TestArrayArmCastLowersInTS(test *testing.T) {
+func TestArrayArmCastLowersInTs(test *testing.T) {
 	test.Parallel()
 	for _, probe := range arrayArmProbes {
 		test.Run(probe.name, func(test *testing.T) {

@@ -14,7 +14,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestNodeFSDirectoryStatConstOptionsMutant(test *testing.T) {
+func TestNodeFileSystemDirectoryStatConstOptionsMutant(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/node_fs_directory_stat_options.a"),
@@ -63,7 +63,7 @@ func nodeFileSystemDirectorySanitizerEnvironment() []string {
 
 // Dropping an encoding argument reproduces the old string-only closure bug.
 // Latin1 and UTF8 remain valid strings, so only Node's bytes catch the mutant.
-func TestNodeFSRealpathClosureOptionsMutant(test *testing.T) {
+func TestNodeFileSystemRealpathClosureOptionsMutant(test *testing.T) {
 	test.Parallel()
 	input, absolutePathError := filepath.Abs("testdata/node_fs_directory_inputs/é.txt")
 	if absolutePathError != nil {

@@ -24,8 +24,8 @@ package tsprinter
 // |---|---:|---:|---:|---|---|
 // | TestMutants_025 | 125.2 | 6.570 | 6.131 | 4.203 / 0.357; 4.093 / 0.326 | keep |
 // | TestMutants_020 | 111.5 | 6.274 | 6.465 | 4.060 / 0.456; 4.238 / 0.465 | keep |
-// | TestTSCCorpusAgreement_006 | 108.6 | 5.281 | 5.807 | 3.144 / 0.390; 3.433 / 0.347 | keep |
-// | TestTSCCorpusAgreement_002 | 95.7 | 5.292 | 5.318 | 3.096 / 0.336; 3.171 / 0.342 | keep |
+// | TestTscCorpusAgreement_006 | 108.6 | 5.281 | 5.807 | 3.144 / 0.390; 3.433 / 0.347 | keep |
+// | TestTscCorpusAgreement_002 | 95.7 | 5.292 | 5.318 | 3.096 / 0.336; 3.171 / 0.342 | keep |
 // | TestMutants_021 | 84.5 | 10.033 | 7.934 | 4.380 / 0.352; 4.943 / 0.383 | keep |
 // | TestMutants_024 | 78.7 | 7.570 | 7.968 | 4.531 / 0.387; 5.105 / 0.389 | keep |
 // | TestMutants_002 | 76.5 | 7.094 | 6.728 | 4.461 / 0.239; 4.580 / 0.239 | keep |
@@ -37,7 +37,7 @@ package tsprinter
 // | TestMutants_014 | 57.5 | 6.148 | 6.201 | 4.082 / 0.288; 4.193 / 0.267 | keep |
 // | TestMutants_012 | 56.9 | 6.054 | 6.094 | 4.077 / 0.210; 4.006 / 0.249 | keep |
 // | TestMutants_004 | 56.7 | 6.148 | 6.429 | 4.186 / 0.160; 4.260 / 0.166 | keep |
-// | TestTSCCorpusAgreement_007 | 55.8 | 23.649 | 5.239 | 21.352 / 0.351; 3.004 / 0.340 | keep |
+// | TestTscCorpusAgreement_007 | 55.8 | 23.649 | 5.239 | 21.352 / 0.351; 3.004 / 0.340 | keep |
 // | TestMutants_022 | 54.4 | 6.347 | 6.454 | 4.113 / 0.287; 4.257 / 0.342 | keep |
 // | TestMutants_008 | 54.4 | 6.437 | 6.403 | 4.195 / 0.218; 4.297 / 0.216 | keep |
 // | TestMutants_016 | 54.2 | 6.644 | 6.465 | 4.434 / 0.287; 4.243 / 0.293 | keep |
@@ -46,13 +46,13 @@ package tsprinter
 // | TestMutants_009 | 48.3 | 6.156 | 6.244 | 4.183 / 0.188; 4.272 / 0.174 | keep |
 // | TestMutants_007 | 47.7 | 6.282 | 6.236 | 4.262 / 0.234; 4.221 / 0.249 | keep |
 // | TestMutants_019 | 44.9 | 6.316 | 6.446 | 4.149 / 0.298; 4.248 / 0.313 | keep |
-// | TestTSCCorpusAgreement_Union | 44.8 | 3.978 | 3.722 | not separately logged | keep |
+// | TestTscCorpusAgreement_Union | 44.8 | 3.978 | 3.722 | not separately logged | keep |
 // | TestMutants_010 | 41.8 | 6.390 | 6.312 | 4.343 / 0.192; 4.353 / 0.205 | keep |
 // | TestMutants_015 | 39.7 | 6.128 | 6.395 | 4.200 / 0.249; 4.327 / 0.280 | keep |
 // | TestMutants_003 | 39.4 | 6.429 | 6.119 | 4.346 / 0.197; 4.174 / 0.203 | keep |
 // | TestMutants_001 | 38.8 | 5.988 | 6.092 | 4.062 / 0.196; 4.056 / 0.209 | keep |
-// | TestTSCCorpusAgreement_004 | 36.8 | 5.029 | 5.189 | 3.004 / 0.361; 3.040 / 0.344 | keep |
-// | TestTSCCorpusAgreement_005 | 32.9 | 5.235 | 5.058 | 3.127 / 0.360; 2.962 / 0.346 | keep |
+// | TestTscCorpusAgreement_004 | 36.8 | 5.029 | 5.189 | 3.004 / 0.361; 3.040 / 0.344 | keep |
+// | TestTscCorpusAgreement_005 | 32.9 | 5.235 | 5.058 | 3.127 / 0.360; 2.962 / 0.346 | keep |
 // | TestMutants_023 | 32.5 | 6.414 | 6.437 | 4.066 / 0.463; 4.232 / 0.474 | keep |
 // | TestExpressionsAgainstGoAndPrettier_000 | none | 25.787 | 9.559 | 19.280 / 4.657; 3.386 / 4.401 | keep |
 // | TestExpressionsAgainstGoAndPrettier_001 | none | 9.509 | 9.587 | 3.258 / 4.548; 3.261 / 4.462 | keep |
@@ -124,39 +124,39 @@ package tsprinter
 // | Product | Wall | Exit |
 // |---|---:|---:|
 // | TestProduct_TSPrinterExpressionsCorpus | 8.676 | 0 |
-// | TestProduct_TSPrinterExpressionsLowered | 19.739 | 0 |
-// | TestProduct_TSPrinterExpressionsRelease | 14.218 | 0 |
-// | TestProduct_TSPrinterExpressionsSanitized | 17.717 | 0 |
+// | TestProduct_TsPrinterExpressionsLowered | 19.739 | 0 |
+// | TestProduct_TsPrinterExpressionsRelease | 14.218 | 0 |
+// | TestProduct_TsPrinterExpressionsSanitized | 17.717 | 0 |
 // | TestProduct_TSPrinterGoOracle | 50.691 | 0 |
-// | TestProduct_TSPrinterMutantNative_000 | 14.055 | 0 |
-// | TestProduct_TSPrinterMutantNative_001 | 30.311 | 0 |
-// | TestProduct_TSPrinterMutantNative_002 | 30.091 | 0 |
-// | TestProduct_TSPrinterMutantNative_003 | 30.573 | 0 |
-// | TestProduct_TSPrinterMutantNative_004 | 31.447 | 0 |
-// | TestProduct_TSPrinterMutantNative_005 | 23.078 | 0 |
-// | TestProduct_TSPrinterMutantNative_006 | 24.154 | 0 |
-// | TestProduct_TSPrinterMutantNative_007 | 32.539 | 0 |
-// | TestProduct_TSPrinterMutantNative_008 | 23.513 | 0 |
-// | TestProduct_TSPrinterMutantNative_009 | 21.727 | 0 |
-// | TestProduct_TSPrinterMutantNative_010 | 30.635 | 0 |
-// | TestProduct_TSPrinterMutantNative_011 | 30.083 | 0 |
-// | TestProduct_TSPrinterMutantNative_012 | 26.419 | 0 |
-// | TestProduct_TSPrinterMutantNative_013 | 31.975 | 0 |
-// | TestProduct_TSPrinterMutantNative_014 | 28.448 | 0 |
-// | TestProduct_TSPrinterMutantNative_015 | 23.252 | 0 |
-// | TestProduct_TSPrinterMutantNative_016 | 22.113 | 0 |
-// | TestProduct_TSPrinterMutantNative_017 | 26.007 | 0 |
-// | TestProduct_TSPrinterMutantNative_018 | 22.330 | 0 |
-// | TestProduct_TSPrinterMutantNative_019 | 26.453 | 0 |
-// | TestProduct_TSPrinterMutantNative_020 | 23.222 | 0 |
-// | TestProduct_TSPrinterMutantNative_021 | 29.065 | 0 |
-// | TestProduct_TSPrinterMutantNative_022 | 23.811 | 0 |
-// | TestProduct_TSPrinterMutantNative_023 | 26.600 | 0 |
-// | TestProduct_TSPrinterMutantNative_024 | 30.628 | 0 |
-// | TestProduct_TSPrinterMutantNative_025 | 22.384 | 0 |
-// | TestProduct_TSPrinterMutantNative_026 | 8.526 | 0 |
-// | TestProduct_TSPrinterMutantNative_027 | 5.801 | 0 |
-// | TestProduct_TSPrinterMutantNative_028 | 30.413 | 0 |
+// | TestProduct_TsPrinterMutantNative_000 | 14.055 | 0 |
+// | TestProduct_TsPrinterMutantNative_001 | 30.311 | 0 |
+// | TestProduct_TsPrinterMutantNative_002 | 30.091 | 0 |
+// | TestProduct_TsPrinterMutantNative_003 | 30.573 | 0 |
+// | TestProduct_TsPrinterMutantNative_004 | 31.447 | 0 |
+// | TestProduct_TsPrinterMutantNative_005 | 23.078 | 0 |
+// | TestProduct_TsPrinterMutantNative_006 | 24.154 | 0 |
+// | TestProduct_TsPrinterMutantNative_007 | 32.539 | 0 |
+// | TestProduct_TsPrinterMutantNative_008 | 23.513 | 0 |
+// | TestProduct_TsPrinterMutantNative_009 | 21.727 | 0 |
+// | TestProduct_TsPrinterMutantNative_010 | 30.635 | 0 |
+// | TestProduct_TsPrinterMutantNative_011 | 30.083 | 0 |
+// | TestProduct_TsPrinterMutantNative_012 | 26.419 | 0 |
+// | TestProduct_TsPrinterMutantNative_013 | 31.975 | 0 |
+// | TestProduct_TsPrinterMutantNative_014 | 28.448 | 0 |
+// | TestProduct_TsPrinterMutantNative_015 | 23.252 | 0 |
+// | TestProduct_TsPrinterMutantNative_016 | 22.113 | 0 |
+// | TestProduct_TsPrinterMutantNative_017 | 26.007 | 0 |
+// | TestProduct_TsPrinterMutantNative_018 | 22.330 | 0 |
+// | TestProduct_TsPrinterMutantNative_019 | 26.453 | 0 |
+// | TestProduct_TsPrinterMutantNative_020 | 23.222 | 0 |
+// | TestProduct_TsPrinterMutantNative_021 | 29.065 | 0 |
+// | TestProduct_TsPrinterMutantNative_022 | 23.811 | 0 |
+// | TestProduct_TsPrinterMutantNative_023 | 26.600 | 0 |
+// | TestProduct_TsPrinterMutantNative_024 | 30.628 | 0 |
+// | TestProduct_TsPrinterMutantNative_025 | 22.384 | 0 |
+// | TestProduct_TsPrinterMutantNative_026 | 8.526 | 0 |
+// | TestProduct_TsPrinterMutantNative_027 | 5.801 | 0 |
+// | TestProduct_TsPrinterMutantNative_028 | 30.413 | 0 |
 // | TestProduct_TSPrinterMutantOracle_000 | 10.146 | 0 |
 // | TestProduct_TSPrinterMutantOracle_001 | 11.841 | 0 |
 // | TestProduct_TSPrinterMutantOracle_002 | 4.768 | 0 |
@@ -203,7 +203,7 @@ package tsprinter
 // | TestProduct_TSPrinterStatementsEmbedded_013 | 5.390 | 0 |
 // | TestProduct_TSPrinterStatementsEmbedded_014 | 5.440 | 0 |
 // | TestProduct_TSPrinterStatementsEmbedded_015 | 5.114 | 0 |
-// | TestProduct_TSPrinterStatementsLowered | 20.305 | 0 |
+// | TestProduct_TsPrinterStatementsLowered | 20.305 | 0 |
 // | TestProduct_TSPrinterStatementsNPM_000 | 5.642 | 0 |
 // | TestProduct_TSPrinterStatementsNPM_001 | 5.308 | 0 |
 // | TestProduct_TSPrinterStatementsNPM_002 | 5.535 | 0 |
@@ -220,8 +220,8 @@ package tsprinter
 // | TestProduct_TSPrinterStatementsNPM_013 | 5.965 | 0 |
 // | TestProduct_TSPrinterStatementsNPM_014 | 5.922 | 0 |
 // | TestProduct_TSPrinterStatementsNPM_015 | 5.790 | 0 |
-// | TestProduct_TSPrinterStatementsRelease | 10.587 | 0 |
-// | TestProduct_TSPrinterStatementsSanitized | 12.927 | 0 |
+// | TestProduct_TsPrinterStatementsRelease | 10.587 | 0 |
+// | TestProduct_TsPrinterStatementsSanitized | 12.927 | 0 |
 // | TestProduct_TSPrinterTSCExpressionsCorpus | 4.629 | 0 |
 // | TestProduct_TSPrinterTSCManifest | 4.970 | 0 |
 // | TestProduct_TSPrinterTSCStatementsCorpus | 2.780 | 0 |

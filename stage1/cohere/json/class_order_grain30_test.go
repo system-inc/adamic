@@ -132,7 +132,7 @@ func TestProduct_JsonFindsClassOrderAnswer(test *testing.T) {
 }
 
 // The answer's key moves with the oracle's bytes and with the case's, and with nothing else it was given.
-func TestJSONClassOrderAnswerKey(test *testing.T) {
+func TestJsonClassOrderAnswerKey(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -173,7 +173,7 @@ const (
 )
 
 // jsonClassOrderSides are every side, each owned by one TestPortMatchesGoCohereClassOrder_ test
-// (TestJSONDedicatedShardOwnership reads which).
+// (TestJsonDedicatedShardOwnership reads which).
 var jsonClassOrderSides = []jsonClassOrderSide{
 	jsonClassOrderGo,
 	jsonClassOrderSanitized,
@@ -303,8 +303,8 @@ func TestPortMatchesGoCohereClassOrder_004(test *testing.T) {
 // Every dedicated case leaves the hash buckets and is owned exactly once: class order by _000 to _004, one side each,
 // inventory.json
 // by TestPortMatchesGoCohereInventory, and each heavy case by its three parts, _000 to _002, which are the whole's
-// sides between them (TestJSONPortPartsAreTheWhole). A planted disagreement in any is caught by exactly one owner.
-func TestJSONDedicatedShardOwnership(test *testing.T) {
+// sides between them (TestJsonPortPartsAreTheWhole). A planted disagreement in any is caught by exactly one owner.
+func TestJsonDedicatedShardOwnership(test *testing.T) {
 	test.Parallel()
 	groups := [][]textCase{nil, {{Name: "small.json", Text: "{}"}}}
 	all := []textCase{{Name: "small.json", Text: "{}"}}

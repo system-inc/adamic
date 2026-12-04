@@ -13,7 +13,7 @@ import (
 // Not parallel: it writes executables and runs them, and a parallel sibling that forks between a write and its exec
 // holds the script open for writing, so the exec fails with `ETXTBSY`, which checkWasiClang reads as an empty version
 // (#nf1x9fp, at load 80 on Loom). Serial tests run before the package's parallel ones resume.
-func TestWASIClangIsPinned(test *testing.T) {
+func TestWasiClangIsPinned(test *testing.T) {
 	fake := func(test *testing.T, version string) string {
 		test.Helper()
 		path := filepath.Join(test.TempDir(), "clang")

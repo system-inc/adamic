@@ -26,7 +26,7 @@ import (
 // can be a checked view or a host object. Structural typeof remains unproven. The library cases are true
 // only because load pins every program to lib.es2024.d.ts (load.go's compilerOptions): a bundled
 // declaration is then one Node 24 has, where lib.es2026's Math.sumPrecise and Uint8Array.fromBase64,
-// say, are not (TestMethodPresenceLibraryStopsAtES2024 goes red if the pin moves). And all three rest
+// say, are not (TestMethodPresenceLibraryStopsAtEs2024 goes red if the pin moves). And all three rest
 // on the stops that keep a method from being taken off such a receiver, Object.defineProperty,
 // Object.setPrototypeOf, Object.assign, Reflect.set, a write and a delete
 // (TestMethodPresenceRestsOnTheseStops). The constant comes once the

@@ -65,7 +65,7 @@ func countKind(report *report, kind string) int {
 	return count
 }
 
-func TestJSONIsMachineReadable(test *testing.T) {
+func TestJsonisMachineReadable(test *testing.T) {
 	test.Parallel()
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer

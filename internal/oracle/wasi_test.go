@@ -185,11 +185,11 @@ func wasiOracleCatchesMutant(test *testing.T, exit bool) {
 	}
 }
 
-func TestWASIOracleCatchesMutants_000(test *testing.T) {
+func TestWasiOracleCatchesMutants_000(test *testing.T) {
 	test.Parallel()
 	wasiOracleCatchesMutant(test, false)
 }
-func TestWASIOracleCatchesMutants_001(test *testing.T) {
+func TestWasiOracleCatchesMutants_001(test *testing.T) {
 	test.Parallel()
 	wasiOracleCatchesMutant(test, true)
 }

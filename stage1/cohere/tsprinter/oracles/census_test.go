@@ -10,14 +10,14 @@ import (
 )
 
 // censusExports is the export data of this package and every package it and its tests import, built ahead
-// (TestProduct_TSPrinterOraclesCensusExports), so the library oracles' census type-checks with real types and runs no
+// (TestProduct_TsPrinterOraclesCensusExports), so the library oracles' census type-checks with real types and runs no
 // go.
 func censusExports(test testing.TB) string {
 	test.Helper()
 	return buildcache.GoExports(test, "./stage1/cohere/tsprinter/oracles")
 }
 
-func TestProduct_TSPrinterOraclesCensusExports(test *testing.T) {
+func TestProduct_TsPrinterOraclesCensusExports(test *testing.T) {
 	test.Parallel()
 	censusExports(test)
 }

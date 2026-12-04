@@ -294,7 +294,7 @@ func fileSystemWatchAgreement(test *testing.T, name string) {
 	}
 }
 
-func TestFSWatchTscShapeMatchesNode(test *testing.T) {
+func TestFileSystemWatchTscShapeMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "tsc_shape")
 }
@@ -306,15 +306,15 @@ func TestFSWatchCreateMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "create")
 }
-func TestFSWatchUnlinkMatchesNode(test *testing.T) {
+func TestFileSystemWatchUnlinkMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "unlink")
 }
-func TestFSWatchMkdirMatchesNode(test *testing.T) {
+func TestFileSystemWatchMkdirMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "mkdir")
 }
-func TestFSWatchSelfDeleteMatchesNode(test *testing.T) {
+func TestFileSystemWatchSelfDeleteMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "self_delete")
 }
@@ -322,11 +322,11 @@ func TestFSWatchSelfCloseExitsMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "self_close")
 }
-func TestFSWatchUnrefExitsMatchesNode(test *testing.T) {
+func TestFileSystemWatchUnrefExitsMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "unref")
 }
-func TestFSWatchMissingThrowsMatchesNode(test *testing.T) {
+func TestFileSystemWatchMissingThrowsMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "missing")
 }
@@ -337,14 +337,14 @@ func TestFSWatchCloseTwiceMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "close_twice")
 }
-func TestFSWatchOnReturnsWatcherMatchesNode(test *testing.T) {
+func TestFileSystemWatchOnReturnsWatcherMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "on_returns")
 }
 
 // recursive: true stops by name on both backends, where Node would watch: tsc takes that arm only
 // on win32 and darwin.
-func TestFSWatchRecursiveStopsByName(test *testing.T) {
+func TestFileSystemWatchRecursiveStopsByName(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchStops(test, "recursive", "adamic: panic: NotYet: fs.watch with recursive: true\n")
 }
@@ -355,7 +355,7 @@ func TestFSWatchViewOtherEventStopsByName(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchStops(test, "view_other_event", fileSystemWatchOtherEventStop)
 }
-func TestFSWatchViewAfterCloseStopsByName(test *testing.T) {
+func TestFileSystemWatchViewAfterCloseStopsByName(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchStops(test, "view_after_close", fileSystemWatchAfterCloseStop)
 }
@@ -418,19 +418,19 @@ func fileSystemWatchMutant(test *testing.T, name string) {
 	}
 	test.Logf("%s goes red with %s", mutation.catcher, name)
 }
-func TestFSWatchMutantSwapsChangeAndRename(test *testing.T) {
+func TestFileSystemWatchMutantSwapsChangeAndRename(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "change-rename-swapped")
 }
-func TestFSWatchMutantDropsSelfBasename(test *testing.T) {
+func TestFileSystemWatchMutantDropsSelfBasename(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "self-basename-dropped")
 }
-func TestFSWatchMutantCloseKeepsSource(test *testing.T) {
+func TestFileSystemWatchMutantCloseKeepsSource(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "close-keeps-source")
 }
-func TestFSWatchMutantViewSkipsTheNameCheck(test *testing.T) {
+func TestFileSystemWatchMutantViewSkipsTheNameCheck(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "view-name-check-dropped")
 }
@@ -440,7 +440,7 @@ func TestFSWatchMutantViewSkipsTheNameCheck(test *testing.T) {
 // refused for good (#8j8ecw0). So it's the refusal pin now, Node's order still its witness. The per-event
 // drain it held to Node, and the event-drain-dropped mutant, move to Memory's runtime unit test (#cbj1hpd),
 // since no program that lowers can schedule a microtask from a listener yet.
-func TestFSWatchTwoEventsIsRefused(test *testing.T) {
+func TestFileSystemWatchTwoEventsIsRefused(test *testing.T) {
 	test.Parallel()
 	path := fileSystemWatchPath(test, "two_events")
 	if observed := onNode(test, path); observed.exitCode != 0 || string(observed.stdout) != "a\nmicro\nb\nmicro\n" {
@@ -471,108 +471,108 @@ func TestFSWatchUnwatchFilePendingMatchesNode(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchAgreement(test, "unwatch_file_pending")
 }
-func TestFSWatchMutantCloseDoneAtOnce(test *testing.T) {
+func TestFileSystemWatchMutantCloseDoneAtOnce(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "close-done-at-once")
 }
-func TestFSWatchMutantPendingWaitBlocks(test *testing.T) {
+func TestFileSystemWatchMutantPendingWaitBlocks(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "pending-wait-default-timeout")
 }
-func TestFSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
+func TestFileSystemWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchMutant(test, "unwatch-file-done-at-once")
 }
 
-func TestProduct_FSWatchTscShape(test *testing.T) {
+func TestProduct_FsWatchTscShape(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "tsc_shape", "control")
 }
-func TestProduct_FSWatchWrite(test *testing.T) {
+func TestProduct_FsWatchWrite(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "write", "control")
 }
-func TestProduct_FSWatchCreate(test *testing.T) {
+func TestProduct_FsWatchCreate(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "create", "control")
 }
-func TestProduct_FSWatchUnlink(test *testing.T) {
+func TestProduct_FsWatchUnlink(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "unlink", "control")
 }
-func TestProduct_FSWatchMkdir(test *testing.T) {
+func TestProduct_FsWatchMkdir(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "mkdir", "control")
 }
-func TestProduct_FSWatchSelfDelete(test *testing.T) {
+func TestProduct_FsWatchSelfDelete(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "self_delete", "control")
 }
-func TestProduct_FSWatchSelfClose(test *testing.T) {
+func TestProduct_FsWatchSelfClose(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "self_close", "control")
 }
-func TestProduct_FSWatchUnref(test *testing.T) {
+func TestProduct_FsWatchUnref(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "unref", "control")
 }
-func TestProduct_FSWatchMissing(test *testing.T) {
+func TestProduct_FsWatchMissing(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "missing", "control")
 }
-func TestProduct_FSWatchCloseTwice(test *testing.T) {
+func TestProduct_FsWatchCloseTwice(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "close_twice", "control")
 }
-func TestProduct_FSWatchOnReturns(test *testing.T) {
+func TestProduct_FsWatchOnReturns(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "on_returns", "control")
 }
-func TestProduct_FSWatchRecursive(test *testing.T) {
+func TestProduct_FsWatchRecursive(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "recursive", "control")
 }
-func TestProduct_FSWatchMutantSwapped(test *testing.T) {
+func TestProduct_FsWatchMutantSwapped(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "create", "change-rename-swapped")
 }
-func TestProduct_FSWatchMutantBasename(test *testing.T) {
+func TestProduct_FsWatchMutantBasename(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "write", "self-basename-dropped")
 }
-func TestProduct_FSWatchMutantCloseKeepsSource(test *testing.T) {
+func TestProduct_FsWatchMutantCloseKeepsSource(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "self_close", "close-keeps-source")
 }
-func TestProduct_FSWatchViewOtherEvent(test *testing.T) {
+func TestProduct_FsWatchViewOtherEvent(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "view_other_event", "control")
 }
-func TestProduct_FSWatchViewAfterClose(test *testing.T) {
+func TestProduct_FsWatchViewAfterClose(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "view_after_close", "control")
 }
-func TestProduct_FSWatchMutantViewNameCheck(test *testing.T) {
+func TestProduct_FsWatchMutantViewNameCheck(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "view_other_event", "view-name-check-dropped")
 }
-func TestProduct_FSWatchClosePending(test *testing.T) {
+func TestProduct_FsWatchClosePending(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "close_pending", "control")
 }
-func TestProduct_FSWatchUnwatchFilePending(test *testing.T) {
+func TestProduct_FsWatchUnwatchFilePending(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "unwatch_file_pending", "control")
 }
-func TestProduct_FSWatchMutantCloseDoneAtOnce(test *testing.T) {
+func TestProduct_FsWatchMutantCloseDoneAtOnce(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "close_pending", "close-done-at-once")
 }
-func TestProduct_FSWatchMutantPendingWaitBlocks(test *testing.T) {
+func TestProduct_FsWatchMutantPendingWaitBlocks(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "close_twice", "pending-wait-default-timeout")
 }
-func TestProduct_FSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
+func TestProduct_FsWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 	test.Parallel()
 	fileSystemWatchProduct(test, "unwatch_file_pending", "unwatch-file-done-at-once")
 }
@@ -580,7 +580,7 @@ func TestProduct_FSWatchMutantUnwatchFileDoneAtOnce(test *testing.T) {
 // The tree builds each product above ahead by its row in cloud/fast-gate/product-order.json, which
 // fswatch-product-order.py writes from this file's and internal/native/fswatch_test.go's
 // TestProduct_ names. A product added without rerunning it reds this test.
-func TestFSWatchProductOrderIsCurrent(test *testing.T) {
+func TestFileSystemWatchProductOrderIsCurrent(test *testing.T) {
 	test.Parallel()
 	script, absolutePathError := filepath.Abs(filepath.Join(repository, "cloud/fast-gate/fswatch-product-order.py"))
 	if absolutePathError != nil {

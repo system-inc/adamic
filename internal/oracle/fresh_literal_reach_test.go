@@ -45,7 +45,7 @@ func TestFreshLiteralCyclesAreCollected(test *testing.T) {
 // literal is cast to the view or kept in a variable first (#yfmm1vv). On main the cast form reached run time,
 // where the JavaScript backend printed nothing and native stopped. Node's own answer is pinned beside each.
 // Mutant: the fresh type related again turns the cast row red, since it then lowers.
-func TestFreshLiteralToJSONReachStops(test *testing.T) {
+func TestFreshLiteralToJsonReachStops(test *testing.T) {
 	test.Parallel()
 	for _, file := range []string{"json_cast_to_json.ts", "json_variable_to_json.ts"} {
 		test.Run(file, func(test *testing.T) {

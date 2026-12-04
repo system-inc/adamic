@@ -17,7 +17,7 @@ import (
 // Parallel execution reserves memory: all parsed ASTs, full six-pass results and sanitizer clones share a large working
 // set.
 // Not parallel: ADAMIC_MARKDOWNAST_KEEP export directory and shared markdownMemory budget; existing helper controls parallel execution.
-func TestMarkdownASTPreprocessing(test *testing.T) {
+func TestMarkdownAstPreprocessing(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
 	inputs, files, goBinary, nativeCases, fork, want := fixture.inputs, fixture.files, fixture.goBinary, fixture.nativeCases, fixture.fork, fixture.want
@@ -175,7 +175,7 @@ func TestMarkdownASTPreprocessing(test *testing.T) {
 // contexts, every timed run still checked against Go's bytes, so neither test carries both the comparisons and the
 // timings.
 // Not parallel: parallelMarkdownMemory runs it in parallel under the shared markdownMemory budget, except while an `ADAMIC_*_KEEP` export is requested; existing helper controls parallel execution.
-func TestMarkdownASTPreprocessingThroughput(test *testing.T) {
+func TestMarkdownAstPreprocessingThroughput(test *testing.T) {
 	parallelMarkdownMemory(test, 3)
 	fixture := markdownAstPrepare(test)
 	inputs, goBinary, nativeCases, fork, want := fixture.inputs, fixture.goBinary, fixture.nativeCases, fixture.fork, fixture.want
@@ -323,17 +323,17 @@ func markdownAstPrepare(test *testing.T) markdownAstFixture {
 // (#5qykzj5).
 func astGoOracle(test *testing.T) string { test.Helper(); return oracles.ASTGoOracle(test) }
 
-func TestProduct_MarkdownASTLowered(test *testing.T) {
+func TestProduct_MarkdownAstLowered(test *testing.T) {
 	test.Parallel()
 	pilotLoweredProduct(test, "ast")
 }
 
-func TestProduct_MarkdownASTNativeSanitized(test *testing.T) {
+func TestProduct_MarkdownAstNativeSanitized(test *testing.T) {
 	test.Parallel()
 	pilotNativeProduct(test, "ast", true)
 }
 
-func TestProduct_MarkdownASTNativeRelease(test *testing.T) {
+func TestProduct_MarkdownAstNativeRelease(test *testing.T) {
 	test.Parallel()
 	pilotNativeProduct(test, "ast", false)
 }

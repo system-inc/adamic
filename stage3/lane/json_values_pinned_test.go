@@ -12,7 +12,7 @@ import (
 
 // A public-any exemption remains justified only while its pinned API sample still reads the unchecked value.
 // This test runs git to read the pinned object, never Go or a compiler. Entries may be removed, never added here.
-func TestJSONValues52PinnedAnySampleReadsRemain(test *testing.T) {
+func TestJsonValues52PinnedAnySampleReadsRemain(test *testing.T) {
 	test.Parallel()
 	root := repositoryRoot(test)
 	data, readError := os.ReadFile(filepath.Join(root, "stage3/adapt/52-json-values/public-any-pinned.json"))
@@ -83,7 +83,7 @@ func pinnedSample(source, pin, path string) ([]byte, error) {
 }
 
 // A replace ref in the source never changes what the pin's sample reads: pinnedSample reads the pin's own blob.
-func TestJSONValues52PinnedSampleIgnoresAReplaceRef(test *testing.T) {
+func TestJsonValues52PinnedSampleIgnoresAReplaceRef(test *testing.T) {
 	test.Parallel()
 	source := test.TempDir()
 	git := func(arguments ...string) string {
@@ -129,7 +129,7 @@ func jsonValues52SampleContainsOwnPin(sample, function, read string) bool {
 	return strings.Contains(sample, "ts."+function+"(") && strings.Contains(sample, read)
 }
 
-func TestJSONValues52ExemptionsRequireTheirOwnCall(test *testing.T) {
+func TestJsonValues52ExemptionsRequireTheirOwnCall(test *testing.T) {
 	test.Parallel()
 	const read = `config.config["compilerOptions"]`
 	const sample = `const config = ts.parseConfigFileTextToJson("config.json", text); config.config["compilerOptions"];`

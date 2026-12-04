@@ -404,7 +404,7 @@ func TestInstalledLayoutNamesWhatItLacks(test *testing.T) {
 
 // installedLayoutPlant swaps the program's calls of node_process.c's adamic_node_filename and adamic_node_dirname for
 // answers' mutant_filename and mutant_dirname, defined after the C's includes, so the lowering and the runtime archive
-// are unchanged (the generated-C mutant of TestWASIHostBuildBoundaryNodeMutant).
+// are unchanged (the generated-C mutant of TestWasiHostBuildBoundaryNodeMutant).
 func installedLayoutPlant(test *testing.T, code, answers string) string {
 	test.Helper()
 	const includes = "#include <stdbool.h>\n"

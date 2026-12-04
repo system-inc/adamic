@@ -496,7 +496,7 @@ func TestCompositionMatchesGo(test *testing.T) {
 }
 
 // Not parallel: parser throughput runs alone, after agreement has been checked.
-func TestCSSThroughput(test *testing.T) {
+func TestCssThroughput(test *testing.T) {
 	if os.Getenv("ADAMIC_CSS_BENCH") == "" {
 		test.Skip("set ADAMIC_CSS_BENCH=1 for throughput")
 	}

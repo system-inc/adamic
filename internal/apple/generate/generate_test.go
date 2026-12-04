@@ -355,7 +355,7 @@ func quoted(test *testing.T, text string) string {
 	}
 	return string(encoded)
 }
-func TestStreamVisitsBeforeEOF(test *testing.T) {
+func TestStreamVisitsBeforeEof(test *testing.T) {
 	test.Parallel()
 	input := `{"kind":"TranslationUnitDecl","inner":[{"kind":"ObjCInterfaceDecl","name":"First"},{"kind":"ObjCInterfaceDecl","name":"Second"}]}`
 	reader := &oneByteReader{reader: strings.NewReader(input)}

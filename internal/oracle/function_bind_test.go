@@ -116,7 +116,7 @@ func TestFunctionBindRefusals(test *testing.T) {
 	})
 }
 
-func TestFunctionBindWASI(test *testing.T) {
+func TestFunctionBindWasi(test *testing.T) {
 	test.Parallel()
 	for index, fixture := range fixtures {
 		if fixture.path == "internal/oracle/testdata/function_bind.a" {
@@ -168,7 +168,7 @@ func TestMethodBind(test *testing.T) {
 	}
 }
 
-func TestMethodBindWASI(test *testing.T) {
+func TestMethodBindWasi(test *testing.T) {
 	test.Parallel()
 	rows := []int{}
 	for index, fixture := range fixtures {

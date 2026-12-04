@@ -11,7 +11,7 @@ type AdamicJsonRecoveryValue = string | number | boolean | null | AdamicJsonReco
 interface AdamicJsonRecoveryObject { [key: string]: AdamicJsonRecoveryValue | undefined; }
 `
 
-func TestJSONObjectArmKeepsSecondObjectStop(test *testing.T) {
+func TestJsonObjectArmKeepsSecondObjectStop(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, jsonObjectArmTypes+`
 interface Other { readonly other: number }
@@ -25,7 +25,7 @@ function cast(value: AdamicJsonRecoveryValue | Other | undefined): AdamicJsonRec
 	}
 }
 
-func TestJSONObjectArmIsRefusedInA(test *testing.T) {
+func TestJsonObjectArmIsRefusedInA(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(test, jsonObjectArmTypes+`
 function cast(value: AdamicJsonRecoveryValue | undefined): AdamicJsonRecoveryObject {

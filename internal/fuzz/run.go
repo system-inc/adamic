@@ -716,7 +716,7 @@ func executeIsolated(
 	// limit sits one second past it, so a child that ignores `SIGXCPU` is killed a
 	// full second after its budget, and the `SIGKILL` check below compares against the soft limit:
 	// rusage is tick-sampled and can read a hair under the hard limit the kernel enforced
-	// (TestExecuteCPULimit/infinite on 6f16a169's whole gate, "TimedOut:false").
+	// (TestExecuteCpuLimit/infinite on 6f16a169's whole gate, "TimedOut:false").
 	script := fmt.Sprintf(`ulimit -S -t %d && ulimit -H -t %d || exit; exec "$0" "$@"`, seconds, seconds+1)
 	command := exec.CommandContext(timeoutContext, "/bin/sh", append([]string{"-c", script, path}, arguments...)...)
 	command.Dir = directory

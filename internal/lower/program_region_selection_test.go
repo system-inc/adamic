@@ -2,7 +2,7 @@ package lower
 
 import "testing"
 
-func TestProgramRegionSCCOwningEdges(test *testing.T) {
+func TestProgramRegionSccOwningEdges(test *testing.T) {
 	test.Parallel()
 	edges := map[string][]string{
 		"left":  {"right"},

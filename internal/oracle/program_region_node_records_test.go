@@ -69,7 +69,7 @@ func programNodeApi(test *testing.T) string {
 		return nil
 	})
 }
-func TestProduct_ProgramTscNodeAPI(test *testing.T) { test.Parallel(); programNodeApi(test) }
+func TestProduct_ProgramTscNodeApi(test *testing.T) { test.Parallel(); programNodeApi(test) }
 func TestProgramRegionScalarContainersOnNode(test *testing.T) {
 	test.Parallel()
 	api := filepath.Join(programNodeApi(test), "lib/typescript.js")

@@ -10,9 +10,9 @@ package estree
 // {"exit": 0, "unit": "TestProduct_AcceptanceClassNative", "wall": 26.847}
 // {"exit": 0, "unit": "TestProduct_AcceptanceOracle", "wall": 12.262}
 // {"exit": 0, "unit": "TestProduct_DeepMutantsFixture", "wall": 3.224}
-// {"exit": 0, "unit": "TestProduct_DeepMutantsIR0", "wall": 3.296}
-// {"exit": 0, "unit": "TestProduct_DeepMutantsIR1", "wall": 3.135}
-// {"exit": 0, "unit": "TestProduct_DeepMutantsIR2", "wall": 3.204}
+// {"exit": 0, "unit": "TestProduct_DeepMutantsIr0", "wall": 3.296}
+// {"exit": 0, "unit": "TestProduct_DeepMutantsIr1", "wall": 3.135}
+// {"exit": 0, "unit": "TestProduct_DeepMutantsIr2", "wall": 3.204}
 // {"exit": 0, "unit": "TestProduct_DeepMutantsLowered0", "wall": 19.36}
 // {"exit": 0, "unit": "TestProduct_DeepMutantsLowered1", "wall": 18.788}
 // {"exit": 0, "unit": "TestProduct_DeepMutantsLowered2", "wall": 19.191}
@@ -28,9 +28,9 @@ package estree
 // {"exit": 0, "unit": "TestProduct_RecoveryMutantsNative0", "wall": 22.635}
 // {"exit": 0, "unit": "TestProduct_RecoveryMutantsNative1", "wall": 24.293}
 // {"exit": 0, "unit": "TestProduct_RecoveryMutantsNative2", "wall": 9.003}
-// {"exit": 0, "unit": "TestProduct_SyntaxMutantIR_000", "wall": 4.087}
-// {"exit": 0, "unit": "TestProduct_SyntaxMutantIR_001", "wall": 4.306}
-// {"exit": 0, "unit": "TestProduct_SyntaxMutantIR_002", "wall": 3.538}
+// {"exit": 0, "unit": "TestProduct_SyntaxMutantIr_000", "wall": 4.087}
+// {"exit": 0, "unit": "TestProduct_SyntaxMutantIr_001", "wall": 4.306}
+// {"exit": 0, "unit": "TestProduct_SyntaxMutantIr_002", "wall": 3.538}
 // {"exit": 0, "unit": "TestProduct_SyntaxMutantLowered_000", "wall": 22.8}
 // {"exit": 0, "unit": "TestProduct_SyntaxMutantLowered_001", "wall": 22.153}
 // {"exit": 0, "unit": "TestProduct_SyntaxMutantLowered_002", "wall": 24.116}

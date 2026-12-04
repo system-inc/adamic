@@ -72,39 +72,39 @@ var kvCapabilityMutants = []workerMutation{
 	},
 }
 
-func TestProduct_WorkerKVSlotMutant(test *testing.T) {
+func TestProduct_WorkerKvSlotMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[0], false)
 }
-func TestProduct_WorkerKVFunctionMutant(test *testing.T) {
+func TestProduct_WorkerKvFunctionMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[1], false)
 }
-func TestProduct_WorkerKVRegistrationMutant(test *testing.T) {
+func TestProduct_WorkerKvRegistrationMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[2], false)
 }
-func TestProduct_WorkerKVIngressMutant(test *testing.T) {
+func TestProduct_WorkerKvIngressMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[3], false)
 }
-func TestProduct_WorkerKVFieldMutant(test *testing.T) {
+func TestProduct_WorkerKvFieldMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[4], false)
 }
-func TestProduct_WorkerKVSuspendedMutant(test *testing.T) {
+func TestProduct_WorkerKvSuspendedMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[5], false)
 }
-func TestProduct_WorkerKVSuspendedCalleeMutant(test *testing.T) {
+func TestProduct_WorkerKvSuspendedCalleeMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[6], false)
 }
-func TestProduct_WorkerKVPurityMutant(test *testing.T) {
+func TestProduct_WorkerKvPurityMutant(test *testing.T) {
 	test.Parallel()
 	buildWorkerMutant(test, kvCapabilityMutants[7], false)
 }
-func TestWorkerKVCapabilityMutantsAreCaught(test *testing.T) {
+func TestWorkerKvCapabilityMutantsAreCaught(test *testing.T) {
 	test.Parallel()
 	for _, index := range []int{0, 1, 2, 3, 4, 5, 6, 7} {
 		kvCapabilityMutant := kvCapabilityMutants[index]

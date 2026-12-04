@@ -166,7 +166,7 @@ func TestLatentStatecopySharesSourceIdentities(test *testing.T) {
 // census refuses once, at its build, instead of panicking in every unit that copies the struct (#fwbnwn3: on
 // Oct 20 Program.methodTables did that to 9,818 of the tsc entry's 10,705 full-mode units). Mutant: the
 // refusal in loadGenerator dropped, so this program generates and the field goes uncopied.
-func TestLatentStatecopyRefusesAnUnnamedPrivateIRField(test *testing.T) {
+func TestLatentStatecopyRefusesAnUnnamedPrivateIrField(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	for name, source := range map[string]string{
@@ -194,7 +194,7 @@ func TestLatentStatecopyRefusesAnUnnamedPrivateIRField(test *testing.T) {
 // irPrivateFields names exactly the unexported fields of exported IR structs on this tree: none missing, which
 // loadGenerator refuses, and none stale, so the table can't keep a policy for a field the IR dropped. Mutant: an
 // entry for a field internal/ir doesn't declare.
-func TestLatentStatecopyNamesEveryPrivateIRField(test *testing.T) {
+func TestLatentStatecopyNamesEveryPrivateIrField(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/*.go
 	// Reads: internal/ir/*.go
@@ -358,7 +358,7 @@ var latentProbeSourceRootError = func() error {
 	return fmt.Errorf("source importer needs an installed Go source tree on PATH or GOROOT")
 }()
 
-func TestLatentSpeculativePrivateIRFields(test *testing.T) {
+func TestLatentSpeculativePrivateIrFields(test *testing.T) {
 	test.Parallel()
 	// Reads: internal/lower/*.go
 	// Reads: internal/ir/*.go
@@ -456,7 +456,7 @@ func TestLatentSpeculativePrivateIRFields(test *testing.T) {
 	}
 }
 
-func TestLatentSpeculativeRefusesUnnamedExportedIRField(test *testing.T) {
+func TestLatentSpeculativeRefusesUnnamedExportedIrField(test *testing.T) {
 	test.Parallel()
 	root := test.TempDir()
 	path := filepath.Join(root, "internal/ir/ir.go")
@@ -498,7 +498,7 @@ func TestLatentSpeculativeBoundaryPolicyRequiredAtBuild(test *testing.T) {
 	}
 }
 
-func TestLatentSpeculativeEveryIRFieldPolicyIsCurrent(test *testing.T) {
+func TestLatentSpeculativeEveryIrFieldPolicyIsCurrent(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs("../../../..")
 	if absolutePathError != nil {

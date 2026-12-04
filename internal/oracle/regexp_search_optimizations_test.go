@@ -62,7 +62,7 @@ func TestRegExpInputSearchSanitizeUnit(test *testing.T) {
 	test.Parallel()
 	runRegExpInputSearchNodeUnit(test, "sanitized")
 }
-func TestRegExpInputSearchWASMUnit(test *testing.T) {
+func TestRegExpInputSearchWasmUnit(test *testing.T) {
 	test.Parallel()
 	runRegExpInputSearchNodeUnit(test, "wasm32-wasi")
 }

@@ -161,72 +161,72 @@ func wasiFileAgreesWithNode(test *testing.T, index int) {
 	}
 }
 
-func TestWASIHostRuntimeRefusal_000(test *testing.T) {
+func TestWasiHostRuntimeRefusal_000(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 0)
 }
 
-func TestWASIHostRuntimeRefusal_001(test *testing.T) {
+func TestWasiHostRuntimeRefusal_001(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 1)
 }
 
-func TestWASIHostRuntimeRefusal_002(test *testing.T) {
+func TestWasiHostRuntimeRefusal_002(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 2)
 }
 
-func TestWASIHostRuntimeRefusal_003(test *testing.T) {
+func TestWasiHostRuntimeRefusal_003(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 3)
 }
 
-func TestWASIHostRuntimeRefusal_004(test *testing.T) {
+func TestWasiHostRuntimeRefusal_004(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 4)
 }
 
-func TestWASIHostRuntimeRefusal_005(test *testing.T) {
+func TestWasiHostRuntimeRefusal_005(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 5)
 }
 
-func TestWASIHostRuntimeRefusal_006(test *testing.T) {
+func TestWasiHostRuntimeRefusal_006(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 6)
 }
 
-func TestWASIHostRuntimeRefusal_007(test *testing.T) {
+func TestWasiHostRuntimeRefusal_007(test *testing.T) {
 	test.Parallel()
 	wasiHostRuntimeRefusal(test, 7)
 }
 
-func TestWASIFileAgreesWithNode_000(test *testing.T) {
+func TestWasiFileAgreesWithNode_000(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 0)
 }
 
-func TestWASIFileAgreesWithNode_001(test *testing.T) {
+func TestWasiFileAgreesWithNode_001(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 1)
 }
 
-func TestWASIFileAgreesWithNode_002(test *testing.T) {
+func TestWasiFileAgreesWithNode_002(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 2)
 }
 
-func TestWASIFileAgreesWithNode_003(test *testing.T) {
+func TestWasiFileAgreesWithNode_003(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 3)
 }
 
-func TestWASIFileAgreesWithNode_004(test *testing.T) {
+func TestWasiFileAgreesWithNode_004(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 4)
 }
 
-func TestWASIHostShardCoverage(test *testing.T) {
+func TestWasiHostShardCoverage(test *testing.T) {
 	test.Parallel()
 	if len(inputFixtures) != 23 || len(fileSystemFileFixtures) != 7 {
 		test.Fatalf(
@@ -237,17 +237,17 @@ func TestWASIHostShardCoverage(test *testing.T) {
 	}
 }
 
-func TestWASIFileAgreesWithNode_005(test *testing.T) {
+func TestWasiFileAgreesWithNode_005(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 5)
 }
 
-func TestWASIFileAgreesWithNode_006(test *testing.T) {
+func TestWasiFileAgreesWithNode_006(test *testing.T) {
 	test.Parallel()
 	wasiFileAgreesWithNode(test, 6)
 }
 
-func TestWASIHostRefusalClassification(test *testing.T) {
+func TestWasiHostRefusalClassification(test *testing.T) {
 	test.Parallel()
 	reasons := []string{
 		"file creation permission bits are not supported",

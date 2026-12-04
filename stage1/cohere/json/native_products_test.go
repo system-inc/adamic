@@ -18,7 +18,7 @@ import (
 
 // Every native build json's ordinary tests run is a keyed product built ahead by a TestProduct_ of its own, so no
 // ordinary test compiles C (#tze35sy, Loom's build law). Built inside the tests they were most of json#1/23's time:
-// TestCachedWidthMutantIsCaught 33 to 40 s, TestAdditionalJSONBoundaries 20 to 22 s, TestClosedEmptyFallbackGap 9 to
+// TestCachedWidthMutantIsCaught 33 to 40 s, TestAdditionalJsonBoundaries 20 to 22 s, TestClosedEmptyFallbackGap 9 to
 // 10 s (Loom's uploaded test logs, Cloud and Home, Oct 18). The unmutated port's builds are portMatchesProduct's.
 
 // cachedWidthMutant is TestCachedWidthMutantIsCaught's mutant, which it runs as a release build.
@@ -37,32 +37,32 @@ var formatterMutants = []printerMutation{
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONCachedWidthMutantRelease(test *testing.T) {
+func TestProduct_JsonCachedWidthMutantRelease(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, cachedWidthMutant, native_runtime.Options{}))
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONFormatterMutantSanitized_0(test *testing.T) {
+func TestProduct_JsonFormatterMutantSanitized_0(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[0], native_runtime.Options{Sanitize: true}))
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONFormatterMutantSanitized_1(test *testing.T) {
+func TestProduct_JsonFormatterMutantSanitized_1(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[1], native_runtime.Options{Sanitize: true}))
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONFormatterMutantSanitized_2(test *testing.T) {
+func TestProduct_JsonFormatterMutantSanitized_2(test *testing.T) {
 	requireNativePort(test, mutantPortProduct(test, formatterMutants[2], native_runtime.Options{Sanitize: true}))
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONEmptyFallbackGapSanitized(test *testing.T) {
+func TestProduct_JsonEmptyFallbackGapSanitized(test *testing.T) {
 	requireNativePort(test, gapPortProduct(test, "emptyFallback.ts", native_runtime.Options{Sanitize: true}))
 }
 
 // Not parallel: native.Build writes the shared user cache directory adamic/runtime (and adamic/units when split builds are enabled).
-func TestProduct_JSONMultiplePushGapSanitized(test *testing.T) {
+func TestProduct_JsonMultiplePushGapSanitized(test *testing.T) {
 	requireNativePort(test, gapPortProduct(test, "multiplePush.ts", native_runtime.Options{Sanitize: true}))
 }
 

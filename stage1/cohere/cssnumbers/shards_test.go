@@ -424,7 +424,7 @@ func checkNumbersOutput(test *testing.T, unit numbersUnit, side string, got, wan
 	}
 }
 
-func TestCSSNumbersUnion(test *testing.T) {
+func TestCssNumbersUnion(test *testing.T) {
 	test.Parallel()
 	corpus := enumerateNumbers(test)
 	units := numbersUnits(corpus)

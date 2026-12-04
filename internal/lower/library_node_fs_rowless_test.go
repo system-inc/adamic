@@ -86,7 +86,7 @@ func nodeFileSystemRowlessLowering(test *testing.T, rows map[int][]int) (*loweri
 // target there, so the call's two arguments stop it with the guard's words, at the host (#wavembw, J-b15tndj). No
 // source reaches this today (J-755r2pj: every road realpathSync is passed by stops earlier, at
 // nodeRealpathReferenceRefusal), so the lowering is built by hand.
-func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
+func TestNodeFileSystemRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 	test.Parallel()
 	lowering, host := nodeFileSystemRowlessLowering(test, nil)
 	nodeFileSystemDirectoryClosureAbiError := lowering.nodeFileSystemDirectoryClosureAbi()
@@ -105,7 +105,7 @@ func TestNodeFSRealpathRowlessCallStopsAtTheGuard(test *testing.T) {
 
 // A present row stays what the guard reads: one that excludes the host gives the call no host to judge, so the same
 // call doesn't stop, and one that holds it stops it as the rowless call does (#wavembw).
-func TestNodeFSRealpathRowedCallReadsItsRow(test *testing.T) {
+func TestNodeFileSystemRealpathRowedCallReadsItsRow(test *testing.T) {
 	test.Parallel()
 	excluded, _ := nodeFileSystemRowlessLowering(test, map[int][]int{nodeFileSystemRowlessKey: {1}})
 	if nodeFileSystemDirectoryClosureAbiError := excluded.nodeFileSystemDirectoryClosureAbi(); nodeFileSystemDirectoryClosureAbiError != nil {
@@ -128,7 +128,7 @@ func TestNodeFSRealpathRowedCallReadsItsRow(test *testing.T) {
 // What protects a rowless call from source today: realpathSync passed through a generic parameter stops where it's
 // passed, at nodeRealpathReferenceRefusal, before any call through the parameter is judged (J-755r2pj measured the
 // words and the position). A loosening of that rule shows here, and the guard's rowless arm is what's left.
-func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testing.T) {
+func TestNodeFileSystemRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testing.T) {
 	test.Parallel()
 	const source = "import { realpathSync } from 'node:fs';\ntype Two<T> = (path: string, extra?: T) => string;\nfunction callTwo<T>(f: Two<T>, extra: T): string {\n\treturn f('.', extra);\n}\nconsole.log(callTwo<'hex'>(realpathSync, 'hex'));\n"
 	const words = "can't lower node:fs.realpathSync.native as a value is admitted only as a const called with one path; this use is passed as an argument"
@@ -145,7 +145,7 @@ func TestNodeFSRealpathThroughAGenericParameterStopsWhereItIsPassed(test *testin
 // A program with no realpathSync host, a user closure called through a generic parameter with a spread, still
 // lowers: a rowless call refuses only where a host closure exists to be its target (#wavembw, J-755r2pj, where it
 // lowered and agreed with Node).
-func TestNodeFSRowlessCallWithoutAHostLowers(test *testing.T) {
+func TestNodeFileSystemRowlessCallWithoutAHostLowers(test *testing.T) {
 	test.Parallel()
 	const source = "const own = (path: string, ...rest: unknown[]): string => `${path}:${rest.length}`;\ntype Spread<T> = (path: string, ...rest: T[]) => string;\nfunction callSpread<T>(f: Spread<T>, rest: T[]): string {\n\treturn f('.', ...rest);\n}\nconsole.log(callSpread<'hex'>(own, ['hex']));\n"
 	if _, lowerSourceAsError := lowerSourceAs(test, source, ".ts"); lowerSourceAsError != nil {

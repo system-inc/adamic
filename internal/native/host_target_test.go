@@ -12,7 +12,7 @@ import (
 )
 
 // Not parallel: test.Setenv changes the process environment variable WASI_SYSROOT.
-func TestWASIHostTargetRefusals(test *testing.T) {
+func TestWasiHostTargetRefusals(test *testing.T) {
 	// This is a lexer/public-boundary unit: every Build must refuse before clang.
 	// Isolate it from the SDK version probe, tested separately and by the real `WASI` gate: a stand-in clang beside the
 	// sysroot reports the pinned release's version (native_runtime's wasiClangVersion) and runs nothing else.
@@ -78,9 +78,9 @@ func TestWASIHostTargetRefusals(test *testing.T) {
 
 // __filename and __dirname, bound in a bundled image's .ts files, are refused on wasm32-wasi by name, as
 // process.argv is (Adamic's ruling, Nov 6, #redxes2): a read's C names its runtime function, and that function's row
-// refuses it as the binding the program wrote. TestWASIHostTargetRefusals holds every row to the build boundary.
+// refuses it as the binding the program wrote. TestWasiHostTargetRefusals holds every row to the build boundary.
 // Mutants: either row taken out of wasiHostRefusals, or nodeProcessCall mapping its operation to another function.
-func TestWASIRefusesCommonJSModuleValuesByName(test *testing.T) {
+func TestWasiRefusesCommonJsModuleValuesByName(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct {
 		operation, function string
@@ -106,10 +106,10 @@ func TestWASIRefusesCommonJSModuleValuesByName(test *testing.T) {
 
 // A Stats' fields wasm32-wasi's filestat has no answer for are refused by name (#6xfkdwj): a static read
 // of each lowers to its own operation (ir.StatsFieldOperations), whose C names its runtime function, and
-// that function's row refuses it as the field the program read. TestWASIHostTargetRefusals holds every
+// that function's row refuses it as the field the program read. TestWasiHostTargetRefusals holds every
 // row to the build boundary. Mutants: a row taken out of wasiHostRefusals, or two fields' operations
 // sharing one function, and the field reads wasi-libc's zero or type-only mode.
-func TestWASIRefusesStatsFieldsByName(test *testing.T) {
+func TestWasiRefusesStatsFieldsByName(test *testing.T) {
 	test.Parallel()
 	functions := map[string]bool{}
 	for _, field := range ir.DynamicKeyedStatsFieldNames {

@@ -48,11 +48,11 @@ func nodeWasiCwdRuntime(test *testing.T, host bool) {
 	}
 }
 
-func TestProduct_NodeWASICwdRuntime_000(test *testing.T) {
+func TestProduct_NodeWasiCwdRuntime_000(test *testing.T) {
 	test.Parallel()
 	nodeWasiCwdRuntime(test, false)
 }
-func TestProduct_NodeWASICwdRuntime_001(test *testing.T) {
+func TestProduct_NodeWasiCwdRuntime_001(test *testing.T) {
 	test.Parallel()
 	nodeWasiCwdRuntime(test, true)
 }
@@ -117,9 +117,9 @@ int main(int argc, char **argv) {
 	}
 }
 
-func TestNodeWASICwdFileFreeImports(test *testing.T) { test.Parallel(); nodeWasiCwdImports(test, 0) }
-func TestNodeWASICwdLexicalImports(test *testing.T)  { test.Parallel(); nodeWasiCwdImports(test, 1) }
-func TestNodeWASICwdStartupMutant(test *testing.T)   { test.Parallel(); nodeWasiCwdImports(test, 2) }
+func TestNodeWasiCwdFileFreeImports(test *testing.T) { test.Parallel(); nodeWasiCwdImports(test, 0) }
+func TestNodeWasiCwdLexicalImports(test *testing.T)  { test.Parallel(); nodeWasiCwdImports(test, 1) }
+func TestNodeWasiCwdStartupMutant(test *testing.T)   { test.Parallel(); nodeWasiCwdImports(test, 2) }
 
 func nodeWasiCwdAgreement(test *testing.T, variant int) {
 	test.Helper()
@@ -249,14 +249,14 @@ int main(int argc, char **argv) {
 	}
 }
 
-func TestNodeWASICwdPathFirst(test *testing.T)      { test.Parallel(); nodeWasiCwdAgreement(test, 0) }
-func TestNodeWASICwdDirectoryFirst(test *testing.T) { test.Parallel(); nodeWasiCwdAgreement(test, 1) }
-func TestNodeWASICwdSharedOnce(test *testing.T)     { test.Parallel(); nodeWasiCwdAgreement(test, 2) }
-func TestNodeWASICwdMissingInitMutant(test *testing.T) {
+func TestNodeWasiCwdPathFirst(test *testing.T)      { test.Parallel(); nodeWasiCwdAgreement(test, 0) }
+func TestNodeWasiCwdDirectoryFirst(test *testing.T) { test.Parallel(); nodeWasiCwdAgreement(test, 1) }
+func TestNodeWasiCwdSharedOnce(test *testing.T)     { test.Parallel(); nodeWasiCwdAgreement(test, 2) }
+func TestNodeWasiCwdMissingInitMutant(test *testing.T) {
 	test.Parallel()
 	nodeWasiCwdAgreement(test, 3)
 }
-func TestNodeWASICwdRepeatedInitMutant(test *testing.T) {
+func TestNodeWasiCwdRepeatedInitMutant(test *testing.T) {
 	test.Parallel()
 	nodeWasiCwdAgreement(test, 4)
 }

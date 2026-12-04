@@ -135,7 +135,7 @@ func compareWasmtime(test *testing.T, expected, actual run, how inputRun, binary
 
 // The process row's wasm32 column on a second engine (#zqz01vh): process_provided, isNodeLikeSystem's process
 // clauses as core.ts has them plus typeof, !!nextTick and !browser, built as a wasm32 command and run on wasmtime,
-// byte for byte against Node, beside TestHostBindingProcessWASIAgreesWithNode's node:wasi. typeof is a constant,
+// byte for byte against Node, beside TestHostBindingProcessWasiAgreesWithNode's node:wasi. typeof is a constant,
 // nextTick's presence is adamic_node_next_tick_feature with no wasm32 branch, and browser is ir.Undefined, so no
 // engine's host can change the answer; this holds that no wasm32 refusal or build gap reaches them either.
 // Mutant (d) in testdata/host_bindings/mutants.md, browser read as true, turns this red.
@@ -458,7 +458,7 @@ func TestWasmtimeCheckedWitness(test *testing.T) {
 
 // The named exceptions still compare all three fields. Each independent mutant
 // must fail that exact comparison; changed host behavior cannot become a pass.
-func TestWASINamedBehaviorCatchesMutants(test *testing.T) {
+func TestWasiNamedBehaviorCatchesMutants(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{
 		"write_stdout_order.a",

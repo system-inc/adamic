@@ -14,7 +14,7 @@ import (
 // JavaScript backend writes from ir itself (library_intl.go): library_intl.c holds each whole, so
 // changing one side's words fails here rather than only in the oracle's stop fixtures. Mutant: a word
 // of library_intl.c's compare message changed.
-func TestIntlCollatorStopsAreIRsWords(test *testing.T) {
+func TestIntlCollatorStopsAreIrsWords(test *testing.T) {
 	test.Parallel()
 	source, readFileError := native_runtime.Sources.ReadFile("c/library_intl.c")
 	if readFileError != nil {

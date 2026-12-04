@@ -263,15 +263,15 @@ func TestProduct_JsonFindsGoOracle(test *testing.T) {
 	test.Parallel()
 	portMatchesProduct(test, "oracle")
 }
-func TestProduct_JSONLoweredPort(test *testing.T) {
+func TestProduct_JsonLoweredPort(test *testing.T) {
 	test.Parallel()
 	portMatchesProduct(test, "lowered")
 }
-func TestProduct_JSONNativeRelease(test *testing.T) {
+func TestProduct_JsonNativeRelease(test *testing.T) {
 	test.Parallel()
 	portMatchesProduct(test, "release")
 }
-func TestProduct_JSONNativeSanitized(test *testing.T) {
+func TestProduct_JsonNativeSanitized(test *testing.T) {
 	test.Parallel()
 	portMatchesProduct(test, "sanitized")
 }

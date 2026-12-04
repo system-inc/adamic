@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/lower"
 )
 
-func TestDebugIRFlow(test *testing.T) {
+func TestDebugIrFlow(test *testing.T) {
 	test.Parallel()
 	source, readError := os.ReadFile("../oracle/testdata/graph_regions_list.a")
 	if readError != nil {

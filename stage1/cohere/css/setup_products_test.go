@@ -20,7 +20,7 @@ var cssParserPreparedPrograms = make([]struct {
 	failed  string
 }, len(mutants)+1)
 
-// cssPlantedSetupFailure is how TestCSSSetupFailuresNameTheFirst plants a failure in a shared setup's Once:
+// cssPlantedSetupFailure is how TestCssSetupFailuresNameTheFirst plants a failure in a shared setup's Once:
 // ADAMIC_CSS_PLANTED_SETUP_FAILURE names the setup ("program" or "composition"), and its first caller fails.
 func cssPlantedSetupFailure(test *testing.T, setup string) {
 	test.Helper()
@@ -180,36 +180,36 @@ func TestProduct_CSSParserParserNative(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedNative(test, -1)
 }
-func TestProduct_CSSParserCustomPropertyMutantLowered(test *testing.T) {
+func TestProduct_CssParserCustomPropertyMutantLowered(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedProgram(test, 0)
 }
-func TestProduct_CSSParserCustomPropertyMutantNative(test *testing.T) {
+func TestProduct_CssParserCustomPropertyMutantNative(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedNative(test, 0)
 }
-func TestProduct_CSSParserCommentMutantLowered(test *testing.T) {
+func TestProduct_CssParserCommentMutantLowered(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedProgram(test, 1)
 }
-func TestProduct_CSSParserCommentMutantNative(test *testing.T) {
+func TestProduct_CssParserCommentMutantNative(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedNative(test, 1)
 }
-func TestProduct_CSSParserClosingBraceMutantLowered(test *testing.T) {
+func TestProduct_CssParserClosingBraceMutantLowered(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedProgram(test, 2)
 }
-func TestProduct_CSSParserClosingBraceMutantNative(test *testing.T) {
+func TestProduct_CssParserClosingBraceMutantNative(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedNative(test, 2)
 }
 
-func TestProduct_CSSCompositionLowered(test *testing.T) {
+func TestProduct_CssCompositionLowered(test *testing.T) {
 	test.Parallel()
 	compositionLoweredProduct(test)
 }
-func TestProduct_CSSCompositionNative(test *testing.T) {
+func TestProduct_CssCompositionNative(test *testing.T) {
 	test.Parallel()
 	compositionNativeProduct(test)
 }

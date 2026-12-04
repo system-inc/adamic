@@ -315,7 +315,7 @@ func buildStringsNative(test *testing.T, name string, program stringsProgram, sa
 
 // An edit to a package the compiler links must move every lowered and native product's key, and an edit to tsc's
 // baselines, which nothing links, must keep it.
-func TestCSSStringsCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
+func TestCssStringsCompilerProductsKeyWhatTheCompilerLinks(test *testing.T) {
 	test.Parallel()
 	main, absolutePathError := filepath.Abs("main.ts")
 	if absolutePathError != nil {
@@ -450,7 +450,7 @@ func checkStringsOutput(test *testing.T, unit stringsUnit, side string, got, wan
 	}
 }
 
-func TestCSSStringsUnion(test *testing.T) {
+func TestCssStringsUnion(test *testing.T) {
 	test.Parallel()
 	corpus := enumerateStrings(test)
 	units := stringsUnits(corpus)

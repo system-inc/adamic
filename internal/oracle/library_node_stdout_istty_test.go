@@ -152,19 +152,19 @@ func stdoutIsTtyRun(test *testing.T, transport, name string, arguments ...string
 	return run{stdout: out.Bytes(), stderr: errout.Bytes(), exitCode: command.ProcessState.ExitCode()}
 }
 
-func TestStdoutIsTTYMatchesNodeOnPipe(test *testing.T) {
+func TestStdoutIsTtyMatchesNodeOnPipe(test *testing.T) {
 	test.Parallel()
 	stdoutTtyColumns(test, "pipe")
 }
-func TestStdoutIsTTYMatchesNodeOnFile(test *testing.T) {
+func TestStdoutIsTtyMatchesNodeOnFile(test *testing.T) {
 	test.Parallel()
 	stdoutTtyColumns(test, "file")
 }
-func TestStdoutIsTTYMatchesNodeOnNull(test *testing.T) {
+func TestStdoutIsTtyMatchesNodeOnNull(test *testing.T) {
 	test.Parallel()
 	stdoutTtyColumns(test, "null")
 }
-func TestStdoutIsTTYMatchesNodeOnPty(test *testing.T) {
+func TestStdoutIsTtyMatchesNodeOnPty(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_STDOUT_PTY") != "1" {
 		test.Skip(

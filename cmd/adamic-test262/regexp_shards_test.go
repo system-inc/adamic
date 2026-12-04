@@ -63,7 +63,7 @@ func TestRegExpRunnerConstructorLegacy(test *testing.T) {
 }
 
 // regExpRunnerWasiShard runs one RegExp runner fixture on wasm32-wasi. It skips unless ADAMIC_ORACLE_WASI is 1, the
-// setting its product, TestProduct_RegExpRunnerWASI, skips on, so the archive it reads is built wherever it runs; opted
+// setting its product, TestProduct_RegExpRunnerWasi, skips on, so the archive it reads is built wherever it runs; opted
 // in without WASI_SYSROOT it fails (#8me201p). Mutant: the Require dropped, so a run without the setting looks the
 // archive up and fails "not built ahead".
 func regExpRunnerWasiShard(test *testing.T, name string) {
@@ -80,11 +80,11 @@ func regExpRunnerWasiShard(test *testing.T, name string) {
 	}
 	regExpWasiAgrees(test, engine, one)
 }
-func TestRegExpRunnerMetadataWASI(test *testing.T) {
+func TestRegExpRunnerMetadataWasi(test *testing.T) {
 	test.Parallel()
 	regExpRunnerWasiShard(test, "metadata")
 }
-func TestRegExpRunnerUtilitiesWASI(test *testing.T) {
+func TestRegExpRunnerUtilitiesWasi(test *testing.T) {
 	test.Parallel()
 	regExpRunnerWasiShard(test, "utilities")
 }

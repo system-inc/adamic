@@ -14,7 +14,7 @@ import (
 	"github.com/system-inc/adamic/internal/compilerinputs"
 )
 
-func TestHostAxiomsCheckerSeesOptionalTTYMembers(test *testing.T) {
+func TestHostAxiomsCheckerSeesOptionalTtyMembers(test *testing.T) {
 	test.Parallel()
 	program, nodeSourceError := nodeSource(test, `import process from 'node:process';
  const outputTTY = process.stdout.isTTY;

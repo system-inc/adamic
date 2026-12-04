@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
 // command, called rather than copied, and run under node:wasi by run.mjs, with observeWASI's 30 s deadline, so a
 // hang fails here. The shallow control run prints the true checksum, so the overflow's missing line is the trap's.
 // Mutant (wasm_stack.mutants.md): --stack-first dropped from WASILinkFlags, and the overflow prints a wrong checksum.
-func TestWASIStackOverflowTraps(test *testing.T) {
+func TestWasiStackOverflowTraps(test *testing.T) {
 	test.Parallel()
 	sysroot := wasitest.Require(test, "ADAMIC_TEST_WASI")
 	for _, tool := range []string{wasiCompiler(), "node"} {

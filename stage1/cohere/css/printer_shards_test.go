@@ -417,7 +417,7 @@ func cssPrinterAllWitnesses(test *testing.T) [][][]int {
 	return witnesses
 }
 
-func TestCSSPrinterShardingCatchesDisagreement(test *testing.T) {
+func TestCssPrinterShardingCatchesDisagreement(test *testing.T) {
 	test.Parallel()
 	lines := cssPrinterCorpusLines(test)
 	witnesses := cssPrinterAllWitnesses(test)

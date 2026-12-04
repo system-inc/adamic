@@ -179,9 +179,9 @@ try {
 	}
 }
 
-// TestSystemErrorJSONStop holds the existing native stop. Treating a factory's
+// TestSystemErrorJsonStop holds the existing native stop. Treating a factory's
 // hidden name as written would hit the enumerable-name guard first.
-func TestSystemErrorJSONStop(test *testing.T) {
+func TestSystemErrorJsonStop(test *testing.T) {
 	test.Parallel()
 	const source = `
 import { rmSync } from "node:fs";

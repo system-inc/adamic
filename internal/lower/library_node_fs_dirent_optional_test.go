@@ -71,14 +71,14 @@ func TestNodeFSDirentOptionalReceiverRequiresGuard(test *testing.T) {
 	}
 }
 
-func TestNodeFSDirentOptionalReceiverFullLower(test *testing.T) {
+func TestNodeFileSystemDirentOptionalReceiverFullLower(test *testing.T) {
 	test.Parallel()
 	if _, lowerSourceAsError := lowerSourceAs(test, direntOptionalReceiverSource, ".ts"); lowerSourceAsError != nil {
 		test.Fatal(lowerSourceAsError)
 	}
 }
 
-func TestNodeFSDirentOptionalFunctionsAndContinuationsStop(test *testing.T) {
+func TestNodeFileSystemDirentOptionalFunctionsAndContinuationsStop(test *testing.T) {
 	test.Parallel()
 	for _, expression := range []string{
 		"function inspect(value: Dirent | undefined) { return value?.isFile?.(); }",
@@ -107,7 +107,7 @@ func TestProduct_DirentOptionalReceiverMarkMutant(test *testing.T) {
 	direntOptionalReceiverMarkMutant(test)
 }
 
-func TestNodeFSDirentOptionalReceiverMarkMutantIsCaught(test *testing.T) {
+func TestNodeFileSystemDirentOptionalReceiverMarkMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	lower := direntOptionalReceiverMarkMutant(test)
 	checkEntryReceiverMarkMutant(

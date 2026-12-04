@@ -73,7 +73,7 @@ const jsonObjectsNullPointerStop = "NotYet: JSON.stringify a reference field hol
 // A null pointer in an object slot reads by its byte, and one whose byte says only object stops.
 // Nullable writes now leave a semantic tag; a cast can hide that contract from the writer. This
 // harness pins the backstop for an allocation whose last write did not record its nullish meaning.
-func TestJSONObjectsNullPointers(test *testing.T) {
+func TestJsonObjectsNullPointers(test *testing.T) {
 	test.Parallel()
 	binary := jsonObjectsRuntimeBinary(test, "harness.c", "", "")
 	stdout, stderr, code := jsonObjectsRuntimeRun(test, binary)
@@ -94,7 +94,7 @@ func TestJSONObjectsNullPointers(test *testing.T) {
 
 // Mutants: the stop answered as undefined, so the Object byte's case prints {}; and a string's null pointer read
 // as null, so its case prints null where Node leaves the key out.
-func TestJSONObjectsNullPointerMutants(test *testing.T) {
+func TestJsonObjectsNullPointerMutants(test *testing.T) {
 	test.Parallel()
 	stop := jsonObjectsRuntimeBinary(
 		test,
@@ -128,7 +128,7 @@ const jsonObjectsLibraryValueStop = "NotYet: JSON.stringify a runtime library va
 // json_objects.c reads the shape. So testdata/json-objects-runtime/library.c drives the runtime directly, one object
 // a run: a plain one prints, and a host's and a groups object stop. Mutant: the check left on
 // &adamic_host_methods alone, where the groups object prints {"year":2024}.
-func TestJSONObjectsLibraryValueStops(test *testing.T) {
+func TestJsonObjectsLibraryValueStops(test *testing.T) {
 	test.Parallel()
 	binary := jsonObjectsRuntimeBinary(test, "library.c", "", "")
 	if stdout, stderr, code := jsonObjectsRuntimeRun(test, binary); code != 0 || stdout != "{\"year\":2024}\n" {

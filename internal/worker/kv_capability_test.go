@@ -84,7 +84,7 @@ func TestWorkerKVCapabilityStops(test *testing.T) {
 		})
 	}
 }
-func TestWorkerKVMembersAndViewsStop(test *testing.T) {
+func TestWorkerKvMembersAndViewsStop(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"get", "put", "delete", "reverse_view"} {
 		test.Run(name, func(test *testing.T) {
@@ -102,7 +102,7 @@ func TestWorkerKVMembersAndViewsStop(test *testing.T) {
 		})
 	}
 }
-func TestWorkerKVBindingReadsLower(test *testing.T) {
+func TestWorkerKvBindingReadsLower(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{
 		"const_destructure",
@@ -135,7 +135,7 @@ func TestWorkerKVFieldIdentityIsPreludeSymbol(test *testing.T) {
 	}
 
 }
-func TestWorkerKVImportIsWorkerOnly(test *testing.T) {
+func TestWorkerKvImportIsWorkerOnly(test *testing.T) {
 	test.Parallel()
 	compiler := workerCompilerProduct(test, nil, false)
 	entry, absolutePathError := filepath.Abs("testdata/kv_capability/const_destructure.a")
@@ -215,7 +215,7 @@ func TestWorkerKVIngressWaitsForBridge(test *testing.T) {
 // member and called through a conditional is held today by unbound-method alone. This pin
 // holds that stop by its own words, so if it lifts for statics that don't read this, the
 // test reds before rule 3 must cover members.
-func TestWorkerKVNeighborStops(test *testing.T) {
+func TestWorkerKvNeighborStops(test *testing.T) {
 	test.Parallel()
 	for name, words := range map[string]string{
 		"member_conditional": "refuses a method read as a value",
@@ -266,7 +266,7 @@ func TestWorkerKVNeighborStops(test *testing.T) {
 // callee. Kept in a module array, voided or stored, it waits by name in the environment check,
 // which this test reads alone: an async IIFE or a conditional callee would otherwise stop later
 // at a neighbor rule, and a mutant that let them past the check would go unseen.
-// held_awaited and held_iterated, its await and for-of, lower (TestWorkerKVBindingReadsLower).
+// held_awaited and held_iterated, its await and for-of, lower (TestWorkerKvBindingReadsLower).
 func TestWorkerKVSuspendedResultsWait(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"held_generator", "held_promise", "held_void", "held_iife", "held_conditional"} {

@@ -201,7 +201,7 @@ func inlineDecodeMutant(runtime, code string) string {
 	renamedCode := strings.ReplaceAll(code, "adamic_json_decode(", "json_mutant_decode(")
 	return renamedRuntime + "\n" + renamedCode
 }
-func TestJSONDecodeParserMutants(test *testing.T) {
+func TestJsonDecodeParserMutants(test *testing.T) {
 	test.Parallel()
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {
@@ -255,7 +255,7 @@ func TestJSONDecodeParserMutants(test *testing.T) {
 		})
 	}
 }
-func TestJSONDecodeErrorLeakMutant(test *testing.T) {
+func TestJsonDecodeErrorLeakMutant(test *testing.T) {
 	test.Parallel()
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {
@@ -291,7 +291,7 @@ func TestJSONDecodeErrorLeakMutant(test *testing.T) {
 	test.Log("half-array error cleanup: caught only by the leak check")
 }
 
-func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
+func TestJsonDecodeFieldPresenceMutants(test *testing.T) {
 	test.Parallel()
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {
@@ -374,7 +374,7 @@ func TestJSONDecodeFieldPresenceMutants(test *testing.T) {
 
 // Restore the old omission in the emitted descriptor, leaving valid JavaScript and the source
 // oracle untouched. Each empty-shape fixture must catch its validator's TypeError at runtime.
-func TestJSONDecodeEmptyFieldsMutant(test *testing.T) {
+func TestJsonDecodeEmptyFieldsMutant(test *testing.T) {
 	test.Parallel()
 	for _, name := range []string{"json_decode_empty_tuple.a", "json_decode_empty_object.a"} {
 		test.Run(name, func(test *testing.T) {

@@ -152,11 +152,11 @@ func checkAst(test *testing.T, source string) {
 	}
 	test.Logf("%d full AST bytes agree with Go and Node", len(want))
 }
-func TestParseDriverAST(test *testing.T) {
+func TestParseDriverAst(test *testing.T) {
 	test.Parallel()
 	checkAst(test, "const x = 0.1 * 10 - 1; const y = {a: [1, 2]};\n")
 }
-func TestParseDriverUnicodeAST(test *testing.T) {
+func TestParseDriverUnicodeAst(test *testing.T) {
 	test.Parallel()
 	checkAst(test, "const text = '🐢é'; const template = `hello ${text}`;\n")
 }

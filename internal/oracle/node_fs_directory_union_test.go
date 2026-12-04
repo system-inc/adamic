@@ -12,7 +12,7 @@ import (
 	"github.com/system-inc/adamic/internal/wasitest"
 )
 
-func TestNodeFSDirectoryUnionMutant(test *testing.T) {
+func TestNodeFileSystemDirectoryUnionMutant(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/node_fs_directory_union.a"),
@@ -55,7 +55,7 @@ static bool mutant_static_dirent_is(const adamic_object *value, const char *meth
 }
 
 // Real special files exercise true results for the shared predicates too.
-func TestNodeFSDirectoryUnionSpecialKinds(test *testing.T) {
+func TestNodeFileSystemDirectoryUnionSpecialKinds(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(
 		filepath.Join(repository, "internal/oracle/testdata/node_fs_directory_union.a"),

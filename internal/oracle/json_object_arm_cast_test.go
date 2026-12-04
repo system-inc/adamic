@@ -20,7 +20,7 @@ func jsonObjectArmFixture(test *testing.T, body string) string {
 	return path
 }
 
-func TestJSONObjectArmReadsKey(test *testing.T) {
+func TestJsonObjectArmReadsKey(test *testing.T) {
 	test.Parallel()
 	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined {
@@ -33,7 +33,7 @@ console.log(object["answer"] === 42 ? "42" : "wrong");
 	checkJsonObjectArmAgreement(test, path, "42\n")
 }
 
-func TestJSONObjectArmKeepsUndefined(test *testing.T) {
+func TestJsonObjectArmKeepsUndefined(test *testing.T) {
 	test.Parallel()
 	path := jsonObjectArmFixture(test, `
 function convertToJson(): AdamicJsonRecoveryValue | undefined { return undefined; }
@@ -61,22 +61,22 @@ func checkJsonObjectArmAgreement(test *testing.T, path, stdout string) {
 	}
 }
 
-func TestJSONObjectArmRejectsArray(test *testing.T) {
+func TestJsonObjectArmRejectsArray(test *testing.T) {
 	test.Parallel()
 	checkJsonObjectArmLie(test, "const value: AdamicJsonRecoveryValue[] = []; return value;")
 }
 
-func TestJSONObjectArmRejectsNull(test *testing.T) {
+func TestJsonObjectArmRejectsNull(test *testing.T) {
 	test.Parallel()
 	checkJsonObjectArmLie(test, "return null;")
 }
 
-func TestJSONObjectArmRejectsString(test *testing.T) {
+func TestJsonObjectArmRejectsString(test *testing.T) {
 	test.Parallel()
 	checkJsonObjectArmLie(test, `return "wrong";`)
 }
 
-func TestJSONObjectArmRejectsNumber(test *testing.T) {
+func TestJsonObjectArmRejectsNumber(test *testing.T) {
 	test.Parallel()
 	checkJsonObjectArmLie(test, "return 42;")
 }

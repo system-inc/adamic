@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestNodeFSFileOptionsBorrow(test *testing.T) {
+func TestNodeFileSystemFileOptionsBorrow(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
 		`import {statSync as status} from 'node:fs'; const options={throwIfNoEntry:false}; const result=status('missing',options); console.log(result===undefined?'absent':'present');`,
@@ -22,7 +22,7 @@ func TestNodeFSFileOptionsBorrow(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileDoesNotAuthorizeMutableWidening(test *testing.T) {
+func TestNodeFileSystemFileDoesNotAuthorizeMutableWidening(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
 		test,
@@ -33,7 +33,7 @@ func TestNodeFSFileDoesNotAuthorizeMutableWidening(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileRefusesOptionEffects(test *testing.T) {
+func TestNodeFileSystemFileRefusesOptionEffects(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
 		test,
@@ -44,7 +44,7 @@ func TestNodeFSFileRefusesOptionEffects(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileRefusesVoidValues(test *testing.T) {
+func TestNodeFileSystemFileRefusesVoidValues(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
 		test,
@@ -56,7 +56,7 @@ func TestNodeFSFileRefusesVoidValues(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileRefusesPinnedUnsupportedOverloads(test *testing.T) {
+func TestNodeFileSystemFileRefusesPinnedUnsupportedOverloads(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct{ source, member string }{
 		{`import {readFileSync} from 'node:fs'; readFileSync('x','latin1');`, "readFileSync"},
@@ -76,7 +76,7 @@ func TestNodeFSFileRefusesPinnedUnsupportedOverloads(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileNamespaceImport(test *testing.T) {
+func TestNodeFileSystemFileNamespaceImport(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
 		test,
@@ -84,7 +84,7 @@ func TestNodeFSFileNamespaceImport(test *testing.T) {
 	)
 }
 
-func TestNodeFSFileQualifiedErrorType(test *testing.T) {
+func TestNodeFileSystemFileQualifiedErrorType(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
 		test,
@@ -97,7 +97,7 @@ func TestNodeFSFileQualifiedErrorType(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileKeepsDetachedMethodRefusal(test *testing.T) {
+func TestNodeFileSystemFileKeepsDetachedMethodRefusal(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(
 		test,
@@ -109,7 +109,7 @@ func TestNodeFSFileKeepsDetachedMethodRefusal(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileBufferBorrow(test *testing.T) {
+func TestNodeFileSystemFileBufferBorrow(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, fileSystemAgreementSource(
 		test,
@@ -117,7 +117,7 @@ func TestNodeFSFileBufferBorrow(test *testing.T) {
 	))
 }
 
-func TestNodeFSFileScratchOptionsBorrow(test *testing.T) {
+func TestNodeFileSystemFileScratchOptionsBorrow(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
 		`import {rmSync,existsSync} from 'node:fs'; const options={recursive:true,force:true}; rmSync('missing',options); console.log(existsSync('missing')?'present':'absent');`,
@@ -128,7 +128,7 @@ func TestNodeFSFileScratchOptionsBorrow(test *testing.T) {
 	}
 }
 
-func TestNodeFSFileScratchOverloadsAreNamed(test *testing.T) {
+func TestNodeFileSystemFileScratchOverloadsAreNamed(test *testing.T) {
 	test.Parallel()
 	for _, one := range []struct{ source, member string }{
 		{`import {mkdtempSync} from 'node:fs'; mkdtempSync('prefix','buffer');`, "mkdtempSync"},
@@ -146,7 +146,7 @@ func TestNodeFSFileScratchOverloadsAreNamed(test *testing.T) {
 	}
 }
 
-func TestNodeFSStatsOptionalCallKeepsOtherHostRefusal(test *testing.T) {
+func TestNodeFileSystemStatsOptionalCallKeepsOtherHostRefusal(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceError := lowerSource(test, `import process from 'node:process'; process.stdout?.write('x');`)
 	var missing *NotYet

@@ -9,7 +9,7 @@ import (
 )
 
 // The four ruled Error writes bind the exact fixture bytes to the shared stop and lifting task.
-func TestRuntimeNotYetJSONErrorRows(test *testing.T) {
+func TestRuntimeNotYetJsonErrorRows(test *testing.T) {
 	test.Parallel()
 	root := filepath.Join("..", "..")
 	list, readRuntimeNotYetStopsError := readRuntimeNotYetStops(

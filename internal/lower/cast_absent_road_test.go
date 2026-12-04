@@ -135,7 +135,7 @@ func TestAbsentArmCastsStayRefused(test *testing.T) {
 
 // In .a the same cast is a member cast, refused as #m8dvvmf refuses every one, and the narrowing its fix offers
 // reads the tag through ?., so that it type-checks on an operand that may be undefined and fails it too.
-func TestAbsentArmCastInDotAIsRefusedWithItsNarrowing(test *testing.T) {
+func TestAbsentArmCastInDotAisRefusedWithItsNarrowing(test *testing.T) {
 	test.Parallel()
 	_, lowerSourceAsError := lowerSourceAs(
 		test,

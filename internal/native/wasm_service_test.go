@@ -23,7 +23,7 @@ import (
 // The service oracle's claim is 100,000 generated requests through one instance, every response equal to Node's,
 // linear memory flat and, counted, nothing live after each request. Its legs build nothing: each has the host generate
 // the requests and Node's responses, and runs the modules or the sanitized native command, products the tree builds
-// ahead (TestProduct_WASIServiceModules and TestProduct_WASIServiceNative). The legs are the plain and counted wasm
+// ahead (TestProduct_WasiServiceModules and TestProduct_WasiServiceNative). The legs are the plain and counted wasm
 // runs, the sanitized native command's agreement in eight parts, and one test per mutant, one of which shrinks the
 // request count and must be refused.
 const serviceRequests = 100000
@@ -163,7 +163,7 @@ func serviceCompiledInputs(test *testing.T, repository, name string, options nat
 }
 
 // serviceModules is the directory of the modules the wasm legs and the mutants run, a product built ahead by
-// TestProduct_WASIServiceModules: service.wasm, service-counted.wasm, a counted <name>.wasm for each of serviceMutants,
+// TestProduct_WasiServiceModules: service.wasm, service-counted.wasm, a counted <name>.wasm for each of serviceMutants,
 // and regions, "1" when the C the compiler generates for service.a ends statement regions and "0" otherwise. Each leg
 // used to build its own, and each mutant a whole counted build.
 func serviceModules(test *testing.T) string {
@@ -274,7 +274,7 @@ func serviceRegions(test *testing.T, modules string) string {
 }
 
 // serviceNative is the sanitized native command every agreement part runs, a product built ahead by
-// TestProduct_WASIServiceNative: command.a, which imports the very same handler, built once from the tree with
+// TestProduct_WasiServiceNative: command.a, which imports the very same handler, built once from the tree with
 // --sanitize. Each quarter used to build the identical command from a copy in a temporary directory, which a build
 // could name, so no two builds were sure to match.
 func serviceNative(test *testing.T) string {
@@ -387,12 +387,12 @@ func wasmLeg(test *testing.T, counted string) {
 }
 
 // Not parallel: the service oracle measures request rates, and a neighbor's load would skew them.
-func TestWASIService(test *testing.T) {
+func TestWasiService(test *testing.T) {
 	wasmLeg(test, "0")
 }
 
 // Not parallel: the service oracle measures request rates, and a neighbor's load would skew them.
-func TestWASIServiceCounted(test *testing.T) {
+func TestWasiServiceCounted(test *testing.T) {
 	wasmLeg(test, "1")
 }
 
@@ -489,42 +489,42 @@ func nativePart(test *testing.T, part int) {
 	test.Logf("native sanitized command: responses %d to %d agree with Node", span[0], span[1]-1)
 }
 
-func TestWASIServiceNativeAgrees_0(test *testing.T) {
+func TestWasiServiceNativeAgrees_0(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 0)
 }
 
-func TestWASIServiceNativeAgrees_1(test *testing.T) {
+func TestWasiServiceNativeAgrees_1(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 1)
 }
 
-func TestWASIServiceNativeAgrees_2(test *testing.T) {
+func TestWasiServiceNativeAgrees_2(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 2)
 }
 
-func TestWASIServiceNativeAgrees_3(test *testing.T) {
+func TestWasiServiceNativeAgrees_3(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 3)
 }
 
-func TestWASIServiceNativeAgrees_4(test *testing.T) {
+func TestWasiServiceNativeAgrees_4(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 4)
 }
 
-func TestWASIServiceNativeAgrees_5(test *testing.T) {
+func TestWasiServiceNativeAgrees_5(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 5)
 }
 
-func TestWASIServiceNativeAgrees_6(test *testing.T) {
+func TestWasiServiceNativeAgrees_6(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 6)
 }
 
-func TestWASIServiceNativeAgrees_7(test *testing.T) {
+func TestWasiServiceNativeAgrees_7(test *testing.T) {
 	test.Parallel()
 	nativePart(test, 7)
 }
@@ -572,7 +572,7 @@ func serviceAgreementParts(test *testing.T) []int {
 
 // The tests above are one per part, so a part without its test would go unrun, and a test without its part would fail
 // at its index; and parts with a gap or an overlap must be refused, not passed.
-func TestWASIServicePartsTile(test *testing.T) {
+func TestWasiServicePartsTile(test *testing.T) {
 	test.Parallel()
 	parts := serviceAgreementParts(test)
 	if len(parts) != len(serviceParts) {
@@ -635,24 +635,24 @@ func serviceMutant(test *testing.T, name string) {
 	test.Logf("mutant compiled and was caught by %q\n%s", serviceMutants[index].caught, output)
 }
 
-func TestWASIServiceMutantResponseByte(test *testing.T) {
+func TestWasiServiceMutantResponseByte(test *testing.T) {
 	test.Parallel()
 	serviceMutant(test, "response-byte")
 }
 
-func TestWASIServiceMutantRetainedObject(test *testing.T) {
+func TestWasiServiceMutantRetainedObject(test *testing.T) {
 	test.Parallel()
 	serviceMutant(test, "retained-object")
 }
 
-func TestWASIServiceMutantUnicodeEscape(test *testing.T) {
+func TestWasiServiceMutantUnicodeEscape(test *testing.T) {
 	test.Parallel()
 	serviceMutant(test, "unicode-escape")
 }
 
 // A leg that served fewer requests than the claim must be refused, not passed: the host told to generate a thousand
 // stands in for any split that quietly shrinks the count.
-func TestWASIServiceMutantShrunkCount(test *testing.T) {
+func TestWasiServiceMutantShrunkCount(test *testing.T) {
 	test.Parallel()
 	repository := serviceOptedIn(test)
 	original, readError := os.ReadFile(filepath.Join(repository, serviceHost))
@@ -676,9 +676,9 @@ func TestWASIServiceMutantShrunkCount(test *testing.T) {
 	test.Log("shrunk-count mutant refused by the report check")
 }
 
-// TestProduct_WASIServiceModules builds the service's modules, the mutants' and the regions answer the wasm legs and
+// TestProduct_WasiServiceModules builds the service's modules, the mutants' and the regions answer the wasm legs and
 // the mutants read, where they run, so the tree build builds them ahead.
-func TestProduct_WASIServiceModules(test *testing.T) {
+func TestProduct_WasiServiceModules(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
@@ -686,9 +686,9 @@ func TestProduct_WASIServiceModules(test *testing.T) {
 	serviceModules(test)
 }
 
-// TestProduct_WASIServiceNative builds the sanitized native command the agreement parts run, where they run, so the
+// TestProduct_WasiServiceNative builds the sanitized native command the agreement parts run, where they run, so the
 // tree build builds it ahead.
-func TestProduct_WASIServiceNative(test *testing.T) {
+func TestProduct_WasiServiceNative(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")

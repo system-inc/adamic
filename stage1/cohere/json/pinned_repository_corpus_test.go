@@ -46,7 +46,7 @@ func jsonPinnedCorpusInputsAt(pin string) (buildcache.Inputs, error) {
 // A different pin moves both the name key (what a runner finds the corpus by) and the declared key (what this machine
 // alone builds it by), so a corpus at another commit is never served for this one. A one-byte change to a corpus file
 // at the pin is a different commit id, so it is this case too. Keying builds nothing.
-func TestJSONPinnedCorpusRekeysWithThePin(test *testing.T) {
+func TestJsonPinnedCorpusRekeysWithThePin(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -232,7 +232,7 @@ func validatePinnedCorpus(test testing.TB, cases []textCase, expected corpusPin)
 	return oracles.ValidatePinnedCorpus(test, oracleCases(cases), expected)
 }
 
-func TestJSONPinnedCorpusRecords(test *testing.T) {
+func TestJsonPinnedCorpusRecords(test *testing.T) {
 	test.Parallel()
 	cases := []textCase{
 		{"a.json", "{}"},

@@ -111,7 +111,7 @@ func TestUpstreamRepositoryCorpusParity(test *testing.T) {
 // corpus.pin, the Prettier pin, the allowed list, the known report and the Prettier driver. A pin is a flag, so it
 // moves the name key (what a runner finds the verdict by) and the declared key (what this machine alone builds it by);
 // a file moves the declared key, and the traced read set the runner's. Keying builds nothing.
-func TestJSONUpstreamParityRekeys(test *testing.T) {
+func TestJsonUpstreamParityRekeys(test *testing.T) {
 	test.Parallel()
 	repositoryRoot, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -229,7 +229,7 @@ func TestJSONUpstreamParityRekeys(test *testing.T) {
 // The verdict fails on a changed Prettier answer, wherever it lands: on a case that agreed (an unlisted difference),
 // on a known difference (its block changed), or closing one (a known difference gone). The answers are the known
 // report's own, read back, beside two cases on which Go and Prettier agree.
-func TestJSONUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
+func TestJsonUpstreamVerdictCatchesChangedAnswers(test *testing.T) {
 	test.Parallel()
 	known, err := readJsonUpstreamReport("known-upstream-differences.txt")
 	if err != nil {

@@ -42,7 +42,7 @@ var jsonObjectsFixtures = []string{
 	"logical_coalesce_undefined",
 }
 
-func TestJSONObjectsAgreeWithNode(test *testing.T) {
+func TestJsonObjectsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range jsonObjectsFixtures {
 		for backend := 0; backend < 5; backend++ {
@@ -58,7 +58,7 @@ func TestJSONObjectsAgreeWithNode(test *testing.T) {
 // stops before lowering: toJSON members, library values, a class itself, a weak
 // link and a graph type. Nullable reference writes carry their own semantic tags.
 // Asking only the leaf class's own members for toJSON lowers to_json_inherited.a.
-func TestJSONObjectsRefused(test *testing.T) {
+func TestJsonObjectsRefused(test *testing.T) {
 	test.Parallel()
 	directory := "internal/oracle/testdata/json_objects_refused"
 	entries, readDirectoryError := os.ReadDir(filepath.Join(repository, directory))

@@ -103,9 +103,9 @@ func checkGccArithmetic(test *testing.T, mutant bool) {
 		strings.TrimSpace(string(got.stdout)),
 	)
 }
-func TestProduct_GCCArithmetic(test *testing.T) { test.Parallel(); gccArithmeticProduct(test) }
-func TestGCCArithmeticUnfused(test *testing.T)  { test.Parallel(); checkGccArithmetic(test, false) }
-func TestGCCArithmeticContractionMutant(test *testing.T) {
+func TestProduct_GccArithmetic(test *testing.T) { test.Parallel(); gccArithmeticProduct(test) }
+func TestGccArithmeticUnfused(test *testing.T)  { test.Parallel(); checkGccArithmetic(test, false) }
+func TestGccArithmeticContractionMutant(test *testing.T) {
 	test.Parallel()
 	checkGccArithmetic(test, true)
 }

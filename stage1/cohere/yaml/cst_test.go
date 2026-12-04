@@ -18,12 +18,12 @@ func goCst(test *testing.T, cases string) []byte {
 // goCstOracle is formatter_comparison over testdata/cst_go.go, a product built ahead (#5qykzj5).
 func goCstOracle(test *testing.T) string { return oracles.ConcreteSyntaxTree(test) }
 
-func TestProduct_YamlFindsCSTGo(test *testing.T) {
+func TestProduct_YamlFindsCstGo(test *testing.T) {
 	test.Parallel()
 	goCstOracle(test)
 }
 
-func TestCSTMatchesGo(test *testing.T) {
+func TestCstMatchesGo(test *testing.T) {
 	test.Parallel()
 	binary := yamlCstBuild.binary(test, "cst_main.ts")
 	emitted := yamlCstBuild.emitted(test, "cst_main.ts")
@@ -91,11 +91,11 @@ var cstMutants = yamlMutants{
 	},
 }
 
-func TestProduct_YAMLCSTMutant000(test *testing.T) { test.Parallel(); cstMutants.product(test, 0) }
-func TestProduct_YAMLCSTMutant001(test *testing.T) { test.Parallel(); cstMutants.product(test, 1) }
-func TestProduct_YAMLCSTMutant002(test *testing.T) { test.Parallel(); cstMutants.product(test, 2) }
+func TestProduct_YamlcstMutant000(test *testing.T) { test.Parallel(); cstMutants.product(test, 0) }
+func TestProduct_YamlcstMutant001(test *testing.T) { test.Parallel(); cstMutants.product(test, 1) }
+func TestProduct_YamlcstMutant002(test *testing.T) { test.Parallel(); cstMutants.product(test, 2) }
 
-func TestCSTMutants(test *testing.T) {
+func TestCstMutants(test *testing.T) {
 	test.Parallel()
 	cases, _, _ := lexCases(test)
 	expected := goCst(test, cases)

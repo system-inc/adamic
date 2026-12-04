@@ -13,7 +13,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestJSONDecodeReferenceMatchesIR(test *testing.T) {
+func TestJsonDecodeReferenceMatchesIr(test *testing.T) {
 	test.Parallel()
 	decoder, readError := os.ReadFile("../native_runtime/c/json_decode.c")
 	if readError != nil {

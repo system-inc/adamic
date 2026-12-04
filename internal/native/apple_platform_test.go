@@ -27,7 +27,7 @@ func TestBuildAppleMissingXcrun(test *testing.T) {
 }
 
 // Not parallel: PATH is process-wide; discovery runs but finds no SDK.
-func TestBuildAppleMissingSDK(test *testing.T) {
+func TestBuildAppleMissingSdk(test *testing.T) {
 	dir := test.TempDir()
 	if writeError := os.WriteFile(
 		filepath.Join(dir, "xcrun"),
@@ -112,7 +112,7 @@ func TestClangFailureIsNotPlatformMissing(test *testing.T) {
 }
 
 // Not parallel: PATH is process-wide; this also covers direct shim discovery.
-func TestSwiftUIShimMissingXcrun(test *testing.T) {
+func TestSwiftUiShimMissingXcrun(test *testing.T) {
 	test.Setenv("PATH", test.TempDir())
 	_, swiftUiShimError := swiftUiShim()
 	var missing *platform.Missing

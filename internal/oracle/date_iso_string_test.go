@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestDateISOStringRuntimeMutantsAreCaught(test *testing.T) {
+func TestDateIsoStringRuntimeMutantsAreCaught(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, "internal/oracle/testdata/date_iso_string.a"))
 	if absolutePathError != nil {

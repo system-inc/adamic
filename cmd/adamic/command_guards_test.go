@@ -197,7 +197,7 @@ func TestRevisionReadsTheStamp(test *testing.T) {
 	}
 }
 
-func TestBuildWASISanitizeTargetBeforeSource(test *testing.T) {
+func TestBuildWasiSanitizeTargetBeforeSource(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
 	assertWasiSanitizeRefusal(test, source, []string{
@@ -211,7 +211,7 @@ func TestBuildWASISanitizeTargetBeforeSource(test *testing.T) {
 	})
 }
 
-func TestBuildWASISanitizeTargetAfterSource(test *testing.T) {
+func TestBuildWasiSanitizeTargetAfterSource(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
 	assertWasiSanitizeRefusal(test, source, []string{
@@ -227,7 +227,7 @@ func TestBuildWASISanitizeTargetAfterSource(test *testing.T) {
 
 // --debug is refused on wasm32-wasi rather than ignored: the module would carry no line table. Mutant: drop
 // ValidateOptions' Debug refusal, and the build goes on to WASI_SYSROOT or the SDK.
-func TestBuildWASIDebugTarget(test *testing.T) {
+func TestBuildWasiDebugTarget(test *testing.T) {
 	test.Parallel()
 	source := "testdata/build_target.a"
 	assertWasiTargetRefusal(test, source, []string{

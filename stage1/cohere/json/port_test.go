@@ -250,7 +250,7 @@ const (
 
 // jsonPortPartSides are the sides each part runs, by jsonPortAgree's numbering: 0 the Go oracle, 1 Node, 2 release, 3
 // the sanitized port, 4 the JavaScript backend. The three parts are the whole between them
-// (TestJSONPortPartsAreTheWhole).
+// (TestJsonPortPartsAreTheWhole).
 var jsonPortPartSides = map[jsonPortPart][]int{
 	jsonPortWhole:       {0, 1, 2, 3, 4},
 	jsonPortUnsanitized: {0, 1, 2},
@@ -695,7 +695,7 @@ func TestThreePortMutantsAreCaught(test *testing.T) {
 	}
 }
 
-func TestAdditionalJSONBoundaries(test *testing.T) {
+func TestAdditionalJsonBoundaries(test *testing.T) {
 	test.Parallel()
 	texts := []string{
 		"[\n// dangling\n]",

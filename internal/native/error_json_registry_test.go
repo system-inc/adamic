@@ -8,7 +8,7 @@ import (
 )
 
 // Empty own-key tables belong to both standard error allocations (#z4a9p9e).
-func TestErrorJSONEmptyTables(test *testing.T) {
+func TestErrorJsonEmptyTables(test *testing.T) {
 	test.Parallel()
 	const code = `#include "adamic.h"
 #include "json_stringify.h"

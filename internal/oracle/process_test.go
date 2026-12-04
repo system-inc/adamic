@@ -861,7 +861,7 @@ func processExitAssignmentResult(test *testing.T, shard int) {
 	}
 	nodeProcessRuntimeAgreement(test, program, onNodeWith(test, inputRun{}, path), shard)
 }
-func TestProcessExitNonnumericABI(test *testing.T) {
+func TestProcessExitNonnumericAbi(test *testing.T) {
 	test.Parallel()
 	for _, source := range []string{
 		"process.exit('2');",
@@ -892,11 +892,11 @@ func TestProcessExitOutput_007(test *testing.T) { test.Parallel(); processExitOu
 func TestProcessExitOutput_008(test *testing.T) { test.Parallel(); processExitOutputCase(test, 8) }
 func TestProcessExitOutput_009(test *testing.T) { test.Parallel(); processExitOutputCase(test, 9) }
 
-func TestProcessExitWASIDrain_000(test *testing.T) {
+func TestProcessExitWasiDrain_000(test *testing.T) {
 	test.Parallel()
 	processExitWasiDrain(test, "log", "pipe")
 }
-func TestProcessExitWASIDrain_001(test *testing.T) {
+func TestProcessExitWasiDrain_001(test *testing.T) {
 	test.Parallel()
 	processExitWasiDrain(test, "error", "stderr-pipe")
 }

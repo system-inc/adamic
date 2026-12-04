@@ -11,7 +11,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestNodeProcessWASIAgreement(test *testing.T) {
+func TestNodeProcessWasiAgreement(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -60,7 +60,7 @@ func TestNodeProcessWASIAgreement(test *testing.T) {
 	}
 }
 
-func TestNodeProcessCachedDirectoryWASI(test *testing.T) {
+func TestNodeProcessCachedDirectoryWasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -104,7 +104,7 @@ func TestNodeProcessCachedDirectoryWASI(test *testing.T) {
 	}
 }
 
-func TestNodeProcessFreshRemovedCwdWASIRefusal(test *testing.T) {
+func TestNodeProcessFreshRemovedCwdWasiRefusal(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

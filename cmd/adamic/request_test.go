@@ -24,7 +24,7 @@ func requestSource(test *testing.T, source string) string {
 }
 
 // Not parallel: the command and checker use process-wide diagnostics and environment.
-func TestWASIRequestSelection(test *testing.T) {
+func TestWasiRequestSelection(test *testing.T) {
 	for _, testCase := range []struct {
 		name, source     string
 		handler, refused bool
@@ -126,7 +126,7 @@ func TestWASIRequestSelection(test *testing.T) {
 }
 
 // Not parallel: this calls the command in-process, whose checker and diagnostics are shared.
-func TestWASIRequest(test *testing.T) {
+func TestWasiRequest(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}
@@ -182,7 +182,7 @@ func TestRequestNativeStaysCommand(test *testing.T) {
 }
 
 // Not parallel: uses the command's shared checker and diagnostics.
-func TestWASIRequestModuleSelection(test *testing.T) {
+func TestWasiRequestModuleSelection(test *testing.T) {
 	dir := test.TempDir()
 	dependency := filepath.Join(dir, "dependency.a")
 	if writeError := os.WriteFile(
@@ -218,7 +218,7 @@ func TestWASIRequestModuleSelection(test *testing.T) {
 }
 
 // Not parallel: uses the command's shared checker and diagnostics.
-func TestWASIRequestThrows(test *testing.T) {
+func TestWasiRequestThrows(test *testing.T) {
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
 	}

@@ -337,7 +337,7 @@ func TestHostBindingRequireIsAbsent(test *testing.T) {
 // and (s), internal/oracle/testdata/host_bindings/mutants.md: hostBindingStopIn's format test dropped,
 // and the bundle build lowers require as Absent, or its equality test, and require stops for its columns
 // instead of naming both answers.
-func TestHostBindingRowsStopInACommonJSBundle(test *testing.T) {
+func TestHostBindingRowsStopInACommonJsBundle(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, file, source, imports, want string }{
 		{
@@ -436,7 +436,7 @@ func TestHostBindingRowsStopInACommonJSBundle(test *testing.T) {
 // answer. Every table row is measured today, so these are table rows with an answer changed. Mutants (n),
 // (o) and (s), internal/oracle/testdata/host_bindings/mutants.md: hostBindingStopIn's unmeasured test,
 // columns test or equality test dropped, and that row lowers in the bundle.
-func TestHostBindingStopInJudgesTheCommonJSAnswer(test *testing.T) {
+func TestHostBindingStopInJudgesTheCommonJsAnswer(test *testing.T) {
 	test.Parallel()
 	rows, hostBindingsError := load.HostBindings()
 	if hostBindingsError != nil {

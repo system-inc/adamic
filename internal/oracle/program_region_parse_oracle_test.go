@@ -59,7 +59,7 @@ func TestProgramRegionParseOffAgreesWithNode(test *testing.T) {
 	programParseOracle(test, false)
 }
 
-func TestProgramRegionParseWASIImports(test *testing.T) {
+func TestProgramRegionParseWasiImports(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

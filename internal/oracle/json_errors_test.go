@@ -49,7 +49,7 @@ func init() {
 }
 
 // Each complete allocation is held to Node on every existing backend (#z4a9p9e).
-func TestJSONErrorsAgreeWithNode(test *testing.T) {
+func TestJsonErrorsAgreeWithNode(test *testing.T) {
 	test.Parallel()
 	for _, name := range jsonErrorAgrees {
 		for backend := 0; backend < 5; backend++ {
@@ -85,7 +85,7 @@ func TestJSONErrorsAgreeWithNode(test *testing.T) {
 // Both backends stop on a newly enumerable name or absent message, after Node's first bytes.
 // Dropping the JavaScript check reds its four rows. Dropping either native check reds its rows:
 // name reds direct, view and logical; #message reds message_absent.
-func TestJSONErrorsWrittenAfterConstruction(test *testing.T) {
+func TestJsonErrorsWrittenAfterConstruction(test *testing.T) {
 	test.Parallel()
 	for _, name := range jsonErrorWrites {
 		test.Run(name, func(test *testing.T) {

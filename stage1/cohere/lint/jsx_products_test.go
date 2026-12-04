@@ -3,12 +3,12 @@ package lint
 import "testing"
 
 // The build phase and independently selected shards use these same recipes.
-func TestProduct_LintFindsJSXMembership(test *testing.T) {
+func TestProduct_LintFindsJsxMembership(test *testing.T) {
 	test.Parallel()
 	jsxMembershipOracle(test)
 }
 
-func TestProduct_LintFindsJSXParser(test *testing.T) {
+func TestProduct_LintFindsJsxParser(test *testing.T) {
 	test.Parallel()
 	jsxParserOracle(test)
 }

@@ -460,7 +460,7 @@ func TestMatcherPropertyProviderStrings(test *testing.T) {
 	}
 }
 
-func TestMatcherUTF16PatternsNode(test *testing.T) {
+func TestMatcherUtf16PatternsNode(test *testing.T) {
 	test.Parallel()
 	var cases []executionCase
 	for _, flags := range []string{"", "u", "v"} {

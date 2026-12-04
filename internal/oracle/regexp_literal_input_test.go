@@ -56,7 +56,7 @@ func TestRegExpLiteralInputSanitizeUnit(test *testing.T) {
 	test.Parallel()
 	runRegExpLiteralInputNodeUnit(test, "sanitized")
 }
-func TestRegExpLiteralInputWASMUnit(test *testing.T) {
+func TestRegExpLiteralInputWasmUnit(test *testing.T) {
 	test.Parallel()
 	runRegExpLiteralInputNodeUnit(test, "wasm32-wasi")
 }

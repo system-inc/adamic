@@ -13,7 +13,7 @@ import (
 )
 
 // Mutants preserve valid execution and ownership; only Node stdout catches them.
-func TestNodeFSDirectorySymlinkMutants(test *testing.T) {
+func TestNodeFileSystemDirectorySymlinkMutants(test *testing.T) {
 	test.Parallel()
 	cases := []struct{ name, body string }{
 		{

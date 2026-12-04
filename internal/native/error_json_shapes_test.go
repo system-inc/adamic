@@ -90,7 +90,7 @@ var errorJsonRows = []errorJsonRow{
 }
 
 // A new error shape, a missing registration, a changed key list, or a Node order change must fail here.
-func TestErrorJSONShapeClosure(test *testing.T) {
+func TestErrorJsonShapeClosure(test *testing.T) {
 	test.Parallel()
 	shapes, unknown := scannedHostShapes(test)
 	for _, problem := range unknown {

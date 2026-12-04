@@ -10,7 +10,7 @@ import (
 	"github.com/system-inc/adamic/internal/native_runtime"
 )
 
-func TestIRTypeTags(test *testing.T) {
+func TestIrTypeTags(test *testing.T) {
 	test.Parallel()
 	contents, readFileError := native_runtime.Sources.ReadFile("c/adamic.h")
 	if readFileError != nil {

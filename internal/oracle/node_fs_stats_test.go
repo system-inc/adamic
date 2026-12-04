@@ -37,7 +37,7 @@ func statsFieldPath(test *testing.T, name string) string {
 
 // keyed_mode.a reads a Stats' mode by a run-time key, which answers as Node's natively, released and on
 // the JavaScript backend (#6xfkdwj). It isn't one of fixtures, since on wasm32-wasi it stops
-// (TestStatsFieldByKeyStopsOnWASI).
+// (TestStatsFieldByKeyStopsOnWasi).
 func TestStatsFieldByKeyAnswers(test *testing.T) {
 	test.Parallel()
 	path := statsFieldPath(test, "keyed_mode.a")
@@ -64,7 +64,7 @@ func TestStatsFieldByKeyAnswers(test *testing.T) {
 // On wasm32-wasi a run-time key read of a field its filestat has no answer for stops by name, in the
 // StatsField form, before any slot is read (union.c's keyed_stats), after what Node printed before it.
 // Mutant: that stop dropped, and the wasm32 leg reads the slot and prints mode number.
-func TestStatsFieldByKeyStopsOnWASI(test *testing.T) {
+func TestStatsFieldByKeyStopsOnWasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -84,7 +84,7 @@ func TestStatsFieldByKeyStopsOnWASI(test *testing.T) {
 // pasted together, so the build's token check doesn't see it, the binary runs and prints the file type
 // alone, which only the comparison with Node catches (WebAssembly's pin on #6xfkdwj). The refusal
 // itself is held by wasiRefusedFixtures and TestWASIRefusesStatsFieldsByName.
-func TestWASIStatsModeWithoutItsRefusalIsTypeOnly(test *testing.T) {
+func TestWasiStatsModeWithoutItsRefusalIsTypeOnly(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

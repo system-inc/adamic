@@ -108,9 +108,9 @@ func workersWasmProduct(test *testing.T) string {
 }
 
 // Not parallel: prepares shared `WASI` module inputs before the harnesses.
-func TestProduct_WorkersWASMInputs(test *testing.T) { workersWasmProduct(test) }
+func TestProduct_WorkersWasmInputs(test *testing.T) { workersWasmProduct(test) }
 
-func TestWorkersWASM(test *testing.T) {
+func TestWorkersWasm(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs("../../..")
 	if absolutePathError != nil {

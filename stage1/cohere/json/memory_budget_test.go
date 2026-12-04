@@ -106,7 +106,7 @@ func (budget *jsonMemoryBudget) release(weight int) {
 // A shard waiting for the budget is admitted before any caller that arrives after it, even one that arrives the
 // instant room frees: the broadcast it replaces let that caller in first, and under load the waiter lost every time.
 // Capacity admits as many weights at once as fit.
-func TestJSONMemoryBudgetAdmitsInArrivalOrder(test *testing.T) {
+func TestJsonMemoryBudgetAdmitsInArrivalOrder(test *testing.T) {
 	test.Parallel()
 	budget := newJsonMemoryBudget(jsonMemorySanitizedWeight)
 	budget.acquire(jsonMemorySanitizedWeight)

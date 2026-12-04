@@ -613,7 +613,7 @@ func TestGlobalNameBijection(test *testing.T) {
 	}
 }
 
-func TestES2024GlobalAudit(test *testing.T) {
+func TestEs2024GlobalAudit(test *testing.T) {
 	test.Parallel()
 	libraries := filepath.Join("..", "..", "..", "cohere", "TypeScript", "tsc", "internal", "bundled", "libs")
 	reference := regexp.MustCompile(`<reference lib="([^"]+)"`)

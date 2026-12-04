@@ -159,7 +159,7 @@ func onNodeCommonJs(test *testing.T, expression string) run {
 // onNodeCommonJs runs a CommonJS script, not a module: the module wrapper's names are defined there, and
 // none is in the ES module the oracle runs (#93w9rtz). Without this, a helper that ran an ES module would
 // hold every row's CommonJS answer to its ES one and pass.
-func TestNodeCommonJSProbeIsAScript(test *testing.T) {
+func TestNodeCommonJsProbeIsAScript(test *testing.T) {
 	test.Parallel()
 	script := onNodeCommonJs(test, "typeof require, typeof module, typeof exports, typeof __filename")
 	if script.exitCode != 0 || string(script.stdout) != "function object object string\n" {
@@ -257,7 +257,7 @@ func TestHostBindingGlobalObjectRoadIsNotYet(test *testing.T) {
 
 // generatorAgrees holds native, sanitized and JavaScript; this pin executes the same process row
 // fixture as a `WASI` command, with no permitted refusal (#zqz01vh, Adamic and Lower, Nov 8 2026).
-func TestHostBindingProcessWASIAgreesWithNode(test *testing.T) {
+func TestHostBindingProcessWasiAgreesWithNode(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

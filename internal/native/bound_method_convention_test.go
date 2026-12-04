@@ -16,7 +16,7 @@ import (
 // Not parallel: uses the `WASI` toolchain and the strict runtime product.
 // The producer uses the counted entry representation while closure.c uses the
 // plain convention. The ordinary oracle builds both sides with matching flags.
-func TestWASIBoundMethodConvention(test *testing.T) {
+func TestWasiBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
 	}
@@ -88,7 +88,7 @@ int main(void) {
 
 // Not parallel: uses the `WASI` toolchain. Only closure.c changes conventions;
 // class lookup and method tables retain the generated program's convention.
-func TestWASICountedBoundMethodConvention(test *testing.T) {
+func TestWasiCountedBoundMethodConvention(test *testing.T) {
 	if os.Getenv("ADAMIC_TEST_WASI") != "1" {
 		test.Skip("set ADAMIC_TEST_WASI=1")
 	}

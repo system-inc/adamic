@@ -35,7 +35,7 @@ func requireJsonMutantCaught(test *testing.T, truth, got run) {
 	}
 }
 
-func TestJSONMutantComparisonDiagnostics(test *testing.T) {
+func TestJsonMutantComparisonDiagnostics(test *testing.T) {
 	test.Parallel()
 	printed := run{stdout: []byte("mutated\n")}
 	cases := []struct {

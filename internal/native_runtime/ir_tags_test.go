@@ -11,7 +11,7 @@ import (
 // one of the files the key hashes, and internal/native's TestIRTypeTags holds it equal to ir.TypeTags, so a tag whose
 // number moves in the header moves this machine's key and the portable parts' key alike, with no part of its own
 // (#tb722h2 H2). Mutant (ir_tags.mutant.md): runtimeSourceParts passing over the file named adamic.h.
-func TestAnIRTagEditedInTheHeaderMovesTheKey(test *testing.T) {
+func TestAnIrTagEditedInTheHeaderMovesTheKey(test *testing.T) {
 	test.Parallel()
 	files, readRuntimeError := ReadRuntime(Sources, "c")
 	if readRuntimeError != nil {

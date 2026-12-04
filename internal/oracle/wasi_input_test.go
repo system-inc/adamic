@@ -204,7 +204,7 @@ func runWASIInputShard(test *testing.T, shard int) {
 	}
 }
 
-func TestWASIInputRunnerCatchesMutants(test *testing.T) {
+func TestWasiInputRunnerCatchesMutants(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")
@@ -259,7 +259,7 @@ func TestWASIInputRunnerCatchesMutants(test *testing.T) {
 	test.Log("V8 input runner caught independently compiled stdout, stderr and exit mutants")
 }
 
-func TestWASIWalkBehaviorCatchesMutants(test *testing.T) {
+func TestWasiWalkBehaviorCatchesMutants(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

@@ -102,7 +102,7 @@ func TestJSONDecodeShapeKinds(test *testing.T) {
 	}
 }
 
-func TestJSONDecodeShapeInternKindMutant(test *testing.T) {
+func TestJsonDecodeShapeInternKindMutant(test *testing.T) {
 	test.Parallel()
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {
@@ -124,7 +124,7 @@ func TestJSONDecodeShapeInternKindMutant(test *testing.T) {
 	}
 }
 
-func TestJSONDecodeShapeKindMutant(test *testing.T) {
+func TestJsonDecodeShapeKindMutant(test *testing.T) {
 	test.Parallel()
 	original, readError := os.ReadFile(filepath.Join(repository, "internal/native_runtime/c/json_decode.c"))
 	if readError != nil {

@@ -350,7 +350,7 @@ func statementRunShardProof(test *testing.T, number int) {
 	}
 }
 
-func TestStatementsShardUnionRejectsMissingAndRepeatedIDs(test *testing.T) {
+func TestStatementsShardUnionRejectsMissingAndRepeatedIds(test *testing.T) {
 	test.Parallel()
 	keys := statementProofKeys(256)
 	shards, statementPartitionError := oracles.StatementPartition(keys)

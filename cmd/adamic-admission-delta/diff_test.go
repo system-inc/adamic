@@ -131,7 +131,7 @@ func TestDiffSamplingIsMandatory(test *testing.T) {
 // A changed .ts is in the diff exactly when the manifest lists it: a head that adds only a .ts program the manifest
 // holds runs it, and a head that adds only a .ts module no corpus lists reports it as unmatched. Mutant:
 // changedPrograms takes .a only again (the program is missing from the diff, and from diff_ts_unmatched).
-func TestDiffCoverageTakesListedTSPrograms(test *testing.T) {
+func TestDiffCoverageTakesListedTsPrograms(test *testing.T) {
 	test.Parallel()
 	dir, base, compiler, _ := commandFixture(test)
 	for _, step := range []struct{ path, text string }{

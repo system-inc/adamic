@@ -44,7 +44,7 @@ int main(void) {
 }
 
 // Equal fallback bodies still describe different native argument conversions.
-func TestForeignFunctionNamesIncludeNativeABI(test *testing.T) {
+func TestForeignFunctionNamesIncludeNativeAbi(test *testing.T) {
 	test.Parallel()
 	program := &ir.Program{Functions: []ir.Function{
 		{Name: "apple_value", Foreign: &ir.Foreign{

@@ -20,7 +20,7 @@ func jsonTypes(test testing.TB) string {
 	}
 	return filepath.Join(findWorkerProduct(test, inputs), "json-types")
 }
-func TestProduct_WorkerJSONTypes(test *testing.T) {
+func TestProduct_WorkerJsonTypes(test *testing.T) {
 	test.Parallel()
 	buildcache.GoBuild(test, "json-types", "./oracle/json_types.go", nil)
 }

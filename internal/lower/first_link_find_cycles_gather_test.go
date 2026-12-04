@@ -242,7 +242,7 @@ const cyclesGatherTrapped = "function trapped(): number {\n    return Math.rando
 // show's Math.random traps show, after its JSON.stringify of a graph Link was recorded, and findCycles met the read,
 // an Echo that abandoned its judgment.
 // Mutant (first-link-find-cycles-gather.mutants.md, D): the pass-over dropped, and the Echo comes back.
-func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
+func TestFirstLinkJsonReadOfATrappedUnitIsPassedOver(test *testing.T) {
 	test.Parallel()
 	program, lowerFirstLinkTsError := lowerFirstLinkTs(test, cyclesGatherShow(" + String(Math.random())"), true)
 	firstLinkEchoRows(test, program, lowerFirstLinkTsError, [][2]string{{"main.ts show", "Body"}})
@@ -251,7 +251,7 @@ func TestFirstLinkJSONReadOfATrappedUnitIsPassedOver(test *testing.T) {
 // A live JSON.stringify still stops findCycles, beside a unit that traps first, so the pass-over is for a trapped
 // unit's read and never a live one's. A JSON read asks no run again, so without the pass-over this stays green:
 // mutant D reds the pin above (J-hd4epzy).
-func TestFirstLinkLiveJSONReadIsStillJudged(test *testing.T) {
+func TestFirstLinkLiveJsonReadIsStillJudged(test *testing.T) {
 	test.Parallel()
 	program, lowerFirstLinkTsError := lowerFirstLinkTs(
 		test,

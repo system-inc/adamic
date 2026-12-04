@@ -77,7 +77,7 @@ int main(void) {
 // answer its own tag (Runtime's condition 1 on #eksbz4c, head T): by running it, never by reasoning. The rows the
 // release binary prints for the six library objects it can make are ir.LibraryObjectTags', so the native answers and
 // the Go table can't drift (Runtime's condition 4); a matchAll iterator, which needs a compiled pattern, is held to
-// the table by TestRuntimeObjectTagsAreIRs' reading of the source and to Node by the oracle's rows.
+// the table by TestRuntimeObjectTagsAreIrs' reading of the source and to Node by the oracle's rows.
 func TestRuntimeIteratorShapesStayDistinctInRelease(test *testing.T) {
 	test.Parallel()
 	binary := filepath.Join(test.TempDir(), "object-tags")
@@ -103,7 +103,7 @@ var runtimeObjectTagLiteral = regexp.MustCompile(`"\[object ([^"\]]+)\]"`)
 
 // adamic_object_tag is the only native spelling of a library tag (Runtime's condition 4): map_set.c's object_tags
 // spells exactly ir.LibraryObjectTags' rows, in order, and no other runtime file spells any of them.
-func TestRuntimeObjectTagsAreIRs(test *testing.T) {
+func TestRuntimeObjectTagsAreIrs(test *testing.T) {
 	test.Parallel()
 	directory := filepath.Join("..", "native_runtime", "c")
 	source, readError := os.ReadFile(filepath.Join(directory, "map_set.c"))

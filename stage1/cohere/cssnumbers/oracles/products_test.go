@@ -13,19 +13,19 @@ func TestMain(suite *testing.M) {
 	os.Exit(suite.Run())
 }
 func TestProduct_CSSNumbersGoOracle(test *testing.T) { test.Parallel(); Printer(test) }
-func TestProduct_CSSNumbersGoAnswers(test *testing.T) {
+func TestProduct_CssNumbersGoAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
 	printer := Printer(test)
 	FullAnswers(test, printer, nil, Input(corpus.Texts), Identity(test, printer))
 }
-func TestProduct_CSSNumbersGoBatchAnswers(test *testing.T) {
+func TestProduct_CssNumbersGoBatchAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
 	printer := Printer(test)
 	BatchAnswers(test, printer, Identity(test, printer), BatchCases(corpus))
 }
-func TestProduct_CSSNumbersGoRawAnswers(test *testing.T) {
+func TestProduct_CssNumbersGoRawAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)
 	printer := Printer(test)

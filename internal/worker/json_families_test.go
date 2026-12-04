@@ -89,12 +89,12 @@ func workerJsonCorpusProduct(test *testing.T, mode string, build bool) string {
 }
 
 // Not parallel: generates the immutable decoder input corpus once.
-func TestProduct_WorkerDecodeJSONCorpus(test *testing.T) {
+func TestProduct_WorkerDecodeJsonCorpus(test *testing.T) {
 	workerJsonCorpusProduct(test, "decode", true)
 }
 
 // Not parallel: generates the immutable encoder input corpus once.
-func TestProduct_WorkerEncodeJSONCorpus(test *testing.T) {
+func TestProduct_WorkerEncodeJsonCorpus(test *testing.T) {
 	workerJsonCorpusProduct(test, "encode", true)
 }
 
@@ -132,16 +132,16 @@ func catchWorkerJsonPlantedCase(test *testing.T, family string) {
 	}
 	test.Logf("planted wrong case caught by %s/%s", owner, key)
 }
-func TestWorkerDecodeJSONFamiliesCatchAPlantedCase(test *testing.T) {
+func TestWorkerDecodeJsonFamiliesCatchAPlantedCase(test *testing.T) {
 	test.Parallel()
 	catchWorkerJsonPlantedCase(test, "TestWorkerDecodeJSON")
 }
-func TestWorkerEncodeJSONFamiliesCatchAPlantedCase(test *testing.T) {
+func TestWorkerEncodeJsonFamiliesCatchAPlantedCase(test *testing.T) {
 	test.Parallel()
 	catchWorkerJsonPlantedCase(test, "TestWorkerEncodeJSON")
 }
 
-func TestWorkerJSONFamiliesCoverEveryText(test *testing.T) {
+func TestWorkerJsonFamiliesCoverEveryText(test *testing.T) {
 	test.Parallel()
 	for _, mode := range []string{"decode", "encode"} {
 		directory := workerJsonCorpusProduct(test, mode, false)

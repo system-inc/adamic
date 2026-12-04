@@ -73,7 +73,7 @@ func TestNodeFSStatsOptionalReceiverRequiresGuard(test *testing.T) {
 	}
 }
 
-func TestNodeFSStatsOptionalReceiverFullLower(test *testing.T) {
+func TestNodeFileSystemStatsOptionalReceiverFullLower(test *testing.T) {
 	test.Parallel()
 	if _, lowerSourceAsError := lowerSourceAs(test, statsOptionalReceiverSource, ".ts"); lowerSourceAsError != nil {
 		test.Fatal(lowerSourceAsError)
@@ -95,7 +95,7 @@ func TestProduct_StatsOptionalReceiverMarkMutant(test *testing.T) {
 	statsOptionalReceiverMarkMutant(test)
 }
 
-func TestNodeFSStatsOptionalReceiverMarkMutantIsCaught(test *testing.T) {
+func TestNodeFileSystemStatsOptionalReceiverMarkMutantIsCaught(test *testing.T) {
 	test.Parallel()
 	lower := statsOptionalReceiverMarkMutant(test)
 	checkEntryReceiverMarkMutant(

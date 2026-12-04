@@ -141,7 +141,7 @@ func checkGccRuntimeUnit(test *testing.T, name string) {
 		test.Logf("GCC advisory warnings for %s:\n%s", name, diagnostics)
 	}
 }
-func TestGCCRuntimeInventory(test *testing.T) {
+func TestGccRuntimeInventory(test *testing.T) {
 	test.Parallel()
 	files, readRuntimeError := native_runtime.ReadRuntime(native_runtime.Sources, "c")
 	if readRuntimeError != nil {
@@ -186,35 +186,35 @@ func checkGccDiagnosticMutant(test *testing.T, name, mutant string) {
 	}
 	test.Logf("%s rejected: %s", mutant, gccMutantDiagnostic(mutant))
 }
-func TestProduct_GCCDiagnosticDTOAMutant(test *testing.T) {
+func TestProduct_GccDiagnosticDtoaMutant(test *testing.T) {
 	test.Parallel()
 	gccRuntimeProduct(test, "dtoa.c", "DTOA")
 }
-func TestProduct_GCCDiagnosticReductionMutant(test *testing.T) {
+func TestProduct_GccDiagnosticReductionMutant(test *testing.T) {
 	test.Parallel()
 	gccRuntimeProduct(test, "ieee754.c", "Reduction")
 }
-func TestProduct_GCCDiagnosticMapMutant(test *testing.T) {
+func TestProduct_GccDiagnosticMapMutant(test *testing.T) {
 	test.Parallel()
 	gccRuntimeProduct(test, "map.c", "Map")
 }
-func TestProduct_GCCDiagnosticRecursionMutant(test *testing.T) {
+func TestProduct_GccDiagnosticRecursionMutant(test *testing.T) {
 	test.Parallel()
 	gccRuntimeProduct(test, "ieee754.c", "recursion")
 }
-func TestGCCDiagnosticDTOAMutant(test *testing.T) {
+func TestGccDiagnosticDtoaMutant(test *testing.T) {
 	test.Parallel()
 	checkGccDiagnosticMutant(test, "dtoa.c", "DTOA")
 }
-func TestGCCDiagnosticReductionMutant(test *testing.T) {
+func TestGccDiagnosticReductionMutant(test *testing.T) {
 	test.Parallel()
 	checkGccDiagnosticMutant(test, "ieee754.c", "Reduction")
 }
-func TestGCCDiagnosticMapMutant(test *testing.T) {
+func TestGccDiagnosticMapMutant(test *testing.T) {
 	test.Parallel()
 	checkGccDiagnosticMutant(test, "map.c", "Map")
 }
-func TestGCCDiagnosticRecursionMutant(test *testing.T) {
+func TestGccDiagnosticRecursionMutant(test *testing.T) {
 	test.Parallel()
 	checkGccDiagnosticMutant(test, "ieee754.c", "recursion")
 }

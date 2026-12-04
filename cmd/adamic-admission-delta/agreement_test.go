@@ -1104,7 +1104,7 @@ func TestAgreementOutcomeHash(test *testing.T) {
 // cohere (#x0zh2gq). json.a prints the variable on Node and the tool's path on both backends, so it agrees only when
 // Node saw it; plain.a, the same lines with no JSON, disagrees with Node printing unset. Mutant (agreement.mutants.md):
 // the variable never set, so json.a disagrees too.
-func TestAgreementGivesNodeTheJSONTypesTool(test *testing.T) {
+func TestAgreementGivesNodeTheJsonTypesTool(test *testing.T) {
 	test.Parallel()
 	tool := filepath.Join(test.TempDir(), "json-types")
 	lines := "print-env: ADAMIC_JSON_TYPES\njs-print: " + tool + "\nnative: echo " + tool + "\n"

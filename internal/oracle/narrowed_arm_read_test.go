@@ -111,7 +111,7 @@ func TestNarrowedArmReadStopsOrAgrees(test *testing.T) {
 
 // Each lie's .a twin, the same program in a file Adamic owns, is refused at compile time at the read of n (Adamic's
 // ruling on #p1p7k3g), since .a reads no narrowing it can't prove through a checked view.
-func TestNarrowedArmReadInAIsRefused(test *testing.T) {
+func TestNarrowedArmReadInAisRefused(test *testing.T) {
 	test.Parallel()
 	const refused = ": Adamic 0.1 refuses a read of property n narrowed to A where a call may have rewritten it: the narrowing is kept across the call, which nothing proves leaves it holding; test the property again after the call, or read it into a const before the call and narrow that"
 	for _, probe := range []struct{ name, where string }{

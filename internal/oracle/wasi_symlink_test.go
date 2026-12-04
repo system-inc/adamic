@@ -103,17 +103,17 @@ int main(void) {
 	test.Logf("removed-adapter mutant caught by Node comparison: stdout %q", mutant.stdout)
 }
 
-func TestWASIEmptySymlinkAgreesWithNode_000(test *testing.T) {
+func TestWasiEmptySymlinkAgreesWithNode_000(test *testing.T) {
 	test.Parallel()
 	wasiEmptySymlinkAgreesWithNode(test, 0)
 }
 
-func TestWASIEmptySymlinkAgreesWithNode_001(test *testing.T) {
+func TestWasiEmptySymlinkAgreesWithNode_001(test *testing.T) {
 	test.Parallel()
 	wasiEmptySymlinkAgreesWithNode(test, 1)
 }
 
-func TestWASIEmptySymlinkAgreesWithNode_002(test *testing.T) {
+func TestWasiEmptySymlinkAgreesWithNode_002(test *testing.T) {
 	test.Parallel()
 	wasiEmptySymlinkAgreesWithNode(test, 2)
 }

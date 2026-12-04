@@ -23,7 +23,7 @@ func fileSystemAgreementSource(test *testing.T, source string) string {
 	return placed
 }
 
-func TestFSOpenStringFlagsLower(test *testing.T) {
+func TestFileSystemOpenStringFlagsLower(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(
 		test,
@@ -33,14 +33,14 @@ func TestFSOpenStringFlagsLower(test *testing.T) {
 	)
 }
 
-func TestFSRemoveDefaultRetryDelayLowers(test *testing.T) {
+func TestFileSystemRemoveDefaultRetryDelayLowers(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, fileSystemAgreementSource(test, `import {writeFileSync,existsSync,rmSync} from 'node:fs';
  writeFileSync('x','remove me'); console.log(existsSync('x')?'present':'absent');
  rmSync('x',{retryDelay:100}); console.log(existsSync('x')?'present':'absent');`))
 }
 
-func TestFSExistsOperation(test *testing.T) {
+func TestFileSystemExistsOperation(test *testing.T) {
 	test.Parallel()
 	lowersAndAgreesWithNode(test, fileSystemAgreementSource(test, `import {existsSync,writeFileSync,unlinkSync} from 'node:fs';
  console.log(existsSync('x')?'present':'absent'); writeFileSync('x','exists');
@@ -48,7 +48,7 @@ func TestFSExistsOperation(test *testing.T) {
  console.log(existsSync('x')?'present':'absent');`))
 }
 
-func TestFSStatThrowsByDefault(test *testing.T) {
+func TestFileSystemStatThrowsByDefault(test *testing.T) {
 	test.Parallel()
 	// Missing-file behavior distinguishes throwIfNoEntry's default: Node exits
 	// before the final print; returning undefined instead continues and exits zero.

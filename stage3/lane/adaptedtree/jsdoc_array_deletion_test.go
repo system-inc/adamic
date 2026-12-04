@@ -10,7 +10,7 @@ import (
 // internal declarations (#7ez1s16). The adapter probe replays the product's
 // checkpoints and requires an orphaned @internal comment to be refused before
 // any writes. Accepting the orphaned span makes the probe fail.
-func TestJSDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
+func TestJsDocArrayDeletionKeepsLocalsContainer(test *testing.T) {
 	test.Parallel()
 	modules, absolutePathError := filepath.Abs(filepath.Join(repositoryFromLane, "stage3/api/node_modules"))
 	if absolutePathError != nil {

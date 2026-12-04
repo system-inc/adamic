@@ -13,7 +13,7 @@ import (
 // Node writes it, through readSync and closeSync (node_fs_file.c) and Buffer.allocUnsafe (node_buffer.c), #n6hgpm0.
 // TestReviewProgramsAgreeWithNode runs it natively, on the JavaScript backend and in release; this runs it as a `WASI`
 // command under node:wasi and logs each row it writes.
-func TestNumberReceivedOnWASI(test *testing.T) {
+func TestNumberReceivedOnWasi(test *testing.T) {
 	test.Parallel()
 	if os.Getenv("ADAMIC_ORACLE_WASI") != "1" {
 		test.Skip("set ADAMIC_ORACLE_WASI=1")

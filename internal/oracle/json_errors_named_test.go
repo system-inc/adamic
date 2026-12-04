@@ -13,7 +13,7 @@ const jsonNamedErrorsFixture = "internal/oracle/testdata/json_errors_named/named
 
 // Restoring Object.assign(new Error(message), {name}) reds type_error,
 // range_error and library_type_error. The library row reaches toPrimitiveTypeError.
-func TestJSONNamedErrorsJavaScript(test *testing.T) {
+func TestJsonNamedErrorsJavaScript(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
 	if absolutePathError != nil {
@@ -62,7 +62,7 @@ func TestJSONNamedErrorsJavaScript(test *testing.T) {
 	}
 }
 
-func TestJSONNamedErrorsNativeStop(test *testing.T) {
+func TestJsonNamedErrorsNativeStop(test *testing.T) {
 	test.Parallel()
 	path, absolutePathError := filepath.Abs(filepath.Join(repository, jsonNamedErrorsFixture))
 	if absolutePathError != nil {

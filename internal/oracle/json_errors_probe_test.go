@@ -9,7 +9,7 @@ import (
 
 // The ruled guard needs every other own-enumerability road closed too. Both backends use this
 // lowering pass; an admitted road here needs a new representation proof before either may run it.
-func TestJSONErrorEnumerableRoadsRefuse(test *testing.T) {
+func TestJsonErrorEnumerableRoadsRefuse(test *testing.T) {
 	test.Parallel()
 	for _, probe := range []struct{ name, body, stdout, refusal string }{
 		{

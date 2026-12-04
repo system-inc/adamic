@@ -97,7 +97,7 @@ func runJSONDecodeShard(test *testing.T, shard int) {
 		})
 	}
 }
-func TestJSONDecodeRefusals(test *testing.T) {
+func TestJsonDecodeRefusals(test *testing.T) {
 	test.Parallel()
 	cases := []struct{ name, source, want string }{
 		{"missing", "decodeJson('1');", "name the type: decodeJson<YourType>(text)"},

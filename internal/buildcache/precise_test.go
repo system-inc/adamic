@@ -2751,7 +2751,7 @@ func TestAMachineFileThroughALinkIsKeyedAsItself(test *testing.T) {
 // box's Windows version, which no key names (#6eexfyv). Only a look at it is keyed, as a system path. Mutant: the
 // library opened keyed as a system file.
 // Not parallel: newRig.
-func TestABuildThatOpensWSLsDriverRefuses(test *testing.T) {
+func TestABuildThatOpensWslsDriverRefuses(test *testing.T) {
 	rig := newRig(test)
 	Product(test, port, building("built"))
 	build := rig.built(test)["port"]
