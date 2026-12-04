@@ -86,6 +86,22 @@ export function readTextFile(path) {
 	}
 }
 
+// readBinaryFile reads a file as Node's readFileSync(path) does, and hands its bytes over as a plain
+// Uint8Array, not a Buffer: a Buffer's slice shares memory where a Uint8Array's copies, so a Buffer
+// would let a program tell this backend from the native one by a method it can call. The array is
+// built by copying, so it owns an exact ArrayBuffer of its own where readFileSync's Buffer, for a
+// small file, is a view into Node's shared pool. A failure is readTextFile's, in the same words, and
+// a file past Node's 2 GiB limit throws `ERR_FS_FILE_TOO_LARGE`, a code `failure` doesn't name, so
+// its reason is 'failed' (input.c).
+export function readBinaryFile(path) {
+	try {
+		const buffer = readFileSync(path);
+		return { kind: 'Ok', bytes: new Uint8Array(buffer) };
+	} catch (error) {
+		return { kind: 'Error', message: `cannot read ${path}: ${failure(error.code, false)}` };
+	}
+}
+
 // writeTextFile writes a file as Node's writeFileSync(path, text) does: made if it isn't there,
 // emptied if it is, the text as UTF-8 with a lone surrogate written as U+FFFD.
 export function writeTextFile(path, text) {

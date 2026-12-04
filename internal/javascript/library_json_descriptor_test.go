@@ -20,7 +20,7 @@ func TestJSONDescriptorsBuiltOnce(t *testing.T) {
 		ir.WriteLine{Value: ir.JSONDecode{Text: ir.StringConstant{Index: 1}, Schema: text}},
 	}}
 	// A platform witness checks object identity across decode/encode calls.
-	runtime := "const seen=new Set(); const visit=(v,s)=>{const before=seen.has(s);seen.add(s);return before?'same':'new';}; export const decodeJson=visit,encodeJson=visit; export const fileStatus=()=>{},panic=()=>{},programArguments=()=>{},readDirectory=()=>{},readTextFile=()=>{},utf8At=()=>{},utf8Length=()=>{},writeTextFile=()=>{};"
+	runtime := "const seen=new Set(); const visit=(v,s)=>{const before=seen.has(s);seen.add(s);return before?'same':'new';}; export const decodeJson=visit,encodeJson=visit; export const fileStatus=()=>{},panic=()=>{},programArguments=()=>{},readBinaryFile=()=>{},readDirectory=()=>{},readTextFile=()=>{},utf8At=()=>{},utf8Length=()=>{},writeTextFile=()=>{};"
 	output := strings.Replace(JavaScript(program), "from 'adamic'", "from "+quote("data:text/javascript,"+runtime), 1)
 	if strings.Count(output, "const adamicJsonSchema_") != 2 || strings.Count(output, `{"nodes":`) != 2 {
 		t.Fatalf("schemas not deduplicated:\n%s", output)

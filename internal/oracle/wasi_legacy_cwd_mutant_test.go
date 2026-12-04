@@ -61,7 +61,7 @@ int main(void) {
 		t.Fatal("legacy cwd mutant anchor changed")
 	}
 	implementation = strings.Replace(implementation, anchor, "(void)0;", 1)
-	for _, name := range []string{"adamic_decode_utf8", "adamic_arguments_save", "adamic_program_arguments", "adamic_read_text_file", "adamic_write_text_file", "adamic_path_bytes"} {
+	for _, name := range []string{"adamic_decode_utf8", "adamic_arguments_save", "adamic_program_arguments", "adamic_read_text_file", "adamic_read_binary_file", "adamic_write_text_file", "adamic_path_bytes"} {
 		implementation = strings.ReplaceAll(implementation, name, "mutant_"+name)
 		code = strings.ReplaceAll(code, name, "mutant_"+name)
 	}

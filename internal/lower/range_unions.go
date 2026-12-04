@@ -93,7 +93,7 @@ func rangeUnionOf(expression ir.Expression) rangeUnion {
 		ir.MapDelete, ir.MapEntries, ir.MapForEach, ir.MapGet, ir.MapHas, ir.MapKeys, ir.MapNew, ir.MapSet,
 		ir.MapSize, ir.MapValues, ir.MathCall, ir.MaybeOf, ir.MaybeToString, ir.NodeBufferCall, ir.NodeFSFile,
 		ir.NodeHostCall, ir.NumberCall, ir.NumberFormat, ir.NumberToString, ir.ParallelMap, ir.PhantomMember,
-		ir.PlaceholderUse, ir.ProcessCall, ir.PromiseValue, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall,
+		ir.PlaceholderUse, ir.ProcessCall, ir.PromiseValue, ir.ReadBinaryFile, ir.ReadDirectory, ir.ReadTextFile, ir.RecordCall,
 		ir.RecordCoalesce, ir.RegExpCall, ir.RegExpGroup, ir.RegExpNew, ir.RegExpProperty, ir.SetAdd, ir.SetNew,
 		ir.SetValues, ir.StringCall, ir.StringFromCodes, ir.StringIndex, ir.StringIterator, ir.StringLength,
 		ir.ToFixed, ir.Trim, ir.Truthy, ir.TypedArrayFill, ir.TypedArrayNew, ir.TypedArraySet, ir.TypedArraySort,

@@ -18,7 +18,7 @@ func TestInertFailsClosedOnAMadeUpExpression(t *testing.T) {
 	if Inert(madeUpExpression{}) {
 		t.Fatal("a made-up expression is inert; Inert's default must be closed")
 	}
-	for _, expression := range []Expression{Call{}, CallClosure{}, GeneratorNext{}, Await{}, Yield{}, DynamicKeyedProperty{}, ReadTextFile{}, NodeFSFile{}} {
+	for _, expression := range []Expression{Call{}, CallClosure{}, GeneratorNext{}, Await{}, Yield{}, DynamicKeyedProperty{}, ReadTextFile{}, ReadBinaryFile{}, NodeFSFile{}} {
 		if Inert(expression) {
 			t.Errorf("%T is inert, but it runs program code or reaches the host", expression)
 		}

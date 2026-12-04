@@ -16,7 +16,7 @@ import (
 func TestInputSpreadCoverage(t *testing.T) {
 	t.Parallel()
 	paths, err := filepath.Glob("testdata/input-spread/*.a")
-	if err != nil || len(paths) != 47 {
+	if err != nil || len(paths) != 53 {
 		t.Fatalf("fixtures: %d, %v", len(paths), err)
 	}
 	for _, path := range paths {

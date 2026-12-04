@@ -140,6 +140,7 @@ var hostShapeTable = []hostShapeRow{
 	{file: hostShapeRuntime + "foreign.c", name: "foreign_shape", verdict: hostShapeUnreachable, refusal: "apple_object.a", refused: appleRefusal},
 	{file: hostShapeRuntime + "input.c", name: "ok_shape", verdict: hostShapePlain, answer: plainFixture, row: "show('read', "},
 	{file: hostShapeRuntime + "input.c", name: "error_shape", verdict: hostShapePlain, answer: plainFixture, row: "show('read error', "},
+	{file: hostShapeRuntime + "input.c", name: "binary_shape", verdict: hostShapePlain, answer: plainFixture, row: "show('read bytes', "},
 	{file: hostShapeRuntime + "input.c", name: "written_shape", verdict: hostShapePlain, answer: plainFixture, row: "show('written', "},
 	{file: hostShapeRuntime + "json_decode.c", scope: "make_object", verdict: hostShapePlain, answer: "prototype_decoded.a", row: "propertyOf(point.value, 'constructor')"},
 	{file: hostShapeRuntime + "json_decode.c", scope: "struct decode_shape_entry", name: "shape", verdict: hostShapePlain, answer: "prototype_decoded.a", row: "propertyOf(point.value, 'constructor')"},
