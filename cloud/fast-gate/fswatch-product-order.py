@@ -10,14 +10,14 @@ path = root / 'cloud/fast-gate/product-order.json'
 order = json.loads(path.read_text())
 assert order['version'] == 1
 for key in list(order['waits']):
-    if key.startswith(('internal/native TestProduct_FSWatch', 'internal/oracle TestProduct_FSWatch')):
+    if key.startswith(('internal/native TestProduct_FsWatch', 'internal/oracle TestProduct_FsWatch')):
         del order['waits'][key]
 sets_source = (root / 'internal/native/runtimeproducts/runtimeproducts.go').read_text()
 groups = int(re.search(r'const Groups = (\d+)', sets_source)[1])
 for package, filename in [('internal/native', 'fswatch_test.go'),
                           ('internal/oracle', 'library_node_watch_test.go')]:
     source = (root / package / filename).read_text()
-    names = re.findall(r'^func (TestProduct_FSWatch\w+)\(', source, re.M)
+    names = re.findall(r'^func (TestProduct_FsWatch\w+)\(', source, re.M)
     if not names:
         raise SystemExit('no fs.watch products in ' + filename)
     for name in names:
