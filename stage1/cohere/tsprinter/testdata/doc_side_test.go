@@ -17,19 +17,19 @@ func TestAdamicDocuments(t *testing.T) {
 		t.Fatal("missing output directory")
 	}
 	random := rand.New(rand.NewSource(20261001))
-	cases := []printCase{}
+	cases := []adamicPrintCase{}
 	options := []Options{}
 	for index := 0; index < 5000; index++ {
 		generator := &specGenerator{random: random}
 		opt := Options{PrintWidth: 8 + random.Intn(40), TabWidth: []int{2, 4}[random.Intn(2)], UseTabs: random.Intn(4) == 0}
 		options = append(options, opt)
-		cases = append(cases, printCase{Spec: generator.node(), Options: &upstreamPrintOptions{PrintWidth: opt.PrintWidth, TabWidth: opt.TabWidth, UseTabs: opt.UseTabs}})
+		cases = append(cases, adamicPrintCase{Spec: generator.node(), Options: &upstreamPrintOptions{PrintWidth: opt.PrintWidth, TabWidth: opt.TabWidth, UseTabs: opt.UseTabs}})
 	}
 	specs, boundaries := boundaryCases()
 	for index, shape := range specs {
 		opt := boundaries[index]
 		options = append(options, opt)
-		cases = append(cases, printCase{Spec: shape, Options: &upstreamPrintOptions{PrintWidth: opt.PrintWidth, TabWidth: opt.TabWidth, UseTabs: opt.UseTabs}})
+		cases = append(cases, adamicPrintCase{Spec: shape, Options: &upstreamPrintOptions{PrintWidth: opt.PrintWidth, TabWidth: opt.TabWidth, UseTabs: opt.UseTabs}})
 	}
 	var protocol, answers strings.Builder
 	escape := strings.NewReplacer("\\", "\\\\", "\n", "\\n", "\r", "\\r", "\t", "\\t")
@@ -85,6 +85,45 @@ func TestAdamicDocuments(t *testing.T) {
 	}
 	t.Logf("%d docs", len(cases))
 }
+
+// adamicPrintCase is a doc and its options as docs.json holds them for testdata/doc.mjs, which builds each doc with
+// upstream's own builders. It is cohere 5360753e's printCase (internal/format/doc/printer_test.go), which cohere
+// deleted with its live differential, and it writes its spec under the short names that printCase's spec carried
+// there and doc.mjs reads, since cohere's spec no longer names its fields for JSON.
+type adamicPrintCase struct {
+	Spec    *spec
+	Options *upstreamPrintOptions
+}
+
+// adamicSpec is a spec under doc.mjs's names.
+type adamicSpec struct {
+	Kind      string        `json:"k"`
+	Text      string        `json:"v,omitempty"`
+	Children  []*adamicSpec `json:"c,omitempty"`
+	Number    int           `json:"n,omitempty"`
+	Flag      bool          `json:"f,omitempty"`
+	Id        string        `json:"id,omitempty"`
+	Reference int           `json:"r,omitempty"`
+}
+
+func adamicSpecOf(node *spec) *adamicSpec {
+	if node == nil {
+		return nil
+	}
+	var children []*adamicSpec
+	for _, child := range node.Children {
+		children = append(children, adamicSpecOf(child))
+	}
+	return &adamicSpec{Kind: node.Kind, Text: node.Text, Children: children, Number: node.Number, Flag: node.Flag, Id: node.Id, Reference: node.Reference}
+}
+
+func (item adamicPrintCase) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Spec    *adamicSpec           `json:"spec"`
+		Options *upstreamPrintOptions `json:"options"`
+	}{adamicSpecOf(item.Spec), item.Options})
+}
+
 func boolInt(value bool) int {
 	if value {
 		return 1
