@@ -139,11 +139,11 @@ func TestNodeStdoutAlias(test *testing.T) {
 		"import process from 'node:process'; function w(s: typeof process.stdout): void { s.write('x'); }",
 	)
 	var ny *NotYet
-	// The field's name carries the checker's internal symbol id, which varies, so it's matched by its parts. The
+	// Which function field the stop names first follows the checker's member order, which TypeScript 4c947079 changed
+	// (captureRejectionSymbol before, clearLine now), so the row holds the stop's shape and not the field. The
 	// error's own words end in " yet", which the NotYet's What doesn't hold.
 	if !errors.As(lowerSourceError, &ny) ||
 		!strings.Contains(ny.What, "a value of type WriteStream & { fd: 1; }, an intersection whose field") ||
-		!strings.Contains(ny.What, "captureRejectionSymbol") ||
 		!strings.Contains(ny.What, "is a function, which its record storage doesn't hold") ||
 		!strings.HasSuffix(ny.Where, ":1:48") {
 		test.Fatalf("a stream-typed parameter must stop at its storage, :1:48, got %v", lowerSourceError)
