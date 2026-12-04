@@ -64,7 +64,7 @@ JSDoc comment/tag parser.
 | Corpus                                          | Identical canonical bytes | Implementations                               |
 | ----------------------------------------------- | ------------------------: | --------------------------------------------- |
 | 77 whole compiler files                         |                44,766,682 | Go, Node, sanitized native and release native |
-| 70 generated whole files                        |                           | Go, Node, sanitized native                    |
+| 72 generated whole files                        |                           | Go, Node, sanitized native                    |
 | Two JSDoc annotation types                      |                       250 | Go, Node, sanitized native                    |
 | Obsolete assert import/export/import-type forms |                     1,021 | Go, Node, sanitized native                    |
 
