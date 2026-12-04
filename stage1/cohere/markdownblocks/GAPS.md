@@ -646,7 +646,7 @@ To record a family again, run its test with `ADAMIC_RECORD_FORK` set to a new or
 and `ADAMIC_FORK_BUNDLES` set to the bundles directory of cohere `5360753e`'s Prettier fork
 (`standalone.js` and its seven plugins). The recorder digests those eight bundles as cohere's
 `prettier.DigestBundles` did and refuses any whose digest isn't `61573b94`, so the answers always
-come from that fork, version 3.9.6, which the adapters in `testdata` check as well. The family's
+come from that fork, Prettier 3.9.6. The family's
 answers are written to `<ADAMIC_RECORD_FORK>/<family>/`, to be copied over the committed
 recording; run the test again without either variable to hold Go and the port to them.
 
