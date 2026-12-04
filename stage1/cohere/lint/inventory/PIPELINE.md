@@ -666,7 +666,7 @@ Already observed ports are excluded from the following new-work queues. Ready me
 
 ## Measurement boundaries
 
-Compiler: 77 named files, 0 parse exclusions. Repository: 8859 tracked source files including deliberate negative fixtures, 3 parse exclusions.
+Compiler: 77 named files, 0 parse exclusions. Repository: 8891 tracked source files including deliberate negative fixtures, 3 parse exclusions.
 
 Frequency is potential Go rule-API diagnostics under default/nil options and synthetic strict configuration, not the current repository lint gate. Failed rule runs and unavailable .a checker answers invalidate the whole per-rule count. Tailwind fixture/corpus tests failed for unavailable local theme repositories; their captured case counts are partial. This is useful prioritization evidence, not full fixture or native parity certification.
 

@@ -1,6 +1,6 @@
 {
   "count": 1689,
-  "sha256": "94352c5b6b51dc5c33bd5670e4ff786c4a24cb6bb6e03ef4d5a97e4048723e0d",
+  "sha256": "ff2871f5388545a555677109a260d715cfafb46641acbcc06256b516ed8f37ba",
   "groups": {
     "TypeScript": {
       "count": 217,
@@ -8,7 +8,7 @@
     },
     "cohere": {
       "count": 1420,
-      "sha256": "288f047f4c39c879975693e2d012b5923379957b6584c2fba2cf3d1607286bd2"
+      "sha256": "517241ef8f10427a937e1e991f03b75f97e188c4d2043f98fcf096c7d61af44a"
     },
     "generated": {
       "count": 34,
@@ -26,11 +26,11 @@
     },
     {
       "path": "cohere/documentation/data/Cohere.schema.json",
-      "sha256": "6fbd415377a85d3b517f6f550b6d73e57d3f5663ea7897126bd9f56e7fd4c6ae"
+      "sha256": "cf71c39af32561d8720671cbef7e7405c3f7313d58849a85fe51e6b9ce424136"
     },
     {
       "path": "cohere/documentation/data/NexusCohere.schema.json",
-      "sha256": "0b4c21ab742b173320d299c9dd8dcaa8823c951b7b7ffd1c6f77338a5ba95d77"
+      "sha256": "fc21f63cabeb0d66f7d7a91567b0461a5a0db7e45f0a104debf00b7e3403e71b"
     },
     {
       "path": "cohere/documentation/data/benchmarks.json",
@@ -6546,15 +6546,15 @@
     },
     {
       "path": "cohere/schema/Cohere.schema.json",
-      "sha256": "6fbd415377a85d3b517f6f550b6d73e57d3f5663ea7897126bd9f56e7fd4c6ae"
+      "sha256": "cf71c39af32561d8720671cbef7e7405c3f7313d58849a85fe51e6b9ce424136"
     },
     {
       "path": "cohere/schema/CohereOutput.schema.json",
-      "sha256": "727185723e89de29131e70ad6f4a984b4b7456cf305e32037721c33803b3951f"
+      "sha256": "1b3df684dc0b5f23f53ba0b22807ee5b696755a54335bd84d514805e243d2713"
     },
     {
       "path": "cohere/schema/NexusCohere.schema.json",
-      "sha256": "0b4c21ab742b173320d299c9dd8dcaa8823c951b7b7ffd1c6f77338a5ba95d77"
+      "sha256": "fc21f63cabeb0d66f7d7a91567b0461a5a0db7e45f0a104debf00b7e3403e71b"
     },
     {
       "path": "cohere/swift_language/HouseRuleVerdicts.json",
