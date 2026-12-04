@@ -20,10 +20,35 @@ import (
 	"github.com/system-inc/adamic/internal/javascript"
 	"github.com/system-inc/adamic/internal/native"
 	"github.com/system-inc/adamic/internal/native_runtime"
+	"github.com/system-inc/adamic/stage1/cohere/forkanswers"
 	"github.com/system-inc/adamic/stage1/cohere/markdownblocks/oracles"
 )
 
 const testMdastMalformedEventsShards = 3
+
+// malformedEventsForkAnswers holds the messages cohere's Prettier fork's mdast compiler refused each malformed event
+// list with, relative to stage1/cohere/markdownblocks, beside the other recordings in oracles/testdata. With
+// ADAMIC_RECORD_FORK set to a directory, TestMdastMalformedEventsUnion asks the fork in ADAMIC_FORK_BUNDLES instead and
+// records its answers into the directory's malformed_events, to be committed here.
+const malformedEventsForkAnswers = "oracles/testdata/forkanswers/malformed_events"
+
+// malformedEventsForkOptions is what mdast_library.mjs asks the fork about each case, the options part of every
+// answer's key. The driver builds the case's event list from its name.
+const malformedEventsForkOptions = "mdast_library.mjs --error: the markdown bundle's mdast compiler on the event " +
+	"list the case names, and the message it throws"
+
+// malformedEventsForkMessages is each case's message from the fork, as GAPS.md retains it: Go's, with the token's
+// position beside its name.
+var malformedEventsForkMessages = map[string]string{
+	"unclosed": "Cannot close document, a token (`paragraph`, 1:1-1:1) is still open",
+	"not-open": "Cannot close `paragraph` (1:1-1:1): it’s not open",
+	"mismatch": "Cannot close `strong` (1:1-1:1): a different token (`paragraph`, 1:1-1:1) is open",
+}
+
+// malformedEventsForkCase is the case the fork's refusal of the malformed list name is recorded as, and its question.
+func malformedEventsForkCase(name string) (string, forkanswers.Question) {
+	return "error/" + name, forkanswers.Question{Options: malformedEventsForkOptions, Input: name}
+}
 
 // The error modes are a pinned corpus, one case per contiguous shard.
 func malformedEventsEnumeration(test *testing.T) [][]string {
@@ -169,6 +194,57 @@ func TestMdastMalformedEventsUnion(test *testing.T) {
 	if len(declarations) != len(shards) {
 		test.Fatal("top-level shard declaration count")
 	}
+	// The fork's recording answers every case, and nothing else, so a case added, dropped or renamed fails here.
+	var names []string
+	asked := map[string]forkanswers.Question{}
+	for _, cases := range shards {
+		for _, name := range cases {
+			names = append(names, name)
+			caseName, question := malformedEventsForkCase(name)
+			asked[caseName] = question
+		}
+	}
+	if directory := os.Getenv("ADAMIC_RECORD_FORK"); directory != "" {
+		malformedEventsRecordFork(test, names, filepath.Join(directory, "malformed_events"))
+		return
+	}
+	forkanswers.Open(test, malformedEventsForkAnswers).RequireExactly(asked)
+}
+
+// malformedEventsRecordFork asks the fork's bundles in ADAMIC_FORK_BUNDLES to compile each malformed list of names,
+// through mdast_library.mjs, and records the message each is refused with into directory, which must be new.
+func malformedEventsRecordFork(test *testing.T, names []string, directory string) {
+	test.Helper()
+	bundles := os.Getenv("ADAMIC_FORK_BUNDLES")
+	if bundles == "" {
+		test.Fatal("ADAMIC_RECORD_FORK records the fork's answers, and ADAMIC_FORK_BUNDLES names no bundles to ask")
+	}
+	recorder, recorderError := forkanswers.NewRecorder(directory, bundles)
+	if recorderError != nil {
+		test.Fatal(recorderError)
+	}
+	for _, name := range names {
+		result := execute(test, nil, "node", "testdata/mdast_library.mjs", bundles, "--error", name)
+		clean(test, "the fork's mdast compiler on "+name, result)
+		// The driver prints the message the compiler throws, a line, and "no error" when it throws none.
+		message, printed := strings.CutSuffix(string(result.stdout), "\n")
+		if !printed || message == "" || message == "no error" || strings.Contains(message, "\n") {
+			test.Fatalf(
+				"mdast_library.mjs --error %s printed %q, and the fork refuses each malformed list",
+				name,
+				result.stdout,
+			)
+		}
+		caseName, question := malformedEventsForkCase(name)
+		recordError := recorder.Record("errors", caseName, question, forkanswers.Refusal(message))
+		if recordError != nil {
+			test.Fatal(recordError)
+		}
+	}
+	if writeError := recorder.Write(); writeError != nil {
+		test.Fatal(writeError)
+	}
+	test.Logf("recorded the fork's refusals of %d malformed lists into %s", len(names), directory)
 }
 
 func malformedEventsSelectedCases(test *testing.T) []string {
@@ -182,7 +258,7 @@ func malformedEventsSelectedCases(test *testing.T) []string {
 	return nil
 }
 
-type malformedEventsProductSet struct{ goBinary, main, fork, nativeBinary, javascriptPath string }
+type malformedEventsProductSet struct{ goBinary, main, nativeBinary, javascriptPath string }
 
 var malformedEventsOnce sync.Once
 var malformedEventsShared malformedEventsProductSet
@@ -194,28 +270,26 @@ func malformedEventsRun(test *testing.T) {
 	test.Cleanup(func() { markdownMemory.release(1) })
 	deadlineContext, finish := malformedEventsDeadline(test, test.Name())
 	defer finish()
-	goBinary, main, fork := products.goBinary, products.main, products.fork
+	goBinary, main := products.goBinary, products.main
 	nativeBinary, javascriptPath := products.nativeBinary, products.javascriptPath
+	recording := forkanswers.Open(test, malformedEventsForkAnswers)
 	for _, name := range malformedEventsSelectedCases(test) {
 		truth := malformedEventsExecute(test, deadlineContext, nil, goBinary, "--error", name)
 		clean(test, "Go error as value", truth)
-		original := malformedEventsExecute(
-			test,
-			deadlineContext,
-			nil,
-			"node",
-			"testdata/mdast_library.mjs",
-			fork,
-			"--error",
-			name,
-		)
-		clean(test, "fork error as value", original)
-		forkMessages := map[string]string{
-			"unclosed": "Cannot close document, a token (`paragraph`, 1:1-1:1) is still open\n",
-			"not-open": "Cannot close `paragraph` (1:1-1:1): it’s not open\n",
-			"mismatch": "Cannot close `strong` (1:1-1:1): a different token (`paragraph`, 1:1-1:1) is open\n",
+		caseName, question := malformedEventsForkCase(name)
+		original, recorded := recording.Answer(caseName, question)
+		if !recorded {
+			// Answer has failed the test already, naming the case.
+			test.FailNow()
 		}
-		equal(test, "retained fork diagnostic", original.stdout, []byte(forkMessages[name]))
+		if !original.IsRefusal() || *original.Error != malformedEventsForkMessages[name] {
+			test.Fatalf(
+				"%s: the fork's recorded diagnostic is %s, and GAPS.md retains %q",
+				caseName,
+				original,
+				malformedEventsForkMessages[name],
+			)
+		}
 
 		cases := "gaps/event_" + name + ".txt"
 
@@ -288,7 +362,7 @@ func malformedEventsRun(test *testing.T) {
 		if bytes.Equal(mutant.stderr, []byte("adamic: panic: "+string(truth.stdout))) {
 			test.Fatal("error mutant survived")
 		}
-		test.Logf("stderr-only message mutant caught; Go=%q fork=%q", truth.stdout, original.stdout)
+		test.Logf("stderr-only message mutant caught; Go=%q fork=%q", truth.stdout, *original.Error)
 		test.Logf("%s", truth.stdout)
 	}
 }
@@ -309,19 +383,14 @@ func malformedEventsSharedSetup(test *testing.T) malformedEventsProductSet {
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
-		cohere := filepath.Join(root, "cohere")
 		goDirectory := malformedEventsGoProduct(test, setupContext, root)
 		goBinary := filepath.Join(goDirectory, "go-errors")
-		fork := os.Getenv("ADAMIC_MARKDOWNBLOCKS_FORK")
-		if fork == "" {
-			fork = filepath.Join(cohere, "internal/format/prettier/bundles")
-		}
 		main, absolutePathError := filepath.Abs("testdata/mdast_probe.ts")
 		if absolutePathError != nil {
 			test.Fatal(absolutePathError)
 		}
 		nativeBinary, javascriptPath := malformedEventsProducts(test, setupContext, main)
-		malformedEventsShared = malformedEventsProductSet{goBinary, main, fork, nativeBinary, javascriptPath}
+		malformedEventsShared = malformedEventsProductSet{goBinary, main, nativeBinary, javascriptPath}
 	})
 
 	if malformedEventsShared.goBinary == "" {
