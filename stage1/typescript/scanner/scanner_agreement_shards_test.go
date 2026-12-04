@@ -362,6 +362,9 @@ func askedCorpus(test *testing.T) corpus {
 		"/*x",
 		"//x",
 		"<<<<<<< ours\na\n=======\nb\n>>>>>>> theirs",
+		// A conflict marker starts a line only when the character just before it is a line break.
+		"\u2028<<<<<<< x",
+		"\nab<<<<<<< x",
 		"`a${b}c${d}e`",
 		"`a\r\nb`",
 	} {
