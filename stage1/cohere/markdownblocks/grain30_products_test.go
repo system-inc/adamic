@@ -153,7 +153,7 @@ func grainProduct(test *testing.T, name, target string) grainProducts {
 // names the C and C++ compilers that environment gives go, and the C compiler by its report: the caller's CC and CXX
 // are empty on a box where go runs clang. The other variables pass to go as the caller set them.
 func grainGoInputs(name string, compilers markdownCompilers) buildcache.Inputs {
-	return oracles.GrainGoProductInputs(name, compilers.c, compilers.cPlusPlus, compilers.report)
+	return oracles.GrainGoProductInputs(name, compilers.cCompiler, compilers.cPlusPlus, compilers.report)
 }
 
 func grainOwn(test *testing.T) func() {

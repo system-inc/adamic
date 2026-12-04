@@ -9,42 +9,42 @@ import (
 
 func TestProduct_CssParserPostCssAnswers_0(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 0)
+	ParserPostCssAnswers(test, 0)
 }
 
 func TestProduct_CssParserPostCssAnswers_1(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 1)
+	ParserPostCssAnswers(test, 1)
 }
 
 func TestProduct_CssParserPostCssAnswers_2(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 2)
+	ParserPostCssAnswers(test, 2)
 }
 
 func TestProduct_CssParserPostCssAnswers_3(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 3)
+	ParserPostCssAnswers(test, 3)
 }
 
 func TestProduct_CssParserPostCssAnswers_4(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 4)
+	ParserPostCssAnswers(test, 4)
 }
 
 func TestProduct_CssParserPostCssAnswers_5(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 5)
+	ParserPostCssAnswers(test, 5)
 }
 
 func TestProduct_CssParserPostCssAnswers_6(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 6)
+	ParserPostCssAnswers(test, 6)
 }
 
 func TestProduct_CssParserPostCssAnswers_7(test *testing.T) {
 	test.Parallel()
-	ParserPostCSSAnswers(test, 7)
+	ParserPostCssAnswers(test, 7)
 }
 
 func TestProduct_CssPrinterParserOracle(test *testing.T) {

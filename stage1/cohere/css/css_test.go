@@ -266,7 +266,7 @@ func prepareThePortParsesAsGoCohereDoesSetup(test *testing.T) {
 					if library == "" {
 						test.Skip("set ADAMIC_CSS_LIBRARY to the pinned npm scratch directory")
 					}
-					postCss := oracles.CachedPostCSSAnswers(test, script, library, shardCases, libraryIdentity)
+					postCss := oracles.CachedPostCssAnswers(test, script, library, shardCases, libraryIdentity)
 					slice := make([]string, len(unit.Cases))
 					for position, index := range unit.Cases {
 						slice[position] = corpus.Inputs[index]

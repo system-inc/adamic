@@ -29,11 +29,11 @@ func cssParserReleaseMutant(test *testing.T) string {
 	options := native_runtime.Options{Sanitize: true}
 	dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
 		Name:      "parser release mutant sanitized",
-		Files:     []string{program.c, repository + "/internal/native", repository + "/go.mod"},
+		Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 		Flags:     append(native_runtime.Flags(options), "mutation=adamic_release dropped"),
 		Toolchain: buildcache.CompilerReport("clang"),
 	}, func(dir string) error {
-		source, readError := os.ReadFile(program.c)
+		source, readError := os.ReadFile(program.cFile)
 		if readError != nil {
 			return readError
 		}

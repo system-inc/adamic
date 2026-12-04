@@ -17,7 +17,7 @@ import (
 
 // Opt-in immutable artifacts let profiling and comparison share the same source.
 // Not parallel: writes artifacts and binaries in the fixed ADAMIC_CSS_PROFILE_DIR directory.
-func TestCSSProfileArtifacts(test *testing.T) {
+func TestCssProfileArtifacts(test *testing.T) {
 	directory := os.Getenv("ADAMIC_CSS_PROFILE_DIR")
 	if directory == "" {
 		test.Skip("set ADAMIC_CSS_PROFILE_DIR")

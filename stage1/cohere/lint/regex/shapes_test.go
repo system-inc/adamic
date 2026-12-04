@@ -21,13 +21,13 @@ import (
 // hashes to (gate.go's owner), so every shard still checks the whole table's coverage and compares only its own rows.
 const shapeFixtureShards = 16
 
-func shapeFixtureRows(test *testing.T) []struct{ ID string } {
+func shapeFixtureRows(test *testing.T) []struct{ Id string } {
 	test.Helper()
 	data, readError := os.ReadFile("table.json")
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var rows []struct{ ID string }
+	var rows []struct{ Id string }
 	if decodeError := json.Unmarshal(data, &rows); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -125,15 +125,15 @@ func TestShapeFixturesUnion(test *testing.T) {
 		}
 	}
 	for _, row := range rows {
-		if len(owners[row.ID]) != 1 {
-			test.Fatalf("%s owned by shards %v", row.ID, owners[row.ID])
+		if len(owners[row.Id]) != 1 {
+			test.Fatalf("%s owned by shards %v", row.Id, owners[row.Id])
 		}
 	}
 	if ran != len(rows) || len(owners) != len(rows) {
 		test.Fatalf("shards ran %d rows, %d distinct, of %d", ran, len(owners), len(rows))
 	}
 	test.Logf("union: %d rows, each owned by exactly one of %d shards", len(rows), shapeFixtureShards)
-	planted := rows[len(rows)-1].ID
+	planted := rows[len(rows)-1].Id
 	caught := 0
 	for index := 0; index < shapeFixtureShards; index++ {
 		output, invokeShapesGateError := invokeShapesGate(
@@ -173,22 +173,22 @@ func TestShapeFixtureControls(test *testing.T) {
 	binary := shapesGate(test)
 	first := -1
 	for index := 0; index < shapeFixtureShards && first < 0; index++ {
-		if slices.Contains(shapeFixtureOwned(test, binary, len(rows), index), rows[0].ID) {
+		if slices.Contains(shapeFixtureOwned(test, binary, len(rows), index), rows[0].Id) {
 			first = index
 		}
 	}
 	if first < 0 {
-		test.Fatalf("no shard owns %s", rows[0].ID)
+		test.Fatalf("no shard owns %s", rows[0].Id)
 	}
 	shard := fmt.Sprintf("%d/%d", first, shapeFixtureShards)
 	test.Run("one-character-translation-mutant", func(test *testing.T) {
 		test.Parallel()
 		output, invokeShapesGateError := invokeShapesGate(test, binary, "-mutant", "-shard", shard)
 		if invokeShapesGateError == nil ||
-			!strings.Contains(string(output), rows[0].ID+": source Node fixture mismatch") {
+			!strings.Contains(string(output), rows[0].Id+": source Node fixture mismatch") {
 			test.Fatalf("mutant escaped or failed outside comparison: %v\n%s", invokeShapesGateError, output)
 		}
-		test.Logf("one-character mutant caught by fixture comparison: %s", rows[0].ID)
+		test.Logf("one-character mutant caught by fixture comparison: %s", rows[0].Id)
 	})
 	test.Run("forced-native-transition", func(test *testing.T) {
 		test.Parallel()

@@ -33,7 +33,7 @@ func TestTsPrinterCachedMetadataRelocation(test *testing.T) {
 	if writeError := os.WriteFile(product+"/coverage.json", report, 0o644); writeError != nil {
 		test.Fatal(writeError)
 	}
-	if tsPrinterRewriteMetadataError := oracles.TSPrinterRewriteMetadata(
+	if tsPrinterRewriteMetadataError := oracles.TsPrinterRewriteMetadata(
 		product,
 		first,
 		"",
@@ -54,7 +54,7 @@ func TestTsPrinterCachedMetadataRelocation(test *testing.T) {
 			test.Fatal(writeError)
 		}
 	}
-	if tsPrinterRewriteMetadataError := oracles.TSPrinterRewriteMetadata(
+	if tsPrinterRewriteMetadataError := oracles.TsPrinterRewriteMetadata(
 		copy,
 		second,
 		"",
@@ -82,7 +82,7 @@ func TestTsPrinterCachedMetadataRelocation(test *testing.T) {
 	if !bytes.Equal(unchanged, canonical) {
 		test.Fatal("materialization changed shared product")
 	}
-	if tsPrinterRewriteMetadataError := oracles.TSPrinterRewriteMetadata(
+	if tsPrinterRewriteMetadataError := oracles.TsPrinterRewriteMetadata(
 		copy,
 		second,
 		"",

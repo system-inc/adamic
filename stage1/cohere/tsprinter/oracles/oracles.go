@@ -57,7 +57,7 @@ func EnableProductProduction() {
 
 // tsPrinterPinnedCorpusInputs keys the pinned corpus by its commit and roots: a different pin, or another root, is
 // another product.
-func TSPrinterPinnedCorpusInputs(pin string) buildcache.Inputs {
+func TsPrinterPinnedCorpusInputs(pin string) buildcache.Inputs {
 	return buildcache.Inputs{
 		Name: "tsprinter pinned corpus",
 		Files: []string{
@@ -126,7 +126,7 @@ var pinnedCorpus struct {
 func PinnedCorpusFiles(test *testing.T) []string {
 	test.Helper()
 	pinnedCorpus.once.Do(func() {
-		inputs := oracleInputs(TSPrinterPinnedCorpusInputs(RepositoryCorpusCommit))
+		inputs := oracleInputs(TsPrinterPinnedCorpusInputs(RepositoryCorpusCommit))
 		directory, getError := buildcache.Get(
 			inputs,
 			oracleBuild(inputs.Name, buildTsPrinterPinnedCorpus(inputs, RepositoryCorpusCommit)),
@@ -294,7 +294,7 @@ func DocumentOracle(test *testing.T) string {
 	test.Helper()
 	return goTestOracle(
 		test,
-		"TestProduct_TSPrinterDocumentOracle",
+		"TestProduct_TsPrinterDocumentOracle",
 		"doc.test",
 		"./internal/format/doc",
 		documentOracleArguments(test),
@@ -459,7 +459,7 @@ func tsPrinterOracleProduct(caller *testing.T, root string, files []string, gaps
 			return fmt.Errorf("Go %s corpus: %w\n%s", family, combinedOutputError, output)
 		}
 		caller.Log(string(output))
-		return TSPrinterRewriteMetadata(directory, root, external, true)
+		return TsPrinterRewriteMetadata(directory, root, external, true)
 	})
 	return product
 }
@@ -490,7 +490,7 @@ func tsPrinterOracleOutputs(test *testing.T, root string, files []string, gaps, 
 			test.Fatal(writeError)
 		}
 	}
-	if tsPrinterRewriteMetadataError := TSPrinterRewriteMetadata(
+	if tsPrinterRewriteMetadataError := TsPrinterRewriteMetadata(
 		directory,
 		root,
 		external,
@@ -502,7 +502,7 @@ func tsPrinterOracleOutputs(test *testing.T, root string, files []string, gaps, 
 }
 
 // tsPrinterOracleCorpus is family's Go oracle outputs product over files, once per process: its labels are canonical,
-// repo/ and typescript/ (TSPrinterRewriteMetadata), where tsPrinterOracleOutputs' copy names this checkout's paths.
+// repo/ and typescript/ (TsPrinterRewriteMetadata), where tsPrinterOracleOutputs' copy names this checkout's paths.
 func tsPrinterOracleCorpus(test *testing.T, root string, files []string, gaps, family, oracle string) string {
 	test.Helper()
 	return PrinterGateOnce(
@@ -535,7 +535,7 @@ func outputLabel(label string, roots [][2]string, canonical bool) string {
 
 // Rewrite path metadata alone. Source and Want may contain the same strings,
 // and changing those would silently change the independent oracle's answers.
-func TSPrinterRewriteMetadata(directory, root, external string, canonical bool) error {
+func TsPrinterRewriteMetadata(directory, root, external string, canonical bool) error {
 	path := filepath.Join(directory, "cases.json")
 	data, readError := os.ReadFile(path)
 	if readError != nil {
@@ -1517,7 +1517,7 @@ func PrinterGateGoOracle(test *testing.T) string {
 		}
 		return filepath.Dir(goTestOracle(
 			test,
-			"TestProduct_TSPrinterGoOracle",
+			"TestProduct_TsPrinterGoOracle",
 			"oracle",
 			"./internal/format/javascript",
 			[]string{"-overlay=" + path},
@@ -1774,11 +1774,11 @@ func StatementLibraryHashOnce(test *testing.T) string {
 func statementProduct(test *testing.T, inputs buildcache.Inputs, build func(dir string) error) string {
 	test.Helper()
 	return oracleProduct(test, inputs, func(dir string) error {
-		start, cpu := time.Now(), StatementCPU()
+		start, cpu := time.Now(), StatementCpu()
 		if buildError := build(dir); buildError != nil {
 			return buildError
 		}
-		test.Logf("build %s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCPU()-cpu)
+		test.Logf("build %s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCpu()-cpu)
 		return nil
 	})
 }
@@ -1828,7 +1828,7 @@ func StatementDirectoryHash(test *testing.T, directory string) string {
 }
 
 // Linux accounting includes all reaped descendants (oracle, Node and clang).
-func StatementCPU() float64 {
+func StatementCpu() float64 {
 	var self syscall.Rusage
 	var children syscall.Rusage
 	if getrusageError := syscall.Getrusage(syscall.RUSAGE_SELF, &self); getrusageError != nil {
@@ -2170,7 +2170,7 @@ func statementCorpusBuild(test *testing.T) (string, string, string) {
 		test.Log(string(output))
 		// The oracle labels each case by its file's path here; the product names it repo/ or typescript/ and the path
 		// inside, as the expression outputs do, so a runner reading Workshop's product keys the same cases (#tqrqx60).
-		return TSPrinterRewriteMetadata(dir, root, upstream, true)
+		return TsPrinterRewriteMetadata(dir, root, upstream, true)
 	})
 	directory = product
 	if keep := os.Getenv("ADAMIC_TS_STATEMENT_KEEP"); keep != "" {
@@ -2304,13 +2304,13 @@ func libraryOracle(
 			cases,
 		)
 	}
-	start, cpu := time.Now(), StatementCPU()
+	start, cpu := time.Now(), StatementCpu()
 	directory := buildcache.LeanProductOf(
 		test,
 		buildcache.Handed{Inputs: inputs, Paths: []string{scriptPath, libraryDirectory, held}},
 		libraryOracleBuild,
 	)
-	test.Logf("%s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCPU()-cpu)
+	test.Logf("%s: %.3fs, %.3f CPU s", inputs.Name, time.Since(start).Seconds(), StatementCpu()-cpu)
 	return directory
 }
 
@@ -2336,7 +2336,7 @@ func libraryOracleBuild(handed buildcache.Handed, directory string) error {
 }
 
 // canonicalRoot and canonicalSource stand for the checkout and the TypeScript source in a shards build: a corpus
-// product's labels are already repo/ and typescript/ (TSPrinterRewriteMetadata), and a case's stable key is its path
+// product's labels are already repo/ and typescript/ (TsPrinterRewriteMetadata), and a case's stable key is its path
 // inside either, the same whatever they're spelled as.
 const canonicalRoot, canonicalSource = "/repo", "/typescript"
 
@@ -2466,7 +2466,7 @@ func StatementCorpus(test *testing.T) (string, string, string) {
 	return directory + "/cases.txt", string(answers), directory + "/cases.json"
 }
 
-const TSCCorpusAgreementShards = 8
+const TscCorpusAgreementShards = 8
 
 type tscAgreementFamily struct {
 	Name, Directory                     string
@@ -2474,13 +2474,13 @@ type tscAgreementFamily struct {
 	Source, Backend, Sanitized, Release string
 }
 
-type TSCAgreementData struct{ Families []tscAgreementFamily }
+type TscAgreementData struct{ Families []tscAgreementFamily }
 
 // tscAgreementRecipe are the files whose code makes the corpus product's bytes: its build, the TSC filter, the oracle
 // outputs it asks for and relabels, the oracle it names, the tracked listing of the corpus, and how the oracle runs and
 // its output is captured, all in this package since #2ba0c20. printerGateOnce is only a per-process memo, and the
 // oracle it builds is keyed by its bytes.
-var TSCAgreementRecipe = []string{
+var TscAgreementRecipe = []string{
 	"stage1/cohere/tsprinter/oracles/oracles.go",
 	"stage1/cohere/tsprinter/oracles/expression_gate_units.go",
 	"stage1/cohere/tsprinter/oracles/statement_gate_shards.go",
@@ -2499,24 +2499,24 @@ func tscAgreementInputs(test *testing.T) buildcache.Inputs {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	return TSCAgreementKeyInputs(fmt.Sprintf("%x", sha256.Sum256(oracle)))
+	return TscAgreementKeyInputs(fmt.Sprintf("%x", sha256.Sum256(oracle)))
 }
 
 // tscAgreementKeyInputs is tscAgreementInputs for the oracle whose bytes hash to oracle.
-func TSCAgreementKeyInputs(oracle string) buildcache.Inputs {
+func TscAgreementKeyInputs(oracle string) buildcache.Inputs {
 	return buildcache.Inputs{
 		Name: "TSC agreement corpus v3",
 		Files: append(
 			[]string{"stage3/drivers/tsc/corpus", "stage1/cohere/tsprinter/testdata/notyet.json"},
-			TSCAgreementRecipe...,
+			TscAgreementRecipe...,
 		),
-		Flags:     []string{fmt.Sprint(TSCCorpusAgreementShards), "oracle " + oracle},
+		Flags:     []string{fmt.Sprint(TscCorpusAgreementShards), "oracle " + oracle},
 		Toolchain: []string{runtime.Version(), runtime.GOOS, runtime.GOARCH},
 	}
 }
 
 // Every independently selected leaf can prepare the corpus; no test ordering is required.
-func TSCAgreementPrepare(test *testing.T) string {
+func TscAgreementPrepare(test *testing.T) string {
 	test.Helper()
 	return oracleProduct(test, tscAgreementInputs(test), func(directory string) error {
 		root, absolutePathError := filepath.Abs(Repository)
@@ -2528,7 +2528,7 @@ func TSCAgreementPrepare(test *testing.T) string {
 			return trackedRootFilesError
 		}
 		oracle := tscOracle(test, root)
-		data := TSCAgreementData{}
+		data := TscAgreementData{}
 		for _, statements := range []bool{false, true} {
 			family, entry := "expressions", "main.ts"
 			if statements {

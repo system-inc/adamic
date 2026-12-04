@@ -145,9 +145,10 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 	}
 	for {
 		var listedPackage struct {
-			Directory                                                       string `json:"Dir"`
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, EmbedFiles []string
-			Module                                                          *struct{ GoMod string }
+			Directory                                             string `json:"Dir"`
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, EmbedFiles []string
+			CxxFiles                                              []string `json:"CXXFiles"`
+			Module                                                *struct{ GoMod string }
 		}
 		decodeError := decoder.Decode(&listedPackage)
 		if decodeError == io.EOF {
@@ -160,7 +161,7 @@ func compilationInputs(test *testing.T) buildcache.Inputs {
 			listedPackage.GoFiles,
 			listedPackage.CgoFiles,
 			listedPackage.CFiles,
-			listedPackage.CXXFiles,
+			listedPackage.CxxFiles,
 			listedPackage.HFiles,
 			listedPackage.SFiles,
 			listedPackage.EmbedFiles,

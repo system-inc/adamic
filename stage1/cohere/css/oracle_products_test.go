@@ -10,42 +10,42 @@ import (
 // list. The oracles package owns production; product-order waits for those owners.
 func TestProduct_CssFindsParserPostCssAnswers_0(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 0)
+	oracles.ParserPostCssAnswers(test, 0)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_1(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 1)
+	oracles.ParserPostCssAnswers(test, 1)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_2(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 2)
+	oracles.ParserPostCssAnswers(test, 2)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_3(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 3)
+	oracles.ParserPostCssAnswers(test, 3)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_4(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 4)
+	oracles.ParserPostCssAnswers(test, 4)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_5(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 5)
+	oracles.ParserPostCssAnswers(test, 5)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_6(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 6)
+	oracles.ParserPostCssAnswers(test, 6)
 }
 
 func TestProduct_CssFindsParserPostCssAnswers_7(test *testing.T) {
 	test.Parallel()
-	oracles.ParserPostCSSAnswers(test, 7)
+	oracles.ParserPostCssAnswers(test, 7)
 }
 
 func TestProduct_CssFindsPrinterParserOracle(test *testing.T) {

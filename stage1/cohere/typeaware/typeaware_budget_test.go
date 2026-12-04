@@ -46,11 +46,13 @@ func typeAwareDeadlineWithin(test *testing.T, name string, budget, kill time.Dur
 }
 
 func typeAwareSetup(harness *harness, name string, build func() string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	// Shared setup has no deadline of its own; Loom bounds the whole unit.
 	// A shard starts its unchanged watchdog only after its products are ready.
 	started := time.Now()
-	defer func() { harness.t.Logf("shared-setup product=%s elapsed_s=%.6f", name, time.Since(started).Seconds()) }()
+	defer func() {
+		harness.test.Logf("shared-setup product=%s elapsed_s=%.6f", name, time.Since(started).Seconds())
+	}()
 	return build()
 }
 func typeAwareStage0(harness *harness) string {
@@ -60,7 +62,7 @@ func typeAwareArchive(harness *harness, name string, sanitize bool) string {
 	return typeAwareSetup(harness, name, func() string { return harness.archive(sanitize) })
 }
 func typeAwareMutantArchive(harness *harness, name string) string {
-	return typeAwareSetup(harness, name+"-checker", func() string { return checkerMutantArchive(harness.t, name) })
+	return typeAwareSetup(harness, name+"-checker", func() string { return checkerMutantArchive(harness.test, name) })
 }
 func typeAwareBuild(harness *harness, stage0, name, entry, archive string, sanitize bool) string {
 	return typeAwareSetup(harness, name, func() string { return harness.build(stage0, name, entry, archive, sanitize) })
@@ -77,7 +79,7 @@ func typeAwareMutant(harness *harness, archive, entry, name, relative, from, to 
 		if filepath.Base(entry) == "sharded_suite.ts" {
 			data, readError := os.ReadFile(entry)
 			if readError != nil {
-				harness.t.Fatal(readError)
+				harness.test.Fatal(readError)
 			}
 			driver := strings.ReplaceAll(
 				string(data),

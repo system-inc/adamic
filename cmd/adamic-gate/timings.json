@@ -2598,7 +2598,7 @@
     "github.com/system-inc/adamic/stage1/cohere/css::TestCSSPrinterBoundaryProofs": 1.64,
     "github.com/system-inc/adamic/stage1/cohere/css::TestCSSPrinterOptimizedMatchesGo": 21.03,
     "github.com/system-inc/adamic/stage1/cohere/css::TestCSSPrinterThroughput": 0,
-    "github.com/system-inc/adamic/stage1/cohere/css::TestCSSProfileArtifacts": 0,
+    "github.com/system-inc/adamic/stage1/cohere/css::TestCssProfileArtifacts": 0,
     "github.com/system-inc/adamic/stage1/cohere/css::TestCssProfileSnapshotsAgree": 0,
     "github.com/system-inc/adamic/stage1/cohere/css::TestCssThroughput": 0,
     "github.com/system-inc/adamic/stage1/cohere/css::TestClosedParserRegexGap": 4.71,

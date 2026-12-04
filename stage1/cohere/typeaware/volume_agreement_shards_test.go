@@ -205,7 +205,7 @@ func volumeAgreementSource(harness *volumeGuardHarness, name string) string {
 	if name == "volume-source" {
 		data, readError := os.ReadFile(entry)
 		if readError != nil {
-			harness.t.Fatal(readError)
+			harness.test.Fatal(readError)
 		}
 		text := string(data)
 		from := "const program = tsgoProgram(config, paths);"
@@ -213,7 +213,7 @@ func volumeAgreementSource(harness *volumeGuardHarness, name string) string {
 if(rootsManifest.kind === 'Error') { panic(rootsManifest.message); }
 const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path) => path !== ''));`
 		if strings.Count(text, from) != 1 {
-			harness.t.Fatal("nonunique volume program-root adapter")
+			harness.test.Fatal("nonunique volume program-root adapter")
 		}
 		text = strings.Replace(text, from, to, 1)
 		for _, line := range strings.Split(text, "\n") {
@@ -233,7 +233,7 @@ const program = tsgoProgram(config, rootsManifest.text.split('\n').filter((path)
 	}
 	inputs := volumeAgreementInputs(name, false)
 	inputs.Flags = append(inputs.Flags, name)
-	dir := buildcache.Product(harness.t, inputs, func(dir string) error {
+	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
 		loaded, loadError := load.Load([]string{entry})
 		if loadError != nil {
 			return loadError
@@ -257,11 +257,11 @@ func volumeAgreementNative(harness *volumeGuardHarness, name, archive, source st
 	for _, path := range []string{archive, source} {
 		sum, typeSymbolFileHashError := typeSymbolFileHash(path)
 		if typeSymbolFileHashError != nil {
-			harness.t.Fatal(typeSymbolFileHashError)
+			harness.test.Fatal(typeSymbolFileHashError)
 		}
 		inputs.Flags = append(inputs.Flags, sum)
 	}
-	dir := buildcache.Product(harness.t, inputs, func(dir string) error {
+	dir := buildcache.Product(harness.test, inputs, func(dir string) error {
 		data, readError := os.ReadFile(source)
 		if readError != nil {
 			return readError
@@ -291,8 +291,8 @@ func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 		return volumeAgreementNative(
 			harness,
 			name,
-			volumeAgreementFetch(harness.t, archiveName),
-			volumeAgreementFetch(harness.t, "volume-source"),
+			volumeAgreementFetch(harness.test, archiveName),
+			volumeAgreementFetch(harness.test, "volume-source"),
 			name == "volume-asan",
 		)
 	}
@@ -311,16 +311,16 @@ func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 			}
 		}
 		if mutation == nil {
-			harness.t.Fatalf("unknown product %s", name)
+			harness.test.Fatalf("unknown product %s", name)
 		}
 	}
 	archive := ""
 	if mutation == nil {
-		archive = volumeAgreementFetch(harness.t, "archive-checker")
+		archive = volumeAgreementFetch(harness.test, "archive-checker")
 	} else if strings.HasSuffix(name, "-native") {
-		archive = volumeAgreementFetch(harness.t, archiveName)
+		archive = volumeAgreementFetch(harness.test, archiveName)
 	} else {
-		archive = plantedCheckerArchive(harness.t, "agreement-"+archiveName+"-checker.a", *mutation)
+		archive = plantedCheckerArchive(harness.test, "agreement-"+archiveName+"-checker.a", *mutation)
 	}
 	if !strings.HasSuffix(name, "-native") {
 		return archive
@@ -329,7 +329,7 @@ func volumeAgreementProduct(harness *volumeGuardHarness, name string) string {
 	if archiveName == "released-handle" || archiveName == "released-registry" {
 		sourceName = "released-source"
 	}
-	return volumeAgreementNative(harness, name, archive, volumeAgreementFetch(harness.t, sourceName), false)
+	return volumeAgreementNative(harness, name, archive, volumeAgreementFetch(harness.test, sourceName), false)
 }
 
 type volumeAgreementSlot struct {

@@ -84,7 +84,7 @@ func cssParserPreparedLeaks(test *testing.T) string {
 
 // Each Go oracle's key moves with the C or C++ compiler go builds it with, and with the C compiler's report, so a
 // changed compiler misses rather than reading a product another one built.
-func TestCSSGoOraclesRekeyCompiler(test *testing.T) {
+func TestCssGoOraclesRekeyCompiler(test *testing.T) {
 	test.Parallel()
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
@@ -139,7 +139,7 @@ func TestCSSGoOraclesRekeyCompiler(test *testing.T) {
 // the caller's: with CC and CXX unset that is clang and clang++, which a reader of os.Getenv would key as empty while
 // go ran clang, and a CC the caller sets moves the key.
 // Not parallel: it sets the process's CC and CXX, which every other test's toolchain.Environment reads.
-func TestCSSGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
+func TestCssGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	root, absolutePathError := filepath.Abs(repository)
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
@@ -172,11 +172,11 @@ func TestCSSGoOraclesKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	test.Logf("unset: %s and %s; CC=cc moves the key", defaults.CCompiler, defaults.CPlusPlusCompiler)
 }
 
-func TestProduct_CSSParserParserLowered(test *testing.T) {
+func TestProduct_CssParserParserLowered(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedProgram(test, -1)
 }
-func TestProduct_CSSParserParserNative(test *testing.T) {
+func TestProduct_CssParserParserNative(test *testing.T) {
 	test.Parallel()
 	cssParserPreparedNative(test, -1)
 }

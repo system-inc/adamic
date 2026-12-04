@@ -74,7 +74,7 @@ func TestProduct_MarkdownblocksTextGenerator(test *testing.T) {
 
 func TestProduct_MarkdownChunksGo(test *testing.T) { test.Parallel(); ChunksGoOracle(test) }
 
-func TestProduct_MarkdownASTGo(test *testing.T) { test.Parallel(); ASTGoOracle(test) }
+func TestProduct_MarkdownAstGo(test *testing.T) { test.Parallel(); AstGoOracle(test) }
 
 func TestProduct_MarkdownFrontMatterGo(test *testing.T) { test.Parallel(); FrontMatterGoOracle(test) }
 

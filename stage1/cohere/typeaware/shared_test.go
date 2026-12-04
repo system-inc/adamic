@@ -103,7 +103,7 @@ func buildProduct(test *testing.T, name string, command *exec.Cmd, directory str
 }
 
 func (typeawareHarness *harness) stage0() string {
-	typeawareHarness.t.Helper()
+	typeawareHarness.test.Helper()
 	path, cachedTypeAwareProductError := cachedTypeAwareProduct("stage0", func(directory string) (string, error) {
 		binary := filepath.Join(directory, "adamic")
 		command := toolchain.CommandIn(
@@ -111,10 +111,10 @@ func (typeawareHarness *harness) stage0() string {
 			"go",
 			append(append([]string{"build"}, buildcache.ReproducibleGoFlags()...), "-o", binary, "./cmd/adamic")...,
 		)
-		return binary, buildProduct(typeawareHarness.t, "stage0", command, directory)
+		return binary, buildProduct(typeawareHarness.test, "stage0", command, directory)
 	})
 	if cachedTypeAwareProductError != nil {
-		typeawareHarness.t.Fatal(cachedTypeAwareProductError)
+		typeawareHarness.test.Fatal(cachedTypeAwareProductError)
 	}
 	return path
 }

@@ -300,7 +300,7 @@ func miscAnswers(test *testing.T, oracle string, cases []boundedPortCase) []misc
 	inputs := make([]oracles.ComparisonInput, len(cases))
 	for index, item := range cases {
 		inputs[index] = oracles.ComparisonInput{
-			ID:       item.id,
+			Id:       item.id,
 			Text:     item.text,
 			Filename: item.filename,
 			Audit:    item.audit,

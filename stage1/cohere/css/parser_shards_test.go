@@ -190,7 +190,7 @@ func checkCssParserPostCss(test *testing.T, unit oracles.ParserShard, inputs []s
 	test.Logf("PostCSS: %d exact agreements, %d occurrences of proved surrogate gap", len(inputs)-gaps, gaps)
 }
 
-type cssParserProgram struct{ name, main, c, javascript string }
+type cssParserProgram struct{ name, main, cFile, javascript string }
 
 func buildCssParserProgram(test *testing.T, name, directory string) cssParserProgram {
 	test.Helper()
@@ -236,7 +236,7 @@ func buildCssParserProgram(test *testing.T, name, directory string) cssParserPro
 	return cssParserProgram{
 		name:       name,
 		main:       main,
-		c:          filepath.Join(dir, "program.c"),
+		cFile:      filepath.Join(dir, "program.c"),
 		javascript: filepath.Join(dir, "program.mjs"),
 	}
 }
@@ -247,11 +247,11 @@ func buildCssParserBinaries(test *testing.T, programs []cssParserProgram) []stri
 	for _, program := range programs {
 		dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
 			Name:      program.name + " sanitized",
-			Files:     []string{program.c, repository + "/internal/native", repository + "/go.mod"},
+			Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 			Flags:     native_runtime.Flags(options),
 			Toolchain: buildcache.CompilerReport("clang"),
 		}, func(dir string) error {
-			source, readError := os.ReadFile(program.c)
+			source, readError := os.ReadFile(program.cFile)
 			if readError != nil {
 				return readError
 			}
@@ -267,11 +267,11 @@ func buildCssParserUnsanitized(test *testing.T, program cssParserProgram) string
 	options := native_runtime.Options{}
 	dir := oracles.ParserProduct(test, oracles.ParserProductInputs{
 		Name:      "parser unsanitized for leaks",
-		Files:     []string{program.c, repository + "/internal/native", repository + "/go.mod"},
+		Files:     []string{program.cFile, repository + "/internal/native", repository + "/go.mod"},
 		Flags:     native_runtime.Flags(options),
 		Toolchain: buildcache.CompilerReport("clang"),
 	}, func(dir string) error {
-		source, readError := os.ReadFile(program.c)
+		source, readError := os.ReadFile(program.cFile)
 		if readError != nil {
 			return readError
 		}

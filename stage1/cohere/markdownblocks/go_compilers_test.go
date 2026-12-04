@@ -84,7 +84,7 @@ func TestMarkdownGoBuildsKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 	}
 	test.Setenv("CC", "cc")
 	moved := markdownGoCompilers()
-	if moved.c != "cc" || moved.report == defaults.report {
+	if moved.cCompiler != "cc" || moved.report == defaults.report {
 		test.Fatalf("CC=cc read as %+v", moved)
 	}
 	for _, build := range builds {
@@ -92,5 +92,5 @@ func TestMarkdownGoBuildsKeyTheCompilersEnvironmentGivesGo(test *testing.T) {
 			test.Fatalf("CC=cc kept %s's key", build.name)
 		}
 	}
-	test.Logf("unset: %s and %s; CC=cc moves every Go build's key", defaults.c, defaults.cPlusPlus)
+	test.Logf("unset: %s and %s; CC=cc moves every Go build's key", defaults.cCompiler, defaults.cPlusPlus)
 }

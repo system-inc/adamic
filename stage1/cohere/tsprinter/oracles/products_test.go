@@ -13,7 +13,7 @@ func TestProduct_TsPrinterDocumentCorpus(test *testing.T) {
 	DocumentCorpus(test)
 }
 
-func TestProduct_TSPrinterDocumentOracle(test *testing.T) {
+func TestProduct_TsPrinterDocumentOracle(test *testing.T) {
 	test.Parallel()
 	DocumentOracle(test)
 }
@@ -180,7 +180,7 @@ func TestProduct_TsPrinterTscStatementsCorpus(test *testing.T) {
 	printerGateTscCorpus(test, "statements")
 }
 
-func TestProduct_TsPrinterTscManifest(test *testing.T) { test.Parallel(); TSCAgreementPrepare(test) }
+func TestProduct_TsPrinterTscManifest(test *testing.T) { test.Parallel(); TscAgreementPrepare(test) }
 
 func TestProduct_TsPrinterStatementsNpm_000(test *testing.T) {
 	test.Parallel()
@@ -982,4 +982,4 @@ func TestProduct_TsPrinterExpressionsEmbedded_063(test *testing.T) {
 	ExpressionDeclaredLibraryOracle(test, 63, 1)
 }
 
-func TestProduct_TSPrinterGoOracle(test *testing.T) { test.Parallel(); PrinterGateGoOracle(test) }
+func TestProduct_TsPrinterGoOracle(test *testing.T) { test.Parallel(); PrinterGateGoOracle(test) }

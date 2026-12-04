@@ -104,20 +104,20 @@ func suiteSources(test *testing.T, repository string) []string {
 }
 
 func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to string, imports ...string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	path := filepath.Join(harness.repository, "stage1/cohere/typeaware", relative)
 	text, readError := os.ReadFile(path)
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	if strings.Count(string(text), from) != 1 {
-		harness.t.Fatalf("nonunique %s anchor", name)
+		harness.test.Fatalf("nonunique %s anchor", name)
 	}
 	source := strings.Replace(string(text), from, to, 1)
 	// A cloned nominal class must be shared by its decoder and every typed caller.
 	for index := 0; index < len(imports); index += 2 {
 		if strings.Count(source, imports[index]) != 1 {
-			harness.t.Fatalf("nonunique %s import", name)
+			harness.test.Fatalf("nonunique %s import", name)
 		}
 		source = strings.Replace(source, imports[index], imports[index+1], 1)
 	}
@@ -142,7 +142,7 @@ func suiteTsMutant(harness *harness, normal, entry, name, relative, from, to str
 	mutant := harness.write(name+".ts", source)
 	driver, readError := os.ReadFile(entry)
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	main := strings.Replace(string(driver), "./"+relative, mutant, 1)
 	main = strings.ReplaceAll(main, "../../typescript", filepath.Join(harness.repository, "stage1/typescript"))
@@ -200,7 +200,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		}
 	}
 	typeawareHarness := &harness{
-		t:            test,
+		test:         test,
 		repository:   repository,
 		directory:    directory,
 		sixBuilds:    true,
@@ -254,7 +254,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		)
 	}
 	add("controls/reporting", sixRuleControlIds(), func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		for _, name := range []string{
 			"no-unsafe-unary-minus",
 			"related-getter-setter-pairs",
@@ -278,7 +278,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	)
 	one := typeawareHarness.write("one.manifest", paths[0]+"\n")
 	add("agreement/nonstrict", sixIds("agreement/nonstrict", paths[:1]), func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		strictTruth := harness.compare("six-nonstrict", oracle, binary(harness), nonstrict, one)
 		if !bytes.Contains(strictTruth.stdout, []byte("\tnoStrictNullCheck\t")) {
 			test.Fatal("strict-null configuration control missing")
@@ -296,7 +296,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	globalPaths := strings.Split(strings.TrimSpace(globalManifestText(typeawareHarness, globalManifest)), "\n")
 	globalTruth := typeawareHarness.must("global-truth", exec.Command(oracle, globalConfiguration, globalManifest))
 	add("agreement/cross-file", sixIds("agreement/cross-file", globalPaths), func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		actual := harness.sixCompare(
 			"cross-file",
 			oracle,
@@ -311,7 +311,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	})
 
 	add("mutant/declaration-source", sixIds("mutant/declaration-source", globalPaths), func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		globalArchive := typeAwareMutantArchive(harness, "declaration-source")
 		globalMutant := typeAwareMutantNative(harness, "declaration-source-suite", entry, globalArchive, false)
 		globalGot := harness.must(
@@ -329,7 +329,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 
 	add("refusal/unlinked", []string{"refusal/unlinked"}, func(harness *harness) {
 		stage0 := typeAwareStage0(harness)
-		test := harness.t
+		test := harness.test
 		refusal := harness.run("inspect-unlinked", exec.Command(stage0, "build", harness.write(
 			"inspect-unlinked.ts",
 			"import {tsgoInspect} from 'adamic'; console.log(tsgoInspect(1,'x',0,1,'Identifier','type'));\n",
@@ -367,7 +367,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	// (#5gf3w8q).
 	releasedEntry := filepath.Join(typeawareHarness.repository, "stage1/cohere/typeaware/testdata/released_inspect.ts")
 	add("control/released-handle", []string{"control/released-handle"}, func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		released := typeAwareBuild(harness, stage0, "released-inspect", releasedEntry, normal(harness), false)
 		got := harness.run("released-inspect-run", exec.Command(released, configuration, probe))
 		if code, ok := got.runError.(*exec.ExitError); !ok ||
@@ -378,7 +378,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	})
 
 	add("mutant/retained-handle", []string{"mutant/retained-handle"}, func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		staleArchive := typeAwareMutantArchive(harness, "retained-handle")
 		stale := typeAwareMutantNative(harness, "retained-handle", releasedEntry, staleArchive, false)
 		harness.must("retained-handle-run", exec.Command(stale, configuration, probe))
@@ -387,7 +387,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 
 	// Explicit C allocation length, not the native path's extra terminator.
 	add("mutant/facts-length-asan", sixIds("mutant/facts-length-asan", paths), func(harness *harness) {
-		test := harness.t
+		test := harness.test
 		length, cases := generated.witnessRun(harness, "facts-length-asan")
 		got := harness.run("facts-length-run", exec.Command(length, configuration, cases))
 		if !generated.mutants["facts-length-asan"].dies(got) {
@@ -404,7 +404,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 		{"facts-version", "unsupported checker facts schema"},
 	} {
 		add("mutant/"+change.name+"-bad", sixIds("mutant/"+change.name+"-bad", paths), func(harness *harness) {
-			test := harness.t
+			test := harness.test
 			malformed, cases := generated.witnessRun(harness, change.name+"-bad")
 			result := harness.run(change.name+"-bad-run", exec.Command(malformed, configuration, cases))
 			if !generated.mutants[change.name+"-bad"].dies(result) {
@@ -474,9 +474,9 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			}
 			add(fmt.Sprintf("cost/%s-%d", probe.name, round), ids, func(harness *harness) {
 				if round > rounds {
-					harness.t.Skip("set ADAMIC_TYPEAWARE_BENCH=1")
+					harness.test.Skip("set ADAMIC_TYPEAWARE_BENCH=1")
 				}
-				test := harness.t
+				test := harness.test
 				arguments := []string{
 					configuration,
 					costProbe,
@@ -525,7 +525,7 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 	for index, group := range groups {
 		add(fmt.Sprintf("agreement/compiler-%02d", index), sixIds("agreement/compiler", group), func(harness *harness) {
 			if len(group) == 0 {
-				harness.t.Skip("set ADAMIC_TYPESCRIPT_SOURCE")
+				harness.test.Skip("set ADAMIC_TYPESCRIPT_SOURCE")
 			}
 			harness.sixCompare("compiler", oracle, binary(harness), compilerConfiguration, compilerManifest, group)
 		})
@@ -536,9 +536,9 @@ func prepareSixRuleAgreementAndMutants(test *testing.T) *typeAwarePlan {
 			}
 			add(fmt.Sprintf("bench/compiler-%02d-%d", index, round), ids, func(harness *harness) {
 				if len(group) == 0 || rounds != 3 {
-					harness.t.Skip("set ADAMIC_TYPESCRIPT_SOURCE and ADAMIC_TYPEAWARE_BENCH=1")
+					harness.test.Skip("set ADAMIC_TYPESCRIPT_SOURCE and ADAMIC_TYPEAWARE_BENCH=1")
 				}
-				test := harness.t
+				test := harness.test
 				selected := harness.write("selected.manifest", strings.Join(group, "\n")+"\n")
 				binaries := []string{optimized(harness), oracle}
 				if round%2 == 0 {
@@ -614,7 +614,7 @@ func TestFactsDecoderGuards(test *testing.T) {
 			test.Fatal(createDirectoryError)
 		}
 	}
-	harness := &harness{t: test, repository: repository, directory: directory}
+	harness := &harness{test: test, repository: repository, directory: directory}
 	// The stage 0 compiler is the package's shared product, built ahead by TestProduct_TypeawareStage0.
 	stage0 := harness.stage0()
 	binary := filepath.Join(directory, "decoder")
@@ -754,7 +754,7 @@ func sixCorpusOnce(test *testing.T) *sixCorpus {
 			test.Fatal(createDirectoryError)
 		}
 		harness := &harness{
-			t:            test,
+			test:         test,
 			repository:   repository,
 			directory:    directory,
 			sixBuilds:    true,
@@ -798,7 +798,7 @@ func sixCorpusOnce(test *testing.T) *sixCorpus {
 
 // sixMutants are the 13 planted mutants that run over the generated corpus, by name.
 func sixMutants(typeawareHarness *harness, repository string) map[string]sixMutant {
-	test := typeawareHarness.t
+	test := typeawareHarness.test
 	normal := func(harness *harness) string { return typeAwareArchive(harness, "checker", false) }
 	entry := filepath.Join(repository, "stage1/cohere/typeaware/testdata/sharded_suite.ts")
 	mutants := map[string]sixMutant{}
@@ -914,7 +914,7 @@ func sixMutants(typeawareHarness *harness, repository string) map[string]sixMuta
 
 // witnessRun builds a mutant and writes its witnesses as this shard's manifest.
 func (corpus *sixCorpus) witnessRun(harness *harness, name string) (string, string) {
-	harness.t.Helper()
+	harness.test.Helper()
 	mutant := corpus.mutants[name].build(harness)
 	cases := corpus.witnesses(harness, name, func() string { return mutant })
 	return mutant, harness.write(name+"-witnesses.manifest", strings.Join(cases, "\n")+"\n")
@@ -922,13 +922,13 @@ func (corpus *sixCorpus) witnessRun(harness *harness, name string) (string, stri
 
 // caught runs a mutant the oracle must catch by output over its witnesses, against the oracle's own run over them.
 func (corpus *sixCorpus) caught(harness *harness, name, mutant, cases string) {
-	harness.t.Helper()
+	harness.test.Helper()
 	want := harness.must(name+"-witness-truth", exec.Command(corpus.oracle, corpus.configuration, cases))
 	got := harness.must(name+"-run", exec.Command(mutant, corpus.configuration, cases))
 	if len(got.stderr) != 0 || bytes.Equal(got.stdout, want.stdout) {
-		harness.t.Fatalf("%s not caught by oracle alone", name)
+		harness.test.Fatalf("%s not caught by oracle alone", name)
 	}
-	harness.t.Logf(
+	harness.test.Logf(
 		"%s: production cohere oracle catches byte %d over its witnesses; %s",
 		name,
 		firstDifference(got.stdout, want.stdout),
@@ -947,7 +947,7 @@ const sixDyingWitnesses = 8
 // whose findings differ from the oracle's; a mutant that must die runs case by case in corpus order and records the
 // first sixDyingWitnesses it dies on. An empty set fails: a mutant no case catches guards nothing.
 func (corpus *sixCorpus) witnesses(harness *harness, name string, mutant func() string) []string {
-	harness.t.Helper()
+	harness.test.Helper()
 	paths, configuration, manifest, truth, dies := corpus.paths, corpus.configuration, corpus.manifest, corpus.truth,
 		corpus.mutants[name].dies
 	record, cachedTypeAwareProductError := cachedTypeAwareProduct("six witnesses "+
@@ -974,11 +974,11 @@ func (corpus *sixCorpus) witnesses(harness *harness, name string, mutant func() 
 		return file, os.WriteFile(file, []byte(strings.Join(found, "\n")), 0o644)
 	})
 	if cachedTypeAwareProductError != nil {
-		harness.t.Fatal(cachedTypeAwareProductError)
+		harness.test.Fatal(cachedTypeAwareProductError)
 	}
 	data, readError := os.ReadFile(record)
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	byName := make(map[string]string, len(paths))
 	for _, path := range paths {
@@ -988,14 +988,14 @@ func (corpus *sixCorpus) witnesses(harness *harness, name string, mutant func() 
 	for _, base := range strings.Fields(string(data)) {
 		path, ok := byName[base]
 		if !ok {
-			harness.t.Fatalf("%s witness %s is not a generated case", name, base)
+			harness.test.Fatalf("%s witness %s is not a generated case", name, base)
 		}
 		witnesses = append(witnesses, path)
 	}
 	if len(witnesses) == 0 {
-		harness.t.Fatalf("%s: no generated case witnesses this mutant, so it guards nothing", name)
+		harness.test.Fatalf("%s: no generated case witnesses this mutant, so it guards nothing", name)
 	}
-	harness.t.Logf("%s: %d witnesses of %d generated cases", name, len(witnesses), len(paths))
+	harness.test.Logf("%s: %d witnesses of %d generated cases", name, len(witnesses), len(paths))
 	return witnesses
 }
 
@@ -1049,7 +1049,7 @@ func sixWitnessProduct(test *testing.T, name string) {
 	// The witness search is the product's fill, shared setup the unit's own budget bounds, as six's corpus harness is,
 	// never typeAwareChildLimit's 90 s for case work: a mutant caught by output runs over the whole generated corpus in
 	// one command, and a builder's load would decide the product (#h4hrxpe).
-	harness := &harness{t: test, repository: repository, directory: directory, parallel: true, sharedSetup: true}
+	harness := &harness{test: test, repository: repository, directory: directory, parallel: true, sharedSetup: true}
 	corpus.witnesses(harness, name, func() string { return corpus.mutants[name].build(harness) })
 }
 func TestProduct_SixWitnessesWrongNode(test *testing.T) {

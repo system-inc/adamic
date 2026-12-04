@@ -128,7 +128,7 @@ package tsprinter
 // | TestProduct_TsPrinterExpressionsLowered | 19.739 | 0 |
 // | TestProduct_TsPrinterExpressionsRelease | 14.218 | 0 |
 // | TestProduct_TsPrinterExpressionsSanitized | 17.717 | 0 |
-// | TestProduct_TSPrinterGoOracle | 50.691 | 0 |
+// | TestProduct_TsPrinterGoOracle | 50.691 | 0 |
 // | TestProduct_TsPrinterMutantNative_000 | 14.055 | 0 |
 // | TestProduct_TsPrinterMutantNative_001 | 30.311 | 0 |
 // | TestProduct_TsPrinterMutantNative_002 | 30.091 | 0 |

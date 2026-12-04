@@ -23,9 +23,9 @@ func TestCssSetupFailuresNameTheFirst(test *testing.T) {
 	}{
 		{
 			"program",
-			"^(TestProduct_CSSParserParserLowered|TestProduct_CSSParserParserNative)$",
+			"^(TestProduct_CssParserParserLowered|TestProduct_CssParserParserNative)$",
 			"the prepared css parser program -1 failed earlier in this process, in ",
-			[]string{"TestProduct_CSSParserParserLowered", "TestProduct_CSSParserParserNative"},
+			[]string{"TestProduct_CssParserParserLowered", "TestProduct_CssParserParserNative"},
 		},
 		{
 			"composition",

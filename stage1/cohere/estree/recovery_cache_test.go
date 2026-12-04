@@ -131,10 +131,11 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 	}
 	for {
 		var listedPackage struct {
-			Standard                                                                   bool
-			Directory                                                                  string `json:"Dir"`
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			Module                                                                     *struct{ GoMod string }
+			Standard                                                         bool
+			Directory                                                        string `json:"Dir"`
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+			CxxFiles                                                         []string `json:"CXXFiles"`
+			Module                                                           *struct{ GoMod string }
 		}
 		if decodeError := decoder.Decode(&listedPackage); decodeError == io.EOF {
 			break
@@ -148,7 +149,7 @@ func recoveryDependencies(test *testing.T, repo string) recoverySources {
 			listedPackage.GoFiles,
 			listedPackage.CgoFiles,
 			listedPackage.CFiles,
-			listedPackage.CXXFiles,
+			listedPackage.CxxFiles,
 			listedPackage.HFiles,
 			listedPackage.SFiles,
 			listedPackage.SysoFiles,

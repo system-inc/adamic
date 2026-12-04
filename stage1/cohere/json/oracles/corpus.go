@@ -38,17 +38,17 @@ const ProvisionedCorpusPrefix = "stage3/api/node_modules/"
 
 type CaseIdentity struct {
 	Path   string `json:"path"`
-	SHA256 string `json:"sha256"`
+	Sha256 string `json:"sha256"`
 }
 
 type GroupPin struct {
 	Count  int    `json:"count"`
-	SHA256 string `json:"sha256"`
+	Sha256 string `json:"sha256"`
 }
 
 type CorpusPin struct {
 	Count  int                 `json:"count"`
-	SHA256 string              `json:"sha256"`
+	Sha256 string              `json:"sha256"`
 	Groups map[string]GroupPin `json:"groups"`
 	Cases  []CaseIdentity      `json:"cases"`
 }
@@ -75,14 +75,14 @@ func PinForCases(cases []ComparisonCase) CorpusPin {
 	}
 	sort.Slice(pin.Cases, func(left, right int) bool {
 		if pin.Cases[left].Path == pin.Cases[right].Path {
-			return pin.Cases[left].SHA256 < pin.Cases[right].SHA256
+			return pin.Cases[left].Sha256 < pin.Cases[right].Sha256
 		}
 		return pin.Cases[left].Path < pin.Cases[right].Path
 	})
 	var all strings.Builder
 	groups := map[string]*strings.Builder{}
 	for _, item := range pin.Cases {
-		line := item.Path + "\t" + item.SHA256 + "\n"
+		line := item.Path + "\t" + item.Sha256 + "\n"
 		all.WriteString(line)
 		group := CaseGroup(item.Path)
 		if groups[group] == nil {
@@ -93,10 +93,10 @@ func PinForCases(cases []ComparisonCase) CorpusPin {
 		record.Count++
 		pin.Groups[group] = record
 	}
-	pin.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))
+	pin.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(all.String())))
 	for group, lines := range groups {
 		record := pin.Groups[group]
-		record.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
+		record.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
 		pin.Groups[group] = record
 	}
 	return pin
@@ -108,12 +108,12 @@ func CorpusPinError(want, got CorpusPin) error {
 	summarize := func(pin CorpusPin) CorpusPin {
 		var lines strings.Builder
 		for _, item := range pin.Cases {
-			lines.WriteString(item.Path + "\t" + item.SHA256 + "\n")
+			lines.WriteString(item.Path + "\t" + item.Sha256 + "\n")
 		}
-		pin.SHA256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
+		pin.Sha256 = fmt.Sprintf("%x", sha256.Sum256([]byte(lines.String())))
 		return pin
 	}
-	if summarize(want).SHA256 != want.SHA256 || want.Count != len(want.Cases) {
+	if summarize(want).Sha256 != want.Sha256 || want.Count != len(want.Cases) {
 		return fmt.Errorf("corpus pin manifest/count/digest is inconsistent")
 	}
 	var differences []string
@@ -125,26 +125,26 @@ func CorpusPinError(want, got CorpusPin) error {
 				group,
 				gotGroup.Count,
 				wantGroup.Count,
-				gotGroup.SHA256,
-				wantGroup.SHA256,
+				gotGroup.Sha256,
+				wantGroup.Sha256,
 			))
 		}
 	}
-	if want.Count == got.Count && want.SHA256 == got.SHA256 && len(differences) == 0 {
+	if want.Count == got.Count && want.Sha256 == got.Sha256 && len(differences) == 0 {
 		return nil
 	}
 	expected, observed := map[string]string{}, map[string]string{}
 	for _, item := range want.Cases {
-		expected[item.Path] = item.SHA256
+		expected[item.Path] = item.Sha256
 	}
 	for _, item := range got.Cases {
-		observed[item.Path] = item.SHA256
+		observed[item.Path] = item.Sha256
 	}
 	for _, item := range want.Cases {
 		hash, exists := observed[item.Path]
 		if !exists {
 			differences = append(differences, "missing "+item.Path)
-		} else if hash != item.SHA256 {
+		} else if hash != item.Sha256 {
 			differences = append(differences, "changed text "+item.Path)
 		}
 	}
@@ -176,7 +176,7 @@ func verifyCorpusPin(test *testing.T, cases []ComparisonCase) {
 		test.Fatalf("%s: %v", test.Name(), validatePinnedCorpusError)
 	}
 	for _, group := range []string{"provisioned", "TypeScript", "cohere", "generated"} {
-		test.Logf("corpus pin group %s: %d, SHA256 %s", group, actual.Groups[group].Count, actual.Groups[group].SHA256)
+		test.Logf("corpus pin group %s: %d, SHA256 %s", group, actual.Groups[group].Count, actual.Groups[group].Sha256)
 	}
 }
 
@@ -258,7 +258,7 @@ func PinnedCorpusProduct(test testing.TB) (tracked, provisioned []ComparisonCase
 		}
 		directory, productError := buildcache.Get(
 			inputs,
-			func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JSONPinnedCorpus first") },
+			func(string) error { return fmt.Errorf("settle stage1/cohere/json TestProduct_JsonPinnedCorpus first") },
 		)
 		if productError == nil {
 			pinnedCorpusRead.tracked, productError = ReadCorpusRecords(filepath.Join(directory, "repository"))
@@ -351,12 +351,12 @@ func provisionedCorpusFiles(root string) ([]ComparisonCase, error) {
 				readError,
 			)
 		}
-		if digest := fmt.Sprintf("%x", sha256.Sum256(data)); digest != item.SHA256 {
+		if digest := fmt.Sprintf("%x", sha256.Sum256(data)); digest != item.Sha256 {
 			return nil, fmt.Errorf(
 				"pinned corpus input %s: SHA256 %s, corpus.pin names %s",
 				item.Path,
 				digest,
-				item.SHA256,
+				item.Sha256,
 			)
 		}
 		if !utf8.Valid(data) {
@@ -429,12 +429,12 @@ func pinnedCorpusFiles(test testing.TB, root string) ([]ComparisonCase, error) {
 // RepositoryCorpusIdentityError is shared with the parent json tests.
 func RepositoryCorpusIdentityError(pin string, cases []ComparisonCase, count int, identity string) error {
 	got := PinForCases(cases)
-	if got.Count != count || got.SHA256 != identity {
+	if got.Count != count || got.Sha256 != identity {
 		return fmt.Errorf(
 			"repository JSON pin %s: corpus identity changed: %d cases SHA256 %s; want %d SHA256 %s (bump pin and identity together)",
 			pin,
 			got.Count,
-			got.SHA256,
+			got.Sha256,
 			count,
 			identity,
 		)

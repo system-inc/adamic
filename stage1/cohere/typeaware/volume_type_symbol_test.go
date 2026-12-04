@@ -204,7 +204,7 @@ func TestVolumeTypeSymbolPlantedSurvivor(test *testing.T) {
 
 func typeSymbolArchive(harness *harness) string {
 	return plantedCheckerArchive(
-		harness.t,
+		harness.test,
 		"type-symbol-checker.a",
 		buildcache.Mutation{File: checkerFacts, Before: "name = symbol.Name", After: "name = symbol.Name + \"wrong\""},
 	)
@@ -222,22 +222,22 @@ func typeSymbolNativeProduct(harness *harness) string {
 		false,
 	)
 	if typeSymbolNativeSpecError != nil {
-		harness.t.Fatal(typeSymbolNativeSpecError)
+		harness.test.Fatal(typeSymbolNativeSpecError)
 	}
-	return filepath.Join(buildcache.Product(harness.t, inputs, build), "native")
+	return filepath.Join(buildcache.Product(harness.test, inputs, build), "native")
 }
 
 func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 	cases := typeSymbolCases()
 	data, encodeError := json.Marshal(cases)
 	if encodeError != nil {
-		typeawareHarness.t.Fatal(encodeError)
+		typeawareHarness.test.Fatal(encodeError)
 	}
-	directory := buildcache.Product(typeawareHarness.t, buildcache.Inputs{
+	directory := buildcache.Product(typeawareHarness.test, buildcache.Inputs{
 		Name:  "volume-type-symbol-fixtures",
 		Flags: []string{string(data)},
 	}, func(directory string) error {
-		local := &harness{t: typeawareHarness.t, repository: typeawareHarness.repository, directory: directory}
+		local := &harness{test: typeawareHarness.test, repository: typeawareHarness.repository, directory: directory}
 		var paths []string
 		for _, id := range typeSymbolIds(0) {
 			name := fmt.Sprintf("control-%03d.ts", id)
@@ -261,7 +261,7 @@ func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 	manifest := filepath.Join(directory, "controls.manifest")
 	data, readError := os.ReadFile(manifest)
 	if readError != nil {
-		typeawareHarness.t.Fatal(readError)
+		typeawareHarness.test.Fatal(readError)
 	}
 	var paths []string
 	for _, name := range strings.Split(strings.TrimSpace(string(data)), "\n") {
@@ -271,7 +271,7 @@ func typeSymbolFixtures(typeawareHarness *harness) ([]string, string) {
 }
 
 func typeSymbolTruth(harness *harness, oracle string, paths []string, manifest string) result {
-	test, repository := harness.t, harness.repository
+	test, repository := harness.test, harness.repository
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	// Every root and the config are product inputs; Go-oracle bytes cover its
 	// embedded standard-library declarations and compiled production rules.
@@ -337,7 +337,7 @@ func TestVolumeTypeSymbol_000(test *testing.T) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	harness := &harness{t: test, repository: repository, directory: test.TempDir()}
+	harness := &harness{test: test, repository: repository, directory: test.TempDir()}
 	oracle := typeSymbolOracle(harness)
 	mutant := typeSymbolNativeProduct(harness)
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
@@ -371,7 +371,7 @@ func TestVolumeTypeSymbolCommandDeadline(test *testing.T) {
 	if runError == nil {
 		test.Fatal("deadline child escaped cancellation")
 	}
-	// The child sleeps 30 s and then exits 0, so ending by SIGKILL is the deadline's Cancel at work, and nothing else.
+	// The child sleeps 30 s and then exits 0, so ending by `SIGKILL` is the deadline's Cancel at work, and nothing else.
 	if command.ProcessState == nil {
 		test.Fatalf("deadline child never started: %v", runError)
 	}

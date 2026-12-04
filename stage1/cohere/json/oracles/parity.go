@@ -22,7 +22,7 @@ import (
 
 type PrettierPin struct {
 	Version           string `json:"version"`
-	PackageLockSHA256 string `json:"packageLockSha256"`
+	PackageLockSha256 string `json:"packageLockSha256"`
 }
 
 func readPrettierPin(root string) (PrettierPin, error) {
@@ -34,11 +34,11 @@ func readPrettierPin(root string) (PrettierPin, error) {
 	if decodeError := json.Unmarshal(encoded, &pin); decodeError != nil {
 		return pin, fmt.Errorf("testdata/prettier.pin: %w", decodeError)
 	}
-	if pin.Version == "" || len(pin.PackageLockSHA256) != 64 {
+	if pin.Version == "" || len(pin.PackageLockSha256) != 64 {
 		return pin, fmt.Errorf(
 			"testdata/prettier.pin names version %q and package-lock.json sha256 %q",
 			pin.Version,
-			pin.PackageLockSHA256,
+			pin.PackageLockSha256,
 		)
 	}
 	return pin, nil
@@ -73,7 +73,7 @@ func UpstreamParityInputs(root, cohereCommit, corpusCommit string, oracle, audit
 			fmt.Sprintf("Go oracle binary sha256 %x", sha256.Sum256(oracle)),
 			fmt.Sprintf("cohere audit binary sha256 %x", sha256.Sum256(audit)),
 			"repository JSON at " + corpusCommit,
-			"Prettier " + pin.Version + " package-lock.json sha256 " + pin.PackageLockSHA256,
+			"Prettier " + pin.Version + " package-lock.json sha256 " + pin.PackageLockSha256,
 		},
 		Toolchain: []string{buildcache.Tool("node", "--version")},
 	}, nil
@@ -216,14 +216,14 @@ func buildJsonUpstreamParity(cases []ComparisonCase, oracle, audit, library stri
 		if digest := fmt.Sprintf(
 			"%x",
 			sha256.Sum256(lock),
-		); digest != pin.PackageLockSHA256 || installed.Version != pin.Version {
+		); digest != pin.PackageLockSha256 || installed.Version != pin.Version {
 			return fmt.Errorf(
 				"ADAMIC_JSON_PRETTIER %s installs Prettier %s from a package-lock.json with sha256 %s; testdata/prettier.pin names %s and %s",
 				library,
 				installed.Version,
 				digest,
 				pin.Version,
-				pin.PackageLockSHA256,
+				pin.PackageLockSha256,
 			)
 		}
 		known, reportError := readJsonUpstreamReport("known-upstream-differences.txt")

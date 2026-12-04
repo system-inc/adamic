@@ -213,11 +213,12 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 		}
 		for {
 			var item struct {
-				Standard                                                                   bool
-				Directory                                                                  string `json:"Dir"`
-				GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-				Module                                                                     *estreeModule
-				Error                                                                      *struct {
+				Standard                                                         bool
+				Directory                                                        string `json:"Dir"`
+				GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+				CxxFiles                                                         []string `json:"CXXFiles"`
+				Module                                                           *estreeModule
+				Error                                                            *struct {
 					Message string `json:"Err"`
 				}
 			}
@@ -238,7 +239,7 @@ func estreeFamilyDependencyFiles(test *testing.T) []string {
 				item.GoFiles,
 				item.CgoFiles,
 				item.CFiles,
-				item.CXXFiles,
+				item.CxxFiles,
 				item.HFiles,
 				item.SFiles,
 				item.SysoFiles,

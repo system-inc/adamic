@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func jsxCases() []string                 { return oracles.JSXCases() }
+func jsxCases() []string                 { return oracles.JsxCases() }
 func jsxManifest(test *testing.T) string { return jsxManifestCases(test, jsxCases()) }
 func jsxManifestCases(test *testing.T, cases []string) string {
 	test.Helper()

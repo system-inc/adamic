@@ -21,7 +21,7 @@ func TestTsPrinterPinnedCorpusRekeysWithThePin(test *testing.T) {
 		test.Fatal(absolutePathError)
 	}
 	keys := func(pin string) (string, string) {
-		inputs := oracles.TSPrinterPinnedCorpusInputs(pin)
+		inputs := oracles.TsPrinterPinnedCorpusInputs(pin)
 		declared, keyError := buildcache.Key(root, inputs)
 		if keyError != nil {
 			test.Fatal(keyError)

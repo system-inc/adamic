@@ -479,11 +479,11 @@ func jsxParserEntry(test *testing.T) string {
 	return entry
 }
 
-func jsxParserOracle(test *testing.T) string { test.Helper(); return oracles.JSXParserOracle(test) }
+func jsxParserOracle(test *testing.T) string { test.Helper(); return oracles.JsxParserOracle(test) }
 
 func jsxMembershipOracle(test *testing.T) string {
 	test.Helper()
-	return oracles.JSXMembershipOracle(test)
+	return oracles.JsxMembershipOracle(test)
 }
 
 // Every consumer prepares the immutable capture, build, and inventory product

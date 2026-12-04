@@ -576,8 +576,8 @@ func CachedParserOutputs(test *testing.T) (string, string) {
 	return cases, string(answers)
 }
 
-// CachedPostCSSAnswers returns the cached PostCSS answers for the supplied cases.
-func CachedPostCSSAnswers(test *testing.T, script, library, path, identity string) string {
+// CachedPostCssAnswers returns the cached PostCSS answers for the supplied cases.
+func CachedPostCssAnswers(test *testing.T, script, library, path, identity string) string {
 	test.Helper()
 	data, readError := os.ReadFile(path)
 	if readError != nil {
@@ -620,10 +620,10 @@ func CachedPostCSSAnswers(test *testing.T, script, library, path, identity strin
 // per unit (388 units on Oct 10), so each product test stays well inside a product's 600 s.
 const cssParserPostCssAnswersProducts = 8
 
-// ParserPostCSSAnswers finds or builds the PostCSS answers that every agreement unit whose ordinal is part modulo
+// ParserPostCssAnswers finds or builds the PostCSS answers that every agreement unit whose ordinal is part modulo
 // cssParserPostCSSAnswersProducts reads, each keyed as that unit asks for it: its own cases, the pinned library
 // (ADAMIC_CSS_LIBRARY) and testdata/library.mjs. Without the library the units skip, and so does this.
-func ParserPostCSSAnswers(test *testing.T, part int) {
+func ParserPostCssAnswers(test *testing.T, part int) {
 	test.Helper()
 	library := os.Getenv("ADAMIC_CSS_LIBRARY")
 	if library == "" {
@@ -644,7 +644,7 @@ func ParserPostCSSAnswers(test *testing.T, part int) {
 			}
 			if ordinal%cssParserPostCssAnswersProducts == part {
 				cases, _ := WriteParserSlice(test, corpus, unit.Cases)
-				CachedPostCSSAnswers(test, script, library, cases, identity)
+				CachedPostCssAnswers(test, script, library, cases, identity)
 				built++
 			}
 			ordinal++

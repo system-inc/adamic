@@ -389,7 +389,7 @@ func TestRepositoryLandingWithoutPinEdit(test *testing.T) {
 	fixtureWrite(test, fixture.root, "landing-added.json", "{}")
 	commitFixtureJson(test, fixture.root, "landing-added.json")
 	actual, count, validateCorpusError := validateCorpus(fixture.root, fixture.cases(test), fixture.pin)
-	if validateCorpusError != nil || count != 3 || actual.SHA256 != fixture.pin.SHA256 {
+	if validateCorpusError != nil || count != 3 || actual.Sha256 != fixture.pin.Sha256 {
 		test.Fatalf("landing changed pin or parity: count %d: %v", count, validateCorpusError)
 	}
 	after, encodeError := json.Marshal(fixture.pin)

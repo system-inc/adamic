@@ -351,8 +351,8 @@ export ADAMIC_CSS_FIXTURES=/tmp/adamic-css-prettier
 export ADAMIC_CSS_LIBRARY=/tmp/adamic-css-library
 export ADAMIC_CSS_PRINTER_LIBRARY=/tmp/adamic-css-printer-library
 # Run artifact generation at the baseline commit, then at the final port source:
-ADAMIC_CSS_PROFILE_DIR=/workspace/scratch/css-perf/baseline go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^TestCSSProfileArtifacts$' > /tmp/css-speed-baseline-artifacts.log 2>&1
-ADAMIC_CSS_PROFILE_DIR=/workspace/scratch/css-perf/final go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestCSSProfileArtifacts|TestSharedSliceAppendGap)$' > /tmp/css-speed-final-artifacts.log 2>&1
+ADAMIC_CSS_PROFILE_DIR=/workspace/scratch/css-perf/baseline go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^TestCssProfileArtifacts$' > /tmp/css-speed-baseline-artifacts.log 2>&1
+ADAMIC_CSS_PROFILE_DIR=/workspace/scratch/css-perf/final go test -v -count=1 -timeout=30m ./stage1/cohere/css -run '^(TestCssProfileArtifacts|TestSharedSliceAppendGap)$' > /tmp/css-speed-final-artifacts.log 2>&1
 # Repeat this profile command for each immutable artifact directory:
 VALGRIND_LIB=/workspace/scratch/css-perf/valgrind/usr/libexec/valgrind /workspace/scratch/css-perf/valgrind/usr/bin/valgrind --tool=callgrind --callgrind-out-file=/workspace/scratch/css-perf/final/callgrind.out /workspace/scratch/css-perf/final/profiled /workspace/scratch/css-perf/final/sample.txt count once > /workspace/scratch/css-perf/final/profile.stdout 2> /workspace/scratch/css-perf/final/profile.stderr
 cmp /workspace/scratch/css-perf/final/profile.stdout /workspace/scratch/css-perf/final/sample-expected.txt

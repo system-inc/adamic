@@ -73,13 +73,17 @@ func volumeGuardNative(guardHarness *volumeGuardHarness, stage0, name, entry, ar
 	for _, path := range []string{stage0, archive} {
 		data, readError := os.ReadFile(path)
 		if readError != nil {
-			guardHarness.t.Fatal(readError)
+			guardHarness.test.Fatal(readError)
 		}
 		inputs.Flags = append(inputs.Flags, fmt.Sprintf("%x", sha256.Sum256(data)))
 	}
-	directory := buildcache.Product(guardHarness.t, inputs, func(directory string) error {
+	directory := buildcache.Product(guardHarness.test, inputs, func(directory string) error {
 		builder := &volumeGuardHarness{
-			harness:         &harness{t: guardHarness.t, repository: guardHarness.repository, directory: directory},
+			harness: &harness{
+				test:       guardHarness.test,
+				repository: guardHarness.repository,
+				directory:  directory,
+			},
 			deadlineContext: guardHarness.deadlineContext,
 		}
 		arguments := []string{"build", entry, "-o", filepath.Join(directory, "native"), "--tsgo", archive}
@@ -179,7 +183,7 @@ func runVolumeConfigGuardShard(test *testing.T, shard int) {
 		}
 	}()
 	harness := &volumeGuardHarness{
-		harness:         &harness{t: test, repository: repository, directory: test.TempDir()},
+		harness:         &harness{test: test, repository: repository, directory: test.TempDir()},
 		deadlineContext: unitContext,
 	}
 	if shard == 0 {
@@ -264,17 +268,17 @@ func volumeGuardPreparationHarness(test *testing.T) *volumeGuardHarness {
 		test.Fatal(absolutePathError)
 	}
 	return &volumeGuardHarness{
-		harness:         &harness{t: test, repository: repository, directory: test.TempDir()},
+		harness:         &harness{test: test, repository: repository, directory: test.TempDir()},
 		deadlineContext: context.Background(),
 	}
 }
 
 // Product units and shards share this dispatcher, including all dependency recipes.
 func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	switch name {
 	case "stage0":
-		directory := buildcache.Product(harness.t, volumeGuardInputs(
+		directory := buildcache.Product(harness.test, volumeGuardInputs(
 			harness.deadlineContext,
 			name,
 			false,
@@ -305,7 +309,7 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 	case "archive-checker-asan":
 		return harness.archive(true)
 	case "archive-strict-this-checker":
-		return plantedCheckerArchive(harness.t, "strict-this-checker.a", buildcache.Mutation{
+		return plantedCheckerArchive(harness.test, "strict-this-checker.a", buildcache.Mutation{
 			File:   checkerFacts,
 			Before: "option = program.Compiler.Options().NoImplicitThis",
 			After:  "option = program.Compiler.Options().StrictNullChecks",
@@ -323,7 +327,7 @@ func volumeGuardProduct(harness *volumeGuardHarness, name string) string {
 		entry := filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")
 		return volumeGuardNative(harness, stage0, name, entry, archive, name == "volume-asan")
 	default:
-		harness.t.Fatalf("unknown volume guard product %q", name)
+		harness.test.Fatalf("unknown volume guard product %q", name)
 		return ""
 	}
 }
@@ -360,16 +364,16 @@ func volumeGuardMutantProductsFor(test *testing.T, products volumeGuardProducts)
 // The planted disagreement exercises the same exact byte comparison as every oracle check.
 func volumeGuardFindingBytesEqual(got, want []byte) bool { return bytes.Equal(got, want) }
 func volumeGuardCompare(harness *volumeGuardHarness, name, oracle, binary, configuration, manifest string) result {
-	harness.t.Helper()
+	harness.test.Helper()
 	want := volumeGuardMust(harness, name+"-go", exec.Command(oracle, configuration, manifest))
 	got := volumeGuardMust(harness, name+"-native", exec.Command(binary, configuration, manifest))
 	if len(got.stderr) != 0 {
-		harness.t.Fatalf("sanitizer stderr: %s", got.stderr)
+		harness.test.Fatalf("sanitizer stderr: %s", got.stderr)
 	}
 	if !volumeGuardFindingBytesEqual(got.stdout, want.stdout) {
-		harness.t.Fatalf("%s mismatch byte %d", name, firstDifference(got.stdout, want.stdout))
+		harness.test.Fatalf("%s mismatch byte %d", name, firstDifference(got.stdout, want.stdout))
 	}
-	harness.t.Logf("%s: %d identical finding bytes; %s", name, len(want.stdout), summary(want.stdout))
+	harness.test.Logf("%s: %d identical finding bytes; %s", name, len(want.stdout), summary(want.stdout))
 	return want
 }
 
@@ -472,7 +476,7 @@ func volumeGuardCommand(parent context.Context, name string, arguments ...string
 //
 // Mutates: harness its run counter, which numbers each command's log files so no two runs write the same ones.
 func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd) result {
-	harness.t.Helper()
+	harness.test.Helper()
 	command, cancel := volumeGuardCommand(harness.deadlineContext, original.Path, original.Args[1:]...)
 	defer cancel()
 	command.Dir, command.Env, command.Stdin = original.Dir, original.Env, original.Stdin
@@ -487,14 +491,14 @@ func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd
 	stem := filepath.Join(harness.directory, fmt.Sprintf("%03d-%s", harness.next, strings.ReplaceAll(name, "/", "-")))
 	out, createError := os.Create(stem + ".stdout")
 	if createError != nil {
-		harness.t.Fatal(createError)
+		harness.test.Fatal(createError)
 	}
 	// Ignored: the command writes through its own copy of the descriptor, and its output is read back by name below,
 	// so closing this copy can lose nothing.
 	defer out.Close()
 	report, createError := os.Create(stem + ".stderr")
 	if createError != nil {
-		harness.t.Fatal(createError)
+		harness.test.Fatal(createError)
 	}
 	// Ignored: as out's, the command's own descriptor holds what it wrote, and the output is read back by name.
 	defer report.Close()
@@ -504,23 +508,23 @@ func volumeGuardRun(harness *volumeGuardHarness, name string, original *exec.Cmd
 	elapsed := time.Since(started)
 	stdout, readError := os.ReadFile(out.Name())
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	stderr, readError := os.ReadFile(report.Name())
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	observed := result{stdout: stdout, stderr: stderr, elapsed: elapsed, runError: runError}
 	if harness.deadlineContext.Err() != nil {
-		harness.t.Fatalf("%s cooked: child deadline exceeded (over budget)", name)
+		harness.test.Fatalf("%s cooked: child deadline exceeded (over budget)", name)
 	}
 	return observed
 }
 func volumeGuardMust(harness *volumeGuardHarness, name string, command *exec.Cmd) result {
-	harness.t.Helper()
+	harness.test.Helper()
 	observed := volumeGuardRun(harness, name, command)
 	if observed.runError != nil {
-		harness.t.Fatalf("%s: %v\n%s\n%s", name, observed.runError, observed.stdout, observed.stderr)
+		harness.test.Fatalf("%s: %v\n%s\n%s", name, observed.runError, observed.stdout, observed.stderr)
 	}
 	return observed
 }
@@ -551,7 +555,7 @@ func volumeGuardUnitContext(name string) (context.Context, context.CancelFunc) {
 				// pids of the children it started.
 				panic(fmt.Sprintf("volumeGuardCommandGroups holds a %T key, not a pid", pid))
 			}
-			// A group already gone answers ESRCH: its command finished between the deadline and this kill.
+			// A group already gone answers `ESRCH`: its command finished between the deadline and this kill.
 			if killError := syscall.Kill(-leader, syscall.SIGKILL); killError != nil && killError != syscall.ESRCH {
 				// Ignored: the process exits next with status 124, and stderr is the only place left to say which
 				// group outlived it.

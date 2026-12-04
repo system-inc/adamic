@@ -31,7 +31,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 		}
 	}
 	typeawareHarness := &harness{
-		t:            test,
+		test:         test,
 		repository:   repository,
 		directory:    directory,
 		sixBuilds:    true,
@@ -71,9 +71,9 @@ func TestInspectRequestRefusals(test *testing.T) {
 		if code, ok := stale.runError.(*exec.ExitError); !ok ||
 			code.ExitCode() != 70 ||
 			!bytes.Contains(stale.stderr, []byte("invalid or released checker handle")) {
-			harness.t.Fatalf("released name escaped: %v %s", stale.runError, stale.stderr)
+			harness.test.Fatalf("released name escaped: %v %s", stale.runError, stale.stderr)
 		}
-		harness.t.Log("released type-name query: panic 70, invalid or released checker handle")
+		harness.test.Log("released type-name query: panic 70, invalid or released checker handle")
 	})
 	for _, change := range []struct{ name, kind, question, message string }{
 		{"wrong-kind", "Identifier", "raw-type", "no exact Identifier node"},
@@ -85,7 +85,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 			if code, ok := got.runError.(*exec.ExitError); !ok ||
 				code.ExitCode() != 70 ||
 				!bytes.Contains(got.stderr, []byte(change.message)) {
-				harness.t.Fatalf("%s escaped: %v %s", change.name, got.runError, got.stderr)
+				harness.test.Fatalf("%s escaped: %v %s", change.name, got.runError, got.stderr)
 			}
 		})
 		// The guard mutant's native is a product over its checker mutant archive (TestProduct_Inspect<Name>Native),
@@ -98,7 +98,7 @@ func TestInspectRequestRefusals(test *testing.T) {
 		)
 		add(change.name+"/mutant", func(harness *harness) {
 			harness.must(change.name+"-mutant-run", exec.Command(mutant, arguments...))
-			harness.t.Logf("%s guard mutant exits 0", change.name)
+			harness.test.Logf("%s guard mutant exits 0", change.name)
 		})
 	}
 	sixRunShards(

@@ -14,7 +14,7 @@ import (
 )
 
 type typeAwarePlan struct {
-	h        *harness
+	harness  *harness
 	expected []string
 	shards   []sixShard
 }
@@ -42,7 +42,7 @@ func newTypeAwarePlan(
 	}
 	test.Logf("six-union count=%d unique=%d shards=%d", len(expected), len(expected), len(shards))
 	test.Logf("split-setup elapsed_s=%.6f builds=shared-once", time.Since(harness.setupStarted).Seconds())
-	return &typeAwarePlan{h: harness, expected: expected, shards: shards}
+	return &typeAwarePlan{harness: harness, expected: expected, shards: shards}
 }
 func typeAwareTopPlan(test *testing.T, key string) *typeAwarePlan {
 	test.Helper()
@@ -77,7 +77,7 @@ func typeAwareTopShard(test *testing.T, key string, index int) {
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 		test.Fatal(createDirectoryError)
 	}
-	harness := &harness{t: test, repository: plan.h.repository, directory: directory, parallel: true}
+	harness := &harness{test: test, repository: plan.harness.repository, directory: directory, parallel: true}
 	started := time.Now()
 	defer func() {
 		test.Logf(
@@ -117,8 +117,8 @@ func typeAwarePlantedPlan(test *testing.T) *typeAwarePlan {
 				if index == 1 && os.Getenv("ADAMIC_TYPEAWARE_TOP_PLANTED") == "1" {
 					got[0] = 'X'
 				}
-				if outputError := sixOutputError(harness.t.Name(), want, got, nil); outputError != nil {
-					harness.t.Fatal(outputError)
+				if outputError := sixOutputError(harness.test.Name(), want, got, nil); outputError != nil {
+					harness.test.Fatal(outputError)
 				}
 			}},
 		)

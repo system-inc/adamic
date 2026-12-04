@@ -85,7 +85,7 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	typeawareHarness := &harness{t: test, repository: repository, directory: test.TempDir()}
+	typeawareHarness := &harness{test: test, repository: repository, directory: test.TempDir()}
 	oracle := volumeProfileMutantOracle(typeawareHarness)
 	configuration := filepath.Join(repository, "stage1/cohere/typeaware/testdata/tsconfig.json")
 	sources := append(volumeControls(),
@@ -113,7 +113,7 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 	for _, change := range changes {
 		binary := volumeProfileMutantProduct(typeawareHarness, change)
 		leafStarted := time.Now()
-		shard := &harness{t: test, repository: repository, directory: test.TempDir()}
+		shard := &harness{test: test, repository: repository, directory: test.TempDir()}
 		got := shard.must(change.name+"-run", exec.Command(binary, configuration, manifest))
 		if len(got.stderr) != 0 || bytes.Equal(got.stdout, truth.stdout) {
 			test.Fatalf("%s mutant survived byte oracle", change.name)
@@ -130,7 +130,7 @@ func runVolumeProfileMutantShard(test *testing.T, shardIndex int) {
 }
 
 func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileMutantChange) string {
-	test, repository := typeawareHarness.t, typeawareHarness.repository
+	test, repository := typeawareHarness.test, typeawareHarness.repository
 	stage0, archive := typeawareHarness.stage0(), typeawareHarness.archive(false)
 	// Hash the actual build executables as well as the imported source tree.
 	var products []string
@@ -183,7 +183,7 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 		// The mutant's build is the product's fill, shared setup the unit's own budget bounds, like every other
 		// product build here, never typeAwareChildLimit's 90 s for case work: on a loaded builder that clock, not the
 		// code, decided the verdict (Eve's tree ffd70d0d killed all three builds at 90.1 s, #h4hrxpe).
-		builder := &harness{t: test, repository: repository, directory: directory, sharedSetup: true}
+		builder := &harness{test: test, repository: repository, directory: directory, sharedSetup: true}
 		volumeProfileSourceMutant(builder, stage0, archive, change.name, change.from, change.to)
 		return nil
 	})
@@ -191,30 +191,30 @@ func volumeProfileMutantProduct(typeawareHarness *harness, change volumeProfileM
 }
 
 func volumeProfileMutantOracle(harness *harness) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	return volumeOracle(harness, "volume-oracle", "oracle_volume.go")
 }
 
 func volumeProfileSourceMutant(harness *harness, stage0, archive, name, from, to string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	directory := filepath.Join(harness.directory, name+"-source")
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
-		harness.t.Fatal(createDirectoryError)
+		harness.test.Fatal(createDirectoryError)
 	}
 	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/typeaware")
 	files, globError := filepath.Glob(filepath.Join(sourceDirectory, "*.ts"))
 	if globError != nil {
-		harness.t.Fatal(globError)
+		harness.test.Fatal(globError)
 	}
 	for _, path := range files {
 		data, readError := os.ReadFile(path)
 		if readError != nil {
-			harness.t.Fatal(readError)
+			harness.test.Fatal(readError)
 		}
 		source := string(data)
 		if filepath.Base(path) == "shadow.ts" {
 			if strings.Count(source, from) != 1 {
-				harness.t.Fatalf("nonunique mutant %s", name)
+				harness.test.Fatalf("nonunique mutant %s", name)
 			}
 			source = strings.Replace(source, from, to, 1)
 		}
@@ -229,7 +229,7 @@ func volumeProfileSourceMutant(harness *harness, stage0, archive, name, from, to
 			[]byte(source),
 			0o600,
 		); writeError != nil {
-			harness.t.Fatal(writeError)
+			harness.test.Fatal(writeError)
 		}
 	}
 	binary := filepath.Join(harness.directory, name)
@@ -239,7 +239,7 @@ func volumeProfileSourceMutant(harness *harness, stage0, archive, name, from, to
 	)
 	// The source's imports name this checkout for the build above; the product names it <repository> (#tqrqx60).
 	if relativeFilesError := buildcache.RelativeFiles(directory); relativeFilesError != nil {
-		harness.t.Fatal(relativeFilesError)
+		harness.test.Fatal(relativeFilesError)
 	}
 	return binary
 }

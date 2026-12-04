@@ -12,4 +12,4 @@ func TestMain(suite *testing.M) {
 	EnableProduction()
 	os.Exit(suite.Run())
 }
-func TestProduct_GraphQLGoOracle(test *testing.T) { test.Parallel(); Parser(test) }
+func TestProduct_GraphQlGoOracle(test *testing.T) { test.Parallel(); Parser(test) }

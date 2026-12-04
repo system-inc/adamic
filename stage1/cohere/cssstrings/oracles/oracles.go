@@ -269,7 +269,7 @@ func Printer(test *testing.T) string {
 		test,
 		output,
 		inputs,
-		"stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle",
+		"stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle",
 		func(string) error { return fmt.Errorf("settle the printer owner first") },
 	)
 	return filepath.Join(directory, output)

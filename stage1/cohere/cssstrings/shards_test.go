@@ -229,7 +229,7 @@ func stringsCacheInputs(test *testing.T, inputs stringsInputs) buildcache.Inputs
 	return oracles.CacheInputs(test, inputs)
 }
 
-type stringsProgram struct{ dir, main, c, javascript string }
+type stringsProgram struct{ dir, main, cFile, javascript string }
 
 // stringsLowering is compilerinputs.Lowering as stringsInputs names a file, relative to this package's directory.
 func stringsLowering() []string {
@@ -273,7 +273,7 @@ func buildStringsProgram(test *testing.T, name, main string) stringsProgram {
 	return stringsProgram{
 		dir:        dir,
 		main:       main,
-		c:          filepath.Join(dir, "program.c"),
+		cFile:      filepath.Join(dir, "program.c"),
 		javascript: filepath.Join(dir, "program.mjs"),
 	}
 }
@@ -303,8 +303,8 @@ func stringsNativeInputs(test *testing.T, name, programC string, sanitize bool) 
 
 func buildStringsNative(test *testing.T, name string, program stringsProgram, sanitize bool) string {
 	test.Helper()
-	dir := stringsProduct(test, stringsNativeInputs(test, name, program.c, sanitize), func(dir string) error {
-		source, readError := os.ReadFile(program.c)
+	dir := stringsProduct(test, stringsNativeInputs(test, name, program.cFile, sanitize), func(dir string) error {
+		source, readError := os.ReadFile(program.cFile)
 		if readError != nil {
 			return readError
 		}
@@ -488,7 +488,7 @@ func TestCssStringsUnion(test *testing.T) {
 // The child uses the same comparator and batch-unit IDs as the real oracle checks.
 // A disagreement is planted in exactly one preference case. All units execute;
 // the parent requires exactly one failed unit, with its case ID and shard name.
-func TestCSSStringsPlantedDisagreement(test *testing.T) {
+func TestCssStringsPlantedDisagreement(test *testing.T) {
 	test.Parallel()
 	corpus := enumerateStrings(test)
 	units := stringsUnits(corpus)
@@ -535,14 +535,14 @@ func TestCSSStringsPlantedDisagreement(test *testing.T) {
 		test,
 		[]string{"ADAMIC_CSSSTRINGS_DISAGREEMENT_PROBE=1"},
 		binary,
-		"-test.run=^TestCSSStringsPlantedDisagreement$",
+		"-test.run=^TestCssStringsPlantedDisagreement$",
 		"-test.v",
 		"-test.parallel=4",
 	)
 	if run.exitCode != 1 || len(run.stderr) != 0 {
 		test.Fatalf("probe exit %d stderr %s", run.exitCode, run.stderr)
 	}
-	failedPrefix := "--- FAIL: TestCSSStringsPlantedDisagreement/"
+	failedPrefix := "--- FAIL: TestCssStringsPlantedDisagreement/"
 	if strings.Count(string(run.stdout), failedPrefix) != 1 ||
 		!strings.Contains(string(run.stdout), failedPrefix+owner+" (") ||
 		!strings.Contains(string(run.stdout), "disagreement in case "+planted) {

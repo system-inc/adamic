@@ -70,7 +70,7 @@ func TestProduct_MarkdownblocksFindsMarkdownChunksGo(test *testing.T) {
 
 func TestProduct_MarkdownblocksFindsMarkdownAstGo(test *testing.T) {
 	test.Parallel()
-	oracles.ASTGoOracle(test)
+	oracles.AstGoOracle(test)
 }
 
 func TestProduct_MarkdownblocksFindsMarkdownFrontMatterGo(test *testing.T) {

@@ -41,7 +41,7 @@ func dotARenameOwner(key string) int {
 // The original pinned corpus is one rename and its first no-var witness.
 // Builds are immutable content-addressed products, never shard-local builds.
 type dotARenameProducts struct {
-	Original, Changed, Oracle, OriginalNative, ChangedNative, OriginalJS, ChangedJS string
+	Original, Changed, Oracle, OriginalNative, ChangedNative, OriginalJs, ChangedJs string
 	Before, After                                                                   []byte
 }
 
@@ -336,10 +336,10 @@ func dotARenameSetup(test *testing.T, renamed bool) dotARenameProducts {
 		defer workers.Done()
 		if renamed {
 			products.ChangedNative = filepath.Join(dotARenameNative(test, true), "scanner")
-			products.ChangedJS = filepath.Join(dotARenameLowered(test, true), "lint.mjs")
+			products.ChangedJs = filepath.Join(dotARenameLowered(test, true), "lint.mjs")
 		} else {
 			products.OriginalNative = filepath.Join(dotARenameNative(test, false), "scanner")
-			products.OriginalJS = filepath.Join(dotARenameLowered(test, false), "lint.mjs")
+			products.OriginalJs = filepath.Join(dotARenameLowered(test, false), "lint.mjs")
 		}
 	}()
 	workers.Wait()
@@ -472,9 +472,9 @@ func dotARenameRunShard(test *testing.T, shard int) {
 			test.Fatal("rename changed module bytes")
 		}
 		path := manifest(test, []string{ownedWitnesses(test, products.Original, "no-var")[0] + "\tno-var"})
-		directory, binary, module := products.Original, products.OriginalNative, products.OriginalJS
+		directory, binary, module := products.Original, products.OriginalNative, products.OriginalJs
 		if renamed {
-			directory, binary, module = products.Changed, products.ChangedNative, products.ChangedJS
+			directory, binary, module = products.Changed, products.ChangedNative, products.ChangedJs
 		}
 		want := compareWithJavaScript(test, products.Oracle, binary, directory, path, module)
 		test.Logf("%s: .a/.ts variant matches the shared Go oracle on all three runtimes (%d bytes)", key, len(want))
@@ -503,9 +503,9 @@ func dotARenamePlant(test *testing.T, key string, renameProducts dotARenameProdu
 		test.Fatal(writeError)
 	}
 	if strings.HasSuffix(key, ":renamed") {
-		renameProducts.ChangedJS = planted
+		renameProducts.ChangedJs = planted
 	} else {
-		renameProducts.OriginalJS = planted
+		renameProducts.OriginalJs = planted
 	}
 	data, encodeError := json.Marshal(dotARenameProbe{Key: key, Products: renameProducts})
 	if encodeError != nil {

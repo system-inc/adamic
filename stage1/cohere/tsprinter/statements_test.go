@@ -19,8 +19,8 @@ import (
 func statementPrepareCommon(test *testing.T, shards *oracles.StatementGateShards) statementSharedProducts {
 	test.Helper()
 	setup := time.Now()
-	cpu := oracles.StatementCPU()
-	test.Cleanup(func() { test.Logf("shared setup CPU including builds: %.3fs", oracles.StatementCPU()-cpu) })
+	cpu := oracles.StatementCpu()
+	test.Cleanup(func() { test.Logf("shared setup CPU including builds: %.3fs", oracles.StatementCpu()-cpu) })
 	library := os.Getenv("ADAMIC_TS_PRETTIER")
 	port, absolutePathError := filepath.Abs("statementsMain.ts")
 	if absolutePathError != nil {
@@ -80,8 +80,8 @@ func statementAgainstGoAndPrettierShard(test *testing.T, shardNumber int) {
 	}
 	products := statementReadyShared(test)
 	setup := time.Now()
-	cpu := oracles.StatementCPU()
-	test.Cleanup(func() { test.Logf("shard CPU: %.3fs", oracles.StatementCPU()-cpu) })
+	cpu := oracles.StatementCpu()
+	test.Cleanup(func() { test.Logf("shard CPU: %.3fs", oracles.StatementCpu()-cpu) })
 	// The partition is the process's; only this shard's own files are written here.
 	shard := products.Shards.Shard(test, shardNumber)
 	port := products.Port

@@ -111,8 +111,8 @@ func Protocol(cases []ComparisonCase, answers []ComparisonAnswer) (string, strin
 }
 
 // ParseAnswers is shared with the parent json tests.
-func ParseAnswers(Protocol string, count int) ([]ComparisonAnswer, error) {
-	lines := strings.Split(strings.TrimSuffix(Protocol, "\n"), "\n")
+func ParseAnswers(protocol string, count int) ([]ComparisonAnswer, error) {
+	lines := strings.Split(strings.TrimSuffix(protocol, "\n"), "\n")
 	if len(lines) != count {
 		return nil, fmt.Errorf("Go answered %d/%d cases", len(lines), count)
 	}

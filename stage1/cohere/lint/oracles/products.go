@@ -10,8 +10,8 @@ func CompleteSuggestionOracle(callerContext context.Context, test *testing.T, di
 	ensureEnvironment(test)
 	return completeSuggestionOracleProduct(callerContext, test, directory)
 }
-func JSXParserOracle(test *testing.T) string { ensureEnvironment(test); return jsxParserOracle(test) }
-func JSXMembershipOracle(test *testing.T) string {
+func JsxParserOracle(test *testing.T) string { ensureEnvironment(test); return jsxParserOracle(test) }
+func JsxMembershipOracle(test *testing.T) string {
 	ensureEnvironment(test)
 	return jsxMembershipOracle(test)
 }

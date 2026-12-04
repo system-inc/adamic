@@ -91,7 +91,7 @@ func TestStatementsShardAssignmentStable(test *testing.T) {
 	); writeError != nil {
 		test.Fatal(writeError)
 	}
-	if tsPrinterRewriteMetadataError := oracles.TSPrinterRewriteMetadata(
+	if tsPrinterRewriteMetadataError := oracles.TsPrinterRewriteMetadata(
 		product,
 		root,
 		upstream,

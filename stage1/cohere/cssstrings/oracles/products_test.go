@@ -12,7 +12,7 @@ func TestMain(suite *testing.M) {
 	EnableProductProduction()
 	os.Exit(suite.Run())
 }
-func TestProduct_CSSStringsGoOracle(test *testing.T) { test.Parallel(); Printer(test) }
+func TestProduct_CssStringsGoOracle(test *testing.T) { test.Parallel(); Printer(test) }
 func TestProduct_CssStringsGoAnswers(test *testing.T) {
 	test.Parallel()
 	corpus := Enumerate(test)

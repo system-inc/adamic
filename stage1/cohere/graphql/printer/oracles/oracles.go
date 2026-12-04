@@ -77,7 +77,7 @@ func Printer(test *testing.T) string {
 				test,
 				output,
 				inputs,
-				"stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle",
+				"stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle",
 				func(string) error { return fmt.Errorf("settle the Go printer owner first") },
 			)
 			printerOraclePath = filepath.Join(product, output)

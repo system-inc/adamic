@@ -52,7 +52,7 @@ func volumeProfileHarness(test *testing.T) *harness {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	return &harness{t: test, repository: repository, directory: test.TempDir()}
+	return &harness{test: test, repository: repository, directory: test.TempDir()}
 }
 
 // Go products retain the original build commands until GoBuild is available.
@@ -128,7 +128,7 @@ func typeAwareTrackedTypeScript(repository string, roots ...string) ([]string, e
 // and checkout they run in, and a runner's answers keyed Workshop's products apart (#nm31pcn: typeaware_volume_lowered,
 // and the corpus's stage 0, archives and oracle, on landable-6's tree a221706a).
 func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize bool) buildcache.Inputs {
-	harness.t.Helper()
+	harness.test.Helper()
 	keyed := inputs
 	keyed.Files = append(slices.Clone(inputs.Files), typeAwareCompilerFiles...)
 	files, typeAwareTrackedTypeScriptError := typeAwareTrackedTypeScript(
@@ -138,7 +138,7 @@ func typeAwareCompilerKey(harness *harness, inputs buildcache.Inputs, sanitize b
 		"stage1/typescript",
 	)
 	if typeAwareTrackedTypeScriptError != nil {
-		harness.t.Fatal(typeAwareTrackedTypeScriptError)
+		harness.test.Fatal(typeAwareTrackedTypeScriptError)
 	}
 	keyed.Files = append(keyed.Files, files...)
 	// cgo's C compiler: the CC toolchain.Environment runs the archive's go build with (clang where the caller sets
@@ -164,7 +164,7 @@ func volumeProfileNativeInputs(
 	name string,
 	variant ...string,
 ) buildcache.Inputs {
-	harness.t.Helper()
+	harness.test.Helper()
 	archiveName, archiveFlags := "typeaware checker archive", ""
 	if sanitize {
 		archiveName += " asan"
@@ -199,8 +199,8 @@ func volumeProfileNative(
 	variant ...string,
 ) string {
 	inputs := volumeProfileNativeInputs(typeawareHarness, stage0, archive, sanitize, name, variant...)
-	directory := buildcache.Product(typeawareHarness.t, inputs, func(directory string) error {
-		local := &harness{t: typeawareHarness.t, repository: typeawareHarness.repository, directory: directory}
+	directory := buildcache.Product(typeawareHarness.test, inputs, func(directory string) error {
+		local := &harness{test: typeawareHarness.test, repository: typeawareHarness.repository, directory: directory}
 		product := build(local)
 		return os.Rename(product, filepath.Join(directory, "volume"))
 	})
@@ -212,7 +212,7 @@ func volumeProfileNative(
 // exact same lowered C and the original BuildTsGo flags and runtime.
 func volumeProfileControlsLowered(harness *harness, stage0 string) string {
 	inputs := volumeProfileNativeInputs(harness, stage0, "", false, "typeaware volume lowered")
-	directory := buildcache.Product(harness.t, inputs, func(directory string) error {
+	directory := buildcache.Product(harness.test, inputs, func(directory string) error {
 		program, loadError := load.Load(
 			[]string{filepath.Join(harness.repository, "stage1/cohere/typeaware/volume_suite.ts")},
 		)
@@ -276,7 +276,7 @@ func TestVolumeProfileControlsUnion(test *testing.T) {
 }
 
 func volumeProfileControlsBinary(typeawareHarness *harness, stage0, archive string, sanitize bool) string {
-	test := typeawareHarness.t
+	test := typeawareHarness.test
 	name := "typeaware volume"
 	if sanitize {
 		name += " asan"

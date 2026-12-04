@@ -21,7 +21,7 @@ func boundedAnswers(test *testing.T) {
 func textAnswers(test *testing.T, oracle string, texts []string, extension string) {
 	inputs := make([]ComparisonInput, len(texts))
 	for index, text := range texts {
-		inputs[index] = ComparisonInput{ID: fmt.Sprint(index), Text: text, Filename: "0000" + extension}
+		inputs[index] = ComparisonInput{Id: fmt.Sprint(index), Text: text, Filename: "0000" + extension}
 	}
 	CachedComparisonAnswers(test, oracle, inputs)
 }
@@ -65,7 +65,7 @@ func TestProduct_EstreeExportAnswers(test *testing.T) {
 
 func TestProduct_JsxMutantAnswers(test *testing.T) {
 	test.Parallel()
-	textAnswers(test, ParserOracle(test), JSXCases(), ".tsx")
+	textAnswers(test, ParserOracle(test), JsxCases(), ".tsx")
 }
 
 func TestProduct_RecoveredExpressionsAnswer(test *testing.T) {

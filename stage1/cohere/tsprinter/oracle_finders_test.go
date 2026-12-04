@@ -184,7 +184,7 @@ func TestProduct_TsPrinterFindsStatementsCorpus(test *testing.T) {
 
 func TestProduct_TsPrinterFindsTscManifest(test *testing.T) {
 	test.Parallel()
-	oracles.TSCAgreementPrepare(test)
+	oracles.TscAgreementPrepare(test)
 }
 
 func TestProduct_TsPrinterFindsStatementsNpm_000(test *testing.T) {

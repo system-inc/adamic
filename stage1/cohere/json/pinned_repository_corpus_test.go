@@ -93,7 +93,7 @@ func buildJsonPinnedCorpus(inputs buildcache.Inputs) func(directory string) erro
 }
 
 // The product test and every corpus reader share one recipe and key.
-func TestProduct_JSONPinnedCorpus(test *testing.T) {
+func TestProduct_JsonPinnedCorpus(test *testing.T) {
 	test.Parallel()
 	inputs, jsonPinnedCorpusInputsError := jsonPinnedCorpusInputs()
 	if jsonPinnedCorpusInputsError != nil {
@@ -154,7 +154,7 @@ func TestPinnedRepositoryCorpusIdentity(test *testing.T) {
 	); identityError != nil {
 		test.Fatal(identityError)
 	}
-	test.Logf("4084 cases; name/byte identity SHA256 %s", pinForCases(cases).SHA256)
+	test.Logf("4084 cases; name/byte identity SHA256 %s", pinForCases(cases).Sha256)
 }
 
 // fixtureCasesAtPin is repositoryCasesAtPin on a fixture repository, under a key that names the fixture's pin, as the
@@ -215,21 +215,21 @@ func TestPinnedRepositoryCorpusPinMutant(test *testing.T) {
 	if fixtureCasesAtPinError != nil {
 		test.Fatal(fixtureCasesAtPinError)
 	}
-	if pinForCases(before).SHA256 == pinForCases(after).SHA256 || len(after) != len(before)+1 {
+	if pinForCases(before).Sha256 == pinForCases(after).Sha256 || len(after) != len(before)+1 {
 		test.Fatal("pin mutant did not change its JSON set and identity")
 	}
 	want := pinForCases(before)
 	mutantPin := strings.TrimSpace(string(mutant))
-	if repositoryCorpusIdentityError(mutantPin, before, want.Count, want.SHA256) != nil {
+	if repositoryCorpusIdentityError(mutantPin, before, want.Count, want.Sha256) != nil {
 		test.Fatal("baseline identity failed")
 	}
-	if repositoryCorpusIdentityError(mutantPin, after, want.Count, want.SHA256) == nil {
+	if repositoryCorpusIdentityError(mutantPin, after, want.Count, want.Sha256) == nil {
 		test.Fatal("pin mutant survived the identity check")
 	}
 	test.Logf(
 		"pin mutant %s rejected: %v",
 		strings.TrimSpace(string(mutant)),
-		repositoryCorpusIdentityError(mutantPin, after, want.Count, want.SHA256),
+		repositoryCorpusIdentityError(mutantPin, after, want.Count, want.Sha256),
 	)
 }
 

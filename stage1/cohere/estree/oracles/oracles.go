@@ -22,7 +22,7 @@ import (
 )
 
 type ComparisonInput struct {
-	ID, Text, Filename string
+	Id, Text, Filename string
 	Audit              bool
 }
 type ComparisonAnswer struct {
@@ -127,7 +127,7 @@ func DecoratedExports() []string {
 	}
 }
 
-func JSXCases() []string {
+func JsxCases() []string {
 	return []string{
 		"const x=<A<>/>;",
 		"const x = <A/>;",
@@ -495,7 +495,7 @@ func CachedComparisonAnswers(test *testing.T, oracle string, cases []ComparisonI
 func casesToInputs(cases []ComparisonInput) [][]string {
 	result := make([][]string, len(cases))
 	for index, item := range cases {
-		result[index] = []string{item.ID, item.Text, item.Filename, strconv.FormatBool(item.Audit)}
+		result[index] = []string{item.Id, item.Text, item.Filename, strconv.FormatBool(item.Audit)}
 	}
 	return result
 }

@@ -325,7 +325,7 @@ func markdownAstPrepare(test *testing.T) markdownAstFixture {
 
 // astGoOracle is the Go side, cohere with the driver and bridge its overlay lays over it, a product built ahead
 // (#5qykzj5).
-func astGoOracle(test *testing.T) string { test.Helper(); return oracles.ASTGoOracle(test) }
+func astGoOracle(test *testing.T) string { test.Helper(); return oracles.AstGoOracle(test) }
 
 func TestProduct_MarkdownAstLowered(test *testing.T) {
 	test.Parallel()

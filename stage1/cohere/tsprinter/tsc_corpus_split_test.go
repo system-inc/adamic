@@ -49,14 +49,14 @@ func TestTscAgreementKeyIsItsCorpusAndRecipe(test *testing.T) {
 		}
 	}
 	corpus := "stage3/drivers/tsc/corpus/case.ts"
-	files := append([]string{corpus, "stage1/cohere/tsprinter/testdata/notyet.json"}, oracles.TSCAgreementRecipe...)
+	files := append([]string{corpus, "stage1/cohere/tsprinter/testdata/notyet.json"}, oracles.TscAgreementRecipe...)
 	for _, name := range files {
 		write(name, name)
 	}
 	write("internal/unrelated.go", "package unrelated")
 	key := func(oracle string) string {
 		test.Helper()
-		key, keyError := buildcache.Key(root, oracles.TSCAgreementKeyInputs(oracle))
+		key, keyError := buildcache.Key(root, oracles.TscAgreementKeyInputs(oracle))
 		if keyError != nil {
 			test.Fatal(keyError)
 		}
@@ -79,9 +79,9 @@ func TestTscAgreementKeyIsItsCorpusAndRecipe(test *testing.T) {
 	}
 }
 
-func tscAgreementLoad(test *testing.T) oracles.TSCAgreementData {
+func tscAgreementLoad(test *testing.T) oracles.TscAgreementData {
 	test.Helper()
-	tscAgreementShared.once.Do(func() { tscAgreementShared.directory = oracles.TSCAgreementPrepare(test) })
+	tscAgreementShared.once.Do(func() { tscAgreementShared.directory = oracles.TscAgreementPrepare(test) })
 	directory := tscAgreementShared.directory
 	if directory == "" {
 		test.Fatal("shared corpus preparation failed")
@@ -91,7 +91,7 @@ func tscAgreementLoad(test *testing.T) oracles.TSCAgreementData {
 	if readError != nil {
 		test.Fatal(readError)
 	}
-	var data oracles.TSCAgreementData
+	var data oracles.TscAgreementData
 	if decodeError := json.Unmarshal(encoded, &data); decodeError != nil {
 		test.Fatal(decodeError)
 	}
@@ -114,7 +114,7 @@ func tscAgreementLoad(test *testing.T) oracles.TSCAgreementData {
 func tscAgreementOwner(label string) int {
 	hash := fnv.New64a()
 	_, _ = hash.Write([]byte(label))
-	return int(hash.Sum64() % uint64(oracles.TSCCorpusAgreementShards/2))
+	return int(hash.Sum64() % uint64(oracles.TscCorpusAgreementShards/2))
 }
 
 func tscAgreementPartition(
@@ -125,7 +125,7 @@ func tscAgreementPartition(
 ) ([]oracles.CorpusShard, [][]byte, string) {
 	test.Helper()
 	escape := strings.NewReplacer("\\", "\\\\", "\n", "\\n", "\r", "\\r", "\t", "\\t")
-	count := oracles.TSCCorpusAgreementShards / 2
+	count := oracles.TscCorpusAgreementShards / 2
 	shards, answers := make([]oracles.CorpusShard, count), make([][]byte, count)
 	inputs := make([]strings.Builder, count)
 	var whole strings.Builder
@@ -151,7 +151,7 @@ func tscAgreementPartition(
 	return shards, answers, whole.String()
 }
 
-func tscAgreementPlan(test *testing.T, data oracles.TSCAgreementData) (*oracles.CorpusPlan, [][]byte) {
+func tscAgreementPlan(test *testing.T, data oracles.TscAgreementData) (*oracles.CorpusPlan, [][]byte) {
 	test.Helper()
 	plan := &oracles.CorpusPlan{}
 	var answers [][]byte
@@ -165,8 +165,8 @@ func tscAgreementPlan(test *testing.T, data oracles.TSCAgreementData) (*oracles.
 		answers = append(answers, outputs...)
 		whole.WriteString(want)
 	}
-	if len(plan.Shards) != oracles.TSCCorpusAgreementShards {
-		test.Fatalf("enumerated %d shards, declared %d", len(plan.Shards), oracles.TSCCorpusAgreementShards)
+	if len(plan.Shards) != oracles.TscCorpusAgreementShards {
+		test.Fatalf("enumerated %d shards, declared %d", len(plan.Shards), oracles.TscCorpusAgreementShards)
 	}
 	if expressionUnionError := oracles.ExpressionUnion(
 		plan,
@@ -184,10 +184,10 @@ func tscAgreementRun(test *testing.T, number int) {
 	setupStart := time.Now()
 	data := tscAgreementLoad(test)
 	plan, answers := tscAgreementPlan(test, data)
-	if !expressionSelection(test, oracles.TSCCorpusAgreementShards)[number] {
+	if !expressionSelection(test, oracles.TscCorpusAgreementShards)[number] {
 		test.Skip("assigned to another box")
 	}
-	owner := number / (oracles.TSCCorpusAgreementShards / 2)
+	owner := number / (oracles.TscCorpusAgreementShards / 2)
 	family, shard := data.Families[owner], plan.Shards[number]
 	tscAgreementFamilyProducts[owner].once.Do(func() {
 		tscAgreementFamilyProducts[owner].products = tscAgreementProducts(test, family.Source, family.Name)
@@ -344,7 +344,7 @@ func TestTscCorpusAgreement_PlantedDisagreement(test *testing.T) {
 	}
 	results := make([]oracles.Run, len(answers))
 	for index := range answers {
-		family := data.Families[index/(oracles.TSCCorpusAgreementShards/2)]
+		family := data.Families[index/(oracles.TscCorpusAgreementShards/2)]
 		results[index] = onNode(test, family.Source, "--cases", plan.Shards[index].Text, "80")
 		if expressionDisagreementError := expressionDisagreement(
 			plan,

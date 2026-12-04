@@ -328,14 +328,14 @@ func testShardsAgreeBinary(test *testing.T, directory string) string {
 	loweredDirectory := testShardsAgreeLowered(test, directory)
 	inputs := testShardsAgreeInputs(test, "native")
 	// The lowered input is already content-addressed by all its source inputs.
-	d := buildcache.Product(test, inputs, func(d string) error {
+	product := buildcache.Product(test, inputs, func(output string) error {
 		data, readError := os.ReadFile(filepath.Join(loweredDirectory, "main.c"))
 		if readError != nil {
 			return readError
 		}
-		return native.Build(string(data), filepath.Join(d, "scanner"), native_runtime.Options{})
+		return native.Build(string(data), filepath.Join(output, "scanner"), native_runtime.Options{})
 	})
-	return filepath.Join(d, "scanner")
+	return filepath.Join(product, "scanner")
 }
 
 // testShardsAgreeKey names a row by its file's base name and its options: temporary capture/generated roots are
@@ -445,7 +445,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 	test.Helper()
 	started := time.Now()
 	inputs, sources := testShardsAgreePreparedInputs(test)
-	d := buildcache.Product(test, inputs, func(d string) error {
+	product := buildcache.Product(test, inputs, func(output string) error {
 		binary := testShardsAgreeBinary(test, packageDirectory)
 		oracle := lintGoOracleProduct(test)
 		generatedRows := generated(test)
@@ -454,7 +454,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 			generatedPaths[strings.SplitN(row, "\t", 2)[0]] = true
 		}
 		rows := testShardsAgreeRows(test, generatedRows)
-		if createDirectoryError := os.Mkdir(filepath.Join(d, "generated"), 0o755); createDirectoryError != nil {
+		if createDirectoryError := os.Mkdir(filepath.Join(output, "generated"), 0o755); createDirectoryError != nil {
 			return createDirectoryError
 		}
 		// generated(t) owns temporary sources: copy them into this persistent product.
@@ -467,7 +467,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 				original := fields[0]
 				target, ok := copies[original]
 				if !ok {
-					target = filepath.Join(d, "generated", base)
+					target = filepath.Join(output, "generated", base)
 					data, readError := os.ReadFile(original)
 					if readError != nil {
 						return readError
@@ -488,7 +488,7 @@ func testShardsAgreePrepare(test *testing.T) string {
 		for index := range heavy {
 			heavy[index] = testShardsAgreeRecoveryRows(test, oracle, heavy[index], sources)
 		}
-		products := testShardsAgreeProducts{Root: d, Binary: binary, Rows: rows, Buckets: buckets, Heavy: heavy}
+		products := testShardsAgreeProducts{Root: output, Binary: binary, Rows: rows, Buckets: buckets, Heavy: heavy}
 		data, encodeError := json.Marshal(products)
 		if encodeError != nil {
 			return encodeError
@@ -496,10 +496,10 @@ func testShardsAgreePrepare(test *testing.T) string {
 		// This product, the scanner, the capture's cases and TypeScript's sources are each named by a root the reader
 		// supplies: Product publishes this scratch directory by rename, and a runner holds all four elsewhere
 		// (#tqrqx60).
-		return os.WriteFile(filepath.Join(d, "prepared.json"), []byte(buildcache.Relative(string(data))), 0o644)
+		return os.WriteFile(filepath.Join(output, "prepared.json"), []byte(buildcache.Relative(string(data))), 0o644)
 	})
-	test.Logf("TestShardsAgree (setup): %.3fs; %s", time.Since(started).Seconds(), d)
-	return d
+	test.Logf("TestShardsAgree (setup): %.3fs; %s", time.Since(started).Seconds(), product)
+	return product
 }
 
 // Heavy holds each testShardsAgreeHeavy entry's rows, in the list's order.

@@ -76,7 +76,7 @@ func textSetupCommand(test *testing.T, name string, arguments ...string) (*exec.
 }
 
 // markdownCompilers are the C and C++ compilers go builds a Go product with, and the C compiler's report.
-type markdownCompilers struct{ c, cPlusPlus, report string }
+type markdownCompilers struct{ cCompiler, cPlusPlus, report string }
 
 // markdownGoCompilers reads the compilers toolchain.Environment gives go: the caller's CC and CXX, or clang and clang++
 // when it names neither.
@@ -85,7 +85,7 @@ func markdownGoCompilers() markdownCompilers {
 	for _, setting := range toolchain.Environment() {
 		switch name, value, _ := strings.Cut(setting, "="); name {
 		case "CC":
-			compilers.c = value
+			compilers.cCompiler = value
 		case "CXX":
 			compilers.cPlusPlus = value
 		}
@@ -93,7 +93,7 @@ func markdownGoCompilers() markdownCompilers {
 	compilers.report = "no C compiler"
 	// By every word of CC, as cgo runs it: Environment's default names the build's triple, which picks clang's config
 	// files (#5xsd2ha).
-	if fields := strings.Fields(compilers.c); len(fields) > 0 {
+	if fields := strings.Fields(compilers.cCompiler); len(fields) > 0 {
 		compilers.report = buildcache.Tool(fields[0], append(fields[1:], "--version")...)
 	}
 	return compilers
@@ -447,7 +447,7 @@ func textBuildProduct(test *testing.T, root, target string) textProducts {
 // toolchain.Environment (oracles' toolchainGo), so its key names the C and C++ compilers that environment gives go, and
 // the C compiler by its report: one the key didn't name could change a cgo dependency's bytes unseen.
 func textGoProductInputs(target string, compilers markdownCompilers) buildcache.Inputs {
-	return oracles.TextGoProductInputs(target, compilers.c, compilers.cPlusPlus, compilers.report)
+	return oracles.TextGoProductInputs(target, compilers.cCompiler, compilers.cPlusPlus, compilers.report)
 }
 
 func textLeakReport(test *testing.T, products textProducts, cases string) string {

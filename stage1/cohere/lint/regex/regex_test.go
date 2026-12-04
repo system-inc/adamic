@@ -221,7 +221,7 @@ func TestFixedPatterns(test *testing.T) {
 		filepath.Join(root, "testdata/corpus.json"),
 	)
 	var rows []struct {
-		ID      string  `json:"id"`
+		Id      string  `json:"id"`
 		Pattern *string `json:"go_pattern"`
 	}
 	data, readError := os.ReadFile("table.json")
@@ -234,7 +234,7 @@ func TestFixedPatterns(test *testing.T) {
 	ids := []string{}
 	for _, row := range rows {
 		if row.Pattern != nil {
-			ids = append(ids, row.ID)
+			ids = append(ids, row.Id)
 		}
 	}
 	for backend, actual := range backends(test, root, runnerProduct(test, false)) {

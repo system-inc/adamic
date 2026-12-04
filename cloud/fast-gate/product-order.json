@@ -250,22 +250,22 @@
             "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoBatchAnswers"
         ],
         "stage1/cohere/cssnumbers TestProduct_CssNumbersFindsGoOracle": [
-            "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle"
+            "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle"
         ],
         "stage1/cohere/cssnumbers TestProduct_CssNumbersFindsGoRawAnswers": [
             "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoRawAnswers"
         ],
         "stage1/cohere/cssnumbers TestProduct_CssNumbersPrettierBatchAnswers": [
-            "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle"
+            "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle"
         ],
         "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoAnswers": [
-            "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle"
+            "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle"
         ],
         "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoBatchAnswers": [
-            "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle"
+            "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle"
         ],
         "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoRawAnswers": [
-            "stage1/cohere/cssnumbers/oracles TestProduct_CSSNumbersGoOracle"
+            "stage1/cohere/cssnumbers/oracles TestProduct_CssNumbersGoOracle"
         ],
         "stage1/cohere/cssstrings TestProduct_CssStringsFindsGoAnswers": [
             "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoAnswers"
@@ -274,22 +274,22 @@
             "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoBatchAnswers"
         ],
         "stage1/cohere/cssstrings TestProduct_CssStringsFindsGoOracle": [
-            "stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle"
+            "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle"
         ],
         "stage1/cohere/cssstrings TestProduct_CssStringsFindsGoRawAnswers": [
             "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoRawAnswers"
         ],
         "stage1/cohere/cssstrings TestProduct_CssStringsPrettierBatchAnswers": [
-            "stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle"
+            "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle"
         ],
         "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoAnswers": [
-            "stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle"
+            "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle"
         ],
         "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoBatchAnswers": [
-            "stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle"
+            "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle"
         ],
         "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoRawAnswers": [
-            "stage1/cohere/cssstrings/oracles TestProduct_CSSStringsGoOracle"
+            "stage1/cohere/cssstrings/oracles TestProduct_CssStringsGoOracle"
         ],
         "stage1/cohere/estree TestProduct_EstreeFindsAcceptanceOracle": [
             "stage1/cohere/estree/oracles TestProduct_AcceptanceOracle"
@@ -376,13 +376,13 @@
             "stage1/cohere/gitignore/oracles TestProduct_GitignoreOracle"
         ],
         "stage1/cohere/graphql TestProduct_GraphQlFindsGoOracle": [
-            "stage1/cohere/graphql/oracles TestProduct_GraphQLGoOracle"
+            "stage1/cohere/graphql/oracles TestProduct_GraphQlGoOracle"
         ],
         "stage1/cohere/graphql/printer TestProduct_GraphQlPrinterFindsDefaults": [
             "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterDefaults"
         ],
         "stage1/cohere/graphql/printer TestProduct_GraphQlPrinterFindsGoOracle": [
-            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle"
+            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle"
         ],
         "stage1/cohere/graphql/printer TestProduct_GraphQlPrinterFindsNarrow": [
             "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterNarrow"
@@ -394,16 +394,16 @@
             "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterTight"
         ],
         "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterDefaults": [
-            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle"
+            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle"
         ],
         "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterNarrow": [
-            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle"
+            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle"
         ],
         "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterTabs": [
-            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle"
+            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle"
         ],
         "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterTight": [
-            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQLPrinterGoOracle"
+            "stage1/cohere/graphql/printer/oracles TestProduct_GraphQlPrinterGoOracle"
         ],
         "stage1/cohere/json TestProduct_JsonFindsClassOrderAnswer": [
             "stage1/cohere/json/oracles TestProduct_JsonClassOrderAnswer"
@@ -425,11 +425,11 @@
             "stage1/cohere/json/oracles TestProduct_JsonUpstreamParityVerdict"
         ],
         "stage1/cohere/json/oracles TestProduct_JsonClassOrderAnswer": [
-            "stage1/cohere/json TestProduct_JSONPinnedCorpus",
+            "stage1/cohere/json TestProduct_JsonPinnedCorpus",
             "stage1/cohere/json/oracles TestProduct_JsonGoOracle"
         ],
         "stage1/cohere/json/oracles TestProduct_JsonUpstreamParityVerdict": [
-            "stage1/cohere/json TestProduct_JSONPinnedCorpus",
+            "stage1/cohere/json TestProduct_JsonPinnedCorpus",
             "stage1/cohere/json/oracles TestProduct_JsonGoOracle",
             "stage1/cohere/json/oracles TestProduct_JsonAuditOracle"
         ],
@@ -675,7 +675,7 @@
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownblocksLeafLists"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsMarkdownAstGo": [
-            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownASTGo"
+            "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownAstGo"
         ],
         "stage1/cohere/markdownblocks TestProduct_MarkdownblocksFindsMarkdownChunksGo": [
             "stage1/cohere/markdownblocks/oracles TestProduct_MarkdownChunksGo"
@@ -762,783 +762,783 @@
             "stage1/cohere/suppression/oracles TestProduct_SuppressionGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsDocumentOracle": [
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterDocumentOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterDocumentOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsCorpus": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_000": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_000",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_001": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_001",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_002": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_002",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_003": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_003",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_004": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_004",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_005": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_005",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_006": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_006",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_007": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_007",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_008": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_008",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_009": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_009",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_010": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_010",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_011": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_011",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_012": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_012",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_013": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_013",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_014": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_014",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_015": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_015",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_016": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_016",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_017": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_017",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_018": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_018",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_019": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_019",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_020": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_020",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_021": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_021",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_022": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_022",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_023": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_023",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_024": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_024",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_025": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_025",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_026": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_026",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_027": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_027",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_028": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_028",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_029": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_029",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_030": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_030",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_031": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_031",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_032": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_032",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_033": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_033",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_034": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_034",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_035": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_035",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_036": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_036",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_037": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_037",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_038": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_038",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_039": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_039",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_040": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_040",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_041": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_041",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_042": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_042",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_043": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_043",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_044": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_044",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_045": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_045",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_046": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_046",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_047": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_047",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_048": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_048",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_049": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_049",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_050": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_050",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_051": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_051",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_052": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_052",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_053": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_053",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_054": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_054",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_055": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_055",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_056": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_056",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_057": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_057",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_058": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_058",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_059": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_059",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_060": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_060",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_061": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_061",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_062": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_062",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsEmbedded_063": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsEmbedded_063",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_000": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_000",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_001": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_001",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_002": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_002",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_003": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_003",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_004": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_004",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_005": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_005",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_006": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_006",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_007": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_007",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_008": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_008",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_009": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_009",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_010": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_010",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_011": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_011",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_012": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_012",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_013": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_013",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_014": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_014",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_015": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_015",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_016": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_016",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_017": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_017",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_018": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_018",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_019": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_019",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_020": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_020",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_021": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_021",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_022": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_022",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_023": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_023",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_024": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_024",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_025": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_025",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_026": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_026",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_027": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_027",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_028": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_028",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_029": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_029",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_030": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_030",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_031": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_031",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_032": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_032",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_033": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_033",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_034": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_034",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_035": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_035",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_036": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_036",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_037": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_037",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_038": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_038",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_039": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_039",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_040": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_040",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_041": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_041",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_042": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_042",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_043": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_043",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_044": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_044",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_045": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_045",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_046": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_046",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_047": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_047",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_048": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_048",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_049": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_049",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_050": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_050",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_051": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_051",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_052": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_052",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_053": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_053",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_054": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_054",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_055": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_055",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_056": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_056",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_057": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_057",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_058": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_058",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_059": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_059",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_060": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_060",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_061": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_061",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_062": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_062",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsExpressionsNpm_063": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsNpm_063",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterExpressionsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsGoOracle": [
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsMutantOracle_000": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterMutantOracle_000"
@@ -1633,203 +1633,203 @@
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsCorpus": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_000": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_000",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_001": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_001",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_002": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_002",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_003": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_003",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_004": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_004",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_005": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_005",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_006": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_006",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_007": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_007",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_008": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_008",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_009": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_009",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_010": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_010",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_011": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_011",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_012": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_012",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_013": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_013",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_014": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_014",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsEmbedded_015": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsEmbedded_015",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_000": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_000",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_001": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_001",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_002": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_002",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_003": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_003",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_004": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_004",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_005": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_005",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_006": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_006",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_007": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_007",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_008": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_008",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_009": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_009",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_010": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_010",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_011": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_011",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_012": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_012",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_013": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_013",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_014": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_014",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsStatementsNpm_015": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsNpm_015",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterStatementsCorpus",
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterPinnedCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsTscManifest": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterTscManifest",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterGoOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterGoOracle"
         ],
         "stage1/cohere/values TestProduct_ValuesFindsGoOracle": [
             "stage1/cohere/values/oracles TestProduct_ValuesGoOracle"
@@ -1872,7 +1872,7 @@
         ],
         "stage1/cohere/tsprinter TestProduct_TsPrinterFindsDocumentCorpus": [
             "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterDocumentCorpus",
-            "stage1/cohere/tsprinter/oracles TestProduct_TSPrinterDocumentOracle"
+            "stage1/cohere/tsprinter/oracles TestProduct_TsPrinterDocumentOracle"
         ],
         "cmd/adamic TestProduct_CommandRuntimeShipped": ["internal/oracle TestProduct_NativeRuntimesShipped0"],
         "cmd/adamic TestProduct_CommandRuntimeCounted": ["internal/oracle TestProduct_NativeRuntimesCounted0"],

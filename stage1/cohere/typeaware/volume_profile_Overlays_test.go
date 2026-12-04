@@ -110,7 +110,7 @@ func runVolumeProfileOverlayShard(test *testing.T, shard int) {
 	if absolutePathError != nil {
 		test.Fatal(absolutePathError)
 	}
-	harness := &harness{t: test, repository: repository, directory: test.TempDir()}
+	harness := &harness{test: test, repository: repository, directory: test.TempDir()}
 	for _, name := range volumeProfileOverlaySlices[shard] {
 		found := false
 		for _, change := range volumeProfileOverlayChanges() {

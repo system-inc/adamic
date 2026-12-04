@@ -189,7 +189,7 @@ func sixRunShards(
 			if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
 				test.Fatal(createDirectoryError)
 			}
-			local := &harness{t: test, repository: typeawareHarness.repository, directory: directory, parallel: true}
+			local := &harness{test: test, repository: typeawareHarness.repository, directory: directory, parallel: true}
 			shard.run(local)
 		})
 	}
@@ -243,22 +243,30 @@ func sixFindingUnion(stdout []byte, paths []string) error {
 }
 
 func (typeawareHarness *harness) sixCompare(name, oracle, binary, configuration, roots string, paths []string) result {
-	typeawareHarness.t.Helper()
+	typeawareHarness.test.Helper()
 	selected := typeawareHarness.write("selected.manifest", strings.Join(paths, "\n")+"\n")
 	arguments := []string{configuration, roots, "--files", selected}
 	want := typeawareHarness.must(name+"-go", exec.Command(oracle, arguments...))
 	got := typeawareHarness.must(name+"-native", exec.Command(binary, arguments...))
-	outputError := sixOutputError(typeawareHarness.t.Name(), want.stdout, got.stdout, got.stderr)
+	outputError := sixOutputError(typeawareHarness.test.Name(), want.stdout, got.stdout, got.stderr)
 	if outputError != nil {
-		typeawareHarness.t.Fatal(outputError)
+		typeawareHarness.test.Fatal(outputError)
 	}
 	if sixFindingUnionError := sixFindingUnion(want.stdout, paths); sixFindingUnionError != nil {
-		typeawareHarness.t.Fatalf("shard %s oracle case union: %v", typeawareHarness.t.Name(), sixFindingUnionError)
+		typeawareHarness.test.Fatalf(
+			"shard %s oracle case union: %v",
+			typeawareHarness.test.Name(),
+			sixFindingUnionError,
+		)
 	}
 	if sixFindingUnionError := sixFindingUnion(got.stdout, paths); sixFindingUnionError != nil {
-		typeawareHarness.t.Fatalf("shard %s native case union: %v", typeawareHarness.t.Name(), sixFindingUnionError)
+		typeawareHarness.test.Fatalf(
+			"shard %s native case union: %v",
+			typeawareHarness.test.Name(),
+			sixFindingUnionError,
+		)
 	}
-	typeawareHarness.t.Logf("%s: %d identical finding bytes; %s", name, len(want.stdout), summary(want.stdout))
+	typeawareHarness.test.Logf("%s: %d identical finding bytes; %s", name, len(want.stdout), summary(want.stdout))
 	return want
 }
 
@@ -326,8 +334,8 @@ func TestSixShardPlantedDisagreement(test *testing.T) {
 					if id == "planted/case-5" {
 						got[0] = 'X'
 					}
-					if outputError := sixOutputError(harness.t.Name(), want, got, nil); outputError != nil {
-						harness.t.Fatal(outputError)
+					if outputError := sixOutputError(harness.test.Name(), want, got, nil); outputError != nil {
+						harness.test.Fatal(outputError)
 					}
 				}
 			}})
@@ -418,10 +426,10 @@ func sixCompilerRanges(test *testing.T, paths []string, count int) [][]string {
 }
 
 func globalManifestText(harness *harness, path string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	data, readError := os.ReadFile(path)
 	if readError != nil {
-		harness.t.Fatal(readError)
+		harness.test.Fatal(readError)
 	}
 	return string(data)
 }

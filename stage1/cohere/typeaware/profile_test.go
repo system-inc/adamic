@@ -13,25 +13,25 @@ import (
 )
 
 func profileSourceMutant(harness *harness, stage0, archive, name, from, to string) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	directory := filepath.Join(harness.directory, name+"-source")
 	if createDirectoryError := os.MkdirAll(directory, 0o755); createDirectoryError != nil {
-		harness.t.Fatal(createDirectoryError)
+		harness.test.Fatal(createDirectoryError)
 	}
 	sourceDirectory := filepath.Join(harness.repository, "stage1/cohere/typeaware")
 	files, globError := filepath.Glob(filepath.Join(sourceDirectory, "*.ts"))
 	if globError != nil {
-		harness.t.Fatal(globError)
+		harness.test.Fatal(globError)
 	}
 	for _, path := range files {
 		data, readError := os.ReadFile(path)
 		if readError != nil {
-			harness.t.Fatal(readError)
+			harness.test.Fatal(readError)
 		}
 		source := string(data)
 		if filepath.Base(path) == "shadow.ts" {
 			if strings.Count(source, from) != 1 {
-				harness.t.Fatalf("nonunique mutant %s", name)
+				harness.test.Fatalf("nonunique mutant %s", name)
 			}
 			source = strings.Replace(source, from, to, 1)
 		}
@@ -46,13 +46,13 @@ func profileSourceMutant(harness *harness, stage0, archive, name, from, to strin
 			[]byte(source),
 			0o600,
 		); writeError != nil {
-			harness.t.Fatal(writeError)
+			harness.test.Fatal(writeError)
 		}
 	}
 	binary := harness.build(stage0, name, filepath.Join(directory, "volume_suite.ts"), archive, false)
 	// The source's imports name this checkout for the build above; the product names it <repository> (#tqrqx60).
 	if relativeFilesError := buildcache.RelativeFiles(directory); relativeFilesError != nil {
-		harness.t.Fatal(relativeFilesError)
+		harness.test.Fatal(relativeFilesError)
 	}
 	return binary
 }

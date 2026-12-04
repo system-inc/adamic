@@ -58,7 +58,7 @@ func boundedPortCases(test *testing.T) []boundedPortCase {
 	inputs := oracles.BoundedCases(test)
 	cases := make([]boundedPortCase, len(inputs))
 	for index, item := range inputs {
-		cases[index] = boundedPortCase{item.ID, item.Text, item.Filename, item.Audit}
+		cases[index] = boundedPortCase{item.Id, item.Text, item.Filename, item.Audit}
 	}
 	return cases
 }

@@ -30,7 +30,7 @@ func typeAwareOverlayOracle(
 	binaryName, virtualName, source string,
 	mutations ...buildcache.Mutation,
 ) string {
-	harness.t.Helper()
+	harness.test.Helper()
 	virtual := filepath.Join(harness.repository, "cohere", virtualName)
 	data, encodeError := json.Marshal(map[string]any{
 		"Replace": map[string]string{
@@ -38,15 +38,15 @@ func typeAwareOverlayOracle(
 		},
 	})
 	if encodeError != nil {
-		harness.t.Fatal(encodeError)
+		harness.test.Fatal(encodeError)
 	}
 	// The overlay names this checkout's paths: it builds the product and is never part of it (#tqrqx60).
-	overlay := filepath.Join(harness.t.TempDir(), "overlay.json")
+	overlay := filepath.Join(harness.test.TempDir(), "overlay.json")
 	if writeError := os.WriteFile(overlay, data, 0o644); writeError != nil {
-		harness.t.Fatal(writeError)
+		harness.test.Fatal(writeError)
 	}
 	return buildcache.GoBuildInMutated(
-		harness.t,
+		harness.test,
 		"cohere",
 		binaryName,
 		virtual,
@@ -65,7 +65,7 @@ func typeAwareOracle(harness *harness, kind string) string {
 
 // sixFactsCostGo is ./bridge/tsgo/cost, the facts' cost measured straight on the checker, a buildcache.GoBuild product.
 func sixFactsCostGo(harness *harness) string {
-	return buildcache.GoBuild(harness.t, "direct-cost", "./bridge/tsgo/cost", nil)
+	return buildcache.GoBuild(harness.test, "direct-cost", "./bridge/tsgo/cost", nil)
 }
 
 func typeAwareNativeProduct(harness *harness, name, entry string, sanitize bool) string {

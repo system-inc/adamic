@@ -1206,9 +1206,9 @@ func ChunksGoOracle(test *testing.T) string {
 	})
 }
 
-func ASTGoOracle(test *testing.T) string {
+func AstGoOracle(test *testing.T) string {
 	test.Helper()
-	return overlayGoOracle(test, "TestProduct_MarkdownASTGo", "adamic_ast", "go-ast", map[string]string{
+	return overlayGoOracle(test, "TestProduct_MarkdownAstGo", "adamic_ast", "go-ast", map[string]string{
 		"":                                       "ast_go.go",
 		"internal/format/markdown/adamic_ast.go": "ast_bridge.go",
 		"internal/format/markdown/adamic_ast_facts.go": "ast_facts.go",
