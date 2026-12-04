@@ -1,6 +1,6 @@
 // Same line transport as GraphQL; canonical own-property JSON for comparisons.
 import { panic, programArguments, readTextFile } from 'adamic';
-import { parse } from './parser.ts';
+import { parse } from './parse.ts';
 import { render } from './nodes.ts';
 
 // gap 5: panic is a statement in this helper, not a conditional expression.

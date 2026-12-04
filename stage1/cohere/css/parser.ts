@@ -1,6 +1,6 @@
 // Cohere's postcss 8.5.16 parser. Token arrays are copied where upstream slices.
 import { panic } from 'adamic';
-import { Input } from './input.ts';
+import type { Input } from './input.ts';
 import { CssNode } from './nodes.ts';
 import { RawValue } from './raw_value.ts';
 import { Token } from './token.ts';
@@ -22,29 +22,29 @@ function lastPosition(tokens: readonly Token[]): number {
     }
     return -1;
 }
-function spacesEnd(tokens: Token[], comments = true): string {
-    let result = '';
-    while(tokens.length > 0) {
-        const last = tokens[tokens.length - 1] ?? panic('missing token');
-        if(last.kind !== 'space' && !(comments && last.kind === 'comment')) {
-            break;
+// trailingSpaces is how many of tokens' last tokens are spaces, and comments too unless comments is false:
+// the ones postcss's spacesAndCommentsFromEnd takes off a list and returns. Callers here slice them off.
+function trailingSpaces(tokens: readonly Token[], comments = true): number {
+    let count = 0;
+    for(;;) {
+        const last = tokens[tokens.length - 1 - count];
+        if(last === undefined || (last.kind !== 'space' && !(comments && last.kind === 'comment'))) {
+            return count;
         }
-        result = last.value + result;
-        tokens.pop();
+        count++;
     }
-    return result;
 }
-function spacesStart(tokens: Token[]): string {
-    let result = '';
-    while(tokens.length > 0) {
-        const first = tokens[0] ?? panic('missing token');
-        if(first.kind !== 'space' && first.kind !== 'comment') {
-            break;
+// leadingSpaces is how many of tokens' first tokens are spaces or comments: the ones postcss's
+// spacesAndCommentsFromStart takes off a list and returns. Callers here slice them off.
+function leadingSpaces(tokens: readonly Token[]): number {
+    let count = 0;
+    for(;;) {
+        const first = tokens[count];
+        if(first === undefined || (first.kind !== 'space' && first.kind !== 'comment')) {
+            return count;
         }
-        result += first.value;
-        tokens.splice(0, 1);
+        count++;
     }
-    return result;
 }
 export class Parser {
     readonly input: Input;
@@ -81,6 +81,7 @@ export class Parser {
         }
         return index;
     }
+    /** @mutates node the parser ends a node it built, increment units past offset */
     finish(node: CssNode, offset: number, increment = 1): void {
         node.end = this.input.position(offset);
         node.end.offset += increment;
@@ -89,6 +90,7 @@ export class Parser {
         const first = tokens[0] ?? panic('missing unknown token');
         throw new Error(this.input.error(`Unknown word ${first.value}`, first.start, first.start + first.value.length));
     }
+    /** @mutates node the parser records prop's cleaned and raw value on a node it built */
     raw(node: CssNode, prop: string, tokens: readonly Token[], customProperty = false): void {
         let value = '';
         let clean = true;
@@ -180,39 +182,40 @@ export class Parser {
         }
         throw new Error(this.input.error('Missed semicolon', token.kind === 'word' ? token.end + 1 : token.start));
     }
-    decl(tokens: Token[], customProperty: boolean): void {
+    decl(tokens: readonly Token[], customProperty: boolean): void {
         const node = this.node(this.init('decl', (tokens[0] ?? panic('missing declaration')).start));
         const last = tokens[tokens.length - 1] ?? panic('missing declaration end');
         if(last.kind === ';') {
             this.semicolon = true;
-            tokens.pop();
         }
+        // The declaration's tokens without the semicolon ending it.
+        const declaration = last.kind === ';' ? tokens.slice(0, -1) : tokens;
         let offset = last.endOrStart();
         if(offset <= 0) {
-            offset = lastPosition(tokens);
+            offset = lastPosition(declaration);
         }
         this.finish(node, offset);
         let start = 0;
-        while((tokens[start] ?? panic('missing property token')).kind !== 'word') {
-            if(start === tokens.length - 1) {
-                this.unknown([tokens[start] ?? panic('missing token')]);
+        while((declaration[start] ?? panic('missing property token')).kind !== 'word') {
+            if(start === declaration.length - 1) {
+                this.unknown([declaration[start] ?? panic('missing token')]);
             }
             start++;
         }
-        node.rawStrings.set('before', node.raw('before') + tokenString(tokens, 0, start));
-        node.start = this.input.position((tokens[start] ?? panic('missing property start')).start);
+        node.rawStrings.set('before', node.raw('before') + tokenString(declaration, 0, start));
+        node.start = this.input.position((declaration[start] ?? panic('missing property start')).start);
         const propStart = start;
-        while(start < tokens.length) {
-            const kind = (tokens[start] ?? panic('missing property part')).kind;
-            if(kind === ':' || kind === 'space' || kind === 'comment') {
+        while(start < declaration.length) {
+            const partKind = (declaration[start] ?? panic('missing property part')).kind;
+            if(partKind === ':' || partKind === 'space' || partKind === 'comment') {
                 break;
             }
             start++;
         }
-        node.set('prop', tokenString(tokens, propStart, start));
+        node.set('prop', tokenString(declaration, propStart, start));
         const betweenStart = start;
-        while(start < tokens.length) {
-            const token = tokens[start] ?? panic('missing colon part');
+        while(start < declaration.length) {
+            const token = declaration[start] ?? panic('missing colon part');
             start++;
             if(token.kind === ':') {
                 break;
@@ -221,42 +224,44 @@ export class Parser {
                 this.unknown([token]);
             }
         }
-        node.rawStrings.set('between', tokenString(tokens, betweenStart, start));
+        node.rawStrings.set('between', tokenString(declaration, betweenStart, start));
         const prop = node.get('prop');
         if(prop[0] === '_' || prop[0] === '*') {
             node.rawStrings.set('before', node.raw('before') + prop.slice(0, 1));
             node.set('prop', prop.slice(1));
         }
         const firstSpacesStart = start;
-        while(start < tokens.length) {
-            const kind = (tokens[start] ?? panic('missing value part')).kind;
-            if(kind !== 'space' && kind !== 'comment') {
+        while(start < declaration.length) {
+            const valueKind = (declaration[start] ?? panic('missing value part')).kind;
+            if(valueKind !== 'space' && valueKind !== 'comment') {
                 break;
             }
             start++;
         }
-        let firstSpaces = tokens.slice(firstSpacesStart, start);
-        tokens = tokens.slice(start);
-        for(let index = tokens.length - 1; index >= 0; index--) {
-            const token = tokens[index] ?? panic('missing important token');
+        let firstSpaces = declaration.slice(firstSpacesStart, start);
+        let values = declaration.slice(start);
+        for(let index = values.length - 1; index >= 0; index--) {
+            const token = values[index] ?? panic('missing important token');
             const lowered = token.value.toLowerCase();
             if(lowered === '!important') {
                 node.booleans.set('important', true);
                 node.mark('important');
-                let text = tokenString(tokens, index);
-                tokens = tokens.slice(0, index);
-                text = spacesEnd(tokens, false) + text;
+                let text = tokenString(values, index);
+                const kept = values.slice(0, index);
+                const spaces = trailingSpaces(kept, false);
+                text = tokenString(kept, kept.length - spaces) + text;
+                values = kept.slice(0, kept.length - spaces);
                 if(text !== ' !important') {
                     node.rawStrings.set('important', text);
                 }
                 break;
             }
             else if(lowered === 'important') {
-                const cache = tokens.slice();
+                const cache = values.slice();
                 let text = '';
-                for(let j = index; j > 0; j--) {
-                    const kind = (cache[j] ?? panic('missing important part')).kind;
-                    if(text.trim().startsWith('!') && kind !== 'space') {
+                for(let cursor = index; cursor > 0; cursor--) {
+                    const cachedKind = (cache[cursor] ?? panic('missing important part')).kind;
+                    if(text.trim().startsWith('!') && cachedKind !== 'space') {
                         break;
                     }
                     text = (cache.pop() ?? panic('missing cached token')).value + text;
@@ -265,7 +270,7 @@ export class Parser {
                     node.booleans.set('important', true);
                     node.mark('important');
                     node.rawStrings.set('important', text);
-                    tokens = cache;
+                    values = cache;
                 }
             }
             if(token.kind !== 'space' && token.kind !== 'comment') {
@@ -273,7 +278,7 @@ export class Parser {
             }
         }
         let hasWord = false;
-        for(const token of tokens) {
+        for(const token of values) {
             if(token.kind !== 'space' && token.kind !== 'comment') {
                 hasWord = true;
                 break;
@@ -283,9 +288,9 @@ export class Parser {
             node.rawStrings.set('between', node.raw('between') + tokenString(firstSpaces));
             firstSpaces = [];
         }
-        this.raw(node, 'value', firstSpaces.concat(tokens), customProperty);
+        this.raw(node, 'value', firstSpaces.concat(values), customProperty);
         if(node.get('value').includes(':') && !customProperty) {
-            this.missedSemicolon(tokens);
+            this.missedSemicolon(values);
         }
     }
     comment(token: Token): void {
@@ -327,9 +332,10 @@ export class Parser {
             throw new Error(this.input.error('Unexpected }', token.start, token.start + 1));
         }
     }
-    nestedRule(tokens: Token[]): void {
-        tokens.pop();
-        const index = this.init('decl', (tokens[0] ?? panic('missing nested property')).start);
+    nestedRule(tokens: readonly Token[]): void {
+        // The declaration's tokens, the opening brace left out, taken off the front as they are read.
+        let rest = tokens.slice(0, -1);
+        const index = this.init('decl', (rest[0] ?? panic('missing nested property')).start);
         const node = this.node(index);
         // NestedDeclaration creates isNested and nodes before Parser.init sets source.
         node.keys.pop();
@@ -337,35 +343,35 @@ export class Parser {
         node.mark('isNested');
         node.mark('nodes');
         node.mark('source');
-        for(let i = tokens.length - 1; i >= 0; i--) {
-            const last = tokens[i] ?? panic('missing nested end');
+        for(let position = rest.length - 1; position >= 0; position--) {
+            const last = rest[position] ?? panic('missing nested end');
             if(last.kind !== 'space') {
                 this.finish(node, last.endOrStart());
                 break;
             }
         }
-        while(tokens.length > 0 && (tokens[0] ?? panic('missing nested token')).kind !== 'word') {
-            node.rawStrings.set('before', node.raw('before') + (tokens[0] ?? panic('missing nested prefix')).value);
-            tokens.splice(0, 1);
+        while(rest.length > 0 && (rest[0] ?? panic('missing nested token')).kind !== 'word') {
+            node.rawStrings.set('before', node.raw('before') + (rest[0] ?? panic('missing nested prefix')).value);
+            rest.splice(0, 1);
         }
-        if(tokens.length === 0) {
+        if(rest.length === 0) {
             throw new Error(`{"notCssSyntaxError":"TypeError: Cannot read properties of undefined (reading '0')"}`);
         }
-        node.start = this.input.position((tokens[0] ?? panic('missing nested start')).start);
+        node.start = this.input.position((rest[0] ?? panic('missing nested start')).start);
         let prop = '';
-        while(tokens.length > 0) {
-            const token = tokens[0] ?? panic('missing nested property part');
+        while(rest.length > 0) {
+            const token = rest[0] ?? panic('missing nested property part');
             if(token.kind === ':' || token.kind === 'space' || token.kind === 'comment') {
                 break;
             }
             prop += token.value;
-            tokens.splice(0, 1);
+            rest.splice(0, 1);
         }
         node.set('prop', prop);
         let between = '';
-        while(tokens.length > 0) {
-            const token = tokens[0] ?? panic('missing nested colon');
-            tokens.splice(0, 1);
+        while(rest.length > 0) {
+            const token = rest[0] ?? panic('missing nested colon');
+            rest.splice(0, 1);
             between += token.value;
             if(token.kind === ':') {
                 break;
@@ -375,26 +381,30 @@ export class Parser {
             node.rawStrings.set('before', node.raw('before') + prop.slice(0, 1));
             node.set('prop', prop.slice(1));
         }
-        node.rawStrings.set('between', between + spacesStart(tokens));
-        for(let i = tokens.length - 1; i > 0; i--) {
-            const token = tokens[i] ?? panic('missing nested important');
+        const leading = leadingSpaces(rest);
+        node.rawStrings.set('between', between + tokenString(rest, 0, leading));
+        rest = rest.slice(leading);
+        for(let position = rest.length - 1; position > 0; position--) {
+            const token = rest[position] ?? panic('missing nested important');
             if(token.value === '!important') {
                 node.booleans.set('important', true);
                 node.mark('important');
-                let text = tokenString(tokens, i);
-                tokens = tokens.slice(0, i);
-                text = spacesEnd(tokens, false) + text;
+                let text = tokenString(rest, position);
+                const kept = rest.slice(0, position);
+                const spaces = trailingSpaces(kept, false);
+                text = tokenString(kept, kept.length - spaces) + text;
+                rest = kept.slice(0, kept.length - spaces);
                 if(text !== ' !important') {
                     node.rawStrings.set('important', text);
                 }
                 break;
             }
             else if(token.value === 'important') {
-                const cache = tokens.slice();
+                const cache = rest.slice();
                 let text = '';
-                for(let j = i; j > 0; j--) {
-                    const kind = (cache[j] ?? panic('missing nested important part')).kind;
-                    if(text.trim().startsWith('!') && kind !== 'space') {
+                for(let cursor = position; cursor > 0; cursor--) {
+                    const cachedKind = (cache[cursor] ?? panic('missing nested important part')).kind;
+                    if(text.trim().startsWith('!') && cachedKind !== 'space') {
                         break;
                     }
                     text = (cache.pop() ?? panic('missing nested cached token')).value + text;
@@ -403,20 +413,20 @@ export class Parser {
                     node.booleans.set('important', true);
                     node.mark('important');
                     node.rawStrings.set('important', text);
-                    tokens = cache;
+                    rest = cache;
                 }
             }
             if(token.kind !== 'space' && token.kind !== 'comment') {
                 break;
             }
         }
-        this.raw(node, 'value', tokens);
+        this.raw(node, 'value', rest);
         if(node.get('value').includes(':')) {
-            this.missedSemicolon(tokens);
+            this.missedSemicolon(rest);
         }
         this.current = index;
     }
-    rule(tokens: Token[]): void {
+    rule(tokens: readonly Token[]): void {
         if(this.scss) {
             let colon = false;
             let brackets = 0;
@@ -445,10 +455,12 @@ export class Parser {
                 return;
             }
         }
-        tokens.pop();
-        const node = this.node(this.init('rule', (tokens[0] ?? panic('missing selector')).start));
-        node.rawStrings.set('between', spacesEnd(tokens));
-        this.raw(node, 'selector', tokens);
+        // The selector's tokens, the opening brace left out.
+        const selector = tokens.slice(0, -1);
+        const node = this.node(this.init('rule', (selector[0] ?? panic('missing selector')).start));
+        const between = trailingSpaces(selector);
+        node.rawStrings.set('between', tokenString(selector, selector.length - between));
+        this.raw(node, 'selector', selector.slice(0, selector.length - between));
         this.current = this.nodes.length - 1;
     }
     emptyRule(token: Token): void {
@@ -469,7 +481,8 @@ export class Parser {
             }
         }
     }
-    atrule(at: Token): void {
+    atrule(atWord: Token): void {
+        let at = atWord;
         if(this.scss) {
             let name = at.value;
             let previous = at;
@@ -501,27 +514,26 @@ export class Parser {
         let open = false;
         while(!this.tokenizer.endOfFile()) {
             const token = this.tokenizer.nextToken() ?? panic('missing at-rule token');
-            const kind = token.kind;
-            if(kind === '(' || kind === '[') {
-                brackets.push(kind === '(' ? ')' : ']');
+            if(token.kind === '(' || token.kind === '[') {
+                brackets.push(token.kind === '(' ? ')' : ']');
             }
-            else if(kind === '{' && brackets.length > 0) {
+            else if(token.kind === '{' && brackets.length > 0) {
                 brackets.push('}');
             }
-            else if(brackets.length > 0 && kind === brackets[brackets.length - 1]) {
+            else if(brackets.length > 0 && token.kind === brackets[brackets.length - 1]) {
                 brackets.pop();
             }
             if(brackets.length === 0) {
-                if(kind === ';') {
+                if(token.kind === ';') {
                     this.finish(node, token.start);
                     this.semicolon = true;
                     break;
                 }
-                else if(kind === '{') {
+                else if(token.kind === '{') {
                     open = true;
                     break;
                 }
-                else if(kind === '}') {
+                else if(token.kind === '}') {
                     let shift = params.length - 1;
                     while(shift >= 0 && (params[shift] ?? panic('missing param')).kind === 'space') {
                         shift--;
@@ -544,9 +556,13 @@ export class Parser {
                 break;
             }
         }
-        node.rawStrings.set('between', spacesEnd(params));
+        const trailing = trailingSpaces(params);
+        node.rawStrings.set('between', tokenString(params, params.length - trailing));
+        params.splice(params.length - trailing, trailing);
         if(params.length > 0) {
-            node.rawStrings.set('afterName', spacesStart(params));
+            const leading = leadingSpaces(params);
+            node.rawStrings.set('afterName', tokenString(params, 0, leading));
+            params.splice(0, leading);
             this.raw(node, 'params', params);
             if(last) {
                 this.finish(node, (params[params.length - 1] ?? panic('missing params end')).endOrStart());
@@ -572,42 +588,37 @@ export class Parser {
         const tokens: Token[] = [];
         let token: Token | undefined = start;
         while(token !== undefined) {
-            const kind = token.kind;
             tokens.push(token);
-            if(kind === '(' || kind === '[') {
-                if(bracket === undefined) {
-                    bracket = token;
-                }
-                brackets.push(kind === '(' ? ')' : ']');
+            if(token.kind === '(' || token.kind === '[') {
+                bracket ??= token;
+                brackets.push(token.kind === '(' ? ')' : ']');
             }
-            else if(custom && colon && kind === '{') {
-                if(bracket === undefined) {
-                    bracket = token;
-                }
+            else if(custom && colon && token.kind === '{') {
+                bracket ??= token;
                 brackets.push('}');
             }
             else if(brackets.length === 0) {
-                if(kind === ';') {
+                if(token.kind === ';') {
                     if(colon) {
                         this.decl(tokens, custom);
                         return;
                     }
                     break;
                 }
-                else if(kind === '{') {
+                else if(token.kind === '{') {
                     this.rule(tokens);
                     return;
                 }
-                else if(kind === '}') {
+                else if(token.kind === '}') {
                     this.tokenizer.back(tokens.pop() ?? panic('missing close token'));
                     end = true;
                     break;
                 }
-                else if(kind === ':') {
+                else if(token.kind === ':') {
                     colon = true;
                 }
             }
-            else if(kind === brackets[brackets.length - 1]) {
+            else if(token.kind === brackets[brackets.length - 1]) {
                 brackets.pop();
                 if(brackets.length === 0) {
                     bracket = undefined;
@@ -625,8 +636,8 @@ export class Parser {
         if(end && colon) {
             if(!custom) {
                 while(tokens.length > 0) {
-                    const kind = (tokens[tokens.length - 1] ?? panic('missing end token')).kind;
-                    if(kind !== 'space' && kind !== 'comment') {
+                    const lastKind = (tokens[tokens.length - 1] ?? panic('missing end token')).kind;
+                    if(lastKind !== 'space' && lastKind !== 'comment') {
                         break;
                     }
                     this.tokenizer.back(tokens.pop() ?? panic('missing whitespace token'));
@@ -674,44 +685,20 @@ export class Parser {
         current.rawStrings.set('after', current.raw('after') + this.spaces);
         this.finish(this.node(0), this.tokenizer.pos, 0);
     }
-}
-export class Parsed {
-    readonly kind = 'Parsed';
-    readonly parser: Parser;
-    constructor(parser: Parser) {
-        this.parser = parser;
-        // Go's toEstree crosses from tokenizer units to public byte positions.
-        for(const node of parser.nodes) {
+    // toBytePositions crosses every node's positions from tokenizer units to public byte positions, as Go's
+    // toEstree does, once the parse is done.
+    toBytePositions(): void {
+        for(const node of this.nodes) {
             if(node.start !== undefined) {
-                node.start.offset = parser.input.byteOffset(node.start.offset);
+                node.start.offset = this.input.byteOffset(node.start.offset);
             }
             if(node.end !== undefined) {
-                node.end.offset = parser.input.byteOffset(node.end.offset);
+                node.end.offset = this.input.byteOffset(node.end.offset);
             }
             if(node.start !== undefined && node.end !== undefined) {
                 node.range[0] = node.start.offset;
                 node.range[1] = node.end.offset;
             }
         }
-    }
-}
-export class Refused {
-    readonly kind = 'Refused';
-    readonly message: string;
-    constructor(message: string) {
-        this.message = message;
-    }
-}
-export function parse(text: string, scss = false): Parsed | Refused {
-    try {
-        const parser = new Parser(new Input(text), scss);
-        parser.parse();
-        return new Parsed(parser);
-    }
-    catch(error) {
-        if(error instanceof Error) {
-            return new Refused(error.message);
-        }
-        throw error;
     }
 }
