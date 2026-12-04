@@ -4,7 +4,7 @@ package tsgo_test
 import "testing"
 
 var bridgeCases = []bridgeCase{
-	{"TestBridgeABI", "abi", "", 0, bridgeAbi},
+	{"TestBridgeAbi", "abi", "", 0, bridgeAbi},
 	{"TestBridgeInputLength", "input-length", "", 0, bridgeInputLength},
 	{"TestBridgeUnlinkedBuild", "unlinked-build", "", 0, bridgeUnlinkedBuild},
 	{"TestBridgeUnlinkedC", "unlinked-c", "", 0, bridgeUnlinkedC},
@@ -43,7 +43,7 @@ var bridgeCases = []bridgeCase{
 }
 
 var bridgeBindings = []func(*testing.T){
-	TestBridgeABI,
+	TestBridgeAbi,
 	TestBridgeInputLength,
 	TestBridgeUnlinkedBuild,
 	TestBridgeUnlinkedC,
@@ -82,7 +82,7 @@ var bridgeBindings = []func(*testing.T){
 }
 
 // Not parallel: sanitizer subprocesses and baseline timings share the instance.
-func TestBridgeABI(test *testing.T) { runBridgeCase(test, 0) }
+func TestBridgeAbi(test *testing.T) { runBridgeCase(test, 0) }
 
 // Not parallel: sanitizer subprocesses and baseline timings share the instance.
 func TestBridgeInputLength(test *testing.T) { runBridgeCase(test, 1) }

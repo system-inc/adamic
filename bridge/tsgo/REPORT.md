@@ -95,7 +95,7 @@ Production mutations use overlays, leaving the checkout unchanged.
 | Returned type buffer advertises length plus one                        | ASan `heap-buffer-overflow` when its bytes are consumed            |
 | Release retains the program in the live registry                       | Assertion that querying a released handle returns `TSGO_HANDLE`    |
 | Type is queried from the source-file node instead of the selected node | Go/native byte oracle, first mismatch at byte 6                    |
-| Lowering's link opt-in guard removed                                   | `TestTSGoRequiresLink`: lowering accepted an unlinked checker call |
+| Lowering's link opt-in guard removed                                   | `TestTsGoRequiresLink`: lowering accepted an unlinked checker call |
 | C output free omitted                                                  | LeakSanitizer `detected memory leaks`                              |
 | Region entry allocates its result on the heap                          | LeakSanitizer `detected memory leaks` in the counted region probe  |
 

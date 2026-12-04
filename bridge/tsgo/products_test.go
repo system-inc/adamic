@@ -183,9 +183,10 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 		"bridge/tsgo/testdata/region.a": true, "bridge/tsgo/tsgo.h": true}
 	for {
 		var dependency struct {
-			Dir                                                                        string
-			GoFiles, CgoFiles, CFiles, CXXFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
-			Module                                                                     *struct {
+			Dir                                                              string
+			GoFiles, CgoFiles, CFiles, HFiles, SFiles, SysoFiles, EmbedFiles []string
+			CxxFiles                                                         []string `json:"CXXFiles"`
+			Module                                                           *struct {
 				Path, Version, GoMod, Dir string
 			}
 		}
@@ -232,7 +233,7 @@ func bridgeDependencies(test testing.TB, repository string) bridgeSources {
 			dependency.GoFiles,
 			dependency.CgoFiles,
 			dependency.CFiles,
-			dependency.CXXFiles,
+			dependency.CxxFiles,
 			dependency.HFiles,
 			dependency.SFiles,
 			dependency.SysoFiles,

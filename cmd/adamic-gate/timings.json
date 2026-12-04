@@ -12,7 +12,7 @@
     "github.com/system-inc/adamic/bridge/tsgo/spec::": 0,
     "github.com/system-inc/adamic/bridge/tsgo::": 507.522,
     "github.com/system-inc/adamic/bridge/tsgo::TestBridge": 507.44,
-    "github.com/system-inc/adamic/bridge/tsgo::TestTSGoRequiresLink": 0.06,
+    "github.com/system-inc/adamic/bridge/tsgo::TestTsGoRequiresLink": 0.06,
     "github.com/system-inc/adamic/cmd/adamic-fuzz::": 0,
     "github.com/system-inc/adamic/cmd/adamic-meter::": 4.746,
     "github.com/system-inc/adamic/cmd/adamic-meter::TestAdaptOptionalPropertiesPreservesRuntimeAndDisk": 2.09,

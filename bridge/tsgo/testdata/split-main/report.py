@@ -12,7 +12,7 @@ Omit 3ebd13ea because main has no internal/skipcensus; no product changes or new
 
 The original TestBridge measured 397 seconds in Loom's supplied measurement. It is replaced by 36 roots: 11 shared checks and five analyses for each of sample, checker, parser, types and utilities. Sample mode runs 16 checks; compiler mode runs 31. TestBridgeUnitsCoverEveryPiece freezes the names, helpers, modes, rounds, positions and bindings, and proves exactly one shard owner for each applicable check for every shard count from 1 through 40.
 
-Measurements use GOMAXPROCS=4 on Linux amd64. nproc reports 5; cgroup cpu.max is 400000 100000, a four-CPU quota. Go is 1.27.1, clang is 20.1.8, Node is 24.19.0. cloud/setup.sh succeeded; its timing lines are in bridge-main-setup.log. The initial sanitized archive build was included in TestBridgeABI's 45.65-second test elapsed time. The table uses complete go test invocation wall time, including lazy builds, with a new empty ADAMIC_BUILD_CACHE_DIR for each row. Go's dependency and toolchain caches were prepared by setup. No parallel measurements ran on the instance.
+Measurements use GOMAXPROCS=4 on Linux amd64. nproc reports 5; cgroup cpu.max is 400000 100000, a four-CPU quota. Go is 1.27.1, clang is 20.1.8, Node is 24.19.0. cloud/setup.sh succeeded; its timing lines are in bridge-main-setup.log. The initial sanitized archive build was included in TestBridgeAbi's 45.65-second test elapsed time. The table uses complete go test invocation wall time, including lazy builds, with a new empty ADAMIC_BUILD_CACHE_DIR for each row. Go's dependency and toolchain caches were prepared by setup. No parallel measurements ran on the instance.
 
 Each row ran go test ./bridge/tsgo -run '^<test>$' -count=1 -json -timeout=90s with ADAMIC_UNIT_BUDGET=1. Compiler rows also set ADAMIC_TSGO_CORPUS to the clean TypeScript 6.0.3 checkout at 050880ce59e30b356b686bd3144efe24f875ebc8. Budget enforcement begins before product setup. Other machines only log the budget; subprocesses retain a five-minute hang guard.
 
@@ -27,7 +27,7 @@ Old checks map to these tests. X means each of Sample, Checker, Parser, Types an
 
 | Old TestBridge check | New test |
 |---|---|
-| C ABI: 100 repeated queries, exact-length inputs, outputs surviving release, cleared frees, invalid positions, zero/stale handles, double release, distinct new handle | TestBridgeABI |
+| C ABI: 100 repeated queries, exact-length inputs, outputs surviving release, cleared frees, invalid positions, zero/stale handles, double release, distinct new handle | TestBridgeAbi |
 | Input view length off by one, ASan heap-buffer-overflow | TestBridgeInputLength |
 | Unlinked build command refused | TestBridgeUnlinkedBuild |
 | Unlinked C command refused | TestBridgeUnlinkedC |
@@ -54,9 +54,9 @@ Additional planted failures:
 | Disable bundle digest verification | TestBridgeProductCacheIsVerified: corrupt product was accepted |
 | Disable bundle product count | TestBridgeProductCacheIsVerified: wrong product count was accepted |
 | Rebuild cached bundle | TestBridgeProductCacheIsVerified: product was rebuilt |
-| Set unit start 61 seconds earlier | TestBridgeABI fails only with ADAMIC_UNIT_BUDGET=1; with 0 it passes and logs |
+| Set unit start 61 seconds earlier | TestBridgeAbi fails only with ADAMIC_UNIT_BUDGET=1; with 0 it passes and logs |
 | Change only OracleSample's native manifest position 0 to 14 | Only TestBridgeOracleSample fails, only on shard 3/4; TimingRound1Sample passes on shard 0/4; other shards skip |
-| Corrupt cached API executable | TestBridgeABI refuses product digest: api; restored executable passes |
+| Corrupt cached API executable | TestBridgeAbi refuses product digest: api; restored executable passes |
 
 The original input length, output length, stale handle, wrong position, linkage, output free and region ownership mutants ran in their corresponding green leaves; each requires the specific sanitizer report, assertion or oracle mismatch, rather than accepting a build failure as evidence.
 

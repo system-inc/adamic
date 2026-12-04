@@ -19,7 +19,7 @@ func firstDifference(left, right []byte) int {
 	return min(len(left), len(right))
 }
 
-func TestTSGoRequiresLink(test *testing.T) {
+func TestTsGoRequiresLink(test *testing.T) {
 	test.Parallel()
 	fixture := filepath.Join("testdata", "queries.a")
 	loaded, loadError := load.Load([]string{fixture})

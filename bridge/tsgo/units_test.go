@@ -269,7 +269,7 @@ func bridgeWrongPosition(run *bridgeRun, file string, _ int) {
 func bridgeLinkage(run *bridgeRun, _ string, _ int) {
 	command := run.command(
 		run.product("linkage.test"),
-		"-test.run=^TestTSGoRequiresLink$",
+		"-test.run=^TestTsGoRequiresLink$",
 		"-test.count=1",
 		"-test.v",
 		"-test.timeout=5m",
